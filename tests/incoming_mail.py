@@ -92,7 +92,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v8' if board else 'plot-scene-v7', 'plot-reply-v4']
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v14' if board else 'plot-scene-v7', 'plot-reply-v4']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         scene['script'] = 'scripts/scene.lua'
@@ -112,7 +112,15 @@ def fixtures(root, base):
             return nil
         end}'''
         offered = '''return {run=function(date, act, scene)
-            assert(act == 7 and scene == 2 and host.special_completed(29) == 0)
+            assert(act == 7)
+            if scene == 3 or scene == 4 then
+                assert(host.special_completed(29) == 1 and not host.expire_special(29))
+                assert(host.expire_special(30) and not host.expire_special(30))
+                assert(host.special_completed(30) == 0)
+                assert(scene == 3)
+                return nil
+            end
+            assert(scene == 2 and host.special_completed(29) == 0)
             for number=29,30 do
                 host.offer_special(number, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
                     "org.example.flow:objective", "org.example.flow:briefing", "org.example.flow:public",
@@ -120,6 +128,7 @@ def fixtures(root, base):
             end
             host.special_offer_link(29, "10.20.30.41")
             host.special_offer_code(29, "10.20.30.41", "review", "board-code")
+            host.schedule_scene(date + 60, act, 3)
             return nil
         end}'''
         (folder / scene['script']).write_text(offered if board else direct)
@@ -131,6 +140,9 @@ def fixtures(root, base):
                 assert(host.complete_special(OBJECTIVE, true, "org.example.flow:receipt") == first)
                 assert(host.special_completed(OBJECTIVE) == 1)
                 FAIL
+            elseif body == "Late survey" then
+                assert(not host.complete_special(30, true, "org.example.flow:receipt"))
+                assert(host.special_completed(30) == 0)
             end
             return true
         end}'''

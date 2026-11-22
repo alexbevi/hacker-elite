@@ -14,6 +14,7 @@ struct PlotEffects {
     bool agentStatusChanged = false;
     bool agentConnectionsChanged = false;
     bool computerLogsChanged = false;
+    std::vector<std::uint32_t> expiredSpecialAssignments;
     void merge(const PlotEffects &other);
 };
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,

@@ -118,6 +118,8 @@ version-dependent disinfection and saved tracer address to selected campaign rul
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
 maps payment, both rating changes and the completion bit to selected campaign rules.
+[Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
+maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)
 maps dated listings and transfer of the offer's identity and grants.
 [Campaign abandonment](docs/evidence/ordinary-missions.md#campaign-assignment-abandonment)

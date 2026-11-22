@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v13` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v14` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -173,6 +173,22 @@ and no longer needs the type-0 record.
 
 Confirmed Abandon can retire one of these assignments while preserving
 its completion history. [Campaign abandonment](mission-contact.md#campaign-assignment-abandonment)
+
+### Scheduled campaign expiry
+
+`plot-scene-v14` inherits version 13 and adds
+`expire_special(number) -> boolean`. It removes the active Player assignment
+for that objective number and returns true. An absent assignment returns
+false, including when the objective was already completed or is still on
+the board. The operation keeps payment, ratings, notices, grants and the
+completion mask intact. A scene can publish its own consequences alongside
+the removal. Manual Abandon uses its existing failure rule.
+
+The selected scene chooses the deadline through `schedule_scene` and uses
+the ordinary scheduler's strictly due dispatch. A rejected scene keeps the
+assignment and deadline. Saves already retain the pending scene and mission
+list, so expiry needs no new record fields.
+[Native scheduled expiry](../evidence/ordinary-missions.md#scheduled-campaign-expiry)
 
 ### Campaign board offers
 

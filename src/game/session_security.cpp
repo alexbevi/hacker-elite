@@ -2348,10 +2348,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             event, operation.target.c_str(), operation.appended, operation.marked,
             operation.handled ? "handled" : "unavailable", _security->_logs.provider().c_str());
     }
+    for (const auto id : d.plot.expiredSpecialAssignments)
+        HE_DEBUG(1, Debug::Component::Mission, "Campaign assignment expired id=%u", id);
     if (d.completed) {
         for (const auto &mission : d.before->missions)
             if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end() &&
-                std::ranges::find(d.expiredFines, mission.id) == d.expiredFines.end())
+                std::ranges::find(d.expiredFines, mission.id) == d.expiredFines.end() &&
+                std::ranges::find(d.plot.expiredSpecialAssignments, mission.id) == d.plot.expiredSpecialAssignments.end())
                 HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
         HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",
                  d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,

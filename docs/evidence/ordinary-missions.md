@@ -3168,6 +3168,21 @@ and settlement are available to selected scenes and replies. NPC assignment
 and the built-in campaign predicates remain open.
 [Host and save contract](../content/sessions.md#special-assignments)
 
+<a id="scheduled-campaign-expiry"></a>
+`Run_Act3Scene1` at `0x08149be0` calls
+`PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own
+mail, news and successor. `Run_Act5Scene2` at `0x0814d700` calls it for
+several active assignments before its branch. The failure helper gets the
+description for the supplied number, scans the Player's assigned list,
+removes the first exact match and destroys it. A missing match exits without
+an effect. The `Mission::~Mission` entries at `0x081057d0`,
+`0x081058e0` and `0x081059e0` release mission-owned allocations.
+The helper has no rating, payment, mail or completion-mask write.
+This read used the pinned Linux program at revision
+`1792877132011:57ded7a6:3`. Selected scenes use the stable saved objective
+number to identify the assignment and the same saved scheduler for the deadline.
+[Selected expiry contract](../content/sessions.md#scheduled-campaign-expiry)
+
 <a id="campaign-board-placement"></a>
 The board branch goes through `CompanyUplink::CreateMission` at
 `0x08103920`. It stamps the current date for a mission with the year-1000

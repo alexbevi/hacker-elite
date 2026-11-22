@@ -109,7 +109,8 @@ survive save and reopen. A selected reply can settle one by objective number
 and publish payment, ratings and the completion bit together. Scenes can list
 offers that transfer their objective and grants through Accept or Contact.
 Confirmed Abandon retires an assigned objective and preserves its completion
-history. Selected scenes can change an Agent's status and replace their
+history. A [selected scheduled scene](content/sessions.md#scheduled-campaign-expiry)
+can expire an active assignment after its saved deadline. Selected scenes can change an Agent's status and replace their
 company appointments and append paired computer logs. They can queue
 [personal computer mail](content/sessions.md#personal-computer-mail),
 deliver a pending row with grants, and skip a saved cancellation or prior delivery.

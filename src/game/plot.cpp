@@ -118,7 +118,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
                                   requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
                                   requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
-                                  requirements.contains("plot-scene-v13"));
+                                  requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14"));
 }
 namespace {
 struct PlotHosts {
@@ -140,6 +140,7 @@ struct PlotHosts {
     bool personalMail = false;
     bool agentActions = false;
     bool personalMailDelivery = false;
+    bool specialExpiry = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -307,6 +308,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.missions.push_back(newSpecial(args));
             return {};
         }});
+        if (capabilities.specialExpiry) {
+            hosts.push_back({"expire_special", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
+                const auto assignment = findSpecial(specialNumber(args[0]));
+                if (assignment == candidate.missions.end()) return false;
+                effects.expiredSpecialAssignments.push_back(assignment->id);
+                candidate.missions.erase(assignment);
+                return true;
+            }});
+        }
         if (capabilities.specialOffers) {
             hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
                     Nil, [&, newSpecial](auto args) -> ScriptValue {
@@ -751,6 +761,8 @@ void PlotEffects::merge(const PlotEffects &other) {
     agentStatusChanged |= other.agentStatusChanged;
     agentConnectionsChanged |= other.agentConnectionsChanged;
     computerLogsChanged |= other.computerLogsChanged;
+    expiredSpecialAssignments.insert(expiredSpecialAssignments.end(),
+        other.expiredSpecialAssignments.begin(), other.expiredSpecialAssignments.end());
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
                                  const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
@@ -790,7 +802,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool mailDelivery = selected.requirements.contains("plot-scene-v13");
+    const bool specialExpiry = selected.requirements.contains("plot-scene-v14");
+    const bool mailDelivery = specialExpiry || selected.requirements.contains("plot-scene-v13");
     const bool actions = mailDelivery || selected.requirements.contains("plot-scene-v12");
     const bool mail = actions || selected.requirements.contains("plot-scene-v11");
     const bool logs = mail || selected.requirements.contains("plot-scene-v10");
@@ -811,7 +824,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
-                    .personalMailDelivery = mailDelivery},
+                    .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

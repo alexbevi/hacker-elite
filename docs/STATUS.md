@@ -145,7 +145,9 @@ and [test-selection policy](TESTING.md).
   with its payment, two rating changes and completion bit. Selected scenes
   can list offers with deferred grants. Accept and Contact transfer the
   saved mission into the Player's assignments. Confirmed Abandon retires an
-  assigned special mission via the shared failure rule. Selected scenes can
+  assigned special mission via the shared failure rule. A
+  [scheduled scene](content/sessions.md#scheduled-campaign-expiry) can expire
+  an active campaign assignment. Selected scenes can
   update an Agent's saved status, replace affected company administrators and
   append paired computer logs. Scenes can queue
   [personal computer mail](content/sessions.md#personal-computer-mail)

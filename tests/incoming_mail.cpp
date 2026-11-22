@@ -287,6 +287,56 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
                 game.state()->mail->pending.empty() && game.state()->missions.size() == before.missions.size() + 1 &&
                 game.state()->missions.back().id == 5,
             "Saved campaign reply did not settle the accepted board objective");
+    game.save(storage, selected);
+    auto scheduled = prepareSession(storage, selected, input.profile, {});
+    require(scheduled.state()->sameWorld(*game.state()), "Campaign deadline changed on reopen");
+    game.publish(scheduled, selected);
+    auto &state = *game.state();
+    auto &events = state.worldSchedule->events;
+    const auto deadline = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(deadline != events.end() && deadline->plot == PlotScene{7, 3}, "Campaign expiry deadline is missing");
+    state.date = deadline->date;
+    state.worldNextUpdate = state.date - 1;
+    auto early = game.prepareWorldUpdate();
+    game.commitSecurity(early);
+    require(state.missions.back().id == 5 &&
+                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) !=
+                    state.worldSchedule->events.end(),
+            "Campaign assignment expired at an equal date");
+    ++state.date;
+    state.worldNextUpdate = state.date - 1;
+    auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    due->plot->scene = 4;
+    const auto failing = state;
+    rejects([&] { (void)game.prepareWorldUpdate(); });
+    require(state.sameWorld(failing), "A late scene failure removed the campaign assignment or deadline");
+    due->plot->scene = 3;
+    const auto beforeExpiry = state;
+    auto expiry = game.prepareWorldUpdate();
+    auto stale = game.prepareWorldUpdate();
+    require(state.sameWorld(beforeExpiry), "Campaign expiry published before commit");
+    game.commitSecurity(expiry);
+    rejects([&] { game.commitSecurity(stale); });
+    require(state.missions == before.missions && state.progress == beforeExpiry.progress &&
+                state.account == beforeExpiry.account && state.mail == beforeExpiry.mail &&
+                state.messages == beforeExpiry.messages && state.missionBoard == beforeExpiry.missionBoard &&
+                state.uplinkRating == beforeExpiry.uplinkRating && state.neuromancerRating == beforeExpiry.neuromancerRating &&
+                state.links == beforeExpiry.links && state.codes == beforeExpiry.codes &&
+                std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
+                    state.worldSchedule->events.end(),
+            "Campaign expiry changed unrelated missions, payment, ratings, grants or completion history");
+    game.save(storage, selected);
+    auto expired = prepareSession(storage, selected, input.profile, {});
+    require(expired.state()->sameWorld(state), "The expired campaign assignment returned on reopen");
+    game.publish(expired, selected);
+    auto late = game.prepareMailSend({contact, "Report", "Late survey", {}}, "en");
+    game.commitMailSend(late);
+    game.state()->worldNextUpdate = game.state()->date - 1;
+    auto ignored = game.prepareWorldUpdate();
+    game.commitSecurity(ignored);
+    require(game.state()->mail->pending.empty() && game.state()->missions == before.missions &&
+                game.state()->account == beforeExpiry.account && game.state()->progress == beforeExpiry.progress,
+            "A late report settled an expired campaign assignment");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
