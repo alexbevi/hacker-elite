@@ -738,7 +738,8 @@ After mounted LAN startup, a new world activates
 candidate before warm-up. A restored world uses its saved companies, people,
 computers, mailboxes and stocks without running the initializer.
 The selected access-log preparer captures empty log banks on the late-created
-computers that lack one before the first save.
+computers that lack one before the first save. The selected actor-world rule
+initializes the late-created mailbox actors before that save.
 
 The provider calls `world()` and declares each new company with empty mailbox
 and public host fields. It can place computers and terminals, call the selected

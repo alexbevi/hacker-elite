@@ -1571,7 +1571,8 @@ SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &
 }
 SessionState preparePlotCompanies(const ContentSet &content, const SessionState &state,
                                   const CompanyWorldSource &source, ScriptCancellation cancellation) {
-    return prepareGeneratedWorld(PopulationDomain::PlotCompanies, content, state, source, std::move(cancellation)).state;
+    auto plot = prepareGeneratedWorld(PopulationDomain::PlotCompanies, content, state, source, cancellation);
+    return prepareActorWorld(content, plot.state, std::move(cancellation));
 }
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation) {

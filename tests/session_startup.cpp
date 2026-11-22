@@ -83,8 +83,8 @@ void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool befor
         require(!retiresOfficers || company->managingDirector != company->administrator,
                 "Plot startup selected the same retired person twice");
         const auto mailbox = state.actorFacts(MailboxActor{name});
-        require(mailbox && mailbox->localHost == company->publicHost,
-                "Plot mailbox was detached from its public access server");
+        require(mailbox && mailbox->localHost == company->publicHost && mailbox->status == 0,
+                "Plot mailbox was not initialized at its public access server");
         require(machine != world.computers.end() && machine->address == company->publicHost,
                 "Plot company did not create its public server first");
         for (const int kind : {1, 2, 4, 0x40}) {
