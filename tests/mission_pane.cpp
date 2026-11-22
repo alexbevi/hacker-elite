@@ -110,8 +110,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.draw();
         check(SDL_RenderPresent(renderer.get()));
     };
+    constexpr auto campaignContact = "survey-team@example.test";
     const auto viewFailure = [&](Desktop &desktop, GameSession &session, const ContentSet &content,
-                                 bool custom, std::uint32_t now) {
+                                 bool custom, std::uint32_t now, bool unmappedContact = false) {
         const auto &state = *session.state();
         const auto caption = [&](std::string_view id) {
             const auto control = desktop.buttons().get(id);
@@ -128,7 +129,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(caption("email_from") == "From : " + formatSessionText(content, "en", state.messages.back().from) &&
                     caption("email_subject").find("Mission FAILED") != std::string::npos &&
                     caption("email_body box").find("You abandoned the mission.") != std::string::npos &&
-                    state.messages.back().sender == state.companyWorld->companies.front().name &&
+                    state.messages.back().sender == (unmappedContact ? campaignContact : state.companyWorld->companies.front().name) &&
                     !desktop.messages().visible() && !desktop.takeError(),
                 "MailReader lost failure text or canonical employer sender");
         draw(desktop);
@@ -149,7 +150,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.start(0); click(desktop, "okbutton 0 0 127.0.0.1", 1); desktop.update(1000);
         require(!desktop.buttons().get("hud_mission 0") && session.state()->missions.empty(),
                 "Fresh UI restored a retired assignment");
-        viewFailure(desktop, session, *shared->content, custom, 1001);
+        viewFailure(desktop, session, *shared->content, custom, 1001, resume == "campaign-contact");
         require(encodeSessionRecord(*session.state(), *shared->content) == record && snapshot(root / "active") == files,
                 "Fresh failure presentation changed the world or wrote storage");
         std::cout << resume << " failure world and existing UI retained in a fresh process\n";
@@ -392,13 +393,28 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(snapshot(root / "active") == files, "Mission view performed an unsolicited save");
     }
-    for (const std::string scenario : {"default", "custom", "preflight", "error", "unsupported", "stale"}) {
+    for (const std::string scenario : {"default", "custom", "preflight", "error", "unsupported", "stale",
+                                       "campaign", "campaign-contact"}) {
         const auto variant = scenario == "custom" ? "abandon-custom" : scenario == "error" ? "abandon-error" :
                              scenario == "unsupported" ? "abandon-unsupported" : "";
         auto shared = load(variant);
         GameSession session; prepare(*shared, session, true);
         auto &state = *session.state();
         state.uplinkRating = 3; state.mail->uplinkScore = 6; state.missions.front().difficulty = 1;
+        const bool campaign = scenario.starts_with("campaign");
+        if (campaign) {
+            auto &mission = state.missions.front();
+            mission.type = 0;
+            mission.specialMission = 29;
+            mission.target.clear();
+            mission.data.clear();
+            mission.displayFile.clear();
+            if (scenario == "campaign-contact") {
+                mission.contact = campaignContact;
+                mission.details.arguments["contact"] = mission.contact;
+            }
+            state.progress = SessionProgress{4, 7, 1 << 11};
+        }
         const auto assigned = state.missions.front();
         state.draft = {assigned.contact, "Retained subject", "Retained draft", FileData{"Fixture data",1,2},
                        {{assigned.id,formatSessionText(*shared->content,"en",assigned.description)}}};
@@ -459,6 +475,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     state.account.balance == before.account.balance + (scenario == "custom" ? 17 : 0) &&
                     state.account.logs.size() == before.account.logs.size() + (scenario == "custom" ? 1 : 0) &&
                     state.missionBoard == before.missionBoard && state.draft == before.draft &&
+                    state.progress == before.progress && state.neuromancerRating == before.neuromancerRating &&
+                    state.mail->neuromancerScore == before.mail->neuromancerScore &&
+                    state.links == before.links && state.codes == before.codes &&
                     state.findHost(Test::companyInternal)->display == before.findHost(Test::companyInternal)->display &&
                     *state.findHost(Test::companyInternal)->files == *before.findHost(Test::companyInternal)->files &&
                     state.worldSchedule == before.worldSchedule && state.randomSeed == before.randomSeed &&
@@ -475,10 +494,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1500);
         require(encodeSessionRecord(state, *shared->content) == after && desktop.takeSoundCommands().empty(),
                 "Failure outcome repeated without another action");
-        viewFailure(desktop, session, *shared->content, scenario == "custom", 1501);
+        viewFailure(desktop, session, *shared->content, scenario == "custom", 1501, scenario == "campaign-contact");
         require(encodeSessionRecord(state, *shared->content) == after && snapshot(root / "active") == files,
                 "Live failure views changed the world or wrote storage");
-        if (scenario == "default" || scenario == "custom") {
+        if (scenario == "default" || scenario == "custom" || campaign) {
             session.save(*shared->sessions, *shared->content);
             const auto saved = encodeSessionRecord(state, *shared->content);
             std::ofstream profile(root / ("abandon-" + scenario + ".profile")); profile << state.profile.registration.name; profile.close();

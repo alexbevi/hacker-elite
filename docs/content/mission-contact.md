@@ -13,7 +13,7 @@ The input has exactly one remaining mission, no attachment/claims, current
 ratings/economy/message limits and canonical employer facts. This is a player
 action, independent of the world-event gate; it does not run recipient queues.
 
-The default supports types 1..4 and typed type-20 fines. It applies
+The default supports campaign assignments, ordinary jobs and typed fines. It applies
 ChangeUplinkScore(-2*difficulty): zero changes are ignored; negative changes are ignored below rank 3, otherwise the
 score is floored at 2 and the rank is recomputed. The shared Lua rating helper
 also retains promotion/Skilled-information branches for differing saved
@@ -26,10 +26,8 @@ and uses the same rating helper.
 Native failure's raw From is the employer name, distinct from the completion
 contact mailbox. Current ordinary jobs use canonical company mailbox/name facts;
 C++ supplies the matching name in the captured failure observation. The default
-Lua initialized-world adapter maps internal@Uplink.net to Uplink. An unknown
-employer remains unsupported; no formatted caption or arbitrary mail address is
-parsed into an identity. Additional employer/contact relationships require a
-separate authored mapping. Ordinary failure From/subject/body use qualified
+Lua initialized-world adapter maps internal@Uplink.net to Uplink. Ordinary
+failure requires one of these mappings. Failure From/subject/body use qualified
 mail.failed.from, mail.failed.subject and mail.failed.abandoned catalog IDs under
 org.hackerelite.base. Employer/description remain producer-authorized references.
 Nested description/employer references are unsupported by the existing reply
@@ -58,6 +56,17 @@ and delivery-time bank snapshots. v7 added financial_result for delivery-time
 Balance/Loan queries. Four exports and null state_schema remain. These mail operations use the current [record layout](sessions.md#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](../evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+
+### Campaign assignment abandonment
+
+The default treats an assigned type-0 objective as a mission failure on
+confirmed Abandon. It applies the shared Uplink penalty, sends a failure notice
+and removes the assignment. The completion bit, other progress, grants,
+Neuromancer score and account stay as they were. The raw sender uses the
+canonical employer if the contact maps to one. A custom objective with an
+unmapped contact uses its captured contact as the sender. The visible employer
+and description still use the mission's catalog recipes.
+[Native failure path](../evidence/ordinary-missions.md#campaign-assignment-abandonment)
 
 ### Explicit fine abandonment
 

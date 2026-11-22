@@ -3105,6 +3105,19 @@ both NPC selection paths. The inspected Act 4 scene calls and
 `Run_Act5Scene2` give the mission to the Player. NPC campaign actions need
 their own evidence from the scenes that produce them.
 
+<a id="campaign-assignment-abandonment"></a>
+`MissionInterface::AbandonClick` at `0x0807c890` checks the captured assignment
+on confirmation, calls `MissionGenerator::MissionFailed` at `0x0812f100` and
+removes the assignment. `MissionFailed` applies minus twice the difficulty to
+Uplink score, then sends the ordinary failure notice from the raw employer.
+Only type 20 takes the separate fine branch. Neither function writes the
+special completion mask. The tracer and counterattack constructors at
+`0x08148b50` and `0x08147850` set the employer independently of the mailbox.
+This read used the pinned Linux program and revision recorded for
+special-assignment settlement. A custom standalone assignment with no
+company mapping uses its captured contact for the raw sender.
+[Abandonment contract](../content/mission-contact.md#campaign-assignment-abandonment)
+
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,
 listing and lifetime are implemented by ConsolePage for ordinary company and

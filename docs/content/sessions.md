@@ -171,6 +171,9 @@ have no such assignments. A completed objective uses the existing progress mask
 and no longer needs the type-0 record.
 [Native settlement](../evidence/ordinary-missions.md#special-assignment-settlement)
 
+Confirmed Abandon can retire one of these assignments while preserving
+its completion history. [Campaign abandonment](mission-contact.md#campaign-assignment-abandonment)
+
 ### Campaign board offers
 
 `plot-scene-v8` inherits version 7 and adds the following hosts.

@@ -79,7 +79,7 @@ end
 local function abandon()
   if host.mission_count() ~= 1 then return "unsupported" end
   local kind = host.mission(0, "type")
-  if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and kind ~= 20 and
+  if kind ~= 0 and kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and kind ~= 20 and
       (kind ~= 5 or not host.frame_user_result) and
       (kind ~= 7 or not host.account_change_result) and
       (kind ~= 6 or not host.trace_user_result) and
@@ -87,6 +87,7 @@ local function abandon()
       (kind ~= 10 or not host.remove_user_result) then return "unsupported" end
   local employer = host.employer_name(0)
   if employer == "" and host.contact(0) == internal then employer = "Uplink" end
+  if employer == "" and kind == 0 then employer = host.contact(0) end
   if employer == "" then return "unsupported" end
   local score, current, credit = change_uplink(-2 * host.mission(0, "difficulty"))
   host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)

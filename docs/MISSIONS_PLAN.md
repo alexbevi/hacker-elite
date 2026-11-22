@@ -108,9 +108,10 @@ the executable after reopening the saved grant. [Selected special assignments](c
 survive save and reopen. A selected reply can settle one by objective number
 and publish payment, ratings and the completion bit together. Scenes can list
 offers that transfer their objective and grants through Accept or Contact.
-Recover campaign NPC actions and their effects. Special-assignment abandonment
-and the built-in objective checks, program handoffs, replies, outbreak and
-recovery responses, and endings remain open.
+Confirmed Abandon retires an assigned objective and preserves its completion
+history. Recover campaign NPC actions and their effects. The built-in objective
+checks, program handoffs, replies, outbreak and recovery responses, and endings
+remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates

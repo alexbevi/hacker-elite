@@ -120,6 +120,8 @@ maps the file-server factory, versioned program files and login grants to select
 maps payment, both rating changes and the completion bit to selected campaign rules.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)
 maps dated listings and transfer of the offer's identity and grants.
+[Campaign abandonment](docs/evidence/ordinary-missions.md#campaign-assignment-abandonment)
+maps the confirmation, Uplink penalty and failure notice.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the first scene's password, Files and Mail settings pages to the shared controllers.
 

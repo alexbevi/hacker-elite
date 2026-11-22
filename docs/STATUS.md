@@ -144,7 +144,8 @@ and [test-selection policy](TESTING.md).
   use saved objective numbers. Selected scenes and replies can settle one
   with its payment, two rating changes and completion bit. Selected scenes
   can list offers with deferred grants. Accept and Contact transfer the
-  saved mission into the Player's assignments. NPC assignments, abandonment,
+  saved mission into the Player's assignments. Confirmed Abandon retires an
+  assigned special mission via the shared failure rule. Campaign NPC actions,
   built-in objectives, program handoffs, replies, outbreak and recovery
   responses, and endings remain open.
   [Campaign board offers](content/sessions.md#campaign-board-offers)

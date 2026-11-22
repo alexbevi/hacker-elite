@@ -46,7 +46,7 @@ if __name__ == "__main__":
     contract, data, base = (Path(arg).resolve() for arg in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite mission ") as directory:
         mission_fixtures(Path(directory), base)
-        for resume in [[], ["default"], ["custom"]]:
+        for resume in [[], ["default"], ["custom"], ["campaign"], ["campaign-contact"]]:
             result = subprocess.run(
                 [str(contract), directory, str(data), str(base),
                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), *resume],
