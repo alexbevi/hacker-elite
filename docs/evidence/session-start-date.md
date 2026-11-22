@@ -30,6 +30,14 @@ M9a2 preserves that supported subset, with hours-before-minutes order explicit
 in Lua as in native control flow. There is no claim of native RNG sequence,
 distribution, exact timestamp or complete-world parity.
 
+In the pinned Linux x86 build at revision `1792877132011:57ded7a6:3`,
+`Init_Game` `0x080fe1d0` seeds the process RNG with `srand(time(NULL))`
+before allocating the game. `Game::NewGame` reuses that stream.
+`Game::LoadGame` `0x0805b270` reseeds it from wall time before loading the
+world. Standalone reopening retains the saved portable RNG state. Native
+draw order can be compared from a controlled entry state, while saved
+continuation follows the standalone storage contract.
+
 ### Native world warm-up
 
 The pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`
