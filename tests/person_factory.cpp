@@ -134,6 +134,17 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     std::ofstream(root / "actual.json") << actual.dump();
     const auto baseline = encodeSessionRecord(state, content);
     auto standard = preparePersonCreation(content, state, source, PersonKind::Ordinary).state;
+    auto mixedRecords = state;
+    auto &social = std::ranges::find(mixedRecords.companyWorld->computers, "social", &SessionComputer::address)->records;
+    const auto lower = social.append({{"Name", "Zulu fixture"}, {"Social Security", "-1"}});
+    const auto upper = social.append({{"Name", "Alpha fixture"}, {"Social Security", "~"}});
+    const auto registered = social.append({{"Name", "Registered fixture"}, {"Social Security", "0"}});
+    const auto next = preparePersonCreation(content, mixedRecords, source, PersonKind::Ordinary).state;
+    const auto &inserted = next.findComputer("social")->records.entries();
+    const auto &ordinary = standard.findComputer("social")->records.entries().front();
+    require(inserted.size() == 4 && inserted[0].id == lower && inserted[1].fields == ordinary.fields &&
+                inserted[2].id == upper && inserted[3].id == registered && next.randomSeed == standard.randomSeed,
+            "Dynamic social record did not use the first greater Social Security key");
     for (int mode = 0; mode < 4; ++mode) {
         auto input = state;
         if (mode == 0) input.personNames.reset();

@@ -50,6 +50,12 @@ The first draw chooses month, the second day. Raw fields are:
 
 There is no age-dependent status filter or uniqueness retry for social numbers.
 Ordinary records use lexical Social Security insertion, not numeric sorting.
+Both `GeneratePerson` `0x08156cc0` and `GenerateAgent` `0x08156780` call
+`GenerateRecords` after inserting the person. In the pinned Linux x86 revision
+`1792877132011:57ded7a6:3`, that call uses the same Social Security key during
+startup and later births. The [person factory check](../../tests/person_factory.cpp)
+inserts into a mixed-order bank and checks the first greater row, preservation
+of existing record order and the unchanged RNG position.
 The registered record instead has D.O.B `24 - 3 - 1989`, Social Security
 `14011401`, Marital Status Single and Personal Status Self-Employed, with the
 registration handle as Name. It consumes no random draw. Its Name-sorted

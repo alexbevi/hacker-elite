@@ -1176,6 +1176,8 @@ The default follows native name/device/age/photo/voice/rank draw order, includin
 two consumed names and aliases for agents. It sets status zero, preserves native
 person targetability, captures Unlisted as the new personal company's administrator,
 then generates Social, Criminal, Academic and Financial records in that order.
+Social records insert at the first greater `Social Security` key. Existing rows
+retain their relative order, including rows added earlier by registration.
 Naming pool persistence, unique person names, declaration-order bank choice,
 finite world capacities and refusal to create a fallback bank remain explicit
 standalone adaptations. No name collision reroll is added. Raw computer names
