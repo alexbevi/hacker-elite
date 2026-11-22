@@ -935,6 +935,10 @@ The resolved gameplay SHA-256 is
 
 ### Public company, bank and InterNIC entry
 
+The desktop dialler shows a prompt below the keypad while the game is paused,
+including after restoring a paused session. Selecting Normal speed resumes
+dialling on the existing keypad. The prompt uses `desktop.dial.paused`.
+
 PublicServicePage is a C++ UI owner for ordinary-company welcomes, the bank's
 public menu and InterNIC's welcome/menu. Desktop selects banks by canonical financial declaration or initialized
 role, and InterNIC by initialized role, preserving

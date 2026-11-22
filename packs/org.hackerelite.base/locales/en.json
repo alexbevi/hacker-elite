@@ -492,6 +492,7 @@
     "hud.speed.veryfast.tooltip": "Run at VERYFAST speed",
     "hud.pause.title": "Message",
     "hud.pause.body": "Uplink is paused\nClick Close to continue",
+    "desktop.dial.paused": "Game paused. Select Normal speed to dial.",
     "hud.toolbar.software.tooltip": "Run a software application",
     "hud.toolbar.hardware.label": "Hardware",
     "hud.toolbar.hardware.tooltip": "Show the hardware installed in your gateway",

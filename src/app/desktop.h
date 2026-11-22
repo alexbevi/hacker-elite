@@ -335,6 +335,7 @@ private:
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;
+    std::optional<RemoteText> _dialPausePrompt;
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
     std::optional<LinkRequest> _linkRequest;
@@ -402,7 +403,7 @@ private:
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     std::unique_ptr<LinksView> _linksView;
-    RemoteTextPainter _gatewayPainter;
+    RemoteTextPainter _remoteText;
     TextRenderer _gatewayLegacy;
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;

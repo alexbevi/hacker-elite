@@ -103,7 +103,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
       _taskClock(std::move(taskClock)),
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
-      _gatewayPainter(renderer, shared.assets->fonts, shared.assets->theme),
+      _remoteText(renderer, shared.assets->fonts, shared.assets->theme),
       _gatewayLegacy(renderer, shared.assets->fonts.get(FontRole::Small)),
       _gatewayBackgrounds(renderer, shared.assets->theme),
       _tooltips(renderer, shared.assets->fonts, shared.assets->theme),
@@ -2240,6 +2240,12 @@ void Desktop::installDial() {
             (!_nextDialAccount || !matchesAccount(*_nextDialAccount) || _nextDialAccount->bank != _nextDialTarget))
             throw std::runtime_error("Account source changed before publication");
     }
+    if (!_dialPausePrompt) {
+        const auto prompt = _shared->content->catalogs().lookup(_shared->locale,
+            "org.hackerelite.base:desktop.dial.paused");
+        _dialPausePrompt = prepareRemoteText(_shared->data, _shared->assets->fonts, prompt,
+            RemoteTextStyle::Body, {90, 234, 270, 30}, !_shared->localized && _shared->locale == "en");
+    }
     std::vector<std::shared_ptr<Button>> removed =
         _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2917,11 +2923,11 @@ void Desktop::drawGateway(const Gateway &page) {
     } restore{_renderer, clipped, old, blend};
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
 
-    if (page.lost) _gatewayPainter.draw(page.lost->text);
+    if (page.lost) _remoteText.draw(page.lost->text);
     for (unsigned i = 0; i < (page.second ? 5U : 4U); ++i) {
         const auto &part = page.text[i];
         if (i < 3) {
-            _gatewayPainter.draw(part);
+            _remoteText.draw(part);
             continue;
         }
         const auto b = part.bounds;
@@ -2935,7 +2941,7 @@ void Desktop::drawGateway(const Gateway &page) {
             _gatewayLegacy.drawLegacy(part.text, b.x + b.w / 2 - width / 2, b.y + b.h / 2 + 2,
                                       _shared->assets->theme.color("DefaultText").rgb());
         } else
-            _gatewayPainter.draw(part);
+            _remoteText.draw(part);
     }
 }
 void Desktop::consume(std::uint32_t now) {
@@ -3844,8 +3850,13 @@ void Desktop::draw() {
         _layout->draw();
     if (_software)
         _software->draw();
-    if (_dialler)
+    if (_dialler) {
         _dialler->draw();
+        if (!_session->state()->speed && _dialler->active()) {
+            _gatewayBackgrounds.panel(_dialPausePrompt->bounds);
+            _remoteText.draw(*_dialPausePrompt);
+        }
+    }
     for (const auto task : _taskViewOrder) {
         for (const auto &tool : _fileTools)
             if (tool->task() == task) tool->draw();
