@@ -5,6 +5,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -172,6 +173,46 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_ReadSurfacePixel(pixels, x, y, &r, &g, &b, &a));
         return std::array{r, g, b};
     };
+    {
+        auto shared = sharedData();
+        GameSession session;
+        const auto middle = prepare(*shared, session);
+        auto &model = *session.state();
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored, {},
+                        WorldUpdateExecution::Background);
+        open(desktop);
+        if (quickLinks) {
+            click(desktop, "linksscreen_link 1", 210);
+        } else {
+            route(desktop, middle, 203);
+            click(desktop, "worldmap_connect", 210);
+        }
+        cache(desktop);
+        const auto number = desktop.buttons().get("dialler.number");
+        require(number && number->caption.empty(), "Desktop did not start the dialler");
+        std::uint32_t now = 1000;
+        for (char d : std::string_view("23477366")) {
+            desktop.update(now);
+            digit(desktop, d);
+            now += 110;
+        }
+        click(desktop, "hud_speed 3", now - 1);
+        require(model.speed == 3, "Could not select Very Fast during the dial");
+        model.date = std::max({model.date, model.worldNextUpdate, model.worldSchedule->events.front().date}) + 1;
+        desktop.update(now);
+        require(desktop.worldClockHeld() && number->caption == "234.773.0.666" && !model.connected,
+                "A pending world tick prevented the dialler from showing its last digit");
+        digit(desktop, '6');
+        const std::vector<std::string> expected = quickLinks
+            ? std::vector<std::string>{"127.0.0.1", "234.773.0.666"}
+            : std::vector<std::string>{"127.0.0.1", middle, "234.773.0.666"};
+        desktop.update(now + 110);
+        desktop.update(now + 111);
+        require(model.connected && model.route == expected && !desktop.worldClockHeld() &&
+                    !desktop.buttons().get("dialler.number") && desktop.buttons().get("publicserver_message") &&
+                    desktop.buttons().get("hud_location")->caption == expected.back() && !desktop.takeError(),
+                "Dialling across a background world tick did not publish the route and remote page");
+    }
     if (quickLinks) {
         for (const auto name :
              {"default", "localhost", "deleted", "unsupported", "paused", "replace", "map-replace", "quick-replace"}) {
