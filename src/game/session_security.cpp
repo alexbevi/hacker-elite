@@ -2077,6 +2077,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->news.swap(d.after->news);
         _state->plotRevelationVersion = d.after->plotRevelationVersion;
         _state->plotFaithVersion = d.after->plotFaithVersion;
+        _state->plotFaction = d.after->plotFaction;
         _state->plotAgents.swap(d.after->plotAgents);
         _state->plotInfections.swap(d.after->plotInfections);
         _state->plotInfectionAttempts = d.after->plotInfectionAttempts;

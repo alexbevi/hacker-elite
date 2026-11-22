@@ -58,19 +58,32 @@ def fixtures(root, base):
         ('tracer-reply-error', 'if host.tracer_address() ~= "10.20.30.41" then return false end',
          'error("incoming-private-marker")'),
         ('attachment-reply', '', ''),
-        ('attachment-reply-error', '', 'error("incoming-private-marker")'),
+        ('attachment-reply-error', '', 'host.set_campaign_faction("arc"); error("incoming-private-marker")'),
     ]:
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         attachment = name.startswith('attachment-')
-        manifest['requires'].append('plot-reply-v7' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
+        manifest['requires'].append('plot-reply-v8' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
         if attachment:
-            manifest['requires'].append('messageformat-v1')
+            manifest['requires'] += ['messageformat-v1', 'plot-scene-v17']
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': rule}
         manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+        if attachment:
+            scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+            scene['script'] = 'scripts/scene.lua'
+            manifest['behaviors']['scene'] = scene
+            manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
+            (folder / scene['script']).write_text("""return {run=function(date, act, scene)
+                assert(act == 2 and scene == 1 and host.campaign_faction() == "arunmor")
+                assert(host.set_campaign_faction == nil)
+                local mail = host.notice(0, "Survey Dispatch", "org.example.flow:sender",
+                    "org.example.flow:subject", "org.example.flow:body")
+                host.notice_attach_program(mail, "Survey Toolkit", 1, 1.25, 24)
+                return nil
+            end}""")
         write_json(folder / 'manifest.json', manifest)
         catalog = folder / 'locales/en.json'
         messages = json.loads(catalog.read_text())
@@ -97,7 +110,7 @@ def fixtures(root, base):
             return true
         end}'''
         program = '''if body == "Captured {weather}" then
-                assert(not host.attachment_present())
+                assert(not host.attachment_present() and host.campaign_faction() == "unknown")
                 assert(host.campaign_program_version("faith") == -1)
                 host.set_campaign_program_version("faith", 0.25)
                 host.assign_special(27, 3, 175, recipient, "org.example.flow:sender",
@@ -109,7 +122,8 @@ def fixtures(root, base):
                 host.notice(0, recipient, "org.example.flow:sender", "org.example.flow:rejected", "org.example.flow:retry")
                 return true
             else
-                assert(host.campaign_program_version("faith") == 0.25)
+                assert(host.campaign_program_version("faith") == 0.25 and host.campaign_faction() == "unknown")
+                host.set_campaign_faction("arunmor")
                 host.set_campaign_program_version("faith", host.attachment_version())
                 assert(host.complete_special(27, false, "org.example.flow:receipt"))
             end''' if attachment else ''

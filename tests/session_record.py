@@ -1200,6 +1200,24 @@ class SessionRecord(unittest.TestCase):
         del state["plot_revelation_version"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_campaign_faction_requires_body_110(self):
+        body = account_change_body(self.body)
+        body["version"] = 110
+        state = body["state"]
+        state["plot_revelation_version"] = 0.25
+        for faction in (-1, 0, 1):
+            state["plot_faction"] = faction
+            self.restore(body=body)
+        body["version"] = 109
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 110
+        for faction in (-2, 2, None, "arc"):
+            state["plot_faction"] = faction
+            self.restore(body=body, error="invalid-fields")
+        state["plot_faction"] = 1
+        del state["plot_revelation_version"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_player_mail_attachments_require_body_109(self):
         body = account_change_body(self.body)
         body["version"] = 109

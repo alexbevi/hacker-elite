@@ -3246,6 +3246,30 @@ Standalone retains its existing Revelation field and stores Faith
 alongside it. Selected scenes and replies choose how to change them.
 [Version hosts and save fields](../content/sessions.md#campaign-program-versions)
 
+<a id="campaign-faction"></a>
+Both PlotGenerator constructors (`0x081515d0` and `0x08151790`) clear the
+signed 32-bit faction at `PlotGenerator+0x190`. Save (`0x08144340`) and
+Load (`0x081446f0`) store the field independently of the two program versions.
+
+In the initial executable submission branch, `PlayerContactsARUNMOR` at
+`0x08151950` takes the version from the accepted attachment, issues the
+reward and a notice, and records +1 at `0x08151ac6` before advancing the
+campaign and scheduling its successor. `IsMissionComplete_MaidenFlight` at
+`0x0814f860` checks the target computer for a positive infection version,
+settles the ARC objective, issues a notice, and records -1 at `0x0814f945`
+before updating both program versions and scheduling the successor.
+
+`Run_Act2Scene2` at `0x0814ded0` reads zero for the unsigned-up branch.
+`Run_Act5Scene2` at `0x0814d700` reads both signed values to select its
+branch. The later program submission at `0x08151950` also reads the faction
+alongside the stored Faith version. The pinned Linux program at revision
+`1792877132011:57ded7a6:3` has only the two constructor resets and the two
+reply-path stores to the field in the searched MOV instructions.
+
+Standalone initializes the field with the campaign and gives selected
+replies authority to choose a side. A saved side can drive a later scene's
+mail and program handoff. [Faction hosts and save field](../content/sessions.md#campaign-faction)
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

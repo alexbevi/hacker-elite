@@ -51,7 +51,7 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
 }
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion &&
+    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
                 !state.plotInfectionAttempts && !state.worldSchedule->pendingPlot,
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
@@ -63,6 +63,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
     auto candidate = state;
     candidate.plotInfectionAttempts = 0;
     candidate.plotFaithVersion = 0.0f;
+    candidate.plotFaction = PlotFaction::Unaligned;
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     const auto active = [&] {
@@ -122,7 +123,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
                                   requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
                                   requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
-                                  requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16"));
+                                  requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
+                                  requirements.contains("plot-scene-v17"));
 }
 namespace {
 struct PlotHosts {
@@ -149,6 +151,8 @@ struct PlotHosts {
     const std::optional<FileData> *replyAttachment = nullptr;
     bool campaignVersions = false;
     bool noticePrograms = false;
+    bool readFaction = false;
+    bool chooseFaction = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -205,6 +209,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.readFaction) {
+        hosts.push_back({"campaign_faction", {}, String, [&](auto) -> ScriptValue {
+            active();
+            if (!candidate.plotFaction) return std::string("unknown");
+            switch (*candidate.plotFaction) {
+            case PlotFaction::Arc: return std::string("arc");
+            case PlotFaction::Unaligned: return std::string("unaligned");
+            case PlotFaction::Arunmor: return std::string("arunmor");
+            }
+            throw std::runtime_error("Unknown campaign faction");
+        }});
+    }
+    if (capabilities.chooseFaction) {
+        hosts.push_back({"set_campaign_faction", {String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto &faction = std::get<std::string>(args[0]);
+            require(candidate.plotRevelationVersion && (faction == "arc" || faction == "arunmor"),
+                    "Invalid campaign faction selection");
+            candidate.plotFaction = faction == "arc" ? PlotFaction::Arc : PlotFaction::Arunmor;
+            return {};
+        }});
+    }
     if (capabilities.campaignVersions) {
         const auto programVersion = [&](const ScriptValue &program) -> std::optional<float> & {
             active();
@@ -915,7 +941,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool noticePrograms = selected.requirements.contains("plot-scene-v16");
+    const bool faction = selected.requirements.contains("plot-scene-v17");
+    const bool noticePrograms = faction || selected.requirements.contains("plot-scene-v16");
     const bool versions = noticePrograms || selected.requirements.contains("plot-scene-v15");
     const bool specialExpiry = versions || selected.requirements.contains("plot-scene-v14");
     const bool mailDelivery = specialExpiry || selected.requirements.contains("plot-scene-v13");
@@ -940,7 +967,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
-                    .noticePrograms = noticePrograms},
+                    .noticePrograms = noticePrograms, .readFaction = faction},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
@@ -949,7 +976,7 @@ bool hasPlotReply(const ContentSet &content) {
     return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") ||
         requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4") ||
         requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6") ||
-        requirements.contains("plot-reply-v7");
+        requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -960,7 +987,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool versions = selected.requirements.contains("plot-reply-v7");
+    const bool faction = selected.requirements.contains("plot-reply-v8");
+    const bool versions = faction || selected.requirements.contains("plot-reply-v7");
     const bool readAttachment = versions || selected.requirements.contains("plot-reply-v6");
     const bool inspectDelivery = readAttachment || selected.requirements.contains("plot-reply-v5");
     const bool special = inspectDelivery || selected.requirements.contains("plot-reply-v4");
@@ -978,7 +1006,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                     {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
-                                     .campaignVersions = versions},
+                                     .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

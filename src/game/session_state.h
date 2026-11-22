@@ -505,6 +505,8 @@ struct SessionNews {
     std::optional<SessionNewsText> details{};
     bool operator==(const SessionNews &) const = default;
 };
+enum class PlotFaction : std::int32_t { Arc = -1, Unaligned = 0, Arunmor = 1 };
+
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -556,6 +558,7 @@ struct SessionState {
     // Global plot version, separate from each computer's infection observation.
     std::optional<float> plotRevelationVersion{};
     std::optional<float> plotFaithVersion{};
+    std::optional<PlotFaction> plotFaction{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;

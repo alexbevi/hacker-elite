@@ -132,7 +132,8 @@ and [test-selection policy](TESTING.md).
   checks or read an [attached program's metadata](content/mail.md#attached-programs)
   from the saved submission and compare it with a
   [saved campaign version](content/sessions.md#campaign-program-versions).
-  The offline sweep calls a selected campaign
+  A selected reply can choose the [saved faction](content/sessions.md#campaign-faction)
+  that later scenes and replies read. The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected

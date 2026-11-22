@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v16` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v17` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -313,6 +313,26 @@ Body 108 adds `plot_faith_version`. Body 95 and later retain the existing
 leave Faith unknown. Reopening reads the captured values without calling
 the campaign initializer.
 [Native version fields](../evidence/ordinary-missions.md#campaign-program-versions)
+
+### Campaign faction
+
+The campaign starts unaligned. Body 110 stores `plot_faction` as -1 for ARC,
+0 for unaligned or 1 for Arunmor. Earlier saves leave the faction unknown.
+Restore keeps the captured value alongside the campaign versions and scene
+queue.
+
+`plot-scene-v17` and `plot-reply-v8` inherit the previous contracts and add
+`campaign_faction() -> string`. It returns `arc`, `unaligned`, `arunmor` or
+`unknown`. Replies also get `set_campaign_faction(faction) -> nil`, which
+accepts `arc` or `arunmor` in an initialized campaign. The chosen side
+is immediately visible to the callback. The reply rule owns the objective
+and phase checks and the conditions for selecting a side.
+
+The value publishes with the reply's other effects and the consumed
+submission. A rejected candidate leaves the saved faction and submission
+intact. A later scene can use the result when it chooses its own effects.
+The shipped faction-selection and follow-up rules remain open.
+[Native faction evidence](../evidence/ordinary-missions.md#campaign-faction)
 
 ### Saved campaign observations
 
@@ -1237,7 +1257,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 109. Body 109 retains
+conversion accepts bodies 1 through 110. Body 110 retains the
+[campaign faction](#campaign-faction). Body 109 retains
 [Player mail attachments](mail.md#incoming-campaign-programs). Body 108 retains the
 [Faith version](#campaign-program-versions). Bodies 106 and 107 retain
 [personal computer mail](#personal-computer-mail), including sent rows in body 107. Body 105 retains

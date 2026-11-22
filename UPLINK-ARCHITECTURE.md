@@ -126,6 +126,8 @@ map the native file checks to the queued attachment snapshot.
 map Player message delivery to an automatic first-fit gateway copy and the mail reader.
 [Campaign program versions](docs/evidence/ordinary-missions.md#campaign-program-versions)
 map Revelation and Faith to separate saved facts.
+[Campaign faction](docs/evidence/ordinary-missions.md#campaign-faction)
+maps reply-driven side selection to one saved field shared with scenes.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)
