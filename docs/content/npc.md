@@ -845,7 +845,9 @@ Body 56 stores this mission kind across owners; older bodies still reject it.
 org.hackerelite.base:world.npc-connection requires npc-connection-v1 and
 behaviors-v1, null state_schema and exactly
 `establish(rank: integer, target: string) -> nil`. The caller captures a real
-population person, its known rank and the mission target. The synchronous source
+population person, its known rank and a target computer. NPC mission attempts
+and [selected campaign scenes](sessions.md#campaign-agent-actions) use the same
+rule. The synchronous source
 callbacks are borrowed through nested Internal Services creation. No UI task,
 authentication grant or wall-clock timer is created. The operation protocol is
 reset, zero or more hop requests, connect, optional evidence editing, disconnect,

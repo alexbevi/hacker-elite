@@ -112,8 +112,10 @@ Confirmed Abandon retires an assigned objective and preserves its completion
 history. Selected scenes can change an Agent's status and replace their
 company appointments and append paired computer logs. They can queue
 [personal computer mail](content/sessions.md#personal-computer-mail) and read
-the saved cancellation state from Mail Settings. Recover the remaining
-campaign NPC actions. The built-in objective checks, program and mail
+the saved cancellation state from Mail Settings.
+[Selected Agent actions](content/sessions.md#campaign-agent-actions) can
+execute an NPC connection and add a file to an Agent's personal computer.
+Recover the remaining campaign NPC actions. The built-in objective checks, program and mail
 handoffs, replies, outbreak and recovery responses, and endings remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 

@@ -33,7 +33,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v11', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v12', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -56,6 +56,21 @@ def prepare(root, base):
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
+        if scene == 4 or scene == 5 then
+            local manager = host.remembered_agent("station-manager")
+            assert(host.random(1, 20) >= 1)
+            host.connect_agent(manager, "10.20.30.41")
+            host.deposit_agent_file(manager, "Wind archive", 4, 2, 1.25, 6)
+            local address = "10.20.30.54"
+            for _, recipient in ipairs({0, 2}) do
+                local message = host.notice(recipient, "observatory@fixture", "org.example.flow:scene-sender",
+                    "org.example.flow:scene-subject", "org.example.flow:scene-body")
+                host.notice_link(message, address)
+                host.notice_code(message, address, "", "personal-fixture-code")
+            end
+            assert(scene == 4)
+            return nil
+        end
         if scene == 3 then
             assert(host.personal_mail_state("10.20.30.54", 10) == "pending")
             assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")
@@ -86,12 +101,6 @@ def prepare(root, base):
         assert(host.personal_mail_state(address, 20) == "pending")
         host.append_scene_log(address, "unknown", "unknown", "org.example.flow:log-calibration")
         host.append_scene_log(address, host.location_address(1), " ", "org.example.flow:log-antenna")
-        for _, recipient in ipairs({0, 2}) do
-            local message = host.notice(recipient, "observatory@fixture", "org.example.flow:scene-sender",
-                "org.example.flow:scene-subject", "org.example.flow:scene-body")
-            host.notice_link(message, address)
-            host.notice_code(message, address, "", "personal-fixture-code")
-        end
         assert(scene == 1)
         return nil
     end}''')

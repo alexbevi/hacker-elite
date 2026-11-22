@@ -5,6 +5,7 @@
 #include "game/company_administrators.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
+#include "game/npc_connection.h"
 #include "game/player_balance_change.h"
 #include "game/rating_change.h"
 #include "game/session_random.h"
@@ -116,7 +117,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
                                   requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
-                                  requirements.contains("plot-scene-v11"));
+                                  requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12"));
 }
 namespace {
 struct PlotHosts {
@@ -136,6 +137,7 @@ struct PlotHosts {
     bool agentStatusChanges = false;
     bool computerLogs = false;
     bool personalMail = false;
+    bool agentActions = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -540,6 +542,43 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(position <= people.size(), "Unknown plot Agent index");
         return *candidate.findPerson(people[position - 1]);
     };
+    if (capabilities.agentActions) {
+        hosts.push_back({"connect_agent", {Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto id = agent(args[0]).id;
+            const auto &address = std::get<std::string>(args[1]);
+            require(candidate.findComputer(address), "Agent connection requires a captured computer");
+            candidate.randomSeed = random.state();
+            auto connected = prepareNpcConnection(content, candidate, id, address, *capabilities.sceneSource, cancellation);
+            candidate = std::move(connected.state);
+            random = SessionRandom(candidate.randomSeed);
+            effects.agentConnectionsChanged = true;
+            effects.computerLogsChanged = true;
+            return {};
+        }});
+        hosts.push_back({"deposit_agent_file", {Integer, String, Integer, Integer, Number, Integer}, Nil,
+                [&](auto args) -> ScriptValue {
+            const auto &person = agent(args[0]);
+            const auto *computer = candidate.findComputer(person.localHost);
+            auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
+            require(computer && computer->layout == ComputerLayout::PlotPersonal &&
+                        computer->company == person.name && host != candidate.hosts.end() && host->files,
+                    "File deposit requires the Agent's personal computer");
+            const auto size = integer(args[2]);
+            const auto encryption = integer(args[3]);
+            const auto version = std::get<double>(args[4]);
+            const auto growth = integer(args[5]);
+            require(size > 0 && growth >= 0 &&
+                        static_cast<std::size_t>(growth) <= FileBank::maxCapacity - host->files->memory().size() &&
+                        encryption >= 0 && std::isfinite(version) && version > 0 && version <= 1000,
+                    "Invalid Agent file metadata or bank capacity");
+            auto bank = *host->files;
+            bank.grow(bank.memory().size() + growth);
+            require(bank.insert({std::get<std::string>(args[1]), 1, size, encryption, 0, static_cast<float>(version), 0}).has_value(),
+                    "Cannot place the Agent's file");
+            *host->files = std::move(bank);
+            return {};
+        }});
+    }
     const auto plotRole = [&](const ScriptValue &key) -> const std::string & {
         active();
         const auto &role = std::get<std::string>(key);
@@ -690,6 +729,7 @@ void PlotEffects::merge(const PlotEffects &other) {
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
     agentStatusChanged |= other.agentStatusChanged;
+    agentConnectionsChanged |= other.agentConnectionsChanged;
     computerLogsChanged |= other.computerLogsChanged;
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
@@ -730,7 +770,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool mail = selected.requirements.contains("plot-scene-v11");
+    const bool actions = selected.requirements.contains("plot-scene-v12");
+    const bool mail = actions || selected.requirements.contains("plot-scene-v11");
     const bool logs = mail || selected.requirements.contains("plot-scene-v10");
     const bool status = logs || selected.requirements.contains("plot-scene-v9");
     const bool offers = status || selected.requirements.contains("plot-scene-v8");
@@ -748,7 +789,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
-                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail},
+                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

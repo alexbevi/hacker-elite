@@ -118,8 +118,9 @@ following effects remain open.
 
 <a id="campaign-agent-status"></a>
 `Run_Act1Scene5` at `0x0814bfd0` finds a saved Agent and their personal
-computer. Its successful branch appends an access-log entry and updates
-the computer's mail page before calling `Person::SetStatus(2)` at
+computer. Its successful branch connects the Agent to a separate mainframe,
+appends a log there, then deposits a file and updates the mail page at the
+Agent's home before calling `Person::SetStatus(2)` at
 `0x08164a20`. The setter stores the raw status at `Person+0x224` and
 calls `WorldGenerator::ReplaceAdminCompanies` for a nonzero value. The
 scene publishes its news after the status call. This read used the pinned
@@ -135,8 +136,9 @@ and order. The built-in scene still needs its story and mail delivery sequence.
 three logs in order. Each calls `WorldGenerator::GetRandomLocation` at
 `0x08154e50` for its source and stores a single-space owner. That selector
 draws one index from the location-name tree's key array. `Run_Act1Scene5`
-at `0x0814bfd0` appends one entry to the resolved personal computer with
-raw `unknown` source and owner.
+at `0x0814bfd0` appends one entry to the mainframe after the Agent's
+connection, with raw `unknown` source and owner. It resolves the Agent's
+personal computer afterward.
 
 Both scenes use the current world date and set Data1 only.
 `AccessLog::SetProperties` at `0x0811aef0` stores type 1 and suspicious
@@ -146,6 +148,26 @@ used the pinned Linux program at revision `1792877132011:57ded7a6:3`.
 The selected scene chooses the target, source, owner and detail. Standalone
 uses the saved location index and the shared paired log bank.
 [Selected log hosts](../content/sessions.md#campaign-computer-logs)
+
+<a id="campaign-agent-actions"></a>
+In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
+`Run_Act1Scene5` at `0x0814bfd0` resolves a saved Agent and a mainframe.
+After their existence checks, it passes the mainframe address to
+`Agent::EstablishConnection` at `0x080ffab0`. That is the same routine
+used for [NPC mission route evidence](npc-trace-publication.md#file-attempts-and-establishconnection),
+including the final reset to the Agent's local host. The scene then appends
+a separate access log to the mainframe and resolves the Agent's home.
+
+`Data::SetDetails` at `0x08111960` sets type 1, size 3, encryption 5,
+compression 0, binary32 version 0.7 and software type 0. The size field
+at +0x48 is also the slot count used by `DataBank::PutData` at
+`0x081124a0`. The scene grows the personal bank by five memory units with
+`DataBank::SetSize` at `0x08112480`, then calls the first-fit overload of
+`DataBank::PutData` at `0x08112540`. It does not branch on its returned
+success value before setting up mail controls. Standalone rejects the entire
+private scene if placement fails. Selected scenes supply their own file
+metadata and growth.
+[Selected Agent action hosts](../content/sessions.md#campaign-agent-actions)
 
 <a id="campaign-personal-mail"></a>
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,

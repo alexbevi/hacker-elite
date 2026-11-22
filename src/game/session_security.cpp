@@ -2103,7 +2103,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
         if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
             _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
-        if (!d.npcAttempts.empty() || d.traceConsequences) {
+        if (!d.npcAttempts.empty() || d.traceConsequences || d.plot.agentConnectionsChanged) {
             static_assert(std::is_nothrow_swappable_v<SessionRatings> &&
                 std::is_nothrow_swappable_v<std::optional<SessionActorConnection>> &&
                 std::is_nothrow_swappable_v<std::optional<std::string>>);

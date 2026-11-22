@@ -5,7 +5,9 @@
 #include "company_world_fixture.h"
 #include "game/initialized_computers.h"
 #include "game/company_world.h"
+#include "game/computer_activity.h"
 #include "game/game_date.h"
+#include "game/npc_connection.h"
 #include "game/player_financial.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
@@ -33,6 +35,7 @@ constexpr auto andromedaAddress = "10.20.30.53";
 constexpr auto personalAddress = "10.20.30.54";
 constexpr auto sparePersonalAddress = "10.20.30.55";
 constexpr auto personalCode = "personal-fixture-code";
+constexpr std::array campaignRelays{"10.20.30.56", "10.20.30.57"};
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct NoticeSite {
     InitializedComputerRole role;
@@ -197,6 +200,16 @@ struct Fixture {
                     {16, 0, 1, {}}, 0, true, true, {}};
                 spareComputer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(spareComputer));
+                std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address)->logs.emplace();
+                for (const auto address : campaignRelays) {
+                    auto relay = *state.findHost(Test::companyPublic);
+                    relay.address = address;
+                    state.hosts.push_back(std::move(relay));
+                    SessionComputer computer{address, "Campaign relay " + std::string(address), "Fixture Company",
+                                             {2, 15, 3, {}}, 0, true, true, {}};
+                    computer.logs.emplace();
+                    state.companyWorld->computers.push_back(std::move(computer));
+                }
                 state.population = SessionPopulation{3, {
                     {1, "Zeta Observer", sparePersonalAddress, Test::companyPublic, Test::companyPublic,
                      30, 1, 1, false, SessionAgentFacts{"Spare"}, {2, 1, 1, 12, 0}, SessionIncomingMail{}},
@@ -1357,8 +1370,47 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         const auto &captured = state.findComputer(personalAddress)->logs->entries();
         require(captured.size() == 4 && captured.back().visible && captured.back().visible->date == before.date,
                 "Scene log did not capture the dispatch date");
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 5});
+        state.worldNextUpdate = state.date - 1;
+        const auto beforeAction = state;
+        rejected = false;
+        try { (void)f.session.prepareWorldUpdate(); }
+        catch (const std::exception &) { rejected = true; }
+        require(rejected && state.sameWorld(beforeAction), "Failed scene published Agent connection or file effects");
+        event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        event->plot->scene = 4;
+        const auto beforeSuccess = state;
+        auto routeInput = state;
+        applyComputerActivity(*f.shared->content, routeInput);
+        routeInput.worldSchedule.reset();
+        SessionRandom routeRandom(routeInput.randomSeed);
+        (void)routeRandom.draw(1, 20);
+        routeInput.randomSeed = routeRandom.state();
+        const auto routed = prepareNpcConnection(*f.shared->content, routeInput, 2, Test::companyInternal);
+        auto acted = f.session.prepareWorldUpdate();
+        require(state.sameWorld(beforeSuccess), "Prepared Agent scene changed the live world");
+        f.session.commitSecurity(acted);
+        require(state.randomSeed == routed.state.randomSeed, "Agent connection lost the preceding scene draw or nested RNG");
+        require(state.route == beforeSuccess.route &&
+                    state.findComputer(Test::companyInternal)->logs == routed.state.findComputer(Test::companyInternal)->logs,
+                "Agent connection changed the Player route or lost its staged destination logs");
+        require(&*state.findHost(personalAddress)->files == bank &&
+                    bank->find(retained.entries()[0]->id) &&
+                    bank->find(retained.entries()[0]->id)->data == retained.entries()[0]->data,
+                "File deposit replaced the borrowed bank or changed its original file");
     }
     auto &state = *f.session.state();
+    const auto *actor = state.findPerson(2);
+    const auto &destinationLogs = state.findComputer(Test::companyInternal)->logs->entries();
+    const auto &deposit = *state.findHost(personalAddress)->files;
+    require(actor->remoteHost == personalAddress && actor->connection == SessionActorConnection{0, 0, {personalAddress}} &&
+                destinationLogs.size() == 2 && destinationLogs[0].original && destinationLogs[1].original &&
+                destinationLogs[0].original->type == 2 && destinationLogs[1].original->type == 3 &&
+                destinationLogs[0].original->owner == actor->name && destinationLogs[1].original->owner == actor->name &&
+                destinationLogs[0].original->source == destinationLogs[1].original->source &&
+                std::ranges::find(campaignRelays, destinationLogs[0].original->source) != campaignRelays.end() &&
+                deposit.memory().size() == 16 && deposit.at(1) && deposit.at(1)->data == FileData{"Wind archive", 1, 4, 2, 0, 1.25f, 0},
+            "Agent connection logs, local reset or deposited file were lost on publication or restore");
     const auto &sceneLogs = state.findComputer(personalAddress)->logs->entries();
     require(sceneLogs.size() >= 4 && sceneLogs[0].visible && sceneLogs[0].original &&
                 sceneLogs[0].visible->data[0] == "Edited fixture entry" &&
@@ -1416,7 +1468,8 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     require(files->bounds.y < mail->bounds.y, "Personal computer did not put Files before Mail settings");
     t.click(files->id());
     require(t.button("fileserverscreen_subtitle")->caption == "Files" && f.session.permitsRemote(RemoteOperation::ListFiles) &&
-                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
+                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note") &&
+                t.button("fileserverscreen_file 1")->caption.starts_with("Wind archive"),
             "Personal Files did not open the owner's bank");
     t.click(std::string("fileserverscreen_click 2 ") + personalAddress);
     t.wait(12);

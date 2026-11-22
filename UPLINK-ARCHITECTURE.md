@@ -126,6 +126,8 @@ maps the confirmation, Uplink penalty and failure notice.
 maps scene status changes and their company administrator consequences.
 [Campaign computer logs](docs/evidence/ordinary-missions.md#campaign-computer-logs)
 maps scene appends to paired computer log banks.
+[Campaign Agent actions](docs/evidence/ordinary-missions.md#campaign-agent-actions)
+maps NPC connections and personal file deposits to the shared route and bank owners.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the password, Files and Mail Settings pages to the shared controllers.
 [Campaign personal mail](docs/evidence/ordinary-missions.md#campaign-personal-mail)

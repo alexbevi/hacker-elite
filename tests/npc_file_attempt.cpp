@@ -33,7 +33,8 @@ SessionNpcPerson &queue(SessionState &state) {return *std::ranges::find(state.np
 void quiet(SessionState &state) {
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insert(kind,*state.loanInterestNext);
+            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch,WorldEventKind::RecentHackCheck})
+        state.worldSchedule->insert(kind,*state.loanInterestNext);
 }
 SessionState fixture(const ContentSet &content,int kind=2,bool background=false,unsigned relays=10) {
     auto state=createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));

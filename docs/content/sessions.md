@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v11` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v12` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -245,6 +245,23 @@ row on the current authenticated computer. Body 106 preserves row order,
 catalog references and each cancellation marker. Older bodies start with an
 empty queue. Built-in sending and campaign progression remain open.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
+
+### Campaign Agent actions
+
+`plot-scene-v12` inherits version 11 and adds these hosts.
+
+| Host | Result |
+| --- | --- |
+| `connect_agent(index, address) -> nil` | Run the selected [NPC connection rule](npc.md#npc-file-attempts-and-bounce-evidence) for the indexed Agent and a captured target computer. Consume the scene's current RNG and resume the scene from the rule's final RNG state. Publish the paired route logs and the Agent's final local connection state. |
+| `deposit_agent_file(index, title, size, encryption, version, growth) -> nil` | Grow the indexed Agent's saved personal file bank by the supplied nonnegative memory count and insert a type-1 file at the first fit. Size is positive and independent of growth. Compression and software type are zero. The title is the stored filename. |
+
+The scene chooses the Agent, target, metadata and order. Both operations
+prepare against the scene's private world. An invalid target, rejected route
+or failed file insertion rejects the scene. Publication preserves the
+Player's connection and the existing file bank and IDs. The existing save
+fields retain the Agent's final route, logs and file. The built-in campaign
+still needs its scene handlers.
+[Native connection and deposit](../evidence/ordinary-missions.md#campaign-agent-actions)
 
 ### Saved campaign observations
 
