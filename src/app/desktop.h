@@ -89,6 +89,9 @@ public:
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
     void storeState();
+    void setQuicksaves(const QuicksaveSlots &slots);
+    std::optional<unsigned> takeQuicksaveRequest();
+    SessionState quicksaveSnapshot() const;
     using TerminalAcceptance = std::function<SessionPublication()>;
     using TerminalPublication = std::function<void(const SessionState &, std::uint32_t, const TerminalAcceptance &)>;
     // The frontend preflights the destination, accepts the proposal through the
@@ -362,6 +365,9 @@ private:
     bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;
+    std::array<std::shared_ptr<Button>, QuicksaveSlots{}.size()> _quicksaveButtons;
+    QuicksaveSlots _quicksaves{};
+    std::optional<unsigned> _quicksaveRequest;
     std::unique_ptr<CompactMap> _map;
     std::unique_ptr<ExpandedMap> _expanded;
     std::unique_ptr<HudToolbar> _toolbar;

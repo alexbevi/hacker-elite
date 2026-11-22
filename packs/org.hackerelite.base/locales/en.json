@@ -565,6 +565,32 @@
     "session.autosave.failed": "Automatic save failed. Your session is still open. Autosave will try again later.",
     "session.autosave.stopped": "Automatic saving has stopped. You can try logging off to save this session.",
     "session.exit.failed": "The quit request was canceled because the session could not be saved. Close this message and try quitting again.",
+    "quicksave.empty": {
+      "format": "icu-mf1", "text": "Quicksave slot {slot}", "arguments": {"slot": "integer"}
+    },
+    "quicksave.filled": {
+      "format": "icu-mf1",
+      "text": "Quicksave slot {slot} - {game_date} (saved {saved_date} UTC)",
+      "arguments": {"slot": "integer", "game_date": "string", "saved_date": "string"}
+    },
+    "quicksave.damaged": {
+      "format": "icu-mf1", "text": "Quicksave slot {slot} - unreadable", "arguments": {"slot": "integer"}
+    },
+    "quicksave.title": {
+      "format": "icu-mf1", "text": "Agent State Save - {timestamp}", "arguments": {"timestamp": "string"}
+    },
+    "quicksave.saved": {
+      "format": "icu-mf1", "text": "Saved in quicksave slot {slot}.", "arguments": {"slot": "integer"}
+    },
+    "quicksave.actions": "Load this save, replace it with the current agent state, or delete it.",
+    "quicksave.load": "Load",
+    "quicksave.save": "Save",
+    "quicksave.delete": "Delete",
+    "quicksave.cancel": "Cancel",
+    "quicksave.close": "Close",
+    "quicksave.damaged-title": "Unreadable quicksave",
+    "quicksave.failed-title": "Quicksave unavailable",
+    "quicksave.failed": "The slot could not complete the requested action. Close this message and check the slot again.",
     "preferences.startup.failed": "Application settings or the agent roster could not be read. Retry? Choose No to stay at login without changing those settings.",
     "preferences.update.failed": "First-time settings could not be updated. The current screen and game are retained. Retry? Choose No to continue; restarting may use the older settings.",
     "map.expanded.save.label": "Save",

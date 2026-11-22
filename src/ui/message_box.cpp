@@ -81,8 +81,15 @@ bool MessageBox::showDiagnostic(const CatalogSelection &title, const CatalogSele
 bool MessageBox::showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback yes, Callback no) {
     return open(title, body, now, Kind::Question, std::move(yes), std::move(no));
 }
+bool MessageBox::showChoices(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                             std::vector<Choice> choices) {
+    if (choices.empty() || choices.size() > 4)
+        throw std::invalid_argument("Message box needs one to four choices");
+    return open(title, body, now, Kind::Choice, {}, {}, {}, std::move(choices));
+}
 bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
-                      Kind kind, Callback first, Callback second, std::string_view errorReference) {
+                      Kind kind, Callback first, Callback second, std::string_view errorReference,
+                      std::vector<Choice> choices) {
     if (_buttons->get("msgbox_background")) return false;
     close();
     for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
@@ -94,9 +101,10 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     auto state = std::make_unique<State>(_data, *_buttons);
     state->body = body;
     state->legacy = !_forceLocalized && reference(title) && reference(body)
-        && std::all_of(_labels.begin(), _labels.end(), reference);
+        && std::all_of(_labels.begin(), _labels.end(), reference)
+        && std::ranges::all_of(choices, [](const auto &choice) { return reference(choice.label); });
     const bool yesNo = kind == Kind::Question;
-    const int width = yesNo ? 300 : 200;
+    const int width = !choices.empty() ? std::min(_width, 360) : yesNo ? 300 : 200;
     const int center = _width / 2, top = _height / 3, left = center - width / 2;
     state->panel = {left, top, width, 140};
     state->bodyBounds = {left + 2, top + 20, width - 5, 80};
@@ -135,6 +143,16 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     if (yesNo) {
         add("msgbox_yes", {center - 116, top + 110, 100, 15}, _labels[2], _labels[2].message.text, std::move(first));
         add("msgbox_no", {center + 16, top + 110, 100, 15}, _labels[3], _labels[3].message.text, std::move(second));
+    } else if (!choices.empty()) {
+        const int size = (width - 16) / static_cast<int>(choices.size());
+        const int buttonWidth = std::min(100, size - 4);
+        const int start = center - (size * static_cast<int>(choices.size() - 1) + buttonWidth) / 2;
+        for (std::size_t i = 0; i < choices.size(); ++i) {
+            const auto id = "msgbox_choice " + std::to_string(i);
+            if (_buttons->get(id)) throw std::runtime_error("Message-box control is already registered: " + id);
+            add(id, {start + size * static_cast<int>(i), top + 110, buttonWidth, 15},
+                choices[i].label, choices[i].label.message.text, std::move(choices[i].action));
+        }
     } else add("msgbox_close", {center - 50, top + 110, 100, 15}, _labels[0], _labels[1].message.text, std::move(first));
     if (state->legacy) {
         for (const auto &line : wrapLegacyText(body.message.text, state->bodyBounds.w, _fonts->get(FontRole::Small)))
@@ -151,7 +169,7 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     _state = std::move(state);
     HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
              "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s%s%s",
-             kind == Kind::Error ? "error" : yesNo ? "question" : "information", left, top, width, 140,
+             kind == Kind::Error ? "error" : yesNo || choices.size() > 1 ? "question" : "information", left, top, width, 140,
              title.message.text.c_str(), body.message.text.c_str(), errorReference.empty() ? "" : " ref=",
              _state->errorReference ? _state->errorReference->caption.c_str() : "");
     return true;

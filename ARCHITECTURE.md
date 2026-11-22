@@ -414,6 +414,11 @@ only the save generation, scheduler and notices. Explicit saves and session
 replacement collect any pending job first. See the
 [autosave contract](docs/content/sessions.md#background-autosave).
 
+Frontend also owns the explicit quicksave actions. SessionStorage publishes
+each quicksave separately from the primary slots, and GameSession reuses
+checked restore while keeping the live primary generation.
+[Quicksave contract](docs/content/sessions.md#quicksaves)
+
 SessionGateway also owns an optional raw instance counter, independently of its
 definition and hardware. Unknown identity remains unknown during decoding;
 complete-world guards and slot publication preserve known IDs. Selected player-runtime

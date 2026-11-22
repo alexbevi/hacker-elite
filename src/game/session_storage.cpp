@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <fstream>
 #include <random>
 
@@ -16,6 +17,9 @@ namespace HackerElite {
 namespace {
 namespace fs = std::filesystem;
 constexpr std::array<std::uint8_t,8> magic{'H','E','S','E','S','S','0','1'};
+constexpr std::array<std::uint8_t,8> quickMagic{'H','E','Q','S','A','V','0','1'};
+constexpr std::size_t quickHeaderSize = 20;
+constexpr std::uint64_t maxSavedAt = 253402300799;
 [[noreturn]] void fail(SessionStorageCode code, std::error_code system = {},
                        std::source_location origin = std::source_location::current()) {
     throw SessionStorageError(code, system, {}, origin);
@@ -175,6 +179,90 @@ struct Staging {
         return path;
     }
 };
+
+fs::path quickDirectory(const fs::path &root, const OnboardingProfile &profile, bool create = false) {
+    if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
+        fail(SessionStorageCode::Checkpoint);
+    const auto &name = profile.registration.name;
+    const auto profileName = name + ".usr";
+    const fs::path checkpoint = root / fs::path(std::u8string(profileName.begin(), profileName.end()));
+    std::error_code error;
+    const auto stamp = fs::last_write_time(checkpoint, error);
+    if (error) fail(SessionStorageCode::Checkpoint, error);
+    // The immutable registration file separates a retired agent from a new one with the same name.
+    const auto ticks = std::chrono::duration_cast<std::chrono::nanoseconds>(stamp.time_since_epoch()).count();
+    const auto folder = name + "." + std::to_string(ticks);
+    const auto saves = root / "saves";
+    const auto agent = saves / fs::path(std::u8string(folder.begin(), folder.end()));
+    for (const auto &path : {saves, agent}) {
+        auto status = fs::symlink_status(path, error);
+        if (status.type() == fs::file_type::not_found) {
+            if (!create) return {};
+            if (fs::create_directory(path, error))
+                fs::permissions(path, fs::perms::owner_all, fs::perm_options::replace, error);
+            if (error) fail(SessionStorageCode::Io, error);
+            status = fs::symlink_status(path, error);
+        }
+        if (error) fail(SessionStorageCode::Io, error);
+        if (!fs::is_directory(status)) fail(SessionStorageCode::NotRegular);
+    }
+    return agent;
+}
+fs::path quickPath(const fs::path &directory, unsigned slot) {
+    if (slot >= QuicksaveSlots{}.size()) throw std::out_of_range("Invalid quicksave slot");
+    return directory / (std::to_string(slot + 1) + ".quick");
+}
+
+std::uint64_t quickNumber(std::span<const std::uint8_t> bytes) {
+    std::uint64_t number = 0;
+    for (auto it = bytes.rbegin(); it != bytes.rend(); ++it) number = (number << 8) | *it;
+    return number;
+}
+void appendQuickNumber(std::vector<std::uint8_t> &bytes, std::uint64_t number, unsigned width) {
+    for (unsigned i = 0; i < width; ++i) {
+        bytes.push_back(static_cast<std::uint8_t>(number));
+        number >>= 8;
+    }
+}
+
+std::optional<QuicksaveInfo> readQuickFile(const fs::path &path, std::vector<std::uint8_t> *full = nullptr) {
+    std::error_code error;
+    const auto status = fs::symlink_status(path, error);
+    if (status.type() == fs::file_type::not_found) return {};
+    if (error) fail(SessionStorageCode::Io, error);
+    if (!fs::is_regular_file(status)) fail(SessionStorageCode::NotRegular);
+    const auto links = fs::hard_link_count(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    if (links != 1) fail(SessionStorageCode::Aliased);
+    QuicksaveInfo info;
+    info.size = fs::file_size(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    info.modified = fs::last_write_time(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    if (info.size <= quickHeaderSize || info.size > quickHeaderSize + maxSessionRecordBytes)
+        return info;
+    std::array<std::uint8_t, quickHeaderSize> header{};
+    errno = 0;
+    std::ifstream input(path, std::ios::binary);
+    if (!input) fail(SessionStorageCode::Io, ioError());
+    input.read(reinterpret_cast<char *>(header.data()), header.size());
+    if (!input) fail(SessionStorageCode::Io, ioError());
+    const auto headerBytes = std::span(header);
+    const auto savedAt = quickNumber(headerBytes.subspan<12, 8>());
+    if (std::ranges::equal(quickMagic, headerBytes.first<8>()) && savedAt > 0 && savedAt <= maxSavedAt) {
+        info.date = static_cast<std::uint32_t>(quickNumber(headerBytes.subspan<8, 4>()));
+        info.savedAt = static_cast<std::int64_t>(savedAt);
+    }
+    if (full && info.date) {
+        full->assign(header.begin(), header.end());
+        full->resize(static_cast<std::size_t>(info.size));
+        input.read(reinterpret_cast<char *>(full->data() + quickHeaderSize),
+                   static_cast<std::streamsize>(full->size() - quickHeaderSize));
+        if (!input) fail(SessionStorageCode::Io, ioError());
+        if (input.peek() != std::char_traits<char>::eof() || input.bad()) fail(SessionStorageCode::Stale);
+    }
+    return info;
+}
 }
 struct SessionStorageSnapshot {
     std::filesystem::path root;
@@ -243,6 +331,16 @@ bool SessionStorage::verifyCurrent(const OnboardingProfile &expected, const Cont
         const auto root = fs::canonical(_directory);
         stage = "validate profile checkpoint";
         checkCheckpoint(root, expected, content);
+        if (baseline._quicksavePath) {
+            stage = "verify quicksave";
+            const auto directory = quickDirectory(root, expected);
+            if (directory.empty() || quickPath(directory, baseline.slot) != *baseline._quicksavePath)
+                fail(SessionStorageCode::Stale);
+            std::vector<std::uint8_t> current;
+            if (!readQuickFile(*baseline._quicksavePath, &current) || current != baseline.record)
+                fail(SessionStorageCode::Stale);
+            return false;
+        }
         stage = "verify selected save slot";
         const auto &saved = baseline._snapshot;
         if (!saved || saved->root != root || saved->profile.registration != expected.registration ||
@@ -320,5 +418,86 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
     } catch (const std::runtime_error &) {
         SessionStorageError failure(SessionStorageCode::Io); finishFailure(failure); throw failure;
     }
+}
+
+QuicksaveSlots SessionStorage::quicksaves(const OnboardingProfile &profile) const {
+    QuicksaveSlots slots{};
+    const auto directory = quickDirectory(fs::canonical(_directory), profile);
+    if (directory.empty()) return slots;
+    for (unsigned i = 0; i < slots.size(); ++i) {
+        try {
+            slots[i] = readQuickFile(quickPath(directory, i));
+        } catch (const SessionStorageError &) {
+            slots[i].emplace();
+        }
+    }
+    return slots;
+}
+
+StoredSession SessionStorage::loadQuicksave(unsigned slot, const QuicksaveInfo &expected,
+                                           const OnboardingProfile &profile, const ContentSet &content) const {
+    const auto root = fs::canonical(_directory);
+    checkCheckpoint(root, profile, content);
+    const auto directory = quickDirectory(root, profile);
+    if (directory.empty()) fail(SessionStorageCode::Stale);
+    auto path = quickPath(directory, slot);
+    StoredSession result;
+    if (readQuickFile(path, &result.record) != expected) fail(SessionStorageCode::Stale);
+    if (result.record.empty()) fail(SessionStorageCode::Record);
+    try {
+        result.state = decodeSessionRecord(std::span(result.record).subspan(quickHeaderSize), profile, content);
+    } catch (const SessionRecordError &error) {
+        throw SessionStorageError(SessionStorageCode::Record, {}, error.code());
+    }
+    if (result.state.date != expected.date || !result.state.bootComplete || result.state.obituary)
+        fail(SessionStorageCode::Record);
+    result.slot = slot;
+    result.recovered = false;
+    result._quicksavePath = std::move(path);
+    return result;
+}
+
+SessionPublication SessionStorage::saveQuicksave(unsigned slot, const std::optional<QuicksaveInfo> &expected,
+                                                const SessionState &state, const ContentSet &content) const {
+    if (!state.bootComplete || state.obituary) fail(SessionStorageCode::Record);
+    const auto root = fs::canonical(_directory);
+    checkCheckpoint(root, state.profile, content);
+    const auto directory = quickDirectory(root, state.profile, true);
+    const auto destination = quickPath(directory, slot);
+    if (readQuickFile(destination) != expected) fail(SessionStorageCode::Stale);
+    std::vector<std::uint8_t> bytes(quickMagic.begin(), quickMagic.end());
+    const auto savedAt = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()).time_since_epoch().count();
+    if (savedAt <= 0 || static_cast<std::uint64_t>(savedAt) > maxSavedAt) fail(SessionStorageCode::Record);
+    appendQuickNumber(bytes, state.date, 4);
+    appendQuickNumber(bytes, static_cast<std::uint64_t>(savedAt), 8);
+    const auto record = encodeSessionRecord(state, content);
+    bytes.insert(bytes.end(), record.begin(), record.end());
+    Staging staging;
+    const auto temporary = staging.write(directory, bytes);
+    checkCheckpoint(root, state.profile, content);
+    if (quickDirectory(root, state.profile) != directory || readQuickFile(destination) != expected)
+        fail(SessionStorageCode::Stale);
+    std::error_code error;
+    fs::rename(temporary, destination, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    const auto cleanup = staging.clear();
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Quicksave published slot=%u game-date=%u cleanup-error=%d",
+             slot + 1, state.date, cleanup.value());
+    return {slot, cleanup};
+}
+
+void SessionStorage::deleteQuicksave(unsigned slot, const QuicksaveInfo &expected, const OnboardingProfile &profile,
+                                    const ContentSet &content) const {
+    const auto root = fs::canonical(_directory);
+    checkCheckpoint(root, profile, content);
+    const auto directory = quickDirectory(root, profile);
+    if (directory.empty()) fail(SessionStorageCode::Stale);
+    const auto path = quickPath(directory, slot);
+    if (readQuickFile(path) != expected) fail(SessionStorageCode::Stale);
+    std::error_code error;
+    const bool removed = fs::remove(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    if (!removed) fail(SessionStorageCode::Stale);
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Quicksave deleted slot=%u game-date=%u", slot + 1, expected.date);
 }
 }

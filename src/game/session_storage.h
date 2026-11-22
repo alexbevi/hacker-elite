@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_record.h"
+#include <array>
 #include <filesystem>
 #include <optional>
 #include <memory>
@@ -25,15 +26,25 @@ private:
     SessionStorageCode _code;
 };
 struct SessionStorageSnapshot;
+struct QuicksaveInfo {
+    std::uint32_t date = 0;
+    std::int64_t savedAt = 0;
+    std::uintmax_t size = 0;
+    std::filesystem::file_time_type modified{};
+    bool operator==(const QuicksaveInfo &) const = default;
+};
+using QuicksaveSlots = std::array<std::optional<QuicksaveInfo>, 5>;
 struct StoredSession {
     SessionState state;
     unsigned slot;
     bool recovered;
     // Exact private selected bytes for read-only preparation/publication checks.
     std::vector<std::uint8_t> record;
+    bool isQuicksave() const { return _quicksavePath.has_value(); }
 private:
     friend class SessionStorage;
     std::shared_ptr<const SessionStorageSnapshot> _snapshot;
+    std::optional<std::filesystem::path> _quicksavePath;
 };
 struct SessionPublication {
     unsigned slot;
@@ -57,6 +68,13 @@ public:
     // Publish to the other slot. Advances only generation, after success.
     // Failure preserves the caller and the last selected record for retry.
     SessionPublication save(SessionState &state, const ContentSet &content) const;
+    QuicksaveSlots quicksaves(const OnboardingProfile &profile) const;
+    StoredSession loadQuicksave(unsigned slot, const QuicksaveInfo &expected, const OnboardingProfile &profile,
+                                const ContentSet &content) const;
+    SessionPublication saveQuicksave(unsigned slot, const std::optional<QuicksaveInfo> &expected,
+                                    const SessionState &state, const ContentSet &content) const;
+    void deleteQuicksave(unsigned slot, const QuicksaveInfo &expected, const OnboardingProfile &profile,
+                         const ContentSet &content) const;
 private:
     std::filesystem::path _directory;
 };

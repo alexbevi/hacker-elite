@@ -306,6 +306,13 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     if (!opening._state) throw std::logic_error("Session preparation was already consumed");
     if (content.sha256() != opening._gameplayFingerprint)
         throw std::logic_error("Session preparation used different gameplay content");
+    if (opening._stored && opening._stored->isQuicksave()) {
+        if (!_state || !_state->bootComplete || _state->obituary || !usesGameplay(content) ||
+            _state->profile.registration != opening._state->profile.registration ||
+            _state->profile.gateway != opening._state->profile.gateway)
+            throw std::logic_error("Quickload requires the current agent");
+        opening._state->generation = _state->generation;
+    }
     opening._state->validate(content);
     SessionOpenResult result{opening._origin, false, {}};
     if (opening._origin == SessionOrigin::Restored) {

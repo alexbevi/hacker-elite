@@ -6,11 +6,13 @@
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
+#include "game/game_date_text.h"
 #include "game/company_world.h"
 #include "game/mission_generation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <map>
 #ifndef _WIN32
@@ -40,6 +42,7 @@ using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_t
 Files snapshot(const fs::path &root) {
     Files result;
     for (const auto &entry : fs::directory_iterator(root)) {
+        if (entry.path().filename() == "saves" && entry.is_directory()) continue;
         require(entry.is_regular_file(), "Unexpected staging or slot directory");
         result[entry.path().filename()] = {Detail::readFile(entry.path(), 4 * 1024 * 1024), entry.last_write_time()};
     }
@@ -71,7 +74,7 @@ private:
     SignalHandler _signal;
 };
 #endif
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, bool quicksaves) {
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -182,7 +185,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
     };
-    {
+    if (!quicksaves) {
         auto shared = sharedData();
         Frontend frontend(*window, *renderer, *shared, 0);
         const auto artworkPixel = [&] {
@@ -205,6 +208,131 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(parkedArt, art);
     }
     const auto original = snapshot(root / "active");
+    if (quicksaves) {
+        auto shared = sharedData();
+        const auto profile = put(*shared, "Quicksaves", true, true, true);
+        const auto other = put(*shared, "OtherSlots", true, true, true);
+        const auto &storage = *shared->sessions;
+        const auto &content = *shared->content;
+        Frontend frontend(*window, *renderer, *shared, 0);
+        proceed(frontend, "Quicksaves", 100);
+        require(frontend.desktop() && frontend.session(), "Quicksave fixture did not reopen");
+        const auto date = frontend.session()->date;
+        const auto timestamp = formatGameDate(content.catalogs(), "en", GameDate(date)).longText.message.text;
+        const auto before = snapshot(root / "active");
+        const auto map = frontend.desktop()->buttons().get("worldmap_smallmap")->bounds;
+        for (unsigned i = 0; i < 5; ++i) {
+            const auto slot = frontend.desktop()->buttons().get("hud_quicksave " + std::to_string(i));
+            require(slot && slot->bounds.w == 15 && slot->bounds.h == 15 && slot->bounds.y == map.y &&
+                        slot->bounds.x + slot->bounds.w < map.x &&
+                        slot->tooltip == "Quicksave slot " + std::to_string(i + 1),
+                    "Empty slot has the wrong tooltip or bounds");
+        }
+        const auto slotControl = frontend.desktop()->buttons().get("hud_quicksave 0");
+        const auto hoverSlot = [&](std::uint32_t now) {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(window.get());
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), slotControl->bounds.x + 7, slotControl->bounds.y + 7,
+                                                &event.motion.x, &event.motion.y));
+            frontend.event(event, now);
+            require(frontend.desktop()->buttons().tooltip() == slotControl->tooltip,
+                    "Quicksave slot did not publish its subtitle on hover");
+        };
+        hoverSlot(100);
+        const auto pixel = [&] {
+            frontend.draw(0);
+            const SDL_Rect sample{slotControl->bounds.x + 7, slotControl->bounds.y + 7, 1, 1};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
+                SDL_RenderReadPixels(renderer.get(), &sample), SDL_DestroySurface);
+            check(bool(surface));
+            std::array<Uint8, 3> bytes{};
+            check(SDL_ReadSurfacePixel(surface.get(), 0, 0, &bytes[0], &bytes[1], &bytes[2], nullptr));
+            return bytes;
+        };
+        const auto empty = pixel();
+        desktopClick(frontend, "hud_quicksave 0", 101);
+        const auto saved = storage.quicksaves(profile);
+        require(saved[0] && saved[0]->date == date && saved[0]->savedAt > 0 &&
+                    frontend.desktop()->buttons().get("msgbox_title")->caption == "Agent State Save - " + timestamp &&
+                    slotControl->tooltip.find(timestamp) != std::string::npos &&
+                    slotControl->tooltip.find(" UTC)") != std::string::npos &&
+                    storage.quicksaves(other) == QuicksaveSlots{} && snapshot(root / "active") == before,
+                "Quicksave lost its timestamps, crossed profiles or changed the normal save");
+        desktopClick(frontend, "msgbox_choice 0", 102);
+        hoverSlot(103);
+        require(pixel() != empty, "Filled and empty slot interiors are visually identical");
+        frontend.update(2000);
+        desktopClick(frontend, "hud_mainmenu", 2001);
+        require(frontend.login() && !frontend.session(), "Quicksave fixture could not log off");
+        proceed(frontend, "Quicksaves", 2100);
+        const auto current = frontend.session()->generation;
+        const auto currentDate = frontend.session()->date;
+        const auto afterLogoff = snapshot(root / "active");
+        require(currentDate != date && slotControl != frontend.desktop()->buttons().get("hud_quicksave 0"),
+                "Quicksave fixture did not reopen a newer state");
+        desktopClick(frontend, "hud_quicksave 0", 2101);
+        for (unsigned i = 0; i < 4; ++i) {
+            const auto button = frontend.desktop()->buttons().get("msgbox_choice " + std::to_string(i));
+            require(button && button->caption == std::array{"Load", "Save", "Delete", "Cancel"}[i],
+                    "Filled slot opened the wrong choices");
+        }
+        desktopClick(frontend, "msgbox_choice 3", 2102);
+        require(storage.quicksaves(profile) == saved, "Cancel changed the saved slot");
+        desktopClick(frontend, "hud_quicksave 1", 2103);
+        desktopClick(frontend, "msgbox_choice 0", 2104);
+        const auto previous = storage.quicksaves(profile)[1];
+        desktopClick(frontend, "hud_quicksave 0", 2105);
+        desktopClick(frontend, "msgbox_choice 0", 2106);
+        require(frontend.desktop() && frontend.session()->date == date && frontend.session()->generation == current &&
+                    !frontend.session()->connected && snapshot(root / "active") == afterLogoff,
+                "Quickload failed to restore a prior state without replacing the normal record");
+        desktopClick(frontend, "hud_quicksave 1", 2107);
+        desktopClick(frontend, "msgbox_choice 1", 2108);
+        desktopClick(frontend, "msgbox_choice 0", 2109);
+        const auto replaced = storage.quicksaves(profile);
+        require(replaced[1] && replaced[1]->date == date, "Replace did not use the quickloaded state");
+        try {
+            storage.deleteQuicksave(1, previous.value(), profile, content);
+            throw std::runtime_error("A stale slot selection deleted its replacement");
+        } catch (const SessionStorageError &error) {
+            require(error.code() == SessionStorageCode::Stale && storage.quicksaves(profile) == replaced,
+                    "Stale deletion changed the replacement or returned the wrong error");
+        }
+        desktopClick(frontend, "hud_quicksave 1", 2110);
+        desktopClick(frontend, "msgbox_choice 2", 2111);
+        require(!storage.quicksaves(profile)[1] && storage.quicksaves(profile)[0] == saved[0] &&
+                    frontend.desktop()->buttons().get("hud_quicksave 1")->tooltip == "Quicksave slot 2",
+                "Delete changed another slot or retained the filled indicator");
+
+        const auto path = fs::directory_iterator(root / "active" / "saves")->path() / "1.quick";
+        fs::create_directory(path.parent_path() / "5.quick");
+        const auto obstructed = storage.quicksaves(profile);
+        require(obstructed[0] == saved[0] && obstructed[4] && !obstructed[4]->date,
+                "An unreadable slot hid another slot");
+        {
+            std::ofstream corrupt(path, std::ios::binary | std::ios::trunc);
+            corrupt << "damaged";
+            require(bool(corrupt), "Could not corrupt quicksave fixture");
+        }
+        auto *desktop = frontend.desktop();
+        desktopClick(frontend, "hud_quicksave 0", 2112);
+        desktopClick(frontend, "msgbox_choice 0", 2113);
+        require(frontend.desktop() == desktop && frontend.session()->date == date &&
+                    !desktop->messages().errorReference().empty() && snapshot(root / "active") == afterLogoff,
+                "Corrupt quickload replaced the desktop, changed files or lost its error reference");
+        std::cout << "Quickload dialog reference=" << desktop->messages().errorReference() << '\n';
+        desktopClick(frontend, "msgbox_close", 2114);
+        desktopClick(frontend, "hud_mainmenu", 2115);
+        const auto loggedOff = storage.load(profile, content);
+        require(frontend.login() && loggedOff && loggedOff->state.generation == current + 1 && loggedOff->state.date == date,
+                "Normal save after quickload reused the outdated generation");
+        removeAgent("OtherSlots");
+        removeAgent("Quicksaves");
+        fs::remove_all(root / "active" / "saves");
+        require(snapshot(root / "active") == original, "Quicksaves changed unrelated agent data");
+        return;
+    }
     const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-restore-mask.tif";
     {
         auto shared = sharedData();
@@ -574,15 +702,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT");
+        const bool quicksaves = argc == 6 && std::string_view(argv[5]) == "--quicksaves";
+        if (argc != 5 && !quicksaves)
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--quicksaves]");
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
         const std::array<std::string, 3> debug{"login-restore-contract", "-vv", "--debug=ui,saveload"};
         Debug::configure(Debug::parseArguments(debug).configuration);
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), quicksaves);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

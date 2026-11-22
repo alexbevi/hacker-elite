@@ -50,6 +50,7 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
+                *sys.argv[4:],
             ],
             cwd=root,
             capture_output=True,
@@ -61,6 +62,13 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--quicksaves" in sys.argv[4:]:
+            shown, = [line.split("=", 1)[1] for line in result.stdout.splitlines()
+                      if line.startswith("Quickload dialog reference=")]
+            failure, = [line for line in result.stderr.splitlines() if f"error: ref={shown} " in line]
+            assert "Quicksave slot 1 -> read quicksave" in failure and "code=session-storage.record" in failure
+            assert "Quicksaves.usr" not in failure and str(root) not in failure
+            sys.exit(0)
         frames = result.stderr.split("Frontend presented view=profile-loading")
         assert len(frames) > 1 and "Login storage prepared" not in frames[0]
         assert any("Login storage prepared" in frame for frame in frames[1:])

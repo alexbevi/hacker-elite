@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "debug/log.h"
+#include "game/game_date_text.h"
 #include "ui/caption_reveal.h"
+#include <chrono>
+#include <cstdio>
 #include <utility>
 
 namespace HackerElite {
@@ -2466,6 +2469,49 @@ void Desktop::installMission(NotificationIdentity entry) {
     replacement.commit();
 }
 void Desktop::storeState() { if (live() && _composer) _composer->storeState(); }
+SessionState Desktop::quicksaveSnapshot() const {
+    if (!live() || _session->state()->obituary)
+        throw std::logic_error("Quicksave requires an active agent");
+    auto snapshot = *_session->state();
+    if (_composer) snapshot.draft = _composer->draft();
+    return snapshot;
+}
+void Desktop::setQuicksaves(const QuicksaveSlots &slots) {
+    const auto &catalogs = _shared->content->catalogs();
+    std::array<std::string, QuicksaveSlots{}.size()> tips;
+    for (unsigned i = 0; i < slots.size(); ++i) {
+        const auto &slot = slots[i];
+        MessageArguments arguments{{"slot", std::int64_t(i + 1)}};
+        const char *id = "org.hackerelite.base:quicksave.empty";
+        if (slot && slot->date) {
+            id = "org.hackerelite.base:quicksave.filled";
+            using namespace std::chrono;
+            const auto day = year_month_day(floor<days>(sys_seconds(seconds(slot->savedAt))));
+            std::array<char, 16> date{};
+            std::snprintf(date.data(), date.size(), "%04d-%02u-%02u", int(day.year()),
+                          unsigned(day.month()), unsigned(day.day()));
+            arguments.emplace("game_date", formatGameDate(catalogs, _shared->locale, GameDate(slot->date)).longText.message.text);
+            arguments.emplace("saved_date", date.data());
+        } else if (slot) id = "org.hackerelite.base:quicksave.damaged";
+        tips[i] = catalogs.format(_shared->locale, id, arguments).message.text;
+        _buttons.validateTooltip(tips[i]);
+    }
+    if (!_quicksaveButtons.front()) {
+        ButtonManager::Replacement replacement(_buttons, {});
+        auto controls = _quicksaveButtons;
+        for (unsigned i = 0; i < controls.size(); ++i) {
+            controls[i] = _buttons.add("hud_quicksave " + std::to_string(i), {632 + int(i) * 17, 3, 15, 15});
+            controls[i]->on(PointerAction::Up, [this, i](Button &) {
+                if (live() && !_messages.visible()) _quicksaveRequest = i;
+            });
+        }
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        _quicksaveButtons = std::move(controls);
+    }
+    for (unsigned i = 0; i < slots.size(); ++i) _quicksaveButtons[i]->tooltip.swap(tips[i]);
+    _quicksaves = slots;
+}
+std::optional<unsigned> Desktop::takeQuicksaveRequest() { return std::exchange(_quicksaveRequest, {}); }
 void Desktop::retireComposer() {
     if (_composer) _composer->storeState();
     _composer.reset();
@@ -3781,6 +3827,17 @@ void Desktop::draw() {
     _toolbarView->draw(*_toolbar);
     _headerView->draw(*_header);
     _cpuView->draw(*_cpu);
+    for (unsigned i = 0; i < _quicksaveButtons.size(); ++i) {
+        const auto &button = _quicksaveButtons[i];
+        if (!button || !_buttons.contains(button)) continue;
+        _gatewayBackgrounds.button(button->bounds, _buttons.state(button));
+        if (!_quicksaves[i]) {
+            const auto &bounds = button->bounds;
+            const SDL_FRect inside{float(bounds.x + 2), float(bounds.y + 2), float(bounds.w - 4), float(bounds.h - 4)};
+            check(SDL_SetRenderDrawColor(_renderer, background.r, background.g, background.b, 255));
+            check(SDL_RenderFillRect(_renderer, &inside));
+        }
+    }
     _notificationView->draw(*_notifications);
     if (_links)
         _linksView->draw(*_links);

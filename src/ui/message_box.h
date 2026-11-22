@@ -18,6 +18,10 @@ namespace HackerElite {
 class MessageBox {
 public:
     using Callback = std::function<void()>;
+    struct Choice {
+        CatalogSelection label;
+        Callback action;
+    };
     // Owner thread. Fonts outlive the box; shared labels and selected messages are copied.
     // The shared manager outlives the box and owns screen-wide pointer routing.
     MessageBox(const IcuData &data, ButtonManager &buttons, const FontSet &fonts, const CatalogSet &catalogs,
@@ -33,6 +37,8 @@ public:
                         std::uint32_t now);
     bool showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
                    Callback yes = {}, Callback no = {});
+    bool showChoices(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                     std::vector<Choice> choices);
     void close();
     // Keep the modal above newly published HUD overlays without resetting input.
     void raise();
@@ -48,10 +54,11 @@ public:
 
 private:
     friend class MessageBoxView;
-    enum class Kind { Information, Error, Question };
+    enum class Kind { Information, Error, Question, Choice };
     struct State;
     bool open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
-              Kind kind, Callback first, Callback second, std::string_view reference = {});
+              Kind kind, Callback first, Callback second, std::string_view reference = {},
+              std::vector<Choice> choices = {});
     ButtonManager *_buttons;
     IcuData _data;
     const FontSet *_fonts;

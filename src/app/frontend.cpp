@@ -5,6 +5,7 @@
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
+#include "game/game_date_text.h"
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
@@ -657,14 +658,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         stage = "prepare restored view";
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-failed";
-            desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
-                                                Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
-                                                WorldUpdateExecution::Background);
-            desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
-            if (!_opening->state()->speed)
-                desktop->prepareRestoredPause();
-            bindTerminalPublication(*desktop);
-            desktop->draw();
+            desktop = prepareRestoredDesktop(*_opening->state(), now);
         } else {
             failure = "org.hackerelite.base:session.open.boot-failed";
             boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
@@ -788,10 +782,12 @@ void Frontend::enterDesktop(std::uint32_t now) {
             throw std::runtime_error("Desktop completion requires session storage");
         if (!_completion)
             _completion.emplace(_session.prepareCompletion(*_shared->content));
-        if (!_pendingDesktop)
+        if (!_pendingDesktop) {
             _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now,
                 Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
                 WorldUpdateExecution::Background);
+            refreshQuicksaves(*_pendingDesktop, _completion->state()->profile);
+        }
         _pendingDesktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
         bindTerminalPublication(*_pendingDesktop);
         _pendingDesktop->draw();
@@ -844,6 +840,128 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
     });
 }
+std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionState &state, std::uint32_t now) {
+    auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, Desktop::Entry::Restored,
+        [] { return static_cast<std::uint32_t>(SDL_GetTicks()); }, WorldUpdateExecution::Background);
+    desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
+    refreshQuicksaves(*desktop, state.profile);
+    if (!state.speed) desktop->prepareRestoredPause();
+    bindTerminalPublication(*desktop);
+    desktop->draw();
+    return desktop;
+}
+
+void Frontend::refreshQuicksaves(Desktop &desktop, const OnboardingProfile &profile) {
+    if (!_shared->sessions) return;
+    QuicksaveSlots slots{};
+    try {
+        slots = _shared->sessions->quicksaves(profile);
+    } catch (...) {
+        reportSessionFailure("Quicksaves", "read slot headers", std::current_exception());
+    }
+    desktop.setQuicksaves(slots);
+}
+
+void Frontend::consumeQuicksaves(std::uint32_t now) {
+    auto request = std::exchange(_pendingQuicksave, {});
+    const auto pressed = _desktop->takeQuicksaveRequest();
+    if ((!pressed && !request) || !_shared->sessions || !_session.state() || _session.state()->obituary)
+        return;
+    const unsigned slot = request ? request->slot : *pressed;
+    const auto &profile = _session.state()->profile;
+    const auto &storage = *_shared->sessions;
+    const auto &content = *_shared->content;
+    const auto &catalogs = content.catalogs();
+    const auto &locale = _shared->locale;
+    const auto label = [&](std::string_view key) {
+        return catalogs.lookup(locale, "org.hackerelite.base:quicksave." + std::string(key));
+    };
+    const auto title = [&](std::uint32_t date) {
+        if (!date) return label("damaged-title");
+        const auto timestamp = formatGameDate(catalogs, locale, GameDate(date)).longText.message.text;
+        return catalogs.format(locale, "org.hackerelite.base:quicksave.title", {{"timestamp", timestamp}});
+    };
+    const char *stage = "inspect slot";
+    try {
+        if (!request) {
+            const auto info = storage.quicksaves(profile).at(slot);
+            if (info) {
+                std::vector<MessageBox::Choice> choices;
+                constexpr std::array operations{QuicksaveOperation::Load, QuicksaveOperation::Save, QuicksaveOperation::Delete};
+                constexpr std::array keys{"load", "save", "delete"};
+                for (std::size_t i = 0; i < operations.size(); ++i) {
+                    choices.push_back({label(keys[i]), [this, pending = QuicksaveRequest{operations[i], slot, info}] {
+                        _desktop->messages().close();
+                        _pendingQuicksave = pending;
+                    }});
+                }
+                choices.push_back({label("cancel"), {}});
+                stage = "prepare slot actions";
+                _desktop->messages().showChoices(title(info->date), label("actions"), now, std::move(choices));
+                return;
+            }
+            request = QuicksaveRequest{QuicksaveOperation::Save, slot, {}};
+        }
+        switch (request->operation) {
+        case QuicksaveOperation::Save: {
+            stage = "capture current agent state";
+            const auto snapshot = _desktop->quicksaveSnapshot();
+            const auto confirmation = title(snapshot.date);
+            const auto body = catalogs.format(locale, "org.hackerelite.base:quicksave.saved",
+                                              {{"slot", std::int64_t(slot + 1)}});
+            stage = "write quicksave";
+            const auto result = storage.saveQuicksave(slot, request->expected, snapshot, content);
+            if (result.cleanup)
+                std::fputs("Hacker Elite: Quicksave published; staging cleanup needs attention\n", stderr);
+            stage = "show saved quicksave";
+            refreshQuicksaves(*_desktop, profile);
+            _desktop->messages().showChoices(confirmation, body, now, {{label("close"), {}}});
+            return;
+        }
+        case QuicksaveOperation::Delete:
+            stage = "delete quicksave";
+            storage.deleteQuicksave(slot, request->expected.value(), profile, content);
+            stage = "refresh quicksave slots";
+            refreshQuicksaves(*_desktop, profile);
+            return;
+        case QuicksaveOperation::Load: {
+            const auto started = SDL_GetTicks();
+            stage = "collect pending autosave";
+            finishAutosave();
+            stage = "read quicksave";
+            auto saved = storage.loadQuicksave(slot, request->expected.value(), profile, content);
+            std::optional<Image> mask;
+            const CompanyWorldSource worldSource{
+                [&] {
+                    if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
+                    return *mask;
+                },
+                [&](std::string_view key) { return frontendResources(*_shared).read(key); }};
+            stage = "prepare quicksaved session";
+            auto opening = prepareLoadedSession(storage, content, profile, std::move(saved), {}, {}, &worldSource,
+                                                frontendResources(*_shared).reader());
+            stage = "prepare quickloaded desktop";
+            auto desktop = prepareRestoredDesktop(*opening.state(), now);
+            stage = "publish quickloaded session";
+            _session.publish(opening, content);
+            const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+            _session.startAutosave(entered);
+            _autosaveNotice.reset();
+            _exitSaveFailed.reset();
+            _audio.stopEffects();
+            desktop->start(entered);
+            _desktop = std::move(desktop);
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Quickload published slot=%u game-date=%u generation=%u",
+                     slot + 1, _session.state()->date, _session.state()->generation);
+            return;
+        }
+        }
+    } catch (...) {
+        const auto reference = reportSessionFailure("Quicksave slot " + std::to_string(slot + 1), stage,
+            std::current_exception(), 0, _session.state()->generation);
+        _desktop->messages().showDiagnostic(label("failed-title"), label("failed"), Debug::errorReferenceText(reference), now);
+    }
+}
 void Frontend::consumeDesktop(std::uint32_t now) {
     if (_pendingDisavowed) {
         _desktop.reset();
@@ -861,8 +979,10 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Desktop provider failed: %s\n", error->c_str());
     }
-    if (!_desktop->takeLogoffRequest())
+    if (!_desktop->takeLogoffRequest()) {
+        consumeQuicksaves(now);
         return;
+    }
     const char *stage = "select session storage";
     try {
         if (!_shared->sessions)

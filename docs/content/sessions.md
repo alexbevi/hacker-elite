@@ -1363,6 +1363,30 @@ before writing the newer state. These explicit boundaries can wait for storage.
 Session replacement collects the job before changing profiles. There is no save
 format or content API change. See [native cadence](../evidence/session-autosave.md#native-and-source-evidence).
 
+## Quicksaves
+
+The desktop displays five agent-specific slots to the left of the compact map.
+An empty slot saves the current state and shows its in-game timestamp. A filled
+slot offers Load, Save, Delete, and Cancel. Hover shows the in-game time and the
+calendar date the file was saved, in UTC.
+
+SessionStorage places these files below `saves` in the selected profile
+directory. The agent directory uses the name and the immutable registration
+file's modification time to distinguish a new agent that reuses a retired
+name. Each numbered file holds a small `HEQSAV01` header with the in-game
+date and UTC seconds, followed by an ordinary checksummed session record.
+The header lets the HUD read timestamps without decoding the world. Empty
+slots require no files. Save and replace stage a complete file in the same
+directory and publish by rename. Load, replace, and delete check that the
+selected slot is still current. A damaged record cannot replace live state.
+
+Frontend captures the current draft with the snapshot. Quickload collects any
+pending autosave and prepares the restored session and desktop before replacing
+the live owners. It returns to the gateway, retires transient tasks and
+connections, and retains the current primary save generation. Writing,
+deleting, and loading a quicksave leave the primary slot files untouched.
+Normal autosave, logoff, and quit can later save the loaded state.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on

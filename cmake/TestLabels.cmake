@@ -272,6 +272,7 @@ label_test_domain(startup
     seizure-ending-contract
     startup-routing-contract
     login-restore-contract
+    quicksave-contract
     session-startup-contract
     registration-contract
     public-server-membership-contract
