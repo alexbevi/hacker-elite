@@ -78,6 +78,8 @@ Protected-source paid mission acceptance remains open.
 maps world and queue construction, the startup mission draws and calendar exit.
 The [opening calendar](docs/content/sessions.md#session-starting-date-and-world-warm-up)
 runs supported updates and starter gates before the first save.
+[Opening notifications and object updates](docs/evidence/session-start-date.md#opening-notifications-and-object-updates)
+map the ordinary dispatch table, running-computer activity and the person inbox.
 [Player registration and delivery](docs/evidence/session-start-date.md#registration-delivery)
 map the bank allocator, Player record order, welcome timestamp and test assignment
 to Script33.

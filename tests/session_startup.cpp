@@ -53,6 +53,27 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
+void verifyOpeningSchedule(const SessionState &state) {
+    const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
+    const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
+    const std::vector<WorldEvent> expected{
+        {WorldEventKind::CompanyGrowth, start, 1},
+        {WorldEventKind::MissionGeneration, start, 2},
+        {WorldEventKind::SecurityReset, start, 3},
+        {WorldEventKind::MissionDueCheck, start, 4},
+        {WorldEventKind::NpcMissionDispatch, start, 6},
+        {WorldEventKind::OfferExpiry, start, 8},
+        {WorldEventKind::LoanInterest, start, 9},
+        {WorldEventKind::RecentHackCheck, nextMonth, 5},
+        {WorldEventKind::MembershipFee, nextMonth, 7},
+    };
+    require(state.date == start && state.loanInterestNext == start && state.worldSchedule &&
+                state.worldSchedule->missionDueEnabled == true && state.worldSchedule->events == expected,
+            "The first save lost an opening notification deadline or insertion position");
+    const auto &queue = *state.worldSchedule;
+    require(queue.pendingPlot && queue.pendingPlot->sequence == 10 && queue.nextSequence == 11,
+            "The opening campaign deadline overtook a notification identity");
+}
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.plotRevelationVersion == version && state.worldSchedule && state.worldSchedule->pendingPlot,
             "Startup lost the global Revelation version or pending scene");
@@ -492,6 +513,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyPlotCompanies(*frontend.session(), -99, true);
         const auto customPlotDate = GameDate::fromFields({2010, 3, 26, 7, 0, 0})->seconds();
         verifyOpeningPlot(*frontend.session(), 0.5f, customPlotDate, customPlotDate);
+        const auto firstSave = shared->sessions->load(frontend.session()->profile, *shared->content);
+        require(firstSave && firstSave->state.worldSchedule == frontend.session()->worldSchedule,
+                "The date-only first save differs from the published queue");
+        verifyOpeningSchedule(firstSave->state);
         fs::remove(authoredFile);
         leave(frontend, 100003);
         removeAgent("MaskRetry");

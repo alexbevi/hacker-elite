@@ -110,7 +110,9 @@ run through the shared scheduler alongside [type-1 company growth](content/world
 logs, saved news and available offers in the same scheduled update.
 Government, ordinary, bank and plot company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
-Remaining opening work includes computer/person update branches. [Player registration](content/sessions.md#opening-player-registration)
+Remaining opening work includes [ambient computer activity and campaign
+computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates).
+[Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)
 follow on the same candidate. The
@@ -118,13 +120,14 @@ follow on the same candidate. The
 displays the saved deletion reports under default and replacement recent-hack
 rules.
 
-Check the complete equal-date opening queue order and the remaining native
-no-offer branches once the constructors and callbacks are in place. Recover
-unimplemented notification and plot outcomes. Preserve the tested same-owner
-starter redraw and both gates on the final iteration. Unsupported branches must
-not silently reroll or reweight. Board visibility, Accept, Contact, assigned
-failure, expiry and NPC uptake each have their own contract. Keep deadlines tied
-to the mission family.
+Check the opening queue again when adding plot callbacks. The nine ordinary
+notifications have a first-save check for equal-date order. Recover the
+remaining notification and plot outcomes, and check the remaining native
+no-offer branches as their constructors and callbacks are added. Preserve the
+tested same-owner starter redraw and both gates on the final iteration.
+Unsupported branches must not silently reroll or reweight. Board visibility,
+Accept, Contact, assigned failure, expiry and NPC uptake each have their own
+contract. Keep deadlines tied to the mission family.
 
 Use focused [local checks](TESTING.md). For new recurring families, use the
 [default/custom gameplay acceptance](script-boundary.md#required-gameplay-acceptance)

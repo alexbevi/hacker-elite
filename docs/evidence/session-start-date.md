@@ -89,12 +89,57 @@ opening rank. Opening interest evaluates the existing loan rule against an
 empty Player account list. Before saving the prepared session the standalone
 installs the rank supplied by the initializer for the registered agent.
 
-The initial 20 offers still precede ordinary officials. Fixed-service and plot
-births, the remaining object updates and plot callbacks are open. Their
-missing effects alter the cohort and RNG seen by the warm-up. A starter with
-no possible distinct low-security pair yields no offer in the standalone;
-the native loop can fail to terminate with that pool. The saved date, queue,
-files, offers and RNG describe the supported opening and restore without replay.
+The initial 20 offers still precede ordinary officials. A starter with no
+possible distinct low-security pair yields no offer in the standalone. The
+native loop can fail to terminate with that pool. The saved date, queue, files,
+offers and RNG describe the supported opening and restore without replay.
+
+### Opening notifications and object updates
+
+On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
+`NotificationEvent::Run` `0x0816d1f0` maps opening types 1–9 to growth, mission
+generation, breach checks, mission due checks, recent-hack checks, NPC uptake,
+membership fees, housekeeping and loan interest. Types 10 and 11 dispatch demo
+behavior. Types 12 and 13 invoke
+script callbacks `0x47` and `0x48` through `BuyAgentList` `0x0816b4f0` and
+`AgentsOnListDie` `0x0816b4e0`. Type 14 takes the copy-check ending path.
+The opening scheduler does not seed types 10–14. In the standalone startup
+check, a date-only provider leaves the initial queue intact for inspection in
+the first save. The test compares all nine types, deadlines and insertion IDs,
+then checks the separately retained campaign scene's later insertion ID.
+
+`World::Update` calls `UpdateBTree` `0x08058860` for each tree in order.
+`UpdateBTree` converts the current tree into a value array before invoking
+virtual `Update` on its entries. `Company::Update` `0x081026f0` and
+`CompanyUplink::Update` `0x08103310` return immediately. Company growth comes
+from the scheduled type-1 update. The post-scheduler `PlotGenerator::Update`
+`0x08143f50` also returns immediately.
+
+`Computer::Update` `0x08109de0` returns for offline computers. On a running
+computer it considers infection first. For the ordinary activity branch, it
+draws `RandomNumber(1000)` for file creation only if the file bank contains a
+live entry. `NumDataFiles` `0x081119d0` counts occupied entries. On a zero draw,
+the name generator consumes its suffix draw, then `RandomNumber(10) + 1` sets
+the size of the type-1, uncompressed, unencrypted file. The name call uses a
+fixed input, independent of the computer's owner. `DataBank::PutData`
+`0x08112540` tries first-free placement without increasing capacity. A failed
+placement leaves the random draws consumed.
+
+The same running-computer update then makes a separate `RandomNumber(1000)`
+draw for a background log, even if the file bank was empty or insertion
+failed. A zero draw takes a source via `GetRandomLocation` `0x08154e50` from
+the converted location index, including locations without computers. It
+appends one current-date, single-space-owner file-access log at the bank's
+extent. Visible and original history are paired. `BankComputer::Update`
+`0x08108f20` and `LanComputer::Update` `0x081188e0` delegate to `Computer::Update`.
+This ambient work and the separate infection effects remain open. The latter
+can start two transmissions, shut down the source, clear files and logs,
+notify the plot owner and disconnect a Player connected to the source.
+
+`Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
+`Person::Update` skips the Player inbox and processes at most one head per
+other person. Its Player-sender path checks two campaign contacts before the
+ordinary assigned-mission scan. Those campaign message branches remain open.
 
 ### Registration delivery
 
