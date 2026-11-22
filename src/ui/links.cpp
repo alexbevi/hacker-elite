@@ -41,7 +41,7 @@ void check(bool ok) {
 std::string id(unsigned kind, std::size_t row, bool remote) {
     return std::string(remote && kind == 1 ? "linksscreen_addlink " : prefixes[kind]) + std::to_string(row);
 }
-} // namespace
+}
 struct Links::State : std::enable_shared_from_this<Links::State> {
     SDL_Renderer *renderer;
     const Theme *theme;
@@ -315,7 +315,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         const auto currentModel = live();
         if (!currentModel)
             return;
-        // Commit validates game ownership before the remaining swaps and bounded widget updates.
         publishing = true;
         struct Reset {
             bool &flag;
@@ -785,4 +784,4 @@ void LinksView::draw(const Links &links) {
         _backgrounds.button(s.close->bounds,s.buttons->state(s.close));_headings.draw(s.closeText);
     }
 }
-} // namespace HackerElite
+}

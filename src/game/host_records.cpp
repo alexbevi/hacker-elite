@@ -19,7 +19,7 @@ const SessionComputer *recordComputer(const SessionState &state) {
         (computer->security.type == 8 && state.findFinancialBank(computer->address))) return computer;
     return nullptr;
 }
-} // namespace
+}
 struct SessionHostRecords::Data {
     GameSession *owner = nullptr;
     std::uint64_t revision = 0, accessEpoch = 0, securityEpoch = 0;
@@ -66,7 +66,6 @@ HostRecordView GameSession::captureHostRecord(const SessionState &state, const S
         result._fields.push_back({key, key == "Name" && account ? std::string(account->owner) : value,
                                   1 + int(std::ranges::count(value, '\n'))});
     };
-    // Saved maps lack field insertion history. Keep the known fields together.
     constexpr std::array order{"Name", "Account Number", "Password", "Security"};
     for (const auto *key : order) if (const auto *value = record.field(key)) field(key, *value);
     for (const auto &[key, value] : record.fields)
@@ -162,4 +161,4 @@ void GameSession::commitHostRecords(SessionHostRecords &change, const ContentSet
              static_cast<unsigned long long>(data->view->id()), data->view->fields().size(), data->logsAdded,
              data->logHandled ? "handled" : "unavailable",data->logProvider.c_str(), data->permissionProvider.c_str());
 }
-} // namespace HackerElite
+}

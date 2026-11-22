@@ -132,6 +132,9 @@ modding API. Define that API explicitly from the recovered use case.
   paste reverse-engineering sessions into source. Use plain, concise prose in
   docs and commit messages. Keep diagnostics disabled by default and focused on
   failures or meaningful state changes. Avoid per-frame and entered-text logs.
+- For [comment-ratchet files](tools/comment_baseline.json), keep code decisions
+  in an ADR. Use the [delete-comment skill](.agents/skills/delete-comment/SKILL.md)
+  when reviewing comments or shrinking legacy allowances.
 - Keep the `org.hackerelite.base` release at `0.1.0` during development. Bump it
   only when a release or an exact dependency needs a distinct pack version.
 - Update `scriptRuntimeContract` when Lua, its numeric patches, binding semantics

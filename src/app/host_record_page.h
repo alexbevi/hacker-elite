@@ -7,7 +7,6 @@
 namespace HackerElite {
 class HostRecordPage {
 public:
-    // Shared services/session outlive the page and its captured, noneditable display.
     HostRecordPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                    MessageBox &messages, GameSession &session, HostRecordView view, std::uint32_t now);
     ~HostRecordPage();
@@ -23,4 +22,4 @@ private:
     struct State;
     std::shared_ptr<State> _state;
 };
-} // namespace HackerElite
+}

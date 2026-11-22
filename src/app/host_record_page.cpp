@@ -18,7 +18,7 @@ struct DrawState {
     DrawState &operator=(const DrawState &) = delete;
     ~DrawState() { SDL_SetRenderClipRect(&renderer,clipped ? &clip : nullptr); }
 };
-} // namespace
+}
 struct HostRecordPage::State {
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
@@ -210,4 +210,4 @@ std::vector<std::shared_ptr<Button>> HostRecordPage::registrations() const {
     auto values = _state->controls.registrations(); values.insert(values.end(),_state->fields.begin(),_state->fields.end());
     return values;
 }
-} // namespace HackerElite
+}

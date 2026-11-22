@@ -477,6 +477,7 @@ set_property(TEST
 # New tests need an owning domain before they enter the default registry.
 set_property(TEST compiler-cache-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
+set_property(TEST comment-ratchet comment-ratchet-tooling APPEND PROPERTY LABELS domain:tooling)
 
 set_property(TEST npc-mission-uptake-contract active-caught-contract npc-mission-attempt-contract caught-immediate-contract caught-response-contract caught-connection-contract APPEND PROPERTY LABELS domain:security)
 set_property(TEST npc-transfer-attempt-contract APPEND PROPERTY LABELS domain:security extended)

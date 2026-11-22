@@ -41,6 +41,9 @@ validate the candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
 
+The [Links and Records ADR](docs/adr/0001-links-and-records-publication.md)
+records their borrowed lifetimes and the order of session and view publication.
+
 [Session commands](src/game/session_command.h) are the Desktop entry point for
 speed and pause, world dispatch, draft storage, mail submission, abandonment and document
 delivery. A command owns its inputs. Preparation returns a move-only result tied

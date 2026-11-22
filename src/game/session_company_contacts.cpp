@@ -11,7 +11,7 @@ const SessionComputer *companyLinkSource(const SessionState &state) {
     const auto *computer = state.findComputer(state.route.back());
     return computer && computer->security.type == 2 ? computer : nullptr;
 }
-} // namespace
+}
 
 bool matchesCompanyLinkName(std::string_view name, std::string_view prefix) {
     const auto lower = [](unsigned char byte) { return byte >= 'A' && byte <= 'Z' ? byte + ('a' - 'A') : byte; };
@@ -101,4 +101,4 @@ void GameSession::commitLinkDiscovery(SessionLinkDiscovery &change, const Conten
     HE_DEBUG(2, Debug::Component::Connections, "Link discovery published target-available=%d added=%d revealed=%d links=%zu",
              change._address.has_value(), added, revealed, _state->links.size());
 }
-} // namespace HackerElite
+}

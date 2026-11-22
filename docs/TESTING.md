@@ -26,6 +26,14 @@ and leaves the next button drawable. The gateway boot and hardware checks sample
 the Return and Show Gateway backgrounds. The mission and mail reader checks
 sample normal, hovered and pressed footer backgrounds.
 
+The `comment-ratchet` CTest checks the C/C++ files in
+[tools/comment_baseline.json](../tools/comment_baseline.json). It counts legacy
+comments by exact text and file, with an exemption for the standard SPDX header
+on line one. A deletion requires shrinking the allowance so the same comment
+cannot be reintroduced. Run `python3 tools/comment_ratchet.py --prune` to drop
+unused allowances and `python3 tools/comment_ratchet.py` to check the tree.
+Review baseline changes for scope expansions or removed allowances.
+
 Use a named scenario or unittest method when it covers the changed outcome.
 Build the executable that check needs with `cmake --build --preset dev --target
 TARGET`. A full Dev build, install, retail journey, sanitizer run or complete

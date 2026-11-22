@@ -902,12 +902,10 @@ press; navigation controls remain above the cells. Prev/Next stop at the ends,
 Close returns to the administration menu, and Enter/Escape have no page action.
 No timer polls or rewrites displayed fields.
 
-Saved maps retain no native field-tree insertion history. The standalone display
-uses Name, Account Number, Password, Security first when present, then extra keys
-in map order. Stored records, IDs, fields and ordinal order stay unchanged.
+Display order follows the [saved-field decision](../adr/0001-links-and-records-publication.md#saved-record-field-order).
+Stored records, IDs, fields and ordinal order stay unchanged.
 Known labels and controls use remote.bank-records catalog IDs; protocol keys
 remain independent of those captions. Extra field keys display as literal data.
-This ordering is an explicit adaptation, not recovered historical tree state.
 
 prepareHostRecords composes the selected records access-log event before Desktop
 preflights the page. prepareHostRecordCommit accepts only a session-created display,

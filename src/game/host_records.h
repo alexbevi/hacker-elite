@@ -10,8 +10,6 @@ struct HostRecordField {
     std::string key, value;
     int lines;
 };
-// A captured display, including the stored fields used to reject a stale Commit.
-// Only GameSession creates these values; the page cannot author record changes.
 class HostRecordView {
 public:
     const std::string &address() const { return _address; }
@@ -31,8 +29,6 @@ private:
     RecordFields _source;
     std::vector<HostRecordField> _fields;
 };
-// The session outlives this single-use entry/Commit candidate. Display, record,
-// log and authentication publication share its complete-world guard.
 class SessionHostRecords {
 public:
     SessionHostRecords(SessionHostRecords &&) noexcept;
@@ -49,4 +45,4 @@ private:
     explicit SessionHostRecords(std::unique_ptr<Data> data);
     std::unique_ptr<Data> _data;
 };
-} // namespace HackerElite
+}
