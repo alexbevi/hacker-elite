@@ -118,13 +118,13 @@ follow on the same candidate. The
 displays the saved deletion reports under default and replacement recent-hack
 rules.
 
-Check the complete equal-date queue order and native no-offer draws once the
-remaining constructors and callbacks are in place. Recover unimplemented
-notification and plot outcomes. Preserve the tested same-owner starter redraw
-and both gates on the final iteration. Unsupported branches must not silently
-reroll or reweight. Board visibility, Accept, Contact, assigned failure, expiry
-and NPC uptake each have their own contract. Keep deadlines tied to the
-mission family.
+Check the complete equal-date opening queue order and the remaining native
+no-offer branches once the constructors and callbacks are in place. Recover
+unimplemented notification and plot outcomes. Preserve the tested same-owner
+starter redraw and both gates on the final iteration. Unsupported branches must
+not silently reroll or reweight. Board visibility, Accept, Contact, assigned
+failure, expiry and NPC uptake each have their own contract. Keep deadlines tied
+to the mission family.
 
 Use focused [local checks](TESTING.md). For new recurring families, use the
 [default/custom gameplay acceptance](script-boundary.md#required-gameplay-acceptance)

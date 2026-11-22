@@ -233,6 +233,78 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         session.commitSecurity(next);
     }
 }
+void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path &root) {
+    for (const bool custom : {false, true}) {
+        std::vector packs{base};
+        if (custom) packs.push_back(root / "no-offer");
+        const auto content = ContentSet::load(packs, &data);
+        const auto home = root / (custom ? "custom-no-offer-profiles" : "default-no-offer-profiles");
+        fs::create_directory(home);
+        OnboardingProfile profile{{"Agent", "generation-private-key"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create no-offer profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const SessionStorage storage(home);
+        auto fixture = world(content, profile);
+        fixture.generation = 0;
+        fixture.randomSeed = custom ? 12345 : 22;
+        const auto start = fixture.date;
+        const auto later = start + 1000000;
+        fixture.worldSchedule = WorldSchedule{};
+        fixture.worldSchedule->missionDueEnabled = false;
+        fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, start);
+        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                                WorldEventKind::RecentHackCheck})
+            fixture.worldSchedule->insert(kind, later);
+        fixture.loanInterestNext = later;
+        storage.save(fixture, content);
+
+        GameSession session;
+        auto opening = prepareSession(storage, content, profile, {});
+        session.publish(opening, content);
+        auto deadline = start;
+        const auto cadence = custom ? 10u : 43200u;
+        auto seeds = Json::array();
+        for (unsigned i = 0; i < 2; ++i) {
+            auto &state = *session.state();
+            state.bootComplete = true;
+            state.date = deadline;
+            state.worldNextUpdate = deadline - 1;
+            const auto queue = *state.worldSchedule;
+            const auto seed = state.randomSeed;
+            auto equality = session.prepareWorldUpdate();
+            session.commitSecurity(equality);
+            require(state.worldSchedule == queue && state.randomSeed == seed, "Generation ran at deadline equality");
+
+            state.date = deadline + 1;
+            state.worldNextUpdate = deadline;
+            const auto before = encodeSessionRecord(state, content);
+            auto expected = state;
+            auto pending = session.prepareWorldUpdate();
+            expected.worldNextUpdate = pending.state().worldNextUpdate;
+            expected.randomSeed = pending.state().randomSeed;
+            expected.worldSchedule->events.erase(expected.worldSchedule->events.begin());
+            deadline += cadence;
+            expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+            require(encodeSessionRecord(state, content) == before && pending.state().sameWorld(expected),
+                    "No-offer candidate changed world data or scheduled more than one successor");
+            session.commitSecurity(pending);
+            require(state.sameWorld(expected), "No-offer publication lost the candidate RNG or deadline");
+            seeds.push_back(state.randomSeed);
+            if (i == 0) {
+                storage.save(state, content);
+                auto restored = prepareSession(storage, content, profile, {});
+                require(restored.state()->randomSeed == state.randomSeed && restored.state()->worldSchedule == state.worldSchedule &&
+                            restored.state()->missionBoard == state.missionBoard && restored.state()->hosts == state.hosts,
+                        "Restore replayed or lost a no-offer result");
+                session.publish(restored, content);
+            }
+        }
+        std::cout << Json{{"no_offer", custom ? "custom" : "default"}, {"input", fixture.randomSeed},
+                          {"date", start}, {"seeds", std::move(seeds)}} << '\n';
+    }
+}
 auto savedFiles(const fs::path &root) {
     std::map<fs::path,std::pair<std::vector<std::uint8_t>,fs::file_time_type>> files;
     for(const auto &entry:fs::directory_iterator(root))if(entry.is_regular_file())
@@ -419,6 +491,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     }
     clockSchedule(content, initial);
     scheduled(data, base, root);
+    scheduledNoOffer(data, base, root);
     {
         auto input = initial;
         input.companyWorld->computers[3].running = false;

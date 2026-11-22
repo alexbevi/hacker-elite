@@ -152,6 +152,9 @@ if __name__ == '__main__':
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
 end}'''
+        recurring_exports = '''return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=generate,
+  next_deadline=function(date,initial) return initial and date or date+10 end}
+'''
         live = """local function generate(date, rank, connected)
   host.random(0, 99)
   host.bank_resize(4, 128)
@@ -162,11 +165,10 @@ end}'''
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
 end
-return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=generate,
-  next_deadline=function(date,initial) return initial and date or date+10 end}
-"""
+""" + recurring_exports
         variants = {
             'recurring': live,
+            'no-offer': 'local function generate() host.random(0, 999); return nil end\n' + recurring_exports,
             'live-facts-error': live,
             'live-error': live.replace('  return nil\nend', '  error("live failure after file/offer")\nend'),
             'cadence-error': live.replace('or date+10', 'or date'),
@@ -241,7 +243,27 @@ end}''')
                                 text=True, check=False, timeout=90)
         assert 'generation-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
-        vectors = [json.loads(line) for line in result.stdout.splitlines()]
+        cases = [json.loads(line) for line in result.stdout.splitlines()]
+        no_offers = [case for case in cases if 'no_offer' in case]
+        assert [case['no_offer'] for case in no_offers] == ['default', 'custom']
+        for case in no_offers:
+            seed = case['input']
+            if case['no_offer'] == 'default':
+                wanted = []
+                for index in range(2):
+                    attempt = expected(seed, case['date'] + index * 43200 + 1, 1, live=True)
+                    assert not attempt['offers']
+                    seed = attempt['seed']
+                    wanted.append(seed)
+            else:
+                assert expected(seed, case['date'] + 1, 1, live=True)['offers']
+                random = Random(seed)
+                wanted = []
+                for _ in range(2):
+                    random.draw(0, 999)
+                    wanted.append(random.state)
+            assert case['seeds'] == wanted, case
+        vectors = [case for case in cases if 'no_offer' not in case]
         assert len(vectors) == 35
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
@@ -251,4 +273,4 @@ end}''')
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
         assert any(f and f['encrypted'] >= 5 for v in vectors for b in v['result']['banks'] for f in b['files'])
         assert any(v.get('live') and any(f and f['encrypted'] > 0 for b in v['result']['banks'] for f in b['files']) for v in vectors)
-        print('35 initial/live/sparse-bank vectors, encryption/heavy briefs, custom metadata, event order, rollback, opening and saved continuation passed')
+        print('35 generation vectors, no-offer recurrence, event order, rollback, opening and saved continuation passed')

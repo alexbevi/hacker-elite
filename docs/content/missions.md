@@ -1524,7 +1524,10 @@ jumps; no rule has an independent catch-up loop. Newly generated jobs observe ra
 changed by earlier mail. `generate` makes one attempt, not the 20 startup attempts.
 Its default still consumes backdating draws but publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
-An unsupported/no-job attempt still schedules its successor.
+A no-offer result keeps the RNG draws already made and schedules one successor.
+The [generation check](../../tests/mission_generation.py) exercises consecutive
+no-offer attempts across save and reload with both the default and a replacement
+rule. The default cases reject same-owner targets in both file-selection paths.
 
 After generation, next_deadline(prior_event_date, false) must return a nonzero
 uint32 strictly later than that event date. Default cadence is 720 minutes.
