@@ -145,7 +145,14 @@ struct LanTopology {
     void validate() const;
     bool operator==(const LanTopology &) const = default;
 };
-enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket };
+enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket,
+                                     OcpNotice, SjGamesNotice, UplinkCredits };
+inline constexpr std::array fixedNoticeRoles{InitializedComputerRole::OcpNotice, InitializedComputerRole::SjGamesNotice,
+                                              InitializedComputerRole::UplinkCredits};
+constexpr bool isFixedNoticeRole(InitializedComputerRole role) {
+    return role == InitializedComputerRole::OcpNotice || role == InitializedComputerRole::SjGamesNotice ||
+        role == InitializedComputerRole::UplinkCredits;
+}
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};

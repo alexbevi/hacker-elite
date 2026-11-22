@@ -88,6 +88,11 @@ local function fixed_computer(address, name, owner, speed, action, difficulty)
 end
 
 local market, market_name = "456.789.159.459", "International Stock Market System"
+local notices = {
+    ["ocp-notice"] = {address = "265.125.767.1", name = "OCP remote monitoring system", owner = "OCP"},
+    ["sjgames-notice"] = {address = "849.23.459.24", name = "Steve Jackson Games Server", owner = "Steve Jackson Games"},
+    ["uplink-credits"] = {address = "128.185.0.2", name = "Uplink Credits Machine", owner = "Uplink"}
+}
 
 local function early_fixed_sites()
     fixed_location(market, market_name, "Government", true)
@@ -109,8 +114,12 @@ local function early_fixed_sites()
         host.initialize_stock(owner)
         fixed_computer(address, name, owner, 0, 0, 0)
     end
-    company_site("265.125.767.1", "OCP remote monitoring system", "OCP", true, 20, 10, -30)
-    company_site("849.23.459.24", "Steve Jackson Games Server", "Steve Jackson Games", true, 3, 1, 0)
+    local ocp = notices["ocp-notice"]
+    company_site(ocp.address, ocp.name, ocp.owner, true, 20, 10, -30)
+    host.role("ocp-notice", ocp.address)
+    local sjgames = notices["sjgames-notice"]
+    company_site(sjgames.address, sjgames.name, sjgames.owner, true, 3, 1, 0)
+    host.role("sjgames-notice", sjgames.address)
     local intro, studio = "128.128.128.128", "Introversion Software"
     company_site(intro, studio, studio, false, 10, 50, 0)
     host.password_challenge(intro, password(), 30)
@@ -163,9 +172,10 @@ local function initialize(new_world)
         host.account(test, "admin", "rosebud", 1)
     end
     if host.fixed_location then
-        local credits, name = "128.185.0.2", "Uplink Credits Machine"
-        fixed_location(credits, name, "Uplink", true)
-        fixed_computer(credits, name, "Uplink", 0, 0, 0)
+        local credits = notices["uplink-credits"]
+        fixed_location(credits.address, credits.name, credits.owner, true)
+        fixed_computer(credits.address, credits.name, credits.owner, 0, 0, 0)
+        host.role("uplink-credits", credits.address)
     end
     local bank = host.player_bank and bank_location() or host.bank_address()
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
@@ -207,6 +217,10 @@ end
 local function recover_market()
     return host.existing_site(market, market_name, "Government") and market or ""
 end
+local function recover_notice(role)
+    local site = notices[role]
+    return site and host.existing_site(site.address, site.name, site.owner) and site.address or ""
+end
 
 return {initialize=initialize, administration_cypher=function() return 300 end, recover_market=recover_market,
-    password_challenges=password_challenges, register=register}
+    recover_notice=recover_notice, password_challenges=password_challenges, register=register}

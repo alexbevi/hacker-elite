@@ -86,6 +86,8 @@ maps the Player gateway and [Government's company birth](docs/evidence/initializ
 to their opening phases.
 [Fixed-site births](docs/evidence/initialized-computers.md#remaining-fixed-site-births)
 map the sites and placement draws from InterNIC through the Player bank.
+[Fixed-site entry](docs/evidence/initialized-computers.md#remaining-fixed-site-screens)
+maps the three static notices and the Protovision and Introversion menu routes.
 [Fixed-service password order](docs/evidence/password-administration.md#fixed-service-challenge-draw-order)
 maps the InterNIC, Internal Services administrator and Player-bank draws.
 [The recent-hack notification](docs/evidence/session-start-date.md#recent-hack-notification)

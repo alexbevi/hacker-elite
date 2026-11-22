@@ -23,6 +23,31 @@ std::string path(const fs::path &p){const auto value=p.u8string();return {value.
 constexpr auto lanAddress = "10.20.30.48";
 constexpr auto stockAddress = "10.20.30.51";
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
+struct NoticeSite {
+    InitializedComputerRole role;
+    const char *address;
+    const char *name;
+    const char *company;
+    const char *title;
+    const char *subtitle;
+    const char *bodyFragment;
+};
+constexpr std::array noticeSites{
+    NoticeSite{InitializedComputerRole::OcpNotice, "265.125.767.1", "OCP remote monitoring system",
+               "OCP", "OCP", "Remote monitoring", "fourth directive is classified"},
+    NoticeSite{InitializedComputerRole::SjGamesNotice, "849.23.459.24", "Steve Jackson Games Server",
+               "Steve Jackson Games", "Steve Jackson Games", "Seizure notice", "Secret Service seized this server"},
+    NoticeSite{InitializedComputerRole::UplinkCredits, "128.185.0.2", "Uplink Credits Machine",
+               "Uplink", "Uplink", "Development credits", "93,102 lines"}
+};
+auto fixtureNoticeSites(bool custom) {
+    auto sites = noticeSites;
+    if (custom) {
+        sites.front().address = "10.20.30.52";
+        sites.front().name = "Alternate Monitor";
+    }
+    return sites;
+}
 struct Fixture {
     struct Restore {bool prepareMissing=false;};
     std::unique_ptr<CatalogLoginData> shared;
@@ -36,6 +61,7 @@ struct Fixture {
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
             name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
+            name=="fixed-notices-custom" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -68,6 +94,19 @@ struct Fixture {
             if(name=="empty")state.initializedWorld.emplace();
             else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
                 [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
+            if (name.starts_with("fixed-notices")) {
+                for (const auto &site : fixtureNoticeSites(name == "fixed-notices-custom")) {
+                    auto host = *state.findHost(Test::companyPublic);
+                    host.address = site.address;
+                    host.files.reset();
+                    host.targetable = false;
+                    state.hosts.push_back(std::move(host));
+                    SessionComputer computer{site.address, site.name, site.company, {0, 0, 0, {}}, 0, true, true, {}};
+                    computer.logs.emplace();
+                    state.companyWorld->computers.push_back(std::move(computer));
+                    state.links.push_back(site.address);
+                }
+            }
             if (name.starts_with("stock-")) {
                 auto host = *state.findHost(Test::companyPublic);
                 host.address = stockAddress;
@@ -198,7 +237,13 @@ struct Fixture {
         if(restore) {
             require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
                         session.tasks()->snapshot().empty(),"Restored service retained transient state");
-            if(!prepareUnknown)require(encodeSessionRecord(*session.state(),*shared->content)==stored->record,"Restoring service facts changed the complete record");
+            if (name.starts_with("fixed-notices")) {
+                auto legacy = *session.state();
+                for (const auto &site : noticeSites) legacy.initializedWorld->roles.erase(site.role);
+                require(encodeSessionRecord(legacy, *shared->content) == stored->record,
+                        "Notice role recovery changed other saved world facts");
+            }
+            else if(!prepareUnknown)require(encodeSessionRecord(*session.state(),*shared->content)==stored->record,"Restoring service facts changed the complete record");
             else require(session.state()->initializedWorld && session.state()->findComputer(session.state()->account.bank)->loginDifficulty==100 &&
                         !session.state()->findComputer("128.185.0.8")->records.entries()[1].field("Created"),
                     "Restoring unknown preparation lost selected metadata or invented registration time");
@@ -1042,7 +1087,44 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     session.save(*f.shared->sessions, *f.shared->content);
 }
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
-                            Trading, CustomTrading };
+                            Trading, CustomTrading, FixedNotices, CustomFixedNotices };
+void fixedNoticeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                        const fs::path &base, const fs::path &font, bool custom, bool restore) {
+    Fixture f(root, data, base, font, custom ? "fixed-notices-custom" : "fixed-notices", {},
+              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    if (!restore) {
+        f.session.save(*f.shared->sessions, *f.shared->content);
+        return;
+    }
+
+    Tour t(renderer, f);
+    f.session.state()->speed = 1;
+    for (const auto &site : fixtureNoticeSites(custom)) {
+        const auto role = f.session.state()->initializedWorld->role(site.address);
+        if (custom && site.role != InitializedComputerRole::OcpNotice) {
+            require(!role, "An omitted custom notice fell back to the default provider");
+            continue;
+        }
+        require(role == site.role, "Loaded fixture did not recover its selected notice role");
+        t.connect(site.address);
+        t.wait(20);
+        auto message = t.button("messagescreen_message");
+        require(t.button("messagescreen_maintitle")->caption == site.title &&
+                    t.button("messagescreen_subtitle")->caption == site.subtitle &&
+                    message->caption.find(site.bodyFragment) != std::string::npos,
+                std::string("Missing notice text at ") + site.address);
+        t.key(SDLK_RETURN);
+        t.wait(5);
+        require(t.desktop.buttons().get("messagescreen_message") == message &&
+                    f.session.state()->route.back() == site.address && !f.session.remotePrincipal() &&
+                    !t.desktop.buttons().get(std::string("messagescreen_click 1 ") + site.address) &&
+                    !t.desktop.buttons().get("menuscreen_maintitle"),
+                "Fixed notice allowed an onward action or opened a remote grant");
+        require(!f.session.state()->findComputer(site.address)->logs->entries().empty(),
+                "Fixed notice connection did not log on its own computer");
+        t.home();
+    }
+}
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
@@ -1084,6 +1166,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     if (journey == ServiceJourney::Trading || journey == ServiceJourney::CustomTrading) {
         stockTradingJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomTrading, restore);
+        return;
+    }
+    if (journey == ServiceJourney::FixedNotices || journey == ServiceJourney::CustomFixedNotices) {
+        fixedNoticeJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomFixedNotices, restore);
         return;
     }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
@@ -1222,7 +1308,8 @@ int main(int argc,char *argv[]) {
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
         const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore" ||
                              mode == "stock-registration-restore" || mode == "stock-registration-custom-restore" ||
-                             mode == "stock-trading-restore" || mode == "stock-trading-custom-restore";
+                             mode == "stock-trading-restore" || mode == "stock-trading-custom-restore" ||
+                             mode == "fixed-notices-restore" || mode == "fixed-notices-custom-restore";
         const auto journey = mode == "lan" || mode == "lan-restore" ? ServiceJourney::Router :
                              mode == "scan" || mode == "scan-restore" ? ServiceJourney::Scan :
                              mode == "probe" || mode == "probe-restore" ? ServiceJourney::Probe :
@@ -1233,7 +1320,10 @@ int main(int argc,char *argv[]) {
                                 ServiceJourney::CustomRegistration :
                              mode == "stock-trading" || mode == "stock-trading-restore" ? ServiceJourney::Trading :
                              mode == "stock-trading-custom" || mode == "stock-trading-custom-restore" ?
-                                ServiceJourney::CustomTrading : ServiceJourney::All;
+                                ServiceJourney::CustomTrading :
+                             mode == "fixed-notices" || mode == "fixed-notices-restore" ? ServiceJourney::FixedNotices :
+                             mode == "fixed-notices-custom" || mode == "fixed-notices-custom-restore" ?
+                                ServiceJourney::CustomFixedNotices : ServiceJourney::All;
         Debug::configure({journey == ServiceJourney::Scan || journey == ServiceJourney::Probe ? 1U : 3U, Debug::allComponents});
         run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}

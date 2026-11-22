@@ -429,7 +429,19 @@ the captured prices. The [administration menu](authentication.md#stock-market-ad
 reads the market computer's access logs. [Registration](authentication.md#stock-market-registration)
 adds accounts to the market computer's record bank and remembers their
 codes. [Holdings and trade](authentication.md#stock-market-holdings-and-trades)
-use the saved company shares and current quote. Other fixed-site screens remain open.
+use the saved company shares and current quote.
+
+The opening assigns `ocp-notice`, `sjgames-notice` and `uplink-credits` when
+it creates their computers. On restore, the selected stateless
+`world.fixed-notices.recover(role: string) -> string` queries each missing role.
+The default checks the address, raw computer name and company through the
+read-only `existing_site` host. A nonempty result must name a distinct existing
+type-0 computer without a role, layout, record database or financial bank.
+An empty result leaves the role absent. The recovered roles publish together
+on the private candidate without creating locations, drawing RNG or writing
+storage. The [Desktop notice pages](authentication.md#fixed-site-notices) route
+by role. Protovision and Introversion entry remain open.
+
 [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)
 

@@ -946,7 +946,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 91. Stock holdings require body 91.
+conversion accepts bodies 1 through 92. Notice roles `ocp-notice`,
+`sjgames-notice` and `uplink-credits` require body 92. An older body can
+[recover them during session opening](world.md#fixed-services-during-session-opening).
+Stock holdings require body 91.
 That body stores `stock_holdings` as unique known company names with signed
 32-bit `shares` and `paid` values. A sold-out position may remain in the
 array. Earlier bodies open with no holdings. Blank or duplicate stock market

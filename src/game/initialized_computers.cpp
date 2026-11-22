@@ -584,17 +584,19 @@ SessionState preparePasswordChallenges(const ContentSet &content, const SessionS
         throw ScriptError(error.reason, "Password-challenge preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Password-challenge preparation failed: " + selected.provider); }
 }
+namespace {
+const SessionComputer *unassignedTypeZeroSite(const SessionState &candidate, std::string_view address) {
+    const auto *computer = candidate.findComputer(address);
+    if (!computer || computer->security.type != 0 || candidate.initializedWorld->role(address) ||
+        candidate.findFinancialBank(address) || (candidate.population && candidate.population->academicHost == address) ||
+        (candidate.criminal && candidate.criminal->host == address) ||
+        (candidate.socialSecurity && candidate.socialSecurity->host == address)) return nullptr;
+    return computer;
+}
+} // namespace
 void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     if (!candidate.initializedWorld || !candidate.companyWorld ||
         candidate.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) return;
-    const auto available = [&](std::string_view address) -> const SessionComputer * {
-        const auto *computer = candidate.findComputer(address);
-        if (!computer || computer->security.type != 0 || candidate.initializedWorld->role(address) ||
-            candidate.findFinancialBank(address) || (candidate.population && candidate.population->academicHost == address) ||
-            (candidate.criminal && candidate.criminal->host == address) ||
-            (candidate.socialSecurity && candidate.socialSecurity->host == address)) return nullptr;
-        return computer;
-    };
     using enum ScriptKind;
     constexpr auto target = "org.hackerelite.base:world.stock-market";
     const auto selected = content.behavior(target);
@@ -604,13 +606,56 @@ void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, 
             recover->second.result == String, "Stock market recovery requires a stateless address query");
     auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
         [&](std::span<const ScriptValue> args) -> ScriptValue {
-            const auto *computer = available(string(args[0]));
+            const auto *computer = unassignedTypeZeroSite(candidate, string(args[0]));
             return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
         }}}, cancellation);
     const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
     if (address.empty()) return;
     if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Stock market recovery cancelled");
-    require(available(address), "Recovered stock market must be an existing unassigned type-0 computer");
+    require(unassignedTypeZeroSite(candidate, address), "Recovered stock market must be an existing unassigned type-0 computer");
     candidate.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, address);
+}
+void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    if (!candidate.initializedWorld || !candidate.companyWorld ||
+        std::ranges::all_of(fixedNoticeRoles, [&](auto role) { return candidate.initializedWorld->roles.contains(role); }))
+        return;
+    using enum ScriptKind;
+    constexpr auto target = "org.hackerelite.base:world.fixed-notices";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto recover = exports.find("recover");
+    require(!selected.declaration.stateSchema && recover != exports.end() &&
+            recover->second.arguments == std::vector{String} && recover->second.result == String,
+            "Fixed notice recovery requires a stateless address query");
+    auto roles = candidate.initializedWorld->roles;
+    const auto available = [&](std::string_view address) -> const SessionComputer * {
+        const auto *computer = unassignedTypeZeroSite(candidate, address);
+        if (!computer || computer->layout || std::ranges::any_of(roles,
+                [&](const auto &role) { return role.second == address; }))
+            return nullptr;
+        return computer;
+    };
+    bool invoking = false;
+    try {
+        auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                require(invoking, "Fixed notice query outside recovery");
+                const auto *computer = available(string(args[0]));
+                return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
+            }}}, cancellation);
+        invoking = true;
+        for (const auto role : fixedNoticeRoles) {
+            if (roles.contains(role)) continue;
+            const std::array<ScriptValue, 1> args{std::string(initializedComputerRoleName(role))};
+            const auto address = std::get<std::string>(rule->invoke("recover", args, cancellation));
+            if (address.empty()) continue;
+            require(available(address), "Fixed notice must use an existing unassigned type-0 computer");
+            roles.emplace(role, address);
+        }
+        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Fixed notice recovery cancelled");
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Fixed notice recovery failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Fixed notice recovery failed: " + selected.provider); }
+    candidate.initializedWorld->roles.swap(roles);
 }
 } // namespace HackerElite

@@ -124,7 +124,9 @@ and [test-selection policy](TESTING.md).
   saves the new credential and starts a signed-in session.
   [Stock trading](content/authentication.md#stock-market-holdings-and-trades)
   shows holdings, settles trades against the selected account and retains
-  positions in the save.
+  positions in the save. OCP, Steve Jackson Games and Uplink credits open their
+  [static notices](content/authentication.md#fixed-site-notices) from saved or
+  recovered roles. Protovision and Introversion entry screens remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

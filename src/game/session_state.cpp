@@ -180,6 +180,9 @@ std::string_view initializedComputerRoleName(InitializedComputerRole role) {
     case InitializedComputerRole::UplinkTest: return "uplink-test";
     case InitializedComputerRole::PlayerBank: return "player-bank";
     case InitializedComputerRole::StockMarket: return "stock-market";
+    case InitializedComputerRole::OcpNotice: return "ocp-notice";
+    case InitializedComputerRole::SjGamesNotice: return "sjgames-notice";
+    case InitializedComputerRole::UplinkCredits: return "uplink-credits";
     }
     return {};
 }
@@ -187,7 +190,8 @@ std::optional<InitializedComputerRole> initializedComputerRole(std::string_view 
     for (auto role : {InitializedComputerRole::Gateway, InitializedComputerRole::InterNic,
                      InitializedComputerRole::UplinkPublic, InitializedComputerRole::UplinkInternal,
                      InitializedComputerRole::UplinkTest, InitializedComputerRole::PlayerBank,
-                     InitializedComputerRole::StockMarket})
+                     InitializedComputerRole::StockMarket, InitializedComputerRole::OcpNotice,
+                     InitializedComputerRole::SjGamesNotice, InitializedComputerRole::UplinkCredits})
         if (initializedComputerRoleName(role) == name) return role;
     return {};
 }
@@ -405,6 +409,7 @@ void SessionState::validate(const ContentSet &content) const {
                     ((role == InitializedComputerRole::Gateway) == (address == "127.0.0.1")) &&
                     (role != InitializedComputerRole::PlayerBank || findComputer(address)->security.type == 8) &&
                     (role != InitializedComputerRole::StockMarket || findComputer(address)->security.type == 0) &&
+                    (!isFixedNoticeRole(role) || (findComputer(address)->security.type == 0 && !findComputer(address)->layout)) &&
                     (!population || population->academicHost != address) &&
                     (!socialSecurity || socialSecurity->host != address) &&
                     (!criminal || criminal->host != address));

@@ -200,6 +200,37 @@ def lan_tool_entry(command, root, base, tool):
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'LAN tool restore wrote storage'
 
 
+def fixed_notice_entry(command, root, base):
+    folder = root / 'fixed-notices-custom'
+    model = json.loads((base / 'manifest.json').read_text())
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    recovery = copy.deepcopy(model['behaviors']['world.fixed-notices'])
+    recovery['script'] = 'scripts/recovery.lua'
+    manifest['behaviors'] = {'notices': recovery}
+    manifest['replacements'] = {'org.hackerelite.base:world.fixed-notices': 'notices'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/recovery.lua').write_text('''
+return { recover_notice = function(role)
+    if role == "ocp-notice" and host.existing_site("10.20.30.52", "Alternate Monitor", "OCP") then
+        return "10.20.30.52"
+    end
+    return ""
+end }
+''')
+
+    def run(mode):
+        result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
+        assert result.returncode == 0, result.stderr
+
+    for mode in ('fixed-notices', 'fixed-notices-custom'):
+        run(mode)
+        saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                 for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
+        run(mode + '-restore')
+        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Notice recovery wrote storage'
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
@@ -283,6 +314,8 @@ end }
             lan_router_entry([str(binary), str(root), str(data), str(base), str(font)], root)
             copy_captures(root)
             sys.exit(0)
+        if '--retail' not in sys.argv:
+            fixed_notice_entry([str(binary), str(root), str(data), str(base), str(font)], root, base)
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
             cwd=root, capture_output=True, text=True, timeout=180)

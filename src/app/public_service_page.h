@@ -5,7 +5,7 @@
 #include "ui/public_server_controls.h"
 
 namespace HackerElite {
-enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTerminal, StockMarket };
+enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTerminal, StockMarket, FixedNotice };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
                                   LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister };

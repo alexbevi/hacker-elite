@@ -2297,6 +2297,15 @@
         "rank": "string"
       }
     },
+    "public-service.ocp-notice.title": "OCP",
+    "public-service.ocp-notice.welcome.subtitle": "Remote monitoring",
+    "public-service.ocp-notice.welcome.body": "The public directives cover public trust, civilian protection and law enforcement. A fourth directive is classified.",
+    "public-service.sjgames-notice.title": "Steve Jackson Games",
+    "public-service.sjgames-notice.welcome.subtitle": "Seizure notice",
+    "public-service.sjgames-notice.welcome.body": "Public access was suspended after the U.S. Secret Service seized this server. The system records your connection.",
+    "public-service.uplink-credits.title": "Uplink",
+    "public-service.uplink-credits.welcome.subtitle": "Development credits",
+    "public-service.uplink-credits.welcome.body": "Introversion Software made Uplink.\n\nChris Delay, Mark Morris and Tom Arundel developed the game with help from John Knottenbelt and Gareth Sidebottom.\n\nDevelopment took 816 days, and the reported source size was 93,102 lines.",
     "public-service.stock-market.title": "Stock Market",
     "public-service.stock-market.welcome.subtitle": "Company quotes",
     "public-service.stock-market.welcome.body": "Sign in to view listed companies and their monthly price history.",

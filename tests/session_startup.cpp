@@ -243,6 +243,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         legacyMarket.initializedWorld->roles.erase(InitializedComputerRole::StockMarket);
         recoverStockMarketRole(*shared->content, legacyMarket);
         require(legacyMarket.sameWorld(written->state), "Legacy stock market recovery changed captured world facts");
+        auto legacyNotices = written->state;
+        const std::array notices{
+            std::pair{InitializedComputerRole::OcpNotice, "265.125.767.1"},
+            std::pair{InitializedComputerRole::SjGamesNotice, "849.23.459.24"},
+            std::pair{InitializedComputerRole::UplinkCredits, "128.185.0.2"}
+        };
+        for (const auto &[role, address] : notices) {
+            require(state.initializedWorld->role(address) == role && state.findComputer(address),
+                    "New session omitted a fixed site notice");
+            legacyNotices.initializedWorld->roles.erase(role);
+        }
+        recoverFixedNoticeRoles(*shared->content, legacyNotices);
+        require(legacyNotices.sameWorld(written->state), "Legacy notice recovery changed captured world facts");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
         require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&

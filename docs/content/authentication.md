@@ -731,6 +731,18 @@ unavailable. InterNIC search uses the [public directory](#internic-directory).
 Bank administration uses the separate
 three-child flow above rather than the password-only InterNIC route.
 
+### Fixed-site notices
+
+The Desktop opens the OCP monitoring notice, Steve Jackson Games seizure notice
+and Uplink development credits on connection to their saved roles. The shared
+C++ public-service page reveals the English catalog caption without a Continue
+control or an Enter transition. The connection records its normal access log on
+the destination computer and grants no remote principal.
+
+The opening assigns these roles at birth. [Restore can identify existing
+sites](world.md#fixed-services-during-session-opening) in older sessions.
+See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
+
 ### Stock market quotes
 
 Desktop routes the saved `stock-market` role through the public welcome and

@@ -181,7 +181,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
         *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
     }
-    if (origin == SessionOrigin::Restored) recoverStockMarketRole(content, *state, cancellation);
+    if (origin == SessionOrigin::Restored) {
+        recoverStockMarketRole(content, *state, cancellation);
+        recoverFixedNoticeRoles(content, *state, cancellation);
+    }
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);

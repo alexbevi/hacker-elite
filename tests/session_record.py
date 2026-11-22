@@ -1097,6 +1097,24 @@ class SessionRecord(unittest.TestCase):
         positions[0]["company"] = "Missing issuer"
         self.restore(body=body, error="invalid-fields")
 
+    def test_fixed_notices_require_body_92_and_distinct_type_zero_computers(self):
+        body = world_capacity_body(self.body, 7)
+        roles = body["state"]["initialized_world"]["roles"]
+        sites = body["state"]["company_world"]["computers"][-3:]
+        for role, site in zip(("ocp-notice", "sjgames-notice", "uplink-credits"), sites, strict=True):
+            site["security"]["type"] = 0
+            roles[role] = site["address"]
+        body["version"] = 92
+        self.restore(body=body)
+        body["version"] = 91
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 92
+        roles["ocp-notice"] = roles["sjgames-notice"]
+        self.restore(body=body, error="invalid-fields")
+        roles["ocp-notice"] = sites[0]["address"]
+        sites[0]["security"]["type"] = 2
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]
