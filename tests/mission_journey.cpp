@@ -1831,6 +1831,9 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation){
             auto state=Test::missionGenerationWorld(*shared->content,profile);state.generation=0;state.population.emplace();
             state=prepareInitializedComputers(*shared->content,state,source.read,true);
+            // Put the two ordinary targets on opposite sides of the name index root.
+            std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address)->name =
+                "Fixture Workstation";
             state.financial=SessionFinancialWorld{{{state.account.bank,FinancialBank::restore(
                 {{std::int32_t(state.account.number),CurrentFinancialAccount{}}},{})}}, {}};
             state.gateway.definitionValue=0;
@@ -1897,9 +1900,10 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         auto &state=*session.state();state.bootComplete=true;state.speed=1;
         state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+3600);
-        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
+        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,
+                             WorldEventKind::NpcMissionDispatch,WorldEventKind::RecentHackCheck})
             state.worldSchedule->insert(kind,state.date+(deletion&&kind==WorldEventKind::SecurityReset?28800:1000000));
-        state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;state.randomSeed=test.value("seed",1u);
+        state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;
         if(mode=="probe") {std::ofstream(root/(scenario+"-before.json"))<<theftState(state,*shared->content);return;}
     }
     const auto checkpoint=root/(scenario+"-checkpoint.json");
@@ -1916,10 +1920,17 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         t.clockRuns=true;
         const auto computerCount=state.companyWorld->computers.size();
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
+        // The vector starts at the scheduled offer, after connection and login work.
+        state.randomSeed = test.at("seed").get<std::uint32_t>();
         state.speed=4;t.until([&]{return !state.missionBoard->offers.empty();},"First ALL event produced no offer",20);state.speed=1;
         const auto job=state.missionBoard->offers.front();mission=job.mission;
+        const auto targetAddress = test.at("target").get<std::string>();
+        require(mission.target == targetAddress,
+                "ALL generation chose " + mission.target + " instead of " + targetAddress);
         require((deletion?mission.type==2&&mission.allDeletionCategory.has_value()&&!mission.allFileTheft:mission.allFileTheft.has_value())&&mission.difficulty<=(lan?7:6)&&mission.data=="ALL"&&
-            (custom?mission.payment==777:mission.payment==test.at("payment")),"ALL recurrence lost default/custom terms");
+            (custom?mission.payment==777:mission.payment==test.at("payment")),"ALL recurrence lost default/custom terms for " +
+                mission.target + " (kind " + std::to_string(mission.type) + ", difficulty " + std::to_string(mission.difficulty) +
+                ", payment " + std::to_string(mission.payment) + ")");
         require(state.companyWorld->computers.size()==computerCount+(birth?1:0)+(deletion?0:1),"ALL source/delivery birth count differs");
         require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
         t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");

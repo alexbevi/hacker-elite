@@ -66,7 +66,7 @@ if __name__ == '__main__':
             else:
                 raise AssertionError('No bounded native ALL deletion vector')
             value = model(seed, before, birth, custom, deletion=True)
-            write_json(case, dict(setup, seed=seed, payment=value['payment'], rng=value['seed']))
+            write_json(case, dict(setup, seed=seed, payment=value['payment'], rng=value['seed'], target=value['target']))
             home = root / (scenario + '-profiles')
             shutil.rmtree(home)
             run(command, 'journey', root)

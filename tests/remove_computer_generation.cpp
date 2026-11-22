@@ -58,6 +58,19 @@ SessionState configure(SessionState state,const Json &test){
         host.address=computer.address;
         state.companyWorld->computers.push_back(std::move(computer));state.hosts.push_back(std::move(host));
     }
+    if (test.value("reorder", false)) {
+        state.companyWorld->computers[1].name = "North Mainframe";
+        state.companyWorld->computers.back().name = "Another Mainframe";
+    }
+    if (state.uplinkRating < 10) {
+        // File-family draws in the mixed-rank vectors resolve to the sole employer's machines.
+        auto computer = Test::companyFacts().computers[1];
+        computer.address = "10.20.30.44";
+        auto host = *state.findHost(Test::companyInternal);
+        host.address = computer.address;
+        state.companyWorld->computers.push_back(std::move(computer));
+        state.hosts.push_back(std::move(host));
+    }
     if(test.value("excluded",false))for(const std::string name:{"Player","Government","Uplink","Sample Company","ARC","Arunmor","Darwin Research Associates","Inactive"})
         state.companyWorld->companies.push_back({name,{},{},name=="Inactive"?0:2,3,0,0,false});
     if(test.value("full",false))while(state.hosts.size()<maxWorldHosts){auto host=state.hosts[0];host.address="extra-"+std::to_string(state.hosts.size());state.hosts.push_back(std::move(host));}
@@ -129,6 +142,10 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     if(restore){
         require(profiles.load("Agent",profile).succeeded(),"Missing saved profile");const auto saved=storage.load(profile,content);require(bool(saved),"Missing saved live birth");
         const auto opening=prepareSession(storage,content,profile,{}, {},nullptr,resources.reader());
+        if (!opening.state()->sameWorld(saved->state)) {
+            const auto changed = Json::diff(wire(saved->state, content), wire(*opening.state(), content));
+            for (const auto &field : changed) std::cerr << field.at("path").get<std::string>() << '\n';
+        }
         require(opening.state()->sameWorld(saved->state),"Restore regenerated saved mainframe or offers");return;
     }
     require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"Cannot create live profile");profile.stage=OnboardingProfile::Stage::GatewayConnected;
@@ -143,7 +160,9 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     game.publish(opening,content);auto &state=*game.state();state.bootComplete=true;state.speed=1;state.uplinkRating=10;
     const auto date=state.date;state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
     state.worldSchedule->insert(WorldEventKind::MissionGeneration,date);
-    for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})state.worldSchedule->insert(kind,date+1000000);
+    for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
+                         WorldEventKind::RecentHackCheck})state.worldSchedule->insert(kind,date+1000000);
+    if (state.npcWorld) state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch, date + 1000000);
     state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
     Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();
     const auto before=state;const auto *borrowed=&*state.findHost(Test::companyInternal)->files;

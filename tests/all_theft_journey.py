@@ -12,6 +12,7 @@ import tempfile
 from all_theft_generation import expected as theft
 from fixtures.all_theft_birth import EXCLUDED
 from fixtures.internal_services import ConstructorRandom, expected as constructor
+from fixtures.name_index import computer_pool
 from catalog_fixture import write_json
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
@@ -39,7 +40,17 @@ def prepare(root,base):
     marker='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert original.count(marker)==1
     generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
-    rule(root/'theft-parent','missions.generate',generation_feature,original.replace(marker,'initialize=function() return nil end'))
+    parent = root / 'theft-parent'
+    rule(parent, 'missions.generate', generation_feature, original.replace(marker, 'initialize=function() return nil end'))
+    # Background computer activity runs before scheduled offers and shares their RNG.
+    manifest = json.loads((parent / 'manifest.json').read_text())
+    activity = copy.deepcopy(model['behaviors']['world.computer-activity'])
+    activity['script'] = 'scripts/activity.lua'
+    manifest['requires'].append('computer-activity-v1')
+    manifest['behaviors']['activity'] = activity
+    manifest['replacements']['org.hackerelite.base:world.computer-activity'] = 'activity'
+    write_json(parent / 'manifest.json', manifest)
+    (parent / activity['script']).write_text('return {update=function() return nil end}\n')
     start=original.index('local function all_theft(')
     end=original.index('\nlocal function all_deletion(',start)
     prefix,body,suffix=original[:start],original[start:end],original[end:]
@@ -76,13 +87,15 @@ def model(seed,before,birth,custom=False,deletion=False):
             indexes=[i for i,value in enumerate(born['memory']) if value==file['id']-1];file['start']=indexes[0] if indexes else 0
         capacity=born['capacity']
         source_kind = 2
+        address = born['address']
     else:
-        candidates=[c for c in before['company_world']['computers'] if c['security']['type']&0x46 and next(h for h in before['hosts'] if h['address']==c['address'])['targetable'] and c['running'] and c['company']!='Government']
+        candidates = computer_pool(before['company_world']['computers'], before['hosts'], 0x46)
         target=candidates[random.draw(0,len(candidates)-1)]
         if target['company']==companies[employer]['name']:return None
         name = target['company']
         source_kind = target['security']['type']
-        bank = next(h for h in before['hosts'] if h['address'] == target['address'])['files']
+        address = target['address']
+        bank = next(h for h in before['hosts'] if h['address'] == address)['files']
         memory = bank['memory']
         capacity = len(memory)
         files = [dict(id=entry['id'], **entry['data'], start=memory.index(index) if entry['data']['size'] else 0)
@@ -91,7 +104,7 @@ def model(seed,before,birth,custom=False,deletion=False):
     if custom:
         case.update(count=2,payment=777)
         if not deletion:case["encrypted"]=1
-    return theft(case,before['date']+3602,random)
+    return dict(theft(case,before['date']+3602,random), target=address)
 
 
 def run(command,mode,root):
@@ -133,7 +146,7 @@ if __name__=='__main__':
                     break
             else:raise AssertionError('No bounded native ALL vector')
             value=model(seed,before,birth,custom)
-            write_json(case,dict(setup,seed=seed,payment=value['payment'],rng=value['seed']))
+            write_json(case,dict(setup,seed=seed,payment=value['payment'],rng=value['seed'],target=value['target']))
             # Probe is a new-session inspection, with no journey checkpoint.
             shutil.rmtree(root/(scenario+'-profiles'))
             run(command,'journey',root)

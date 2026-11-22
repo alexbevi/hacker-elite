@@ -11,7 +11,7 @@ from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom, expected as internal_services, extended
 from mission_generation import binary32
 from remove_computer_generation import fixtures, pack
-from remove_user_generation import preorder
+from fixtures.name_index import computer_pool, preorder
 
 
 def company(random, companies):
@@ -104,17 +104,10 @@ def verify(case, observed, initial):
     crime = ['HACKING', 'FINANCIAL', 'DESTROYALL'][branch]
     site = ''
     if branch:
-        captured = before['company_world']['computers']
-        flags = {host['address']: host['targetable'] for host in before['hosts']}
-        first = {}
-        for computer in captured:
-            first.setdefault(computer['name'], computer)
-        ordered = [first[item['name']] for item in preorder(captured)]
         mask = 8 if branch == 1 else 2
-        pool = [item['address'] for item in ordered if item['security']['type'] & mask and item['running'] and
-                flags[item['address']] and item['company'] != 'Government']
+        pool = computer_pool(before['company_world']['computers'], before['hosts'], mask)
         if pool:
-            site = pool[random.draw(0, len(pool) - 1)]
+            site = pool[random.draw(0, len(pool) - 1)]['address']
         else:
             owner = company(random, companies)
             if case == 'frame-bank-custom':

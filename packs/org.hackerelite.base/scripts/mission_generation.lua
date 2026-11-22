@@ -627,7 +627,7 @@ local function attempts(date, rank, count, initial, connected)
                 end
                 if target then single_file(kind, date, employer, target, initial, connected) end
             else
-                local candidates = computer_pool(0x46)
+                local candidates = computer_pool(0x46, host.computer_index)
                 local target
                 if #candidates == 0 then
                     target = host.internal_services(draw_company())
@@ -650,7 +650,7 @@ local function attempts(date, rank, count, initial, connected)
             end
         elseif kind == 8 then
             if host.computer_count() == 0 then error("Remove-computer generation requires a populated world index") end
-            local candidates = computer_pool(4)
+            local candidates = computer_pool(4, host.computer_index)
             local target
             if #candidates == 0 then
                 local owner

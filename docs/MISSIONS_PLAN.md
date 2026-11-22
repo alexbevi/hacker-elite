@@ -17,6 +17,9 @@ The [single-file target factory](content/missions.md#single-file-target-selectio
 covers the empty mask-2 pool and preserves a birth when the offer declines.
 [Financial generation](content/missions.md#financial-generation-policy) also
 preserves empty mask-8 bank births and the type-7 destination draw.
+[Computer target draws](evidence/ordinary-missions.md#same-name-mainframe-fallback)
+use the computer-name index for ALL-file and remove-computer offers. The
+company-name index order for employer and fallback-owner draws remains open.
 
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)

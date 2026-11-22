@@ -296,6 +296,8 @@ and [test-selection policy](TESTING.md).
   when financial history is known. The empty account lists leave no offer.
   TraceTransfer also declines saved additional Player accounts at either
   endpoint before drawing an amount.
+- Default ALL-file and remove-computer offers
+  [draw their targets in computer-name index order](content/missions.md#remove-computer-generation).
 - [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
   imports supplied links and codes into the recipient Agent or Player at arrival.
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)

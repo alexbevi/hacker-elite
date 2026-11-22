@@ -510,8 +510,9 @@ selects ALL-files. Matching raw employer/target ownership returns no job.
 
 GetRandomCompany `08154c80` samples the full company index array until it finds
 a nonzero-type company outside Player/Government/Uplink/Sample Company and the
-plot companies. PlotGenerator::IsPlotCompany `08144680` names ARC, Arunmor and
-Darwin Research Associates. GetRandomComputer `0815a0d0` filters by type mask,
+plot companies. The company index conversion at `08162990` walks the tree in
+preorder through `08162910`. PlotGenerator::IsPlotCompany `08144680` names ARC,
+Arunmor and Darwin Research Associates. GetRandomComputer `0815a0d0` filters by type mask,
 targetable/running and non-Government ownership before drawing. LowSecurity
 `0815a400` repeatedly chooses from that pool until neither proxy nor firewall is
 enabled and trace action is at most 7. It does not test trace speed or openness.
@@ -2798,17 +2799,20 @@ continues from its left child on mismatch. The two locations resolve separately,
 including for `IsMissionComplete_RemoveComputer` `0x08130790`.
 `World::GetComputer` `0x081706a0` stops on the first match through
 `BTree<Computer*>::LookupTree` `0x08170220`. The name-index walk at `0x08162840`
-emits one key per node. `GetRandomComputer` `0x0815a0d0` resolves each through
+emits one key per node, visiting the node, then its left and right subtrees.
+`GetRandomComputer` `0x0815a0d0` resolves each through
 that first-match lookup before filtering. While the first mainframe is offline,
 all occurrences of its name are excluded. When it runs again, every eligible
 occurrence contributes an entry pointing to it. The security sweep at
 `0x0816cd70` enumerates computer pointers and visits both objects.
 
 Standalone saves use address identity and accept repeated raw names on type-4
-computers of the same company. The default `missions.generate` uses the first
-name match per occurrence in canonical creation order for masks 4 and 0x46.
-It retains the existing creation-order adaptation for pool positions. Lua owns
-selection and the selected `world.central-mainframe` creates each birth. C++
+computers of the same company. For masks 4 and 0x46, the default
+`missions.generate` inserts the saved computers into the name tree in creation
+order, walks the tree in preorder and resolves each key to the first matching
+computer. The kind-8 dispatch at `0x0813ee60` passes mask 4. The ALL branches
+of `0x0813ed20` and `0x0813dad0` pass mask 0x46. Lua owns selection and the
+selected `world.central-mainframe` creates each birth. C++
 validates and publishes the distinct addresses, computer facts, offer, RNG and
 successor together. The saved format and catalog IDs are shared with ordinary
 mainframe births. [Generation contract](../content/missions.md#remove-computer-generation).
@@ -2818,7 +2822,12 @@ covers the same-name birth, stale-candidate rollback, route to the newborn,
 automatic/Contact admission and fresh-process reopening under a provider that
 fails on activation. Independent vectors check another birth while the first
 match is offline and the first match's repeated entries with both machines
-running. These checks use a synthetic world on macOS.
+running. A distinct-name vector places the two mainframes on opposite sides of
+the tree root, so the draw selects a different machine in preorder than it
+would in creation order. The captured ALL-file journeys also compare the
+selected target address. Their fixture uses a no-op background activity rule
+to hold the RNG input fixed at the scheduled mission draw. These checks use
+synthetic worlds on macOS.
 
 ### Console state, deletion and presentation
 

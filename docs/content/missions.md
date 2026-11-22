@@ -110,15 +110,15 @@ Incident, cadence and module-time calls cannot use the new hosts. Older v15..v18
 providers retain their prior bindings and do not gain the new operations.
 
 Default attempts use the native rank-weighted family draw, followed by employer
-selection. Kind 8 resolves each raw name occurrence to its first computer in
-canonical creation order, then filters by type bit 4, running, targetable and
-company other than Government. Repeated names can contribute multiple entries
-for that first computer. It draws once from a nonempty pool, including a target
-owned by the employer. An empty pool selects a company with the existing rejection
-draws and creates its mainframe before offer draws. The new IP becomes the offer
-target even when an earlier mainframe has the same name. A new host appends to
-the canonical cohort. This pool retains standalone ordering, and LAN type 0x40
-is excluded. [Native name lookup](../evidence/ordinary-missions.md#same-name-mainframe-fallback).
+selection. Kind 8 visits the computer-name tree in preorder and resolves each
+raw name occurrence to its first computer, then filters by type bit 4, running,
+targetable and company other than Government. Repeated names can contribute
+multiple entries for that first computer. It draws once from a nonempty pool,
+including a target owned by the employer. An empty pool selects a company with
+the existing rejection draws and creates its mainframe before offer draws. The
+new IP becomes the offer target even when an earlier mainframe has the same name.
+A new host appends to the canonical cohort. LAN type 0x40 is outside this mask.
+[Native name lookup](../evidence/ordinary-missions.md#same-name-mainframe-fallback).
 
 The default preserves direct x87 difficulty truncation, lower bound 6, separate
 binary32 mean/deviation arguments, the binary32 payment-result store, rank draw,
@@ -402,8 +402,8 @@ There is no fallback from an erroring or legacy provider to v16/default policy.
 
 The default type-1 and type-2 paths first draw the single/ALL family. The
 [single-file branch](#single-file-target-selection) uses low-security selection.
-ALL uses the same first-match name resolution as
-[kind 8](#remove-computer-generation), then filters the ordered pool by type
+ALL uses the same name-tree traversal and first-match resolution as
+[kind 8](#remove-computer-generation), then filters the pool by type
 mask 0x46 and targetable/running flags, excluding raw Government ownership.
 It ignores Proxy, Firewall, trace action and external openness. One
 uniform target draw precedes the raw same-company check for a nonempty pool.

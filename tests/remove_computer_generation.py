@@ -113,7 +113,8 @@ if __name__=='__main__':
                   for initial in [False,True] for flag in ['birth','offline','protected','government','extra','excluded']]
         # Seed 30 draws the second slot. It must retain the repeated first match.
         cases += [dict(seed=birth_seed, same_name=True, offline=True),
-                  dict(seed=30, same_name=True, extra=True)]
+                  dict(seed=30, same_name=True, extra=True),
+                  dict(seed=30, extra=True, reorder=True)]
         cases += [dict(seed=birth_seed,birth=True,**values) for values in [dict(provider='birth-late',error=True),dict(provider='factory-late',error=True),
             dict(no_source=True,error=True),dict(source_error=True,error=True),dict(cancel=True,error=True),dict(full=True,error=True)]]
         cases += [dict(seed=birth_seed,provider=name,error=name!='custom') for name in ['custom','module','index','range','date','argument','late','legacy']]

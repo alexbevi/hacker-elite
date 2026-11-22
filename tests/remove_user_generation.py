@@ -9,16 +9,9 @@ import tempfile
 
 from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom, extended
+from fixtures.name_index import preorder
 from mission_generation import binary32
 from remove_computer_generation import fixtures, pack
-
-
-def preorder(actors):
-    if not actors:
-        return []
-    first, *rest = actors
-    return [first] + preorder([row for row in rest if row['name'] <= first['name']]) + preorder(
-        [row for row in rest if row['name'] > first['name']])
 
 
 def verify(mode, observed, seed):

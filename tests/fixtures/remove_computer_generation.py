@@ -4,6 +4,7 @@ from fractions import Fraction as F
 import copy
 from fixtures.central_mainframe import expected as mainframe
 from fixtures.internal_services import ConstructorRandom, extended
+from fixtures.name_index import computer_pool
 from mission_generation import binary32
 
 WEIGHTS = {
@@ -63,11 +64,6 @@ def expected(case, before):
         while True:
             index = random.draw(0, len(companies)-1)
             if eligible[index]: return index
-    def candidates(mask):
-        by_name = {c['name']: c for c in reversed(computers)}
-        resolved = [by_name[c['name']] for c in computers]
-        return [c for c in resolved if c['security']['type'] & mask and c['running'] and
-                c['company'] != 'Government' and next(h for h in hosts if h['address']==c['address'])['targetable']]
     for _ in range(20 if case.get('initial') else 1):
         value = random.draw(0,2**31-1)*100//2**31
         total, kind = 0, 0
@@ -77,15 +73,13 @@ def expected(case, before):
         choose_company()
         if kind in [1,2]:
             family = random.draw(0,1)
-            # Existing-mainframe vectors have one employer and no type-2 hosts.
-            if family == 1:
-                pool = candidates(0x46)
-                assert pool
-                random.draw(0,len(pool)-1)
+            pool = computer_pool(computers, hosts, 0x46 if family == 1 else 2)
+            assert pool and all(c['company'] == 'Fixture Company' for c in pool)
+            random.draw(0,len(pool)-1)
         elif kind == 4:
             random.draw(0,2)
         elif kind == 8:
-            pool = candidates(4)
+            pool = computer_pool(computers, hosts, 4)
             if pool:
                 target = pool[random.draw(0,len(pool)-1)]
             else:
