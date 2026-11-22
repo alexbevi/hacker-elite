@@ -150,7 +150,11 @@ Rating::Save `0x081668f0` includes scores as well as displayed ranks and credit.
 Message::Save/Load `0x08162cb0` / `0x08162d60` omit attached Data. World::Save/Load
 `0x08170470` / `0x08170530` persist the current date but omit the next-update
 date. Saving native queued mail therefore does not establish attachment or
-scheduling continuity. Standalone persistence must specify those extensions.
+scheduling continuity. Standalone pending submissions retain owned Data.
+[Saved ordinary Player replies](../content/mail.md#saved-player-replies) in
+canonical inboxes use the attachment-free contract and the same recipient rule.
+The pinned executable checks two campaign To values before the ordinary scan.
+Those branches remain separate from ordinary reply evaluation.
 
 Lua must own recipient availability, claim/mission matching, update eligibility,
 acceptance, score/payment policy and narrative outcomes. C++ must own draft

@@ -34,6 +34,21 @@ def fixtures(root, base):
         if name == 'module': source = 'error("incoming-private-marker");' + source
         (folder / 'scripts/flow.lua').write_text(source)
 
+    folder = root / 'ignore-player'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('world-mail-v8')
+    rule = copy.deepcopy(model['behaviors']['world.mail'])
+    source = (base / rule['script']).read_text()
+    rule['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'mail': rule}
+    manifest['replacements'] = {'org.hackerelite.base:world.mail': 'mail'}
+    write_json(folder / 'manifest.json', manifest)
+    anchor = '    if host.sender() ~= "PLAYER" then return "processed" end'
+    assert source.count(anchor) == 1
+    (folder / 'scripts/flow.lua').write_text(source.replace(anchor,
+        '    if host.sender() == "PLAYER" then return "processed" end'))
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
 #include "game/actor_history.h"
+#include "game/mail_rule.h"
 #include <array>
 #include <algorithm>
 
@@ -11,6 +12,15 @@ void stopped(const ScriptCancellation &cancellation) {
 }
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid incoming-mail contract or actor");
+}
+constexpr std::string_view authoredMailKey = "org.hackerelite.base:mail.authored";
+
+const std::string &authoredValue(const SessionText &text) {
+    const auto value = text.arguments.find("value");
+    if (text.behavior == mailRuleTarget && text.key == authoredMailKey && text.references.empty() &&
+        text.arguments.size() == 1 && value != text.arguments.end())
+        if (const auto *literal = std::get_if<std::string>(&value->second)) return *literal;
+    throw std::runtime_error("Incoming Player mail requires captured text");
 }
 }
 IncomingMailRule::IncomingMailRule(const ContentSet &content, ScriptCancellation cancellation)
@@ -86,12 +96,24 @@ void appendActorNotice(SessionState &after, const SessionActorReference &recipie
     inbox.messages.push_back({inbox.nextMessageId++, after.date, std::string(facts->name),
         std::move(notice.from), std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
 }
+SessionText authoredMailText(std::string value) {
+    return {std::string(mailRuleTarget), std::string(authoredMailKey), {{"value", std::move(value)}}};
+}
+SessionDraft capturedPlayerSubmission(const SessionMessage &message) {
+    if (message.to == "internal@ARC.net" || message.to == "internal@Arunmor.net")
+        throw std::runtime_error("Incoming campaign mail is unsupported");
+    if (!message.links.empty() || !message.codes.empty())
+        throw std::runtime_error("Incoming Player mail grants are unsupported");
+    SessionDraft draft{message.to, authoredValue(message.subject), authoredValue(message.body), {}};
+    draft.validate();
+    return draft;
+}
 void validateIncomingMailGameplay(const SessionState &state) {
     const auto check = [&](const auto &owner, std::string_view name) {
         if (!owner.incomingMail || owner.incomingMail->messages.empty()) return;
         if (!state.actorWorld) throw std::runtime_error("Incoming notices require a known actor cohort");
         for (const auto &message : owner.incomingMail->messages)
-            if (message.sender == "PLAYER") throw std::runtime_error("Incoming Player message evaluation is unavailable");
+            if (message.sender == "PLAYER") (void)capturedPlayerSubmission(message);
         if (state.mail) for (const auto &queued : state.mail->pending)
             if (queued.mailbox == name && !queued.afterIncoming)
                 throw std::runtime_error("Incoming notice and submission order is unknown");

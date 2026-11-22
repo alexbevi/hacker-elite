@@ -8,6 +8,7 @@
 #include "profiles/onboarding_profile.h"
 #include "financial_world_fixture.h"
 #include "actor_world_fixture.h"
+#include <algorithm>
 #include <array>
 #include <iostream>
 
@@ -137,11 +138,48 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot create opening checkpoint");
     SessionStorage storage(root / "opening");
     auto captured = mixed;
+    Test::useCompanyMission(captured);
+    auto &mission = captured.missions.front();
+    mission.type = 2;
+    const auto description = formatSessionText(content, "en", mission.description);
+    auto &capturedHead = (*captured.findIncomingMail(mailbox))->messages.front();
+    capturedHead.sender = "PLAYER";
+    capturedHead.from = authoredMailText(capturedHead.sender);
+    capturedHead.subject = authoredMailText("File deletion report");
+    capturedHead.body = authoredMailText("Deletion completed.\n" + description);
+    auto &target = *std::ranges::find(captured.hosts, Test::companyInternal, &SessionHost::address)->files;
+    require(target.erase(target.entries().front()->id), "Cannot prepare deleted file");
+
+    auto subjectOnly = captured;
+    auto &subjectHead = (*subjectOnly.findIncomingMail(mailbox))->messages.front();
+    subjectHead.subject = authoredMailText(description);
+    subjectHead.body = authoredMailText("No claim");
+    const auto unmatched = mail.prepare(subjectOnly);
+    require(unmatched.completed == 0 && unmatched.state.missions == captured.missions &&
+            unmatched.state.messages == captured.messages, "Incoming subject matched an ordinary claim");
+
+    auto authoredRecipe = captured;
+    (*authoredRecipe.findIncomingMail(mailbox))->messages.front().body = notice().body;
+    const auto preserved = decodeSessionRecord(encodeSessionRecord(authoredRecipe, content), profile, content);
+    require(preserved.sameWorld(authoredRecipe), "Codec could not preserve unsupported Player mail");
+    rejects([&] { validateIncomingMailGameplay(preserved); });
+    auto campaign = capturedHead;
+    campaign.to = "internal@Arunmor.net";
+    rejects([&] { (void)capturedPlayerSubmission(campaign); });
+
     captured.generation = 0;
     storage.save(captured, content);
     auto opening = prepareSession(storage, content, profile, {});
-    require(opening.state()->actorWorld == mixed.actorWorld && opening.state()->mail->pending == mixed.mail->pending,
-            "Normal opening consumed notices or rebound pending order");
+    require(opening.state()->actorWorld == captured.actorWorld && opening.state()->mail->pending == captured.mail->pending,
+            "Normal opening consumed a saved inbox head or rebound pending order");
+
+    const auto ignorePlayer = selected("ignore-player");
+    auto customOpening = prepareSession(storage, ignorePlayer, profile, {});
+    SessionMail customMail(ignorePlayer);
+    const auto ignored = customMail.prepare(*customOpening.state());
+    require(ignored.completed == 0 && ignored.state.missions == captured.missions &&
+            ignored.state.account == captured.account && (*ignored.state.findIncomingMail(mailbox))->messages.size() == 1 &&
+            ignored.state.mail->pending == captured.mail->pending, "Custom Player-mail settlement was bypassed");
     GameSession live;
     live.publish(opening, content); live.state()->bootComplete = true;
     live.state()->worldNextUpdate = live.state()->date - 1;
@@ -151,8 +189,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     auto discarded = live.prepareWorldUpdate();
     auto accepted = live.prepareWorldUpdate();
     require(encodeSessionRecord(*live.state(), content) == beforeLive &&
-            (*accepted.state().findIncomingMail(mailbox))->messages.size() == 1,
-            "World preparation published incoming consumption early");
+            accepted.completedMissions() == 1 && accepted.state().missions.empty() &&
+            accepted.state().account.balance == live.state()->account.balance + 101 &&
+            (*accepted.state().findIncomingMail(mailbox))->messages.size() == 1 &&
+            accepted.state().mail->pending == captured.mail->pending,
+            "Prepared world update lost the incoming claim or published it early");
     live.commitSecurity(accepted);
     require(live.state()->findPerson(7) == personOwner && &live.state()->actorWorld->mailboxes[0] == mailboxOwner &&
             (*live.state()->findIncomingMail(mailbox))->messages.size() == 1 && live.state()->mail->pending.size() == 1,
@@ -177,7 +218,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require((*continued.state()->findIncomingMail(mailbox))->messages.empty() &&
             (*continued.state()->findIncomingMail(mailbox))->nextMessageId == 3,
             "Saved live notice continuation lost its head or counter");
-    std::cout << "Selected missing history/consumption, canonical notice delivery, mixed queue order, rollback and saved opening passed\n";
+    require(continued.state()->missions.empty() && continued.state()->account.balance == captured.account.balance + 101,
+            "Reload repeated the incoming mission reward or restored the assignment");
+    std::cout << "Selected notice delivery, saved Player claims, mixed queue order, rollback and restart passed\n";
 }
 }
 #ifdef _WIN32

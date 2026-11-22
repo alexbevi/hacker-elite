@@ -187,8 +187,11 @@ void applyMail(SessionState &after, MailEvaluation result) {
     applyMailEffects(after, result, applied);
     applyMailReplies(after, std::move(result.responses));
 }
-SessionText authored(std::string value) {
-    return {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", std::move(value)}}};
+void captureMissingClaims(const ContentSet &content, const SessionState &state, std::string_view locale,
+                          SessionDraft &draft) {
+    for (const auto &mission : state.missions)
+        if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
+            draft.claims.push_back({mission.id, formatSessionText(content, locale, mission.description)});
 }
 } // namespace
 SessionState prepareMailState(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
@@ -239,21 +242,32 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             const auto queued = std::ranges::find(mail.pending, mailbox, &SessionQueuedMail::mailbox);
             auto *owner = actor ? after.findIncomingMail(*actor) : nullptr;
             auto *inbox = owner && *owner ? &**owner : nullptr;
+            const SessionMessage *incoming = nullptr;
             if (inbox && !inbox->messages.empty()) {
-                const bool noticeFirst = queued == mail.pending.end() ||
-                    (*queued->afterIncoming != 0 && std::ranges::any_of(inbox->messages,
-                        [&](const auto &message) { return message.id == *queued->afterIncoming; }));
-                if (noticeFirst) {
-                    if (!incomingRule) incomingRule.emplace(*_content, _cancellation);
-                    if (incomingRule->consume(incomingMailKind(after, *actor))) inbox->messages.erase(inbox->messages.begin());
-                    continue;
-                }
+                const bool inboxFirst = queued == mail.pending.end() || (*queued->afterIncoming != 0 &&
+                    std::ranges::any_of(inbox->messages, [&](const auto &message) { return message.id == *queued->afterIncoming; }));
+                if (inboxFirst) incoming = &inbox->messages.front();
             }
-            if (queued == mail.pending.end()) continue;
-            if (_rule.route(mailbox, after.profile.registration.name, mailboxes) != mailbox)
-                throw std::runtime_error("Queued mailbox is unavailable in the selected world");
-            const auto queueId = queued->id;
-            auto input = mailInput(*_content, after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient, _cancellation);
+            if (incoming && incoming->sender != "PLAYER") {
+                if (!incomingRule) incomingRule.emplace(*_content, _cancellation);
+                if (incomingRule->consume(incomingMailKind(after, *actor))) inbox->messages.erase(inbox->messages.begin());
+                continue;
+            }
+            if (!incoming && queued == mail.pending.end()) continue;
+
+            const bool fromInbox = incoming != nullptr;
+            const auto messageId = fromInbox ? incoming->id : queued->id;
+            MailSubmission submission;
+            if (incoming) {
+                auto draft = capturedPlayerSubmission(*incoming);
+                captureMissingClaims(*_content, after, "en", draft);
+                submission = {incoming->sender, mailbox, std::move(draft)};
+            } else {
+                if (_rule.route(mailbox, after.profile.registration.name, mailboxes) != mailbox)
+                    throw std::runtime_error("Queued mailbox is unavailable in the selected world");
+                submission = {queued->sender, mailbox, queued->draft};
+            }
+            auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
             AppliedMail applied;
             input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
                 applyMailEffects(after, effects, applied);
@@ -296,8 +310,15 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             applyMailEffects(after, *result, applied);
             prepared.completed += static_cast<std::uint32_t>(result->completed.size());
             applyMailReplies(after, std::move(result->responses));
-            if (std::erase_if(after.mail->pending, [queueId](const auto &request) { return request.id == queueId; }) != 1)
+            if (fromInbox) {
+                // Child effects may replace the private state. Resolve the inbox again.
+                auto *current = after.findIncomingMail(*actor);
+                if (!current || !*current || (*current)->messages.empty() || (*current)->messages.front().id != messageId)
+                    throw std::runtime_error("Mail completion lost its incoming request");
+                (*current)->messages.erase((*current)->messages.begin());
+            } else if (std::erase_if(after.mail->pending, [messageId](const auto &request) { return request.id == messageId; }) != 1) {
                 throw std::runtime_error("Mail completion lost its queued request");
+            }
         }
         after.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Mail dispatch is inactive");
@@ -364,9 +385,9 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
         after.messages.push_back({mail.nextMessageId++,
                                   after.date,
                                   draft.to,
-                                  authored("PLAYER"),
-                                  authored(draft.subject),
-                                  authored(draft.body),
+                                  authoredMailText("PLAYER"),
+                                  authoredMailText(draft.subject),
+                                  authoredMailText(draft.body),
                                   {},
                                   {},
                                   "PLAYER"});
@@ -388,9 +409,7 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     } else {
         if (mail.pending.size() == 256 || mail.nextQueueId == UINT32_MAX)
             throw std::runtime_error("Recipient queue is full or its identities are exhausted");
-        for (const auto &mission : state.missions)
-            if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
-                draft.claims.push_back({mission.id, formatSessionText(*_content, locale, mission.description)});
+        captureMissingClaims(*_content, state, locale, draft);
         draft.validate();
         mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft),
                                 incomingCursor(state, recipient)});

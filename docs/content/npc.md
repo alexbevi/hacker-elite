@@ -350,15 +350,15 @@ its local ID/current date/canonical raw To, and appends in a private world
 candidate. Player delivery uses its existing message vector/counter and raw
 PLAYER recipient, without changing NPC queues. The type exposes no Data, links
 or codes. Unknown recipients/history, Player senders, capacity/counter exhaustion
-and invalid text reject before publication. Agent link/code import and incoming
-PLAYER-message evaluation remain outside this notice API.
+and invalid text reject before publication. Agent link/code import and Player
+submissions use separate paths.
 
 Player submissions keep their owned Data and captured claims in
 SessionMailState::pending. Body 43 adds required nullable after_incoming to each
-pending entry. Null is unknown relative order. Zero records no preceding notice;
-a positive ID records the last incoming notice ahead of the submission. A known
-value requires that recipient's known canonical inbox, and is below its next ID.
-It may identify an already consumed notice. Bodies 1..42 reject this key and
+pending entry. Null is unknown relative order. Zero records no preceding inbox
+message. A positive ID records the last inbox message ahead of the submission.
+A known value requires the recipient's canonical inbox and is below its next ID.
+It may identify an already consumed message. Bodies 1..42 reject this key and
 retain unknown order when decoded. This reference is a standalone adaptation
 for preserving the existing owned-submission representation alongside notices.
 
@@ -371,22 +371,23 @@ never supplies an ordering value.
 
 On the existing shared world-update gate, SessionMail visits the captured actor
 cohort in order. If a submission's predecessor is still in its incoming list,
-only the notice head is eligible. Once that predecessor leaves, the submission
-head is eligible before notices that arrived later. Zero gives the submission
-priority over later notices. A recipient processes at most one combined head per
-update. Selected retention cannot let a later submission bypass its notice.
+only the inbox head is eligible. Once that predecessor leaves, the submission
+head is eligible before inbox messages that arrived later. Zero gives the
+submission priority over later inbox messages. A recipient processes at most one
+combined head per update. Selected retention cannot let a later submission bypass
+its notice.
 Unattributed legacy submission recipients keep the existing raw-key traversal;
 new notices require canonical actors. The whole mail/world candidate publishes
 atomically. No missed-update replay or separate notice timer is introduced.
 
-Opening accepts supported non-Player notices with known mixed order without
-consuming them. Incoming PLAYER messages and ambiguous mixed notice/submission
-history reject live opening, while inspection/resaving preserve them literally.
+Opening accepts supported inbox messages with known mixed order and leaves them
+queued. A saved ordinary PLAYER head with literal Subject and Body and no grants
+uses the [recipient settlement rule](mail.md#saved-player-replies). Campaign
+replies, Player inbox heads without that capture and ambiguous mixed history
+still reject live opening. Inspection and resaving preserve those records.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
-interleaved order, missing history, failed later recipients, typed limits,
-cancellation, saved rule reselection and opening. Parent mail and codec/slot
-checks cover the affected boundaries. Private caught/rating candidates now compose
-this delivery. Saved type-6 callers now publish supported caught effects and
+interleaved order, rollback, saved Player settlement and reopening.
+Private caught/rating candidates now compose this delivery. Saved type-6 callers now publish supported caught effects and
 queue removal. Checked uptake now publishes selected assignment, grants and
 scheduling. ALL-file, bank-transfer and shutdown attempts also execute through
 this owner.

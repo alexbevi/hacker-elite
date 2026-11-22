@@ -816,13 +816,11 @@ An older manually written draft without metadata has no recoverable prior locale
 its missing claims use the locale supplied for this submission. Reply-created
 saved claims retain their original text across locale/catalog changes.
 
-Direct player mail keeps raw To/sender and stores From/Subject/body through the
-new mail.authored ICU template, whose sole value argument contains literal user
-text. The template uses exactly {value}; braces/apostrophes inside the
-argument are data. No authored text enters Lua source or a formatting template.
-Incoming player attachments remain outside the current inbox model and reject
-explicitly, without clearing the draft or discarding Data as success. Recipient
-queue attachments remain owned and persist independently of gateway files.
+Direct player mail keeps raw To/sender and stores From, Subject and Body through
+the mail.authored ICU template. Its sole argument holds literal user text,
+including braces and apostrophes. Direct delivery with an attachment rejects
+without clearing the draft. Recipient queue attachments remain owned and persist
+independently of gateway files.
 
 Admission does not change RNG, date, world cursor, security connection or task
 state. It does not process a recipient mission inline. IDs are monotonic, queues
@@ -839,6 +837,7 @@ Commit checks the publication scope, selected rule owner, and captured values.
 Direct and queued mail compare the draft, mail state, inbox, missions, routing
 facts and, for queued mail, the recipient's incoming-notice cursor. Document
 delivery also checks current connection authority and the captured source name.
+
 Bounce and abandonment may affect money, ratings and legal work through selected
 rules, so they compare a complete typed snapshot. Save generation alone does not
 invalidate a candidate. Stale, moved, consumed, reset or cancelled candidates reject.
@@ -852,6 +851,22 @@ manual claims reach that same path after save/reload. No Lua signature, host,
 feature, schema, provider, base/runtime version or body version changes. Only the
 literal catalog recipe is added under base/runtime v115. T10b4c2 below supplies
 the UI handoff and completes T10b4's local automated acceptance.
+
+### Saved Player replies
+
+A canonical NPC inbox may contain a saved message from raw sender PLAYER. For
+ordinary recipients, the next eligible head uses the selected world.mail
+recipient evaluator. C++ reads Subject and Body directly from their saved
+mail.authored arguments. The saved inbox contains no attached Data or claim
+snapshot, so the evaluator receives no attachment and reads the current
+assignments' English descriptions once for that delivery. The selected rule
+decides which literal body claims match and applies the ordinary family outcome.
+
+Delivery uses the existing combined inbox and pending-submission order. A
+successful private candidate includes the reply, any settlement effects and
+removal of the captured head by its local ID. A failed dispatch leaves all of
+them pending. Campaign recipients and saved Player inbox messages with grants or
+without literal Subject and Body remain outside this path.
 
 ### Composer Send
 

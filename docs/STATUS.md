@@ -286,8 +286,9 @@ and [test-selection policy](TESTING.md).
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).
-- Incoming PLAYER evaluation and opening unknown mixed inbox history remain
-  unsupported. See the [NPC contract](content/npc.md) for queue and actor ownership.
+- Saved ordinary PLAYER replies with literal Subject and Body now use
+  [mission settlement](content/mail.md#saved-player-replies). Campaign replies,
+  Player inbox grants and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.
