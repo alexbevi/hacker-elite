@@ -24,6 +24,83 @@ template<class F> void rejects(F operation) {
     }
     throw std::runtime_error("Expected incoming-mail rejection");
 }
+void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
+                     const SessionState &seed, const fs::path &home) {
+    constexpr auto contact = "internal@Arunmor.net";
+    const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
+    auto input = seed;
+    input.generation = 0;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotRevelationVersion = 0.1f;
+    auto &inbox = **input.findIncomingMail(mailbox);
+    inbox.messages.push_back({inbox.nextMessageId++, input.date, contact, authoredMailText("Agent"),
+        authoredMailText("Captured report"), authoredMailText("Captured {weather}"), {}, {}, "PLAYER"});
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the plot-reply checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, base);
+
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    GameSession sender;
+    sender.publish(opening, selected);
+    sender.state()->bootComplete = true;
+    auto queued = sender.prepareMailSend({contact, "Queued report", "Queued {weather}", {}}, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Campaign recipient could not queue mail");
+    sender.commitMailSend(queued);
+    require(sender.state()->mail->pending.front().afterIncoming == inbox.messages.front().id,
+            "Campaign submission lost its earlier saved inbox head");
+    sender.save(storage, selected);
+    const auto held = prepareSession(storage, base, input.profile, {});
+    require(SessionMail(base).prepare(*held.state()).state.sameWorld(*held.state()),
+            "Campaign reply without a provider was consumed or fell through to ordinary settlement");
+
+    auto brokenOpening = prepareSession(storage, failing, input.profile, {});
+    GameSession broken;
+    broken.publish(brokenOpening, failing);
+    broken.state()->worldNextUpdate = broken.state()->date - 1;
+    const auto beforeFailure = *broken.state();
+    rejects([&] { (void)broken.prepareWorldUpdate(); });
+    require(broken.state()->sameWorld(beforeFailure), "A failed campaign reply published mail, grants, scene or consumption");
+
+    auto active = prepareSession(storage, selected, input.profile, {});
+    GameSession running;
+    running.publish(active, selected);
+    auto &world = *running.state();
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto first = running.prepareWorldUpdate();
+    require(world.sameWorld(before), "Campaign reply published before acceptance");
+    running.commitSecurity(first);
+    const SessionCode code{Test::companyInternal, userIdAccessCode("station", "report-pass")};
+    require((*world.findIncomingMail(mailbox))->messages.empty() && world.mail->pending == before.mail->pending &&
+                world.messages.size() == before.messages.size() + 1 && world.messages.back().codes == std::vector{code} &&
+                world.links.front() == Test::companyInternal && std::ranges::find(world.codes, code) != world.codes.end() &&
+                world.missions == before.missions && world.randomSeed == before.randomSeed &&
+                world.worldSchedule->pendingPlot && world.worldSchedule->pendingPlot->date == world.date + 10000 &&
+                world.worldSchedule->pendingPlot->act == 2 && world.worldSchedule->pendingPlot->scene == 1,
+            "Captured campaign reply lost its selected effects or bypassed recipient order");
+    running.save(storage, selected);
+    auto resumed = prepareSession(storage, selected, input.profile, {});
+    running.publish(resumed, selected);
+    auto &restored = *running.state();
+    restored.date = restored.worldNextUpdate + 1;
+    auto second = running.prepareWorldUpdate();
+    running.commitSecurity(second);
+    require(restored.mail->pending.empty() && restored.messages.size() == before.messages.size() + 2 &&
+                std::ranges::count(restored.codes, code) == 1 && restored.missions == before.missions,
+            "Saved campaign submission repeated its grant or failed to consume the next reply");
+    auto ordinary = running.prepareMailSend({restored.findPerson(7)->name, "Ordinary", "No claim", {}}, "en");
+    running.commitMailSend(ordinary);
+    restored.date = restored.worldNextUpdate + 1;
+    auto fallthrough = running.prepareWorldUpdate();
+    running.commitSecurity(fallthrough);
+    require(restored.mail->pending.empty() && restored.messages.size() == before.messages.size() + 2,
+            "A declined plot callback bypassed ordinary recipient handling");
+}
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
@@ -211,7 +288,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     rejects([&] { validateIncomingMailGameplay(preserved); });
     auto campaign = capturedHead;
     campaign.to = "internal@Arunmor.net";
-    rejects([&] { (void)capturedPlayerSubmission(campaign); });
+    require(capturedPlayerSubmission(campaign).body == capturedPlayerSubmission(capturedHead).body,
+            "Campaign reply lost its captured literal Body");
 
     captured.generation = 0;
     storage.save(captured, content);
@@ -319,6 +397,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     personal.commitSecurity(deliveredReply);
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
+    campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }
 }

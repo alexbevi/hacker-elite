@@ -110,6 +110,10 @@ declared notices in order on the private world after a successful callback.
 It imports grants into each recipient's saved banks and reveals granted
 locations. An invalid delivery rejects the scene and its other effects.
 
+[Selected campaign replies](mail.md#campaign-replies) use the same gameplay
+hosts at the recipient update and can schedule a scene on that update's
+private queue.
+
 ## Implemented M9a3 session creation
 
 Historical initialization host inventory. [T7a2](files.md#gateway-file-bank-contract)

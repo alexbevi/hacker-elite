@@ -33,16 +33,21 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('plot-scene-v3')
+    manifest['requires'] += ['plot-scene-v3', 'plot-reply-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
     manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
+    reply['script'] = 'scripts/reply.lua'
+    manifest['behaviors']['reply'] = reply
+    manifest['replacements']['org.hackerelite.base:world.plot-reply'] = 'reply'
     write_json(folder / 'manifest.json', manifest)
     catalog = folder / 'locales/en.json'
     messages = json.loads(catalog.read_text())
     messages['messages'].update({'scene-sender': 'The Observers', 'scene-subject': 'Field station access',
-                                 'scene-body': 'The next weather report is ready at the field station.'})
+                                 'scene-body': 'The next weather report is ready at the field station.',
+                                 'reply-subject': 'Forecast archived', 'reply-body': 'The observatory filed your report.'})
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
@@ -57,13 +62,20 @@ def prepare(root, base):
         assert(address == "10.20.30.54")
         assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
         for _, recipient in ipairs({0, 2}) do
-            local message = host.notice(recipient, "Observatory", "org.example.flow:scene-sender",
+            local message = host.notice(recipient, "observatory@fixture", "org.example.flow:scene-sender",
                 "org.example.flow:scene-subject", "org.example.flow:scene-body")
             host.notice_link(message, address)
             host.notice_code(message, address, "", "personal-fixture-code")
         end
         assert(scene == 1)
         return nil
+    end}''')
+    (folder / 'scripts/reply.lua').write_text('''return {handle=function(date, recipient, body)
+        if recipient ~= "observatory@fixture" then return false end
+        assert(body == "Weather report filed.")
+        host.notice(0, recipient, "org.example.flow:scene-sender", "org.example.flow:reply-subject",
+            "org.example.flow:reply-body")
+        return true
     end}''')
     for name, key in [('password-entry-failure', 'remote.password.subtitle'),
                       ('password-menu-failure', 'public-service.internic.admin.logs.label'),

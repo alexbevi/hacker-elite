@@ -189,6 +189,7 @@ struct Fixture {
                 spare.files.reset();
                 state.hosts.push_back(std::move(spare));
                 state.companyWorld->companies.push_back({"Zeta Observer", {}, {}, 0, 0, 0, 0, false});
+                state.companyWorld->companies.push_back({"Observatory", "observatory@fixture", {}, 0, 0, 0, 0, true});
                 SessionComputer spareComputer{sparePersonalAddress, "Spare Personal Computer", "Zeta Observer",
                     {16, 0, 1, {}}, 0, true, true, {}};
                 spareComputer.logs.emplace();
@@ -1355,7 +1356,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     const auto &notice = state.messages.back();
     const auto &agent = state.npcWorld->people.front();
     const auto &inbox = *state.findPerson(agent.person)->incomingMail;
-    require(notice.sender == "Observatory" && notice.to == "PLAYER" && notice.links == std::vector<std::string>{personalAddress} &&
+    require(notice.sender == "observatory@fixture" && notice.to == "PLAYER" && notice.links == std::vector<std::string>{personalAddress} &&
                 notice.codes == std::vector{grantedCode} && std::ranges::find(state.codes, grantedCode) != state.codes.end() &&
                 state.links.front() == personalAddress && state.findHost(personalAddress)->display == 1 &&
                 inbox.messages.size() == 1 && inbox.messages.front().to == "Zeta Observer" &&
@@ -1369,6 +1370,25 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     require(t.button("email_subject")->caption == "Subject : Field station access" &&
                 t.button("email_body box")->caption.starts_with("The next weather report is ready at the field station."),
             "The mail reader lost the scheduled notice");
+    const auto messageCount = state.messages.size();
+    t.click("email_reply");
+    t.wait(12);
+    t.click("sendmail_body box");
+    t.key(SDLK_ESCAPE);
+    t.text("Weather report filed.");
+    t.click("sendmail_send");
+    require(state.mail->pending.size() == 1 && state.mail->pending.front().mailbox == "observatory@fixture" &&
+                state.messages.size() == messageCount,
+            "Reply failed to queue the raw scene contact or evaluated on Send");
+    f.session.state()->worldNextUpdate = state.date - 1;
+    t.wait(12);
+    require(state.mail->pending.empty() && state.messages.size() == messageCount + 1,
+            "The live recipient update failed to process the campaign reply");
+    t.click("hud_message " + std::to_string(messageCount));
+    t.wait(70);
+    require(t.button("email_subject")->caption == "Subject : Forecast archived" &&
+                t.button("email_body box")->caption == "The observatory filed your report.",
+            "The mail reader lost the selected campaign response");
     t.click("email_close");
     t.connect(personalAddress);
     require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&

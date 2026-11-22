@@ -124,9 +124,10 @@ Government, ordinary, bank and plot company births
 [Computer activity](content/world.md#computer-activity) adds background files
 and logs during warm-up and live updates. The
 [campaign computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates)
-remain open, including campaign replies and the built-in scenes that send
-campaign grants. A [selected scene](content/sessions.md#opening-campaign-state)
-can already publish notices and import their links and codes.
+remain open, including built-in campaign replies and scenes that send campaign
+grants. A [selected scene](content/sessions.md#opening-campaign-state) can
+publish notices and import their grants. A [selected reply rule](content/mail.md#campaign-replies)
+can act on queued or restored Player mail before ordinary settlement.
 [Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)

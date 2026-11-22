@@ -236,6 +236,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         // Unattributed older submissions retain their existing raw-key traversal.
         for (const auto &name : legacyRecipients) recipients.emplace_back(name, std::nullopt);
         std::optional<IncomingMailRule> incomingRule;
+        const bool plotReply = hasPlotReply(*_content);
         validateIncomingMailGameplay(after);
         for (const auto &[mailbox, actor] : recipients) {
             auto &mail = *after.mail;
@@ -254,13 +255,15 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 continue;
             }
             if (!incoming && queued == mail.pending.end()) continue;
+            const bool fromPlayer = incoming || queued->sender == "PLAYER";
+            const bool dispatchPlot = fromPlayer && plotReply && after.worldSchedule.has_value();
+            if (fromPlayer && !dispatchPlot && isBuiltInPlotRecipient(mailbox)) continue;
 
             const bool fromInbox = incoming != nullptr;
             const auto messageId = fromInbox ? incoming->id : queued->id;
             MailSubmission submission;
             if (incoming) {
                 auto draft = capturedPlayerSubmission(*incoming);
-                captureMissingClaims(*_content, after, "en", draft);
                 submission = {incoming->sender, mailbox, std::move(draft)};
             } else {
                 const bool knownPerson = actor && std::holds_alternative<PersonActor>(*actor);
@@ -268,49 +271,58 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                     throw std::runtime_error("Queued mailbox is unavailable in the selected world");
                 submission = {queued->sender, mailbox, queued->draft};
             }
-            auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
-            AppliedMail applied;
-            input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                applyMailEffects(after, effects, applied);
-                if (mission.type != 5 && mission.type != 6 && mission.type != 10)
-                    throw std::runtime_error("Life counter requires a person assignment");
-                // Older saves can have unknown progress; do not invent its prior total.
-                if (after.progress)
-                    after.progress->livesRuined = std::bit_cast<std::int32_t>(
-                        std::bit_cast<std::uint32_t>(after.progress->livesRuined) + std::uint32_t{1});
-            };
-            input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                applyMailEffects(after, effects, applied);
-                if (mission.type != 8 && mission.frameUserCrime != FrameUserCrime::Destruction)
-                    throw std::runtime_error("Destruction requires a computer destruction assignment");
-                if (after.progress)
-                    after.progress->systemsDestroyed = std::bit_cast<std::int32_t>(
-                        std::bit_cast<std::uint32_t>(after.progress->systemsDestroyed) + std::uint32_t{1});
-            };
-            input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                applyMailEffects(after, effects, applied);
-                if (!traceCompletion) throw std::runtime_error("Trace-user completion mechanism is unavailable");
-                after = traceCompletion(after, mission);
-                ++prepared.traceConsequences;
-                return after.account.balance;
-            };
-            input.completion = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                applyMailEffects(after, effects, applied);
-                if (mission.type == 7 || ((mission.type == 1 || mission.type == 2) && mission.data == "ALL")) {
-                    if (!completion) throw std::runtime_error("Mission completion requires investigation admission");
-                    auto admitted = completion(after, mission);
-                    const auto target = mission.type == 7 ? mission.target :
-                        mission.links.empty() ? std::string{} : mission.links.front();
-                    prepared.investigations.push_back({mission.id, target, admitted.result, mission.type});
-                    after = std::move(admitted.state);
-                }
-                return after.account.balance;
-            };
-            auto result = _rule.process(MailEvent::Recipient, input);
-            if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
-            applyMailEffects(after, *result, applied);
-            prepared.completed += static_cast<std::uint32_t>(result->completed.size());
-            applyMailReplies(after, std::move(result->responses));
+            bool handled = false;
+            if (dispatchPlot) {
+                const auto result = runPlotReply(*_content, after, mailbox, submission.draft.body, _cancellation);
+                prepared.plot.merge(result.effects);
+                handled = result.handled;
+            }
+            if (!handled) {
+                if (fromInbox) captureMissingClaims(*_content, after, "en", submission.draft);
+                auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
+                AppliedMail applied;
+                input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                    applyMailEffects(after, effects, applied);
+                    if (mission.type != 5 && mission.type != 6 && mission.type != 10)
+                        throw std::runtime_error("Life counter requires a person assignment");
+                    // Older saves can have unknown progress; do not invent its prior total.
+                    if (after.progress)
+                        after.progress->livesRuined = std::bit_cast<std::int32_t>(
+                            std::bit_cast<std::uint32_t>(after.progress->livesRuined) + std::uint32_t{1});
+                };
+                input.recordDestruction = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                    applyMailEffects(after, effects, applied);
+                    if (mission.type != 8 && mission.frameUserCrime != FrameUserCrime::Destruction)
+                        throw std::runtime_error("Destruction requires a computer destruction assignment");
+                    if (after.progress)
+                        after.progress->systemsDestroyed = std::bit_cast<std::int32_t>(
+                            std::bit_cast<std::uint32_t>(after.progress->systemsDestroyed) + std::uint32_t{1});
+                };
+                input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                    applyMailEffects(after, effects, applied);
+                    if (!traceCompletion) throw std::runtime_error("Trace-user completion mechanism is unavailable");
+                    after = traceCompletion(after, mission);
+                    ++prepared.traceConsequences;
+                    return after.account.balance;
+                };
+                input.completion = [&](const MailEvaluation &effects, const SessionMission &mission) {
+                    applyMailEffects(after, effects, applied);
+                    if (mission.type == 7 || ((mission.type == 1 || mission.type == 2) && mission.data == "ALL")) {
+                        if (!completion) throw std::runtime_error("Mission completion requires investigation admission");
+                        auto admitted = completion(after, mission);
+                        const auto target = mission.type == 7 ? mission.target :
+                            mission.links.empty() ? std::string{} : mission.links.front();
+                        prepared.investigations.push_back({mission.id, target, admitted.result, mission.type});
+                        after = std::move(admitted.state);
+                    }
+                    return after.account.balance;
+                };
+                auto result = _rule.process(MailEvent::Recipient, input);
+                if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
+                applyMailEffects(after, *result, applied);
+                prepared.completed += static_cast<std::uint32_t>(result->completed.size());
+                applyMailReplies(after, std::move(result->responses));
+            }
             if (fromInbox) {
                 // Child effects may replace the private state. Resolve the inbox again.
                 auto *current = after.findIncomingMail(*actor);

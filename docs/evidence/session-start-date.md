@@ -149,8 +149,14 @@ plot owner and disconnect a Player connected to the source.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::Update` skips the Player inbox and processes at most one head per
-other person. Its Player-sender path checks two campaign contacts before the
-ordinary assigned-mission scan. Those campaign message branches remain open.
+other person. Its Player-sender path calls `PlayerContactsARC` `0x08151e90`
+and then `PlayerContactsARUNMOR` `0x08151950` if the first declines. The
+handlers read the Body. If neither handles it, the ordinary assigned-mission
+scan follows. `Person::Update` removes the head after dispatch. The
+[selected reply rule](../content/mail.md#campaign-replies) exposes this
+recipient gate for queued and captured Player mail. Checks cover both heads
+across a restart, reply effects, fallback to ordinary settlement and rollback.
+The built-in contact outcomes remain open.
 
 ### Registration delivery
 

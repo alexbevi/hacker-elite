@@ -14,6 +14,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
 constexpr std::string_view sceneTarget = "org.hackerelite.base:world.plot-scene";
+constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -93,25 +94,27 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3"));
 }
-PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                              PlotScene scene, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(sceneTarget);
-    const auto &exports = selected.declaration.exports;
+namespace {
+struct PlotHosts {
+    bool personalComputers;
+    bool notices;
+};
+struct PlotRun {
+    ScriptValue result;
+    PlotEffects effects;
+};
+PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::string_view operation,
+                SessionState &candidate, WorldSchedule &schedule, std::span<const ScriptValue> arguments,
+                PlotHosts capabilities, ScriptCancellation cancellation) {
     using enum ScriptKind;
-    const bool deliversNotices = selected.requirements.contains("plot-scene-v3");
-    const bool personalComputers = deliversNotices || selected.requirements.contains("plot-scene-v2");
-    require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("run") &&
-            exports.at("run").arguments == std::vector{Integer, Integer, Integer} && exports.at("run").result == Nil,
-            "Plot scene requires stateless run(date, act, scene) -> nil");
     SessionRandom random(candidate.randomSeed);
     bool invoking = false;
     const auto active = [&] {
-        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Plot scene cancelled");
-        require(invoking, "Plot scene hosts require an active scene");
+        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Plot operation cancelled");
+        require(invoking, "Plot hosts require an active callback");
     };
     const auto sceneText = [&](const ScriptValue &key, std::size_t limit) {
-        SessionText text{std::string(sceneTarget), std::get<std::string>(key), {}};
+        SessionText text{std::string(behavior), std::get<std::string>(key), {}};
         require(!text.key.empty() && text.key.size() <= 255 &&
                 formatSessionText(content, "en", text).size() <= limit, "Invalid plot display text");
         return text;
@@ -133,7 +136,7 @@ PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate
                 sceneText(args[1], 127), sceneText(args[2], 16383)});
             return {};
         }}};
-    PlotSceneEffects effects;
+    PlotEffects effects;
     std::optional<std::vector<PersonId>> agents;
     const auto cohort = [&]() -> const std::vector<PersonId> & {
         active();
@@ -155,7 +158,7 @@ PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate
         require(position <= people.size(), "Unknown plot Agent index");
         return *candidate.findPerson(people[position - 1]);
     };
-    if (personalComputers) {
+    if (capabilities.personalComputers) {
         hosts.push_back({"agent_count", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(cohort().size()); }});
         hosts.push_back({"agent_name", {Integer}, String, [&](auto a) -> ScriptValue { return agent(a[0]).name; }});
         hosts.push_back({"agent_status", {Integer}, Integer, [&](auto a) -> ScriptValue {
@@ -209,7 +212,7 @@ PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate
         require(candidate.findHost(address), "Plot notice grant requires a known host");
         return address;
     };
-    if (deliversNotices) {
+    if (capabilities.notices) {
         hosts.push_back({"notice", {Integer, String, String, String, String}, Integer, [&](auto a) -> ScriptValue {
             active();
             const auto &sender = std::get<std::string>(a[1]);
@@ -238,10 +241,9 @@ PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate
             return {};
         }});
     }
-    auto instance = content.activate(sceneTarget, std::move(hosts), cancellation);
+    auto instance = content.activate(behavior, std::move(hosts), cancellation);
     invoking = true;
-    const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
-    (void)instance->invoke("run", args, cancellation);
+    auto result = instance->invoke(operation, arguments, cancellation);
     active();
     for (auto &delivery : notices) {
         active();
@@ -252,6 +254,56 @@ PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate
         appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants));
     }
     candidate.randomSeed = random.state();
-    return effects;
+    return {std::move(result), effects};
+}
+}
+void PlotEffects::merge(const PlotEffects &other) {
+    computersChanged |= other.computersChanged;
+    playerGrants |= other.playerGrants;
+    agentGrants |= other.agentGrants;
+}
+PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                         PlotScene scene, ScriptCancellation cancellation) {
+    const auto selected = content.behavior(sceneTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    const bool notices = selected.requirements.contains("plot-scene-v3");
+    const bool personalComputers = notices || selected.requirements.contains("plot-scene-v2");
+    require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("run") &&
+            exports.at("run").arguments == std::vector{Integer, Integer, Integer} && exports.at("run").result == Nil,
+            "Plot scene requires stateless run(date, act, scene) -> nil");
+    const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
+    return runPlot(content, sceneTarget, "run", candidate, schedule, args,
+                   {.personalComputers = personalComputers, .notices = notices}, std::move(cancellation)).effects;
+}
+bool hasPlotReply(const ContentSet &content) {
+    return content.providers().contains(replyTarget) && content.behavior(replyTarget).requirements.contains("plot-reply-v1");
+}
+bool isBuiltInPlotRecipient(std::string_view mailbox) {
+    return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
+}
+PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
+                       std::string_view body, ScriptCancellation cancellation) {
+    require(candidate.worldSchedule.has_value(), "Plot replies require a saved world schedule");
+    const auto selected = content.behavior(replyTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-reply-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("handle") &&
+            exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
+            "Plot reply requires stateless handle(date, recipient, body) -> boolean");
+    const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), std::string(body)};
+    auto &schedule = *candidate.worldSchedule;
+    try {
+        const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
+                                    {.personalComputers = true, .notices = true}, std::move(cancellation));
+        selectPlotSceneDispatch(content, schedule);
+        return {std::get<bool>(result.result), result.effects};
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Plot reply failed: " + selected.provider);
+    } catch (...) {
+        throw std::runtime_error("Plot reply failed: " + selected.provider);
+    }
 }
 }

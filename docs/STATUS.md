@@ -123,8 +123,9 @@ and [test-selection policy](TESTING.md).
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and a successor, read saved Agent facts and protect an Agent's
   personal computer through the live scheduler. Scene mail delivers saved
-  links and codes to the Player and to Agents. The built-in scene handler and
-  remaining campaign object updates are open.
+  links and codes to the Player and to Agents. Selected reply rules can act on
+  queued and restored Player mail. The built-in campaign outcomes and remaining
+  object updates are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC
@@ -306,8 +307,8 @@ and [test-selection policy](TESTING.md).
   imports supplied links and codes into the recipient Agent or Player at arrival.
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)
   by exact name. Saved ordinary PLAYER replies with a literal Body use
-  [mission settlement](content/mail.md#saved-player-replies). Campaign replies
-  and unknown mixed inbox order remain open.
+  [mission settlement](content/mail.md#saved-player-replies). Built-in campaign
+  outcomes and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.

@@ -6,5 +6,6 @@ return {
         host.schedule_scene_two(host.date(2010, 3, 25, host.random(0, 11)))
         return nil
     end,
-    run=function() error("No plot scene rule selected") end
+    run=function() error("No plot scene rule selected") end,
+    handle=function() return false end
 }

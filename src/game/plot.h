@@ -6,11 +6,20 @@ namespace HackerElite {
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
-struct PlotSceneEffects {
+struct PlotEffects {
     bool computersChanged = false;
     bool playerGrants = false;
     bool agentGrants = false;
+    void merge(const PlotEffects &other);
 };
-PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                              PlotScene scene, ScriptCancellation cancellation = {});
+PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                         PlotScene scene, ScriptCancellation cancellation = {});
+bool hasPlotReply(const ContentSet &content);
+bool isBuiltInPlotRecipient(std::string_view mailbox);
+struct PlotReply {
+    bool handled;
+    PlotEffects effects;
+};
+PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
+                       std::string_view body, ScriptCancellation cancellation = {});
 }

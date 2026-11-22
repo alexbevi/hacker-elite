@@ -285,7 +285,7 @@ struct SessionSecurityChange::Data {
     bool beforeValidated = false;
     bool companyGrowth = false;
     bool changedComputerLogs = false;
-    bool scenePlayerGrants = false, sceneAgentGrants = false;
+    PlotEffects plot{};
     bool generated = false, passiveDisconnect = false, npcBorn = false;
     bool console = false;
     std::uint32_t completed = 0;
@@ -631,10 +631,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
                 if (event.kind == WorldEventKind::PlotScene) {
-                    const auto scene = runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
-                    effects.sceneComputersChanged |= scene.computersChanged;
-                    effects.scenePlayerGrants |= scene.playerGrants;
-                    effects.sceneAgentGrants |= scene.agentGrants;
+                    effects.plot.merge(runPlotScene(*_content, after, schedule, *event.plot, _cancellation));
                 } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
                     after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
@@ -1728,6 +1725,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             data->completed = delivered.completed;
             data->fileInvestigations = std::move(delivered.investigations);
             data->traceConsequences = delivered.traceConsequences;
+            data->plot.merge(delivered.plot);
             *data->after = std::move(delivered.state);
         }
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
@@ -1736,8 +1734,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->companyGrowth = scheduled.companyGrowth;
         data->changedComputerLogs = data->changedComputerLogs || scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
-        data->scenePlayerGrants = scheduled.scenePlayerGrants;
-        data->sceneAgentGrants = scheduled.sceneAgentGrants;
+        data->plot.merge(scheduled.plot);
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
@@ -1751,7 +1748,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || scheduled.sceneComputersChanged || change._data->generated ||
+        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || change._data->plot.computersChanged || change._data->generated ||
             scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
             !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
             const WorldDispatchTiming timing("computer-publication");
@@ -2024,7 +2021,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);
-        if (d.scenePlayerGrants) {
+        if (d.plot.playerGrants) {
             _state->links.swap(d.after->links);
             _state->codes.swap(d.after->codes);
         }
@@ -2051,11 +2048,11 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
             }
         }
         const bool npcMissions = !d.npcAttempts.empty() || !d.npcDispatches.empty() || (d.lan && d.lan->mission);
-        if (npcMissions || d.sceneAgentGrants)
+        if (npcMissions || d.plot.agentGrants)
             for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i) {
                 auto &person=_state->npcWorld->people[i];auto &after=d.after->npcWorld->people[i];
                 if (npcMissions) person.missions.swap(after.missions);
-                if (!d.npcDispatches.empty() || d.sceneAgentGrants) {
+                if (!d.npcDispatches.empty() || d.plot.agentGrants) {
                     if (person.links != after.links) person.links.swap(after.links);
                     if (person.codes != after.codes) person.codes.swap(after.codes);
                 }

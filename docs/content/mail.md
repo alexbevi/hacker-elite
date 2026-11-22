@@ -37,7 +37,8 @@ inbox, or a canonical person-mailbox ID. These IDs are bounded UTF-8 values up t
 PLAYER and the exact player handle first, then internal@Uplink.net, the saved
 Person and Agent names, and company mailboxes. Matching uses the entire raw
 recipient. Removing a job does not remove its employer mailbox. Replacements
-can define additional known IDs. Campaign replies still need their scene logic.
+can define additional known IDs. Built-in campaign contacts still need their
+reply rules.
 
 ### Named recipient routing
 
@@ -880,8 +881,22 @@ successful private candidate includes the reply, any settlement effects and
 removal of the captured head by its local ID. A failed dispatch leaves the head
 pending and publishes none of its effects. Links and codes on a saved inbox head
 are delivery metadata. Settlement uses the separately saved grant owners.
-Campaign recipients and Player messages without a literal Body remain outside
-this path.
+Player messages without a literal Body remain unsupported.
+
+### Campaign replies
+
+When a selected `org.hackerelite.base:world.plot-reply` provider declares
+`plot-reply-v1`, recipient evaluation calls its stateless
+`handle(date, recipient, body) -> boolean` before ordinary settlement. Both
+queued submissions and saved Player inbox heads pass their raw recipient and
+literal Body. `true` handles the head. `false` continues to ordinary settlement
+on the same private candidate. The callback can use the
+[scene hosts](sessions.md#opening-campaign-state) to publish notices, grants,
+news, Agent computer changes and a successor. Removal of the processed head
+publishes with those effects. A callback failure retains the captured head
+and rolls back the private world. The base selection retains its built-in
+campaign recipients' heads until a reply provider is available. Other
+recipients continue on the same update.
 
 ### Composer Send
 

@@ -2,6 +2,7 @@
 #pragma once
 #include "game/mail_rule.h"
 #include "game/mission_generation.h"
+#include "game/plot.h"
 
 namespace HackerElite {
 // Missing fields are initialized through selected rules. Existing scores and
@@ -19,6 +20,7 @@ struct MailDispatch {
     std::uint32_t completed = 0;
     std::vector<Investigation> investigations{};
     std::uint32_t traceConsequences = 0;
+    PlotEffects plot{};
 };
 using MissionCompletionCallback = std::function<TraceAdmissionCandidate(const SessionState &, const SessionMission &)>;
 using TraceUserCompletionCallback = std::function<SessionState(const SessionState &, const SessionMission &)>;

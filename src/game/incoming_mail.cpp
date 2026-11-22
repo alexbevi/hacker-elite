@@ -126,8 +126,6 @@ SessionText authoredMailText(std::string value) {
     return {std::string(mailRuleTarget), std::string(authoredMailKey), {{"value", std::move(value)}}};
 }
 SessionDraft capturedPlayerSubmission(const SessionMessage &message) {
-    if (message.to == "internal@ARC.net" || message.to == "internal@Arunmor.net")
-        throw std::runtime_error("Incoming campaign mail is unsupported");
     // Grants belong to delivery. A restored inbox head cannot issue them again.
     SessionDraft draft{message.to, {}, authoredValue(message.body), {}};
     draft.validate();
