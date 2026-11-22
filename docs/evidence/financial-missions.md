@@ -1071,6 +1071,29 @@ Do not expose mutable account/log pointers or route UI through Lua. Bank stateme
 must not grant new credentials, reveal counterparty ownership directly, select
 Finance's account or reinterpret historical log payloads as live authority.
 
+## Empty financial target pool
+
+Read-only checks on the pinned Linux program at revision
+1792877132011:57ded7a6:3 confirmed both callers of the bank selector.
+Generate_FindData (0x0813b7f0) calls GetRandomComputer (0x0815a0d0)
+with mask 8 before passing the result to Generate_FindData_FinancialRecord
+(0x0813a8b0). The type-7 dispatch at 0x0813ee60 calls the same selector twice
+in order before calling Generate_ChangeAccount (0x081335f0).
+
+GetRandomComputer resolves each name in computer-index order and filters
+by mask, running state, targetability and Government ownership. When its
+filtered list is empty and its global index is present, it draws a company.
+GenerateComputer (0x0815a050) selects GeneratePublicBankServer (0x08157500)
+for mask 8. The factory registers the new bank before returning it. The first
+selector therefore has no extra bank draw, and the second sees the new bank
+in the current computer index. The factory starts with no customer accounts.
+
+The [standalone generator](../content/missions.md#financial-generation-policy)
+keeps the birth and proceeds through the terms draws. It declines when the
+native builder reaches a missing account and keeps the resulting RNG. The
+focused account-change generation check also covers type 3 and verifies the
+birth, terms draws, repeat selection and save round trip.
+
 ## Selected financial mission generation
 
 Fresh reads of Generate_FindData, Generate_FindData_FinancialRecord, GetRandomAccount
@@ -1089,10 +1112,9 @@ receiver bank/account before rejecting same or Player references, without reroll
 It uses extended normal/truncation and 100000 rounding, direct source credit and
 the canonical source person. The selected transfer's ordinary refusal leaves the
 credit and still creates the job. Missing/unsupported facts and provider failures
-reject; no C++ funds policy duplicates bank.transfer. The world supports only the
-current Player account, so broader native Player account-list behavior remains
-unsupported. Undeclared financial domains and empty candidate pools retain the
-explicit standalone adaptations above.
+reject. Current-account membership and NPC account ownership use separate
+observations. The [empty-pool path](#empty-financial-target-pool) retains the
+bank birth and its RNG.
 
 Linux x86 revision `1792877132011:57ded7a6:3` confirms that the source and
 TraceTransfer receiver selectors at `0x0813a8b0` each assert on a null
@@ -1101,6 +1123,13 @@ The standalone default declines that attempt at the corresponding check and
 continues the batch, retaining all earlier draws. An empty receiver has no
 source credit, transfer or log effects. The independent vectors cover both
 empty-bank positions and subsequent attempts.
+
+TraceTransfer checks Player::IsPlayerAccount (0x08165d70) on both selected
+references before drawing the transfer amount. It compares the bank and
+account number against the full linked list. The standalone v22 check also
+declines an additional Player account with a different holder name at either
+endpoint. Numeric queries and type-7 offers retain their separate native
+owner-name checks.
 [Related type-7 path](account-change-missions.md#empty-public-banks).
 
 Nine missions.financial.* IDs now own the three descriptions/briefs and shared

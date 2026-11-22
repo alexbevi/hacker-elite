@@ -15,6 +15,8 @@ draws the rank-weighted kind and employer before the null outcomes for kinds
 0, 6 and 9. Type-6 investigations originate with their incident factories.
 The [single-file target factory](content/missions.md#single-file-target-selection)
 covers the empty mask-2 pool and preserves a birth when the offer declines.
+[Financial generation](content/missions.md#financial-generation-policy) also
+preserves empty mask-8 bank births and the type-7 destination draw.
 
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)

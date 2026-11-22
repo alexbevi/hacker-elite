@@ -172,7 +172,9 @@ if __name__ == '__main__':
                  for balances in [[-200, 2147483647, -2147483648], [3000, 10001, 20000], [0, 499, 1],
                                   [16777217, 100000049, 2147483647]]]
         for flag in ['alias', 'lower', 'player_bank', 'offline', 'protected', 'closed', 'extra_bank']:
-            cases.extend(dict(seed=seed, live=False, balances=[3000, 10001, 20000], **{flag: True})
+            # Known empty target pools use the factory vectors in the C++ driver.
+            coverage_case = {'phase': 'unknown'} if flag in ['offline', 'protected'] else {}
+            cases.extend(dict(seed=seed, live=False, balances=[3000, 10001, 20000], **{flag: True}, **coverage_case)
                          for seed in [1, 3, 12345])
         for flag in ['no_accounts', 'empty_extra_bank']:
             cases.extend(dict(seed=seed, live=live, balances=[3000, 10001, 20000], **{flag: True})

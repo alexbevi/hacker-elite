@@ -292,6 +292,10 @@ and [test-selection policy](TESTING.md).
 - Ordinary [single-file theft and deletion](content/missions.md#single-file-target-selection)
   create an Internal Services target when their filtered pool is empty. A
   same-owner or protected target keeps the birth and its RNG without an offer.
+  Financial kinds 3 and 7 [create a bank for an empty target pool](content/missions.md#financial-generation-policy)
+  when financial history is known. The empty account lists leave no offer.
+  TraceTransfer also declines saved additional Player accounts at either
+  endpoint before drawing an amount.
 - [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
   imports supplied links and codes into the recipient Agent or Player at arrival.
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)

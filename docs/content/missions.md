@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v21,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v22,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -1654,14 +1654,15 @@ financial_transfer(source_target, source_account, receiver_target, receiver_acco
 financial_bank reports whether the canonical computer has a financial declaration.
 financial_count requires that declaration and counts all entries. financial_number
 uses one-based decimal-key tree preorder, independently of sorted credentials.
-financial_owner returns the canonical NPC name or registered handle for a current
-tag. Unknown banks/accounts and invalid indices reject the other reads. They do
+financial_owner returns the canonical NPC name or the Player account's stored
+holder. Player accounts without a stored holder use the registered handle. Unknown banks/accounts and invalid indices reject the other reads. They do
 not select Finance or reveal passwords, credit or raw logs.
 
-financial_player_account compares the complete bank/account reference with the
-canonical current Player account, independently of owner text. Additional Player
-accounts remain unsupported by the world model. financial_person returns an owned
-NPC account's canonical PersonId; current-account tags reject. financial_credit
+financial_player_account compares the complete bank/account reference with
+the captured Player account list, including the current alias, independently
+of owner text. Providers through v21 and worlds with an unknown list check
+the current account. financial_person uses a captured NPC account's canonical
+PersonId. financial_credit
 silently adds a signed-32 amount with signed wrapping to an owned balance. It
 preserves loans, account order/cursors and both log copies. It creates no log,
 account or player money. Zero/negative credits are valid mechanism inputs; Lua
@@ -1696,15 +1697,25 @@ The trace constructor does not require a prior transfer; custom generation owns
 that policy through the same public API. Module-load calls reject. Exports and
 null provider-state schemas remain unchanged; older generation features reject.
 
-Default attempts use the existing rank-weighted type draw and the TYPE-8 mask,
-running/targetable/Government filters. Externally open is not a filter. Saved
-computer order is the standalone
-adaptation of native computer-index traversal. An empty pool does not fabricate a
-bank. A selected undeclared financial bank stops that branch after its target
-draw. A known empty source declines the attempt after the terms draws. An empty
-TraceTransfer receiver declines after its bank draw and before the transfer
-amount. Neither consumes an account draw for the empty bank, and subsequent
-attempts continue with the consumed RNG.
+Default attempts use the existing rank-weighted type draw and walk the
+computer-name preorder using the TYPE-8 mask, running and targetable flags,
+and raw Government exclusion. Each name occurrence resolves to the first
+match. External openness does not affect this pool.
+
+mission-generation-v22 adds the active-attempt query financial_world_known().
+With a nonempty global computer index, an empty filtered pool and a known
+financial world, the default draws a company and calls the selected public_bank
+factory. The first selector uses the returned bank directly. Type 7 runs its
+second selector after refreshing the pool, so a singleton bank still consumes
+one destination draw. Runtime v339 includes the query. Older providers keep
+their earlier host set.
+
+A selected undeclared bank stops the branch after selection. A known empty
+source declines after the terms draws. An empty TraceTransfer receiver
+declines after its bank draw and before the transfer amount. Neither consumes
+an account draw for the empty bank. A successful bank birth and its consumed RNG
+remain in the private candidate even when the mission declines.
+[Native evidence](../evidence/financial-missions.md#empty-financial-target-pool).
 
 With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates
 normal(6000,1800) and difficulty becomes 5. Otherwise payment truncates a normal

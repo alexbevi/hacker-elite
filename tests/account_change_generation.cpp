@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
+#include "game/company_world.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -61,10 +62,125 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
 }
+void emptyBankPool(const ContentSet &content, const SessionState &original) {
+    const CompanyWorldSource source{
+        [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
+        [](std::string_view key) {
+            require(key == "data/wordlist.txt", "Unexpected fallback bank resource");
+            constexpr std::string_view words = "alpha beta gamma\\n";
+            return std::vector<std::uint8_t>(words.begin(), words.end());
+        }};
+    for (const bool accountChange : {false, true}) {
+        auto state = original;
+        state.randomSeed = accountChange ? 6 : 2;
+        state.uplinkRating = accountChange ? 10 : 1;
+        std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address)->running = false;
+        const auto before = encodeSessionRecord(state, content);
+
+        const auto missionPrefix = [&](SessionRandom &rng) {
+            const auto kind = (std::uint64_t(rng.draw(0, INT32_MAX)) * 100) >> 31;
+            require(accountChange ? kind >= 30 && kind < 60 : kind >= 80 && kind < 85,
+                    "Fallback bank fixture drew the wrong mission kind");
+            rng.draw(1, 1); // Only one employer.
+        };
+        const auto terms = [&](SessionRandom &rng) {
+            for (int i = 0; i < 24; ++i) rng.draw(0, INT32_MAX); // Difficulty and payment normals.
+            rng.draw(0, accountChange ? 2 : 1);
+        };
+        SessionRandom prefix(state.randomSeed);
+        missionPrefix(prefix);
+        auto unknown = state;
+        unknown.financial.reset();
+        auto unknownExpected = unknown;
+        unknownExpected.randomSeed = prefix.state();
+        require(MissionGeneration(content).generate(unknown, false, &source).sameWorld(unknownExpected),
+                "Fallback invented a bank in an unknown financial world");
+
+        prefix.draw(1, 1); // Owner of the newly generated bank.
+        auto childInput = state;
+        childInput.randomSeed = prefix.state();
+        auto expected = preparePublicBank(content, childInput, state.companyWorld->companies.front().name, source);
+        const auto *bank = expected.state.findFinancialBank(expected.address);
+        require(bank && bank->previousNumber() && bank->entries().empty() &&
+                    expected.state.findComputer(expected.address)->highSecurity,
+                "Fallback bank fixture requires empty accounts and initialized authority");
+        SessionRandom rng(expected.state.randomSeed);
+        if (accountChange) rng.draw(1, 1); // The second selector sees the newly created bank.
+        terms(rng); // Empty account lists consume no index draw.
+        expected.state.randomSeed = rng.state();
+
+        auto actual = MissionGeneration(content).generate(state, false, &source);
+        require(actual.sameWorld(expected.state) && encodeSessionRecord(state, content) == before,
+                "Financial attempt lost or repeated its bank birth, drew an empty account or posted an offer");
+        const auto saved = encodeSessionRecord(actual, content);
+        require(decodeSessionRecord(saved, state.profile, content).sameWorld(actual),
+                "Fallback bank or its RNG did not survive save/reload");
+
+        actual.randomSeed = state.randomSeed;
+        SessionRandom repeat(actual.randomSeed);
+        missionPrefix(repeat);
+        repeat.draw(1, 1);
+        if (accountChange) repeat.draw(1, 1);
+        terms(repeat);
+        expected.state.randomSeed = repeat.state();
+        require(MissionGeneration(content).generate(actual, false, &source).sameWorld(expected.state),
+                "Next financial attempt recreated an already published empty bank");
+
+        MissionGeneration withoutResources(content);
+        bool rejected = false;
+        try { (void)withoutResources.generate(state); }
+        catch (const std::exception &) { rejected = true; }
+        require(rejected && !withoutResources.checkActive() && encodeSessionRecord(state, content) == before,
+                "Failed bank creation leaked a partial world or kept the provider active");
+    }
+}
+
+void playerOwnedTransferEndpoints(const ContentSet &content, const SessionState &original) {
+    auto state = original;
+    auto &bank = state.financial->banks[0].accounts;
+    auto entries = bank.entries();
+    require(entries[0].number == 50, "Transfer endpoint fixture lost bank preorder");
+    entries[0].value = PlayerFinancialAccount{-200, 3000, {}};
+    entries[0].holder = "Reserve account";
+    bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+    auto &previousOwner = state.financial->people[0];
+    previousOwner.accounts.pop_back();
+    previousOwner.currentAccount = 0;
+    state.financial->playerAccounts = std::vector<FinancialAccountReference>{
+        {state.account.bank, state.account.number}, {Test::companyInternal, 50}};
+    state.uplinkRating = 1;
+    state.validate(content);
+
+    for (const auto seed : {619u, 529u}) {
+        state.randomSeed = seed;
+        SessionRandom rng(seed);
+        const auto percent = (std::uint64_t(rng.draw(0, INT32_MAX)) * 100) >> 31;
+        require(percent >= 80 && percent < 85, "Transfer ownership fixture drew the wrong mission kind");
+        rng.draw(1, 1); // Employer.
+        rng.draw(1, 1); // Source bank.
+        for (int i = 0; i < 24; ++i) rng.draw(0, INT32_MAX);
+        rng.draw(0, 1); // Acceptance.
+        const auto source = rng.draw(1, 3);
+        require(rng.draw(0, 2) == 2, "Transfer ownership fixture drew a numeric query");
+        rng.draw(1, 1); // Receiver bank.
+        const auto destination = rng.draw(1, 3);
+        require((seed == 619 && source == 1 && destination != 1) ||
+                (seed == 529 && source != 1 && destination == 1),
+                "Transfer ownership fixture did not select the intended Player endpoint");
+
+        auto expected = state;
+        expected.randomSeed = rng.state();
+        require(MissionGeneration(content).generate(state).sameWorld(expected),
+                "TraceTransfer did not decline the additional Player endpoint before drawing an amount");
+    }
+}
+
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     const auto original = world(content);
+    emptyBankPool(content, original);
+    playerOwnedTransferEndpoints(content, original);
     Json cases;
     std::ifstream(root / "cases.json") >> cases;
     for (const auto &test : cases) {

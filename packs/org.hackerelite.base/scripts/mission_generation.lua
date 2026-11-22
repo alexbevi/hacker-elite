@@ -271,7 +271,7 @@ local function criminal(date, employer, initial)
     end
 end
 
-local function financial(date, employer, target, initial, banks)
+local function financial(date, employer, target, initial, draw_bank)
     if not host.financial_bank(target) then return end
     local difficulty = truncate(normal(5.0, 2.0))
     local payment
@@ -292,8 +292,8 @@ local function financial(date, employer, target, initial, banks)
     local subtype = host.random(0, 2)
     local receiver
     if subtype == 2 then
-        local destination = banks[host.random(1, #banks)]
-        if not host.financial_bank(destination) then return end
+        local destination = draw_bank()
+        if not destination or not host.financial_bank(destination) then return end
         local destination_count = host.financial_count(destination)
         if destination_count == 0 then return end
         local destination_account = host.financial_number(destination, host.random(1, destination_count))
@@ -577,18 +577,13 @@ local function attempts(date, rank, count, initial, connected)
     end
     local observed_computers
     local function refresh_targets()
-        targets, eligible, banks, any_target = computer_pool(2, host.computer_index), {}, {}, false
+        targets, eligible, any_target = computer_pool(2, host.computer_index), {}, false
+        banks = computer_pool(8, host.computer_index)
         for _, target in ipairs(targets) do
             eligible[target] = low_security(target)
             any_target = any_target or eligible[target]
         end
         observed_computers = host.computer_count()
-        for i = 1, observed_computers do
-            if (host.computer_integer(i, "type") & 8) ~= 0 and host.computer_flag(i, "targetable") and
-                host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-                banks[#banks + 1] = i
-            end
-        end
     end
     local function choose_framing_site(mask)
         if host.computer_count() == 0 then error("Framing requires a populated computer index") end
@@ -604,6 +599,13 @@ local function attempts(date, rank, count, initial, connected)
         local company
         repeat company = host.random(1, #companies) until companies[company]
         return company
+    end
+    local function draw_bank()
+        if #banks > 0 then return banks[host.random(1, #banks)] end
+        if observed_computers == 0 or not host.financial_world_known or not host.financial_world_known() then return end
+        local bank = host.public_bank(draw_company())
+        refresh_targets()
+        return bank
     end
     refresh_companies()
     if not any_company then return nil end
@@ -637,12 +639,15 @@ local function attempts(date, rank, count, initial, connected)
                     else host.all_deletion(employer, target) end
                 end
             end
-        elseif kind == 3 and #banks > 0 then
-            financial(date, employer, banks[host.random(1, #banks)], initial, banks)
-        elseif kind == 7 and #banks > 0 then
-            local source = banks[host.random(1, #banks)]
-            local destination = banks[host.random(1, #banks)]
-            account_change(date, employer, source, destination, initial)
+        elseif kind == 3 then
+            local target = draw_bank()
+            if target then financial(date, employer, target, initial, draw_bank) end
+        elseif kind == 7 then
+            local source = draw_bank()
+            if source then
+                local destination = draw_bank()
+                if destination then account_change(date, employer, source, destination, initial) end
+            end
         elseif kind == 8 then
             if host.computer_count() == 0 then error("Remove-computer generation requires a populated world index") end
             local candidates = computer_pool(4)
