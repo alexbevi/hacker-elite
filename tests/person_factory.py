@@ -16,7 +16,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def reference(seed, agent):
+def reference(seed, agent, indexed=False):
     state = seed
     first = ['Ada', 'Robin']
     last = [f'Surname{i}' for i in range(160)]
@@ -69,7 +69,9 @@ def reference(seed, agent):
     for rule in [lambda: social(state, age), lambda: criminal(state, age, rank or 0), lambda: academic(state, age)]:
         result = rule(); state = result['after']; fields = result['fields']; fields['Name'] = human
         records.append(fields)
-    draw(1)
+    # The last three banks insert as Middle, Zulu, Alpha in the same subtree.
+    banks = ['10.20.30.41', 'bank-Middle', 'bank-Alpha', 'bank-Zulu'] if indexed else ['10.20.30.41']
+    bank = banks[draw(len(banks))]
     credit, factor = int(normal(10, 10)), f32(normal(1000, 500))
     loan = 0
     if credit < 10:
@@ -77,13 +79,14 @@ def reference(seed, agent):
         loan = max(0, (abs(raw) // 100) * (-1 if raw < 0 else 1) * 100)
     draw(3)
     # The fixture inserts 50, 3, then 6, updating its captured allocation cursor.
-    number = 6
+    occupied_accounts = [50, 3, 6] if bank == '10.20.30.41' else []
+    number = 6 if occupied_accounts else 21
     while True:
         number = ((number + draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
-        if number not in [50, 3, 6]: break
+        if number not in occupied_accounts: break
     balance = ((int(e((credit - 6) * factor)) + loan + 0x80000000) & 0xffffffff) - 0x80000000
     return dict(after=state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,
-                devices=devices, records=records, finance=[credit, number, balance, loan],
+                devices=devices, records=records, finance=[bank, credit, number, balance, loan],
                 pools=['\n'.join(first), '\n'.join(last), '\n'.join(aliases)])
 
 
@@ -155,7 +158,7 @@ return id end}'''
         write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
     for name, body in {
         'nested-error': 'error("factory-private-marker")',
-        'nested-custom': '''host.world();assert(not i)
+        'nested-custom': '''host.world();assert(not i and not host.financial_index_host)
 host.financial_account('10.20.30.41',id,id+100,'selected-secret',3,42,0)
 host.financial_person(id,99,0);host.random(7,7);return nil''',
     }.items():
@@ -184,6 +187,10 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite person factory ') as directory:
         root = Path(directory); fixtures(root, base)
         vectors = [dict(seed=seed, agent=agent) for seed in [1, 3, 12345, 0x80000000, 0xffffffff] for agent in [False, True]]
+        indexed = [dict(v, indexed=True) for v in vectors]
+        indexed += [dict(seed=2, agent=agent, indexed=True) for agent in [False, True]]
+        assert {reference(**v)['finance'][0] for v in indexed} >= {'bank-Alpha', 'bank-Zulu'}
+        vectors += indexed
         write_json(root / 'vectors.json', vectors)
         for suffix in [[], ['restart']]:
             before = {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'saved').rglob('*') if p.is_file()}
@@ -198,4 +205,4 @@ if __name__ == '__main__':
                     for key in want:
                         assert got[key] == want[key], f'{v}: {key}\nactual={got[key]}\nexpected={want[key]}'
                 assert len(actual) == len(vectors)
-                print('Ten ordinary/agent creation, record-order and RNG vectors matched', flush=True)
+                print(f'{len(vectors)} ordinary/agent creation, record-order and RNG vectors matched', flush=True)

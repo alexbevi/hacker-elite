@@ -1163,7 +1163,7 @@ hosts are available only during the invocation after world:
 | `social_record(person: integer, sort: string) -> nil` | Run selected records.social-security for the new person and insert into the captured social role. |
 | `criminal_record(person: integer, sort: string) -> nil` | Run selected records.criminal with the new person's age and agent rating and insert into the captured criminal role. |
 | `academic_record(person: integer) -> nil` | Run selected records.academic and insert by Name into the captured academic role. |
-| `financial_record(person: integer) -> nil` | Run selected records.financial against existing banks, with initial false and the current game date. |
+| `financial_record(person: integer) -> nil` | Run selected records.financial against existing banks, with initial false and the current game date. Record providers with `financial-record-bank-index-v1` can enumerate banks in [computer-name tree order](financial-world.md#selected-per-person-financial-records). |
 
 Role setters and registered-player record hosts are absent. Missing roles reject
 when requested; they do not create replacement databases. Record rules share
@@ -1178,9 +1178,9 @@ person targetability, captures Unlisted as the new personal company's administra
 then generates Social, Criminal, Academic and Financial records in that order.
 Social records insert at the first greater `Social Security` key. Existing rows
 retain their relative order, including rows added earlier by registration.
-Naming pool persistence, unique person names, declaration-order bank choice,
-finite world capacities and refusal to create a fallback bank remain explicit
-standalone adaptations. No name collision reroll is added. Raw computer names
+Naming pool persistence, unique person names, finite world capacities and refusal
+to create a fallback bank remain explicit standalone adaptations. A name
+collision rejects the birth. Raw computer names
 retain the existing standalone 63-byte bound. This does not establish full native
 world generation, cold-load naming behavior or live investigator/admin integration.
 [Native evidence](../evidence/academic-records.md#dynamic-person-and-agent-creation),

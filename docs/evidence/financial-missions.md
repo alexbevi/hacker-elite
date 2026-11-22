@@ -107,14 +107,17 @@ If none match, the selector chooses a random company and generates a
 computer. That fallback is a world mutation requiring its own supported
 contract. An empty standalone bank pool still rejects preparation.
 
-For full new games, the selected record provider now receives the preorder of
-captured bank computers. It derives this from the raw names and insertion order
-of the entire captured computer index. The default uses it for both account
+For full new games and live person or agent births, the selected record provider
+receives the preorder of captured bank computers. The adapter derives the order
+from the raw names and insertion order of the entire captured computer index.
+The default uses it for both account
 creation and history counterparty draws after applying the existing
 running, targetable and owner filters. The opening regression checks the
 published accounts against an independent recursive partition of the computer
 insertion list. Its fixture distinguishes declaration order, sorted names and
-preorder. [Selected per-person financial records](../content/financial-world.md#selected-per-person-financial-records)
+preorder. The [person factory vectors](../../tests/person_factory.py) compare
+bank choice, account number and final RNG for later ordinary and agent births.
+[Selected per-person financial records](../content/financial-world.md#selected-per-person-financial-records)
 
 ## Selected financial preparation
 
@@ -138,8 +141,8 @@ permits only scoped account/credential/history and RNG changes, without bank or
 person creation. GenerateRecords at 0x081549f0 calls the same financial generator
 at 0x08152980 after Social, Criminal and Academic generation. That function uses
 the current World date for history and does not use its age argument. This
-reusable entry retains the existing initial-history adaptation below; it does
-not claim native computer-tree choice order or computer-factory fallback.
+reusable legacy entry retains declaration order and the initial-history
+adaptation below. Computer-factory fallback remains unsupported.
 The Lua normal helper computes each binary32 running sum plus the 31-bit random
 fraction exactly in binary64, then performs the recovered binary32 store. That
 sum needs at most 35 significant bits. Final scaling/clamping remains extended.

@@ -51,7 +51,7 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     return person.ratings.uplink.value_or(0);
 }
 enum class PopulationDomain { Companies, People, OpeningCompanies, WarmupCompanies, OpeningPeople, SocialSecurity, Criminal,
-                              Financial, OpeningFinancial, FinancialRecord, OpeningFinancialRecord, PersonFactory, FileServer, InternalServices,
+                              Financial, OpeningFinancial, FinancialRecord, IndexedFinancialRecord, PersonFactory, FileServer, InternalServices,
                               CentralMainframe, PublicBank, Lan, AuthoredLan, PlotCompanies };
 struct CompanyNamingPools {
     std::string prefixes;
@@ -88,8 +88,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         warmupCompanies || authored || plot;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
-    const bool openingFinancialRecord = domain == PopulationDomain::OpeningFinancialRecord;
-    const bool financialRecord = domain == PopulationDomain::FinancialRecord || openingFinancialRecord;
+    const bool indexedFinancialRecord = domain == PopulationDomain::IndexedFinancialRecord;
+    const bool financialRecord = domain == PopulationDomain::FinancialRecord || indexedFinancialRecord;
     const bool openingFinancial = domain == PopulationDomain::OpeningFinancial;
     const bool financialInitialization = domain == PopulationDomain::Financial || openingFinancial;
     const bool financial = financialInitialization || financialRecord;
@@ -105,7 +105,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::Financial:
         case PopulationDomain::OpeningFinancial: return state.financial.has_value();
         case PopulationDomain::FinancialRecord:
-        case PopulationDomain::OpeningFinancialRecord: return false;
+        case PopulationDomain::IndexedFinancialRecord: return false;
         case PopulationDomain::PersonFactory: return false;
         case PopulationDomain::FileServer: return false;
         case PopulationDomain::InternalServices: return false;
@@ -303,8 +303,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         }};
         try {
             candidate.randomSeed = random.state();
-            const auto phase = opening && openingPeople && openingNames ?
-                PopulationDomain::OpeningFinancialRecord : PopulationDomain::FinancialRecord;
+            const bool useBankIndex = factory || (opening && openingPeople && openingNames);
+            const auto phase = useBankIndex ? PopulationDomain::IndexedFinancialRecord : PopulationDomain::FinancialRecord;
             candidate = prepareGeneratedWorld(phase, content, candidate, cachedSource, cancellation, opening, id).state;
             random = SessionRandom(candidate.randomSeed);
         } catch (const ScriptError &error) { childFailure = error.reason; throw; }
@@ -1432,7 +1432,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 require(result > 0 && std::uint64_t(result) <= UINT32_MAX, "Financial date is out of range"); return result;
             }});
     }
-    if (openingFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1")) {
+    if (indexedFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1")) {
         const auto &computers = state.companyWorld->computers;
         const auto order = namePreorder(computers.size(), [&](std::size_t index) { return std::string_view(computers[index].name); });
         std::vector<std::string_view> banks;
@@ -1441,12 +1441,12 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             const auto &address = computers[index].address;
             if (state.findFinancialBank(address)) banks.push_back(address);
         }
-        require(banks.size() == state.financial->banks.size(), "Opening financial bank index is incomplete");
+        require(banks.size() == state.financial->banks.size(), "Financial bank index is incomplete");
         declarations.push_back({"financial_index_host", {ScriptKind::Integer}, ScriptKind::String,
             [&, banks = std::move(banks)](std::span<const ScriptValue> a) -> ScriptValue {
                 writing();
                 const auto index = integer(a[0], 0);
-                require(std::size_t(index) < banks.size(), "Opening financial bank index is out of range");
+                require(std::size_t(index) < banks.size(), "Financial bank index is out of range");
                 return std::string(banks[index]);
             }});
     }

@@ -529,17 +529,18 @@ are absent. Invalid scope, missing terms, provider errors, limits and cancellati
 discard the entire candidate and RNG without a default fallback.
 
 A record provider with `financial-record-bank-index-v1` can use
-`financial_index_host(index: integer) -> string` during full new-game warm-up
-preparation. The zero-based indices cover the same banks as
+`financial_index_host(index: integer) -> string` during full new-game population
+and when the person factory creates a person or agent, including from scheduled
+NPC dispatch. The zero-based indices cover the same banks as
 `financial_count()`. The host walks the raw computer-name tree in preorder and
 keeps the computers that own a captured bank. It leaves eligibility and RNG
 to the selected rule. The existing `financial_host(index)` keeps declaration
-order. Runtime v382 adds the opening index host.
+order. Runtime v383 extends the index host from opening to person factory calls.
 
 The default filters that indexed bank list to running, targetable banks outside
-Government before selecting the account bank or a history counterparty. Date-only,
-legacy and dynamic record creation use declaration order. The initial flag still
-selects the history start. An empty eligible pool rejects preparation.
+Government before selecting the account bank or a history counterparty. Date-only
+and independent legacy record preparation use declaration order. The initial
+flag selects the history start. An empty eligible pool rejects preparation.
 [Native financial account selection](../evidence/financial-missions.md#financial-account-selection).
 
 ### Monthly membership fee

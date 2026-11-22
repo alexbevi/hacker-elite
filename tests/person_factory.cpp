@@ -67,7 +67,7 @@ Json observation(const SessionState &s, PersonId id) {
     return {{"after", s.randomSeed}, {"name", p.name}, {"age", p.age}, {"photo", p.photo}, {"voice", p.voice},
             {"handle", p.agent ? Json(p.agent->handle) : Json(nullptr)},
             {"rank", p.agent ? Json(p.ratings.uplink.value()) : Json(nullptr)}, {"devices", devices}, {"records", records},
-            {"finance", {p.ratings.credit.value(), ref.number, account.balance, account.loan}},
+            {"finance", {ref.bank, p.ratings.credit.value(), ref.number, account.balance, account.loan}},
             {"pools", {s.personNames->forenames, s.personNames->surnames, s.personNames->aliases}}};
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
@@ -125,6 +125,19 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     };
     for (const auto &v : vectors) {
         auto input = state; input.randomSeed = v.at("seed").get<std::uint32_t>();
+        if (v.value("indexed", false)) {
+            for (const auto label : {"Middle", "Zulu", "Alpha"}) {
+                auto bank = *input.findComputer(Test::companyInternal);
+                bank.address = std::string("bank-") + label;
+                bank.name = std::string("~Fixture Bank ") + label;
+                bank.records = {};
+                auto host = *input.findHost(Test::companyInternal);
+                host.address = bank.address;
+                input.financial->banks.push_back({bank.address, FinancialBank(21)});
+                input.hosts.push_back(std::move(host));
+                input.companyWorld->computers.push_back(std::move(bank));
+            }
+        }
         for (auto &h : input.hosts) h.location = {12, 13};
         reads.clear(); masks = 0;
         const auto result = preparePersonCreation(content, input, source, v.at("agent").get<bool>() ? PersonKind::Agent : PersonKind::Ordinary);
