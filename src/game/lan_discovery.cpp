@@ -98,6 +98,14 @@ private:
             return node.id == entry || node.visibility == 2 || node.scan.has_value();
         });
     }
+    bool probeLinksAvailable(const LanTopology &lan) const {
+        const auto *node = lan.find(_node);
+        require(node);
+        if (lan.isLocked(*node) || !_session.lanSubnetAllowed(*node)) return true;
+        return std::ranges::all_of(lan.links, [this](const LanLink &link) {
+            return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
+        });
+    }
     bool working() const {
         return _state.phase == LanDiscoveryPhase::Targeted || _state.phase == LanDiscoveryPhase::Scanning ||
                _state.phase == LanDiscoveryPhase::ScanningLinks;
@@ -304,6 +312,8 @@ private:
             }
         } else if (!_probe && _state.completed == _state.required) {
             next.phase = LanDiscoveryPhase::Finished;
+        } else if (next.phase == LanDiscoveryPhase::ScanningLinks && target && !probeLinksAvailable(*target)) {
+            next = {LanDiscoveryPhase::Unavailable, 0, 0};
         } else {
             require(target && (_probe ? target->find(_node) != nullptr : canScan(*target)));
             before = *target;
@@ -311,11 +321,9 @@ private:
             cues = advance(*after, next, units, _probe ? view->currentLanNode() : std::nullopt);
             if (_probe && next.phase == LanDiscoveryPhase::Scanning &&
                 (_node == _session.lanEntryNode()->id || after->find(_node)->visibility == 2)) {
-                const bool hasFacts = std::ranges::all_of(after->links, [this](const LanLink &link) {
-                    return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
-                });
-                next = hasFacts ? LanDiscoveryState{LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0}
-                                : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+                next = probeLinksAvailable(*after)
+                    ? LanDiscoveryState{LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0}
+                    : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
             } else if (_probe && next.completed == next.required) {
                 next.phase = LanDiscoveryPhase::Finished;
             }

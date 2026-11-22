@@ -1905,7 +1905,7 @@ Read-only recovery used the same Linux x86 program and saved revision
 | `LanProbe::CreateInterface` / `BorderClick` | `0x080c9500` / `0x080ca4a0` | The strip picks up the active probe. `LanInterface::LanSystemClick` `0x08078fe0` offers visible nodes to `TaskManager::SetProgramTarget` `0x080dbce0`, which dispatches to the selected task and clears the selection. |
 | `LanProbe::SetTarget` / `MoveTo` | `0x080ca360` / `0x080ca070` | Idle or finished probes accept a valid sparse node on virtual class 15. Reset work to 0 of 70 and move the controls below the node over 300 ms. |
 | `LanProbe::Tick` | `0x080c9910` | A visible targeted task first enters the system stage. The stage consumes CPU work up to 70, identifies the node at visibility 2 and starts the 100-unit link stage. A known node finishes identification on its first stage tick. Links occupy the second half of the strip. Lost connection removes working tasks. |
-| `LanMonitor::IsAccessable` | `0x08119ad0` | The link stage checks node visibility, the current node or a discovered incident endpoint, then locks and subnet conditions. Router and hub captures implement the unguarded subset. |
+| `LanMonitor::IsAccessable` | `0x08119ad0` | The link stage checks node visibility, the current node or a discovered incident endpoint, then locks and subnet conditions. `Tick` advances the bar before calling this check and reads link thresholds only if it succeeds. |
 | `LanComputer::AddLanLink` / `LanCluster::AddLanLink` | `0x08118a30` / `0x08126020` | Link offset `0x08` receives `RandomNumber(1024)`. Offset `0x0c` receives the difficulty argument. Endpoints are ordered. |
 
 Tick compares each unresolved incident link threshold with work scaled to 1024
@@ -1923,7 +1923,10 @@ neither link nor node changes. The shared progress window places the strip below
 the selected node and combines discoveries into one sound command per dispatch.
 The fixture covers default and replacement rules, both partial endpoint values,
 unknown far-node display, resumed probing, and newly reachable hub traversal.
-Generated and guarded topologies remain open.
+The [main-server guard check](../content/authentication.md#main-server-guard-locks)
+also covers captures with an unresolved link whose parameters are absent. A
+guarded server can finish the probe with that link hidden. Once its guards are
+open, the task needs the parameters to discover the link.
 
 #### LAN main server
 

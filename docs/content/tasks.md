@@ -256,8 +256,11 @@ matching live spoof. Link discovery requires both checks to pass. The system
 stage can identify a restricted node regardless of those checks.
 During `links`, `link_count()` and `link_value(index, field)` expose links in
 captured order. Fields are `from` and `to` as node ordinals, `visibility`,
-`threshold`, and `difficulty`. An unresolved incident link needs captured
-probe parameters for the link stage.
+`threshold`, and `difficulty`. The default finishes the link stage without
+reading thresholds or difficulties while a lock or subnet restriction blocks
+the target. Once those checks pass, unresolved incident links need captured
+probe parameters. The task rechecks this requirement during link work and
+reports unavailable if the required parameters are absent.
 
 `reveal` identifies only the targeted node during `system`. During `links`,
 `reveal_link(index, visibility)` stages an incident link with its discovered

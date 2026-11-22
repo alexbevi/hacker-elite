@@ -82,7 +82,8 @@ and [test-selection policy](TESTING.md).
   use original layouts. One has a guarded transmitter and a decoy receiver.
   The other requires two hops with a second clue behind a lock. The factory
   supports all six level-one choices. [Main-server guard locks](content/authentication.md#main-server-guard-locks)
-  gate traversal and LAN Probe in authored topologies. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
+  gate traversal and link discovery in authored topologies. LAN Probe can finish
+  identifying a guarded server without captured link parameters. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
   combine cross-branch authentication, an isolation bridge and remote server
   guards. A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
   after password acceptance. [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
