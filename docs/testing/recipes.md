@@ -324,11 +324,15 @@ The same career completes funded account-change offers and checks the
 employer pay and score for each. Status shows the earned Uber-Skilled rank.
 The scheduler generates a framing offer visible at rank 9. The next process
 verifies the complete saved record and opens the same framing brief.
+Further funded transfers earn Professional. New ordinary jobs stay within
+the native rank-10 mix, including framing, account-change and remove-user
+offers. A fresh process checks the complete Professional record and Status.
 The driver checks the bytes and modification times of all input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
 --resume-paid` with the same directory to start at the paid shutdown save.
 Use `--career --resume-knowledgeable` to start at the earned Knowledgeable save.
+Use `--career --resume-uberskilled` to start at the earned Uber-Skilled save.
 
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's

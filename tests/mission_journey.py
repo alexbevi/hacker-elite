@@ -434,10 +434,12 @@ if __name__ == '__main__':
     fixture = os.environ.get('HE_MISSION_FIXTURE')
     resume_paid = '--resume-paid' in sys.argv
     resume_knowledgeable = '--resume-knowledgeable' in sys.argv
+    resume_uberskilled = '--resume-uberskilled' in sys.argv
     inspect_only = '--inspect-only' in sys.argv
-    assert sum((resume_paid, resume_knowledgeable, inspect_only)) <= 1, 'Choose one checkpoint mode'
-    assert not resume_knowledgeable or career, 'The Knowledgeable checkpoint requires --career'
-    reuse = resume_paid or resume_knowledgeable or inspect_only
+    assert sum((resume_paid, resume_knowledgeable, resume_uberskilled, inspect_only)) <= 1, 'Choose one checkpoint mode'
+    resume_rank = resume_knowledgeable or resume_uberskilled
+    assert not resume_rank or career, 'Rank checkpoints require --career'
+    reuse = resume_paid or resume_rank or inspect_only
     assert not reuse or (fixture and financial), 'Continuation requires a retained financial fixture'
     if fixture:
         fixture = str(Path(fixture).resolve())
@@ -470,7 +472,7 @@ if __name__ == '__main__':
             scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            resume_career = career and (resume_paid or resume_knowledgeable)
+            resume_career = career and (resume_paid or resume_rank)
             if not inspect_only and not resume_career:
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
                                         timeout=1000 if financial or any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
@@ -487,8 +489,10 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
             if career:
-                phases = [('knowledgeable', 330), ('uberskilled', 90)]
-                if not resume_knowledgeable:
+                phases = [('uberskilled', 450), ('professional', 90)]
+                if not resume_uberskilled:
+                    phases.insert(0, ('knowledgeable', 330))
+                if not resume_rank:
                     phases = [('paid', 600), ('experienced', 720)] + phases
                 for mode, timeout in phases:
                     checkpoint = root / f'{scenario}-{mode}-profiles'

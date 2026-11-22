@@ -328,8 +328,11 @@ and [test-selection policy](TESTING.md).
   Internal Services displays the newly generated remove-user brief.
   Further paid account changes earn Uber-Skilled. A newly generated framing
   brief opens at rank 9 and remains on the board after reopening the earned
-  save. Progression beyond Uber-Skilled, startup parity, remaining LAN
-  behavior and built-in campaign outcomes remain open.
+  save. Further account-change payments earn Professional and the live
+  board produces new framing, account-change and remove-user jobs. A fresh
+  process checks the saved Professional record and displays the rank.
+  Progression beyond Professional, startup parity, remaining LAN behavior
+  and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
