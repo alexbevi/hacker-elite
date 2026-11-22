@@ -335,9 +335,10 @@ and [test-selection policy](TESTING.md).
   process checks the saved Professional record and displays the rank.
   More paid transfers earn Elite in that world. Its scheduler generates
   earlier-rank work again, along with framing, account-change, shutdown
-  and remove-user offers. The next process checks the saved Elite record
-  and Status. Progression beyond Elite, startup parity, remaining LAN
-  behavior and built-in campaign outcomes remain open.
+  and remove-user offers. The next process checks the saved Elite record and
+  Status, then earns Mage through more paid transfers on the same career.
+  A fresh process checks the Mage record and Status. Progression beyond Mage,
+  startup parity, remaining LAN behavior and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

@@ -439,7 +439,7 @@ if __name__ == '__main__':
     inspect_only = '--inspect-only' in sys.argv
     assert sum((resume_paid, resume_knowledgeable, resume_uberskilled, resume_career, inspect_only)) <= 1, 'Choose one checkpoint mode'
     career_phases = {'paid': 600, 'experienced': 720, 'knowledgeable': 330, 'uberskilled': 450,
-                     'professional': 700, 'elite': 90}
+                     'professional': 700, 'elite': 450, 'mage': 90}
     resume_stage = None
     if resume_career:
         index = sys.argv.index('--resume-career') + 1
@@ -507,7 +507,7 @@ if __name__ == '__main__':
                     before_checkpoint = snapshots(checkpoint)
                     result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=timeout)
                     print(result.stdout, end='', flush=True)
-                    assert result.returncode == 0, result.stderr
+                    assert result.returncode == 0, f'{mode} exited {result.returncode}: {result.stderr}'
                     assert snapshots(checkpoint) == before_checkpoint, f'Reopening the {mode} career wrote storage'
             if '--social' in sys.argv or '--criminal' in sys.argv or (financial and not career):
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)

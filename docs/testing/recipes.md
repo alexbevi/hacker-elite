@@ -329,16 +329,20 @@ the native rank-10 mix, including framing, account-change and remove-user
 offers. A fresh process checks the complete Professional record and Status.
 That career continues through paid transfers to Elite. The recurring board
 adds earlier-rank work and still generates framing, account-change, shutdown
-and remove-user offers. A final process checks the complete Elite record
-and Status.
-The driver checks the bytes and modification times of all input checkpoints.
+and remove-user offers. The next process checks the complete Elite record
+and Status, then earns Mage through further paid transfers. It uses the
+world map's Save and Load controls to reuse the relay route and checks the
+selected destination before connecting. A fresh process verifies the Mage
+record and Status. The driver checks the bytes and modification times of all
+input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
 --resume-paid` with the same directory to start at the paid shutdown save.
 Use `--career --resume-knowledgeable` to start at the earned Knowledgeable save.
 Use `--career --resume-uberskilled` to start at the earned Uber-Skilled save.
-Use `--career --resume-career professional` to start at the Professional save,
-or `--career --resume-career elite` to inspect the Elite checkpoint.
+Use `--career --resume-career professional` to start at the Professional save
+or `--career --resume-career elite` to continue from Elite. Use
+`--career --resume-career mage` to inspect the Mage checkpoint.
 
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's

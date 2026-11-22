@@ -55,6 +55,8 @@ struct Tour {
     std::uint32_t now = 0;
     unsigned frames = 0;
     bool clockRuns = true;
+    bool useSavedCareerRoute = false;
+    bool savedCareerRoute = false;
     int memoryOffset = 0;
     Tour(SDL_Renderer &r, CatalogLoginData &s, GameSession &game, fs::path capture, bool runClock = true)
         : renderer(r), shared(s), session(game), desktop(r, s, game, *game.state(), 0, Desktop::Entry::Restored),
@@ -135,7 +137,41 @@ struct Tour {
         if (bounced) {
             click("worldmap_smallmap"); wait(10);
             if (session.state()->route.size() > 1) click("worldmap_cancel");
-            if(longRoute) {
+            if (longRoute && useSavedCareerRoute && finalRelay.empty()) {
+                if (savedCareerRoute) {
+                    click("worldmap_loadconnection");
+                } else {
+                    unsigned relays = 0;
+                    for (const auto &host : session.state()->hosts) {
+                        if (host.address == "127.0.0.1" || host.address.find('.') == host.address.npos) continue;
+                        const auto id = "worldmap " + host.address;
+                        if (!desktop.buttons().get(id)) continue;
+                        desktop.buttons().activate(id);
+                        desktop.update(++now);
+                        desktop.takeSoundCommands();
+                        if (++relays > longRouteRelays) break;
+                    }
+                    require(relays == longRouteRelays + 1, "Career lacks a spare saved relay");
+                    click("worldmap_saveconnection");
+                    savedCareerRoute = true;
+                }
+                // Save and Load leave the pointer outside the map, where its nodes ignore activation.
+                const auto bounds = button("worldmap_largemap")->bounds;
+                SDL_Event move{};
+                move.type = SDL_EVENT_MOUSE_MOTION;
+                move.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+                check(SDL_RenderCoordinatesToWindow(&renderer, bounds.x + bounds.w / 2.f,
+                      bounds.y + bounds.h / 2.f, &move.motion.x, &move.motion.y));
+                desktop.event(move, ++now);
+                if (std::ranges::find(session.state()->route, address) != session.state()->route.end()) {
+                    desktop.buttons().activate("worldmap " + std::string(address));
+                    desktop.update(++now);
+                    desktop.takeSoundCommands();
+                }
+                require(session.state()->route.size() >= longRouteRelays + 1 &&
+                            std::ranges::find(session.state()->route, address) == session.state()->route.end(),
+                        "Saved career route lost its long bounce or retained the destination");
+            } else if(longRoute) {
                 unsigned relays=0;
                 for(const auto &host:session.state()->hosts) {
                     if (host.address == address || host.address == finalRelay || host.address == "127.0.0.1" ||
@@ -155,6 +191,8 @@ struct Tour {
             }
             if(longRoute) {desktop.buttons().activate("worldmap "+std::string(address));desktop.update(++now);desktop.takeSoundCommands();}
             else click("worldmap " + std::string(address));
+            if (longRoute && useSavedCareerRoute && finalRelay.empty())
+                require(session.state()->route.back() == address, "Saved route selection has the wrong destination");
             click("worldmap_connect");
         } else {
             const auto &links = session.state()->links;
@@ -4177,6 +4215,36 @@ void reopenEliteCareer(Tour &t, const fs::path &home, const std::string &restore
     t.until([&] { return t.button("status_uplinkrating")->caption.find("Elite") != std::string::npos; },
             "Status did not show the saved Elite rank");
     std::cout << "Reopened the earned Elite career\n";
+    t.click("hud_status");
+    t.useSavedCareerRoute = true;
+    earnCareerRankWithTransfers(t, 12, 20);
+    require(state.uplinkRating == 12 && state.mail->uplinkScore >= 400, "Paid transfers did not earn Mage");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Mage") != std::string::npos; },
+            "Status did not show the earned Mage rank");
+    t.click("hud_status");
+    const auto checkpoint = home.parent_path() / "financial-career-default-mage-profiles";
+    fs::copy(home, checkpoint, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    t.session.save(SessionStorage(checkpoint), *t.shared.content);
+    std::ofstream out(checkpoint / "career.json");
+    out << Json{{"record_sha256", recordHash(state, *t.shared.content)}, {"score", state.mail->uplinkScore}};
+    out.close();
+    require(!out.fail(), "Cannot save the Mage career checkpoint");
+    std::cout << "Earned Mage and retained the live career" << std::endl;
+}
+
+void reopenMageCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    const auto &state = *t.session.state();
+    Json expected;
+    std::ifstream(home / "career.json") >> expected;
+    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.uplinkRating == 12 &&
+                state.mail->uplinkScore == expected.at("score") && state.missions.empty(),
+            "Reopening changed the Mage rank or world");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Mage") != std::string::npos; },
+            "Status did not show the saved Mage rank");
+    std::cout << "Reopened the earned Mage career\n";
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -4630,7 +4698,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool uberSkilled = mode == "uberskilled";
     const bool professional = mode == "professional";
     const bool elite = mode == "elite";
-    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional || elite;
+    const bool mage = mode == "mage";
+    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional || elite || mage;
     const bool continuingCareer = career && (paidOnly || rankCheckpoint);
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
     require(career || !rankCheckpoint, "Rank checkpoint mode requires the career journey");
@@ -4738,6 +4807,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (uberSkilled) { reopenUberSkilledCareer(t, home, restoredHash); return; }
     if (professional) { reopenProfessionalCareer(t, home, restoredHash); return; }
     if (elite) { reopenEliteCareer(t, home, restoredHash); return; }
+    if (mage) { reopenMageCareer(t, home, restoredHash); return; }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4909,7 +4979,7 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" &&
             mode != "experienced" && mode != "knowledgeable" && mode != "uberskilled" &&
-            mode != "professional" && mode != "elite") return 2;
+            mode != "professional" && mode != "elite" && mode != "mage") return 2;
         run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
             argc == 9 ? fs::path(argv[8]) : fs::path{});
         return 0;
