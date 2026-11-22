@@ -174,6 +174,23 @@ saved canonical record, including financial facts, then exercise recurring offer
 without rewriting the profile. These are local synthetic macOS checks; customer
 account UI, retail execution and native gameplay parity remain unverified.
 
+## Opening an additional account
+
+The pinned Linux program /Linux/uplink.bin.x86 at revision
+1792877132011:57ded7a6:3 provides the following static observations.
+
+| Function | Address | Observed contract |
+| --- | --- | --- |
+| WorldGenerator::GeneratePublicBankServer | 0x08157500 | Public Create opens page 4. Cancel returns to the public menu. Script 11 submits the three fields, then page 5 acknowledges creation and opens the account overview. |
+| Script11 | 0x08062070 | Checks the holder, password and unmodified placeholder values. Compares confirmation before truncating the holder and password to 32 bytes. Checks exact raw holder names in this bank's account tree. On success it calls the Player with zero balance and loan, adds the bank link and sets numeric customer identity. |
+| Agent::CreateNewAccount and Person::CreateNewAccount | 0x08101950 and 0x08164460 | The Person passes security 3 and balance plus loan to the bank, then appends the bank/number reference. Agent remembers the number/password access code. |
+| BankComputer::GenerateUniqueAccountNumber | 0x081091b0 | Adds a draw in 0..999998 to the previous signed 32-bit cursor and tries again from the updated cursor on a numeric collision. |
+| BankComputer::CreateBankAccount | 0x08109500 and 0x08109300 | Creates the holder and financial account, then inserts a separate sorted Name/Password/Security/Account Number record using the decimal number as Name. |
+
+The [standalone contract](../content/financial-world.md#opening-an-additional-bank-account)
+uses a blank form and the existing customer menu. The stored holder is independent
+of the login name and follows the canonical Player account through Finance.
+
 ## Customer account access
 
 Fresh reads of the same pinned Linux program and saved revision establish the
@@ -207,8 +224,8 @@ select the Player's current one. The query returns no result for unknown/empty
 financial facts, a missing account record, partial/stale authority or denial.
 [Login evidence](../content/logs.md#selected-access-log-writes) publishes separately
 with authentication. C++ PublicServicePage, RemoteComputerPage, BankMenu and
-BankAccountPage implement the public/UserID/management/account path. Bank Records,
-account creation/closure and loan operations remain gated separately.
+BankAccountPage implement the public/UserID/management/account path. Bank Records, [account opening](#opening-an-additional-account), closure and
+loan operations have separate entry paths.
 
 [The focused access check](../../tests/financial_access.py) exercises canonical
 numeric and renamed credentials, duplicate-Name query order, inclusive default

@@ -819,6 +819,15 @@ text selects base-catalog-contract. These local synthetic checks do not prove
 retail pixels, physical input or IME delivery.
 
 
+## Additional bank account opening
+
+bank-account-opening-contract uses the public bank form on the local SDL
+backend. It checks default number allocation, duplicate and invalid input,
+stale publication, replacement terms, confirmation and saved customer login.
+Use stock-market-browsing-contract for the shared form and financial-access-contract
+for current customer authority. Use session-record-contract for old save
+versions and base-catalog-contract for English lookup.
+
 ## Remove-computer claims
 
 Start with remove-computer-mission-contract for first-match exact news metadata,

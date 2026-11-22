@@ -145,6 +145,7 @@ label_test_domain(bank
     bank-transfer-contract
     player-bank-transfer-contract
     financial-customer-contract
+    bank-account-opening-contract
     financial-access-contract
     financial-record-contract
     financial-opening-contract

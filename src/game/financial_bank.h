@@ -30,6 +30,8 @@ struct FinancialAccount {
     std::int32_t number = 0;
     // Password/Security remain in the computer's canonical RecordBank.
     std::variant<OwnedFinancialAccount, CurrentFinancialAccount, PlayerFinancialAccount> value;
+    // Accounts opened by the Player can carry a name independent of the login record.
+    std::optional<std::string> holder{};
     void validate() const;
     bool operator==(const FinancialAccount &) const = default;
 };

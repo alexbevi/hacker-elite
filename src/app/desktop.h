@@ -46,7 +46,7 @@
 #include "app/public_service_page.h"
 #include "app/host_record_page.h"
 #include "app/stock_market_page.h"
-#include "app/stock_registration_page.h"
+#include "app/account_registration_page.h"
 #include "app/password_screen_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -139,7 +139,7 @@ private:
         Console,
         Records,
         StockQuotes,
-        StockRegistration,
+        AccountRegistration,
         Public,
         PublicService,
         RemoteLinks,
@@ -222,7 +222,7 @@ private:
     void installConsole(std::uint32_t now);
     void installRecords(std::uint32_t now);
     void installStockQuotes();
-    void installStockRegistration();
+    void installAccountRegistration();
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
@@ -298,7 +298,7 @@ private:
     std::unique_ptr<PersonRecordPage> _records;
     std::unique_ptr<HostRecordPage> _hostRecords;
     std::unique_ptr<StockMarketPage> _stockQuotes;
-    std::unique_ptr<StockRegistrationPage> _stockRegistration;
+    std::unique_ptr<AccountRegistrationPage> _registration;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;
@@ -311,7 +311,8 @@ private:
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
-    std::optional<SessionStockRegistration> _nextStockRegistration;
+    std::optional<SessionAccountRegistration> _nextRegistration;
+    AccountRegistrationPage::Service _registrationService = AccountRegistrationPage::Service::StockMarket;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<std::string> _passwordAttempt;

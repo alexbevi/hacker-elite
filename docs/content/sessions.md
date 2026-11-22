@@ -976,7 +976,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 94. The `protovision` and `introversion`
+conversion accepts bodies 1 through 97. Body 97 retains the entered holder of
+a [Player bank account](financial-world.md#player-account-storage).
+The `protovision` and `introversion`
 roles require bodies 94 and 93 respectively, with captured standalone password
 challenges. Notice roles `ocp-notice`,
 `sjgames-notice` and `uplink-credits` require body 92. An older body can

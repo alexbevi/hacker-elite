@@ -269,20 +269,22 @@ private:
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
-class SessionStockRegistration {
+class SessionAccountRegistration {
 public:
-    SessionStockRegistration(SessionStockRegistration &&) noexcept = default;
-    SessionStockRegistration(const SessionStockRegistration &) = delete;
+    SessionAccountRegistration(SessionAccountRegistration &&) noexcept = default;
+    SessionAccountRegistration(const SessionAccountRegistration &) = delete;
 
 private:
     friend class GameSession;
-    SessionStockRegistration(SessionAuthentication grant, std::unique_ptr<SessionState> before,
-                             std::unique_ptr<SessionState> after, ScriptCancellation cancellation)
+    enum class Service { Market, Bank };
+    SessionAccountRegistration(SessionAuthentication grant, std::unique_ptr<SessionState> before,
+                               std::unique_ptr<SessionState> after, Service service, ScriptCancellation cancellation)
         : _grant(std::move(grant)), _before(std::move(before)), _after(std::move(after)),
-          _authority(_after->companyWorld), _cancellation(std::move(cancellation)) {}
+          _authority(_after->companyWorld), _service(service), _cancellation(std::move(cancellation)) {}
     SessionAuthentication _grant;
     std::unique_ptr<SessionState> _before, _after;
     std::optional<SessionCompanyWorld> _authority;
+    Service _service;
     ScriptCancellation _cancellation;
 };
 enum class StockTradeSide { Buy, Sell };
@@ -574,10 +576,15 @@ public:
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);
-    std::optional<SessionStockRegistration> prepareStockRegistration(std::string_view name,
+    std::optional<SessionAccountRegistration> prepareStockRegistration(std::string_view name,
         std::string_view password, std::string_view confirmation, const ContentSet &content,
         ScriptCancellation cancellation = {});
-    void commitStockRegistration(SessionStockRegistration &change, const ContentSet &content);
+    void commitStockRegistration(SessionAccountRegistration &change, const ContentSet &content);
+    bool canOpenBankAccount() const;
+    std::optional<SessionAccountRegistration> prepareBankAccountOpening(std::string_view holder,
+        std::string_view password, std::string_view confirmation, const ContentSet &content,
+        ScriptCancellation cancellation = {});
+    void commitBankAccountOpening(SessionAccountRegistration &change, const ContentSet &content);
     bool canTradeStocks();
     std::optional<SessionStockTrade> prepareStockTrade(std::string_view company, StockTradeSide side,
         const ContentSet &content, ScriptCancellation cancellation = {});
@@ -766,6 +773,8 @@ private:
         std::shared_ptr<HighSecurityPresentation> child = {});
     bool targetPasswordTask(TaskHandle handle, const std::shared_ptr<PasswordTargetState> &target,
                             std::optional<std::string_view> name);
+    void commitAccountRegistration(SessionAccountRegistration &change, SessionAccountRegistration::Service service,
+                                   const ContentSet &content);
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
     SessionHighSecurityChange prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,

@@ -337,6 +337,31 @@ if __name__ == '__main__':
                 topical_service_entry(command, root, base, site, operation, secret)
                 copy_captures(root)
                 sys.exit(0)
+        if '--bank-opening' in sys.argv:
+            folder = root / 'bank-opening-custom'
+            manifest = gameplay_pack(folder)
+            model = json.loads((base / 'manifest.json').read_text())
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.bank-account-opening'])
+            declaration['script'] = 'scripts/opening.lua'
+            manifest['behaviors'] = {'opening': declaration}
+            manifest['replacements'] = {'org.hackerelite.base:world.bank-account-opening': 'opening'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/opening.lua').write_text(
+                'return {register=function(_, password, confirmation)\n'
+                '  if password ~= confirmation then return false end\n'
+                '  host.accept("Alternate holding", password, 7, 75, 4)\n'
+                '  return true\nend}\n')
+            for mode in ('bank-opening', 'bank-opening-custom'):
+                for step in (mode, mode + '-restore'):
+                    result = subprocess.run([*command, step], cwd=root, capture_output=True, text=True, timeout=80)
+                    assert 'reserve-bank-fixture-password' not in result.stdout + result.stderr
+                    assert result.returncode == 0, result.stderr
+                profiles = root / (mode + '-profiles')
+                body = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),
+                           key=lambda entry: entry['state']['generation'])
+                assert body['version'] == 97
+            sys.exit(0)
         if '--stock-market' in sys.argv:
             folder = root / 'stock-restricted'
             manifest = gameplay_pack(folder)

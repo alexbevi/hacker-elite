@@ -189,7 +189,7 @@ struct PublicServicePage::State {
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, reference, customer = false;
-    bool administration = false, passwordAvailable = false, bankAdministration = false;
+    bool administration = false, passwordAvailable = false, bankAdministration = false, bankOpening = false;
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::optional<TopicAccess> topicAccess;
@@ -254,6 +254,8 @@ struct PublicServicePage::State {
             bankAdministration=hasBankAdministration(snapshot,route.back());
             if(administration && !bankAdministration)throw std::logic_error("Bank administration requires its captured parent");
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
+            bankOpening = snapshot.canAddPlayerBankAccount(route.back()) &&
+                (entry == Entry::Initial || game.canOpenBankAccount());
             const auto *computer=snapshot.computerAt(route.back());
             company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
         }
@@ -516,6 +518,8 @@ struct PublicServicePage::State {
                                   : stockMarket ? (i == 0 ? PublicServiceRequest::StockLogin : PublicServiceRequest::StockRegister)
                                   : kind == PublicServiceKind::InterNic && i == 0 ? PublicServiceRequest::Browse
                                   : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
+                                  : kind == PublicServiceKind::Bank && i == 1 && bankOpening
+                                    ? PublicServiceRequest::BankOpen
                                   : passwordAvailable && i==1 ? PublicServiceRequest::Password
                                   : kind == PublicServiceKind::Bank && i == 2 && customer
                                     ? PublicServiceRequest::Manage

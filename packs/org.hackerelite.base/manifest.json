@@ -1506,6 +1506,14 @@
       "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 32 },
       "state_schema": null
     },
+    "world.bank-account-opening": {
+      "script": "scripts/bank_account_opening.lua",
+      "exports": {
+        "register": { "function": "register", "arguments": ["string", "string", "string"], "result": "boolean" }
+      },
+      "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 2048 },
+      "state_schema": null
+    },
     "world.stock-market-registration": {
       "script": "scripts/stock_market.lua",
       "exports": {

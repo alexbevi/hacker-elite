@@ -24,6 +24,12 @@ const FinancialBank *SessionState::findFinancialBank(std::string_view address) c
     const auto found = std::ranges::find(financial->banks, address, &SessionFinancialBank::host);
     return found == financial->banks.end() ? nullptr : &found->accounts;
 }
+bool SessionState::canAddPlayerBankAccount(std::string_view address) const {
+    if (!financial || !financial->playerAccounts || financial->playerAccounts->size() >= 256)
+        return false;
+    const auto *bank = findFinancialBank(address);
+    return bank && bank->previousNumber() && bank->entries().size() < FinancialBank::maxAccounts;
+}
 std::optional<FinancialAccountSummary>
 SessionState::financialAccount(const FinancialAccountReference &reference) const {
     const auto *bank = findFinancialBank(reference.bank);
@@ -34,10 +40,12 @@ SessionState::financialAccount(const FinancialAccountReference &reference) const
         const auto *owner = person(*this, owned->person);
         if (owner)
             return FinancialAccountSummary{owner->name, owned->balance, owned->loan};
-    } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value)) {
-        return FinancialAccountSummary{profile.registration.name, player->balance, player->loan};
-    } else if (reference.bank == account.bank && reference.number == account.number) {
-        return FinancialAccountSummary{profile.registration.name, account.balance, account.loan};
+    } else {
+        const auto &holder = entry->holder ? *entry->holder : profile.registration.name;
+        if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry->value))
+            return FinancialAccountSummary{holder, player->balance, player->loan};
+        if (reference.bank == account.bank && reference.number == account.number)
+            return FinancialAccountSummary{holder, account.balance, account.loan};
     }
     return {};
 }

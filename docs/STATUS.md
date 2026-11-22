@@ -261,13 +261,16 @@ and [test-selection policy](TESTING.md).
   [Expiry/failure rule selection after reload](evidence/fines.md#fine-expiry-and-failure-rule-selection-after-reload)
   now checks earlier active expiry and changed legal timing with unchanged opening
   facts, retained daily phase and saved pending/warned requests.
-- Known additional Player-owned bank accounts now open live. Finance displays the
-  ordered list and selected total; checked selection preserves signed money/loans,
-  histories, connection/trace progress and customer scope. Dialing and open bank
+- Finance displays the ordered Player account list and selected total. Checked
+  selection preserves signed money and loans, histories, connection and trace
+  progress, and customer scope. Dialing and open bank
   pages retain their captured account after selection changes. Default/custom
   saved UI checks cover two banks, stale/failed commands, reopening and interest
-  charged across all Player accounts. Creation, borrowing and withdrawal remain
-  unavailable; earned additional-account fine payment now has saved UI checks.
+  charged across all Player accounts.
+  [Public bank opening](content/financial-world.md#opening-an-additional-bank-account)
+  creates a new Player account and signs into it. Borrowing, withdrawal and
+  account closure remain open. Earned additional-account fine payment has saved
+  UI checks.
   Player histories retain mixed catalog/raw pairs and the shared 4,096-slot bound.
   [Bank records recovery](evidence/bank-records.md) establishes the separate
   login-name/account-number and duplicate-match contracts needed by View All Accounts.
@@ -288,7 +291,7 @@ and [test-selection policy](TESTING.md).
   See the [account contract](content/financial-world.md#player-account-storage).
 - Saved ordinary PLAYER replies with literal Subject and Body now use
   [mission settlement](content/mail.md#saved-player-replies). Campaign replies,
-  Player inbox grants and unknown mixed inbox order remain open.
+  live NPC inbox grant delivery and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.

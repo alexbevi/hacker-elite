@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/financial_bank.h"
+#include "i18n/utf8.h"
 #include <algorithm>
 #include <stdexcept>
 #include <string_view>
@@ -24,6 +25,9 @@ void preorder(const std::vector<std::string> &keys, std::size_t &index, std::opt
 } // namespace
 void FinancialAccount::validate() const {
     require(!value.valueless_by_exception());
+    if (holder)
+        require(!std::holds_alternative<OwnedFinancialAccount>(value) && !holder->empty() &&
+                holder->size() <= 32 && holder->find('\0') == holder->npos && validUtf8(*holder));
     if (const auto *owned = std::get_if<OwnedFinancialAccount>(&value)) {
         require(owned->person != 0);
         owned->logs.validate();

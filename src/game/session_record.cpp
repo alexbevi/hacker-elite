@@ -996,6 +996,7 @@ Json financialJson(const SessionFinancialWorld &world) {
         auto accounts = Json::array();
         for (const auto &entry : bank.accounts.entries()) {
             Json value{{"number", entry.number}};
+            if (entry.holder) value["holder"] = *entry.holder;
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
                 auto logs = accessLogBankJson(owned->logs);
                 value.update({{"kind", "owned"}, {"person", owned->person}, {"balance", owned->balance},
@@ -1034,17 +1035,22 @@ SessionFinancialWorld financialValue(const Json &value, unsigned version, Sessio
         fields(bank, {"host", "previous_number", "accounts"});
         auto accounts = array(bank.at("accounts"), [version](const Json &account) -> FinancialAccount {
             const auto kind = string(account.at("kind"));
+            const auto hasHolder = version >= 97 && account.contains("holder");
+            const auto holder = [&]() -> std::optional<std::string> {
+                if (!hasHolder) return {};
+                return boundedString(account.at("holder"), 32);
+            };
             if (kind == "current") {
-                fields(account, {"number", "kind"});
-                return {signed32(account.at("number")), CurrentFinancialAccount{}};
+                fields(account, {"number", "kind"}, hasHolder ? "holder" : nullptr);
+                return {signed32(account.at("number")), CurrentFinancialAccount{}, holder()};
             }
             if (kind == "player") {
                 require(version >= 39);
-                fields(account, {"number", "kind", "balance", "loan", "logs"});
+                fields(account, {"number", "kind", "balance", "loan", "logs"}, hasHolder ? "holder" : nullptr);
                 return {signed32(account.at("number")), PlayerFinancialAccount{
                     signed32(account.at("balance")), signed32(account.at("loan")),
                     version >= 57 ? accountLogsValue(account.at("logs"), version) :
-                    SessionAccountLogBank::fromRaw(accessLogBankValue(account.at("logs")))}};
+                    SessionAccountLogBank::fromRaw(accessLogBankValue(account.at("logs")))}, holder()};
             }
             require(kind == "owned");
             fields(account, {"number", "kind", "person", "balance", "loan", "logs"});
@@ -1638,6 +1644,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
                 return computer.layout == ComputerLayout::PlotPersonal;
             })) version = 96;
+        if (value.financial && std::ranges::any_of(value.financial->banks, [](const auto &bank) {
+                return std::ranges::any_of(bank.accounts.entries(), [](const auto &account) {
+                    return account.holder.has_value();
+                });
+            })) version = 97;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1660,7 +1671,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 96))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 97))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

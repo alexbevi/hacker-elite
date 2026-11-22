@@ -8,18 +8,20 @@ class Button;
 class ButtonManager;
 class MessageBox;
 
-class StockRegistrationPage {
+class AccountRegistrationPage {
 public:
     enum class Request { Submit, Cancel, Continue };
-    StockRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                          MessageBox &messages, GameSession &session, bool confirmation);
-    ~StockRegistrationPage();
+    enum class Service { StockMarket, Bank };
+    AccountRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                            MessageBox &messages, GameSession &session, Service service, bool confirmation);
+    ~AccountRegistrationPage();
     void start();
     void event(const SDL_Event &event);
     void draw();
     bool current() const;
     bool animating() const;
     bool confirmation() const;
+    Service service() const;
     std::optional<Request> takeRequest();
     std::array<std::string, 3> fields() const;
     const std::vector<std::shared_ptr<Button>> &registrations() const;

@@ -179,7 +179,7 @@ Desktop::~Desktop() {
     _records.reset();
     _hostRecords.reset();
     _stockQuotes.reset();
-    _stockRegistration.reset();
+    _registration.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -266,7 +266,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
-            owner._nextStockRegistration.reset();
+            owner._nextRegistration.reset();
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
@@ -592,8 +592,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect = Effect::RemoteUserId;
         else if (action == "stock-login" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome())
             _effect = Effect::RemoteUserId;
-        else if (action == "stock-register" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome())
-            _effect = Effect::StockRegistration;
+        else if (action == "stock-register" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome()) {
+            _registrationService = AccountRegistrationPage::Service::StockMarket;
+            _effect = Effect::AccountRegistration;
+        } else if (action == "bank-open" && _service->kind() == PublicServiceKind::Bank && !_service->isAdministration() &&
+                   _session->canOpenBankAccount()) {
+            _registrationService = AccountRegistrationPage::Service::Bank;
+            _effect = Effect::AccountRegistration;
+        }
         else if (action == "unavailable")
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
@@ -815,22 +821,31 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 else _session->tasks()->completeTarget(selected);
             }
         } else throw std::logic_error("Unsupported high-security navigation");
-    } else if (source == "stock-registration") {
-        if (!_stockRegistration || !_stockRegistration->current() || destination() != "stock-market")
-            throw std::logic_error("Market registration requires its current page");
-        if (action == "continue" && _stockRegistration->confirmation()) {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
-        } else if (action == "cancel" && !_stockRegistration->confirmation()) {
+    } else if (source == "account-registration") {
+        if (!_registration || !_registration->current())
+            throw std::logic_error("Registration requires its current page");
+        _registrationService = _registration->service();
+        const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
+        if (destination() != (bank ? "bank-public" : "stock-market"))
+            throw std::logic_error("Registration requires its connected service");
+        if (action == "continue" && _registration->confirmation()) {
+            if (bank) _effect = Effect::CustomerBank;
+            else {
+                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+                _effect = Effect::RemoteMenu;
+            }
+        } else if (action == "cancel" && !_registration->confirmation()) {
             _effect = Effect::PublicService;
-        } else if (action == "submit" && !_stockRegistration->confirmation()) {
-            const auto fields = _stockRegistration->fields();
-            auto change = _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
+        } else if (action == "submit" && !_registration->confirmation()) {
+            const auto fields = _registration->fields();
+            auto change = bank
+                ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
+                : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
             if (change) {
-                _nextStockRegistration.emplace(std::move(*change));
-                _effect = Effect::StockRegistration;
-            } else stageMessage("stock-market.registration.rejected");
-        } else throw std::logic_error("Unsupported market registration navigation");
+                _nextRegistration.emplace(std::move(*change));
+                _effect = Effect::AccountRegistration;
+            } else stageMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
+        } else throw std::logic_error("Unsupported account registration navigation");
     } else if (source == "stock-quotes" && action == "menu") {
         if (!_stockQuotes || !_session->state()->connected || destination() != "stock-market")
             throw std::runtime_error("Stock quotes return requires its current connection");
@@ -1103,11 +1118,24 @@ BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAcc
             [session = _session, scope] { return scope->current(*session); }};
 }
 void Desktop::installCustomerBank(std::uint32_t now) {
-    if (!live() || !_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
-        _nextRemoteAccess->permitted.size() != 3 || destination() != "bank-public")
+    if (!live() || destination() != "bank-public")
+        throw std::logic_error("Customer menu requires its connected bank");
+    const bool opened = _registration && _registration->confirmation() && _registration->current() &&
+        _registration->service() == AccountRegistrationPage::Service::Bank;
+    if (opened) {
+        const auto *principal = _session->remotePrincipal();
+        if (!principal) throw std::logic_error("Customer menu requires its opened account");
+        _nextRemoteAccess = RemoteMenuAccess{*principal, {
+            _session->permitsRemote(RemoteOperation::ReadBankAccount),
+            _session->permitsRemote(RemoteOperation::ManageBankAccount),
+            _session->permitsRemote(RemoteOperation::ReadBankStatement)}};
+    } else if (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
+               _nextRemoteAccess->permitted.size() != 3) {
         throw std::logic_error("Customer menu requires its accepted bank login");
+    }
+
     auto scope = std::make_shared<BankCustomerAccess>(BankCustomerAccess{
-        _session->state()->route.back(), _nextAuthentication->principal(), _session->revision()});
+        _session->state()->route.back(), _nextRemoteAccess->principal, _session->revision()});
     const auto &permitted = _nextRemoteAccess->permitted;
     BankMenuAccess access{
         {permitted[0] && permitted[1], permitted[2] && permitted[1], permitted[1], permitted[1], permitted[1]},
@@ -1130,7 +1158,7 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     auto view =
         std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
     view->draw(*menu);
-    _session->commitAuthentication(*_nextAuthentication);
+    if (!opened) _session->commitAuthentication(*_nextAuthentication);
     scope->epoch = _session->remoteAccessEpoch();
     if (_expandedActive) {
         _map->setAnimation(animation);
@@ -1470,7 +1498,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_records) return _records->registrations();
     if (_hostRecords) return _hostRecords->registrations();
     if (_stockQuotes) return _stockQuotes->registrations();
-    if (_stockRegistration) return _stockRegistration->registrations();
+    if (_registration) return _registration->registrations();
     if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_logs) return _logs->registrations();
@@ -1500,7 +1528,7 @@ void Desktop::clearRemote() {
     _records.reset();
     _hostRecords.reset();
     _stockQuotes.reset();
-    _stockRegistration.reset();
+    _registration.reset();
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
@@ -1616,7 +1644,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
-        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_stockRegistration &&
+        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_registration &&
          !(_files && _nextTopicAccess && destination() == "plot-personal") &&
          !(_links && _links->source()==Links::Source::Directory) &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
@@ -1684,7 +1712,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromPublicLogin = _service && !_service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
         (_service->kind() == PublicServiceKind::Bank || _service->kind() == PublicServiceKind::StockMarket);
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
-    const bool fromRemoteChild = _nextRemoteAccess && (_hostRecords || _stockQuotes || _stockRegistration ||
+    const bool fromRemoteChild = _nextRemoteAccess && (_hostRecords || _stockQuotes || _registration ||
         (_links && _links->source() == Links::Source::Company));
     if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu && !_market && !_files && !_logs && !_console &&
                     !_records && !_criminalRecords && !_board && !_contact && !_help && !_news && !_gateways && !_hardwareMarket && !fromRemoteChild &&
@@ -1939,12 +1967,15 @@ void Desktop::installStockQuotes() {
     _stockQuotes->start();
     replacement.commit();
 }
-void Desktop::installStockRegistration() {
-    const bool confirm = _nextStockRegistration.has_value();
-    if (!live() || destination() != "stock-market" ||
-        (confirm ? !_stockRegistration || !_stockRegistration->current() || _stockRegistration->confirmation()
-                 : !_service || _service->kind() != PublicServiceKind::StockMarket || _service->isWelcome()))
-        throw std::logic_error("Market registration publication lost its source");
+void Desktop::installAccountRegistration() {
+    const bool confirm = _nextRegistration.has_value();
+    const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
+    const auto kind = bank ? PublicServiceKind::Bank : PublicServiceKind::StockMarket;
+    if (!live() || destination() != (bank ? "bank-public" : "stock-market") ||
+        (confirm ? !_registration || !_registration->current() || _registration->confirmation() ||
+                       _registration->service() != _registrationService
+                 : !_service || _service->kind() != kind || _service->isWelcome() || _service->isAdministration()))
+        throw std::logic_error("Account registration publication lost its source");
     auto removed = remoteRegistrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -1956,17 +1987,21 @@ void Desktop::installStockRegistration() {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = std::make_unique<StockRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session, confirm);
+    auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+                                                          _registrationService, confirm);
     next->draw();
-    if (confirm) _session->commitStockRegistration(*_nextStockRegistration, *_shared->content);
+    if (confirm) {
+        if (bank) _session->commitBankAccountOpening(*_nextRegistration, *_shared->content);
+        else _session->commitStockRegistration(*_nextRegistration, *_shared->content);
+    }
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
     }
     _expandedActive = false;
     clearRemote();
-    _stockRegistration = std::move(next);
-    _stockRegistration->start();
+    _registration = std::move(next);
+    _registration->start();
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
@@ -2642,7 +2677,7 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Records) { installRecords(now); return; }
     if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
-    if (_effect == Effect::StockRegistration) { installStockRegistration(); return; }
+    if (_effect == Effect::AccountRegistration) { installAccountRegistration(); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Logs) { installLogs(now); return; }
     if (_effect == Effect::Console) { installConsole(now); return; }
@@ -2899,6 +2934,7 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::StockLogin ? "stock-login"
                           : *request == PublicServiceRequest::StockRegister ? "stock-register"
+                          : *request == PublicServiceRequest::BankOpen ? "bank-open"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs"
                           : *request == PublicServiceRequest::Records ? "records"
@@ -2997,10 +3033,10 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _stockQuotes->takeError()) { record("desktop.stock-market", *error); _fileFailure = true; }
         if (_stockQuotes->takeMenuRequest()) request("stock-quotes", "menu", now);
     }
-    if (_stockRegistration) {
-        using Request = StockRegistrationPage::Request;
-        if (const auto action = _stockRegistration->takeRequest())
-            request("stock-registration", *action == Request::Submit ? "submit" :
+    if (_registration) {
+        using Request = AccountRegistrationPage::Request;
+        if (const auto action = _registration->takeRequest())
+            request("account-registration", *action == Request::Submit ? "submit" :
                 *action == Request::Cancel ? "cancel" : "continue", now);
     }
     if (_transfer) {
@@ -3330,8 +3366,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _computer->event(event,now);
     else if (_stockQuotes)
         _stockQuotes->event(event);
-    else if (_stockRegistration)
-        _stockRegistration->event(event);
+    else if (_registration)
+        _registration->event(event);
     else
         _buttons.event(*_renderer, event);
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
@@ -3665,7 +3701,7 @@ bool Desktop::animating() const {
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
-            (_stockRegistration && _stockRegistration->animating()) ||
+            (_registration && _registration->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
@@ -3740,7 +3776,7 @@ void Desktop::draw() {
     else if (_records) _records->draw();
     else if (_hostRecords) _hostRecords->draw();
     else if (_stockQuotes) _stockQuotes->draw();
-    else if (_stockRegistration) _stockRegistration->draw();
+    else if (_registration) _registration->draw();
     else if (_files) _files->draw();
     else if (_logs) _logs->draw();
     else if (_console) _console->draw();
@@ -3815,7 +3851,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _board                         ? TutorialRemotePage::MissionBoard
                       : _help                          ? helpPage
                       : _gateways                      ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs || _hostRecords || _stockQuotes || _stockRegistration || _transfer || _passwordScreen) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _logs || _hostRecords || _stockQuotes || _registration || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

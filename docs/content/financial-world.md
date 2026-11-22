@@ -129,15 +129,46 @@ needed for this storage/edit adapter.
 [codec/wire checks](../../tests/session_record.py), [slot/restart checks](../../tests/session_storage.py),
 [statement checks](../../tests/financial_customer.py), [fine confirmation](../../tests/fine_confirmation.py).
 
+### Opening an additional bank account
+
+Choose Create New Account at a public bank with a known number cursor and a
+known Player account list. The form starts with blank holder, password and
+confirmation fields. Cancel returns to the bank menu. After creation, Continue
+opens the signed-in customer menu for the new account. The Finance selection
+stays on the previous account until the Player changes it there.
+
+The selected org.hackerelite.base:world.bank-account-opening behavior exports
+register(holder, password, confirmation), which returns a boolean and has no
+saved script state. Hosts provide utf8_prefix(text, bytes), holder_exists(name),
+bank_cursor(), bank_has(number), random(min, max) and
+accept(holder, password, number, balance, loan). The default rejects blank
+fields and compares the full passwords before truncating. It truncates them
+and the holder to complete UTF-8 characters within 32 bytes. It compares the
+holder against the existing account owners at this bank before drawing a
+number. Numeric collisions redraw from the updated signed cursor. The default
+opens with zero balance and loan. Runtime v337 includes this host contract.
+See the [native evidence](../evidence/financial-missions.md#opening-an-additional-account).
+
+C++ writes the holder on the financial account and adds one security-3
+credential with the decimal number in Name and Account Number. A conflicting
+login name rejects before publication. The account, ordered Player reference,
+credentials, link, access code, RNG and customer grant publish together after
+save-size and confirmation-page checks. Decline, cancellation and stale
+publication leave the world intact.
+
 ### Player account storage
 
-Body 39 permits an additional financial account kind player, containing exactly
-number/kind/balance/loan/logs. It belongs to the canonical Player, independently of
-the registered handle and generated-person IDs. Balance/loan are raw signed int32;
+Body 39 introduced the additional financial account kind player with
+number, kind, balance, loan and logs. It belongs to the canonical Player
+independently of the registered handle and generated-person IDs. Balance/loan are raw signed int32;
 Body 57 stores logs in the same mixed catalog/raw SessionAccountLogBank as the
 current account, retaining independent visible/original values and holes. The
 current kind remains a
 value-free alias of SessionAccount; no current money, loan or log copy is added.
+Body 97 permits an optional holder on player and current entries. It records
+the entered holder independently of the login record and follows the account
+through Finance selection. Earlier records derive the holder from the profile
+handle as before.
 
 Optional financial.player_accounts is an ordered array of bank/number references.
 Omission/null means unknown, including converted older saves. A known list contains

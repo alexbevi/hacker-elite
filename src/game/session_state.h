@@ -313,7 +313,7 @@ struct SessionFinancialWorld {
     bool operator==(const SessionFinancialWorld &) const = default;
 };
 struct FinancialAccountSummary {
-    // Borrowed until the session's people/profile are replaced or modified.
+    // Borrowed until the owning account, person or profile changes.
     std::string_view owner;
     std::int32_t balance, loan;
 };
@@ -572,6 +572,7 @@ struct SessionState {
     const SessionComputer *computerAt(std::string_view location) const;
     // Borrowed until financial facts change or this state is replaced.
     const FinancialBank *findFinancialBank(std::string_view address) const;
+    bool canAddPlayerBankAccount(std::string_view address) const;
     // Reads the canonical current account for its reference tag, never a copy.
     std::optional<FinancialAccountSummary> financialAccount(const FinancialAccountReference &reference) const;
     // A present criminal role owns history; unknown/absent roles use the legacy carrier.

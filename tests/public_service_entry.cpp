@@ -6,11 +6,14 @@
 #include "game/initialized_computers.h"
 #include "game/company_world.h"
 #include "game/game_date.h"
+#include "game/player_financial.h"
+#include "game/access_codes.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <bit>
 #include <fstream>
 #include <iostream>
 
@@ -68,6 +71,7 @@ struct Fixture {
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
             name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
+            name=="bank-opening-custom" ||
             name=="fixed-notices-custom" ||
             name=="introversion-restricted" || name=="protovision-restricted" ||
             name=="protovision-failed" || name=="protovision-declined" ||
@@ -181,6 +185,18 @@ struct Fixture {
                 computer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(computer));
                 state.links.push_back(personalAddress);
+            }
+            if (name.starts_with("bank-opening")) {
+                auto &bank = *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+                bank.security.type = 8;
+                bank.records = {};
+                bank.loginDifficulty = 100;
+                state.financial->banks = {
+                    {state.account.bank, FinancialBank::restore({{state.account.number, CurrentFinancialAccount{}}}, {})},
+                    {Test::companyInternal, FinancialBank(INT32_MAX)}};
+                state.financial->playerAccounts = std::vector<FinancialAccountReference>{
+                    {state.account.bank, state.account.number}};
+                state.links.push_back(Test::companyInternal);
             }
             if (name.starts_with("stock-")) {
                 auto host = *state.findHost(Test::companyPublic);
@@ -1180,7 +1196,111 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.home();
     session.save(*f.shared->sessions, *f.shared->content);
 }
-enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
+void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                        const fs::path &base, const fs::path &font, bool custom, bool restore) {
+    Fixture f(root, data, base, font, custom ? "bank-opening-custom" : "bank-opening", {},
+              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour t(renderer, f);
+    auto &session = f.session;
+    session.state()->speed = 1;
+    session.state()->worldNextUpdate = session.state()->date + 1000;
+    const std::string bank = Test::companyInternal;
+    const auto open = "menuscreentext 1 4 " + bank;
+    const auto manage = "menuscreentext 2 2 " + bank;
+    const std::string holder = custom ? "Alternate holding" : "Reserve Fund";
+    const auto password = "reserve-bank-fixture-password";
+    const auto enter = [&](const std::string &id, std::string_view value) {
+        t.click(id);
+        t.key(SDLK_ESCAPE);
+        t.text(std::string(value));
+    };
+    t.connect(bank);
+    t.wait(12);
+    if (!restore) {
+        const auto initial = session.state()->account;
+        const auto links = *session.state()->financial->playerAccounts;
+        const auto initialSeed = session.state()->randomSeed;
+        const auto codes = session.state()->codes;
+        t.click(open);
+        t.click("bank_registration_cancel");
+        t.wait(12);
+        require(t.desktop.buttons().get(open) && !session.remotePrincipal() &&
+                *session.state()->financial->playerAccounts == links, "Bank opening cancel changed account ownership");
+
+        auto stale = session.prepareBankAccountOpening("Stale", password, password, *f.shared->content);
+        require(stale.has_value(), "Bank did not stage a checked opening");
+        t.home();
+        bool rejected = false;
+        try { session.commitBankAccountOpening(*stale, *f.shared->content); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && *session.state()->financial->playerAccounts == links &&
+                session.state()->codes == codes && session.state()->randomSeed == initialSeed,
+                "Disconnected bank opening published account facts or RNG");
+        t.connect(bank);
+        t.wait(12);
+        t.click(open);
+        enter("bank_registration_name", "Reserve Fund");
+        enter("bank_registration_password", password);
+        enter("bank_registration_confirm", "different");
+        t.click("bank_registration_submit");
+        require(t.desktop.messages().visible() && !session.remotePrincipal() &&
+                *session.state()->financial->playerAccounts == links && session.state()->randomSeed == initialSeed,
+                "Invalid bank fields published an account or consumed RNG");
+        t.desktop.messages().close();
+
+        enter("bank_registration_confirm", password);
+        SessionRandom expected(initialSeed);
+        const auto number = custom ? 7 : std::bit_cast<std::int32_t>(
+            static_cast<std::uint32_t>(INT32_MAX) + static_cast<std::uint32_t>(expected.draw(0, 999998)));
+        t.click("bank_registration_submit");
+        const auto ref = session.state()->financial->playerAccounts->back();
+        require(ref == FinancialAccountReference{bank, number} &&
+                session.state()->financial->playerAccounts->size() == links.size() + 1 &&
+                session.state()->findFinancialBank(bank)->previousNumber() == number &&
+                session.state()->codes.back() == SessionCode{bank, userIdAccessCode(std::to_string(number), password)} &&
+                session.state()->account == initial && session.state()->randomSeed == expected.state() &&
+                !t.desktop.buttons().get("bank_registration_password"),
+                "Bank opening split its account, cursor, access code or immediate authentication");
+
+        const auto selected = preparePlayerAccountSelection(*f.shared->content, *session.state(), ref);
+        const auto reopened = decodeSessionRecord(encodeSessionRecord(selected, *f.shared->content),
+                                                  selected.profile, *f.shared->content);
+        require(reopened.sameWorld(selected) && reopened.account.number == number && reopened.account.bank == bank &&
+                reopened.findFinancialBank(bank)->find(number)->holder == holder &&
+                reopened.financialAccount(ref)->owner == holder, "Switching to the opened account lost its holder");
+        t.click("bank_registration_continue");
+    } else {
+        const auto &ref = session.state()->financial->playerAccounts->back();
+        t.click(manage);
+        enter("useridscreen_name", std::to_string(ref.number));
+        enter("useridscreen_code", password);
+        t.click("useridscreen_proceed");
+    }
+    t.wait(12);
+    const auto account = session.remoteBankAccount();
+    require(account && account->owner == holder && account->balance == (custom ? 75 : 0) &&
+            account->loan == (custom ? 4 : 0) && session.remotePrincipal()->security == 3 &&
+            t.desktop.buttons().get("bank_option0"), "Opened account did not sign into the correct customer menu");
+    t.click("bank_option0");
+    t.wait(12);
+    require(t.button("accountscreen_accountname")->caption == holder,
+            "Account overview used the Player handle or numeric login as holder");
+    t.home();
+    if (restore) return;
+
+    if (!custom) {
+        t.connect(bank);
+        t.wait(12);
+        const auto seed = session.state()->randomSeed;
+        const auto duplicate = session.prepareBankAccountOpening(holder, password, password, *f.shared->content);
+        require(!duplicate && session.state()->randomSeed == seed && !session.remotePrincipal(),
+                "Existing account holder was accepted or drew a new number");
+        t.home();
+    }
+    session.save(*f.shared->sessions, *f.shared->content);
+}
+
+enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration, BankOpening, CustomBankOpening,
                             Trading, CustomTrading, FixedNotices, CustomFixedNotices, Introversion, RestrictedIntroversion,
                             Protovision, RestrictedProtovision, Andromeda, PlotPersonal };
 enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
@@ -1552,6 +1672,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         stockRegistrationJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomRegistration, restore);
         return;
     }
+    if (journey == ServiceJourney::BankOpening || journey == ServiceJourney::CustomBankOpening) {
+        bankOpeningJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomBankOpening, restore);
+        return;
+    }
     if (journey == ServiceJourney::Trading || journey == ServiceJourney::CustomTrading) {
         stockTradingJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomTrading, restore);
         return;
@@ -1717,6 +1841,7 @@ int main(int argc,char *argv[]) {
         const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore" ||
                              mode == "stock-registration-restore" || mode == "stock-registration-custom-restore" ||
                              mode == "stock-trading-restore" || mode == "stock-trading-custom-restore" ||
+                             mode == "bank-opening-restore" || mode == "bank-opening-custom-restore" ||
                              mode == "fixed-notices-restore" || mode == "fixed-notices-custom-restore" ||
                              mode == "introversion-restore" || mode == "introversion-restricted-restore" ||
                              mode == "andromeda-restore" ||
@@ -1733,6 +1858,8 @@ int main(int argc,char *argv[]) {
                              mode == "stock-registration" || mode == "stock-registration-restore" ? ServiceJourney::Registration :
                              mode == "stock-registration-custom" || mode == "stock-registration-custom-restore" ?
                                 ServiceJourney::CustomRegistration :
+                             mode == "bank-opening" || mode == "bank-opening-restore" ? ServiceJourney::BankOpening :
+                             mode == "bank-opening-custom" || mode == "bank-opening-custom-restore" ? ServiceJourney::CustomBankOpening :
                              mode == "stock-trading" || mode == "stock-trading-restore" ? ServiceJourney::Trading :
                              mode == "stock-trading-custom" || mode == "stock-trading-custom-restore" ?
                                 ServiceJourney::CustomTrading :
