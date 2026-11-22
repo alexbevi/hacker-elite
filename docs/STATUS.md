@@ -322,8 +322,9 @@ and [test-selection policy](TESTING.md).
   populated target bank. A scheduled NPC shutdown records a connection and
   takes its running target offline. A subsequent NPC bank job debits and
   credits its two accounts and records both receipts under the investigator's name.
-  Later career progression, startup parity, remaining LAN behavior and built-in
-  campaign outcomes remain open.
+  Further paid bank-balance claims earn Knowledgeable. Status shows the
+  earned rank. Progression beyond Knowledgeable, startup parity, remaining
+  LAN behavior and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

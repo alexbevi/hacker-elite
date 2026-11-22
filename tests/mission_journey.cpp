@@ -3961,6 +3961,16 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     followCareerNpcFiles(t);
     followCareerNpcShutdown(t);
     followCareerNpcTransfer(t);
+    state.speed = 1;
+    std::cout << "Starting further paid jobs from score " << state.mail->uplinkScore << std::endl;
+    earnCareerRank(t, 8);
+    require(state.uplinkRating == 8 && state.mail->uplinkScore >= 125,
+            "The retained career did not earn Knowledgeable through completed jobs");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Knowledgeable") != std::string::npos; },
+            "Status did not show the earned Knowledgeable rank");
+    std::cout << "Reached Knowledgeable at score " << state.mail->uplinkScore << std::endl;
+
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,

@@ -484,7 +484,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
             if career:
-                for mode, timeout in [('paid', 600), ('experienced', 240)]:
+                for mode, timeout in [('paid', 600), ('experienced', 720)]:
                     checkpoint = root / f'{scenario}-{mode}-profiles'
                     before_checkpoint = snapshots(checkpoint)
                     result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=timeout)
