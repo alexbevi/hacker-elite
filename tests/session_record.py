@@ -1182,6 +1182,24 @@ class SessionRecord(unittest.TestCase):
         queue[0]["cancelled"] = False
         self.restore(body=body, error="invalid-fields")
 
+    def test_campaign_faith_version_requires_body_108(self):
+        body = account_change_body(self.body)
+        body["version"] = 108
+        state = body["state"]
+        state["plot_revelation_version"] = 0.25
+        state["plot_faith_version"] = 0
+        self.restore(body=body)
+        body["version"] = 107
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 108
+        for version in (None, -1, "0", 0.2, 1e39):
+            state["plot_faith_version"] = version
+            self.restore(body=body, error="invalid-fields")
+        state["plot_faith_version"] = 2.2500002384185791015625
+        self.restore(body=body)
+        del state["plot_revelation_version"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

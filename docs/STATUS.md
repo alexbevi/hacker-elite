@@ -118,7 +118,7 @@ and [test-selection policy](TESTING.md).
   follows mounted LANs, saving the computers, officer selections, mailboxes
   and stock quotes. The saved Andromeda terminal opens its
   [public bulletin](content/authentication.md#andromeda-bulletin). [Campaign opening](content/sessions.md#opening-campaign-state)
-  stores the global Revelation version and the first scene's deadline and
+  stores both initial campaign program versions and the first scene's deadline and
   queue identity. A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and a successor, read saved Agent facts and protect an Agent's
@@ -128,7 +128,9 @@ and [test-selection policy](TESTING.md).
   queued and restored Player mail and use
   [delivery-bank evidence](content/mail.md#delivery-bank-evidence) for objective
   checks or read an [attached program's metadata](content/mail.md#attached-programs)
-  from the saved submission. The offline sweep calls a selected campaign
+  from the saved submission and compare it with a
+  [saved campaign version](content/sessions.md#campaign-program-versions).
+  The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected

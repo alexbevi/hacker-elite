@@ -393,8 +393,9 @@ void verifyOpeningSchedule(const SessionState &state) {
             "The opening campaign deadline overtook a notification identity");
 }
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
-    require(state.plotRevelationVersion == version && state.worldSchedule && state.worldSchedule->pendingPlot,
-            "Startup lost the global Revelation version or pending scene");
+    require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
+                state.worldSchedule && state.worldSchedule->pendingPlot,
+            "Startup lost a campaign program version or pending scene");
     const auto &plot = *state.worldSchedule->pendingPlot;
     require(plot.act == 1 && plot.scene == 2 && plot.date >= first && plot.date <= last &&
                 (plot.date - first) % 3600 == 0 && plot.sequence < state.worldSchedule->nextSequence,
@@ -727,6 +728,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
         auto plotInput = state;
         plotInput.plotRevelationVersion.reset();
+        plotInput.plotFaithVersion.reset();
         plotInput.plotInfectionAttempts.reset();
         plotInput.worldSchedule->pendingPlot.reset();
         plotInput.randomSeed = 90817;
@@ -769,6 +771,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyAuthoredLan(*resumed.state(), 5);
         verifyPlotCompanies(*resumed.state(), -100, false);
         require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
+                    resumed.state()->plotFaithVersion == state.plotFaithVersion &&
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);

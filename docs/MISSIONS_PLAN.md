@@ -73,7 +73,7 @@ before the next birth.
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
 [Campaign opening](content/sessions.md#opening-campaign-state) now saves the
-initial global Revelation version and Act 1 scene 2 deadline. The
+initial Revelation and Faith versions and Act 1 scene 2 deadline. The
 [personal-computer layout](content/authentication.md#plot-personal-computer)
 supports the scene's password, Files and Mail settings pages. Dispatch the
 scene with its news, agent selection and computer changes through the
@@ -164,7 +164,8 @@ A [selected reply rule](content/mail.md#campaign-replies)
 can act on queued or restored Player mail before ordinary settlement.
 Selected replies can check [delivered files](content/mail.md#delivery-bank-evidence)
 or [an attached program](content/mail.md#attached-programs) before settling a
-campaign assignment.
+campaign assignment. Scenes and replies can compare and update the
+[saved campaign program versions](content/sessions.md#campaign-program-versions).
 [Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)

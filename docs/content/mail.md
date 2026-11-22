@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v6`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v7`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -944,6 +944,10 @@ A captured inbox head has an absent attachment under the existing inbox
 format. The rule chooses its own acceptance and retries. A failed callback
 retains the queued attachment and discards the other prepared effects.
 [Native attachment checks](../evidence/ordinary-missions.md#campaign-program-submissions)
+
+Version 7 can compare a submitted version with the
+[saved campaign program version](sessions.md#campaign-program-versions)
+and record an accepted upgrade on the same candidate.
 
 ### Composer Send
 

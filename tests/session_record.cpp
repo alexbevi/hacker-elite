@@ -1546,10 +1546,23 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto plotBytes = encodeSessionRecord(plot, content);
     const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
     const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
-    require(plotBody["version"] == 95 && reopenedPlot.sameWorld(plot) &&
+    require(plotBody["version"] == 95 && !reopenedPlot.plotFaithVersion && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
     auto forgedPlot = plotBody;
+    for (const auto faith : {0.0f, std::nextafter(2.25f, 3.0f)}) {
+        auto faction = plot;
+        faction.plotFaithVersion = faith;
+        const auto bytes = encodeSessionRecord(faction, content);
+        const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+        auto reloaded = decodeSessionRecord(bytes, state.profile, content);
+        require(body["version"] == 108 && reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
+                "Campaign version lost its exact binary32 value or changed the saved schedule");
+        forgedPlot = body;
+        forgedPlot["version"] = 107;
+        reject(forgedPlot);
+    }
+    forgedPlot = plotBody;
     forgedPlot["version"] = 94;
     reject(forgedPlot);
     forgedPlot = plotBody;

@@ -25,7 +25,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.plotRevelationVersion, s.plotAgents, s.plotInfections, s.plotInfectionAttempts,
+                        s.plotRevelationVersion, s.plotFaithVersion, s.plotAgents, s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
     return facts(*this) == facts(other);
@@ -315,6 +315,7 @@ void SessionState::validate(const ContentSet &content) const {
         && neuromancerRating <= 65535 && creditRating <= 65535);
     require(!loanInterestNext || *loanInterestNext != 0);
     require(!plotRevelationVersion || (std::isfinite(*plotRevelationVersion) && *plotRevelationVersion >= 0));
+    require(!plotFaithVersion || (plotRevelationVersion && std::isfinite(*plotFaithVersion) && *plotFaithVersion >= 0));
     require(plotAgents.size() <= maxPlotRoles && (plotAgents.empty() || (plotRevelationVersion && actorWorld)));
     for (const auto &[role, id] : plotAgents) {
         const auto *person = findPerson(id);

@@ -64,7 +64,7 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         attachment = name.startswith('attachment-')
-        manifest['requires'].append('plot-reply-v6' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
+        manifest['requires'].append('plot-reply-v7' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
         if attachment:
             manifest['requires'].append('messageformat-v1')
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
@@ -98,14 +98,19 @@ def fixtures(root, base):
         end}'''
         program = '''if body == "Captured {weather}" then
                 assert(not host.attachment_present())
+                assert(host.campaign_program_version("faith") == -1)
+                host.set_campaign_program_version("faith", 0.25)
                 host.assign_special(27, 3, 175, recipient, "org.example.flow:sender",
                     "org.example.flow:objective", "org.example.flow:briefing")
             elseif not host.attachment_present() or host.attachment_type() ~= 2 or
                     host.attachment_title() ~= "Survey decoder" or
-                    host.attachment_version() ~= 2.2500002384185791015625 then
+                    host.attachment_version() ~= 2.2500002384185791015625 or
+                    host.attachment_version() <= host.campaign_program_version("faith") then
                 host.notice(0, recipient, "org.example.flow:sender", "org.example.flow:rejected", "org.example.flow:retry")
                 return true
             else
+                assert(host.campaign_program_version("faith") == 0.25)
+                host.set_campaign_program_version("faith", host.attachment_version())
                 assert(host.complete_special(27, false, "org.example.flow:receipt"))
             end''' if attachment else ''
         (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure).replace('PROGRAM', program))
@@ -116,7 +121,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v14' if board else 'plot-scene-v7',
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v7',
                                  'plot-reply-v4' if board else 'plot-reply-v5']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
@@ -147,6 +152,8 @@ def fixtures(root, base):
                 return nil
             end
             assert(scene == 2 and host.special_completed(29) == 0)
+            host.set_campaign_program_version("revelation", 0.625)
+            assert(host.campaign_program_version("revelation") == 0.625)
             for number=29,30 do
                 host.offer_special(number, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
                     "org.example.flow:objective", "org.example.flow:briefing", "org.example.flow:public",

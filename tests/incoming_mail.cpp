@@ -111,7 +111,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
             "Captured campaign reply lost its selected effects or bypassed recipient order");
     if (attachment)
         require(world.missions.size() == before.missions.size() + 1 && world.missions.back().specialMission == 27 &&
-                    world.account == before.account && world.progress == before.progress,
+                    world.account == before.account && world.progress == before.progress && world.plotFaithVersion == 0.25f,
                 "An inbox head without an attachment settled the campaign assignment");
     else require(world.missions == before.missions, "Captured campaign reply changed its assignments");
     running.save(storage, selected);
@@ -127,6 +127,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.mail->pending.size() == 1 && restored.mail->pending.front().draft.attachment == program &&
                     restored.missions.back().specialMission == 27 && restored.account == before.account &&
                     restored.progress == before.progress &&
+                    restored.plotFaithVersion == 0.25f &&
                     formatSessionText(selected, "en", restored.messages.back().subject) == "Executable required",
                 "A non-executable attachment settled the assignment or lost the next submission");
     }
@@ -143,6 +144,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.account.balance == before.account.balance + 175 &&
                     restored.account.logs.size() == before.account.logs.size() + 1 &&
                     restored.progress->specialMissions == (1 << 27) &&
+                    restored.plotFaithVersion == program.version && restored.plotRevelationVersion == before.plotRevelationVersion &&
                     restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     restored.mail->neuromancerScore == before.mail->neuromancerScore + 3,
                 "The saved program did not settle the selected campaign objective");
@@ -154,6 +156,23 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     running.commitSecurity(fallthrough);
     require(restored.mail->pending.empty() && restored.messages.size() == publishedMessageCount,
             "A declined plot callback bypassed ordinary recipient handling");
+    if (attachment) {
+        const auto settled = restored;
+        running.save(storage, selected);
+        auto checkpoint = prepareSession(storage, selected, input.profile, {});
+        require(checkpoint.state()->sameWorld(settled), "Reopening lost the accepted campaign version");
+        running.publish(checkpoint, selected);
+        auto duplicate = running.prepareMailSend({contact, "Queued report", "Queued {weather}", program}, "en");
+        running.commitMailSend(duplicate);
+        running.state()->worldNextUpdate = running.state()->date - 1;
+        auto replay = running.prepareWorldUpdate();
+        running.commitSecurity(replay);
+        require(running.state()->mail->pending.empty() && running.state()->plotFaithVersion == settled.plotFaithVersion &&
+                    running.state()->account == settled.account && running.state()->missions == settled.missions &&
+                    running.state()->progress == settled.progress &&
+                    formatSessionText(selected, "en", running.state()->messages.back().subject) == "Executable required",
+                "An unchanged program version repeated campaign settlement after reopen");
+    }
 }
 void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                       const SessionState &seed, const fs::path &home) {
@@ -313,6 +332,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
                 listed[1].date == before.date && listed[2].date == before.date &&
                 listed[1].mission.links == std::vector<std::string>{Test::companyInternal} &&
                 listed[1].mission.codes == std::vector{code} && game.state()->missions == before.missions &&
+                game.state()->plotRevelationVersion == 0.625f &&
                 game.state()->links == before.links && game.state()->codes == before.codes,
             "Campaign listing lost its identity, order, or deferred grants");
     game.save(storage, selected);

@@ -52,8 +52,9 @@ pack version 0.1.0 and the current save schema.
 After plot-company startup and initial notification scheduling, the new
 session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`,
-API 1 and `behaviors-v1`. The default stores the global Revelation version
-as binary32 `0.2f` and retains Act 1 scene 2 for 25 March 2010 at an hour
+API 1 and `behaviors-v1`. The default stores the Revelation version
+as binary32 `0.2f`. A fresh campaign starts Faith at `0.0f`. The default
+retains Act 1 scene 2 for 25 March 2010 at an hour
 drawn from 0 through 11. The hour draw advances the same portable
 RNG used by the subsequent warm-up.
 
@@ -70,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v14` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v15` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -293,6 +294,25 @@ Player's connection and the existing file bank and IDs. The existing save
 fields retain the Agent's final route, logs and file. The built-in campaign
 still needs its scene handlers.
 [Native connection and deposit](../evidence/ordinary-missions.md#campaign-agent-actions)
+
+### Campaign program versions
+
+`plot-scene-v15` and `plot-reply-v7` inherit their previous contracts and
+add these hosts. The program argument is `revelation` or `faith`.
+
+| Host | Result |
+| --- | --- |
+| `campaign_program_version(program) -> number` | Return the saved binary32 value as a Lua number. Return -1 for an unknown historical value. |
+| `set_campaign_program_version(program, version) -> nil` | Store a finite nonnegative number as binary32 in an initialized campaign. The scene or reply owns any prerequisites, upgrades and reductions. |
+
+Each value is immediately visible to the current callback. Accepted
+versions publish with the assignment, mail and any other scene effects.
+A failed callback leaves both the prior version and the pending work intact.
+Body 108 adds `plot_faith_version`. Body 95 and later retain the existing
+`plot_revelation_version` field. Earlier saves with a Revelation version
+leave Faith unknown. Reopening reads the captured values without calling
+the campaign initializer.
+[Native version fields](../evidence/ordinary-missions.md#campaign-program-versions)
 
 ### Saved campaign observations
 
@@ -1217,7 +1237,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 107. Bodies 106 and 107 retain
+conversion accepts bodies 1 through 108. Body 108 retains the
+[Faith version](#campaign-program-versions). Bodies 106 and 107 retain
 [personal computer mail](#personal-computer-mail), including sent rows in body 107. Body 105 retains
 [campaign board offers](#campaign-board-offers). Body 104 retains pending
 [special assignments](#special-assignments). Body 103 retains the latest

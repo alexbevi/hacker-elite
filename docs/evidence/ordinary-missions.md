@@ -3203,9 +3203,28 @@ This read used the pinned Linux program at revision
 
 The selected reply receives the already saved attachment by value through
 the recipient submission. Its hosts expose presence, title, type and
-version to the selected rule. Faction progression and the built-in branches
-remain open.
+version to the selected rule. The built-in branches remain open.
 [Attachment query contract](../content/mail.md#attached-programs)
+
+<a id="campaign-program-versions"></a>
+`GetVersion_Revelation` at `0x08143f00` and `GetVersion_Faith` at
+`0x08143ef0` read binary32 values at `PlotGenerator+0x250` and
+`+0x254` respectively. The constructors at `0x081515d0` and
+`0x08151790` clear both fields. `Run_Act1Scene1` at `0x0814d4c0`
+sets Revelation to `0.2f`. Save `0x08144340` and Load `0x081446f0`
+retain the two four-byte fields independently.
+
+Later scenes can increase or reduce either version. Delivery checks at
+`0x0814f3c0` and `0x0814fa60` add file-derived totals to the respective
+values. `Run_Act4Scene8` at `0x0814a600` can reduce Faith. The program
+submission handler at `0x08151950` compares the submitted version with
+saved Faith. At `0x0814d700` the campaign reads both values and uses
+Revelation for a program handoff. These reads used the pinned Linux
+program at revision `1792877132011:57ded7a6:3`.
+
+Standalone retains its existing Revelation field and stores Faith
+alongside it. Selected scenes and replies choose how to change them.
+[Version hosts and save fields](../content/sessions.md#campaign-program-versions)
 
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
