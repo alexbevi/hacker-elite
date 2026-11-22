@@ -49,6 +49,14 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
     if (computer.revelationVersion == 0.0f) computer.revelationDate = candidate.date;
     computer.revelationVersion = version;
 }
+void shutdownInfectedComputer(SessionState &candidate, SessionComputer &computer) {
+    auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
+    require(host != candidate.hosts.end() && host->files && computer.logs,
+            "Immediate infection shutdown requires captured banks");
+    computer.running = false;
+    host->files->format();
+    computer.logs.emplace();
+}
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
@@ -129,7 +137,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
                                   requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
-                                  requirements.contains("plot-scene-v21"));
+                                  requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22"));
 }
 namespace {
 struct PlotHosts {
@@ -167,6 +175,7 @@ struct PlotHosts {
     bool readRecoveryGate = false;
     bool armRecoveryGate = false;
     bool settleRecovery = false;
+    bool sceneInfectionLaunch = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -689,14 +698,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
                 if (!std::get<bool>(args[0])) return {};
                 recordInfection(candidate, *target, capabilities.launchVersion);
-                if (std::get<bool>(args[1])) {
-                    auto host = std::ranges::find(candidate.hosts, target->address, &SessionHost::address);
-                    require(host != candidate.hosts.end() && host->files && target->logs,
-                            "Immediate infection shutdown requires captured banks");
-                    target->running = false;
-                    host->files->format();
-                    target->logs.emplace();
-                }
+                if (std::get<bool>(args[1])) shutdownInfectedComputer(candidate, *target);
                 observeInfection(content, candidate, &schedule, target->address, random, cancellation);
                 effects.computersChanged = true;
                 return {};
@@ -769,6 +771,37 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (started) observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return {};
+        }});
+    }
+    if (capabilities.sceneInfectionLaunch) {
+        hosts.push_back({"count_infection_attempt", {}, Nil, [&](auto) -> ScriptValue {
+            active();
+            require(candidate.plotRevelationVersion.has_value(), "Infection attempt requires an initialized campaign");
+            if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
+            return {};
+        }});
+        hosts.push_back({"infect_computer", {String, Number, Boolean}, Boolean, [&](auto args) -> ScriptValue {
+            active();
+            const auto &address = std::get<std::string>(args[0]);
+            const auto version = std::get<double>(args[1]);
+            require(candidate.plotRevelationVersion && candidate.companyWorld && std::isfinite(version) &&
+                        version > 0 && version <= 1000,
+                    "Invalid scene infection");
+            const auto stored = static_cast<float>(version);
+            require(stored > 0, "Invalid stored scene infection version");
+            auto &computers = candidate.companyWorld->computers;
+            const auto target = std::ranges::find(computers, address, &SessionComputer::address);
+            require(target != computers.end() && target->revelationVersion.has_value(),
+                    "Scene infection requires a computer with a known version");
+            if (*target->revelationVersion > 0.0f) return false;
+            recordInfection(candidate, *target, stored);
+            if (std::get<bool>(args[2])) {
+                shutdownInfectedComputer(candidate, *target);
+                effects.computerLogsChanged = true;
+            }
+            observeInfection(content, candidate, &schedule, address, random, cancellation);
+            effects.computersChanged = true;
+            return true;
         }});
     }
     std::optional<std::vector<PersonId>> agents;
@@ -1058,7 +1091,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool recoveryGate = selected.requirements.contains("plot-scene-v21");
+    const bool sceneInfectionLaunch = selected.requirements.contains("plot-scene-v22");
+    const bool recoveryGate = sceneInfectionLaunch || selected.requirements.contains("plot-scene-v21");
     const bool recordVictory = recoveryGate || selected.requirements.contains("plot-scene-v20");
     const bool endCampaign = recordVictory || selected.requirements.contains("plot-scene-v19");
     const bool phase = endCampaign || selected.requirements.contains("plot-scene-v18");
@@ -1091,7 +1125,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
                     .endCampaign = endCampaign, .recordVictory = recordVictory,
-                    .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate},
+                    .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
+                    .sceneInfectionLaunch = sceneInfectionLaunch},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

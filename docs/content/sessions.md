@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps pending scenes outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v21` promotes saved scenes into the ordinary scheduler,
+`plot-scene-v22` promotes saved scenes into the ordinary scheduler,
 preserving each date and sequence. Reopening without a scene provider
 retains those deadlines outside the runnable queue.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
@@ -426,6 +426,22 @@ scoring, completion bit, assignment removal and any selected fine publish
 with the recovery. A failed callback leaves the infection, assignment and
 other effects in the prior state. The shipped recovery rule remains open.
 [Native recovery gate and award](../evidence/ordinary-missions.md#campaign-recovery-reward)
+
+### Campaign scene infection launches
+
+`plot-scene-v22` inherits version 21 and adds two invocation-only hosts.
+
+| Host | Result |
+| --- | --- |
+| `infect_computer(address, version, immediate) -> boolean` | Start an infection on a saved computer with a captured clean version. Record the binary32 version and the current world date, add the address to the tracked list and invoke the selected outbreak rule. With `immediate` set, take the computer offline and clear its file and log banks before that callback. A computer with a positive captured version returns false. Unknown required history rejects. |
+| `count_infection_attempt() -> nil` | Increment the saved attempt count in an initialized campaign when the count is known. Older saves with unknown counts retain that history. |
+
+The scene owns target selection, timing, and whether to count an attempt. It
+can count before launching, so the outbreak rule can observe the updated total.
+Immediate shutdown uses the same bank operations as a console launch. The
+Player's active connection is preserved. Both commands publish with the scene's
+other effects and queue. Runtime v377 records the host additions.
+[Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch)
 
 ### Saved campaign observations
 

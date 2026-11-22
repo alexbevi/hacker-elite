@@ -3100,8 +3100,9 @@ The running branch draws computer masks 2 and 6 before it calls either
 transmission. `GetRandomComputer` `0x0815a0d0` keeps ordered name occurrences
 and filters by the running, targetable, type and company facts. Both masks
 choose Internal Services in `GenerateComputer` `0x0815a050` when an empty pool
-requires a birth. `RunRevelation` `0x0814e470` and `0x0814d5d0` check the target's
-version, count enabled systems and consult the Player trace. A reached trace
+requires a birth. `RunRevelation` `0x0814e470` checks the target's version,
+counts enabled systems and consults the Player trace before calling
+`0x0814d5d0`. A reached trace
 resists either transfer. An active trace resists a target with every system
 enabled. Successful high-version transfers set the version and current date
 in `InfectWithRevelation` `0x08109d00` and append the target address in
@@ -3119,6 +3120,24 @@ reads it. Body 102 captures known totals. `Infected` calls
 more than 19 entries. This calls the built-in response, including a scene ten
 seconds later. The selected outbreak hook receives the count after append so
 a campaign can supply its response. The shipped outbreak sequence remains open.
+
+<a id="scene-infection-launch"></a>
+The direct `PlotGenerator::RunRevelation` overload at `0x0814d5d0` accepts an
+exposure argument from its caller. A clean computer with positive exposure
+enters `Computer::InfectWithRevelation` `0x08109d00` before the address is
+appended by `Infected` `0x081451b0`. The computer records version and world date.
+For a version at or below 1.0 it also clears the running flag, formats the
+file bank, and empties the log bank before the append. The direct overload
+skips an already positive version. It does not inspect the Player's trace or
+disconnect the Player. The low-version `Run_Act2Scene2` call at `0x0814ded0`
+increments the attempt total before invoking the overload. Direct calls from
+`Run_Act5Scene2` `0x0814d700` and `Run_Act5Scene5` `0x0814e160` omit that
+increment. Reads retain Linux revision `1792877132011:57ded7a6:3`.
+
+The [selected scene hosts](../content/sessions.md#campaign-scene-infection-launches)
+separate the counting decision from the checked application of an infection.
+The scene supplies its version and timing. The offline-recovery suite checks
+both timing paths, an already positive target, and rollback after both launches.
 
 <a id="console-program-entry"></a>
 `ConsoleScreenInterface::RunCommand_RUN` `0x08090990` scans file slots to the

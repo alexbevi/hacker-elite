@@ -61,6 +61,34 @@ def fixtures(root, base):
         ('recovery-parent-late', marker + ';error("reset-publication-private-marker")'),
     ]:
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
+    for name in ['scene-launch', 'scene-launch-failed']:
+        failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
+        pack(name, 'world.plot-scene', ['plot-scene-v22'], '''
+return {run=function(date, act, scene)
+    assert(act == 7 and scene == 1)
+    host.count_infection_attempt()
+    assert(host.infect_computer("10.20.30.41", 1.0, true))
+    assert(not host.infect_computer("10.20.30.41", 1.25, false))
+    assert(host.infect_computer("10.20.30.42", 1.5, false))
+    host.schedule_scene(date + 1200, 7, 2)
+    ''' + failure + '''
+    return nil
+end}''')
+        folder = root / name
+        manifest = json.loads((folder / 'manifest.json').read_text())
+        manifest['requires'].append('plot-outbreak-v1')
+        observer = copy.deepcopy(model['behaviors']['world.plot-outbreak'])
+        observer['script'] = 'scripts/observe.lua'
+        manifest['behaviors']['outbreak'] = observer
+        manifest['replacements']['org.hackerelite.base:world.plot-outbreak'] = 'outbreak'
+        write_json(folder / 'manifest.json', manifest)
+        (folder / observer['script']).write_text('''return {observe=function(date, address, active, count)
+    assert(count == 5)
+    assert((active == 1 and address == "10.20.30.41") or
+           (active == 2 and address == "10.20.30.42"))
+    host.news(active, "org.example.recovery:headline", "org.example.recovery:details")
+    return nil
+end}''')
     for name in ['plot-cleanup', 'plot-cleanup-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
         pack(name, 'world.plot-recovery', ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21'], '''
@@ -135,6 +163,7 @@ if __name__ == '__main__':
             assert 'reset-publication-private-marker' not in result.stderr
             return result
 
+        run(root, 'scene-launch')
         run(root, 'plot-cleanup')
         home = root / 'plot-cleanup-saved'
         snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}

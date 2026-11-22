@@ -287,6 +287,55 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
     }
     std::cout<<"Selected offline recovery, destruction news, rollback and two saved phases passed\n";
 }
+void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
+    const IcuData data(dataPath);
+    for (const bool fail : {false, true}) {
+        const auto name = fail ? "scene-launch-failed" : "scene-launch";
+        const auto content = ContentSet::load({base, root / name}, &data);
+        Fixture fixture(content, root / (std::string(name) + "-profile"), root, {.peer=true, .revelationVersion=0.0f});
+        auto &state = *fixture.session.state();
+        state.plotRevelationVersion = 1.0f;
+        state.plotInfectionAttempts = 4;
+        fixture.connect();
+        computer(state).logs.emplace();
+        computer(state).logs->append({state.date, Test::companyPublic, "Existing owner", 1, 0, {}});
+        const auto peer = std::ranges::find(state.companyWorld->computers, "10.20.30.42", &SessionComputer::address);
+        peer->logs = computer(state).logs;
+        resetCalendar(state, state.date + 1000);
+        state.worldSchedule->insertPlotScene(state.date - 1, {7, 1});
+        state.worldNextUpdate = state.date - 1;
+        const auto before = fixture.record();
+        if (fail) {
+            rejects([&] { (void)fixture.session.prepareWorldUpdate(); });
+            require(fixture.record() == before, "A rejected scene published its launches or next deadline");
+            continue;
+        }
+        auto change = fixture.session.prepareWorldUpdate();
+        require(fixture.record() == before, "Scene launch published during preparation");
+        const auto prepared = encodeSessionRecord(change.state(), content);
+        fixture.session.commitSecurity(change);
+        require(fixture.record() == prepared, "Scene launch commit omitted prepared effects");
+        const auto reopened = decodeSessionRecord(prepared, fixture.profile, content);
+        const auto &immediate = computer(reopened);
+        const auto *timed = reopened.findComputer("10.20.30.42");
+        const auto &files = *reopened.findHost(Test::companyInternal)->files;
+        require(!immediate.running && immediate.revelationVersion == 1.0f && immediate.revelationDate == reopened.date &&
+                    files.formatted() && files.entries().empty() && immediate.logs->entries().empty(),
+                "Immediate scene launch lost its saved running, version, file or log effects");
+        require(timed && timed->running && timed->revelationVersion == 1.5f && timed->revelationDate == reopened.date &&
+                    timed->logs->entries().size() == 1 && !reopened.findHost(timed->address)->files->formatted(),
+                "Timed scene launch cleared the target's saved banks early");
+        require(reopened.connected && reopened.route.back() == Test::companyInternal &&
+                    reopened.plotInfectionAttempts == 5 &&
+                    reopened.plotInfections == std::vector<std::string>{Test::companyInternal, "10.20.30.42"},
+                "Scene launch changed the route, attempt count or tracked target order");
+        require(reopened.news->size() == 2 && reopened.news->front().type == 2 && reopened.news->back().type == 1,
+                "Scene launch skipped, repeated or reordered outbreak notifications");
+        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        require(successor != reopened.worldSchedule->events.end() && successor->date == reopened.date + 1200,
+                "Scene launch lost its saved successor");
+    }
+}
 void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
     const IcuData data(dataPath);
     const auto run = [&](GameSession &session, const ContentSet &content) {
@@ -1222,6 +1271,7 @@ int main(int argc,char **argv) {
         else if(mode=="console")runConsole(argv[1],argv[2],argv[3]);
         else if(mode=="recovery-query")queryRecoveryNews(argv[1],argv[2],argv[3]);
         else if(mode=="recovery-live"||mode=="recovery-logged"||mode=="recovery-restart")runRecovery(argv[1],argv[2],argv[3],mode=="recovery-restart",mode=="recovery-logged");
+        else if (mode == "scene-launch") runSceneLaunch(argv[1], argv[2], argv[3]);
         else if (mode == "plot-cleanup" || mode == "plot-cleanup-restart")
             runPlotCleanup(argv[1], argv[2], argv[3], mode == "plot-cleanup-restart");
         else if(mode=="deletion-query")queryDeletionNews(argv[1],argv[2],argv[3]);

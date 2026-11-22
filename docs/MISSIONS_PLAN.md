@@ -102,7 +102,9 @@ file version and can invoke a selected recovery callback. The tracer records
 its latest computer for a selected campaign reply after save and reopen.
 Console infection launch now applies trace resistance, immediate or delayed
 infection, and checked Player disconnect. The offline sweep can clear the
-resulting infection under the default selection. Selected scenes can deliver
+resulting infection under the default selection. [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)
+can apply immediate shutdown or start a timed infection, with explicit attempt
+counting. Selected scenes can deliver
 programs from generated or existing file servers. A checked journey downloads
 the executable after reopening the saved grant. [Selected special assignments](content/sessions.md#special-assignments)
 survive save and reopen. A selected reply can settle one by objective number
