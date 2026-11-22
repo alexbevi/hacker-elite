@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v8` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v9` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -195,6 +195,23 @@ Body 105 retains type-0 offers and their terms and grants. Body 104 handles
 the transferred assignment. Reopening restores either owner without
 running the originating scene.
 [Native offer placement](../evidence/ordinary-missions.md#campaign-board-placement)
+
+### Campaign Agent status
+
+`plot-scene-v9` inherits version 8 and adds
+`set_agent_status(index, status) -> nil`. The index selects an Agent from the
+same one-based scene cohort as `agent_status`. The signed 32-bit status is
+visible to later operations in the scene. The selected scene decides which
+Agent changes and when.
+
+The host uses the existing status and administrator-replacement transaction.
+The administrator rule sees the new status. It can appoint an existing person
+or use the selected person factory for an empty pool. The scene continues
+with the resulting RNG state. The Agent status, company administrators, any
+new person and the scene's other effects publish together. Saves use the
+existing actor and company fields.
+[Status and administrator rules](records.md#selected-status-and-administrator-replacement)
+[Native status change](../evidence/ordinary-missions.md#campaign-agent-status)
 
 ### Saved campaign observations
 

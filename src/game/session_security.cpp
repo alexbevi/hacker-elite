@@ -281,7 +281,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
-    bool world = false, dispatchAllowed = false, caught = false, legal = false;
+    bool world = false, dispatchAllowed = false, caught = false, actorChanges = false;
     bool beforeValidated = false;
     bool companyGrowth = false;
     bool changedComputerLogs = false;
@@ -1033,7 +1033,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     publication.cancellation = std::move(cancellation);
     publication.reset = reset;
     publication.authority = d.after->companyWorld;
-    if (d.legal || d.generated) {
+    if (d.actorChanges || d.generated) {
         checkWorldOwners(*_state, *d.after);
         for (auto i = d.before->hosts.size(); i < d.after->hosts.size(); ++i) {
             const auto &host = d.after->hosts[i];
@@ -1790,12 +1790,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             *data->after = std::move(delivered.state);
         }
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
-        data->legal = scheduled.legal;
         data->generated = data->generated || scheduled.generated;
         data->companyGrowth = scheduled.companyGrowth;
         data->changedComputerLogs = data->changedComputerLogs || scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->plot.merge(scheduled.plot);
+        data->actorChanges = scheduled.legal || data->plot.agentStatusChanged;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
@@ -1809,7 +1809,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         SessionSecurityChange change(std::move(data));
         const bool npcCompletion=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.completed;});
         const bool npcShutdown=std::ranges::any_of(change._data->npcAttempts,[](const auto &attempt){return attempt.runningBefore.has_value();});
-        if (scheduled.reset || scheduled.legal || scheduled.companyGrowth || activityStopped ||
+        if (scheduled.reset || change._data->actorChanges || scheduled.companyGrowth || activityStopped ||
             change._data->plot.computersChanged || change._data->generated ||
             scheduled.npcCaught || npcCompletion || npcShutdown || change._data->caught || lost ||
             !change._data->fileInvestigations.empty() || change._data->traceConsequences) {
@@ -1987,7 +1987,7 @@ void GameSession::validateSecurityPublication(const SessionSecurityChange &chang
         HE_DEBUG(1, Debug::Component::Tracing, "Security publication rejected reason=stale-consumed-or-inactive");
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     }
-    if (change._data->legal || change._data->generated) checkWorldOwners(*_state, *change._data->after);
+    if (change._data->actorChanges || change._data->generated) checkWorldOwners(*_state, *change._data->after);
 }
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     validateSecurityPublication(change);
@@ -2126,7 +2126,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     if (person.codes != after.codes) person.codes.swap(after.codes);
                 }
             }
-        if ((d.legal || d.generated || d.companyGrowth) && _state->companyWorld) {
+        if ((d.actorChanges || d.generated || d.companyGrowth) && _state->companyWorld) {
             auto &world = *_state->companyWorld;
             auto &after = *d.after->companyWorld;
             if (d.companyGrowth) {
@@ -2138,14 +2138,14 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                     company.stock = updated.stock;
                 }
             }
-            if (d.legal) for (std::size_t i = 0; i < world.companies.size(); ++i)
+            if (d.actorChanges) for (std::size_t i = 0; i < world.companies.size(); ++i)
                 world.companies[i].administrator.swap(after.companies[i].administrator);
-            if (d.legal || d.generated) {
+            if (d.actorChanges || d.generated) {
                 appendOwners(world.companies, after.companies);
                 appendOwners(world.computers, after.computers);
             }
         }
-        if (d.legal || d.npcBorn) {
+        if (d.actorChanges || d.npcBorn) {
             if (_state->population) {
                 _state->population->nextPersonId = d.after->population->nextPersonId;
                 appendOwners(_state->population->people, d.after->population->people);
@@ -2180,7 +2180,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
         }
     }
-    if (d.legal || d.generated) appendOwners(_state->hosts, d.after->hosts);
+    if (d.actorChanges || d.generated) appendOwners(_state->hosts, d.after->hosts);
     if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",
                  d.before->account.loan, _state->account.loan, _state->loanInterestNext.value_or(0));

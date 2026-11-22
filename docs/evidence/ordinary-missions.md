@@ -116,6 +116,21 @@ computer. A synthetic scene exercises those updates through the scheduler,
 rollback, saved reopen, and authentication UI. The built-in scene and its
 following effects remain open.
 
+<a id="campaign-agent-status"></a>
+`Run_Act1Scene5` at `0x0814bfd0` finds a saved Agent and their personal
+computer. Its successful branch appends an access-log entry and updates
+the computer's mail page before calling `Person::SetStatus(2)` at
+`0x08164a20`. The setter stores the raw status at `Person+0x224` and
+calls `WorldGenerator::ReplaceAdminCompanies` for a nonzero value. The
+scene publishes its news after the status call. This read used the pinned
+Linux program at revision `1792877132011:57ded7a6:3`.
+
+Selected scenes can request the status change through the existing
+administrator-replacement owner. The selected scene owns the eligibility
+and order. The original run's surrounding log, mail-page and story effects
+remain open.
+[Selected scene contract](../content/sessions.md#campaign-agent-status)
+
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
 both names with `SaveDynamicString` using a size of `0x80`.
 `PlotGenerator::Load` `0x081446f0` restores both fields. `Run_Act1Scene3`

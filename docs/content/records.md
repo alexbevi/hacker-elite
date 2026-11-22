@@ -218,8 +218,9 @@ then invokes the selected replace export with the actor's canonical raw name and
 the new value. The request can name Player, a population person or a company
 mailbox person. Registered handles are not canonical PLAYER names. Explicit
 mailbox status can replace unknown metadata; no prior status is inferred.
-Callers provide the rule-selected status. The mechanism does not choose a legal
-outcome, and live consequence callers remain pending.
+Legal events and selected campaign scenes supply their requested status to
+the same transaction.
+[Campaign Agent status](sessions.md#campaign-agent-status)
 
 Status application requires known company/population/NPC/actor domains and all
 company administrator names captured. Invalid references or incomplete canonical

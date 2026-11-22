@@ -11,6 +11,7 @@ struct PlotEffects {
     bool computersChanged = false;
     bool playerGrants = false;
     bool agentGrants = false;
+    bool agentStatusChanged = false;
     void merge(const PlotEffects &other);
 };
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,

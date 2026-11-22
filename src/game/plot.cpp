@@ -2,6 +2,7 @@
 #include "game/plot.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
+#include "game/company_administrators.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
 #include "game/player_balance_change.h"
@@ -113,7 +114,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
-                                  requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8"));
+                                  requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
+                                  requirements.contains("plot-scene-v9"));
 }
 namespace {
 struct PlotHosts {
@@ -127,9 +129,10 @@ struct PlotHosts {
     bool recordTracer = false;
     bool readTracer = false;
     float launchVersion = 0.0f;
-    const CompanyWorldSource *deliverySource = nullptr;
+    const CompanyWorldSource *sceneSource = nullptr;
     bool specialAssignments = false;
     bool specialOffers = false;
+    bool agentStatusChanges = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -295,7 +298,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return true;
         }});
     }
-    if (capabilities.deliverySource) {
+    if (capabilities.sceneSource) {
         const auto deliveryServer = [&](std::string_view address) -> std::pair<SessionComputer &, FileBank &> {
             active();
             require(candidate.companyWorld.has_value(), "Program delivery requires a computer world");
@@ -311,7 +314,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             const auto &company = std::get<std::string>(args[0]);
             candidate.randomSeed = random.state();
-            auto result = prepareFileServer(content, candidate, company, *capabilities.deliverySource, cancellation);
+            auto result = prepareFileServer(content, candidate, company, *capabilities.sceneSource, cancellation);
             candidate.hosts = std::move(result.state.hosts);
             candidate.companyWorld = std::move(result.state.companyWorld);
             random = SessionRandom(result.state.randomSeed);
@@ -515,6 +518,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(score.has_value(), "Unknown plot Agent score");
             return std::int64_t(*score);
         }});
+        if (capabilities.agentStatusChanges) {
+            hosts.push_back({"set_agent_status", {Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
+                const auto id = agent(a[0]).id;
+                const auto status = integer(a[1]);
+                candidate.randomSeed = random.state();
+                candidate = preparePersonStatus(content, candidate, *capabilities.sceneSource, PersonActor{id}, status, cancellation);
+                random = SessionRandom(candidate.randomSeed);
+                effects.agentStatusChanged = true;
+                return {};
+            }});
+        }
         hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&](auto a) -> ScriptValue {
             const auto &person = agent(a[0]);
             const auto &password = std::get<std::string>(a[1]);
@@ -615,6 +629,7 @@ void PlotEffects::merge(const PlotEffects &other) {
     computersChanged |= other.computersChanged;
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
+    agentStatusChanged |= other.agentStatusChanged;
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
                                  const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
@@ -654,7 +669,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool offers = selected.requirements.contains("plot-scene-v8");
+    const bool status = selected.requirements.contains("plot-scene-v9");
+    const bool offers = status || selected.requirements.contains("plot-scene-v8");
     const bool special = offers || selected.requirements.contains("plot-scene-v7");
     const bool delivery = special || selected.requirements.contains("plot-scene-v6");
     const bool infections = delivery || selected.requirements.contains("plot-scene-v5");
@@ -668,7 +684,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
-                    .deliverySource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers},
+                    .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
+                    .agentStatusChanges = status},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

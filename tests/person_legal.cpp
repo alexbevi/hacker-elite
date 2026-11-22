@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "administrator_world_fixture.h"
+#include "game/game_session.h"
 #include "game/person_legal.h"
 #include "game/session_creation.h"
 #include "game/session_storage.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/resources.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -78,6 +81,69 @@ Json observe(const ContentSet &content, const SessionState &before, const Sessio
     return {{"after", after.randomSeed}, {"status", *after.actorFacts(actor(test.value("actor", "agent")))->status},
         {"administrator", *after.companyWorld->companies[0].administrator},
         {"people", after.population->people.size()}, {"news", after.news ? news : Json(nullptr)}};
+}
+void plotStatus(const ContentSet &content, const fs::path &home, Resources::Reader resources, bool failing, bool fallback) {
+    auto initial = fixture(content, {{"replace", true}, {"fallback", fallback}});
+    initial.companyWorld->companies.back().administrator = "";
+    for (auto &computer : initial.companyWorld->computers)
+        if (computer.address == initial.criminal->host) computer.cypherDifficulty = 300;
+    initial.plotRevelationVersion = 0.1f;
+    initial.worldSchedule->insertPlotScene(initial.date - 1, {8, 1});
+    initial.generation = 0;
+    auto checkpoint = initial.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    fs::create_directory(home);
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create plot status checkpoint");
+    const SessionStorage storage(home);
+    storage.save(initial, content);
+    GameSession game;
+    auto opening = prepareSession(storage, content, initial.profile, {}, {}, nullptr, resources);
+    game.publish(opening, content);
+    auto &world = *game.state();
+    world.bootComplete = true;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    const auto *const people = world.population->people.data();
+    const auto *const company = world.companyWorld->companies.data();
+    if (failing) {
+        bool rejected = false;
+        try { (void)game.prepareWorldUpdate(); }
+        catch (const std::exception &error) {
+            require(std::string_view(error.what()).find("legal-private-marker") == std::string_view::npos,
+                    "Plot status exposed the private callback error");
+            rejected = true;
+        }
+        require(rejected && world.sameWorld(before), "Late scene failure published status, administrators or queue");
+        return;
+    }
+    auto update = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Plot status published during preparation");
+    auto stale = game.prepareWorldUpdate();
+    game.commitSecurity(update);
+    bool rejected = false;
+    try { game.commitSecurity(stale); }
+    catch (const std::exception &) { rejected = true; }
+    require(rejected, "Plot status accepted a stale publication");
+    const auto expectedAdministrator = fallback ? "Fallback Lua" : "Zed";
+    require(world.actorFacts(PersonActor{7})->status == 2 && *company->administrator == expectedAdministrator &&
+                people == world.population->people.data() && company == world.companyWorld->companies.data() &&
+                world.population->people.size() == before.population->people.size() + (fallback ? 1 : 0) &&
+                world.npcWorld->people.size() == world.population->people.size(),
+            "Plot status lost its administrator replacement, birth or stable owners");
+    SessionRandom expected(before.randomSeed);
+    expected.draw(7, 7);
+    expected.draw(1, 1);
+    expected.draw(8, 8);
+    const auto scene = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(world.randomSeed == expected.state() && scene != world.worldSchedule->events.end() &&
+                scene->plot == PlotScene{8, 2} && scene->date == before.date + 60 &&
+                world.news == before.news && world.messages == before.messages,
+            "Plot status drew out of order, lost its successor, or sent unrelated notifications");
+    game.save(storage, content);
+    auto restored = prepareSession(storage, content, initial.profile, {}, {}, nullptr, resources);
+    require(restored.state()->sameWorld(world), "Plot status, successor or administrator changed on reopen");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
     IcuData icu(data);
@@ -163,6 +229,13 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             require(std::string_view(error.what()).find("legal-private-marker") == std::string_view::npos, "Private legal error escaped");
             output.push_back({{"error", true}});
         }
+    }
+    Resources sceneResources;
+    sceneResources.load(root / "scene-resources", ResourceVariant::MacOS);
+    for (const std::string name : {"plot-status", "plot-status-error", "plot-status-fallback"}) {
+        stage = name;
+        plotStatus(load(name), root / (name + "-session"), sceneResources.reader(),
+                   name == "plot-status-error", name == "plot-status-fallback");
     }
     std::cout << output.dump() << '\n';
 }

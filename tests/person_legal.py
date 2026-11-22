@@ -6,8 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from archive_probe import archive
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
 
 HEADLINES = {
     'innocent': ['Man arrested for Computer Crime', 'Police arrest suspect in Computer fraud crime', 'Federal agents arrest suspect in dawn raid'],
@@ -71,6 +73,13 @@ def reference(test):
 
 
 def packs(root, base):
+    dataset = root / 'scene-resources'
+    dataset.mkdir()
+    for name in ['data', 'graphics', 'loading', 'sounds', 'music', 'fonts']:
+        members = []
+        if name == 'graphics':
+            members.append(('graphics/worldmaplarge_mask_defcon.tif', tiff(1, 1, 3, bytes([255] * 3))))
+        (dataset / (name + '.dat')).write_bytes(archive(members))
     model = json.loads((base/'manifest.json').read_text())
     native = (base/'scripts/person_legal.lua').read_text()
     custom = '''local calls=0
@@ -136,6 +145,34 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
     write_json(folder/'manifest.json',manifest)
     (folder/'scripts/flow.lua').write_text(variants['late-news'])
     (folder/'scripts/factory.lua').write_text((root/'factory/scripts/flow.lua').read_text())
+
+    for name, failing, fallback in [('plot-status', False, False), ('plot-status-error', True, False),
+                                    ('plot-status-fallback', False, True)]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('plot-scene-v9')
+        scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+        scene['script'] = 'scripts/scene.lua'
+        manifest['behaviors'] = {'scene': scene}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+        if fallback:
+            manifest['requires'].append('person-factory-v1')
+            manifest['behaviors']['factory'] = copy.deepcopy(factory)
+            manifest['replacements']['org.hackerelite.base:world.person-factory'] = 'factory'
+            (folder / 'scripts/factory.lua').write_text((root / 'factory/scripts/flow.lua').read_text())
+        write_json(folder / 'manifest.json', manifest)
+        source = '''return {run=function(date, act, scene)
+            assert(act == 8 and scene == 1 and host.agent_count() == 1 and host.agent_status(1) == 0)
+            host.random(7, 7)
+            host.set_agent_status(1, 2)
+            assert(host.agent_status(1) == 2)
+            host.random(8, 8)
+            host.schedule_scene(date + 60, 8, 2)
+            FAIL
+            return nil
+        end}'''
+        (folder / 'scripts/scene.lua').write_text(source.replace('FAIL', 'error("legal-private-marker")' if failing else ''))
 
 
 if __name__=='__main__':
