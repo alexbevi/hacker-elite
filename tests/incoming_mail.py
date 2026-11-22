@@ -57,11 +57,16 @@ def fixtures(root, base):
         ('tracer-reply', 'if host.tracer_address() ~= "10.20.30.41" then return false end', ''),
         ('tracer-reply-error', 'if host.tracer_address() ~= "10.20.30.41" then return false end',
          'error("incoming-private-marker")'),
+        ('attachment-reply', '', ''),
+        ('attachment-reply-error', '', 'error("incoming-private-marker")'),
     ]:
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'].append('plot-reply-v3' if query else 'plot-reply-v1')
+        attachment = name.startswith('attachment-')
+        manifest['requires'].append('plot-reply-v6' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
+        if attachment:
+            manifest['requires'].append('messageformat-v1')
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': rule}
@@ -71,11 +76,18 @@ def fixtures(root, base):
         messages = json.loads(catalog.read_text())
         messages['messages'].update({'sender': 'Field Office', 'subject': 'Report received',
                                      'body': 'The observatory logged your weather report.'})
+        if attachment:
+            messages['messages'].update({
+                'objective': 'Submit the survey decoder', 'receipt': 'Decoder review',
+                'briefing': {'format': 'icu-mf1', 'text': 'Send the decoder to {contact}.',
+                             'arguments': {'contact': 'string'}},
+                'rejected': 'Executable required', 'retry': 'Attach the requested decoder executable.'})
         write_json(catalog, messages)
         source = '''return {handle=function(date, recipient, body)
             if recipient ~= "internal@Arunmor.net" then return false end
             TRACER
             assert(body == "Captured {weather}" or body == "Queued {weather}")
+            PROGRAM
             local mail = host.notice(0, "Observatory", "org.example.flow:sender",
                 "org.example.flow:subject", "org.example.flow:body")
             host.notice_link(mail, "10.20.30.41")
@@ -84,7 +96,19 @@ def fixtures(root, base):
             FAIL
             return true
         end}'''
-        (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure))
+        program = '''if body == "Captured {weather}" then
+                assert(not host.attachment_present())
+                host.assign_special(27, 3, 175, recipient, "org.example.flow:sender",
+                    "org.example.flow:objective", "org.example.flow:briefing")
+            elseif not host.attachment_present() or host.attachment_type() ~= 2 or
+                    host.attachment_title() ~= "Survey decoder" or
+                    host.attachment_version() ~= 2.2500002384185791015625 then
+                host.notice(0, recipient, "org.example.flow:sender", "org.example.flow:rejected", "org.example.flow:retry")
+                return true
+            else
+                assert(host.complete_special(27, false, "org.example.flow:receipt"))
+            end''' if attachment else ''
+        (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure).replace('PROGRAM', program))
 
     for name, failure in [('special-campaign', ''), ('special-campaign-error', 'error("incoming-private-marker")'),
                           ('special-board', '')]:

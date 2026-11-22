@@ -143,6 +143,7 @@ struct PlotHosts {
     bool personalMailDelivery = false;
     bool specialExpiry = false;
     bool inspectDelivery = false;
+    const std::optional<FileData> *replyAttachment = nullptr;
 };
 struct PlotRun {
     ScriptValue result;
@@ -423,6 +424,26 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto *entry = file(args);
             require(entry, "Delivery file slot is empty");
             return static_cast<std::int64_t>(entry->data.encrypted);
+        }});
+    }
+    if (const auto *attachment = capabilities.replyAttachment) {
+        const auto attachedFile = [&active, attachment]() -> const FileData & {
+            active();
+            require(attachment->has_value(), "Campaign reply has no attached file");
+            return **attachment;
+        };
+        hosts.push_back({"attachment_present", {}, Boolean, [&active, attachment](auto) -> ScriptValue {
+            active();
+            return attachment->has_value();
+        }});
+        hosts.push_back({"attachment_title", {}, String, [attachedFile](auto) -> ScriptValue {
+            return attachedFile().title;
+        }});
+        hosts.push_back({"attachment_type", {}, Integer, [attachedFile](auto) -> ScriptValue {
+            return std::int64_t(attachedFile().type);
+        }});
+        hosts.push_back({"attachment_version", {}, Number, [attachedFile](auto) -> ScriptValue {
+            return double(attachedFile().version);
         }});
     }
     if (capabilities.sceneSource) {
@@ -882,18 +903,19 @@ bool hasPlotReply(const ContentSet &content) {
     const auto &requirements = content.behavior(replyTarget).requirements;
     return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") ||
         requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4") ||
-        requirements.contains("plot-reply-v5");
+        requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
 }
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
-                       std::string_view body, ScriptCancellation cancellation) {
+                       const SessionDraft &draft, ScriptCancellation cancellation) {
     require(candidate.worldSchedule.has_value(), "Plot replies require a saved world schedule");
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool inspectDelivery = selected.requirements.contains("plot-reply-v5");
+    const bool readAttachment = selected.requirements.contains("plot-reply-v6");
+    const bool inspectDelivery = readAttachment || selected.requirements.contains("plot-reply-v5");
     const bool special = inspectDelivery || selected.requirements.contains("plot-reply-v4");
     const bool tracer = special || selected.requirements.contains("plot-reply-v3");
     const bool roles = tracer || selected.requirements.contains("plot-reply-v2");
@@ -901,12 +923,14 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
-    const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), std::string(body)};
+    const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), draft.body};
     auto &schedule = *candidate.worldSchedule;
     try {
+        if (readAttachment && draft.attachment) draft.attachment->validate();
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
                                     {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
-                                     .specialAssignments = special, .inspectDelivery = inspectDelivery},
+                                     .specialAssignments = special, .inspectDelivery = inspectDelivery,
+                                     .replyAttachment = readAttachment ? &draft.attachment : nullptr},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

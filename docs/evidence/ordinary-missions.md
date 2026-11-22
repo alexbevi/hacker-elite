@@ -3189,6 +3189,24 @@ The scoped file queries preserve sparse ordering and exact title, encryption
 and size. The selected rule owns matching, aggregation and consequences.
 [Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
 
+<a id="campaign-program-submissions"></a>
+`Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
+`PlotGenerator::PlayerContactsARUNMOR` at `0x08151950` gets that copy
+through `Message::GetData`. In the initial submission branch it requires
+a present file, executable type 2 at `Data+0x44`, and a byte-exact raw
+title including its NUL terminator. It copies the binary32 version from
+`Data+0x54` into the faction version field before publishing its effects.
+The later branch repeats the type and title checks, then checks allegiance
+and requires a version greater than the stored faction version.
+This read used the pinned Linux program at revision
+`1792877132011:57ded7a6:3`.
+
+The selected reply receives the already saved attachment by value through
+the recipient submission. Its hosts expose presence, title, type and
+version to the selected rule. Faction progression and the built-in branches
+remain open.
+[Attachment query contract](../content/mail.md#attached-programs)
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

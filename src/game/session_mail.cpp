@@ -273,7 +273,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             }
             bool handled = false;
             if (dispatchPlot) {
-                const auto result = runPlotReply(*_content, after, mailbox, submission.draft.body, _cancellation);
+                const auto result = runPlotReply(*_content, after, mailbox, submission.draft, _cancellation);
                 prepared.plot.merge(result.effects);
                 handled = result.handled;
             }

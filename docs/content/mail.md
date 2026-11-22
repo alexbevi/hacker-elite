@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v5`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v6`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -925,6 +925,25 @@ Select a host-call budget that covers the intended scan. A complete scan of
 256 files using all three slot queries and both bank queries needs 770 calls,
 before any other reply work.
 [Native delivery checks](../evidence/ordinary-missions.md#campaign-delivery-objectives)
+
+#### Attached programs
+
+`plot-reply-v6` inherits version 5 and adds four queries on the submitted
+file. The `handle` export keeps its three arguments.
+
+| Host | Result |
+| --- | --- |
+| `attachment_present() -> boolean` | Whether the queued submission contains captured Data. |
+| `attachment_title() -> string` | The file's exact raw title. |
+| `attachment_type() -> integer` | The saved file type. |
+| `attachment_version() -> number` | The saved binary32 version widened to a Lua number. |
+
+The last three queries require a present attachment. The reply reads the
+owned file snapshot admitted at Send, including after save and reopen.
+A captured inbox head has an absent attachment under the existing inbox
+format. The rule chooses its own acceptance and retries. A failed callback
+retains the queued attachment and discards the other prepared effects.
+[Native attachment checks](../evidence/ordinary-missions.md#campaign-program-submissions)
 
 ### Composer Send
 

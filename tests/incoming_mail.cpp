@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <iostream>
 
 namespace {
@@ -26,14 +27,18 @@ template<class F> void rejects(F operation) {
     }
     throw std::runtime_error("Expected incoming-mail rejection");
 }
+enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
-                     const SessionState &seed, const fs::path &home, bool tracer = false) {
+                     const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
     constexpr auto contact = "internal@Arunmor.net";
+    const bool attachment = evidence == ReplyEvidence::Attachment;
+    const FileData program{"Survey decoder", 2, 3, 0, 0, std::nextafter(2.25f, 3.0f), 4};
     const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
     input.plotRevelationVersion = 0.1f;
+    if (attachment) input.progress = SessionProgress{};
     auto &inbox = **input.findIncomingMail(mailbox);
     inbox.messages.push_back({inbox.nextMessageId++, input.date, contact, authoredMailText("Agent"),
         authoredMailText("Captured report"), authoredMailText("Captured {weather}"), {}, {}, "PLAYER"});
@@ -50,16 +55,25 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     GameSession sender;
     sender.publish(opening, selected);
     sender.state()->bootComplete = true;
-    if (tracer) {
+    if (evidence == ReplyEvidence::Tracer) {
         auto absent = *sender.state();
-        require(!runPlotReply(selected, absent, contact, "Captured {weather}").handled && absent.sameWorld(*sender.state()),
+        require(!runPlotReply(selected, absent, contact, {contact, {}, "Captured {weather}", {}}).handled &&
+                    absent.sameWorld(*sender.state()),
                 "A campaign reply treated an uncaptured tracer address as a match");
         require(runPlotProgram(base, *sender.state(), Test::companyInternal, {"RevelationTracer", 2, 1}, PlotTrace::Idle).ran &&
                     sender.state()->plotTracerAddress == Test::companyInternal,
                 "Tracer failed to record a computer for the saved campaign reply");
     }
     const auto tracerAddress = sender.state()->plotTracerAddress;
-    auto queued = sender.prepareMailSend({contact, "Queued report", "Queued {weather}", {}}, "en");
+    if (attachment) {
+        auto document = program;
+        document.type = 1;
+        auto incorrect = sender.prepareMailSend({contact, "Queued report", "Queued {weather}", document}, "en");
+        require(incorrect.outcome() == MailAdmission::Queued, "Cannot queue the non-executable report");
+        sender.commitMailSend(incorrect);
+    }
+    auto queued = sender.prepareMailSend({contact, "Queued report", "Queued {weather}",
+                                         attachment ? std::optional{program} : std::nullopt}, "en");
     require(queued.outcome() == MailAdmission::Queued, "Campaign recipient could not queue mail");
     sender.commitMailSend(queued);
     require(sender.state()->mail->pending.front().afterIncoming == inbox.messages.front().id,
@@ -90,27 +104,55 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     require((*world.findIncomingMail(mailbox))->messages.empty() && world.mail->pending == before.mail->pending &&
                 world.messages.size() == before.messages.size() + 1 && world.messages.back().codes == std::vector{code} &&
                 world.links.front() == Test::companyInternal && std::ranges::find(world.codes, code) != world.codes.end() &&
-                world.missions == before.missions && world.randomSeed == before.randomSeed &&
+                world.randomSeed == before.randomSeed &&
                 world.plotTracerAddress == tracerAddress &&
                 world.worldSchedule->pendingPlot && world.worldSchedule->pendingPlot->date == world.date + 10000 &&
                 world.worldSchedule->pendingPlot->act == 2 && world.worldSchedule->pendingPlot->scene == 1,
             "Captured campaign reply lost its selected effects or bypassed recipient order");
+    if (attachment)
+        require(world.missions.size() == before.missions.size() + 1 && world.missions.back().specialMission == 27 &&
+                    world.account == before.account && world.progress == before.progress,
+                "An inbox head without an attachment settled the campaign assignment");
+    else require(world.missions == before.missions, "Captured campaign reply changed its assignments");
     running.save(storage, selected);
     auto resumed = prepareSession(storage, selected, input.profile, {});
     running.publish(resumed, selected);
     auto &restored = *running.state();
+    if (attachment) {
+        require(restored.mail->pending.size() == 2 && restored.mail->pending.back().draft.attachment == program,
+                "Reopening changed the captured program");
+        restored.date = restored.worldNextUpdate + 1;
+        auto incorrect = running.prepareWorldUpdate();
+        running.commitSecurity(incorrect);
+        require(restored.mail->pending.size() == 1 && restored.mail->pending.front().draft.attachment == program &&
+                    restored.missions.back().specialMission == 27 && restored.account == before.account &&
+                    restored.progress == before.progress &&
+                    formatSessionText(selected, "en", restored.messages.back().subject) == "Executable required",
+                "A non-executable attachment settled the assignment or lost the next submission");
+    }
     restored.date = restored.worldNextUpdate + 1;
     auto second = running.prepareWorldUpdate();
     running.commitSecurity(second);
-    require(restored.mail->pending.empty() && restored.messages.size() == before.messages.size() + 2 &&
-                std::ranges::count(restored.codes, code) == 1 && restored.missions == before.missions,
-            "Saved campaign submission repeated its grant or failed to consume the next reply");
+    require(restored.mail->pending.empty(), "Saved campaign submission was not consumed");
+    require(std::ranges::count(restored.messages, "Observatory", &SessionMessage::sender) ==
+                std::ranges::count(before.messages, "Observatory", &SessionMessage::sender) + 2,
+            "Saved campaign submission lost or repeated a notice");
+    require(std::ranges::count(restored.codes, code) == 1, "Saved campaign submission lost or repeated a grant");
+    require(restored.missions == before.missions, "Saved campaign submission left unexpected assignments");
+    if (attachment)
+        require(restored.account.balance == before.account.balance + 175 &&
+                    restored.account.logs.size() == before.account.logs.size() + 1 &&
+                    restored.progress->specialMissions == (1 << 27) &&
+                    restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
+                    restored.mail->neuromancerScore == before.mail->neuromancerScore + 3,
+                "The saved program did not settle the selected campaign objective");
+    const auto publishedMessageCount = restored.messages.size();
     auto ordinary = running.prepareMailSend({restored.findPerson(7)->name, "Ordinary", "No claim", {}}, "en");
     running.commitMailSend(ordinary);
     restored.date = restored.worldNextUpdate + 1;
     auto fallthrough = running.prepareWorldUpdate();
     running.commitSecurity(fallthrough);
-    require(restored.mail->pending.empty() && restored.messages.size() == before.messages.size() + 2,
+    require(restored.mail->pending.empty() && restored.messages.size() == publishedMessageCount,
             "A declined plot callback bypassed ordinary recipient handling");
 }
 void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
@@ -671,7 +713,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
-    campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", true);
+    campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);
+    campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,
+                    root / "campaign-attachment", ReplyEvidence::Attachment);
     campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
     campaignBoard(selected("special-board"), known, root / "campaign-board");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
