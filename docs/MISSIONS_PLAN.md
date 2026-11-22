@@ -17,7 +17,10 @@ and [financial missions](evidence/financial-missions.md).
   generated shutdown and account change. It follows the resulting priority
   investigation and verifies the effects of scheduled NPC ALL theft,
   deletion, shutdown and bank transfer.
-- Close the opening RNG and notification gaps.
+- Verify the full native opening RNG draw sequence and finish the remaining
+  notification outcomes. The [synthetic startup check](evidence/session-start-date.md#checks-and-limits)
+  covers warm-up, the nine opening notification deadlines and insertion order,
+  and saved world reopening.
 
 ## Mission families and LANs
 

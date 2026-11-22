@@ -343,8 +343,11 @@ types/ranges, resource limits, capability/export rejection and translation-only
 invariance. CI runs the same driver against installed ICU/base and the installed
 session probe. See [historical slice log](../STATUS.md#historical-checks) for final counts/platforms.
 
-The input seed is explicit; production seed acquisition remains for complete session
-creation. No retail assets or personal profiles are used. Hosts/accounts, welcome
-mail/test mission, complete candidate validation, clock/speed, persistence and boot
-remain subsequent work. Native runtime, raster/audio and whole-language parity are
-not established by these checks.
+The date probe takes an explicit seed. Normal session creation acquires a
+portable seed and saves the resulting RNG state after the warm-up. Restore
+retains that state. On synthetic assets, `session-startup-contract` checks
+the warm-up, the first-save deadlines and insertion order for all nine
+ordinary notifications, and saved world reopening. The complete native RNG
+draw sequence and remaining campaign notification outcomes are still open.
+[Session opening](../content/sessions.md#session-starting-date-and-world-warm-up),
+[startup driver](../../tests/session_startup.py).
