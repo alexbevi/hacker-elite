@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect bodyBounds{120,130,450,200}, returnBounds{984,728,32,32};
+constexpr SDL_Rect returnBounds{984,728,32,32};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
 struct DisavowedScreen::State {
@@ -19,6 +19,8 @@ struct DisavowedScreen::State {
     MessageBox *messages;
     ImageTexture logo;
     RemoteTextPainter painter;
+    const bool campaign;
+    const SDL_Rect bodyBounds;
     CatalogSelection target;
     RemoteText shown;
     CaptionReveal reveal;
@@ -31,10 +33,14 @@ struct DisavowedScreen::State {
     std::uint32_t phaseStart, now;
     bool returning = false, cancelled = false;
     bool reference() const { return !shared->localized && shared->locale == "en"; }
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, std::uint32_t time)
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, std::uint32_t time,
+          std::optional<CatalogSelection> campaignNarrative)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), logo(r,s.assets->images[0]),
           painter(r,s.assets->fonts,s.assets->theme),
-          target(s.content->catalogs().lookup(s.locale,"org.hackerelite.base:disavowed.body")),
+          campaign(campaignNarrative.has_value()),
+          bodyBounds(campaign ? SDL_Rect{248, 210, 528, 300} : SDL_Rect{120, 130, 450, 200}),
+          target(campaign ? std::move(*campaignNarrative)
+                          : s.content->catalogs().lookup(s.locale,"org.hackerelite.base:disavowed.body")),
           shown(prepareRemoteText(s.data,s.assets->fonts,target,RemoteTextStyle::ClippedBody,bodyBounds,reference())),
           reveal(s.data," "), tooltips(r,s.assets->fonts,s.assets->theme),
           dialogs(r,s.assets->fonts,s.assets->theme), phaseStart(time), now(time) {
@@ -87,7 +93,9 @@ struct DisavowedScreen::State {
         check(SDL_SetRenderClipRect(renderer,nullptr));
         check(SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,255));
-        check(SDL_RenderClear(renderer)); logo.draw(342,75,425,60,ImageDrawMode::Blend); painter.draw(shown);
+        check(SDL_RenderClear(renderer));
+        if (!campaign) logo.draw(342,75,425,60,ImageDrawMode::Blend);
+        painter.draw(shown);
         if (buttons->state(body)!=ButtonState::Normal) {
             const auto color=shared->assets->theme.color("TextBorder").rgb();
             check(SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255));
@@ -103,9 +111,13 @@ struct DisavowedScreen::State {
         tooltips.draw(*buttons); dialogs.draw(*messages);
     }
 };
-DisavowedScreen::DisavowedScreen(SDL_Renderer &r,const CatalogLoginData &s,std::uint32_t now)
+DisavowedScreen::DisavowedScreen(SDL_Renderer &r,const CatalogLoginData &s,std::uint32_t now,
+                                 std::optional<CatalogSelection> campaignNarrative)
     : messages(s.data,buttons,s.assets->fonts,s.content->catalogs(),s.locale,1024,768,s.localized),
-      _state(std::make_shared<State>(r,s,buttons,messages,now)) { _state->self=_state; _state->bind(); }
+      _state(std::make_shared<State>(r,s,buttons,messages,now,std::move(campaignNarrative))) {
+    _state->self=_state;
+    _state->bind();
+}
 DisavowedScreen::~DisavowedScreen() { cancel(); }
 void DisavowedScreen::start(std::uint32_t now) noexcept { _state->phaseStart=_state->now=now; }
 void DisavowedScreen::event(const SDL_Event &event,std::uint32_t now) {

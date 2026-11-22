@@ -3338,6 +3338,30 @@ These reads used the pinned Linux program at revision
 dispatch and gives selected replies a separate phase update.
 [Phase hosts and save field](../content/sessions.md#current-campaign-phase)
 
+<a id="campaign-endings"></a>
+`PlotGenerator::Disinfected` at `0x0814e8a0` can complete an objective,
+call `Game::WinCode` and schedule a later scene. `WinCode` at `0x0805aa70`
+stores the description and optional code suffix independently of game-over.
+`Run_Act5Scene7` at `0x08150370` sets the win-screen flag at
+`PlotGenerator+0x26c`, settles its objective and calls both `WinCode` and
+`GameOver`. `Run_Act5Scene6` at `0x0814a300` sets the other ending flags.
+Its negative faction branch calls `GameOver`. Its positive faction branch
+sends mail and returns.
+
+`Game::GameOver` at `0x0805b5d0` sets the game state to -1 and evaluates
+the obituary with the supplied reason. `App::Update` at `0x0804dad0`
+stops time, checks the obituary flags and uses the plot flags at
+`World+0x2d0` and `+0x2d1` to choose main-menu screens 11 and 12.
+`MainMenu::RunScreen` at `0x080ec430` selects their distinct interstitials.
+Both update handlers (`0x080f1ca0` and `0x080f18f0`) reveal their
+narrative strictly after four whole seconds and register Return after
+another such interval. These reads used the pinned Linux program at
+revision `1792877132011:57ded7a6:3`.
+
+Standalone scenes can request a terminal report with their own narrative.
+The save-before-retirement and frozen report reuse the ordinary terminal
+publication. [Selected endings](../content/sessions.md#selected-campaign-endings)
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

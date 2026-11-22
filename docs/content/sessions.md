@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v18` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v19` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -355,6 +355,25 @@ callback. `schedule_scene` queues a future event without changing the current
 pair. A failed callback or rejected publication leaves the phase, queue and
 other effects intact.
 [Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
+
+### Selected campaign endings
+
+`plot-scene-v19` inherits version 18 and adds
+`end_campaign(reason_key) -> nil` to a live scheduled scene. The scene
+chooses when to end and supplies a qualified catalog key for the result.
+The host captures the [canonical obituary](security.md#canonical-obituary-capture)
+at the call, using the current balance, ratings and completed objectives.
+Capture requires the usual saved report facts. A scene can settle an
+assignment before requesting the ending. The report and any other
+successful effects publish together under the existing terminal save path.
+
+Frontend prepares a timed campaign message using the report's authored
+reason. The caption begins after the first whole-second gate and Return
+appears after the second. Return opens Login. Reopening the terminal save
+opens its [frozen report](#saved-obituary-presentation). Scene failure,
+presentation failure or a rejected save keep the live session and queue.
+The built-in branches, win codes and the nonterminal win path remain open.
+[Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)
 
 ### Saved campaign observations
 

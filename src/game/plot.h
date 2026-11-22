@@ -4,6 +4,7 @@
 
 namespace HackerElite {
 struct CompanyWorldSource;
+inline constexpr std::string_view plotSceneTarget = "org.hackerelite.base:world.plot-scene";
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);

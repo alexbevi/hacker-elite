@@ -2,13 +2,15 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "ui/message_box.h"
+#include <optional>
 
 namespace HackerElite {
 class DisavowedScreen {
 public:
     // Shared services and renderer outlive the screen. Construction preflights
     // the delayed narrative and Return resources before terminal publication.
-    DisavowedScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now);
+    DisavowedScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,
+                   std::optional<CatalogSelection> campaignNarrative = {});
     ~DisavowedScreen();
     DisavowedScreen(const DisavowedScreen &) = delete;
     DisavowedScreen &operator=(const DisavowedScreen &) = delete;

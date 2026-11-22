@@ -6,6 +6,7 @@
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
 #include "game/npc_connection.h"
+#include "game/obituary.h"
 #include "game/player_balance_change.h"
 #include "game/rating_change.h"
 #include "game/session_random.h"
@@ -21,7 +22,6 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
-constexpr std::string_view sceneTarget = "org.hackerelite.base:world.plot-scene";
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
@@ -112,11 +112,11 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
     }
 }
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule) {
-    if (!content.providers().contains(sceneTarget)) {
+    if (!content.providers().contains(plotSceneTarget)) {
         schedule.setPlotSceneRunnable(false);
         return;
     }
-    const auto &requirements = content.behavior(sceneTarget).requirements;
+    const auto &requirements = content.behavior(plotSceneTarget).requirements;
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
@@ -125,7 +125,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
                                   requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
                                   requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
-                                  requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18"));
+                                  requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
+                                  requirements.contains("plot-scene-v19"));
 }
 namespace {
 struct PlotHosts {
@@ -158,6 +159,7 @@ struct PlotHosts {
     bool setPhase = false;
     bool inspectInfection = false;
     bool inspectDisruption = false;
+    bool endCampaign = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -214,6 +216,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.endCampaign) {
+        hosts.push_back({"end_campaign", {String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(candidate.bootComplete, "Campaign ending requires a live session");
+            candidate.obituary = captureObituary(content, candidate, sceneText(args[0], 16383), cancellation);
+            return {};
+        }});
+    }
     if (capabilities.readPhase) {
         hosts.push_back({"campaign_act", {}, Integer, [&](auto) -> ScriptValue {
             active();
@@ -992,10 +1002,11 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(sceneTarget);
+    const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool phase = selected.requirements.contains("plot-scene-v18");
+    const bool endCampaign = selected.requirements.contains("plot-scene-v19");
+    const bool phase = endCampaign || selected.requirements.contains("plot-scene-v18");
     const bool faction = phase || selected.requirements.contains("plot-scene-v17");
     const bool noticePrograms = faction || selected.requirements.contains("plot-scene-v16");
     const bool versions = noticePrograms || selected.requirements.contains("plot-scene-v15");
@@ -1018,12 +1029,12 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
             "Plot scene requires stateless run(date, act, scene) -> nil");
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     candidate.plotPhase = scene;
-    return runPlot(content, sceneTarget, "run", candidate, schedule, args,
+    return runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
-                    .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase},
+                    .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase, .endCampaign = endCampaign},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

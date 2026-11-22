@@ -214,10 +214,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
-    for (const bool robbery : {false, true}) {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
-        stage=robbery?"live robbery setup":"live seizure setup";
-        OnboardingProfile profile{{robbery?"RobberyAgent":"EndingAgent","ending-private-key"},{3,true},
+    enum class LiveEnding { Seizure, Robbery, Campaign };
+    for (const auto ending : {LiveEnding::Seizure, LiveEnding::Robbery, LiveEnding::Campaign}) {
+        const bool robbery = ending == LiveEnding::Robbery, campaign = ending == LiveEnding::Campaign;
+        const auto select = [&](std::vector<fs::path> packs) {
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(std::move(packs), &shared->data));
+        };
+        if (campaign) select({base, root / "campaign-ending"});
+        else select({base});
+        stage = campaign ? "live campaign ending" : robbery ? "live robbery ending" : "live seizure ending";
+        OnboardingProfile profile{{campaign?"CampaignAgent":robbery?"RobberyAgent":"EndingAgent","ending-private-key"},{3,true},
             OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(*shared->content)};
         auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
         require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
@@ -246,15 +252,35 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 if(found) break;
             }
             require(found,"Live robbery fixture has no source account");
+        } else if (campaign) {
+            auto &schedule = *seed.state()->worldSchedule;
+            std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
+            schedule.insertPlotScene(seed.state()->date - 1, {7, 2});
         } else {
             seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
                 {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
         }
+        const auto initialBalance = seed.state()->account.balance;
+        const auto finalAwards = seed.state()->progress->specialMissions | (1 << 10);
         seed.save(*shared->sessions,*shared->content); seed.reset();
         const auto login=[&](Frontend &front) {
             require(front.login()->input.replace("userid_name",profile.registration.name) && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
             SDL_Event event{}; event.type=SDL_EVENT_KEY_DOWN; event.key.key=SDLK_RETURN; event.key.windowID=SDL_GetWindowID(window.get()); front.event(event,100);
         };
+        if (campaign) {
+            select({base, root / "campaign-ending-error"});
+            {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                require(front.desktop() && front.session(), "Campaign failure fixture did not restore Desktop");
+                const auto before = *front.session();
+                const auto saved = files(root / "active");
+                front.update(100);
+                require(front.desktop() && front.session()->sameWorld(before) && files(root / "active") == saved,
+                        "A failing scene published the campaign ending or reward");
+            }
+            select({base, root / "campaign-ending"});
+        }
         {
             Frontend front(*window,*renderer,*shared,0); login(front);
             require(front.desktop() && front.session(),"Ending fixture did not restore Desktop");
@@ -291,7 +317,32 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             if(robbery) require(captured.reason.key=="org.hackerelite.base:bank.robbery.disavowed.reason",
                     "Live robbery used another terminal reason");
             const auto saved=files(root/"active");
-            front.update(100000); front.update(105000); front.draw(0);
+            front.update(100000); front.update(104000);
+            if (campaign) {
+                require(captured.reason.key == "org.example.flow:ending" &&
+                            captured.specialMissions == finalAwards && stored->state.account.balance == initialBalance + 250 &&
+                            stored->state.plotPhase == PlotScene{7, 2} && stored->state.speed == 0,
+                        "Campaign ending lost the final reward, phase or captured report");
+                require(front.disavowed()->buttons.get("disavowed")->caption == "Field research campaign closed." &&
+                            !front.disavowed()->buttons.get("disavowed_mainmenu"),
+                        "Campaign ending lost its authored message or exact Return boundary");
+            }
+            front.update(105000); front.draw(0);
+            if (campaign) {
+                const SDL_Rect textArea{248, 210, 528, 50};
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                    SDL_RenderReadPixels(renderer.get(), &textArea), SDL_DestroySurface);
+                const auto foreground = shared->assets->theme.color("DefaultText").rgb();
+                bool drawn = false;
+                require(bool(pixels), "Campaign ending pixel read failed");
+                for (int y = 0; y < pixels->h && !drawn; ++y)
+                    for (int x = 0; x < pixels->w && !drawn; ++x) {
+                        Uint8 r, g, b, a;
+                        require(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a), "Campaign ending pixel inspection failed");
+                        drawn = r == foreground.r && g == foreground.g && b == foreground.b && a == 255;
+                    }
+                require(drawn, "Campaign ending did not draw its narrative");
+            }
             auto button=front.disavowed()->buttons.get("disavowed_mainmenu"); require(bool(button),"Live Return is missing");
             float x,y; SDL_RenderCoordinatesToWindow(renderer.get(),float(button->bounds.x+2),float(button->bounds.y+2),&x,&y);
             for(auto type:{SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_EVENT_MOUSE_BUTTON_UP}) {
@@ -299,7 +350,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             }
             require(front.login() && !front.disavowed() && !front.session() && files(root/"active")==saved,"Return opened report automatically or rewrote the terminal slot");
         }
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-rules"},&shared->data));
+        select({base, root / "failed-rules"});
         {
             const auto saved=files(root/"active");
             Frontend front(*window,*renderer,*shared,0); login(front);
@@ -307,7 +358,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(prepareTerminalSession(*shared->sessions,*shared->content,profile)->obituary()==captured,"Saved statistics changed under failing providers");
         }
     }
-    std::cout<<"Default/custom seizure and robbery publication, warning order, save rollback, Disavowed timing and frozen reload passed\n";
+    std::cout<<"Seizure, robbery and campaign endings, save rollback, timed Return and frozen reload passed\n";
 }
 }
 int main(int argc,char **argv) {

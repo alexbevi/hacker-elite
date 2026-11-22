@@ -489,12 +489,14 @@ access, cancellation/rule-lifetime and gameplay-selection guards, then saves the
 complete candidate through checked two-slot storage. After successful publication,
 only nonthrowing state publication remains; a later cancellation cannot undo a
 published file. Generation and revision advance with that accepted result.
+[Selected campaign endings](sessions.md#selected-campaign-endings) use the same
+publication path with a catalog-backed campaign narrative.
 
 Views continue borrowing the stable old storage until Desktop returns; Frontend
 then retires Desktop and resets the session before installing the prepared screen.
 No clocks, tasks or autosaves survive that transition. Save/preflight failure
-retains Desktop, the live world and the due events. Unsupported demo/warez, nuke
-and plot-specific interstitials remain separate.
+retains Desktop, the live world and the due events. The shipped campaign
+narratives, demo/warez and nuke interstitials remain open.
 
 Disavowed starts blank. Native whole-second timing requires strictly more than
 four seconds before starting the caption and another four before registering

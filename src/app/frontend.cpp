@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
 #include "game/terminal_session.h"
+#include "game/plot.h"
 #include "game/company_world.h"
 #include <chrono>
 #include <cstdio>
@@ -745,7 +746,10 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         if (!after.obituary || after.obituary->demo || after.obituary->warez)
             throw std::runtime_error("Ordinary terminal publication is unavailable");
         const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
-        auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now);
+        std::optional<CatalogSelection> campaignNarrative;
+        if (after.obituary->reason.behavior == plotSceneTarget)
+            campaignNarrative = formatSessionTextSelection(*_shared->content, _shared->locale, after.obituary->reason);
+        auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now,std::move(campaignNarrative));
         next->draw();
         finishAutosave();
         const auto result = accept();

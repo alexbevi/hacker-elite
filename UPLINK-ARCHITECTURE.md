@@ -134,6 +134,8 @@ map Revelation and Faith to separate saved facts.
 maps reply-driven side selection to one saved field shared with scenes.
 [Current campaign phase](docs/evidence/ordinary-missions.md#campaign-phase)
 maps the dispatcher and reply phase transitions to saved act and scene.
+[Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
+map explicit game-over calls and timed presentation to the checked terminal save.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)

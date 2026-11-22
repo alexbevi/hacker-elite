@@ -50,6 +50,37 @@ if __name__ == '__main__':
             source=mail_source.replace('    if event == "gateway-escape" then',
                 '    if event == "gateway-escape" then do '+command+' end',1)
             (folder/'scripts/flow.lua').write_text(source)
+        campaign_text = {
+            'office': 'Field Office', 'award': 'Research clearance',
+            'receipt': 'Research completion award', 'ending': 'Field research campaign closed.',
+            'briefing': {'format': 'icu-mf1', 'text': 'Close the field study with {contact}.',
+                         'arguments': {'contact': 'string'}},
+        }
+        campaign_source = """return {run=function(date, act, scene)
+            if act ~= 7 or scene ~= 2 then return nil end
+            host.assign_special(10, 2, 250, "Field Office", "org.example.flow:office",
+                "org.example.flow:award", "org.example.flow:briefing")
+            assert(host.complete_special(10, false, "org.example.flow:receipt"))
+            host.end_campaign("org.example.flow:ending")
+            FAIL
+            return nil
+        end}"""
+        for name, failure in [('campaign-ending', ''), ('campaign-ending-error', 'error("private-seizure-error")')]:
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['requires'] += ['messageformat-v1', 'plot-scene-v19']
+            declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
+            declaration['script'] = 'scripts/flow.lua'
+            manifest['behaviors'] = {'scene': declaration}
+            manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+            write_json(folder / 'manifest.json', manifest)
+            write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': campaign_text})
+            (folder / declaration['script']).write_text(campaign_source.replace('FAIL', failure))
+        failed_catalog = root / 'failed-rules/locales/en.json'
+        catalog = json.loads(failed_catalog.read_text())
+        catalog['messages'].update(campaign_text)
+        write_json(failed_catalog, catalog)
         result=subprocess.run([str(binary),str(root),str(data),str(base),
             str(Path(__file__).parent.resolve()/'fixtures/calendar-fallback.ttf')],
             capture_output=True,text=True,cwd=root,timeout=300,env=os.environ.copy())
