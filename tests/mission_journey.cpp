@@ -3850,6 +3850,19 @@ void followCareerNpcFiles(Tour &t) {
     std::cout << "Recurring NPC ALL theft kept its target files and ALL deletion formatted its target bank\n";
 }
 
+void followCareerNpcShutdown(Tour &t) {
+    const auto &state = *t.session.state();
+    const auto shutdown = awaitCareerNpcAssignment(t, 8);
+    const auto &address = shutdown.mission.data;
+    const auto *target = state.findComputer(address);
+    require(target && target->running, "The recurring NPC shutdown did not start with a running target");
+    const auto assigned = state.date;
+    awaitCareerNpcExecution(t, shutdown);
+    require(!state.findComputer(address)->running && hasCareerNpcConnection(state, shutdown.investigator, address, assigned),
+            "The recurring NPC attempt failed to connect and stop its target");
+    std::cout << "A recurring NPC shutdown took its running target offline\n";
+}
+
 void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
     auto &state = *t.session.state();
     require(state.uplinkRating == 7, "Reopening lost the earned Experienced rank");
@@ -3913,6 +3926,7 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     t.disconnect();
     state.speed = 4;
     followCareerNpcFiles(t);
+    followCareerNpcShutdown(t);
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,

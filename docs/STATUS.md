@@ -319,7 +319,8 @@ and [test-selection policy](TESTING.md).
   route and clears suspicion from both copies of the bank's connection log.
   The career then shows another live account-change offer. NPC ALL theft
   connects while preserving its target files, and ALL deletion formats a
-  populated target bank.
+  populated target bank. A scheduled NPC shutdown records a connection and
+  takes its running target offline.
   Later career progression, startup parity, remaining LAN behavior and built-in
   campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has

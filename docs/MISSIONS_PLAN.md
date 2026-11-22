@@ -17,9 +17,10 @@ and [financial missions](evidence/financial-missions.md).
   in the same world. It completes a generated account-change job and follows
   the resulting priority investigation through NPC assignment and a trace
   that clears suspicion on the source bank's connection log. The reopened
-  career also shows another live account-change offer and checks the source
-  file banks after NPC ALL theft and deletion. Check NPC bank-transfer and
-  shutdown effects in that same career.
+  career also shows another live account-change offer, checks source file
+  banks after NPC ALL theft and deletion, and follows an NPC shutdown that
+  takes a running computer offline. Check NPC bank-transfer effects in that
+  same career.
 - Close the opening RNG and notification gaps.
 
 ## Mission families and LANs
