@@ -24,16 +24,50 @@ std::int32_t integer(const ScriptValue &argument) {
     return static_cast<std::int32_t>(value);
 }
 
+bool hasFiles(const SessionHost &host) {
+    return host.files && std::ranges::any_of(host.files->entries(), [](const auto &file) { return file.has_value(); });
+}
+
 struct Update {
-    SessionComputer &computer;
-    SessionHost &host;
+    std::size_t computer, host;
     std::optional<FileBank> files{};
     std::optional<AccessLogBank> logs{};
     bool fileRequested = false, logRequested = false;
 };
 }
 
-void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation) {
+bool supportsLiveComputerActivity(const SessionState &state) {
+    return state.companyWorld && state.initializedWorld &&
+        state.initializedWorld->role("127.0.0.1") == InitializedComputerRole::Gateway;
+}
+
+bool ComputerActivity::current(const SessionState &state) const {
+    if (_requested || !supportsLiveComputerActivity(state) || _locationCount != state.hosts.size() ||
+        _observations.size() != state.companyWorld->computers.size()) return false;
+    for (std::size_t i = 0; i < _observations.size(); ++i) {
+        const auto &input = _observations[i];
+        const auto &live = state.companyWorld->computers[i];
+        if (input.name != live.name || input.address != live.address || input.running != live.running ||
+            input.address != state.hosts[input.host].address ||
+            input.hasFiles != hasFiles(state.hosts[input.host])) return false;
+    }
+    return true;
+}
+
+bool ComputerActivity::changedLogs() const {
+    return std::ranges::any_of(_banks, [](const auto &update) { return update.logs.has_value(); });
+}
+
+void ComputerActivity::apply(SessionState &state) && noexcept {
+    for (auto &update : _banks) {
+        if (update.files) *state.hosts[update.host].files = std::move(*update.files);
+        if (update.logs) *state.companyWorld->computers[update.computer].logs = std::move(*update.logs);
+    }
+    state.randomSeed = _randomSeed;
+}
+
+ComputerActivity prepareComputerActivity(const ContentSet &content, const SessionState &state,
+                                         std::uint32_t seed, ScriptCancellation cancellation) {
     require(state.companyWorld && state.date, "Computer activity requires a dated computer world");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -43,16 +77,23 @@ void applyComputerActivity(const ContentSet &content, SessionState &state, Scrip
             exports.at("update").arguments == std::vector{Integer, Integer} && exports.at("update").result == Nil,
             "Computer activity requires stateless update(computers, locations) -> nil");
 
-    std::map<std::string_view, SessionHost *, std::less<>> hosts;
-    for (auto &host : state.hosts) hosts.emplace(host.address, &host);
+    ComputerActivity result;
+    result._locationCount = state.hosts.size();
+    std::map<std::string_view, std::size_t, std::less<>> hosts;
+    for (std::size_t i = 0; i < state.hosts.size(); ++i) hosts.emplace(state.hosts[i].address, i);
     const auto locations = namePreorder(state.hosts.size(), [&](auto i) -> std::string_view { return state.hosts[i].address; });
-    auto &computers = state.companyWorld->computers;
+    const auto &computers = state.companyWorld->computers;
+    result._observations.reserve(computers.size());
+    for (const auto &computer : computers) {
+        const auto host = hosts.at(computer.address);
+        result._observations.push_back({computer.name, computer.address, host, computer.running, hasFiles(state.hosts[host])});
+    }
     const auto order = namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
     std::vector<Update> updates;
     updates.reserve(order.size());
-    for (const auto i : order) updates.push_back({computers[i], *hosts.at(computers[i].address)});
+    for (const auto i : order) updates.push_back({i, result._observations[i].host});
 
-    SessionRandom random(state.randomSeed);
+    SessionRandom random(seed);
     bool invoking = false;
     const auto active = [&] {
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Computer activity cancelled");
@@ -67,10 +108,9 @@ void applyComputerActivity(const ContentSet &content, SessionState &state, Scrip
     const auto entry = [&](const ScriptValue &value) -> Update & { return updates[index(value, updates.size())]; };
     try {
         auto rule = content.activate(target, {
-            {"running", {Integer}, Boolean, [&](auto a) -> ScriptValue { return entry(a[0]).computer.running; }},
+            {"running", {Integer}, Boolean, [&](auto a) -> ScriptValue { return computers[entry(a[0]).computer].running; }},
             {"has_files", {Integer}, Boolean, [&](auto a) -> ScriptValue {
-                const auto &bank = entry(a[0]).host.files;
-                return bank && std::ranges::any_of(bank->entries(), [](const auto &file) { return file.has_value(); });
+                return result._observations[entry(a[0]).computer].hasFiles;
             }},
             {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 active();
@@ -78,23 +118,27 @@ void applyComputerActivity(const ContentSet &content, SessionState &state, Scrip
             }},
             {"add_file", {Integer, String, Integer}, Boolean, [&](auto a) -> ScriptValue {
                 auto &update = entry(a[0]);
-                require(update.computer.running && !std::exchange(update.fileRequested, true), "Invalid background file request");
+                require(computers[update.computer].running && !std::exchange(update.fileRequested, true), "Invalid background file request");
+                result._requested = true;
                 FileData data{std::get<std::string>(a[1]), 1, integer(a[2]), 0, 0, 1.0f, 0};
                 require(data.size > 0, "Background file needs positive size");
                 data.validate();
-                if (!update.host.files || update.host.files->nextId() == std::numeric_limits<FileId>::max()) return false;
-                auto bank = *update.host.files;
+                const auto &before = state.hosts[update.host].files;
+                if (!before || before->nextId() == std::numeric_limits<FileId>::max()) return false;
+                auto bank = *before;
                 if (!bank.insert(std::move(data))) return false;
                 update.files.emplace(std::move(bank));
                 return true;
             }},
             {"add_log", {Integer, Integer, String}, Boolean, [&](auto a) -> ScriptValue {
                 auto &update = entry(a[0]);
-                require(update.computer.running && !std::exchange(update.logRequested, true), "Invalid background log request");
+                require(computers[update.computer].running && !std::exchange(update.logRequested, true), "Invalid background log request");
+                result._requested = true;
                 const auto &source = state.hosts[locations[index(a[1], locations.size())]].address;
                 const auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
-                if (!update.computer.logs || update.computer.logs->entries().size() == AccessLogBank::maxSlots) return false;
-                update.logs = *update.computer.logs;
+                const auto &before = computers[update.computer].logs;
+                if (!before || before->entries().size() == AccessLogBank::maxSlots) return false;
+                update.logs = *before;
                 update.logs->append({state.date, source, " ", 1, 0, {caption, {}, {}}});
                 return true;
             }}}, cancellation);
@@ -106,9 +150,14 @@ void applyComputerActivity(const ContentSet &content, SessionState &state, Scrip
         throw ScriptError(error.reason, "Computer activity failed: " + selected.provider);
     }
     for (auto &update : updates) {
-        if (update.files) *update.host.files = std::move(*update.files);
-        if (update.logs) *update.computer.logs = std::move(*update.logs);
+        if (update.files || update.logs)
+            result._banks.push_back({update.computer, update.host, std::move(update.files), std::move(update.logs)});
     }
-    state.randomSeed = random.state();
+    result._randomSeed = random.state();
+    return result;
+}
+
+void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation) {
+    prepareComputerActivity(content, state, state.randomSeed, std::move(cancellation)).apply(state);
 }
 }

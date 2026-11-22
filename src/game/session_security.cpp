@@ -274,6 +274,7 @@ struct SessionSecurityChange::Data {
     std::uint64_t revision, epoch, access;
     Inputs inputs;
     std::optional<Progress> progress;
+    std::optional<ComputerActivity> activityReads;
     std::optional<std::pair<std::string, RecentHacks>> targetInput;
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
@@ -281,7 +282,7 @@ struct SessionSecurityChange::Data {
     bool world = false, dispatchAllowed = false, caught = false, legal = false;
     bool beforeValidated = false;
     bool companyGrowth = false;
-    bool agedComputerLogs = false;
+    bool changedComputerLogs = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
     bool console = false;
     std::uint32_t completed = 0;
@@ -890,8 +891,10 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (d.lanLockPath && !std::ranges::equal(*d.lanLockPath, lanPath())) return false;
     if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
         return false;
+    if (d.activityReads && !d.activityReads->current(*_state)) return false;
     if (!d.bankBinding && !d.dispatchAllowed && d.event == SecurityEvent::Update &&
-        (hasRecipientMail(*_state) || (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
+        ((!d.activityReads && supportsLiveComputerActivity(*_state)) ||
+         hasRecipientMail(*_state) || (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
                                        _state->date > _state->worldSchedule->events.front().date)))
         return false;
     for (const auto &address : d.inputs.route)
@@ -1601,10 +1604,10 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");
     if (!world && event == SecurityEvent::Update &&
-        (hasRecipientMail(source) ||
+        (supportsLiveComputerActivity(source) || hasRecipientMail(source) ||
          (source.worldSchedule && !source.worldSchedule->events.empty() &&
           source.date > source.worldSchedule->events.front().date)))
-        throw std::logic_error("Queued mail or due events require a prepared world update");
+        throw std::logic_error("Computer activity, queued mail or due events require a prepared world update");
     const auto owner = _security;
     if (event != SecurityEvent::Connect && source.connected && !security())
         throw std::logic_error("Security event does not match the connection lifetime");
@@ -1682,10 +1685,20 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         const bool emptyRecipients = recipientSource.mail && !hasRecipientMail(recipientSource) &&
             owner->_generation.checkActive() && owner->_interest.checkActive() && owner->_expiry.checkActive() &&
             owner->_mail.active();
-        // No recipient/event callback can run, so selected progress is the complete result.
+        std::optional<ComputerActivity> activity;
+        if (event == SecurityEvent::Update && supportsLiveComputerActivity(recipientSource)) {
+            const auto seed = data->after ? data->after->randomSeed : data->progress->random;
+            activity = prepareComputerActivity(*owner->_content, recipientSource, seed, owner->_cancellation);
+        }
+        // RNG-only activity can share the progress path when no callbacks are due.
         if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
+            (!activity || !activity->requested()) &&
             source.worldSchedule &&
             (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date)) {
+            if (activity) {
+                progress(activity->randomSeed(), nextUpdate);
+                data->activityReads = std::move(activity);
+            }
             data->dispatchAllowed = false;
             return;
         }
@@ -1695,6 +1708,10 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
+        if (activity) {
+            data->changedComputerLogs = activity->changedLogs();
+            std::move(*activity).apply(*data->after);
+        }
         if (!emptyRecipients) {
             const WorldDispatchTiming recipientsTiming("recipient-mail");
             auto delivered = owner->prepareRecipients(*data->after);
@@ -1707,7 +1724,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->legal = scheduled.legal;
         data->generated = data->generated || scheduled.generated;
         data->companyGrowth = scheduled.companyGrowth;
-        data->agedComputerLogs = scheduled.agedComputerLogs;
+        data->changedComputerLogs = data->changedComputerLogs || scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
@@ -1935,7 +1952,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     }
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
     if ((d.console || !d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences ||
-         d.agedComputerLogs) && d.after->companyWorld) {
+         d.changedComputerLogs) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);

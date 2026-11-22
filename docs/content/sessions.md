@@ -30,7 +30,7 @@ to another provider if an opted-in rule fails.
 The default opens on 24 February at midnight with Player rank zero. Each warm-up iteration requests a
 world update, advances a day with the hour/minute draws, then draws a separate
 one-in-five gate for theft and deletion. Both gates run on the last iteration.
-The [computer sweep](world.md#opening-computer-activity), recipient mail,
+The [computer sweep](world.md#computer-activity), recipient mail,
 scheduler and starter constructors share one candidate and portable RNG
 stream. The saved seed is the xorshift state before the
 wrapped multiply/modulo mapping. The loan-interest scheduler sees no registered

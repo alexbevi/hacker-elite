@@ -110,8 +110,8 @@ run through the shared scheduler alongside [type-1 company growth](content/world
 logs, saved news and available offers in the same scheduled update.
 Government, ordinary, bank and plot company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
-[Opening computer activity](content/world.md#opening-computer-activity) now
-adds background files and logs during warm-up. Live computer sweeps and
+[Computer activity](content/world.md#computer-activity) adds background files
+and logs during warm-up and live updates. The
 [campaign computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates)
 remain open.
 [Player registration](content/sessions.md#opening-player-registration)

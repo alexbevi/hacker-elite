@@ -109,6 +109,70 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     require(file && file->data == FileData{"custom-ambient", 1, 3} && paired(state) &&
                 state.randomSeed == customRandom.state(), "Selected activity lost its custom file, log or RNG draw");
 }
+void verifyLiveComputerActivity(GameSession &session, const ContentSet &content, bool custom) {
+    auto &state = *session.state();
+    require(supportsLiveComputerActivity(state), "Live activity fixture lacks the generated gateway");
+    state.bootComplete = true;
+    std::uint32_t deadline = state.date + 1000;
+    for (auto &event : state.worldSchedule->events) {
+        event.date = deadline++;
+        if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+    }
+    state.worldNextUpdate = state.date - 1;
+
+    if (!custom) {
+        std::optional<ComputerActivity> quiet;
+        for (std::uint32_t seed = 1; seed <= 128; ++seed) {
+            auto activity = prepareComputerActivity(content, state, seed);
+            if (!activity.requested()) {
+                state.randomSeed = seed;
+                quiet = std::move(activity);
+                break;
+            }
+        }
+        require(quiet.has_value(), "No quiet activity seed in the starting cohort");
+        auto proposal = session.prepareLiveWorldUpdate();
+        require(!proposal.preview(), "Quiet activity copied the full world");
+        const auto host = std::ranges::find_if(state.hosts, [&](const SessionHost &host) {
+            return state.findComputer(host.address) && host.files &&
+                std::ranges::any_of(host.files->entries(), [](const auto &file) { return file.has_value(); });
+        });
+        require(host != state.hosts.end(), "Quiet activity fixture lacks a populated bank");
+        FileBank empty;
+        std::swap(*host->files, empty);
+        bool rejected = false;
+        try { session.commitSecurity(proposal); }
+        catch (const std::logic_error &) { rejected = true; }
+        std::swap(*host->files, empty);
+        require(rejected, "An RNG-only sweep ignored a stale file-bank observation");
+        auto retried = session.prepareLiveWorldUpdate();
+        session.commitSecurity(retried);
+        require(state.randomSeed == quiet->randomSeed() && state.worldNextUpdate > state.date,
+                "Quiet activity lost RNG progress or the shared deadline");
+        state.worldNextUpdate = state.date - 1;
+    }
+
+    std::optional<ComputerActivity> material;
+    for (std::uint32_t seed = 1; seed <= 128; ++seed) {
+        auto activity = prepareComputerActivity(content, state, seed);
+        if (activity.changedLogs()) {
+            state.randomSeed = seed;
+            material = std::move(activity);
+            break;
+        }
+    }
+    require(material.has_value(), "No log-producing activity seed in the starting cohort");
+    const auto before = state;
+    auto expected = state;
+    std::move(*material).apply(expected);
+    auto proposal = session.prepareLiveWorldUpdate();
+    require(proposal.preview() && proposal.dispatchesWorld() && state.sameWorld(before),
+            "Material computer activity did not prepare an isolated world proposal");
+    expected.worldNextUpdate = proposal.state().worldNextUpdate;
+    require(proposal.state().sameWorld(expected), "Live activity proposed unexpected bank or RNG effects");
+    session.commitSecurity(proposal);
+    require(state.sameWorld(expected), "Live activity did not publish the proposed files, logs and RNG");
+}
 void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
     const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
@@ -502,6 +566,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
+        verifyLiveComputerActivity(resumed, *shared->content, false);
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");
@@ -636,6 +701,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 return file && file->data.title == "custom-ambient";
             });
         }), "Selected ambient activity did not reach the first saved world");
+        auto restored = prepareSession(*shared->sessions, *shared->content, frontend.session()->profile, {}, {}, nullptr,
+                                       shared->resources->reader());
+        GameSession activitySession;
+        activitySession.publish(restored, *shared->content);
+        verifyLiveComputerActivity(activitySession, *shared->content, true);
+        activitySession.save(*shared->sessions, *shared->content);
+        const auto savedActivity = shared->sessions->load(activitySession.state()->profile, *shared->content);
+        require(savedActivity && savedActivity->state.sameWorld(*activitySession.state()),
+                "Save and load lost committed live computer activity");
         for (const auto &[name, bytes] : checkpoint)
             require(Detail::readFile(root / "active" / name, 4 * 1024 * 1024) == bytes,
                     "Session publication rewrote its connected checkpoint");

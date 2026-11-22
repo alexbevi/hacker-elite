@@ -343,12 +343,15 @@ The [growth contract check](../../tests/monthly_company_growth.py) compares
 two due periods and a fresh-process restart under default and replacement
 rules, then opens the saved size-based fine in the Mission pane.
 
-### Opening computer activity
+### Computer activity
 
-The opening calendar runs a computer sweep after the shared world-update gate
-admits a tick and before recipient mail and due callbacks. The selected
-`org.hackerelite.base:world.computer-activity` requires `computer-activity-v1`,
-API 1 and `behaviors-v1`. It exports stateless
+The opening calendar and live world updates run a computer sweep after the
+shared world-update gate admits a tick and before recipient mail and due
+callbacks. Live activity requires captured canonical computers and the local
+Gateway role. Older saves can participate as soon as opening has those facts.
+Connected updates enter the sweep after the existing connection security
+preparation. The selected `org.hackerelite.base:world.computer-activity`
+requires `computer-activity-v1`, API 1 and `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
 one-based indices. Locations include saved hosts without computers.
@@ -357,7 +360,7 @@ one-based indices. Locations include saved hosts without computers.
 | --- | --- |
 | `running(computer: integer) -> boolean` | Read the captured running flag. |
 | `has_files(computer: integer) -> boolean` | Report whether a known file bank has a live entry. |
-| `random(minimum, maximum: integer) -> integer` | Draw inclusively from the opening candidate's RNG. |
+| `random(minimum, maximum: integer) -> integer` | Draw inclusively from the world candidate's RNG. |
 | `add_file(computer: integer, title: string, size: integer) -> boolean` | Request one ordinary data file on a running computer. Use first-free placement. Return false if the bank is absent or lacks space, an entry slot or an identity. |
 | `add_log(computer, source: integer, caption: string) -> boolean` | Append a paired current-date file-access log on a running computer. Resolve the caption key from the owner's default catalog and use the selected source location. Return false for an absent or full log bank. |
 
@@ -366,11 +369,15 @@ a live file. A hit draws a suffix and size, then tries to place a file named
 `background-data-<suffix>`. The independent one-in-1,000 log chance runs
 for every running computer. A hit draws one location and uses the file-access
 caption. A refused insertion retains the draws. Invalid or repeated requests,
-script errors and cancellation discard staged banks and RNG together. The first
-save retains the resulting files and logs through their existing storage.
+script errors and cancellation discard staged banks and RNG together. Saved
+games retain the resulting files and logs through their existing storage.
+Live ticks that only draw RNG check computer identities, running flags, file
+presence and location count before publishing the new seed and cursor. Ticks
+that request a bank change use the full world proposal, including the Files
+and Logs page preflight. A rejected proposal retains the accepted world.
 The [startup check](../../tests/session_startup.py) covers the default draws,
-replacement activity, rollback and publication after a save retry.
-Live computer activity and infection effects remain open.
+replacement activity, rollback, saved live changes and publication after a save
+retry. Infection effects remain open.
 [Native mapping](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Fixed services during session opening
