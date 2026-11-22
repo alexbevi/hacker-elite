@@ -36,20 +36,24 @@ void check(bool success) {
 } // namespace
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
-    : help(shared.data, shared.content->catalogs(), shared.locale, shared.assets->fonts, now, shared.localized),
-      controls(shared.data, shared.assets->fonts, shared.content->catalogs(), shared.locale, help.scene()),
-      input(window, renderer, shared.data, shared.assets->fonts, controls.buttons, controls.messages,
-            shared.content->catalogs(), shared.assets->theme, shared.locale, help.scene().referenceEnglish()),
+    : LoginScreen(window, renderer, shared, *shared.assets, now) {}
+
+LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
+                         const LoginAssets &assets, std::uint32_t now)
+    : help(shared.data, shared.content->catalogs(), shared.locale, assets.fonts, now, shared.localized),
+      controls(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, help.scene()),
+      input(window, renderer, shared.data, assets.fonts, controls.buttons, controls.messages,
+            shared.content->catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
       exit(controls.buttons),
       actions(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages),
       loading(shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
-      roster(shared.data, shared.assets->fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
+      roster(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
              input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene().referenceEnglish()),
       retirement(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, roster,
                  shared.profiles ? &*shared.profiles : nullptr, shared.retirement ? &*shared.retirement : nullptr),
-      _renderer(renderer), _shared(shared),
-      _preview(renderer, *shared.assets, help.scene()), _messages(renderer, shared.assets->fonts, shared.assets->theme),
-      _tooltips(renderer, shared.assets->fonts, shared.assets->theme), _rows(renderer, shared.assets->fonts, shared.assets->theme) {}
+      _renderer(renderer), _shared(shared), _assets(assets),
+      _preview(renderer, assets, help.scene()), _messages(renderer, assets.fonts, assets.theme),
+      _tooltips(renderer, assets.fonts, assets.theme), _rows(renderer, assets.fonts, assets.theme) {}
 
 void LoginScreen::draw(std::int64_t unixSeconds) {
     _preview.draw(&controls.buttons, &_tooltips);
@@ -71,9 +75,9 @@ void LoginScreen::drawLoading() {
     }
     check(SDL_RenderFillRect(&_renderer, &strip));
     const auto caption = _shared.content->catalogs().lookup(_shared.locale, "org.hackerelite.base:ui.load.progress");
-    const auto text = prepareRemoteText(_shared.data, _shared.assets->fonts, caption, RemoteTextStyle::Button,
+    const auto text = prepareRemoteText(_shared.data, _assets.fonts, caption, RemoteTextStyle::Button,
                                         captionBounds, help.scene().referenceEnglish());
-    RemoteTextPainter painter(_renderer, _shared.assets->fonts, _shared.assets->theme);
+    RemoteTextPainter painter(_renderer, _assets.fonts, _assets.theme);
     painter.draw(text);
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
 }

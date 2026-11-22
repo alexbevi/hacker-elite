@@ -18,6 +18,8 @@ public:
     // Main thread. Shared startup services and the SDL window/renderer outlive
     // the screen. Destruction cancels callbacks/input before controls and help.
     LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now);
+    LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
+                const LoginAssets &assets, std::uint32_t now);
     LoginScreen(const LoginScreen &) = delete;
     LoginScreen &operator=(const LoginScreen &) = delete;
     void draw(std::int64_t unixSeconds);
@@ -37,6 +39,7 @@ public:
 private:
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
+    const LoginAssets &_assets;
     CatalogLoginPreview _preview;
     MessageBoxView _messages;
     TooltipView _tooltips;

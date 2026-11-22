@@ -6,9 +6,13 @@
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect panel{172, 147, 680, 474};
-constexpr int firstRow = 214, rowStep = 55;
-constexpr SDL_Rect valueBounds(int y) { return {575, y, 168, 30}; }
+constexpr SDL_Rect panel{258, 260, 508, 248};
+constexpr int buttonHeight = 15;
+constexpr SDL_Rect title{panel.x + 3, panel.y + 3, panel.w - 6, buttonHeight};
+constexpr int firstRow = 299, rowStep = 33;
+constexpr int footerY = panel.y + panel.h - buttonHeight - 3;
+constexpr int footerWidth = (title.w - 2) / 2;
+constexpr SDL_Rect valueBounds(int y) { return {552, y, 144, buttonHeight}; }
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
@@ -19,23 +23,24 @@ OptionsScreen::OptionsScreen(SDL_Renderer &renderer, const CatalogLoginData &sha
                shared.localized),
       _renderer(renderer), _shared(shared), _values(initial), _backgrounds(renderer, shared.assets->theme),
       _text(renderer, shared.assets->fonts, shared.assets->theme),
-      _messageView(renderer, shared.assets->fonts, shared.assets->theme) {
-    _labels.push_back(label("title", {208, 168, 610, 26}, RemoteTextStyle::Title));
+      _messageView(renderer, shared.assets->fonts, shared.assets->theme),
+      _border(shared.assets->theme.color("PanelBorder").rgb()) {
+    _labels.push_back(label("title", title, RemoteTextStyle::Button));
     constexpr std::array rows{"resolution", "font-size", "button-animation", "music-enabled", "sound-enabled"};
     for (std::size_t i = 0; i < rows.size(); ++i)
-        _labels.push_back(label(rows[i], {215, firstRow + static_cast<int>(i) * rowStep, 292, 32}, RemoteTextStyle::Subtitle));
+        _labels.push_back(label(rows[i], {280, firstRow + static_cast<int>(i) * rowStep, 225, buttonHeight}, RemoteTextStyle::Subtitle));
 
     const auto cycle = [&](const std::string &id, int y, unsigned OptionsPreferences::*value,
                            std::vector<RemoteText> labels) {
         const auto count = static_cast<unsigned>(labels.size());
-        add(id + ".previous", {528, y, 43, 30}, "previous", [this, id, value, count](Button &) {
+        add(id + ".previous", {526, y, 24, buttonHeight}, "previous", [this, id, value, count](Button &) {
             const auto next = (_values.options.*value + count - 1) % count;
             select(id, next);
             _values.options.*value = next;
         });
         add(id, valueBounds(y), {}, {}).labels = std::move(labels);
         select(id, _values.options.*value);
-        add(id + ".next", {747, y, 43, 30}, "next", [this, id, value, count](Button &) {
+        add(id + ".next", {698, y, 24, buttonHeight}, "next", [this, id, value, count](Button &) {
             const auto next = (_values.options.*value + 1) % count;
             select(id, next);
             _values.options.*value = next;
@@ -66,9 +71,10 @@ OptionsScreen::OptionsScreen(SDL_Renderer &renderer, const CatalogLoginData &sha
     toggle("options.button-animation", 2, _values.options.buttonAnimation);
     toggle("options.music-enabled", 3, _values.audio.musicEnabled);
     toggle("options.sound-enabled", 4, _values.options.soundEnabled);
-    _labels.push_back(label("restart-font", {215, 496, 575, 25}, RemoteTextStyle::Text));
-    add("options.cancel", {215, 551, 180, 32}, "cancel", [this](Button &) { _request = Request::Cancel; });
-    add("options.apply", {610, 551, 180, 32}, "apply", [this](Button &) { _request = Request::Apply; });
+    add("options.cancel", {title.x, footerY, footerWidth, buttonHeight}, "cancel",
+        [this](Button &) { _request = Request::Cancel; });
+    add("options.apply", {title.x + footerWidth + 2, footerY, footerWidth, buttonHeight}, "apply",
+        [this](Button &) { _request = Request::Apply; });
 }
 
 RemoteText OptionsScreen::label(std::string_view key, SDL_Rect bounds, RemoteTextStyle style) const {
@@ -116,6 +122,11 @@ void OptionsScreen::draw() {
     check(SDL_SetRenderDrawColor(&_renderer, 0, 0, 0, 255));
     check(SDL_RenderClear(&_renderer));
     _backgrounds.panel(panel);
+    check(SDL_SetRenderDrawBlendMode(&_renderer, SDL_BLENDMODE_NONE));
+    check(SDL_SetRenderDrawColor(&_renderer, _border.r, _border.g, _border.b, 255));
+    const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
+    check(SDL_RenderRect(&_renderer, &frame));
+    _backgrounds.button(title, ButtonState::Normal);
     for (const auto &label : _labels)
         _text.draw(label);
     for (const auto &control : _controls) {

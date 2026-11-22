@@ -43,6 +43,10 @@ LoginAssets::LoginAssets(const Resources &resources, const std::vector<std::vect
     }
 }
 
+LoginAssets::LoginAssets(const LoginAssets &source, int fontPointAdjustment)
+    : theme(source.theme), fonts(source.fonts, fontPointAdjustment), images(source.images),
+      pointerImages(source.pointerImages) {}
+
 LoginPreview::LoginPreview(SDL_Renderer &renderer, const LoginAssets &assets)
     : _renderer(&renderer), _theme(&assets.theme),
       _smallText(renderer, assets.fonts.get(FontRole::Small)),

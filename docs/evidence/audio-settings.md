@@ -100,16 +100,20 @@ provider state, gameplay rule or new string ID is added.
 
 The Login Options action opens one page with choices for window size and font
 size and separate toggles for button animation, music and sound. Apply saves
-the whole selection through the existing preference transaction. Cancel and
-Escape return to the same Login screen. A failed write keeps the editor open
+the whole selection through the existing preference transaction. The footer
+uses the same compact gradient buttons as the mission and mail panes. Cancel
+and Escape discard the staged settings. A failed write keeps the editor open
 and restores any window size changed by that attempt.
 
-Resolution presets resize the window. The renderer keeps its 1024×768 logical
-canvas and letterboxes it. Font presets use the standard point sizes or shift
-each font role by one point. The new fonts load on restart because the active
-screens borrow the current font set. Button animation controls HUD toolbar
-and notification movement and public-server menu button movement. Sound
-disable silences the effects master independently of music and global mute.
+Resolution presets resize the window on Apply, including when a manual resize
+changed the window since the preset was last applied. The renderer keeps its
+1024×768 logical canvas and letterboxes it. Font presets use the standard point
+sizes or shift each font role by one point. Apply prepares a new font set and
+Login screen with the current name and code before saving. The new screen and
+fonts become active after the save, and subsequent screens use the same set.
+Button animation controls HUD toolbar and notification movement and public-server
+menu button movement. Sound disable silences the effects master independently of
+music and global mute.
 
 V3 retains the v2 audio block and adds an `options` object with `window_width`,
 `window_height`, `font_size`, `button_animation` and `sound_enabled`. Font values

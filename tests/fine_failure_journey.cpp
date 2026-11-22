@@ -43,10 +43,10 @@ void checkpoint(const fs::path &home, const SessionState &state, const ContentSe
 struct Journey {
     SDL_Window &window;
     SDL_Renderer &renderer;
-    const CatalogLoginData &shared;
+    CatalogLoginData &shared;
     Frontend front;
     std::uint32_t now = 1000;
-    Journey(SDL_Window &w, SDL_Renderer &r, const CatalogLoginData &shared)
+    Journey(SDL_Window &w, SDL_Renderer &r, CatalogLoginData &shared)
         : window(w),renderer(r),shared(shared),front(w,r,shared,0) {
         require(front.login() && front.login()->input.replace("userid_name","Agent") &&
                 front.login()->input.replace("userid_code","unused"),"Cannot enter restored fine login");

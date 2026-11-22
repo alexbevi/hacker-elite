@@ -133,8 +133,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             auto shared = sharedData(directory);
             Frontend front(*window, *renderer, *shared, 0);
             auto *login = front.login();
+            require(login->input.replace("userid_name", "Agent") && login->input.replace("userid_code", "test"),
+                    "Could not prepare the Login fields");
             click(front, login->controls.buttons, "options");
             require(front.options(), "Login Options did not open");
+            const auto cancel = front.options()->buttons.get("options.cancel")->bounds;
+            const auto apply = front.options()->buttons.get("options.apply")->bounds;
+            require(cancel.y == apply.y && cancel.h == 15 && apply.h == cancel.h &&
+                        apply.w == cancel.w && apply.x == cancel.x + cancel.w + 2,
+                    "Options footer lost the compact adjacent button layout");
+            const auto footerGradient = shared->assets->theme.color("ButtonNormalB").rgb();
+            front.draw(0);
+            for (const auto bounds : {cancel, apply}) {
+                const SDL_Rect corner{bounds.x, bounds.y, 1, 1};
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixel(
+                    SDL_RenderReadPixels(renderer.get(), &corner), SDL_DestroySurface);
+                check(bool(pixel));
+                Uint8 r, g, b, a;
+                check(SDL_ReadSurfacePixel(pixel.get(), 0, 0, &r, &g, &b, &a));
+                require(r == footerGradient.r && g == footerGradient.g && b == footerGradient.b && a == 255,
+                        "Options footer did not draw the normal button gradient");
+            }
+            check(SDL_RenderPresent(renderer.get()));
+            click(front, front.options()->buttons, "options.font-size.next");
             click(front, front.options()->buttons, "options.music-enabled");
             click(front, front.options()->buttons, "options.cancel");
             require(!front.options() && front.login() == login && front.menuMusic().selection() &&
@@ -149,24 +170,38 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             fs::rename(path, directory / "parked");
             fs::create_directory(path);
             click(front, front.options()->buttons, "options.apply");
-            require(front.options() && front.options()->messages.visible() && front.menuMusic().selection(),
-                    "Failed Options write published playback changes or closed the editor");
+            require(front.options() && front.options()->messages.visible() && front.menuMusic().selection() &&
+                        front.login() == login && shared->assets->fonts.get(FontRole::Small).metrics().points == 7,
+                    "Failed Options write published playback or fonts, or closed the editor");
             checkSize(1024, 768);
             fs::remove(path);
             fs::rename(directory / "parked", path);
             click(front, front.options()->buttons, "msgbox_close");
             click(front, front.options()->buttons, "options.apply");
             const auto saved = prefs.values();
-            require(!front.options() && front.login() == login && !front.menuMusic().selection() && saved.firstTime == false &&
+            require(!front.options() && !front.menuMusic().selection() && saved.firstTime == false &&
                         saved.options == OptionsPreferences{2, 2, false, false} && !saved.audio.musicEnabled &&
                         saved.audio.effectsVolume == 192 && !saved.audio.muted, "Apply did not publish all five settings");
+            require(shared->assets->fonts.get(FontRole::Small).metrics().points == 8 &&
+                        shared->assets->fonts.get(FontRole::Medium).metrics().points == 9 &&
+                        shared->assets->fonts.get(FontRole::Large).metrics().points == 13 &&
+                        front.login()->controls.buttons.get("userid_name")->caption == "Agent" &&
+                        front.login()->controls.buttons.get("userid_code")->caption == "test",
+                    "Apply did not rebuild Login at the new size with its existing fields");
+            checkSize(1280, 720);
+            front.draw(0);
+            check(SDL_RenderPresent(renderer.get()));
+
+            check(SDL_SetWindowSize(window.get(), 900, 700));
+            checkSize(900, 700);
+            click(front, front.login()->controls.buttons, "options");
+            click(front, front.options()->buttons, "options.apply");
+            require(!front.options(), "Reapplying the selected preset failed");
             checkSize(1280, 720);
             check(SDL_SetAudioPostmixCallback(front.audioOutput().deviceId(), Tap::observe, &tap));
             front.audioOutput().loadEffect("tone", shared->resources->read("sounds/tone.wav"));
             require(front.audioOutput().playEffect("tone").has_value(), "Could not queue the effect for the mute check");
             tap.expect(front.audioOutput(), 0);
-            require(shared->assets->fonts.get(FontRole::Small).metrics().points == 7,
-                    "Apply invalidated the current font set");
         }
         check(SDL_SetWindowSize(window.get(), 1024, 768));
         {

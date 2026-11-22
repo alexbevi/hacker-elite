@@ -64,7 +64,7 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
     return report.reference;
 }
 }
-Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,
+Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
                    AutosaveWriter autosaveWriter)
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(frontendResources(shared), _audio),
@@ -99,11 +99,13 @@ void Frontend::chooseStartup(std::uint32_t now) {
     try {
         if (_shared->preferences)
             settings = _shared->preferences->values();
+        auto fonts = prepareLoginFonts(settings.options.fontSize, now);
         if (settings.options.resolution != _optionsPreferences.resolution) {
             const auto [width, height] = windowResolutions[settings.options.resolution];
             if (!SDL_SetWindowSize(_window, width, height))
                 throw std::runtime_error(SDL_GetError());
         }
+        publishLoginFonts(std::move(fonts));
         _optionsPreferences = settings.options;
     } catch (const std::exception &) {
         _failed = true;
@@ -171,6 +173,24 @@ void Frontend::enterOptions(std::uint32_t now) {
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:options.open-failed"), now);
     }
 }
+Frontend::LoginFontChange Frontend::prepareLoginFonts(unsigned preset, std::uint32_t now) {
+    const int adjustment = fontPointAdjustments[preset];
+    if (adjustment == _shared->assets->fonts.pointAdjustment())
+        return {};
+    auto assets = std::make_unique<LoginAssets>(*_shared->assets, adjustment);
+    auto login = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *assets, now);
+    const std::array fields{
+        InputFieldReplacement{"userid_name", _login->controls.buttons.get("userid_name")->caption},
+        InputFieldReplacement{"userid_code", _login->controls.buttons.get("userid_code")->caption}};
+    login->input.prepareReplacements(fields)->publish();
+    return {std::move(assets), std::move(login)};
+}
+void Frontend::publishLoginFonts(LoginFontChange change) {
+    if (change.login) {
+        _login = std::move(change.login);
+        _shared->assets = std::move(change.assets);
+    }
+}
 void Frontend::consumeOptions(std::uint32_t now) {
     const auto request = _options->takeRequest();
     if (!request) return;
@@ -184,10 +204,11 @@ void Frontend::consumeOptions(std::uint32_t now) {
     try {
         if (!_shared->preferences)
             throw std::runtime_error("Application preferences directory is unavailable");
-        if (settings.options.resolution != _optionsPreferences.resolution) {
-            if (!SDL_GetWindowSize(_window, &previousWidth, &previousHeight))
-                throw std::runtime_error(SDL_GetError());
-            const auto [width, height] = windowResolutions[settings.options.resolution];
+        auto fonts = prepareLoginFonts(settings.options.fontSize, now);
+        if (!SDL_GetWindowSize(_window, &previousWidth, &previousHeight))
+            throw std::runtime_error(SDL_GetError());
+        const auto [width, height] = windowResolutions[settings.options.resolution];
+        if (width != previousWidth || height != previousHeight) {
             if (!SDL_SetWindowSize(_window, width, height))
                 throw std::runtime_error(SDL_GetError());
             resized = true;
@@ -197,14 +218,16 @@ void Frontend::consumeOptions(std::uint32_t now) {
         if (result.cleanup)
             std::fputs("Hacker Elite: Options saved; staging cleanup needs attention\n", stderr);
         _optionsPreferences = settings.options;
+        _options.reset();
+        publishLoginFonts(std::move(fonts));
         applyAudioPreferences(settings.audio);
         serviceMusic();
-        _options.reset();
     } catch (const std::exception &error) {
         if (resized && !saved && !SDL_SetWindowSize(_window, previousWidth, previousHeight))
             HE_DEBUG(1, Debug::Component::Graphics, "Could not restore the previous window size: %s", SDL_GetError());
         HE_DEBUG(1, Debug::Component::Ui, "Options could not apply: %s", error.what());
-        _options->messages.showError(
+        auto &messages = saved ? _login->controls.messages : _options->messages;
+        messages.showError(
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, saved ? "org.hackerelite.base:options.audio-failed" :
                 "org.hackerelite.base:options.apply-failed"), now);

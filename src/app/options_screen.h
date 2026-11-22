@@ -39,6 +39,7 @@ private:
     ButtonBackgrounds _backgrounds;
     RemoteTextPainter _text;
     MessageBoxView _messageView;
+    Rgb _border;
     std::vector<RemoteText> _labels;
     std::vector<Control> _controls;
 };

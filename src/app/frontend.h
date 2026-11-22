@@ -29,7 +29,7 @@ public:
     using AutosaveWriter = std::function<SessionPublication(const SessionStorage &, SessionState &, const ContentSet &)>;
     // Main thread, with the app's 1024x768 logical canvas. Window/renderer and
     // shared startup services outlive the screens and autosave job.
-    Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,
+    Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
              AutosaveWriter autosaveWriter = &SessionStorage::save);
     void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
@@ -72,6 +72,12 @@ private:
     void applyAudioPreferences(const AudioPreferences &settings);
     void enterOptions(std::uint32_t now);
     void consumeOptions(std::uint32_t now);
+    struct LoginFontChange {
+        std::unique_ptr<LoginAssets> assets;
+        std::unique_ptr<LoginScreen> login;
+    };
+    LoginFontChange prepareLoginFonts(unsigned preset, std::uint32_t now);
+    void publishLoginFonts(LoginFontChange change);
     void persistPreference(StartupTransition transition);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
@@ -106,7 +112,7 @@ private:
     ButtonManager &activeButtons();
     SDL_Window *_window;
     SDL_Renderer *_renderer;
-    const CatalogLoginData *_shared;
+    CatalogLoginData *_shared;
     AudioOutput _audio;
     MenuMusic _music;
     ClickSound _click;
