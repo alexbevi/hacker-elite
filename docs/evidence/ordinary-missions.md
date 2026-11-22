@@ -2357,6 +2357,15 @@ Its SHA-256 is `59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc
 in both datasets. It defines no File Server. This check includes all nine
 mounted archives and loose LAN text files in those two roots.
 
+The GOG Linux x86-64 program `/Linux/uplink.bin.x86_64` has on-disk
+SHA-256 `528ad882edf20519c6b8243512eca0c5aab81a5528ac2506558899fcd157b3db`
+and saved revision `1792874149574:69fb315e:3`. Its Ghidra references and ELF
+disassembly identify 13 direct calls to the typed cluster overload
+`0x004c4f60`. Each supplies a constant kind in ESI. The values are 1, 2, 4,
+5 and 8 through 16. The typed computer overload `0x004b85c0` has no direct
+call references. The loader at `0x004caf20` calls the named generators for
+authored node types, with no File Server path in that dispatch.
+
 The macOS retail 1.6.9 application and its bundled Mac demo also returned
 empty `data/lans/*.txt` listings through the macOS resource mount. The
 retail application's decoded LAN list was empty. Ghidra's `/macOS/Uplink`
