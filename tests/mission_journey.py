@@ -487,8 +487,9 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
             if career:
-                phases = [('knowledgeable', 180)] if resume_knowledgeable else [
-                    ('paid', 600), ('experienced', 720), ('knowledgeable', 180)]
+                phases = [('knowledgeable', 330), ('uberskilled', 90)]
+                if not resume_knowledgeable:
+                    phases = [('paid', 600), ('experienced', 720)] + phases
                 for mode, timeout in phases:
                     checkpoint = root / f'{scenario}-{mode}-profiles'
                     before_checkpoint = snapshots(checkpoint)

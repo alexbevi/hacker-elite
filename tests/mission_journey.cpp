@@ -4016,6 +4016,69 @@ void reopenKnowledgeableCareer(Tour &t, const fs::path &home, const std::string 
             "The generated remove-user job lost its person objective or included unrelated grants");
     t.showOffer(offer);
     std::cout << "Reopened Knowledgeable, observed its live offer mix and displayed a generated remove-user job\n";
+    t.disconnect();
+
+    const auto funded = [&](const SessionMissionOffer &offer) {
+        if (offer.mission.type != 7 || !offer.mission.accountChange ||
+            offer.minimumRating > static_cast<int>(state.uplinkRating)) return false;
+        const auto &objective = *offer.mission.accountChange;
+        const auto source = state.financialAccount(objective.source);
+        return objective.source != objective.destination && source && source->balance >= objective.amount &&
+               state.financialAccount(objective.destination).has_value();
+    };
+    for (unsigned paid = 0; state.uplinkRating < 9 && paid < 8; ++paid) {
+        const auto candidate = std::ranges::find_if(state.missionBoard->offers, funded);
+        const auto work = candidate == state.missionBoard->offers.end() ? awaitCareerOffer(t, 7, funded) : *candidate;
+        acceptCareerOffer(t, work);
+        const auto &job = work.mission;
+        transferAccountChange(t, job, job.accountChange->amount);
+        const auto score = state.mail->uplinkScore;
+        const auto balance = state.account.balance;
+        t.submit(job.id);
+        require(state.mail->uplinkScore == score + static_cast<std::int32_t>(job.difficulty) &&
+                    state.account.balance == balance + job.payment,
+                "The paid transfer did not advance the career score and balance");
+        t.clearOldMail();
+        std::cout << "Later account change paid at score " << state.mail->uplinkScore << std::endl;
+    }
+    require(state.uplinkRating == 9 && state.mail->uplinkScore >= 160, "Paid transfers did not earn Uber-Skilled");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Uber-Skilled") != std::string::npos; },
+            "Status did not show the earned Uber-Skilled rank");
+    t.click("hud_status");
+    const auto framing = awaitCareerOffer(t, 5);
+    require(framing.mission.frameUserCrime && framing.minimumRating == 9,
+            "The generated framing offer lost its objective or viewing rank");
+    t.showOffer(framing);
+    t.disconnect();
+
+    const auto checkpoint = home.parent_path() / "financial-career-default-uberskilled-profiles";
+    fs::copy(home, checkpoint, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    t.session.save(SessionStorage(checkpoint), *t.shared.content);
+    std::ofstream out(checkpoint / "career.json");
+    out << Json{{"record_sha256", recordHash(state, *t.shared.content)}, {"score", state.mail->uplinkScore},
+                {"offer", framing.mission.id}};
+    out.close();
+    require(!out.fail(), "Cannot save the Uber-Skilled career checkpoint");
+    std::cout << "Earned Uber-Skilled and displayed a new framing offer\n";
+}
+
+void reopenUberSkilledCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    const auto &state = *t.session.state();
+    Json expected;
+    std::ifstream(home / "career.json") >> expected;
+    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.uplinkRating == 9 &&
+                state.mail->uplinkScore == expected.at("score") && state.missions.empty(),
+            "Reopening changed the Uber-Skilled rank or world");
+    const auto &offers = state.missionBoard->offers;
+    const auto framing = std::ranges::find(offers, expected.at("offer").get<std::uint32_t>(),
+                                          [](const auto &offer) { return offer.mission.id; });
+    require(framing != offers.end() && framing->mission.type == 5 && framing->mission.frameUserCrime,
+            "Reopening lost the generated framing offer");
+    const auto offer = *framing;
+    t.showOffer(offer);
+    std::cout << "Reopened Uber-Skilled and displayed the same framing offer\n";
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -4466,14 +4529,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool paidOnly = mode == "paid";
     const bool experienced = mode == "experienced";
     const bool knowledgeable = mode == "knowledgeable";
-    const bool continuingCareer = career && (paidOnly || experienced || knowledgeable);
+    const bool uberSkilled = mode == "uberskilled";
+    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled;
+    const bool continuingCareer = career && (paidOnly || rankCheckpoint);
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
-    require(career || (!experienced && !knowledgeable), "Rank checkpoint mode requires the career journey");
+    require(career || !rankCheckpoint, "Rank checkpoint mode requires the career journey");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
-    const auto home = root / (scenario + (knowledgeable ? "-knowledgeable-profiles" :
-                                         experienced ? "-experienced-profiles" :
-                                         career && paidOnly ? "-paid-profiles" : "-profiles"));
+    const auto suffix = continuingCareer ? "-" + std::string(mode) + "-profiles" : "-profiles";
+    const auto home = root / (scenario + suffix);
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
@@ -4571,6 +4635,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     t.retailAssets = !retail.empty();
     if (experienced) { reopenExperiencedCareer(t, home, restoredHash); return; }
     if (knowledgeable) { reopenKnowledgeableCareer(t, home, restoredHash); return; }
+    if (uberSkilled) { reopenUberSkilledCareer(t, home, restoredHash); return; }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4741,7 +4806,7 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" &&
-            mode != "experienced" && mode != "knowledgeable") return 2;
+            mode != "experienced" && mode != "knowledgeable" && mode != "uberskilled") return 2;
         run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
             argc == 9 ? fs::path(argv[8]) : fs::path{});
         return 0;

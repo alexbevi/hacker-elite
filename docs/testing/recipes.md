@@ -320,6 +320,10 @@ Status pane shows the earned rank. A fresh process reopens the complete
 Knowledgeable record and follows new account-change, shutdown and remove-user
 offers while checking that ordinary offers stay within the native rank-8
 mix. Internal Services displays the generated remove-user brief.
+The same career completes funded account-change offers and checks the
+employer pay and score for each. Status shows the earned Uber-Skilled rank.
+The scheduler generates a framing offer visible at rank 9. The next process
+verifies the complete saved record and opens the same framing brief.
 The driver checks the bytes and modification times of all input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career

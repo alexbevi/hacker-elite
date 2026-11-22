@@ -326,8 +326,10 @@ and [test-selection policy](TESTING.md).
   earned rank. A new process reopens that world and follows its recurring
   board through account-change, shutdown and remove-user generation.
   Internal Services displays the newly generated remove-user brief.
-  Progression beyond Knowledgeable, startup parity, remaining LAN behavior
-  and built-in campaign outcomes remain open.
+  Further paid account changes earn Uber-Skilled. A newly generated framing
+  brief opens at rank 9 and remains on the board after reopening the earned
+  save. Progression beyond Uber-Skilled, startup parity, remaining LAN
+  behavior and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

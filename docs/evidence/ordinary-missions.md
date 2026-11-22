@@ -620,7 +620,9 @@ At Knowledgeable (rank 8), the nonzero ordinary weights are 5 for type 3,
 15 for type 4, 20 each for types 7 and 8, and 40 for type 10. The framing
 row, type 5 at `081b8760`, first has weight 40 at rank 9. The remove-user
 row, type 10 at `081b8940`, starts one rank earlier. The offer's viewing
-rank is checked separately from generation.
+rank is checked separately from generation. Rank 10 drops type 4. Ranks
+11 through 16 share the same weights, 5 each for types 1–4 and 20 each for
+types 5, 7, 8 and 10.
 
 GetRandomCompany `08154c80` samples the full company index array until it finds
 a nonzero-type company outside Player/Government/Uplink/Sample Company and the
