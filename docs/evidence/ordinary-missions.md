@@ -469,6 +469,25 @@ probability-table bytes or name-generation equivalence at the planning checkpoin
 The bounded MS3 recovery below establishes the delivered expressions and inputs;
 it does not establish complete native-world or seed parity.
 
+### Single-file target birth
+
+Read-only checks of the pinned Linux program at revision
+1792877132011:57ded7a6:3 confirmed the empty-pool path. The single-file
+branches of Generate_StealFile (0x0813ed20) and Generate_DestroyFile
+(0x0813dad0) call GetRandomLowSecurityComputer (0x0815a400) with mask 2
+after the family draw. GetRandomComputer (0x0815a0d0) walks the computer-name
+index, resolves each name and filters by mask, targetability, running state
+and Government ownership. With an empty filtered pool and a nonempty global
+index, it calls GetRandomCompany and GenerateComputer (0x0815a050).
+Mask 2 calls GenerateInternalServicesMachine. The new target returns without
+a selection draw. The caller rejects a target owned by the employer before
+running the single-file constructor.
+
+The [standalone selection](../content/missions.md#single-file-target-selection)
+retains the birth when no offer follows. A protected newborn leaves no offer
+when the remaining pool cannot yield an eligible target. The generation check
+compares both factory declines against the isolated birth and its expected RNG.
+
 ### MS3 initial supported offers
 
 Recovery uses the same exact project/program/hash above. The current MCP project
@@ -496,9 +515,9 @@ Darwin Research Associates. GetRandomComputer `0815a0d0` filters by type mask,
 targetable/running and non-Government ownership before drawing. LowSecurity
 `0815a400` repeatedly chooses from that pool until neither proxy nor firewall is
 enabled and trace action is at most 7. It does not test trace speed or openness.
-The delivered default preserves rejection draws over the available ordered
-company/type-2 pool. No eligible pool returns no supported job rather than
-inventing the native fallback's new computer.
+The default preserves rejection draws over the available company/type-2 pool.
+The current empty-pool path is described under
+[single-file target birth](#single-file-target-birth).
 
 StealSingleFile `0813cfb0` and its disassembly establish this order:
 

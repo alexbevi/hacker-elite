@@ -476,6 +476,11 @@ local function computer_pool(mask, index)
     return candidates
 end
 
+local function low_security(target)
+    return not host.system_enabled(target, 1) and not host.system_enabled(target, 2)
+        and host.computer_integer(target, "trace-action") <= 7
+end
+
 local function starter(date, deletion)
     local companies = {}
     local employer_count, last_employer = 0, nil
@@ -489,10 +494,6 @@ local function starter(date, deletion)
     end
     if employer_count == 0 then return nil end
     local targets = computer_pool(2, host.computer_index)
-    local function low_security(target)
-        return not host.system_enabled(target, 1) and not host.system_enabled(target, 2)
-            and host.computer_integer(target, "trace-action") <= 7
-    end
     local function employer_draw()
         local employer
         repeat employer = host.random(1, #companies) until companies[employer]
@@ -576,19 +577,16 @@ local function attempts(date, rank, count, initial, connected)
     end
     local observed_computers
     local function refresh_targets()
-        targets, eligible, banks, any_target = {}, {}, {}, false
+        targets, eligible, banks, any_target = computer_pool(2, host.computer_index), {}, {}, false
+        for _, target in ipairs(targets) do
+            eligible[target] = low_security(target)
+            any_target = any_target or eligible[target]
+        end
         observed_computers = host.computer_count()
         for i = 1, observed_computers do
             if (host.computer_integer(i, "type") & 8) ~= 0 and host.computer_flag(i, "targetable") and
                 host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
                 banks[#banks + 1] = i
-            end
-            if host.computer_integer(i, "type") == 2 and host.computer_flag(i, "targetable") and
-                host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
-                targets[#targets + 1] = i
-                eligible[i] = not host.system_enabled(i, 1) and not host.system_enabled(i, 2) and
-                    host.computer_integer(i, "trace-action") <= 7
-                any_target = any_target or eligible[i]
             end
         end
     end
@@ -602,6 +600,11 @@ local function attempts(date, rank, count, initial, connected)
         if mask == 8 then return host.public_bank(owner) end
         return host.internal_services(owner)
     end
+    local function draw_company()
+        local company
+        repeat company = host.random(1, #companies) until companies[company]
+        return company
+    end
     refresh_companies()
     if not any_company then return nil end
     refresh_targets()
@@ -609,21 +612,23 @@ local function attempts(date, rank, count, initial, connected)
         refresh_companies()
         if observed_computers ~= host.computer_count() then refresh_targets() end
         local kind = mission_type(rank)
-        local employer
-        repeat employer = host.random(1, #companies) until companies[employer]
+        local employer = draw_company()
         if kind == 1 or kind == 2 then
             local family = host.random(0, 1)
-            if family == 0 and any_target then
+            if family == 0 then
                 local target
-                repeat target = targets[host.random(1, #targets)] until eligible[target]
-                single_file(kind, date, employer, target, initial, connected)
-            elseif family == 1 then
+                if any_target then
+                    repeat target = targets[host.random(1, #targets)] until eligible[target]
+                elseif #targets == 0 and observed_computers > 0 and host.internal_services then
+                    local created = host.internal_services(draw_company())
+                    if low_security(created) then target = created end
+                end
+                if target then single_file(kind, date, employer, target, initial, connected) end
+            else
                 local candidates = computer_pool(0x46)
                 local target
                 if #candidates == 0 then
-                    local owner
-                    repeat owner = host.random(1, #companies) until companies[owner]
-                    target = host.internal_services(owner)
+                    target = host.internal_services(draw_company())
                 else
                     target = candidates[host.random(1, #candidates)]
                 end

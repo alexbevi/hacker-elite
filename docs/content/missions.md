@@ -359,6 +359,26 @@ generated type-64 bank. Both rulesets resume from pending destruction news
 through payment and two generation boundaries. These checks use synthetic
 assets and SDL input on macOS.
 
+### Single-file target selection
+
+The recurring and opening ordinary attempts draw the kind and employer before
+the single/ALL draw. The single-file branch filters the computer-name preorder
+by mask 2, targetable and running flags, and non-Government ownership. Each
+name occurrence resolves to its first match. From a nonempty pool it redraws
+until the computer has Proxy and Firewall disabled and trace action at most 7.
+
+When the full computer index is known and nonempty but the filtered pool is
+empty, the branch draws a company and requests one Internal Services birth.
+It uses the resulting computer directly. The birth, including files, logs,
+credentials and RNG, is retained when it has the employer's owner or when
+its security prevents an offer. The candidate has no extra target draw or
+same-owner redraw. The separate starter path still redraws a same-owner pair.
+
+An attempt ends without a birth if the full index is empty or every computer
+in a populated mask-2 pool is ineligible. This bounds the native rejection
+loop and assertion paths. Older providers without the computer-index host use their
+available computer order. [Native evidence](../evidence/ordinary-missions.md#single-file-target-birth).
+
 ### Live ALL theft generation
 
 mission-generation-v17 retains v15/v16's six exports and
@@ -380,8 +400,9 @@ scoped resources, integrity checks and one private result. v15 providers remain
 supported with their original hosts; they do not receive internal_services.
 There is no fallback from an erroring or legacy provider to v16/default policy.
 
-The default type-1 path first draws the single/ALL family. Single-file work keeps
-its low-security selection. ALL uses the same first-match name resolution as
+The default type-1 and type-2 paths first draw the single/ALL family. The
+[single-file branch](#single-file-target-selection) uses low-security selection.
+ALL uses the same first-match name resolution as
 [kind 8](#remove-computer-generation), then filters the ordered pool by type
 mask 0x46 and targetable/running flags, excluding raw Government ownership.
 It ignores Proxy, Firewall, trace action and external openness. One

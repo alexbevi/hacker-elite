@@ -311,6 +311,80 @@ auto savedFiles(const fs::path &root) {
         files.emplace(entry.path().filename(),std::pair(Detail::readFile(entry.path(),maxSessionRecordBytes),entry.last_write_time()));
     return files;
 }
+void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
+    struct Case {
+        std::uint32_t seed, kind;
+        bool sameOwner, protectedBirth;
+    };
+    for (const auto &entry : {Case{4, 2, false, false}, Case{6, 2, true, false},
+                             Case{8, 1, true, false}, Case{10, 1, false, false},
+                             Case{4, 2, false, true}}) {
+        auto input = initial;
+        input.randomSeed = entry.seed;
+        require(input.uplinkRating == 1, "Single-file pool fixture requires registered rank");
+        for (auto &computer : input.companyWorld->computers)
+            if (computer.security.type == 2) computer.running = false;
+
+        SessionRandom rng(entry.seed);
+        const auto percent = (std::uint64_t(rng.draw(0, INT32_MAX)) * 100) >> 31;
+        require((entry.kind == 1 ? percent < 40 : percent >= 40 && percent < 80),
+                "Single-file pool fixture drew an unrelated mission family");
+        const auto employer = rng.draw(1, 2) - 1;
+        require(rng.draw(0, 1) == 0, "Single-file pool fixture drew an ALL target");
+        const auto owner = rng.draw(1, 2) - 1;
+        require((employer == owner) == entry.sameOwner, "Single-file pool fixture drew the wrong owner");
+        if (entry.protectedBirth) input.companyWorld->companies[owner].size = 20;
+        const auto before = encodeSessionRecord(input, content);
+
+        auto childInput = input;
+        childInput.randomSeed = rng.state();
+        const auto expected = prepareInternalServices(content, childInput,
+            input.companyWorld->companies[owner].name, source);
+        const auto *target = expected.state.findHost(expected.address);
+        require(target && target->files && expected.state.findComputer(expected.address)->logs &&
+                !expected.state.findComputer(expected.address)->accounts().empty(),
+                "Internal Services fixture omitted its files, logs or credentials");
+
+        MissionGeneration rule(content);
+        const auto actual = rule.generate(input, false, &source);
+        require(encodeSessionRecord(input, content) == before &&
+                    actual.companyWorld == expected.state.companyWorld &&
+                    actual.hosts.size() == expected.state.hosts.size(),
+                "Single-file fallback published early, redrew the factory or lost its computer");
+        if (entry.sameOwner || entry.protectedBirth) {
+            require(actual.sameWorld(expected.state), "Declined single-file birth consumed extra draws or changed the board");
+        } else {
+            const auto &offers = actual.missionBoard->offers;
+            require(offers.size() == 1 && offers.front().mission.type == entry.kind &&
+                        offers.front().mission.target == expected.address &&
+                        offers.front().mission.contact == input.companyWorld->companies[employer].mailbox &&
+                        offers.front().date == input.date,
+                    "Single-file fallback lost the newborn target or employer");
+            const auto &mission = offers.front().mission;
+            const auto &files = *actual.findHost(expected.address)->files;
+            require(std::ranges::any_of(files.entries(), [&](const auto &entry) {
+                        return entry && entry->data.title == mission.data && entry->data.type == 1;
+                    }) && files != *target->files, "Single-file fallback failed to insert the mission file");
+        }
+        require(decodeSessionRecord(encodeSessionRecord(actual, content), input.profile, content).sameWorld(actual),
+                "Single-file fallback facts changed on reload");
+    }
+
+    auto protectedPool = initial;
+    protectedPool.randomSeed = 4;
+    for (auto &computer : protectedPool.companyWorld->computers)
+        if (computer.security.type == 2) computer.security.action = 9;
+    auto expected = protectedPool;
+    SessionRandom rng(protectedPool.randomSeed);
+    rng.draw(0, INT32_MAX);
+    rng.draw(1, 2);
+    rng.draw(0, 1);
+    expected.randomSeed = rng.state();
+    MissionGeneration rule(content);
+    require(rule.generate(protectedPool, false, &source).sameWorld(expected),
+            "An occupied high-security pool was treated as empty");
+}
+
 void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
                  const std::string &name,const std::string &phase,bool deletion=false) {
     IcuData data(dataFile);
@@ -366,8 +440,9 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             auto &state=*session.state();const auto first=state.date;
             state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
             state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
-            for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
-                state.worldSchedule->insert(kind,first+1000000);
+            for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
+                                    WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
+                state.worldSchedule->insert(kind, first + 1000000);
             state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?3:11;
             if(name=="capacity-prepare")state.hosts.shrink_to_fit();
             const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
@@ -492,6 +567,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     clockSchedule(content, initial);
     scheduled(data, base, root);
     scheduledNoOffer(data, base, root);
+    emptySingleFilePool(content, initial, source);
     {
         auto input = initial;
         input.companyWorld->computers[3].running = false;

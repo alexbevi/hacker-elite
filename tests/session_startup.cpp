@@ -113,6 +113,11 @@ void verifyLiveComputerActivity(GameSession &session, const ContentSet &content,
     auto &state = *session.state();
     require(supportsLiveComputerActivity(state), "Live activity fixture lacks the generated gateway");
     state.bootComplete = true;
+    // Exercise the computer sweep in isolation from any recipient work left by warm-up.
+    state.mail->pending.clear();
+    for (const auto &actor : state.actorWorld->order)
+        if (auto *inbox = state.findIncomingMail(actor); inbox && *inbox)
+            (*inbox)->messages.clear();
     std::uint32_t deadline = state.date + 1000;
     for (auto &event : state.worldSchedule->events) {
         event.date = deadline++;

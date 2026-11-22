@@ -289,6 +289,9 @@ and [test-selection policy](TESTING.md).
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).
+- Ordinary [single-file theft and deletion](content/missions.md#single-file-target-selection)
+  create an Internal Services target when their filtered pool is empty. A
+  same-owner or protected target keeps the birth and its RNG without an offer.
 - [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
   imports supplied links and codes into the recipient Agent or Player at arrival.
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)
