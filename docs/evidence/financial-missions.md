@@ -103,9 +103,12 @@ inserts a generated bank using its raw computer name. The converter
 `0x081628c0` visits each name before its left and right subtrees through
 `0x08162840`. `GenerateRecord_Financial` `0x08152980` uses this selector
 at account birth and again when choosing the other bank for a history entry.
-If none match, the selector chooses a random company and generates a
-computer. That fallback is a world mutation requiring its own supported
-contract. An empty standalone bank pool still rejects preparation.
+In the pinned Linux x86 revision `1792877132011:57ded7a6:3`, an empty result
+calls `GetRandomCompany` `0x08154c80`. It draws positions in the complete
+company-name index and rejects ineligible owners. `GenerateComputer` `0x0815a050`
+dispatches mask 8 to `GeneratePublicBankServer` `0x08157500` and returns the
+born bank directly. Later selectors resolve each raw name through
+`World::GetComputer` `0x081706a0`, including names shared by two bank addresses.
 
 For full new games and live person or agent births, the selected record provider
 receives the preorder of captured bank computers. The adapter derives the order
@@ -116,7 +119,11 @@ running, targetable and owner filters. The opening regression checks the
 published accounts against an independent recursive partition of the computer
 insertion list. Its fixture distinguishes declaration order, sorted names and
 preorder. The [person factory vectors](../../tests/person_factory.py) compare
-bank choice, account number and final RNG for later ordinary and agent births.
+bank choice, account number and final RNG for later ordinary and agent births,
+including account creation with an empty eligible pool and a history draw that
+creates a separate empty counterparty bank. The checks retain same-name banks
+across reopening, exercise the first-name lookup on the next birth, and verify
+rollback when the selected bank factory fails.
 [Selected per-person financial records](../content/financial-world.md#selected-per-person-financial-records)
 
 ## Selected financial preparation
@@ -137,12 +144,13 @@ supplies candidate-only operations and validates complete canonical references.
 The eleven existing numeric hosts preserve explicit binary80/binary32 operations;
 no arithmetic or RNG algorithm was added to the VM.
 The per-person C++ entry requires existing uncaptured person and bank facts. It
-permits only scoped account/credential/history and RNG changes, without bank or
-person creation. GenerateRecords at 0x081549f0 calls the same financial generator
+permits scoped account, credential, history and RNG changes. Indexed record
+providers can also request a bank birth through the selected bank factory.
+GenerateRecords at 0x081549f0 calls the same financial generator
 at 0x08152980 after Social, Criminal and Academic generation. That function uses
 the current World date for history and does not use its age argument. This
 reusable legacy entry retains declaration order and the initial-history
-adaptation below. Computer-factory fallback remains unsupported.
+adaptation below.
 The Lua normal helper computes each binary32 running sum plus the 31-bit random
 fraction exactly in binary64, then performs the recovered binary32 store. That
 sum needs at most 35 significant bits. Final scaling/clamping remains extended.

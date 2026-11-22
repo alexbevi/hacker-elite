@@ -112,7 +112,8 @@ and [test-selection policy](TESTING.md).
   prepares social, criminal, academic and financial records during each
   person's creation. [Financial records](content/financial-world.md#selected-per-person-financial-records)
   select account and history banks in computer-name tree preorder during full
-  opening and later person or agent creation.
+  opening and later person or agent creation. An empty eligible bank pool can
+  create a bank and its first account on the same candidate.
   The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
   now updates saved per-computer counters and retains its deadline on reload.
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)

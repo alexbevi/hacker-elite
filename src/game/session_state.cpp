@@ -519,6 +519,8 @@ void SessionState::validate(const ContentSet &content) const {
             require(inserted || (computer.company == first->second->company &&
                 (((computer.security.type == 2 || computer.security.type == 4) &&
                   first->second->security.type == computer.security.type) ||
+                 (computer.security.type == 8 && first->second->security.type == 8 &&
+                  findFinancialBank(computer.address) && findFinancialBank(first->second->address)) ||
                  (computer.layout == ComputerLayout::AccessTerminal && first->second->layout == computer.layout))));
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             require(!computer.layout || *computer.layout == ComputerLayout::FileServer ||

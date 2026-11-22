@@ -523,24 +523,39 @@ financial_account may append accounts and sorted credentials only for the reques
 person on those banks. financial_person must supply that person's terms exactly
 once. financial_log may append paired history to owned accounts on captured banks,
 including counterpart accounts belonging to other people. Existing credentials
-and the player's current-account money/logs remain immutable. Company/computer
-creation, reference_current, financial_bank and recursive financial_record hosts
-are absent. Invalid scope, missing terms, provider errors, limits and cancellation
+and the player's current-account money/logs remain immutable. The scoped public
+bank factory below is the only computer creation operation. Invalid scope,
+missing terms, provider errors, limits and cancellation
 discard the entire candidate and RNG without a default fallback.
 
 A record provider with `financial-record-bank-index-v1` can use
 `financial_index_host(index: integer) -> string` during full new-game population
 and when the person factory creates a person or agent, including from scheduled
-NPC dispatch. The zero-based indices cover the same banks as
-`financial_count()`. The host walks the raw computer-name tree in preorder and
-keeps the computers that own a captured bank. It leaves eligibility and RNG
-to the selected rule. The existing `financial_host(index)` keeps declaration
-order. Runtime v383 extends the index host from opening to person factory calls.
+NPC dispatch. The host walks the raw computer-name tree in preorder and keeps
+the computers that own a captured bank. Each name occurrence resolves to its
+first address, so same-name banks can produce repeated addresses within
+`financial_count()` positions. `financial_host(index)` enumerates distinct
+addresses in bank declaration order. All indices are zero-based.
 
 The default filters that indexed bank list to running, targetable banks outside
-Government before selecting the account bank or a history counterparty. Date-only
-and independent legacy record preparation use declaration order. The initial
-flag selects the history start. An empty eligible pool rejects preparation.
+Government before selecting the account bank or a history counterparty. With
+`financial-record-bank-birth-v1`, the provider also receives these operations:
+
+| Host | Contract |
+| --- | --- |
+| `company_index(position: integer) -> integer` | Resolve a position in company-name tree preorder to an index for `company_name` or `company_type`. |
+| `company_type(index: integer) -> integer` | Read the saved company type. |
+| `public_bank(company: string) -> string` | Prepare one new bank at a fresh address through the selected public bank factory and advance the candidate's RNG. |
+
+When the eligible pool is empty, the default draws from the full company index
+until it finds an eligible owner. It calls `public_bank` and uses the returned
+address for that selection. Later selections see the updated name index. This
+includes banks whose raw name matches an older, offline bank at a different
+address. The new bank, accounts and history publish with the parent candidate.
+An empty eligible owner set rejects preparation. Runtime v384 defines the tree
+lookup and birth operations. Date-only and independent legacy record preparation
+use declaration order and reject an empty bank pool. The initial flag selects
+the history start.
 [Native financial account selection](../evidence/financial-missions.md#financial-account-selection).
 
 ### Monthly membership fee

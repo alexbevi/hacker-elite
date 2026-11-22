@@ -173,13 +173,38 @@ local function generate(registered_name, id, initial)
     local function password() return words[host.random(1, #words)] end
     local banks = {}
     local bank_at = host.financial_index_host or host.financial_host
-    for i = 0, host.financial_count() - 1 do
-        local bank = bank_at(i)
-        if host.financial_flag(bank, "targetable") and host.financial_flag(bank, "running") and
-            host.financial_text(bank, "company") ~= "Government" then banks[#banks + 1] = bank end
+    local function refresh_banks()
+        banks = {}
+        for i = 0, host.financial_count() - 1 do
+            local bank = bank_at(i)
+            if host.financial_flag(bank, "targetable") and host.financial_flag(bank, "running") and
+                    host.financial_text(bank, "company") ~= "Government" then banks[#banks + 1] = bank end
+        end
     end
-    if #banks == 0 then error("No supported financial bank") end
-    local function random_bank() return banks[host.random(1, #banks)] end
+    local owners
+    local function random_bank()
+        if #banks > 0 then return banks[host.random(1, #banks)] end
+        if not host.public_bank then error("No supported financial bank") end
+        if not owners then
+            local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
+                ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
+            local eligible = false
+            owners = {}
+            for i = 0, host.company_count() - 1 do
+                local index = host.company_index(i)
+                local name = host.company_name(index)
+                owners[i + 1] = not excluded[name] and host.company_type(index) ~= 0 and name
+                eligible = eligible or owners[i + 1]
+            end
+            if not eligible then error("No eligible company for a financial bank") end
+        end
+        local owner
+        repeat owner = owners[host.random(1, #owners)] until owner
+        local address = host.public_bank(owner)
+        refresh_banks()
+        return address
+    end
+    refresh_banks()
     local history_end = host.date(2010, 3, 24, 0, 0, 0)
     local history_start = initial and host.date(2010, 2, 24, 0, 0, 0) or host.world_date()
     local bank = random_bank()

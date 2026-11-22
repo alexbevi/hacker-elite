@@ -98,6 +98,7 @@
     "gateway-seizure-v2",
     "financial-record-v1",
     "financial-record-bank-index-v1",
+    "financial-record-bank-birth-v1",
     "person-factory-v1",
     "obituary-v1",
     "company-administrators-v2",

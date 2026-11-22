@@ -16,7 +16,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def reference(seed, agent, indexed=False):
+def reference(seed, agent, indexed=False, fallback=False, history=False):
     state = seed
     first = ['Ada', 'Robin']
     last = [f'Surname{i}' for i in range(160)]
@@ -62,6 +62,7 @@ def reference(seed, agent, indexed=False):
     x, y = position()
     digits = ''.join(str(draw(10)) for _ in range(10))[::-1]
     phone = '(0' + digits[:4] + ')' + digits[4:]
+    occupied.append((x, y))
     devices.append([phone, human + "'s Voice Phone System", human, x, y, 32, 0, 1, 0])
     age, photo, voice = int(normal(30, 10 if agent else 20)), draw(21), draw(4) + 1
     if agent: rank = int(normal(7, 7))
@@ -71,7 +72,25 @@ def reference(seed, agent, indexed=False):
         records.append(fields)
     # The last three banks insert as Middle, Zulu, Alpha in the same subtree.
     banks = ['10.20.30.41', 'bank-Middle', 'bank-Alpha', 'bank-Zulu'] if indexed else ['10.20.30.41']
-    bank = banks[draw(len(banks))]
+    def create_bank():
+        # The person company occupies the other position in the company-name tree.
+        while draw(2) != 0:
+            pass
+        occupied.append(position())
+        address = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
+        cursor = draw(999999)
+        draw(3)  # Discarded word.
+        draw(3)  # Password word.
+        for _ in range(draw(5)):
+            draw(8)
+            draw(26)
+        return address, cursor
+
+    if fallback:
+        bank, previous = create_bank()
+    else:
+        bank = banks[draw(len(banks))]
+        previous = 6 if bank == '10.20.30.41' else 21
     credit, factor = int(normal(10, 10)), f32(normal(1000, 500))
     loan = 0
     if credit < 10:
@@ -80,11 +99,20 @@ def reference(seed, agent, indexed=False):
     draw(3)
     # The fixture inserts 50, 3, then 6, updating its captured allocation cursor.
     occupied_accounts = [50, 3, 6] if bank == '10.20.30.41' else []
-    number = 6 if occupied_accounts else 21
+    number = previous
     while True:
         number = ((number + draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
         if number not in occupied_accounts: break
     balance = ((int(e((credit - 6) * factor)) + loan + 0x80000000) & 0xffffffff) - 0x80000000
+    if history:
+        # Each iteration starts one second before the cutoff. The first same-name
+        # bank is offline, so the counterparty is a new bank with no accounts.
+        assert fallback and balance > 0
+        while True:
+            create_bank()
+            days, hours, minutes = draw(14), draw(24), draw(60)
+            if days or hours or minutes:
+                break
     return dict(after=state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,
                 devices=devices, records=records, finance=[bank, credit, number, balance, loan],
                 pools=['\n'.join(first), '\n'.join(last), '\n'.join(aliases)])
@@ -169,6 +197,14 @@ host.financial_person(id,99,0);host.random(7,7);return nil''',
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text('return {generate=function(n,id,i) ' + body + ' end}')
 
+    folder = root / 'bank-error'; manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('public-bank-v1')
+    declaration = copy.deepcopy(model['behaviors']['world.public-bank']); declaration['script'] = 'scripts/bank.lua'
+    manifest['behaviors'] = {'bank': declaration}; manifest['replacements'] = {'org.hackerelite.base:world.public-bank': 'bank'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / declaration['script']).write_text('return {public_bank=function() error("factory-private-marker") end}')
+
     for name,command in {'rating-error':'host.set("credit",3);error("factory-private-marker")',
                          'rating-budget':'while true do end',
                          'rating-calls':'for i=1,1000 do host.known("credit") end'}.items():
@@ -191,6 +227,8 @@ if __name__ == '__main__':
         indexed += [dict(seed=2, agent=agent, indexed=True) for agent in [False, True]]
         assert {reference(**v)['finance'][0] for v in indexed} >= {'bank-Alpha', 'bank-Zulu'}
         vectors += indexed
+        vectors += [dict(seed=1, agent=agent, fallback=True) for agent in [False, True]]
+        vectors.append(dict(seed=1, agent=False, fallback=True, history=True))
         write_json(root / 'vectors.json', vectors)
         for suffix in [[], ['restart']]:
             before = {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / 'saved').rglob('*') if p.is_file()}

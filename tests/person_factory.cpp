@@ -123,8 +123,18 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         after.randomSeed = before.randomSeed;
         require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules), "Factory altered unrelated state");
     };
+    const auto makeBankUnavailable = [](SessionState &input) {
+        auto &computers = input.companyWorld->computers;
+        auto &bank = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
+        bank.name = "Fixture Company International Bank";
+        bank.running = false;
+    };
     for (const auto &v : vectors) {
         auto input = state; input.randomSeed = v.at("seed").get<std::uint32_t>();
+        const bool fallback = v.value("fallback", false);
+        const bool history = v.value("history", false);
+        if (fallback) makeBankUnavailable(input);
+        if (history) input.date = GameDate::fromFields({2010, 3, 23, 23, 59, 59})->seconds();
         if (v.value("indexed", false)) {
             for (const auto label : {"Middle", "Zulu", "Alpha"}) {
                 auto bank = *input.findComputer(Test::companyInternal);
@@ -143,6 +153,25 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         const auto result = preparePersonCreation(content, input, source, v.at("agent").get<bool>() ? PersonKind::Agent : PersonKind::Ordinary);
         require(masks == 1 && reads == std::vector<std::string>{"data/wordlist.txt"}, "Known naming pools reread or source cache failed");
         actual.push_back(observation(result.state, result.person)); retained(input, result.state, content);
+        if (fallback) {
+            const auto &after = result.state;
+            const auto &bankAddress = after.financial->people.back().accounts.front().bank;
+            require(after.financial->banks.size() == input.financial->banks.size() + (history ? 2 : 1) &&
+                        bankAddress != Test::companyInternal && after.findComputer(bankAddress)->running &&
+                        after.findComputer(bankAddress)->name == input.findComputer(Test::companyInternal)->name &&
+                        *after.findFinancialBank(Test::companyInternal) == *input.findFinancialBank(Test::companyInternal),
+                    "Fallback did not retain the new bank and account apart from its older namesake");
+            const auto restored = decodeSessionRecord(encodeSessionRecord(after, content), profile, content);
+            require(restored.sameWorld(after), "Fallback bank facts changed on reopening");
+            if (history) {
+                require(after.financial->banks.back().accounts.entries().empty(),
+                        "History fallback did not retain its empty counterparty bank");
+            } else {
+                const auto continued = preparePersonCreation(content, restored, source, PersonKind::Ordinary);
+                require(continued.state.financial->banks.size() == after.financial->banks.size() + 1,
+                        "Bank selection lost the first name match after fallback and restore");
+            }
+        }
     }
     std::ofstream(root / "actual.json") << actual.dump();
     const auto baseline = encodeSessionRecord(state, content);
@@ -199,15 +228,19 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         catch(const ScriptError &error){require(error.reason==reason,"Nested constructor failure lost its category");}
         require(encodeSessionRecord(state,content)==baseline,"Nested rating failure published names, actors, records or RNG");
     }
-    for (const auto name : {"nested-error", "missing-role", "empty-banks", "duplicate-name"}) {
+    for (const auto name : {"nested-error", "missing-role", "no-bank-owner", "bank-error", "duplicate-name"}) {
         auto input = state;
         if (std::string_view(name) == "missing-role") input.socialSecurity->host.reset();
-        if (std::string_view(name) == "empty-banks") { input.financial->banks.clear(); input.financial->people.clear(); }
+        if (std::string_view(name) == "no-bank-owner") {
+            makeBankUnavailable(input);
+            input.companyWorld->companies.front().type = 0;
+        }
+        if (std::string_view(name) == "bank-error") makeBankUnavailable(input);
         if (std::string_view(name) == "duplicate-name") {
             input.personNames = SessionPersonNames{"Other", "owner", "Alias"};
         }
         const auto original = encodeSessionRecord(input, content);
-        rejects([&] { const auto rules = std::string_view(name) == "nested-error" ? selected(name) : content;
+        rejects([&] { const auto rules = (std::string_view(name) == "nested-error" || std::string_view(name) == "bank-error") ? selected(name) : content;
             preparePersonCreation(rules, input, source, PersonKind::Ordinary); });
         require(encodeSessionRecord(input, content) == original, "Late domain error changed input");
     }

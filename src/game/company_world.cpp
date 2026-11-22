@@ -252,7 +252,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const auto computer = [&](const ScriptValue &address) -> SessionComputer & {
         writing();
         const auto found = std::ranges::find(world.computers, string(address), &SessionComputer::address);
-        require(found != world.computers.end() && (financialRecord ? state.findFinancialBank(string(address)) != nullptr :
+        require(found != world.computers.end() && (financialRecord ? candidate.findFinancialBank(string(address)) != nullptr :
                     created.contains(string(address))), "Unknown generated computer");
         return *found;
     };
@@ -297,15 +297,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         return openingRecordsDeclared && openingRecordCounts[0] == count && openingRecordCounts[1] == count;
     };
     const auto prepareRecord = [&](PersonId id, bool opening) {
-        const CompanyWorldSource cachedSource{{}, [&](std::string_view key) {
-            active(); const auto &bytes = readResource(key);
-            return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
-        }};
         try {
             candidate.randomSeed = random.state();
             const bool useBankIndex = factory || (opening && openingPeople && openingNames);
             const auto phase = useBankIndex ? PopulationDomain::IndexedFinancialRecord : PopulationDomain::FinancialRecord;
-            candidate = prepareGeneratedWorld(phase, content, candidate, cachedSource, cancellation, opening, id).state;
+            candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation, opening, id).state;
             random = SessionRandom(candidate.randomSeed);
         } catch (const ScriptError &error) { childFailure = error.reason; throw; }
     };
@@ -1433,21 +1429,53 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             }});
     }
     if (indexedFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1")) {
-        const auto &computers = state.companyWorld->computers;
-        const auto order = namePreorder(computers.size(), [&](std::size_t index) { return std::string_view(computers[index].name); });
-        std::vector<std::string_view> banks;
-        banks.reserve(state.financial->banks.size());
-        for (const auto index : order) {
-            const auto &address = computers[index].address;
-            if (state.findFinancialBank(address)) banks.push_back(address);
-        }
-        require(banks.size() == state.financial->banks.size(), "Financial bank index is incomplete");
         declarations.push_back({"financial_index_host", {ScriptKind::Integer}, ScriptKind::String,
-            [&, banks = std::move(banks)](std::span<const ScriptValue> a) -> ScriptValue {
+            [&, banks = std::vector<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
+                if (banks.size() != candidate.financial->banks.size()) {
+                    const auto &computers = world.computers;
+                    const auto order = namePreorder(computers.size(), [&](std::size_t index) { return std::string_view(computers[index].name); });
+                    std::map<std::string_view, std::string_view> firstByName;
+                    banks.clear();
+                    for (const auto index : order) {
+                        const auto &computer = computers[index];
+                        const auto first = firstByName.try_emplace(computer.name, computer.address).first;
+                        if (candidate.findFinancialBank(first->second)) banks.emplace_back(first->second);
+                    }
+                    require(banks.size() == candidate.financial->banks.size(), "Financial bank index is incomplete");
+                }
                 const auto index = integer(a[0], 0);
                 require(std::size_t(index) < banks.size(), "Financial bank index is out of range");
-                return std::string(banks[index]);
+                return banks[index];
+            }});
+    }
+    if (indexedFinancialRecord && selected.requirements.contains("financial-record-bank-birth-v1")) {
+        declarations.push_back({"company_index", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&, order = std::vector<std::size_t>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
+                writing();
+                if (order.empty()) order = namePreorder(world.companies.size(), [&](std::size_t index) {
+                    return std::string_view(world.companies[index].name);
+                });
+                const auto index = integer(a[0], 0);
+                require(std::size_t(index) < order.size(), "Financial company index is out of range");
+                return std::int64_t(order[index]);
+            }});
+        declarations.push_back({"company_type", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing(); const auto index = integer(a[0], 0);
+                require(std::size_t(index) < world.companies.size(), "Financial company index is out of range");
+                return std::int64_t(world.companies[index].type);
+            }});
+        declarations.push_back({"public_bank", {ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing();
+                candidate.randomSeed = random.state();
+                try {
+                    auto result = preparePublicBank(content, candidate, string(a[0]), openingSource, cancellation);
+                    candidate = std::move(result.state);
+                    random = SessionRandom(candidate.randomSeed);
+                    return std::move(result.address);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     }
     if (financialRecord) std::erase_if(declarations, [](const auto &host) {

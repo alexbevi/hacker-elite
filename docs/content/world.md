@@ -741,12 +741,12 @@ to this operation. The three high-security bindings are shared with the
 The default uses the existing location and complex-password helpers. It draws
 the account cursor between those operations. It captures the customer login,
 administration password, voice and cypher requirements, Monitor and Proxy,
-empty paired logs and known clean Revelation state. The new bank adds no
-customer, credit, cash or current-bank selection. The parent
-[framing attempt](missions.md#frame-user-generation) publishes the computer,
-bank authority, offer and RNG together. Full [financial opening](financial-world.md#financial-session-opening)
-also selects this factory to build the new bank and capture its password at
-birth. Both callers use the same replacement target.
+empty paired logs and known clean Revelation state. It returns an empty bank.
+Banks belonging to one company can share a raw name, and each retains its own
+address and account bank. [Financial missions](missions.md#financial-generation-policy),
+[financial opening](financial-world.md#financial-session-opening) and
+[per-person records](financial-world.md#selected-per-person-financial-records)
+use the same factory and publish its result with their parent candidate.
 [Native evidence](../evidence/ordinary-missions.md#frame-user-offer-factory).
 
 ### Selected central-mainframe creation
