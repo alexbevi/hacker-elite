@@ -66,7 +66,8 @@
     "lan-radio-v1",
     "security-reset-v3",
     "recent-hacks-v1",
-    "computer-activity-v2",
+    "computer-activity-v3",
+    "plot-transmission-v1",
     "membership-fee-v1",
     "company-stock-v1",
     "company-growth-v1",
@@ -3046,6 +3047,18 @@
         "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.plot-transmission": {
+      "script": "scripts/plot_transmission.lua",
+      "exports": {
+        "spread": {"function": "spread", "arguments": ["integer"], "result": "nil"}
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 2097152,
+        "instructions": 1000000,
+        "host_calls": 16384
+      }
     },
     "world.lan": {
       "script": "scripts/company_world.lua",

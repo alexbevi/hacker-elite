@@ -125,6 +125,19 @@ end}''')
     host.news(kind, "{namespace}:recovery-headline", "{namespace}:recovery-body")
     return nil
 end}}''')
+    for name, outcome in [('transmission-declined', 'return nil'),
+                          ('transmission-error', 'host.infect(3); error("late transmission failure")')]:
+        pack = root / 'boot-fixtures' / name
+        manifest = gameplay_pack(pack)
+        manifest['id'] = 'org.example.' + name
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('plot-transmission-v1')
+        declaration = copy.deepcopy(model['behaviors']['world.plot-transmission'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'transmission': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-transmission': 'transmission'}
+        write_json(pack / 'manifest.json', manifest)
+        (pack / declaration['script']).write_text('return {spread=function(trace) ' + outcome + ' end}')
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

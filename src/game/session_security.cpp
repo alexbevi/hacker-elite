@@ -775,7 +775,7 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
         if (next == state.worldNextUpdate) return;
         state.worldNextUpdate = next;
-        applyComputerActivity(*_content, state, _cancellation);
+        applyComputerActivity(*_content, state, _cancellation, &source);
         if (hasRecipientMail(state)) state = prepareRecipients(state).state;
         std::vector<SecurityBreachObservation> breaches;
         (void)prepareEvents(state, breaches, {}, DispatchPhase::Opening);
@@ -1713,15 +1713,25 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         std::optional<ComputerActivity> activity;
         if (event == SecurityEvent::Update && supportsLiveComputerActivity(recipientSource)) {
             const auto seed = data->after ? data->after->randomSeed : data->progress->random;
-            const InfectedDisconnect disconnectInfected = [&](SessionState &candidate) {
+            const auto disconnectInfected = [&](SessionState &candidate) {
                 if (!data->connection) throw std::logic_error("Infected shutdown requires the current connection");
                 snapshot();
                 candidate.worldNextUpdate = nextUpdate;
                 data->terminalTrace = data->connection->snapshot;
                 disconnect(candidate, data->terminalTrace->progress);
             };
+            const auto trace = [&] {
+                if (!data->connection || !data->connection->snapshot.progress.tracing) return PlotTrace::Idle;
+                return std::size_t(data->connection->snapshot.progress.cursor) == data->connection->route.size() - 1
+                    ? PlotTrace::Traced : PlotTrace::Tracing;
+            };
+            std::optional<Image> mask;
+            const CompanyWorldSource activitySource{[&] {
+                if (!mask) mask = loadSessionMask(owner->_resources, recipientSource.profile.gateway.defcon);
+                return *mask;
+            }, [read = owner->_resources](std::string_view key) { return read.read(key); }};
             activity = prepareComputerActivity(*owner->_content, recipientSource, seed,
-                                               owner->_cancellation, disconnectInfected);
+                owner->_cancellation, {.disconnect = disconnectInfected, .trace = trace, .world = &activitySource});
         }
         // RNG-only activity can share the progress path when no callbacks are due.
         if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
@@ -1744,6 +1754,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         if (activity) {
             data->changedComputerLogs = activity->changedLogs();
             activityStopped = activity->stoppedComputers();
+            data->generated = data->generated || activity->addedComputers();
             std::move(*activity).apply(*data->after);
         }
         if (!emptyRecipients) {

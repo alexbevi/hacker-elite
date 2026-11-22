@@ -2973,8 +2973,20 @@ and `Computer::Load` `0x0810a570` serialize that date at `+0xbc`. Standalone
 Body 101 captures the date when a scene starts a new infection. The
 [running sweep](../content/world.md#computer-activity) covers local shutdown,
 bank clearing, selected plot notification and disconnect. The sweep resumes
-ordinary log activity after those effects. Propagation and built-in plot
-outcomes are open.
+ordinary log activity after those effects.
+
+The running branch draws computer masks 2 and 6 before it calls either
+transmission. `GetRandomComputer` `0x0815a0d0` keeps ordered name occurrences
+and filters by the running, targetable, type and company facts. Both masks
+choose Internal Services in `GenerateComputer` `0x0815a050` when an empty pool
+requires a birth. `RunRevelation` `0x0814e470` and `0x0814d5d0` check the target's
+version, count enabled systems and consult the Player trace. A reached trace
+resists either transfer. An active trace resists a target with every system
+enabled. Successful high-version transfers set the version and current date
+in `InfectWithRevelation` `0x08109d00` and append the target address in
+`PlotGenerator::Infected` `0x081451b0`. The selected transmission rule covers
+that spread and fallback creation. The native attempt counter and outbreak
+threshold outcome remain part of the built-in plot work.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

@@ -3,6 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
+struct CompanyWorldSource;
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
@@ -26,4 +27,7 @@ enum class PlotRecoveryPhase { OfflineSweep, RunningShutdown };
 bool hasPlotRecoveryAfterShutdown(const ContentSet &content);
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation = {});
+enum class PlotTrace { Idle, Tracing, Traced };
+void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
+                         const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 }

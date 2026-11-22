@@ -351,7 +351,7 @@ callbacks. Live activity requires captured canonical computers and the local
 Gateway role. Older saves can participate as soon as opening has those facts.
 Connected updates enter the sweep after the existing connection security
 preparation. The selected `org.hackerelite.base:world.computer-activity`
-requires `computer-activity-v1` or `computer-activity-v2`, API 1 and
+requires `computer-activity-v1`, `computer-activity-v2` or `computer-activity-v3`, API 1 and
 `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
@@ -381,6 +381,31 @@ connected to the computer. The ordinary log draw follows both operations
 and appends after any disconnect log. The callback, disconnect, banks and RNG
 publish together. A failed later draw or host action drops the whole candidate.
 
+`computer-activity-v3` invokes `org.hackerelite.base:world.plot-transmission`
+before locally shutting down an infection above 1.0. Its
+`plot-transmission-v1` export is `spread(trace: integer) -> nil`. Trace is
+0 for idle, 1 for an active trace, and 2 for a trace that reached the Player.
+The `computer_count` and `computer_index` hosts expose the current computer
+name index. By slot, the rule can query `computer_name`, `computer_company`,
+`computer_type`, `available` (running and targetable), `clean` (captured zero),
+`system_count` and `running_systems`. The analogous company count, index,
+name and type queries support `internal_services(company)`, which stages a
+new computer through the selected factory and returns its slot. `random`
+uses the shared session stream. `infect(computer)` requires a running computer
+with captured zero and records the source's version and current world date.
+
+The default draws once from mask 2 and once from mask 6 before attempting
+either target. It follows the computer-name index, keeps duplicate name
+weighting and excludes Government, offline and untargetable computers.
+An empty pool uses the ordered company draw and Internal Services factory.
+A completed trace resists either transfer. An active trace resists a computer
+whose security systems are all enabled. An existing positive or unknown
+version keeps its history. New infections and births publish with the
+source shutdown and later effects. Version 3 also exposes
+`location_count()` so the ordinary log draw includes locations created
+earlier in the sweep. Built-in campaign counters and endings
+remain open.
+
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named
 `background-data-<suffix>`. The independent one-in-1,000 log chance runs
@@ -394,8 +419,8 @@ that request a bank change use the full world proposal, including the Files
 and Logs page preflight. A rejected proposal retains the accepted world.
 The [startup check](../../tests/session_startup.py) covers the default draws,
 replacement activity, rollback, saved live changes and publication after a save
-retry. It also checks timed shutdown, rollback, campaign callback order and
-connection retirement. Propagation and built-in campaign outcomes remain open.
+retry. It also checks timed shutdown, transmission rollback, an empty-pool
+birth, campaign callback order and connection retirement.
 [Native mapping](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Fixed services during session opening
@@ -596,7 +621,8 @@ with one new ordinary type-2 computer and its address. It never reuses a capture
 computer or edits an existing host, computer, account or bank. The new computer
 must belong to the requested company and own a FileBank; its log bank starts
 known empty. All other domains and time stay unchanged. Its parent owns live
-authority and checked publication. The
+authority and checked publication. A company can have several type-2 computers
+with the same name. Each keeps its own address and banks. The
 [ALL-theft empty-pool caller](missions.md#live-all-theft-generation) composes this
 candidate before checking employer ownership, preserving a birth even without
 an offer.

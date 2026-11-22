@@ -90,9 +90,11 @@ cover a generated level-zero LAN.
 The [offline sweep](content/security.md#selected-offline-recovery) can clear
 tracked positive infections and let a selected campaign rule react to the
 remaining hosts. [Computer activity](content/world.md#computer-activity)
-uses saved infection dates for timed local shutdown and bank clearing, then
-runs the selected plot callback and retires the connection before ordinary
-log activity. Propagation and built-in campaign outcomes remain open.
+uses saved infection dates to select two transmission targets before local
+shutdown, including Internal Services births for empty pools. The sweep
+clears the source's banks, runs the selected plot callback and retires the
+connection before ordinary log activity. Built-in campaign counters,
+tool entry and endings remain open.
 
 ## Native fidelity gates
 

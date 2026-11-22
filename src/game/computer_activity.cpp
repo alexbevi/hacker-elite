@@ -66,6 +66,10 @@ bool ComputerActivity::changedLogs() const {
     return _shutdownWorld || std::ranges::any_of(_changes, [](const auto &update) { return update.logs.has_value(); });
 }
 
+bool ComputerActivity::addedComputers() const {
+    return _shutdownWorld && _shutdownWorld->companyWorld->computers.size() > _observations.size();
+}
+
 void ComputerActivity::apply(SessionState &state) && noexcept {
     if (_shutdownWorld) {
         static_assert(std::is_nothrow_move_assignable_v<SessionState>);
@@ -84,12 +88,13 @@ void ComputerActivity::apply(SessionState &state) && noexcept {
 
 ComputerActivity prepareComputerActivity(const ContentSet &content, const SessionState &state,
                                          std::uint32_t seed, ScriptCancellation cancellation,
-                                         const InfectedDisconnect &disconnect) {
+                                         const ComputerActivityContext &context) {
     require(state.companyWorld && state.date, "Computer activity requires a dated computer world");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool infections = selected.requirements.contains("computer-activity-v2");
+    const bool transmissions = selected.requirements.contains("computer-activity-v3");
+    const bool infections = transmissions || selected.requirements.contains("computer-activity-v2");
     require((infections || selected.requirements.contains("computer-activity-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("update") &&
             exports.at("update").arguments == std::vector{Integer, Integer} && exports.at("update").result == Nil,
@@ -101,7 +106,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     result._locationCount = state.hosts.size();
     std::map<std::string_view, std::size_t, std::less<>> hosts;
     for (std::size_t i = 0; i < state.hosts.size(); ++i) hosts.emplace(state.hosts[i].address, i);
-    const auto locations = namePreorder(state.hosts.size(), [&](auto i) -> std::string_view { return state.hosts[i].address; });
+    auto locations = namePreorder(state.hosts.size(), [&](auto i) -> std::string_view { return state.hosts[i].address; });
     const auto &computers = state.companyWorld->computers;
     result._observations.reserve(computers.size());
     for (const auto &computer : computers) {
@@ -170,7 +175,10 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 auto &update = entry(a[0]);
                 require(computers[update.computer].running && !std::exchange(update.logRequested, true), "Invalid background log request");
                 result._requested = true;
-                const auto &source = state.hosts[locations[index(a[1], locations.size())]].address;
+                const auto &hosts = current().hosts;
+                if (locations.size() != hosts.size())
+                    locations = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
+                const auto &source = hosts[locations[index(a[1], locations.size())]].address;
                 const auto caption = content.lookupOwnerDefaultText(target, std::get<std::string>(a[2]));
                 const auto &before = current().companyWorld->computers[update.computer].logs;
                 if (!before || before->entries().size() == AccessLogBank::maxSlots) return false;
@@ -180,10 +188,10 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             }}};
         if (infections) {
             hosts.push_back({"infection_version", {Integer}, Number, [&](auto a) -> ScriptValue {
-                return double(computers[entry(a[0]).computer].revelationVersion.value_or(0.0f));
+                return double(current().companyWorld->computers[entry(a[0]).computer].revelationVersion.value_or(0.0f));
             }});
             hosts.push_back({"infection_age", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                const auto date = computers[entry(a[0]).computer].revelationDate;
+                const auto date = current().companyWorld->computers[entry(a[0]).computer].revelationDate;
                 return date && *date <= state.date && state.plotInfections ? std::int64_t(state.date - *date) : -1;
             }});
             hosts.push_back({"shutdown_infected", {Integer}, Nil, [&](auto a) -> ScriptValue {
@@ -194,31 +202,43 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                         *computer.revelationDate <= state.date && state.plotInfections && files && computer.logs &&
                         !update.stopped && !update.fileRequested && !update.logRequested,
                         "Infected shutdown requires a running, dated computer and its banks");
-                update.files = *files;
-                update.files->format();
-                if (!files->formatted()) update.files->acknowledgeDeletion();
-                update.logs.emplace();
+                const auto version = *computer.revelationVersion;
                 update.stopped = true;
                 result._requested = true;
                 if (!result._shutdownWorld) result._shutdownWorld = std::make_unique<SessionState>(state);
                 auto &candidate = *result._shutdownWorld;
                 // The plot callback sees changes from earlier computers in the sweep.
                 flushBanks(candidate);
+                candidate.randomSeed = random.state();
+                if (transmissions && version > 1.0f) {
+                    require(!candidate.connected || bool(context.trace), "Transmission requires captured Player trace state");
+                    const auto trace = candidate.connected ? context.trace() : PlotTrace::Idle;
+                    runPlotTransmission(content, candidate, version, trace, context.world, cancellation);
+                }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
                 stopped.running = false;
+                auto &bank = *candidate.hosts[update.host].files;
+                const bool deletionPending = bank.formatted();
+                bank.format();
+                if (!deletionPending) bank.acknowledgeDeletion();
+                stopped.logs.emplace();
                 std::erase(*candidate.plotInfections, stopped.address);
-                candidate.randomSeed = random.state();
                 if (hasPlotRecoveryAfterShutdown(content)) {
                     require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
                     runPlotRecovery(content, candidate, *candidate.worldSchedule, stopped.address, *stopped.revelationVersion,
                                     PlotRecoveryPhase::RunningShutdown, cancellation);
                 }
                 if (candidate.connected && candidate.computerAddressAt(candidate.route.back()) == stopped.address) {
-                    require(bool(disconnect), "Infected shutdown requires the connection owner");
-                    disconnect(candidate);
+                    require(bool(context.disconnect), "Infected shutdown requires the connection owner");
+                    context.disconnect(candidate);
                 }
                 random = SessionRandom(candidate.randomSeed);
                 return {};
+            }});
+        }
+        if (transmissions) {
+            hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(current().hosts.size());
             }});
         }
         auto rule = content.activate(target, std::move(hosts), cancellation);
@@ -242,7 +262,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     return result;
 }
 
-void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation) {
-    prepareComputerActivity(content, state, state.randomSeed, std::move(cancellation)).apply(state);
+void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation,
+                           const CompanyWorldSource *source) {
+    prepareComputerActivity(content, state, state.randomSeed, std::move(cancellation), {.world = source}).apply(state);
 }
 }

@@ -11,7 +11,7 @@ local function update(computers, locations)
                 host.add_file(index, title, size)
             end
             if host.random(0, 999) == 0 then
-                local source = host.random(1, locations)
+                local source = host.random(1, host.location_count())
                 host.add_log(index, source, "org.hackerelite.base:access-log.file-access")
             end
         end

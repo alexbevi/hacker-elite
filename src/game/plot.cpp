@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/plot.h"
 #include "game/access_codes.h"
+#include "game/company_world.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
 #include "game/session_random.h"
@@ -17,6 +18,7 @@ constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
 constexpr std::string_view sceneTarget = "org.hackerelite.base:world.plot-scene";
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
+constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -29,6 +31,15 @@ std::uint32_t positive(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value);
     require(number > 0 && number <= UINT32_MAX, "Invalid plot date or scene identity");
     return static_cast<std::uint32_t>(number);
+}
+void recordInfection(SessionState &candidate, SessionComputer &computer, float version) {
+    if (!candidate.plotInfections) candidate.plotInfections.emplace();
+    auto &affected = *candidate.plotInfections;
+    require(affected.size() < maxWorldHosts && std::ranges::find(affected, computer.address) == affected.end(),
+            "Plot infection is already tracked or the list is full");
+    affected.push_back(computer.address);
+    if (computer.revelationVersion == 0.0f) computer.revelationDate = candidate.date;
+    computer.revelationVersion = version;
 }
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
@@ -162,13 +173,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(stored > 0 && target != candidate.companyWorld->computers.end() &&
                     (target->revelationVersion == 0.0f || target->revelationVersion == stored),
                     "Plot infection requires a computer with a known version");
-            if (!candidate.plotInfections) candidate.plotInfections.emplace();
-            auto &affected = *candidate.plotInfections;
-            require(affected.size() < maxWorldHosts && std::ranges::find(affected, address) == affected.end(),
-                    "Plot infection is already tracked or the list is full");
-            affected.push_back(address);
-            if (target->revelationVersion == 0.0f) target->revelationDate = candidate.date;
-            target->revelationVersion = stored;
+            recordInfection(candidate, *target, stored);
             effects.computersChanged = true;
             return {};
         }});
@@ -397,6 +402,104 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
+    }
+}
+void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
+                         const CompanyWorldSource *source, ScriptCancellation cancellation) {
+    require(candidate.companyWorld && candidate.plotInfections && version > 1.0f, "Transmission requires captured infection history");
+    const auto selected = content.behavior(transmissionTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-transmission-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("spread") && exports.at("spread").arguments == std::vector{Integer} &&
+            exports.at("spread").result == Nil, "Plot transmission requires stateless spread(trace) -> nil");
+    SessionRandom random(candidate.randomSeed);
+    bool invoking = false;
+    const auto active = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Plot transmission cancelled");
+        require(invoking, "Transmission hosts require an active callback");
+    };
+    const auto index = [&](const ScriptValue &arg, std::size_t count) {
+        active();
+        const auto slot = positive(arg);
+        require(slot <= count, "Unknown transmission index");
+        return std::size_t(slot - 1);
+    };
+    const auto computer = [&](const ScriptValue &arg) -> SessionComputer & {
+        auto &computers = candidate.companyWorld->computers;
+        return computers[index(arg, computers.size())];
+    };
+    const auto company = [&](const ScriptValue &arg) -> const SessionCompany & {
+        const auto &companies = candidate.companyWorld->companies;
+        return companies[index(arg, companies.size())];
+    };
+    std::vector<std::size_t> computers, companies;
+    const auto ordered = [&](const auto &entries, auto &order, const ScriptValue &arg) -> ScriptValue {
+        active();
+        if (entries.size() != order.size())
+            order = namePreorder(entries.size(), [&](auto i) -> std::string_view { return entries[i].name; });
+        return std::int64_t(order[index(arg, order.size())] + 1);
+    };
+    try {
+        auto rule = content.activate(transmissionTarget, {
+            {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
+                active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
+            }},
+            {"computer_count", {}, Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(candidate.companyWorld->computers.size());
+            }},
+            {"computer_index", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return ordered(candidate.companyWorld->computers, computers, a[0]);
+            }},
+            {"computer_name", {Integer}, String, [&](auto a) -> ScriptValue { return computer(a[0]).name; }},
+            {"computer_company", {Integer}, String, [&](auto a) -> ScriptValue { return computer(a[0]).company; }},
+            {"computer_type", {Integer}, Integer, [&](auto a) -> ScriptValue { return std::int64_t(computer(a[0]).security.type); }},
+            {"available", {Integer}, Boolean, [&](auto a) -> ScriptValue {
+                const auto &target = computer(a[0]);
+                const auto *location = candidate.findHost(target.address);
+                return target.running && location && location->targetable == true;
+            }},
+            {"clean", {Integer}, Boolean, [&](auto a) -> ScriptValue { return computer(a[0]).revelationVersion == 0.0f; }},
+            {"system_count", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return std::int64_t(computer(a[0]).security.systems.size());
+            }},
+            {"running_systems", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return std::int64_t(std::ranges::count(computer(a[0]).security.systems, true, &SecuritySystemState::enabled));
+            }},
+            {"company_count", {}, Integer, [&](auto) -> ScriptValue {
+                active(); return std::int64_t(candidate.companyWorld->companies.size());
+            }},
+            {"company_index", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return ordered(candidate.companyWorld->companies, companies, a[0]);
+            }},
+            {"company_name", {Integer}, String, [&](auto a) -> ScriptValue { return company(a[0]).name; }},
+            {"company_type", {Integer}, Integer, [&](auto a) -> ScriptValue { return std::int64_t(company(a[0]).type); }},
+            {"internal_services", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                const auto name = company(a[0]).name;
+                require(source, "Transmission computer creation requires mounted world resources");
+                candidate.randomSeed = random.state();
+                auto created = prepareInternalServices(content, candidate, name, *source, cancellation);
+                candidate = std::move(created.state);
+                random = SessionRandom(candidate.randomSeed);
+                const auto &entries = candidate.companyWorld->computers;
+                const auto result = std::ranges::find(entries, created.address, &SessionComputer::address);
+                require(result != entries.end(), "Transmission computer creation returned no target");
+                return std::int64_t(result - entries.begin() + 1);
+            }},
+            {"infect", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                auto &target = computer(a[0]);
+                require(target.revelationVersion == 0.0f && target.running, "Transmission requires a running, known clean target");
+                recordInfection(candidate, target, version);
+                return {};
+            }}}, cancellation);
+        const std::array<ScriptValue, 1> args{std::int64_t(trace)};
+        invoking = true;
+        (void)rule->invoke("spread", args, cancellation);
+        active();
+        candidate.randomSeed = random.state();
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Plot transmission failed: " + selected.provider);
     }
 }
 }

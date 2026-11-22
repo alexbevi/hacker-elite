@@ -149,7 +149,8 @@ start two transmissions, shut down the source, clear files and logs, notify the
 plot owner and disconnect a Player connected to the source before the
 ordinary log draw. Standalone runs the selected version 2 plot callback
 and the checked connection teardown before that draw in the same private
-sweep. Propagation and the built-in campaign outcomes remain open.
+sweep. It also dispatches both propagation draws before the source
+shutdown. Built-in campaign outcomes remain open.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::Update` skips the Player inbox and processes at most one head per

@@ -10,7 +10,13 @@
 namespace HackerElite {
 class ContentSet;
 struct SessionState;
-using InfectedDisconnect = std::function<void(SessionState &)>;
+struct CompanyWorldSource;
+enum class PlotTrace;
+struct ComputerActivityContext {
+    std::function<void(SessionState &)> disconnect{};
+    std::function<PlotTrace()> trace{};
+    const CompanyWorldSource *world = nullptr;
+};
 
 class ComputerActivity {
 public:
@@ -21,13 +27,14 @@ public:
     bool requested() const { return _requested; }
     bool changedLogs() const;
     bool stoppedComputers() const { return bool(_shutdownWorld); }
+    bool addedComputers() const;
     std::uint32_t randomSeed() const { return _randomSeed; }
     bool current(const SessionState &state) const;
     void apply(SessionState &state) && noexcept;
 
 private:
     friend ComputerActivity prepareComputerActivity(const ContentSet &, const SessionState &, std::uint32_t,
-                                                     ScriptCancellation, const InfectedDisconnect &);
+                                                     ScriptCancellation, const ComputerActivityContext &);
     struct Observation {
         std::string name, address;
         std::size_t host;
@@ -53,8 +60,9 @@ private:
 bool supportsLiveComputerActivity(const SessionState &state);
 ComputerActivity prepareComputerActivity(const ContentSet &content, const SessionState &state,
                                          std::uint32_t seed, ScriptCancellation cancellation = {},
-                                         const InfectedDisconnect &disconnect = {});
+                                         const ComputerActivityContext &context = {});
 
 // Applies one sweep to a private world after the shared update gate admits it.
-void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation = {});
+void applyComputerActivity(const ContentSet &content, SessionState &state, ScriptCancellation cancellation = {},
+                           const CompanyWorldSource *source = nullptr);
 }

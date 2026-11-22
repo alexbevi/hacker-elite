@@ -6,6 +6,7 @@
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
+#include "game/session_record.h"
 #include "game/game_date.h"
 #include "game/company_world.h"
 #include "game/computer_activity.h"
@@ -55,7 +56,8 @@ Files snapshot(const fs::path &root) {
 
 constexpr auto authoredAddress = "111.402.77.9";
 void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing,
-                            const ContentSet &failedInfection) {
+                            const ContentSet &failedInfection, const ContentSet &declinedTransmission,
+                            const ContentSet &failedTransmission) {
     constexpr auto active = "20.0.0.2", empty = "10.0.0.2", offline = "90.0.0.2", relay = "15.0.0.2";
     const auto fixture = [&](std::size_t capacity) {
         SessionState state;
@@ -120,6 +122,9 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     require(!prepareComputerActivity(content, state, 1).stoppedComputers(), "Infection triggered at deadline equality");
     ++state.date;
     require(!prepareComputerActivity(custom, state, 1).stoppedComputers(), "Old activity provider acquired new policy");
+    state.companyWorld->computers.back().security.type = 2;
+    state.companyWorld->computers.back().revelationVersion = 0.0f;
+    state.hosts[2].targetable = true;
     state.randomSeed = 1;
     infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
     const auto beforeInfection = state;
@@ -127,14 +132,54 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     try { applyComputerActivity(failedInfection, state); }
     catch (const ScriptError &) { rejected = true; }
     require(rejected && state.sameWorld(beforeInfection), "Failed activity published staged shutdown or bank changes");
+    rejected = false;
+    try { applyComputerActivity(failedTransmission, state); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && state.sameWorld(beforeInfection), "Failed transmission published a dated infection");
+    auto declined = beforeInfection;
+    applyComputerActivity(declinedTransmission, declined);
+    require(!declined.findComputer(active)->running && declined.findComputer(empty)->revelationVersion == 0.0f &&
+                declined.plotInfections->empty(), "Selected transmission rule fell back to the built-in spread");
     applyComputerActivity(content, state);
     SessionRandom draws(beforeInfection.randomSeed);
+    draws.draw(1, 1);
+    draws.draw(1, 1);
     require(draws.draw(0, 999) != 0 && draws.draw(0, 999) != 0, "Infection fixture must avoid ambient insertion");
     const auto &stopped = *state.findComputer(active);
+    const auto &receiver = *state.findComputer(empty);
     require(!stopped.running && stopped.revelationVersion == 1.25f && stopped.revelationDate == 100 &&
-                state.plotInfections->empty() && stopped.logs->entries().empty() &&
+                *state.plotInfections == std::vector<std::string>{empty} && stopped.logs->entries().empty() &&
+                receiver.running && receiver.revelationVersion == 1.25f && receiver.revelationDate == state.date &&
                 state.findHost(active)->files->entries().empty() && !state.findHost(active)->files->formatted() &&
-                state.randomSeed == draws.state(), "Timed failure lost local effects, infection history or log draw order");
+                state.randomSeed == draws.state(), "Transmission did not consume both singleton draws before local shutdown");
+    for (const auto trace : {PlotTrace::Tracing, PlotTrace::Traced}) {
+        for (const bool enabled : {true, false}) {
+            auto traced = beforeInfection;
+            traced.companyWorld->computers.back().security.systems.push_back({1, 1, enabled});
+            runPlotTransmission(content, traced, 1.25f, trace, nullptr);
+            const bool eligible = trace == PlotTrace::Tracing && !enabled;
+            require(traced.findComputer(empty)->revelationVersion == (eligible ? 1.25f : 0.0f),
+                    "Transmission did not respect the selected trace-resistance policy");
+            SessionRandom netDraws(beforeInfection.randomSeed);
+            netDraws.draw(1, 1);
+            netDraws.draw(1, 1);
+            require(traced.randomSeed == netDraws.state(), "Resisted transmission changed the two target draws");
+        }
+    }
+    auto mixed = beforeInfection;
+    auto &mainframe = mixed.companyWorld->computers[1];
+    mainframe.security.type = 4;
+    mainframe.running = true;
+    mainframe.revelationVersion = 0.0f;
+    mixed.hosts[1].targetable = true;
+    mixed.randomSeed = 1;
+    SessionRandom maskDraws(1);
+    maskDraws.draw(1, 1);
+    require(maskDraws.draw(1, 2) == 2, "Fixture must choose the mainframe from the mask-6 pool");
+    runPlotTransmission(content, mixed, 1.25f, PlotTrace::Idle, nullptr);
+    require(*mixed.plotInfections == std::vector<std::string>{active, empty, offline} &&
+                mixed.randomSeed == maskDraws.state(),
+            "The mask-6 draw omitted the mainframe or reordered the two transfers");
 }
 void isolateComputerActivity(SessionState &state) {
     require(supportsLiveComputerActivity(state), "Live activity fixture lacks the generated gateway");
@@ -257,6 +302,34 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
                 state.news->size() == before.news->size() + 2 && state.news->front().type == 999998,
             "Offline sweep did not deliver the second callback with its own phase");
 }
+void verifyTransmissionFallback(GameSession &session, const ContentSet &content) {
+    auto &state = *session.state();
+    isolateComputerActivity(state);
+    for (auto &host : state.hosts)
+        if (const auto *computer = state.findComputer(host.address); computer && (computer->security.type & 6) != 0)
+            host.targetable = false;
+    auto &source = *std::ranges::find(state.companyWorld->computers, authoredAddress, &SessionComputer::address);
+    source.revelationVersion = 1.25f;
+    source.revelationDate = state.date - 181;
+    state.plotInfections = std::vector<std::string>{authoredAddress};
+    const auto before = state;
+    auto proposal = session.prepareLiveWorldUpdate();
+    require(state.sameWorld(before), "Transmission fallback published an uncommitted birth");
+    const auto expected = proposal.state();
+    const auto &computers = expected.companyWorld->computers;
+    const auto oldCount = before.companyWorld->computers.size();
+    require(computers.size() > oldCount && computers.size() <= oldCount + 2 &&
+                !expected.findComputer(authoredAddress)->running &&
+                std::ranges::all_of(computers.begin() + oldCount, computers.end(), [&](const auto &computer) {
+                    return computer.security.type == 2 && computer.revelationDate == expected.date &&
+                        computer.revelationVersion == 1.25f && expected.findHost(computer.address) &&
+                        std::ranges::find(*expected.plotInfections, computer.address) != expected.plotInfections->end();
+                }), "Transmission fallback failed to create and infect an Internal Services target");
+    session.commitSecurity(proposal);
+    require(state.sameWorld(expected), "Transmission fallback publication lost a world owner or changed its effects");
+    const auto record = encodeSessionRecord(state, content);
+    require(decodeSessionRecord(record, state.profile, content).sameWorld(state), "Transmission birth changed on save and reopen");
+}
 void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
     const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
@@ -335,7 +408,7 @@ void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool befor
     require(machine != world.computers.end() && machine->name == "Andromeda Access Terminal" &&
                 machine->company == "ARC" && machine->security.type == 0 && machine->security.speed == 20 &&
                 machine->security.action == 1 && state.findHost(machine->address)->targetable == false &&
-                machine->logs && machine->logs->entries().empty(),
+                machine->logs && (!beforeWarmUp || machine->logs->entries().empty()),
             "Andromeda did not open as an untargetable computer between ARC and Arunmor");
     ++machine;
     verifyCompany("Arunmor", 2, 50, 0, 8, true);
@@ -513,7 +586,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
         const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
         const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
-        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection);
+        const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
+        const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
+        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, declinedTransmission, failedTransmission);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
@@ -652,6 +727,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);
+        {
+            auto fallbackOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
+                                                  reopened.reader());
+            GameSession fallback;
+            fallback.publish(fallbackOpening, *shared->content);
+            verifyTransmissionFallback(fallback, *shared->content);
+        }
         for (const bool fail : {false, true}) {
             const auto name = fail ? "ordered-shutdown-error" : "ordered-shutdown";
             const auto selected = ContentSet::load({base, root / "boot-fixtures" / name}, &shared->data);
