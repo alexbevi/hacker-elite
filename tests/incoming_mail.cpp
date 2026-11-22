@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
 #include "game/plot.h"
+#include "game/console_operation.h"
 #include "game/access_codes.h"
 #include "game/session_mail.h"
 #include "game/session_creation.h"
@@ -308,6 +309,107 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(duplicate);
     require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
                 game.state()->mail->pending.empty(), "A duplicate special report paid a second time");
+}
+void campaignInfection(const ContentSet &selected, const ContentSet &failing,
+                       const SessionState &seed, const fs::path &home) {
+    constexpr auto contact = "internal@Arunmor.net";
+    constexpr auto address = "10.20.30.60";
+    const auto version = std::nextafter(0.5f, 1.0f);
+    auto input = seed;
+    input.generation = 0;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotRevelationVersion = 0.25f;
+    input.progress = SessionProgress{};
+    input.news.emplace();
+    auto target = Test::companyFacts().computers[1];
+    target.address = address;
+    target.name = "Survey Relay";
+    target.security = {2, 15, 0, {}};
+    target.revelationVersion = 0.0f;
+    target.logs.emplace();
+    auto host = *input.findHost(Test::companyInternal);
+    host.address = target.address;
+    require(host.files && host.files->insert({"Revelation", 2, 2, 0, 0, version}),
+            "Cannot add the executable for the relay test");
+    input.hosts.push_back(host);
+    input.companyWorld->computers.push_back(target);
+    target.address = host.address = "10.20.30.61";
+    target.revelationVersion = 0.375f;
+    input.hosts.push_back(std::move(host));
+    input.companyWorld->computers.push_back(std::move(target));
+    input.links.push_back(address);
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the infection objective checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, selected);
+    GameSession game;
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    game.publish(opening, selected);
+    auto &world = *game.state();
+    world.bootComplete = true;
+    world.worldNextUpdate = world.date - 1;
+    world.worldSchedule->insertPlotScene(world.date - 1, {7, 1});
+    const auto originalMissions = world.missions;
+    auto assignment = game.prepareWorldUpdate();
+    game.commitSecurity(assignment);
+    require(world.missions.back().specialMission == 26, "Relay fixture needs a live campaign objective");
+    const auto originalBalance = world.account.balance;
+    const auto originalUplink = world.mail->uplinkScore;
+    const auto claim = [](GameSession &session) {
+        auto queued = session.prepareMailSend({contact, "Report", "Relay report", {}}, "en");
+        require(queued.outcome() == MailAdmission::Queued, "Cannot queue relay report");
+        session.commitMailSend(queued);
+        session.state()->worldNextUpdate = session.state()->date - 1;
+    };
+    claim(game);
+    auto early = game.prepareWorldUpdate();
+    game.commitSecurity(early);
+    require(world.account.balance == originalBalance && world.missions.back().specialMission == 26 &&
+                world.plotPhase == PlotScene{7, 1} &&
+                formatSessionText(selected, "en", world.messages.back().subject) == "Relay fault unconfirmed",
+            "The clean target or positive same-name duplicate settled the objective");
+
+    auto connection = game.prepareConnection({"127.0.0.1", address}, true, selected);
+    game.commitConnection(connection);
+    auto login = game.prepareAuthentication("admin", "ordinary-private-key");
+    require(login.has_value(), "Cannot authenticate to the relay console");
+    game.commitAuthentication(*login);
+    auto launched = game.prepareConsole({ConsoleAction::Run, ConsoleDirectory::User, false, "revelation"});
+    require(launched.outcome() == ConsoleOutcome::Disconnected, "Relay console program did not run");
+    game.commitConsole(launched);
+    require(!world.connected && !world.findComputer(address)->running &&
+                world.findComputer(address)->revelationVersion == version,
+            "Console execution lost the offline version evidence");
+
+    claim(game);
+    game.save(storage, selected);
+    auto rejectedOpening = prepareSession(storage, failing, input.profile, {});
+    GameSession rejected;
+    rejected.publish(rejectedOpening, failing);
+    const auto beforeFailure = *rejected.state();
+    rejects([&] { (void)rejected.prepareWorldUpdate(); });
+    require(rejected.state()->sameWorld(beforeFailure), "A failed reply published settlement or consumed the report");
+
+    auto restored = prepareSession(storage, selected, input.profile, {});
+    require(restored.state()->sameWorld(world), "Relay infection or pending report changed after reopen");
+    game.publish(restored, selected);
+    auto paid = game.prepareWorldUpdate();
+    game.commitSecurity(paid);
+    const auto &after = *game.state();
+    require(after.account.balance == originalBalance + 250 && after.mail->uplinkScore == originalUplink + 3 &&
+                after.mail->pending.empty() && after.missions == originalMissions &&
+                after.progress->specialMissions == (1 << 26) && after.plotPhase == PlotScene{7, 2} &&
+                after.findComputer(address)->revelationVersion == version,
+            "The infection report lost the reward, phase, completion or saved target evidence");
+    claim(game);
+    auto duplicate = game.prepareWorldUpdate();
+    game.commitSecurity(duplicate);
+    require(after.account.balance == originalBalance + 250 && after.mail->pending.empty(),
+            "A duplicate report repeated settlement");
 }
 void campaignNotice(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
     const FileData fitting{"Survey Analyzer", 2, 2, 0, 0, 1.25f, 24};
@@ -817,6 +919,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,
                     root / "campaign-attachment", ReplyEvidence::Attachment);
     campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
+    campaignInfection(selected("infection-objective"), selected("infection-objective-error"), known,
+                      root / "campaign-infection-save");
     campaignNotice(selected("campaign-notice"), known, root / "campaign-notice-save");
     campaignBoard(selected("special-board"), known, root / "campaign-board");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";

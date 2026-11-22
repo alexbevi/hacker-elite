@@ -3189,6 +3189,26 @@ The scoped file queries preserve sparse ordering and exact title, encryption
 and size. The selected rule owns matching, aggregation and consequences.
 [Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
 
+<a id="campaign-infection-objective"></a>
+`PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
+campaign phase to `IsMissionComplete_MaidenFlight` at `0x0814f860`. The
+helper generates the target's Internal Services name and resolves it
+through `World::GetComputer` at `0x081706a0`. This lookup stops at the
+first exact key in the computer-name tree. Equal names insert below their
+earlier entry, as described in [the same-name lookup](#same-name-mainframe-fallback).
+
+The completion helper guards a missing computer through
+`UplinkIncompatibleSaveGameAssert` and tests whether the binary32 infection
+version at `Computer+0xb8` is positive. The predicate uses the same field
+on running and offline targets. The successful path completes the
+assignment, sends mail, and advances the campaign. The clean branch leaves
+the assignment open. These reads used the pinned Linux program at revision
+`1792877132011:57ded7a6:3`.
+
+A selected reply can resolve its own exact target and read that saved
+computer observation. The rule chooses any retry and settlement effects.
+[Reply hosts](../content/mail.md#computer-infection-evidence)
+
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
 `PlotGenerator::PlayerContactsARUNMOR` at `0x08151950` gets that copy

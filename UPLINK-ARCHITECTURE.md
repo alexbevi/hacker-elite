@@ -120,6 +120,8 @@ maps the file-server factory, versioned program files and login grants to select
 maps payment, both rating changes and the completion bit to selected campaign rules.
 [Campaign delivery objectives](docs/evidence/ordinary-missions.md#campaign-delivery-objectives)
 map received claims to the captured File Server bank.
+[Campaign infection objective](docs/evidence/ordinary-missions.md#campaign-infection-objective)
+maps the target name lookup and positive saved infection version to selected replies.
 [Campaign program submissions](docs/evidence/ordinary-missions.md#campaign-program-submissions)
 map the native file checks to the queued attachment snapshot.
 [Campaign notice attachments](docs/evidence/ordinary-missions.md#campaign-notice-attachments)

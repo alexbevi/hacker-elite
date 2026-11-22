@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v9`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v10`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -951,6 +951,23 @@ and record an accepted upgrade on the same candidate. Version 8 can read
 and set the [campaign faction](sessions.md#campaign-faction) during delivery.
 Version 9 can read and advance the [current act and scene](sessions.md#current-campaign-phase)
 with the reply's other effects.
+
+#### Computer infection evidence
+
+`plot-reply-v10` inherits version 9 and gives a reply the target computer's
+captured infection version at receipt time.
+
+| Host | Result |
+| --- | --- |
+| `campaign_computer_address(name) -> string` | Resolve an exact raw computer name of 1 to 63 bytes. Use the first matching computer in saved creation order. Return an empty string if the name is absent. |
+| `campaign_infection_version(address) -> number` | Read the captured computer at the supplied address. Return -1 for unknown history, 0 for known clean state, or the saved binary32 infection version widened to a Lua number. An unavailable address rejects the callback. |
+
+The version remains readable when the computer is offline. Both queries leave
+the world and RNG unchanged. The reply owns name selection, the completion
+predicate, and any settlement or retry effects. Standalone reads the existing
+[per-computer infection observation](sessions.md#saved-revelation-observations)
+after reopening. The built-in objective handler remains open.
+[Native infection objective](../evidence/ordinary-missions.md#campaign-infection-objective)
 
 ### Incoming campaign programs
 

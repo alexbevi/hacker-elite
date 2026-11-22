@@ -156,6 +156,7 @@ struct PlotHosts {
     bool chooseFaction = false;
     bool readPhase = false;
     bool setPhase = false;
+    bool inspectInfection = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -448,6 +449,24 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
             random = SessionRandom(candidate.randomSeed);
             return true;
+        }});
+    }
+    if (capabilities.inspectInfection) {
+        hosts.push_back({"campaign_computer_address", {String}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto &name = std::get<std::string>(args[0]);
+            require(!name.empty() && name.size() <= 63 && name.find('\0') == name.npos,
+                    "Invalid campaign computer name");
+            if (!candidate.companyWorld) return std::string{};
+            const auto &computers = candidate.companyWorld->computers;
+            const auto found = std::ranges::find(computers, name, &SessionComputer::name);
+            return found != computers.end() ? found->address : std::string{};
+        }});
+        hosts.push_back({"campaign_infection_version", {String}, Number, [&](auto args) -> ScriptValue {
+            active();
+            const auto *computer = candidate.findComputer(std::get<std::string>(args[0]));
+            require(computer, "Campaign infection target is unavailable");
+            return double(computer->revelationVersion.value_or(-1.0f));
         }});
     }
     if (capabilities.inspectDelivery) {
@@ -999,7 +1018,8 @@ bool hasPlotReply(const ContentSet &content) {
     return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") ||
         requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4") ||
         requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6") ||
-        requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") || requirements.contains("plot-reply-v9");
+        requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
+        requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1010,7 +1030,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool phase = selected.requirements.contains("plot-reply-v9");
+    const bool inspectInfection = selected.requirements.contains("plot-reply-v10");
+    const bool phase = inspectInfection || selected.requirements.contains("plot-reply-v9");
     const bool faction = phase || selected.requirements.contains("plot-reply-v8");
     const bool versions = faction || selected.requirements.contains("plot-reply-v7");
     const bool readAttachment = versions || selected.requirements.contains("plot-reply-v6");
@@ -1031,7 +1052,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
-                                     .readPhase = phase, .setPhase = phase},
+                                     .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

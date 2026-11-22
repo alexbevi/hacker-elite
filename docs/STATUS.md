@@ -128,8 +128,9 @@ and [test-selection policy](TESTING.md).
   the reader after reopening. Selected scene and reply rules
   share Agent roles that persist across saves. Selected reply rules can act on
   queued and restored Player mail and use
-  [delivery-bank evidence](content/mail.md#delivery-bank-evidence) for objective
-  checks or read an [attached program's metadata](content/mail.md#attached-programs)
+  [delivery-bank evidence](content/mail.md#delivery-bank-evidence) or a
+  [target's infection version](content/mail.md#computer-infection-evidence)
+  for objective checks. They can read an [attached program's metadata](content/mail.md#attached-programs)
   from the saved submission and compare it with a
   [saved campaign version](content/sessions.md#campaign-program-versions).
   A selected reply can choose the [saved faction](content/sessions.md#campaign-faction)

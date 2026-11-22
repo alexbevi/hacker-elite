@@ -253,6 +253,55 @@ def fixtures(root, base):
         return nil
     end}""")
 
+    for name in ('infection-objective', 'infection-objective-error'):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v18', 'plot-reply-v10']
+        scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+        scene['script'] = 'scripts/scene.lua'
+        reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
+        reply['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'scene': scene, 'reply': reply}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene',
+                                    'org.hackerelite.base:world.plot-reply': 'reply'}
+        write_json(folder / 'manifest.json', manifest)
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'office': 'Survey Office', 'objective': 'Test the relay fault detector', 'receipt': 'Relay test completed',
+            'retry': 'Relay fault unconfirmed', 'body': 'Report back once the test registers.',
+            'briefing': {'format': 'icu-mf1', 'text': 'Send the relay test report to {contact}.',
+                         'arguments': {'contact': 'string'}}}})
+        (folder / scene['script']).write_text("""return {run=function(date, act, scene)
+            assert(act == 7 and scene == 1)
+            host.assign_special(26, 3, 250, "internal@Arunmor.net", "org.example.flow:office",
+                "org.example.flow:objective", "org.example.flow:briefing")
+            return nil
+        end}""")
+        source = """return {handle=function(date, recipient, body)
+            if recipient ~= "internal@Arunmor.net" or body ~= "Relay report" then return false end
+            if host.special_completed(26) == 1 then return true end
+            assert(host.campaign_act() == 7 and host.campaign_scene() == 1)
+            assert(host.campaign_computer_address("survey relay") == "")
+            assert(host.campaign_computer_address("Fixture Public") == "10.20.30.40")
+            assert(host.campaign_infection_version("10.20.30.40") == -1)
+            local target = host.campaign_computer_address("Survey Relay")
+            assert(target == "10.20.30.60")
+            assert(host.campaign_infection_version("10.20.30.61") == 0.375)
+            local version = host.campaign_infection_version(target)
+            if version == 0 then
+                host.notice(0, "Survey Office", "org.example.flow:office",
+                    "org.example.flow:retry", "org.example.flow:body")
+            else
+                assert(version == 0.500000059604644775390625)
+                assert(host.complete_special(26, false, "org.example.flow:receipt"))
+                host.set_campaign_phase(7, 2)
+                FAIL
+            end
+            return true
+        end}"""
+        failure = 'error("incoming-private-marker")' if name.endswith('error') else ''
+        (folder / reply['script']).write_text(source.replace('FAIL', failure))
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])

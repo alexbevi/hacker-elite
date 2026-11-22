@@ -169,8 +169,9 @@ A selected scene can also append computer logs.
 [Campaign computer logs](content/sessions.md#campaign-computer-logs)
 A [selected reply rule](content/mail.md#campaign-replies)
 can act on queued or restored Player mail before ordinary settlement.
-Selected replies can check [delivered files](content/mail.md#delivery-bank-evidence)
-or [an attached program](content/mail.md#attached-programs) before settling a
+Selected replies can check [delivered files](content/mail.md#delivery-bank-evidence),
+[a target infection version](content/mail.md#computer-infection-evidence), or
+[an attached program](content/mail.md#attached-programs) before settling a
 campaign assignment. Scenes and replies can compare and update the
 [saved campaign program versions](content/sessions.md#campaign-program-versions).
 [Player registration](content/sessions.md#opening-player-registration)
