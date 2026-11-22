@@ -17,6 +17,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <charconv>
 #include <cstdlib>
 #include <fstream>
@@ -3715,6 +3716,23 @@ Json showCareerPayment(Tour &t, const fs::path &home, const std::string &restore
     return expected;
 }
 
+bool hasCareerTransferReceipts(const SessionState &state, const AccountChangeObjective &objective,
+                               std::string_view actor, std::uint32_t since) {
+    const auto receipt = [&](const FinancialAccountReference &account, const FinancialAccountReference &other, int type) {
+        const auto *bank = state.findFinancialBank(account.bank);
+        const auto *entry = bank ? bank->find(account.number) : nullptr;
+        const auto *owned = entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
+        const auto counterparty = other.bank + " " + std::to_string(other.number);
+        const auto amount = std::to_string(objective.amount);
+        return owned && std::ranges::any_of(owned->logs.entries(), [&](const auto &pair) {
+            return pair.original && pair.visible == pair.original && pair.original->date >= since &&
+                pair.original->type == type && pair.original->owner == actor &&
+                pair.original->data[0] == counterparty && pair.original->data[1] == amount;
+        });
+    };
+    return receipt(objective.source, objective.destination, 6) && receipt(objective.destination, objective.source, 7);
+}
+
 void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
     auto &state = *t.session.state();
     showCareerPayment(t, home, restoredHash);
@@ -3745,17 +3763,7 @@ void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restored
     t.assignedBrief(mission, "career-account-assigned");
     const auto beforeTransfer = state.date;
     transferAccountChange(t, mission, objective.amount);
-    const auto receipt = [&](const FinancialAccountReference &account, const FinancialAccountReference &other, int type) {
-        const auto *entry = state.findFinancialBank(account.bank)->find(account.number);
-        const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value);
-        return owned && std::ranges::any_of(owned->logs.entries(), [&](const auto &pair) {
-            return pair.original && pair.visible == pair.original && pair.original->date >= beforeTransfer &&
-                pair.original->type == type && pair.original->owner == "PLAYER" &&
-                pair.original->data[0] == other.bank + " " + std::to_string(other.number) &&
-                pair.original->data[1] == std::to_string(objective.amount);
-        });
-    };
-    require(receipt(objective.source, objective.destination, 6) && receipt(objective.destination, objective.source, 7),
+    require(hasCareerTransferReceipts(state, objective, "PLAYER", beforeTransfer),
             "The career transfer failed to retain both account receipts");
     const auto balance = state.account.balance;
     const auto score = state.mail->uplinkScore;
@@ -3863,6 +3871,31 @@ void followCareerNpcShutdown(Tour &t) {
     std::cout << "A recurring NPC shutdown took its running target offline\n";
 }
 
+void followCareerNpcTransfer(Tour &t) {
+    const auto &state = *t.session.state();
+    const auto transfer = awaitCareerNpcAssignment(t, 7);
+    require(transfer.mission.accountChange.has_value(), "The recurring NPC bank job has no transfer objective");
+    const auto &objective = *transfer.mission.accountChange;
+    const auto source = state.financialAccount(objective.source);
+    const auto destination = state.financialAccount(objective.destination);
+    require(source && destination && objective.source != objective.destination &&
+                objective.amount > 0 && source->balance >= objective.amount,
+            "The recurring NPC transfer has no funded source and distinct destination");
+
+    const auto actor = state.findPerson(transfer.investigator)->name;
+    const auto assigned = state.date;
+    const auto amount = std::uint32_t(objective.amount);
+    const auto debit = std::bit_cast<std::int32_t>(std::uint32_t(source->balance) - amount);
+    const auto credit = std::bit_cast<std::int32_t>(std::uint32_t(destination->balance) + amount);
+    awaitCareerNpcExecution(t, transfer);
+    const auto debited = state.financialAccount(objective.source);
+    const auto credited = state.financialAccount(objective.destination);
+    require(debited && debited->balance == debit && credited && credited->balance == credit &&
+                hasCareerTransferReceipts(state, objective, actor, assigned),
+            "The recurring NPC transfer did not publish its debit, credit and both receipts");
+    std::cout << "A recurring NPC bank transfer moved the assigned amount and wrote both account receipts\n";
+}
+
 void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
     auto &state = *t.session.state();
     require(state.uplinkRating == 7, "Reopening lost the earned Experienced rank");
@@ -3927,6 +3960,7 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     state.speed = 4;
     followCareerNpcFiles(t);
     followCareerNpcShutdown(t);
+    followCareerNpcTransfer(t);
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,

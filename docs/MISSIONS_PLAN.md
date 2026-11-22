@@ -11,16 +11,12 @@ and [financial missions](evidence/financial-missions.md).
   actions, objectives, replies, outbreak and recovery responses, and endings.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
-- Check ordinary offer generation, NPC outcomes and progression across a full
-  career. The [earned career journey](testing/recipes.md#career-progression)
-  reaches Skilled, completes a generated shutdown, and reaches Experienced
-  in the same world. It completes a generated account-change job and follows
-  the resulting priority investigation through NPC assignment and a trace
-  that clears suspicion on the source bank's connection log. The reopened
-  career also shows another live account-change offer, checks source file
-  banks after NPC ALL theft and deletion, and follows an NPC shutdown that
-  takes a running computer offline. Check NPC bank-transfer effects in that
-  same career.
+- Check later career progression and ordinary offer generation across the
+  remaining ranks. The [earned career journey](testing/recipes.md#career-progression)
+  reaches Experienced in the same world through paid jobs, including a
+  generated shutdown and account change. It follows the resulting priority
+  investigation and verifies the effects of scheduled NPC ALL theft,
+  deletion, shutdown and bank transfer.
 - Close the opening RNG and notification gaps.
 
 ## Mission families and LANs

@@ -313,6 +313,8 @@ the Player. The career then displays another live account-change offer. The
 same world assigns two NPC ALL jobs. The theft writes paired connection
 evidence and preserves the source files. The deletion formats a populated
 file bank. A later NPC job connects to its running target and takes it offline.
+The scheduler eventually assigns a funded NPC bank transfer. It moves the job's
+amount between its two accounts and writes paired receipts naming that NPC.
 The driver checks the bytes and modification times of all input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
