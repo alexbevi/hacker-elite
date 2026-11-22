@@ -3065,6 +3065,28 @@ campaign version from `PlotGenerator+0x254`. Grants reference that same server.
 Selected program delivery uses the common factory, file bank, account and
 notice mechanisms. It publishes only after the full scene validates.
 
+<a id="special-assignment-settlement"></a>
+`PlotGenerator::PlayerCompletedSpecialMission` at `0x08143f20` reads the
+32-bit completion word at `PlotGenerator+0x270`. The x86 bit calculation
+masks the shift index with `0x1f`. `PlayerCompletesSpecialMission` at
+`0x0814e6d0` scans the Player's assignments in list order for a matching
+special-mission description. It returns when the assignment is absent.
+On a match, it applies the saved signed payment and the difficulty to
+Uplink score, removes the assignment, and sets the selected bit. It then
+applies negative difficulty to Neuromancer score if the raw contact is
+`internal@ARC.net`, and positive difficulty otherwise. `Run_Act4Scene1`
+at `0x0814aee0` calls `GenerateMission_Tracer` and has both an
+`Agent::GiveMission` branch and a `CompanyUplink::CreateMission` branch.
+Read-only recovery used the pinned Linux program `/Linux/uplink.bin.x86`,
+variant `default`, at revision `1792877132011:57ded7a6:3`.
+
+Standalone settlement uses a unique saved objective number so localized
+descriptions can change. It accepts explicit numbers 0 through 31 and lets
+the selected rule specify the Neuromancer direction. Direct Player assignment
+and settlement are available to selected scenes and replies. Board offers,
+NPC assignment and the built-in campaign predicates remain open.
+[Host and save contract](../content/sessions.md#special-assignments)
+
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,
 listing and lifetime are implemented by ConsolePage for ordinary company and

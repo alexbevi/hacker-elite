@@ -140,8 +140,11 @@ and [test-selection policy](TESTING.md).
   low-version report and publishes the resulting disconnect with the world.
   The default offline sweep clears tracked infections. Selected scenes can
   create or reuse a file server, place versioned programs and send access
-  grants. Built-in program handoffs, campaign replies, outbreak and recovery
-  responses, and endings remain open.
+  grants. [Selected special assignments](content/sessions.md#special-assignments)
+  use saved objective numbers. Selected scenes and replies can settle one
+  with its payment, two rating changes and completion bit. Campaign board
+  offers, NPC assignments, built-in objectives, program handoffs, replies,
+  outbreak and recovery responses, and endings remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

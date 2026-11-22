@@ -3164,6 +3164,42 @@ void revelationRecords(SessionState state, const ContentSet &content) {
         bad["state"]["plot_tracer_address"] = value;
         rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
     }
+
+    auto &mission = state.missions.front();
+    if (!state.missionBoard) {
+        state.missionBoard.emplace();
+        state.missionBoard->nextMissionId = mission.id + 1;
+    }
+    mission.type = 0;
+    mission.specialMission = 0;
+    mission.target.clear();
+    mission.data.clear();
+    mission.displayFile.clear();
+    const auto special = encodeSessionRecord(state, content);
+    const auto specialBody = Json::parse(special.begin() + 8, special.end() - 4);
+    require(specialBody["version"] == 104 && specialBody["state"]["missions"][0]["special_mission"] == 0 &&
+                decodeSessionRecord(special, state.profile, content).sameWorld(state),
+            "Special objective zero did not survive save and reopen");
+    bad = specialBody;
+    bad["version"] = 103;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    bad = specialBody;
+    bad["state"]["missions"][0].erase("special_mission");
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    for (const auto &value : {Json(nullptr), Json(-1), Json(32)}) {
+        bad = specialBody;
+        bad["state"]["missions"][0]["special_mission"] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
+    bad = specialBody;
+    bad["state"]["missions"][0]["type"] = 1;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    bad = specialBody;
+    auto duplicate = bad["state"]["missions"][0];
+    duplicate["id"] = state.missionBoard->nextMissionId;
+    bad["state"]["mission_board"]["next_mission_id"] = state.missionBoard->nextMissionId + 1;
+    bad["state"]["missions"].push_back(std::move(duplicate));
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

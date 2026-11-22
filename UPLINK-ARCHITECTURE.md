@@ -116,6 +116,8 @@ maps the delayed executable, infection launch and disconnection,
 version-dependent disinfection and saved tracer address to selected campaign rules.
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
+[Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
+maps payment, both rating changes and the completion bit to selected campaign rules.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the first scene's password, Files and Mail settings pages to the shared controllers.
 

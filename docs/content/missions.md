@@ -2,6 +2,11 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+Selected campaign scenes and replies can issue and settle direct Player
+[special assignments](sessions.md#special-assignments). Their type-0 records
+use the shared mission ID counter. Campaign board offers, NPC assignments and
+special-assignment abandonment remain open.
+
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v23,

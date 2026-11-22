@@ -12,6 +12,7 @@
 #include "actor_world_fixture.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <iostream>
 
 namespace {
@@ -111,6 +112,83 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     running.commitSecurity(fallthrough);
     require(restored.mail->pending.empty() && restored.messages.size() == before.messages.size() + 2,
             "A declined plot callback bypassed ordinary recipient handling");
+}
+void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
+                      const SessionState &seed, const fs::path &home) {
+    constexpr auto contact = "internal@Arunmor.net";
+    auto input = seed;
+    input.generation = 0;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotRevelationVersion = 0.1f;
+    input.progress = SessionProgress{2, 3, 1 << 11};
+    input.mail->uplinkScore = 20;
+    input.mail->neuromancerScore = 20;
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the special-assignment checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, selected);
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    GameSession game;
+    game.publish(opening, selected);
+    auto &world = *game.state();
+    world.bootComplete = true;
+    world.worldNextUpdate = world.date - 1;
+    world.worldSchedule->insertPlotScene(world.date - 1, {7, 1});
+    const auto before = world;
+    auto prepared = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Special assignment published before acceptance");
+    game.commitSecurity(prepared);
+    require(world.missions.size() == before.missions.size() + 1 && world.missions.back().specialMission == 31 &&
+                world.missions.back().type == 0 && world.missions.back().payment == 700 && world.missions.back().difficulty == 3 &&
+                world.missions.back().id == before.missionBoard->nextMissionId && world.progress == before.progress,
+            "Selected scene lost the typed assignment, identity or terms");
+    auto queue = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
+    require(queue.outcome() == MailAdmission::Queued, "Could not queue the special assignment reply");
+    game.commitMailSend(queue);
+    game.save(storage, selected);
+
+    auto failure = prepareSession(storage, failing, input.profile, {});
+    GameSession rejected;
+    rejected.publish(failure, failing);
+    rejected.state()->worldNextUpdate = rejected.state()->date - 1;
+    const auto accepted = *rejected.state();
+    rejects([&] { (void)rejected.prepareWorldUpdate(); });
+    require(rejected.state()->sameWorld(accepted), "A late reply error published a settlement or consumed the head");
+
+    auto restored = prepareSession(storage, selected, input.profile, {});
+    require(restored.state()->sameWorld(world), "Typed special assignment or queued reply changed on reopen");
+    game.publish(restored, selected);
+    auto &after = *game.state();
+    after.worldNextUpdate = after.date - 1;
+    const auto unpaid = after;
+    auto paid = game.prepareWorldUpdate();
+    require(after.sameWorld(unpaid), "Special settlement published before acceptance");
+    const auto originalBalance = after.account.balance;
+    const auto originalScore = *after.mail;
+    game.commitSecurity(paid);
+    require(after.missions == before.missions && after.mail->pending.empty() &&
+                after.account.balance == originalBalance + 700 && after.account.logs.size() == unpaid.account.logs.size() + 1 &&
+                after.mail->uplinkScore == originalScore.uplinkScore + 3 &&
+                after.mail->neuromancerScore == originalScore.neuromancerScore - 3 &&
+                std::bit_cast<std::uint32_t>(after.progress->specialMissions) == ((1u << 31) | (1u << 11)) &&
+                after.progress->livesRuined == 2 && after.progress->systemsDestroyed == 3,
+            "Special completion lost its payment, ratings, mission removal or mask");
+    game.save(storage, selected);
+    auto later = prepareSession(storage, selected, input.profile, {});
+    require(later.state()->sameWorld(after), "Special completion changed on reopen");
+    game.publish(later, selected);
+    auto again = game.prepareMailSend({contact, "Report again", "Station survey", {}}, "en");
+    game.commitMailSend(again);
+    game.state()->date = game.state()->worldNextUpdate + 1;
+    const auto receiptCount = game.state()->account.logs.size();
+    auto duplicate = game.prepareWorldUpdate();
+    game.commitSecurity(duplicate);
+    require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
+                game.state()->mail->pending.empty(), "A duplicate special report paid a second time");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
@@ -410,6 +488,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", true);
+    campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }
 }

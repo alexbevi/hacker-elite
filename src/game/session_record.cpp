@@ -326,6 +326,7 @@ Json missionJson(const SessionMission &mission) {
     }
     if (mission.allDeletionCategory) result["all_deletion_category"] = *mission.allDeletionCategory;
     if (mission.frameUserCrime) result["frame_user_crime"] = frameUserCrimeName(*mission.frameUserCrime);
+    if (mission.specialMission) result["special_mission"] = *mission.specialMission;
     if (mission.allFileTheft) {
         const auto &objective = *mission.allFileTheft;
         result["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},
@@ -337,7 +338,7 @@ Json missionJson(const SessionMission &mission) {
 }
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
-    require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
+    require((kind == 0 && version >= 104) || kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
             (kind == 4 && version >= 17) || (kind == 5 && version >= 62) ||
             (kind == 6 && version >= 27) || (kind == 7 && version >= 29) ||
             (kind == 8 && version >= 56) || (kind == 10 && version >= 61) ||
@@ -346,7 +347,8 @@ SessionMission missionValue(const Json &item, unsigned version) {
         fields(item,
                {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details",
                 "target", "data", "display_file", "links", "payment_status", "contact_terms"},
-               kind == 4   ? "record_change"
+               kind == 0   ? "special_mission"
+               : kind == 4 ? "record_change"
                : kind == 3 ? "financial_query"
                : kind == 5 ? "frame_user_crime"
                : kind == 6 ? "trace_hacker"
@@ -364,6 +366,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
             string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
             strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0, {}};
     if (version >= 13 && !item.at("contact_terms").is_null()) result.contactTerms = contactValue(item.at("contact_terms"), version);
+    if (kind == 0) result.specialMission = unsigned32(item.at("special_mission"));
     if (kind == 4) {
         const auto &change = item.at("record_change");
         fields(change, {"record", "field", "first_fragment", "second_fragment"});
@@ -1703,6 +1706,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 [](const auto &computer) { return computer.revelationDate.has_value(); })) version = 101;
         if (value.plotInfectionAttempts) version = 102;
         if (value.plotTracerAddress) version = 103;
+        if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.specialMission.has_value(); })) version = 104;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1725,7 +1729,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 103))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 104))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

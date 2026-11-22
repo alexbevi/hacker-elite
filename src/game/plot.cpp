@@ -4,11 +4,14 @@
 #include "game/company_world.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
+#include "game/player_balance_change.h"
+#include "game/rating_change.h"
 #include "game/session_random.h"
 #include "game/world_limits.h"
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <limits>
 
@@ -109,7 +112,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     const auto &requirements = content.behavior(sceneTarget).requirements;
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
-                                  requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6"));
+                                  requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
+                                  requirements.contains("plot-scene-v7"));
 }
 namespace {
 struct PlotHosts {
@@ -124,6 +128,7 @@ struct PlotHosts {
     bool readTracer = false;
     float launchVersion = 0.0f;
     const CompanyWorldSource *deliverySource = nullptr;
+    bool specialAssignments = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -168,6 +173,70 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.specialAssignments) {
+        const auto specialNumber = [&](const ScriptValue &value) {
+            active();
+            const auto number = integer(value);
+            require(number >= 0 && number < 32, "Special mission number is out of range");
+            return static_cast<std::uint32_t>(number);
+        };
+        const auto findSpecial = [&](std::uint32_t number) {
+            return std::ranges::find_if(candidate.missions, [number](const auto &mission) {
+                return mission.specialMission == number;
+            });
+        };
+        const auto finished = [&](std::uint32_t number) {
+            return (std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) & (std::uint32_t{1} << number)) != 0;
+        };
+        hosts.push_back({"special_completed", {Integer}, Integer, [&, specialNumber, finished](auto args) -> ScriptValue {
+            const auto number = specialNumber(args[0]);
+            return candidate.progress ? std::int64_t(finished(number)) : std::int64_t(-1);
+        }});
+        hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
+            const auto number = specialNumber(args[0]);
+            const auto difficulty = integer(args[1]);
+            const auto &contact = std::get<std::string>(args[3]);
+            require(candidate.progress && !finished(number) && candidate.missionBoard &&
+                        candidate.missionBoard->nextMissionId <= UINT32_MAX && candidate.missions.size() < 256 &&
+                        findSpecial(number) == candidate.missions.end() && difficulty >= 0 && difficulty <= 65535 &&
+                        !contact.empty() && contact.size() <= 127,
+                    "Cannot issue this special assignment");
+            SessionMission mission;
+            mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
+            mission.specialMission = number;
+            mission.difficulty = static_cast<std::uint32_t>(difficulty);
+            mission.payment = integer(args[2]);
+            mission.contact = contact;
+            mission.employer = sceneText(args[4], 127);
+            mission.description = sceneText(args[5], 127);
+            mission.details = sceneText(args[6], 16383, {{"contact", contact}});
+            candidate.missions.push_back(std::move(mission));
+            return {};
+        }});
+        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
+                [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
+            const auto number = specialNumber(args[0]);
+            const auto assignment = findSpecial(number);
+            if (assignment == candidate.missions.end()) return false;
+            require(candidate.progress.has_value(), "Special mission progress is unavailable");
+            if (finished(number)) return false;
+            const auto id = assignment->id;
+            const auto payment = assignment->payment;
+            const auto difficulty = static_cast<std::int32_t>(assignment->difficulty);
+            const auto receipt = sceneText(args[2], 127);
+            candidate.randomSeed = random.state();
+            candidate = preparePlayerBalanceChange(content, candidate, payment, receipt, cancellation);
+            candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Uplink, difficulty, cancellation);
+            std::erase_if(candidate.missions, [id](const auto &mission) { return mission.id == id; });
+            candidate.progress->specialMissions = std::bit_cast<std::int32_t>(
+                std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) | (std::uint32_t{1} << number));
+            const auto moralScore = std::get<bool>(args[1]) ? -difficulty : difficulty;
+            candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
+            random = SessionRandom(candidate.randomSeed);
+            return true;
+        }});
+    }
     if (capabilities.deliverySource) {
         const auto deliveryServer = [&](std::string_view address) -> std::pair<SessionComputer &, FileBank &> {
             active();
@@ -536,7 +605,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool delivery = selected.requirements.contains("plot-scene-v6");
+    const bool special = selected.requirements.contains("plot-scene-v7");
+    const bool delivery = special || selected.requirements.contains("plot-scene-v6");
     const bool infections = delivery || selected.requirements.contains("plot-scene-v5");
     const bool roles = infections || selected.requirements.contains("plot-scene-v4");
     const bool notices = roles || selected.requirements.contains("plot-scene-v3");
@@ -548,13 +618,14 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
-                    .deliverySource = delivery ? &source : nullptr},
+                    .deliverySource = delivery ? &source : nullptr, .specialAssignments = special},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;
     const auto &requirements = content.behavior(replyTarget).requirements;
-    return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") || requirements.contains("plot-reply-v3");
+    return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") ||
+        requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -565,7 +636,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool tracer = selected.requirements.contains("plot-reply-v3");
+    const bool special = selected.requirements.contains("plot-reply-v4");
+    const bool tracer = special || selected.requirements.contains("plot-reply-v3");
     const bool roles = tracer || selected.requirements.contains("plot-reply-v2");
     require((roles || selected.requirements.contains("plot-reply-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("handle") &&
@@ -575,7 +647,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     auto &schedule = *candidate.worldSchedule;
     try {
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
-                                    {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer},
+                                    {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
+                                     .specialAssignments = special},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

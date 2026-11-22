@@ -70,8 +70,8 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v6` promotes
-the saved scene into the ordinary scheduler, preserving its date and sequence.
+`plot-scene-v7` promotes the saved scene into the ordinary scheduler,
+preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
 act/scene IDs in `pending_plot`. Bodies 95 through 97 retain the opening
@@ -147,6 +147,31 @@ File Server and File Copier can retrieve the program after save and reopen.
 Delivery uses the existing save fields. The shipped campaign still needs its
 authored program handoffs.
 [File-server factory](world.md#selected-empty-file-servers)
+
+### Special assignments
+
+`plot-scene-v7` inherits version 6 and adds the same special-assignment hosts
+as `plot-reply-v4`.
+
+| Host | Result |
+| --- | --- |
+| `special_completed(number) -> integer` | Read the saved bit for an objective numbered 0 through 31. Return 1 if complete, 0 if incomplete, or -1 if completion history is unknown. |
+| `assign_special(number, difficulty, payment, contact, employer_key, description_key, details_key) -> nil` | Add a type-0 Player assignment with its own ID from the shared mission counter. The difficulty is an unsigned 16-bit value and payment is signed 32-bit. The briefing takes the named string argument `contact`. Assignment requires known progress and an objective that is neither assigned nor complete. |
+| `complete_special(number, against, receipt_key) -> boolean` | Return false if the objective is absent or complete. Otherwise, with known progress, apply the saved payment and Uplink difficulty, remove the assignment, set the completion bit, and apply the same difficulty to Neuromancer. Boolean `against` selects a negative Neuromancer change. |
+
+The selected rule decides when to assign or settle an objective. The C++ hosts
+use the same balance and rating owners as ordinary settlement. The assignment,
+account history, ratings and completion bit publish with the scene or reply.
+A callback failure discards all of them. Notices can carry locations and codes
+alongside an assignment.
+
+Body 104 stores the unsigned `special_mission` number on each pending type-0
+Player assignment. Only one assignment per number is valid. Earlier bodies
+have no such assignments. A completed objective uses the existing progress mask
+and no longer needs the type-0 record.
+[Native settlement](../evidence/ordinary-missions.md#special-assignment-settlement)
+
+### Saved campaign observations
 
 Body 102 stores `plot_infection_attempts` as an unsigned 32-bit total. Campaign
 opening captures zero. Older records leave the total unknown, including after
@@ -1069,8 +1094,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 103. Body 103 retains the latest tracer
-address. Body 102 retains known campaign infection attempt totals.
+conversion accepts bodies 1 through 104. Body 104 retains pending
+[special assignments](#special-assignments). Body 103 retains the latest
+tracer address. Body 102 retains known campaign infection attempt totals.
 [Body 101](#saved-revelation-observations) retains
 infection dates. Body 100 retains tracked infected computers.
 Body 99 retains Agent roles, and Body 98

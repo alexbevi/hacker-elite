@@ -104,8 +104,12 @@ Console infection launch now applies trace resistance, immediate or delayed
 infection, and checked Player disconnect. The offline sweep can clear the
 resulting infection under the default selection. Selected scenes can deliver
 programs from generated or existing file servers. A checked journey downloads
-the executable after reopening the saved grant. Built-in program handoffs,
-campaign replies, outbreak and recovery responses, and endings remain open.
+the executable after reopening the saved grant. [Selected special assignments](content/sessions.md#special-assignments)
+survive save and reopen. A selected reply can settle one by objective number
+and publish payment, ratings and the completion bit together. Add campaign
+board offers, NPC assignments and abandonment. The built-in objective checks,
+program handoffs, replies, outbreak and recovery responses, and endings remain
+open.
 
 ## Native fidelity gates
 

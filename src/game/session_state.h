@@ -410,6 +410,7 @@ struct SessionMission {
     // Raw ALL-deletion category; absent in older or authored unknown history.
     std::optional<std::string> allDeletionCategory{};
     std::optional<FrameUserCrime> frameUserCrime{};
+    std::optional<std::uint32_t> specialMission{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

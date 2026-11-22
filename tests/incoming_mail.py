@@ -86,6 +86,40 @@ def fixtures(root, base):
         end}'''
         (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure))
 
+    for name, failure in [('special-campaign', ''), ('special-campaign-error', 'error("incoming-private-marker")')]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v7', 'plot-reply-v4']
+        scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+        reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
+        scene['script'] = 'scripts/scene.lua'
+        reply['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'scene': scene, 'reply': reply}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene',
+                                    'org.hackerelite.base:world.plot-reply': 'reply'}
+        write_json(folder / 'manifest.json', manifest)
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'employer': 'Field Office', 'objective': 'Report a station survey', 'receipt': 'Station survey payment',
+            'briefing': {'format': 'icu-mf1', 'text': 'Send the survey to {contact}.', 'arguments': {'contact': 'string'}}}})
+        (folder / scene['script']).write_text('''return {run=function(date, act, scene)
+            assert(act == 7 and scene == 1 and host.special_completed(31) == 0)
+            host.assign_special(31, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
+                "org.example.flow:objective", "org.example.flow:briefing")
+            return nil
+        end}''')
+        (folder / reply['script']).write_text('''return {handle=function(date, recipient, body)
+            if recipient ~= "internal@Arunmor.net" then return false end
+            assert(not host.complete_special(30, true, "org.example.flow:receipt"))
+            if body == "Station survey" then
+                local first = host.special_completed(31) == 0
+                assert(host.complete_special(31, true, "org.example.flow:receipt") == first)
+                assert(host.special_completed(31) == 1)
+                FAIL
+            end
+            return true
+        end}'''.replace('FAIL', failure))
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
