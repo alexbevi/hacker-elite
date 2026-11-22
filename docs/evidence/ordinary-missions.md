@@ -2349,6 +2349,14 @@ Its SHA-256 is `59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc
 in both datasets. It defines no File Server. This check includes all nine
 mounted archives and loose LAN text files in those two roots.
 
+The macOS retail 1.6.9 application and its bundled Mac demo also returned
+empty `data/lans/*.txt` listings through the macOS resource mount. The
+retail application's decoded LAN list was empty. Ghidra's `/macOS/Uplink`
+program and the retail Mach-O both have SHA-256
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+The macOS check covers the mounted resources. The constructor analysis
+above uses the pinned Linux program.
+
 `CreateUplinkObject` `0x080572b0` can allocate a generic
 `LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind
 at `+0x04` and the entry and note screen IDs at `+0x1c` and `+0x20`.
