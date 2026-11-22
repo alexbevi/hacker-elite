@@ -285,6 +285,25 @@ private:
     std::optional<SessionCompanyWorld> _authority;
     ScriptCancellation _cancellation;
 };
+enum class StockTradeSide { Buy, Sell };
+class SessionStockTrade {
+public:
+    SessionStockTrade(SessionStockTrade &&) noexcept = default;
+    SessionStockTrade(const SessionStockTrade &) = delete;
+    const SessionState &state() const { return *_after; }
+
+private:
+    friend class GameSession;
+    SessionStockTrade(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+                      std::unique_ptr<SessionState> before, std::unique_ptr<SessionState> after,
+                      ScriptCancellation cancellation)
+        : _owner(owner), _revision(revision), _epoch(epoch), _before(std::move(before)), _after(std::move(after)),
+          _cancellation(std::move(cancellation)) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    std::unique_ptr<SessionState> _before, _after;
+    ScriptCancellation _cancellation;
+};
 // Owns a private console candidate until the view has preflighted its output.
 class SessionConsoleChange {
 public:
@@ -558,6 +577,10 @@ public:
         std::string_view password, std::string_view confirmation, const ContentSet &content,
         ScriptCancellation cancellation = {});
     void commitStockRegistration(SessionStockRegistration &change, const ContentSet &content);
+    bool canTradeStocks();
+    std::optional<SessionStockTrade> prepareStockTrade(std::string_view company, StockTradeSide side,
+        const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitStockTrade(SessionStockTrade &change, const ContentSet &content);
     // Navigation supplies the actual previous child, independently of the
     // retained identity's origin. No child means initial entry/reconnection.
     SessionHighSecurityChange prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,

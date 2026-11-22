@@ -428,7 +428,8 @@ consumes no RNG. It creates no locations, accounts or prices. The
 the captured prices. The [administration menu](authentication.md#stock-market-administration)
 reads the market computer's access logs. [Registration](authentication.md#stock-market-registration)
 adds accounts to the market computer's record bank and remembers their
-codes. Holdings, trading and other dedicated fixed-site screens remain open.
+codes. [Holdings and trade](authentication.md#stock-market-holdings-and-trades)
+use the saved company shares and current quote. Other fixed-site screens remain open.
 [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)
 

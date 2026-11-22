@@ -23,7 +23,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account, s.pendingPlayerBank,
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
-                        s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
+                        s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress, s.news);
     };
     return facts(*this) == facts(other);
@@ -476,6 +476,9 @@ void SessionState::validate(const ContentSet &content) const {
                      (publicHost->security.type == 8 && findFinancialBank(publicHost->address))));
         }
     }
+    require(stockHoldings.empty() || (companyWorld && stockHoldings.size() <= companyWorld->companies.size()));
+    for (const auto &[name, holding] : stockHoldings)
+        require(std::ranges::find(companyWorld->companies, name, &SessionCompany::name) != companyWorld->companies.end());
     const auto connection = [&](const std::optional<SessionActorConnection> &value) {
         if (!value) return;
         require(value->route.size() <= 256);

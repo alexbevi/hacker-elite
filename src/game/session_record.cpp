@@ -1309,6 +1309,12 @@ Json stateJson(const SessionState &state) {
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
     if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
     if (state.news) result["news"] = newsJson(*state.news);
+    if (!state.stockHoldings.empty()) {
+        auto positions = Json::array();
+        for (const auto &[company, holding] : state.stockHoldings)
+            positions.push_back({{"company", company}, {"shares", holding.shares}, {"paid", holding.paid}});
+        result["stock_holdings"] = std::move(positions);
+    }
     if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     return result;
@@ -1328,7 +1334,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 35 && value.contains("person_names") ? "person_names" : nullptr,
             version >= 36 && value.contains("obituary") ? "obituary" : nullptr,
             version >= 37 && value.contains("progress") ? "progress" : nullptr,
-            version >= 46 && value.contains("news") ? "news" : nullptr);
+            version >= 46 && value.contains("news") ? "news" : nullptr,
+            version >= 91 && value.contains("stock_holdings") ? "stock_holdings" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1347,6 +1354,15 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
+    if (version >= 91 && value.contains("stock_holdings")) {
+        const auto &positions = value.at("stock_holdings");
+        require(positions.is_array() && positions.size() <= 256);
+        for (const auto &row : positions) {
+            fields(row, {"company", "shares", "paid"});
+            require(result.stockHoldings.emplace(boundedString(row.at("company"), 63),
+                StockHolding{signed32(row.at("shares")), signed32(row.at("paid"))}).second);
+        }
+    }
     if (version >= 46 && value.contains("news") && !value.at("news").is_null())
         result.news = newsValue(value.at("news"), version);
     if (version >= 37 && value.contains("progress") && !value.at("progress").is_null()) {
@@ -1587,6 +1603,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 }
             }
         }
+        if (!value.stockHoldings.empty()) version = 91;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1609,7 +1626,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 90))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 91))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

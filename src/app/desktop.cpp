@@ -1841,7 +1841,12 @@ void Desktop::installStockQuotes() {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session);
+    auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+        [this](SessionStockTrade &trade) {
+            auto notifications = prepareWorldPresentation(trade.state());
+            _session->commitStockTrade(trade, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        });
     next->draw();
     if (_expandedActive) {
         _map->setAnimation(animation);

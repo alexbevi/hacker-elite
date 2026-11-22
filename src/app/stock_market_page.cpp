@@ -62,20 +62,33 @@ struct StockMarketPage::State {
     std::array<std::shared_ptr<Button>, 12> monthLabels;
     std::vector<Row> rows;
     std::vector<std::optional<CompanyStockHistory>> lastQuotes;
+    std::vector<StockHolding> lastHoldings;
+    struct Position {
+        StockHolding holding;
+        std::int32_t value;
+        bool operator==(const Position &) const = default;
+    };
+    std::optional<Position> lastPosition;
+    std::optional<RemoteText> positionCaption;
+    std::shared_ptr<Button> positionLabel;
+    std::array<std::shared_ptr<Button>, 2> tradeButtons;
+    std::array<RemoteText, 2> tradeCaptions;
+    TradePublisher publishTrade;
     std::vector<std::string> route;
     std::optional<History> selected;
     std::shared_ptr<Button> search;
     std::uint64_t revision, epoch;
     RemotePrincipal principal;
     std::size_t offset = 0;
-    bool started = false, returning = false, dirty = true, failed = false;
+    bool trading = false, started = false, returning = false, dirty = true, failed = false;
     std::optional<std::string> error;
 
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game)
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+          TradePublisher publisher)
         : renderer(r), shared(s), buttons(b), session(game),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
-          revision(game.revision()), epoch(game.remoteAccessEpoch()) {
+          publishTrade(std::move(publisher)), revision(game.revision()), epoch(game.remoteAccessEpoch()) {
         const auto *world = game.state();
         const auto *identity = game.remotePrincipal();
         if (!world || !world->connected || world->route.size() < 2 || !world->companyWorld ||
@@ -84,6 +97,7 @@ struct StockMarketPage::State {
             throw std::logic_error("Stock quotes require the authenticated stock market");
         route = world->route;
         principal = *identity;
+        trading = game.canTradeStocks();
         const auto &companies = world->companyWorld->companies;
         for (auto index : namePreorder(companies.size(), [&](auto i) { return std::string_view(companies[i].name); })) {
             const auto &company = companies[index];
@@ -105,10 +119,45 @@ struct StockMarketPage::State {
         const auto value = args.empty() ? catalog.lookup(shared.locale, id) : catalog.format(shared.locale, id, args);
         return prepareRemoteText(shared.data, shared.assets->fonts, value, style, bounds, false);
     }
-    std::optional<CompanyStockHistory> quote(std::size_t index) const {
-        const auto &companies = session.state()->companyWorld->companies;
+    std::optional<CompanyStockHistory> quote(const SessionState &world, std::size_t index) const {
+        const auto &companies = world.companyWorld->companies;
         const auto company = std::ranges::find(companies, names.at(index), &SessionCompany::name);
         return company == companies.end() ? std::nullopt : company->stock;
+    }
+    StockHolding holding(const SessionState &world, std::size_t index) const {
+        const auto entry = world.stockHoldings.find(names.at(index));
+        return entry == world.stockHoldings.end() ? StockHolding{} : entry->second;
+    }
+    std::optional<Position> position(const SessionState &world) const {
+        if (!trading || !selected) return {};
+        const auto stock = quote(world, selected->company);
+        if (!stock) return {};
+        const auto owned = holding(world, selected->company);
+        const auto value = std::bit_cast<std::int32_t>(std::uint32_t(owned.shares) * std::uint32_t(stock->prices[stock->month]));
+        return Position{owned, value};
+    }
+    RemoteText positionText(const Position &position) const {
+        const auto profit = std::bit_cast<std::int32_t>(std::uint32_t(position.value) - std::uint32_t(position.holding.paid));
+        return label("position", {46, 333, 405, 24},
+            {{"shares", std::int64_t(position.holding.shares)}, {"paid", std::int64_t(position.holding.paid)},
+             {"value", std::int64_t(position.value)}, {"profit", std::int64_t(profit)}});
+    }
+    void trade(StockTradeSide side) {
+        if (!interactive() || !lastPosition || !selected) return;
+        try {
+            auto change = session.prepareStockTrade(names[selected->company], side, *shared.content);
+            if (!change) return;
+            const auto next = position(change->state());
+            auto caption = positionText(next.value());
+            auto buttonCaption = caption.text;
+            painter.draw(caption);
+            publishTrade(*change);
+            positionLabel->caption.swap(buttonCaption);
+            positionCaption = std::move(caption);
+            lastPosition = next;
+        } catch (...) {
+            error = "Stock trade preparation failed";
+        }
     }
     void filter() {
         const auto needle = foldName(search->caption);
@@ -124,12 +173,27 @@ struct StockMarketPage::State {
         dirty = true;
     }
     void refresh() {
+        const auto &world = *session.state();
         std::vector<std::optional<CompanyStockHistory>> quotes;
+        std::vector<StockHolding> holdings;
         const auto count = selected ? 0 : std::min(pageSize, matches.size() - offset);
-        for (std::size_t i = 0; i < count; ++i) quotes.push_back(quote(matches[offset + i]));
-        if (!dirty && quotes == lastQuotes) return;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto index = matches[offset + i];
+            quotes.push_back(quote(world, index));
+            if (trading) holdings.push_back(holding(world, index));
+        }
+        const auto currentPosition = position(world);
+        if (!dirty && quotes == lastQuotes && holdings == lastHoldings && currentPosition == lastPosition) return;
 
         lastQuotes = std::move(quotes);
+        lastHoldings = std::move(holdings);
+        lastPosition = currentPosition;
+        positionCaption.reset();
+        if (lastPosition) positionCaption = positionText(*lastPosition);
+        positionLabel->caption = positionCaption ? positionCaption->text : "";
+        positionLabel->bounds = positionCaption ? positionCaption->bounds : hidden;
+        for (std::size_t i = 0; i < tradeButtons.size(); ++i)
+            tradeButtons[i]->bounds = lastPosition ? tradeCaptions[i].bounds : hidden;
         search->bounds = selected ? hidden : SDL_Rect{46, 103, 248, 22};
         actionButtons[0]->bounds = selected ? hidden : actions[0].bounds;
         actionButtons[1]->bounds = !selected && offset > 0 ? actions[1].bounds : hidden;
@@ -147,8 +211,12 @@ struct StockMarketPage::State {
             if (i >= count) continue;
             const auto &name = names[matches[offset + i]];
             const auto &stock = lastQuotes[i];
-            row.caption = stock ? label("quote", row.bounds, {{"name", name}, {"price", std::int64_t(stock->prices[stock->month])},
-                                {"change", std::int64_t(monthlyChange(*stock))}}) : label("unknown", row.bounds, {{"name", name}});
+            if (stock) {
+                MessageArguments args{{"name", name}, {"price", std::int64_t(stock->prices[stock->month])},
+                                      {"change", std::int64_t(monthlyChange(*stock))}};
+                if (trading) args.emplace("shares", std::int64_t(lastHoldings[i].shares));
+                row.caption = label(trading ? "owned-quote" : "quote", row.bounds, args);
+            } else row.caption = label("unknown", row.bounds, {{"name", name}});
             row.control->caption = row.caption->text;
         }
         if (selected) {
@@ -194,7 +262,8 @@ struct StockMarketPage::State {
             button->on(PointerAction::Up, [weak = self, i](Button &) {
                 if (const auto s = weak.lock(); s && s->interactive() && !s->selected && s->offset + i < s->matches.size()) {
                     const auto company = s->matches[s->offset + i];
-                    s->selected = History{company, GameDate(s->session.state()->date).fields().year, s->quote(company)};
+                    const auto &world = *s->session.state();
+                    s->selected = History{company, GameDate(world.date).fields().year, s->quote(world, company)};
                     s->dirty = true;
                 }
             });
@@ -202,6 +271,17 @@ struct StockMarketPage::State {
         }
         for (std::size_t i = 0; i < monthLabels.size(); ++i)
             monthLabels[i] = controls.add("stock_market_month " + std::to_string(i + 1), hidden);
+        positionLabel = controls.add("stock_market_position", hidden);
+        constexpr std::array tradeKeys{"buy", "sell"};
+        constexpr std::array tradeIds{"stock_market_buy", "stock_market_sell"};
+        for (std::size_t i = 0; i < tradeButtons.size(); ++i) {
+            tradeCaptions[i] = label(tradeKeys[i], {46 + 152 * int(i), 373, 140, 23}, {}, RemoteTextStyle::Button);
+            tradeButtons[i] = controls.add(tradeIds[i], hidden);
+            tradeButtons[i]->caption = tradeCaptions[i].text;
+            tradeButtons[i]->on(PointerAction::Up, [weak = self, side = i == 0 ? StockTradeSide::Buy : StockTradeSide::Sell](Button &) {
+                if (const auto page = weak.lock()) page->trade(side);
+            });
+        }
         input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, shared.assets->fonts,
             buttons, controls.messages(), shared.content->catalogs(), shared.assets->theme, shared.locale, false,
             InputConfiguration{{{filterField, InputFieldStyle::BoxedText}}, applyFilter});
@@ -210,6 +290,13 @@ struct StockMarketPage::State {
     }
     void draw() {
         painter.draw(heading);
+        if (positionCaption) {
+            painter.draw(*positionCaption);
+            for (std::size_t i = 0; i < tradeButtons.size(); ++i) {
+                backgrounds.button(tradeCaptions[i].bounds, buttons.state(tradeButtons[i]));
+                painter.draw(tradeCaptions[i]);
+            }
+        }
         for (const auto &line : detail) painter.draw(line);
         for (const auto &row : rows) if (row.caption) {
             backgrounds.button(row.bounds, buttons.state(row.control));
@@ -223,8 +310,9 @@ struct StockMarketPage::State {
     }
 };
 
-StockMarketPage::StockMarketPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game)
-    : _state(std::make_shared<State>(r, s, b, m, game)) {
+StockMarketPage::StockMarketPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
+        GameSession &game, TradePublisher publishTrade)
+    : _state(std::make_shared<State>(r, s, b, m, game, std::move(publishTrade))) {
     _state->self = _state;
     ButtonManager::Replacement replacement(b, std::span<const std::shared_ptr<Button>>{});
     _state->present();

@@ -35,7 +35,7 @@ struct Fixture {
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
-            name=="stock-restricted" || name=="stock-registration-custom" ||
+            name=="stock-restricted" || name=="stock-registration-custom" || name=="stock-trading-custom" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -77,6 +77,21 @@ struct Fixture {
                         {"operator", "fixture-market-code", 1}})});
                 state.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, stockAddress);
                 state.links.push_back(stockAddress);
+                if (name.starts_with("stock-trading")) {
+                    const auto currentBank = state.account.bank;
+                    const auto secondBank = Test::companyInternal;
+                    auto &computer = *std::ranges::find(state.companyWorld->computers, secondBank, &SessionComputer::address);
+                    computer.security.type = 8;
+                    computer.records = {};
+                    computer.records.append({{"Name", "-17"}, {"Password", "second-market-account"},
+                                             {"Security", "3"}, {"Account Number", "-17"}});
+                    state.financial->banks = {
+                        {currentBank, FinancialBank::restore({{state.account.number, CurrentFinancialAccount{}}}, {})},
+                        {secondBank, FinancialBank::restore({{-17, PlayerFinancialAccount{2000, 0, {}}}}, {})}};
+                    state.financial->playerAccounts = std::vector<FinancialAccountReference>{
+                        {currentBank, state.account.number}, {secondBank, -17}};
+                    state.account.balance = 1000;
+                }
                 for (int i = 0; i < 16; ++i) {
                     SessionCompany company{"Market Fixture " + std::to_string(100 + i), {}, {}, i ? 1 + i % 3 : 0};
                     company.stock = CompanyStockHistory{{91, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 120}, 0};
@@ -798,6 +813,9 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     t.click("stock_market_row 0");
     t.frame();
     require(!t.button("stock_market_row 0")->bounds.w, "Market detail left quote rows active");
+    require(!session.canTradeStocks() && !t.button("stock_market_buy")->bounds.w &&
+                !t.button("stock_market_sell")->bounds.w && !t.button("stock_market_position")->bounds.w,
+            "Guest quote access published trading controls or holdings");
     constexpr std::array months{"January", "December", "November", "October", "September", "August",
         "July", "June", "May", "April", "March", "February"};
     constexpr std::array prices{91, 120, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101};
@@ -933,7 +951,98 @@ void stockRegistrationJourney(SDL_Renderer &renderer, const fs::path &root, cons
         t.home();
     }
 }
-enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration };
+void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+        const fs::path &base, const fs::path &font, bool custom, bool restore) {
+    Fixture f(root, data, base, font, custom ? "stock-trading-custom" : "stock-trading", {},
+              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour t(renderer, f);
+    auto &session = f.session;
+    auto &state = *session.state();
+    const auto market = state.initializedWorld->roles.at(InitializedComputerRole::StockMarket);
+    constexpr auto company = "Market Fixture 101";
+    marketSignIn(t, market);
+    t.click("useridscreen_name");
+    t.text("operator");
+    t.click("useridscreen_code");
+    t.text("fixture-market-code");
+    t.click("useridscreen_proceed");
+    t.wait(12);
+    require(session.canTradeStocks(), "Market operator cannot trade");
+    t.click("menuscreentext 0 7 " + market);
+    t.click("stock_market_filter");
+    t.text(company);
+    t.key(SDLK_RETURN);
+    t.frame();
+    const auto expected = custom ? StockHolding{4, 200} : StockHolding{20, 1819};
+    if (restore)
+        require(t.button("stock_market_row 0")->caption.ends_with(std::to_string(expected.shares) + " held"),
+                "Market quote did not reopen the saved quantity");
+    t.click("stock_market_row 0");
+    t.frame();
+    require(t.button("stock_market_buy")->bounds.w && t.button("stock_market_sell")->bounds.w,
+            "Market detail lost its trade controls");
+    const auto before = state.account.logs.entries().size();
+    const auto clickTrade = [&](const char *button) {
+        t.click(button);
+        t.frame();
+        require(!t.desktop.messages().visible(), "Market trade reported an unexpected error");
+    };
+    const auto verify = [&](StockHolding holding, std::int32_t balance, std::string_view caption) {
+        require(state.stockHoldings.at(company) == holding && state.account.balance == balance &&
+                    t.button("stock_market_position")->caption == caption,
+                "Market holdings, selected account balance or position caption changed");
+        const auto *bank = state.findFinancialBank(Test::companyInternal);
+        require(bank && std::get<PlayerFinancialAccount>(bank->find(-17)->value).balance == 2000,
+                "Market trade modified the additional account used for affordability");
+    };
+    if (restore) {
+        verify(expected, custom ? 800 : -820, custom ?
+            "4 shares    Paid 200c    Value 364c    Profit 164c" :
+            "20 shares    Paid 1819c    Value 1820c    Profit 1c");
+        if (!custom) {
+            clickTrade("stock_market_sell");
+            verify({10, 909}, 90, "10 shares    Paid 909c    Value 910c    Profit 1c");
+            clickTrade("stock_market_sell");
+            verify({}, 1000, "0 shares    Paid 0c    Value 0c    Profit 0c");
+            require(state.account.logs.entries().size() == before + 2, "Market sales lost their paired receipts");
+        }
+        t.home();
+        return;
+    }
+    clickTrade("stock_market_sell");
+    require(state.account.balance == 1000 && state.stockHoldings.empty() &&
+                state.account.logs.entries().size() == before, "Selling an empty position altered the account");
+    if (custom) {
+        clickTrade("stock_market_buy");
+        verify(expected, 800, "4 shares    Paid 200c    Value 364c    Profit 164c");
+        require(state.account.logs.entries().size() == before + 1, "Replacement trade lost its receipt");
+    } else {
+        const auto fines = state.missions.size();
+        auto stale = session.prepareStockTrade(company, StockTradeSide::Buy, *f.shared->content);
+        require(stale.has_value(), "Market did not prepare a stale buy fixture");
+        clickTrade("stock_market_buy");
+        bool declined = false;
+        try { session.commitStockTrade(*stale, *f.shared->content); } catch (const std::logic_error &) { declined = true; }
+        require(declined && state.stockHoldings.at(company) == StockHolding{10, 910} &&
+                    state.account.balance == 90, "Stale market buy published an extra trade");
+        clickTrade("stock_market_buy");
+        clickTrade("stock_market_buy");
+        verify({30, 2730}, -1730, "30 shares    Paid 2730c    Value 2730c    Profit 0c");
+        require(state.missions.size() == fines + 2, "Market did not compose the selected overdraft fines");
+        const auto afterBuys = state.account.logs.entries().size();
+        clickTrade("stock_market_buy");
+        require(state.account.logs.entries().size() == afterBuys, "Insufficient market funds wrote a receipt");
+        verify({30, 2730}, -1730, "30 shares    Paid 2730c    Value 2730c    Profit 0c");
+        clickTrade("stock_market_sell");
+        // The rounded binary80 fraction falls below 1820 before truncation.
+        verify(expected, -820, "20 shares    Paid 1819c    Value 1820c    Profit 1c");
+        require(state.account.logs.entries().size() == afterBuys + 1, "Market sale lost its receipt");
+    }
+    t.home();
+    session.save(*f.shared->sessions, *f.shared->content);
+}
+enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
+                            Trading, CustomTrading };
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
@@ -971,6 +1080,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     if (journey == ServiceJourney::Registration || journey == ServiceJourney::CustomRegistration) {
         stockRegistrationJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomRegistration, restore);
+        return;
+    }
+    if (journey == ServiceJourney::Trading || journey == ServiceJourney::CustomTrading) {
+        stockTradingJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomTrading, restore);
         return;
     }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
@@ -1108,7 +1221,8 @@ int main(int argc,char *argv[]) {
     try{if(argc!=5 && argc!=6)return 2;
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
         const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore" ||
-                             mode == "stock-registration-restore" || mode == "stock-registration-custom-restore";
+                             mode == "stock-registration-restore" || mode == "stock-registration-custom-restore" ||
+                             mode == "stock-trading-restore" || mode == "stock-trading-custom-restore";
         const auto journey = mode == "lan" || mode == "lan-restore" ? ServiceJourney::Router :
                              mode == "scan" || mode == "scan-restore" ? ServiceJourney::Scan :
                              mode == "probe" || mode == "probe-restore" ? ServiceJourney::Probe :
@@ -1116,7 +1230,10 @@ int main(int argc,char *argv[]) {
                              mode == "stock-restricted" ? ServiceJourney::StockRestricted :
                              mode == "stock-registration" || mode == "stock-registration-restore" ? ServiceJourney::Registration :
                              mode == "stock-registration-custom" || mode == "stock-registration-custom-restore" ?
-                                ServiceJourney::CustomRegistration : ServiceJourney::All;
+                                ServiceJourney::CustomRegistration :
+                             mode == "stock-trading" || mode == "stock-trading-restore" ? ServiceJourney::Trading :
+                             mode == "stock-trading-custom" || mode == "stock-trading-custom-restore" ?
+                                ServiceJourney::CustomTrading : ServiceJourney::All;
         Debug::configure({journey == ServiceJourney::Scan || journey == ServiceJourney::Probe ? 1U : 3U, Debug::allComponents});
         run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}

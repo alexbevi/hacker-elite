@@ -11,8 +11,9 @@ class MessageBox;
 
 class StockMarketPage {
 public:
+    using TradePublisher = std::function<void(SessionStockTrade &)>;
     StockMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                    MessageBox &messages, GameSession &session);
+                    MessageBox &messages, GameSession &session, TradePublisher publishTrade);
     ~StockMarketPage();
     StockMarketPage(const StockMarketPage &) = delete;
     StockMarketPage &operator=(const StockMarketPage &) = delete;

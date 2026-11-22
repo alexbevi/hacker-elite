@@ -241,6 +241,9 @@ wrapping and appends an independent catalog-backed visible/original type-1 pair,
 including for zero changes. This is the existing current account, never a debit
 spread over the linked aggregate. The selected callback observes the requested
 amount and the resulting balance before any fine-assignment advance.
+The [stock market](authentication.md#stock-market-holdings-and-trades) queries
+the linked total for buy affordability and settles the trade through this
+current-account mechanism.
 
 | Host operation | Contract |
 | --- | --- |

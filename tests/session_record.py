@@ -1081,6 +1081,22 @@ class SessionRecord(unittest.TestCase):
         del roles["stock-market"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_stock_holdings_require_body_91_and_a_unique_company(self):
+        body = world_capacity_body(self.body, 4)
+        company = body["state"]["company_world"]["companies"][0]["name"]
+        positions = [{"company": company, "shares": 0, "paid": 0}]
+        body["state"]["stock_holdings"] = positions
+        body["version"] = 91
+        self.restore(body=body)
+        body["version"] = 90
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 91
+        positions.append(positions[0].copy())
+        self.restore(body=body, error="invalid-fields")
+        positions.pop()
+        positions[0]["company"] = "Missing issuer"
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

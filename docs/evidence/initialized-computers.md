@@ -206,8 +206,8 @@ redraws a generated address that matches an existing host. Native
 explicit retry. The fixture checks constructor-relative draws from one seed,
 including a water rejection.
 Actor preparation places Government and the four later fixed mailboxes
-before Player, preserving their captured site addresses. Dedicated pages and
-stock transactions remain open. [Standalone contract](../content/world.md#fixed-services-during-session-opening)
+before Player, preserving their captured site addresses.
+[Standalone contract](../content/world.md#fixed-services-during-session-opening)
 
 #### Stock market browsing
 
@@ -297,14 +297,18 @@ two signed integers, quantity and total paid. `UpdateStatus` `0x080b27e0`
 uses the current quote times quantity as the position value and subtracts
 total paid to show profit.
 
-Buying checks the current balance against the current quote times quantity.
+Buying checks the aggregate balance against the current quote times quantity.
+`Person::GetBalance` `0x081642c0` sums the linked account list.
 An accepted buy increases quantity and total paid and debits the same cost
-through `Person::ChangeBalance` `0x08164610`. A sell with positive holdings
+through `Person::ChangeBalance` `0x08164610`, which uses the selected entry
+in that list and can generate an overdraft fine. A sell with positive holdings
 credits the current quote times the sold quantity and reduces total paid in
 proportion to the retained quantity. The x87 sequence at `0x081660be` through
 `0x081660ed` computes `paid × (1 + delta / held)` and truncates toward zero.
 A full sale retains a zero position entry. Trade quantity products and
-balance deltas use signed 32-bit machine arithmetic.
+balance deltas use signed 32-bit machine arithmetic. The standalone
+[trade rule](../content/authentication.md#stock-market-holdings-and-trades)
+uses these arithmetic and account boundaries.
 
 The registration, administration and trade reads used the pinned Linux x86
 program at revision `1792877132011:57ded7a6:3`.

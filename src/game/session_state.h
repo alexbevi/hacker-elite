@@ -44,6 +44,10 @@ struct CompanyStockHistory {
     std::uint8_t month = 0;
     bool operator==(const CompanyStockHistory &) const = default;
 };
+struct StockHolding {
+    std::int32_t shares = 0, paid = 0;
+    bool operator==(const StockHolding &) const = default;
+};
 struct SessionCompany {
     // Empty service identities mean known absence, as on a personal owner.
     std::string name, mailbox, publicHost;
@@ -508,6 +512,7 @@ struct SessionState {
     std::optional<SessionMissionBoard> missionBoard;
     // Unknown in older or not-yet-generated worlds, distinct from known empty.
     std::optional<SessionCompanyWorld> companyWorld;
+    std::map<std::string, StockHolding, std::less<>> stockHoldings;
     // Unknown until selected population preparation. Known empty is preserved.
     std::optional<SessionPopulation> population;
     // Unknown until selected social preparation, independently of older people

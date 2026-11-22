@@ -751,9 +751,35 @@ year. Back returns to the same filtered page. The connection and principal
 scope the page.
 Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
-Holdings and trades remain open.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
 [Desktop check](../../tests/public_service_entry.py).
+
+### Stock market holdings and trades
+
+The selected `stocks.trade` permission controls position display and the Buy
+and Sell actions. The default admits market security levels 0 through 9.
+The quote list shows the number held. The detail page shows quantity, total
+paid, current value and profit alongside the saved price history.
+
+The stateless `org.hackerelite.base:world.stock-market-trade` rule exports
+`trade(buy: boolean, shares, paid, quote: integer) -> string`. It accepts
+signed 32-bit quantities, totals and current prices. Its hosts are
+`balance() -> integer` for the selected linked-account total,
+`retained_cost(paid, delta, shares: integer) -> integer` for the binary80
+proration with positive original shares, and
+`settle(shares, paid, amount: integer) -> nil` for one signed 32-bit
+position and selected-account change. `executed` requires one settlement.
+`insufficient-funds` and `no-shares` leave holdings, money and receipts intact.
+
+The default trades ten shares. A buy checks the linked balance and adds
+cost using signed 32-bit wrapping. A sale with positive holdings credits the
+current quote and prorates total paid with truncation toward zero. The
+final sale retains a zero entry. The [balance-change owner](financial-world.md#selected-player-balance-changes)
+publishes the receipt and any overdraft fine together with the holding,
+after checking session and permission freshness. The
+[save format](sessions.md#saves-and-compatibility) retains all positions.
+[Native trading](../evidence/initialized-computers.md#stock-market-administration-and-trading)
+[Default and replacement Desktop checks](../../tests/public_service_entry.py).
 
 ### Stock market administration
 

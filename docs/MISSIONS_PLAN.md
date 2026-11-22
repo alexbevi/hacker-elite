@@ -74,19 +74,11 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish fixed-site screens and services, then dynamic assets and plot-company
-setup. The [fixed-site births](content/world.md#fixed-services-during-session-opening)
-add the stock market, Protovision, OCP, Steve Jackson Games and Introversion
-between InterNIC and Uplink, with credits before the Player bank. The ordered
-opening places InterNIC and Uplink's sites at their constructors before the
-associated password, account or bank draws. The [stock market](content/authentication.md#stock-market-quotes)
-supports sign-in, quote filtering and monthly price history. Its
-[administration menu](content/authentication.md#stock-market-administration)
-opens the market's access logs.
-[Account registration](content/authentication.md#stock-market-registration)
-creates a saved credential and signs the player in.
-[Holdings and trades](evidence/initialized-computers.md#stock-market-administration-and-trading)
-have native control-flow evidence and remain open.
+Finish the remaining fixed-site screens and services, then dynamic assets and
+plot-company setup. [Startup](content/world.md#fixed-services-during-session-opening)
+already creates Protovision, OCP, Steve Jackson Games, Introversion and Uplink
+credits. The ordered opening places InterNIC and Uplink's sites at their
+constructors before the associated password, account or bank draws.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 The [LAN view](content/authentication.md#external-lan-router) draws saved

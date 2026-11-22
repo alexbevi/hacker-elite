@@ -243,6 +243,21 @@ return { register = function(name, password, confirmation)
     return true
 end }
 ''')
+            folder = root / 'stock-trading-custom'
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            trade = copy.deepcopy(model['behaviors']['world.stock-market-trade'])
+            trade['script'] = 'scripts/trade.lua'
+            manifest['behaviors'] = {'trade': trade}
+            manifest['replacements'] = {'org.hackerelite.base:world.stock-market-trade': 'trade'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/trade.lua').write_text('''
+return { trade = function(buy, shares, paid, quote)
+    if not buy then return "no-shares" end
+    host.settle(shares + 4, paid + 200, -200)
+    return "executed"
+end }
+''')
             def run_market(mode):
                 result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), mode],
                     cwd=root, capture_output=True, text=True, timeout=90)
@@ -251,13 +266,13 @@ end }
                 assert result.returncode == 0, result.stderr
             for mode in ['stock-default', 'stock-restricted']:
                 run_market(mode)
-            for mode in ['stock-registration', 'stock-registration-custom']:
+            for mode in ['stock-registration', 'stock-registration-custom', 'stock-trading', 'stock-trading-custom']:
                 run_market(mode)
                 saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
                          for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
                 run_market(mode + '-restore')
                 assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Market restore wrote storage'
-            print('Stock quote, administration, and default and replacement registration journeys passed')
+            print('Stock quote, administration, registration and trading journeys passed')
             sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'

@@ -1471,6 +1471,14 @@
       "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
       "state_schema": null
     },
+    "world.stock-market-trade": {
+      "script": "scripts/stock_market.lua",
+      "exports": {
+        "trade": { "function": "trade", "arguments": ["boolean", "integer", "integer", "integer"], "result": "string" }
+      },
+      "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
+      "state_schema": null
+    },
     "records.criminal": {
       "script": "scripts/criminal_record.lua",
       "exports": {
