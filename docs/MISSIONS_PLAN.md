@@ -65,9 +65,11 @@ before the next birth.
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
 [Campaign opening](content/sessions.md#opening-campaign-state) now saves the
-initial global Revelation version and Act 1 scene 2 deadline. Dispatch that
-scene with its news, agent selection and personal-computer changes, then
-recover the following scenes and their effects.
+initial global Revelation version and Act 1 scene 2 deadline. The
+[personal-computer layout](content/authentication.md#plot-personal-computer)
+supports the scene's password, Files and Mail settings pages. Dispatch the
+scene with its news, agent selection and computer changes, then recover the
+following scenes and their effects.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

@@ -91,6 +91,8 @@ return {
             threshold = ({["records.read"]=3, ["logs.read"]=1, ["project.read"]=10})[operation]
         elseif role == "protovision" then
             threshold = ({["records.read"]=3, ["logs.read"]=1, ["games.browse"]=1})[operation]
+        elseif role == "plot-personal" then
+            threshold = (operation == "personal.browse" or operation == "files.list") and 10 or nil
         elseif role == "ocp-notice" or role == "sjgames-notice" or role == "uplink-credits" then
             threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
         elseif role == "player-bank" then

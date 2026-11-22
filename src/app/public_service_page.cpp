@@ -46,6 +46,7 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
             return PublicServiceKind::Bank;
     }
     if (const auto *computer = state.computerAt(address)) {
+        if (computer->layout == ComputerLayout::PlotPersonal) return PublicServiceKind::PlotPersonal;
         if (host->targetable == false && computer->security.type == 0 && !computer->layout &&
             computer->name == "Andromeda Access Terminal" && computer->company == "ARC")
             return PublicServiceKind::Andromeda;
@@ -64,14 +65,17 @@ std::span<const std::string_view> PublicServicePage::topics(PublicServiceKind ki
     static constexpr std::array<std::string_view, 6> studio{"overview", "review", "field-teams", "network", "multiplayer", "other"};
     static constexpr std::array<std::string_view, 2> games{"briefing", "hints"};
     static constexpr std::array<std::string_view, 3> andromeda{"charter", "directory", "support"};
+    static constexpr std::array<std::string_view, 2> personal{"files", "mail"};
     if (kind == PublicServiceKind::Introversion) return studio;
     if (kind == PublicServiceKind::Protovision) return games;
     if (kind == PublicServiceKind::Andromeda) return andromeda;
+    if (kind == PublicServiceKind::PlotPersonal) return personal;
     return {};
 }
 RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
     if (kind == PublicServiceKind::Introversion) return RemoteOperation::BrowseProjectNotes;
     if (kind == PublicServiceKind::Protovision) return RemoteOperation::BrowseGames;
+    if (kind == PublicServiceKind::PlotPersonal) return RemoteOperation::BrowsePersonalComputer;
     throw std::logic_error("Service has no topics");
 }
 struct PublicServicePage::State {
@@ -230,7 +234,7 @@ struct PublicServicePage::State {
             throw std::logic_error("Topic authority does not belong to this service");
         if (!siteTopics.empty() &&
             (entry == Entry::Administration || topicAccess.has_value() == welcome ||
-             (kind == PublicServiceKind::Protovision && welcome) ||
+             ((kind == PublicServiceKind::Protovision || kind == PublicServiceKind::PlotPersonal) && welcome) ||
              (topicAccess && !topicAccess->topic.empty() && (!topicAccess->topicsPermitted ||
                (!simulationPage() && std::ranges::find(siteTopics, topicAccess->topic) == siteTopics.end())))))
             throw std::logic_error("Site requires its authorized menu or topic");
@@ -244,7 +248,7 @@ struct PublicServicePage::State {
                 snapshot.gateway.upgrades.end()) {
                 lan.emplace(*computer->lanTopology, dialUpEntry ? location->lanDialUp->node : computer->lanTopology->entry().id);
             }
-        } else if (kind == PublicServiceKind::AccessTerminal) {
+        } else if (kind == PublicServiceKind::AccessTerminal || kind == PublicServiceKind::PlotPersonal) {
             company = computer->company;
         } else if (kind == PublicServiceKind::Bank) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
@@ -283,9 +287,12 @@ struct PublicServicePage::State {
     }
     std::string_view siteKey() const {
         if (kind == PublicServiceKind::Andromeda) return "andromeda";
+        if (kind == PublicServiceKind::PlotPersonal) return "plot-personal";
         return initializedComputerRoleName(*roles->role(route.back()));
     }
     CatalogSelection lookup(std::string_view key) const {
+        if (kind == PublicServiceKind::PlotPersonal && key == "title")
+            return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", company}});
         if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {
             return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service." +
                 std::string(siteKey()) + "." + std::string(key));

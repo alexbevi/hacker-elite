@@ -27,6 +27,8 @@ constexpr auto studioCode = "studio-fixture-key";
 constexpr auto protovisionAddress = "284.345.42.283";
 constexpr auto gameFixtureCode = "game-fixture-key";
 constexpr auto andromedaAddress = "10.20.30.53";
+constexpr auto personalAddress = "10.20.30.54";
+constexpr auto personalCode = "personal-fixture-code";
 constexpr std::array terminalAddresses{"10.20.30.49", "10.20.30.50"};
 struct NoticeSite {
     InitializedComputerRole role;
@@ -162,6 +164,23 @@ struct Fixture {
                 computer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(computer));
                 state.links.push_back(andromedaAddress);
+            }
+            if (name == "plot-personal") {
+                auto host = *state.findHost(Test::companyPublic);
+                host.address = personalAddress;
+                host.targetable = false;
+                host.listed = false;
+                host.files.emplace(10);
+                require(host.files->insert({"Personal note", 1, 1, 0, 0, 1, 0}).has_value(),
+                        "Could not prepare a personal file");
+                state.hosts.push_back(std::move(host));
+                SessionComputer computer{personalAddress, "Fixture Personal Computer", "Fixture Company",
+                                         {16, 0, 1, {}}, 0, true, true, {}};
+                computer.layout = ComputerLayout::PlotPersonal;
+                computer.passwordChallenge = SessionPasswordChallenge{personalCode, 50};
+                computer.logs.emplace();
+                state.companyWorld->computers.push_back(std::move(computer));
+                state.links.push_back(personalAddress);
             }
             if (name.starts_with("stock-")) {
                 auto host = *state.findHost(Test::companyPublic);
@@ -1163,8 +1182,44 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
 }
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration,
                             Trading, CustomTrading, FixedNotices, CustomFixedNotices, Introversion, RestrictedIntroversion,
-                            Protovision, RestrictedProtovision, Andromeda };
+                            Protovision, RestrictedProtovision, Andromeda, PlotPersonal };
 enum class SimulationTest { Standard, Failed, Declined, Save, Reopen };
+void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                         const fs::path &base, const fs::path &font, bool restore) {
+    Fixture f(root, data, base, font, "plot-personal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
+    Tour t(renderer, f);
+    f.session.state()->speed = 1;
+    t.connect(personalAddress);
+    require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&
+                !t.desktop.buttons().get("plot-personal_topic files"), "Personal computer bypassed its password page");
+    bool denied = false;
+    try { (void)f.session.preparePasswordAuthentication(personalCode); }
+    catch (const std::logic_error &) { denied = true; }
+    require(denied, "Personal computer accepted a password without the live field");
+    t.click("passwordscreen_password");
+    t.text("incorrect"); t.wait(2);
+    require(!f.session.remotePrincipal(), "Incorrect password authenticated the personal computer");
+    t.key(SDLK_ESCAPE);
+    t.text(personalCode); t.wait(12);
+    require(f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::BrowsePersonalComputer) &&
+                t.button("menuscreen_subtitle")->caption == "Personal workspace", "Personal computer did not publish its authenticated menu");
+    const auto files = t.button("plot-personal_topic files"), mail = t.button("plot-personal_topic mail");
+    require(files->bounds.y < mail->bounds.y, "Personal computer did not put Files before Mail settings");
+    t.click(files->id());
+    require(t.button("fileserverscreen_subtitle")->caption == "Files" && f.session.permitsRemote(RemoteOperation::ListFiles) &&
+                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
+            "Personal Files did not open the owner's bank");
+    t.click(std::string("fileserverscreen_click 2 ") + personalAddress);
+    t.wait(12);
+    t.click("plot-personal_topic mail");
+    require(t.button("messagescreen_subtitle")->caption == "Mail settings", "Personal Mail settings did not open");
+    t.click(std::string("messagescreen_click 1 ") + personalAddress);
+    require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
+            "Mail settings did not return through the same authenticated connection");
+    t.home();
+    require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
+}
 void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "andromeda", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
@@ -1517,6 +1572,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         andromedaJourney(*renderer, root, data, base, font, restore);
         return;
     }
+    if (journey == ServiceJourney::PlotPersonal) {
+        plotPersonalJourney(*renderer, root, data, base, font, restore);
+        return;
+    }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
     if(restore) {
         for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
@@ -1661,6 +1720,7 @@ int main(int argc,char *argv[]) {
                              mode == "fixed-notices-restore" || mode == "fixed-notices-custom-restore" ||
                              mode == "introversion-restore" || mode == "introversion-restricted-restore" ||
                              mode == "andromeda-restore" ||
+                             mode == "plot-personal-restore" ||
                              mode == "protovision-restore" || mode == "protovision-restricted-restore" ||
                              mode == "protovision-failed-restore" || mode == "protovision-declined-restore" ||
                              simulationTest == SimulationTest::Save ||
@@ -1680,6 +1740,7 @@ int main(int argc,char *argv[]) {
                              mode == "fixed-notices-custom" || mode == "fixed-notices-custom-restore" ?
                                 ServiceJourney::CustomFixedNotices :
                              mode == "andromeda" || mode == "andromeda-restore" ? ServiceJourney::Andromeda :
+                             mode == "plot-personal" || mode == "plot-personal-restore" ? ServiceJourney::PlotPersonal :
                              mode == "introversion" || mode == "introversion-restore" ? ServiceJourney::Introversion :
                              mode == "introversion-restricted" || mode == "introversion-restricted-restore" ?
                                 ServiceJourney::RestrictedIntroversion :

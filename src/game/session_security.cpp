@@ -973,7 +973,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     if (!computer || !challenge)
         throw std::logic_error("Password authentication requires known challenge facts");
     const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
-    const bool scopedStandalone = isScopedPasswordRole(role);
+    const bool scopedStandalone = isScopedPasswordRole(role) || computer->layout == ComputerLayout::PlotPersonal;
     if (scopedStandalone && highSecurityRequired())
         throw std::logic_error("Fixed-site password requires a standalone challenge");
     if (protectedChild || lanPassword || scopedStandalone) {

@@ -512,7 +512,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                   kind == "stock-market" ? "stock-market-welcome" :
                                   kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ||
                                   kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ||
-                                  kind == "andromeda" ? kind : "about");
+                                  kind == "andromeda" || kind == "plot-personal" ? kind : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -610,8 +610,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 throw std::logic_error("Topic requires its authorized menu");
             authority = *principal;
         }
-        _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
-        _effect = Effect::PublicService;
+        if (_service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
+            if (!_session->permitsRemote(RemoteOperation::ListFiles))
+                throw std::logic_error("Personal files require their current grant");
+            _effect = Effect::Files;
+        } else {
+            _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
+            _effect = Effect::PublicService;
+        }
     } else if (source == "lan-view") {
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node password requires its current node");
@@ -839,6 +845,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         } else throw std::runtime_error("Host records return requires a company or bank menu");
+    } else if (source == "file-server" && action == "menu" && destination() == "plot-personal") {
+        const auto *principal = _session->remotePrincipal();
+        if (!_files || !principal) throw std::logic_error("Personal files return requires its current connection");
+        _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+            _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
+        _effect = Effect::PublicService;
     } else if ((source == "hardware-market" || source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
                 source == "help" || source == "news" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
@@ -1348,6 +1360,7 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::Uplink) return "internal-services";
         if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
         if (*kind == RemoteComputerKind::FileServer) return "file-server";
+        if (*kind == RemoteComputerKind::PlotPersonal) return "plot-personal";
         if (*kind == RemoteComputerKind::Academic) return "academic";
         if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
         if (*kind == RemoteComputerKind::Criminal) return "criminal";
@@ -1415,6 +1428,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "fixed-notice" && page != "fixed-notice") ||
         (kind == "introversion" && page != "introversion") ||
         (kind == "protovision" && page != "protovision") ||
+        (kind == "plot-personal" && page != "plot-personal") ||
         (kind == "andromeda" && page != "andromeda") ||
         (kind == "stock-market" && page != "stock-market-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
@@ -1602,6 +1616,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
     if (!live() ||
         (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_stockRegistration &&
+         !(_files && _nextTopicAccess && destination() == "plot-personal") &&
          !(_links && _links->source()==Links::Source::Directory) &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
@@ -2539,7 +2554,7 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
-        if (_nextPublic == "protovision") {
+        if (_nextPublic == "protovision" || _nextPublic == "plot-personal") {
             installPasswordScreen(now, nullptr, _nextConnection.get());
             return;
         }

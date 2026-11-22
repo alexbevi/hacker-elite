@@ -296,16 +296,22 @@ end}
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Repeat exercise close wrote storage'
 
 
-def andromeda_entry(command, root):
+def read_only_service_entry(command, root, site):
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
         assert 'public-service-private-key' not in result.stdout + result.stderr
+        assert 'personal-fixture-code' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
 
-    run('andromeda')
-    files = root / 'andromeda-profiles'
+    run(site)
+    files = root / (site + '-profiles')
     saved = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()}
-    run('andromeda-restore')
+    if site == 'plot-personal':
+        body = max((json.loads(p.read_bytes()[8:-4]) for p in files.glob('Agent.state[01]')),
+                   key=lambda record: record['state']['generation'])
+        assert body['version'] == 96 and any(computer.get('layout') == 'plot-personal'
+                                             for computer in body['state']['company_world']['computers'])
+    run(site + '-restore')
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()} == saved
 
 
@@ -317,7 +323,10 @@ if __name__ == '__main__':
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
         if '--andromeda' in sys.argv:
-            andromeda_entry(command, root)
+            read_only_service_entry(command, root, 'andromeda')
+            sys.exit(0)
+        if '--plot-personal' in sys.argv:
+            read_only_service_entry(command, root, 'plot-personal')
             sys.exit(0)
         topical_services = (
             ('introversion', 'project.read', 'studio-fixture-key'),
@@ -406,7 +415,8 @@ end }
             copy_captures(root)
             sys.exit(0)
         if '--retail' not in sys.argv:
-            andromeda_entry(command, root)
+            read_only_service_entry(command, root, 'andromeda')
+            read_only_service_entry(command, root, 'plot-personal')
             fixed_notice_entry(command, root, base)
             for site, operation, secret in topical_services:
                 topical_service_entry(command, root, base, site, operation, secret)

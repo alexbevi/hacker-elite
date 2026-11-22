@@ -79,11 +79,12 @@ struct FileServerPage::State {
             throw std::logic_error("File server requires current remote access");
         const auto selected = connectedRemoteComputerKind(game, *state);
         if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal &&
-            *selected != RemoteComputerKind::FileServer && *selected != RemoteComputerKind::Mainframe &&
+            *selected != RemoteComputerKind::FileServer && *selected != RemoteComputerKind::PlotPersonal && *selected != RemoteComputerKind::Mainframe &&
             *selected != RemoteComputerKind::LanMainServer))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
-        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::FileServer || kind == RemoteComputerKind::Mainframe)
+        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::FileServer ||
+            kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::PlotPersonal)
             company = state->findComputer(state->route.back())->company;
         const auto *active = pending ? &pending->principal() : game.remotePrincipal();
         if (!active) throw std::logic_error("File-server access was cancelled");
@@ -359,7 +360,10 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     constexpr std::array titleBounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}};
     for (unsigned i = 0; i < 2; ++i) {
         auto control = s.controls.add(titleIds[i], titleBounds[i]);
-        const auto label = s.kind == RemoteComputerKind::LanMainServer
+        const auto label = s.kind == RemoteComputerKind::PlotPersonal
+            ? (i ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service.plot-personal.topic.files.title")
+                 : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", s.company}}))
+            : s.kind == RemoteComputerKind::LanMainServer
             ? shared.content->catalogs().lookup(shared.locale,
                 i ? "org.hackerelite.base:remote.company.files.subtitle" : "org.hackerelite.base:remote.lan-main-server.title")
             : s.kind == RemoteComputerKind::CompanyInternal || s.kind == RemoteComputerKind::FileServer || s.kind == RemoteComputerKind::Mainframe

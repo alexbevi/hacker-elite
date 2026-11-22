@@ -780,6 +780,24 @@ close still disconnects and keeps the existing article. A failed or stale
 candidate leaves the connection and progress intact. [Native entry and close
 mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
+### Plot personal computer
+
+A type-16 computer with the saved `plot-personal` layout opens a standalone
+password field. The password and difficulty come from its captured challenge.
+Manual entry and Password Breaker require the current field and connection.
+An accepted password records the normal access log and opens the personal menu.
+
+The selected authentication rule admits `personal.browse` and `files.list`
+through security level 10 by default. The menu lists Files, then Mail settings.
+Files opens the computer's saved bank in the shared Files page. Mail settings
+has only a Close action. Both return to the same authenticated menu.
+Disconnect retires the grant.
+
+Body 96 saves the layout on the existing computer. It requires a type-16
+computer, a standalone challenge, and a file bank. Current tests start from a
+saved fixture. Act 1 scene 2 still needs to install the layout on the selected
+agent's computer during play. [Native scene](../evidence/ordinary-missions.md#plot-company-opening)
+
 ### Andromeda bulletin
 
 Dialling the saved Andromeda Access Terminal opens a public welcome. The

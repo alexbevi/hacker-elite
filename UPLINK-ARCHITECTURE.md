@@ -107,6 +107,8 @@ maps the four initializers to new-session generation after mounted LANs,
 including [Andromeda's public page order](docs/content/authentication.md#andromeda-bulletin).
 The [campaign opening](docs/content/sessions.md#opening-campaign-state) maps the
 initial Revelation version and scheduler deadline to saved session data.
+The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
+maps the first scene's password, Files and Mail settings pages to the shared controllers.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

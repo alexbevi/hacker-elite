@@ -46,8 +46,10 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
-    if (const auto *computer = state.findComputer(address); computer && computer->layout == ComputerLayout::FileServer)
-        return RemoteComputerKind::FileServer;
+    if (const auto *computer = state.findComputer(address)) {
+        if (computer->layout == ComputerLayout::FileServer) return RemoteComputerKind::FileServer;
+        if (computer->layout == ComputerLayout::PlotPersonal) return RemoteComputerKind::PlotPersonal;
+    }
     if (state.findFinancialBank(address))
         return RemoteComputerKind::Bank;
     if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {

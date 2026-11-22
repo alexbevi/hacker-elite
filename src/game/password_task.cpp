@@ -250,7 +250,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         if (!computer || !passwordScreenChallenge()) return false;
         const bool lanPassword = lanPasswordNode() != nullptr;
         const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
-        const bool scopedStandalone = isScopedPasswordRole(role);
+        const bool scopedStandalone = isScopedPasswordRole(role) || computer->layout == ComputerLayout::PlotPersonal;
         if (scopedStandalone && highSecurityRequired()) return false;
         if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || atLanAuthentication()) {
             const auto *requirements = highSecurityRequirements(*_state);

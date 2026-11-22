@@ -15,6 +15,7 @@ enum class RemoteComputerKind {
     Mainframe,
     LanMainServer,
     FileServer,
+    PlotPersonal,
     Academic,
     SocialSecurity,
     Criminal,

@@ -116,7 +116,9 @@ and [test-selection policy](TESTING.md).
   and stock quotes. The saved Andromeda terminal opens its
   [public bulletin](content/authentication.md#andromeda-bulletin). [Campaign opening](content/sessions.md#opening-campaign-state)
   stores the global Revelation version and the first scene's deadline and
-  queue identity. Remaining object updates and live plot dispatch are open.
+  queue identity. A saved [plot personal computer](content/authentication.md#plot-personal-computer)
+  opens its password field, Files and Mail settings. Remaining object updates
+  and live plot dispatch are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

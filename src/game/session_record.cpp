@@ -756,6 +756,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             case ComputerLayout::FileServer: value["layout"] = "file-server"; break;
             case ComputerLayout::LanRouter: value["layout"] = "lan-router"; break;
             case ComputerLayout::AccessTerminal: value["layout"] = "access-terminal"; break;
+            case ComputerLayout::PlotPersonal: value["layout"] = "plot-personal"; break;
             }
         }
         if (computer.revelationVersion) value["revelation_version"] = *computer.revelationVersion;
@@ -832,6 +833,7 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 if (layout == "file-server") result.layout = ComputerLayout::FileServer;
                 else if (version >= 63 && layout == "lan-router") result.layout = ComputerLayout::LanRouter;
                 else if (version >= 78 && layout == "access-terminal") result.layout = ComputerLayout::AccessTerminal;
+                else if (version >= 96 && layout == "plot-personal") result.layout = ComputerLayout::PlotPersonal;
                 else require(false);
             }
             if (version >= 60 && item.contains("revelation_version"))
@@ -1633,6 +1635,9 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Protovision))
             version = 94;
         if (value.plotRevelationVersion) version = 95;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.layout == ComputerLayout::PlotPersonal;
+            })) version = 96;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1655,7 +1660,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 95))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 96))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

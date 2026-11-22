@@ -108,7 +108,9 @@ pages, then schedules scene 3 for the current date plus four days and a
 `PlotGenerator::UplinkIncompatibleSaveGameAssert` `0x08145050` sends a message
 through `MessageIncompatibleSaveGame` `0x08144f10`. The news and both names have
 already been recorded. This branch skips the page changes, hour draw and
-scene 3 insertion. Live scene dispatch and the later effects are open.
+scene 3 insertion. The [personal-computer layout](../content/authentication.md#plot-personal-computer)
+maps the successful branch's password, Files and close-only Mail settings pages
+to existing controllers. Live scene dispatch and the later effects are open.
 
 ### Company and computer facts
 
