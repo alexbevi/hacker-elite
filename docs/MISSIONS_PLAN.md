@@ -162,6 +162,8 @@ A selected scene can also append computer logs.
 [Campaign computer logs](content/sessions.md#campaign-computer-logs)
 A [selected reply rule](content/mail.md#campaign-replies)
 can act on queued or restored Player mail before ordinary settlement.
+Selected replies can check [delivered files](content/mail.md#delivery-bank-evidence)
+before settling a campaign assignment.
 [Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)

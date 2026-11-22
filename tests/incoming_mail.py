@@ -92,7 +92,8 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v14' if board else 'plot-scene-v7', 'plot-reply-v4']
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v14' if board else 'plot-scene-v7',
+                                 'plot-reply-v4' if board else 'plot-reply-v5']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         scene['script'] = 'scripts/scene.lua'
@@ -103,7 +104,8 @@ def fixtures(root, base):
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'employer': 'Field Office', 'objective': 'Report a station survey', 'receipt': 'Station survey payment',
-            'public': 'Survey recovery wanted',
+            'public': 'Survey recovery wanted', 'retry-subject': 'Survey delivery incomplete',
+            'retry-body': 'Send a new report after the complete set has arrived.',
             'briefing': {'format': 'icu-mf1', 'text': 'Send the survey to {contact}.', 'arguments': {'contact': 'string'}}}})
         direct = '''return {run=function(date, act, scene)
             assert(act == 7 and scene == 1 and host.special_completed(31) == 0)
@@ -132,10 +134,31 @@ def fixtures(root, base):
             return nil
         end}'''
         (folder / scene['script']).write_text(offered if board else direct)
+        delivery = '''local function delivered_units()
+            assert(host.delivery_bank_address("missing station") == "")
+            assert(host.delivery_slot_count("10.20.30.41") == -1)
+            local address = host.delivery_bank_address("Station Survey Drop")
+            assert(address == "10.20.30.58")
+            local count = host.delivery_slot_count(address)
+            local units, seen = 0, {}
+            for slot = 0, count - 1 do
+                local title = host.delivery_slot_title(address, slot)
+                if title:sub(1, 7) == "survey " and host.delivery_slot_encryption(address, slot) == 0 then
+                    local number = tonumber(title:sub(8))
+                    if number and number >= 0 and number < 2 and not seen[number] then
+                        units = units + host.delivery_slot_size(address, slot)
+                        seen[number] = true
+                    end
+                end
+            end
+            return units
+        end
+        '''
         settlement = '''return {handle=function(date, recipient, body)
             if recipient ~= "internal@Arunmor.net" then return false end
             assert(not host.complete_special(28, true, "org.example.flow:receipt"))
             if body == "Station survey" then
+                VERIFY
                 local first = host.special_completed(OBJECTIVE) == 0
                 assert(host.complete_special(OBJECTIVE, true, "org.example.flow:receipt") == first)
                 assert(host.special_completed(OBJECTIVE) == 1)
@@ -146,7 +169,12 @@ def fixtures(root, base):
             end
             return true
         end}'''
-        (folder / reply['script']).write_text(settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure))
+        verify = '' if board else '''if delivered_units() ~= 10 then
+                    host.notice(0, recipient, "org.example.flow:employer", "org.example.flow:retry-subject", "org.example.flow:retry-body")
+                    return true
+                end'''
+        (folder / reply['script']).write_text(('' if board else delivery) +
+            settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure).replace('VERIFY', verify))
 
 
 if __name__ == '__main__':

@@ -116,6 +116,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
 void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                       const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "internal@Arunmor.net";
+    constexpr auto dropAddress = "10.20.30.58";
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
@@ -123,6 +124,22 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     input.progress = SessionProgress{2, 3, 1 << 11};
     input.mail->uplinkScore = 20;
     input.mail->neuromancerScore = 20;
+    auto drop = *input.findHost(Test::companyInternal);
+    drop.address = dropAddress;
+    drop.targetable = false;
+    drop.listed = false;
+    drop.files.emplace(64);
+    require(drop.files->insert({"survey 0", 1, 7, 2}).has_value() &&
+                drop.files->insert({"weather log", 1, 4}).has_value(),
+            "Cannot seed the incomplete delivery bank");
+    const auto discardedId = drop.files->insert({"old index", 1, 1});
+    require(discardedId.has_value(), "Cannot seed a sparse delivery bank");
+    input.hosts.push_back(std::move(drop));
+    SessionComputer server{dropAddress, "Station Survey Drop", input.companyWorld->companies.front().name,
+                           {0, 0, 1, {}}, 1, true, true, {}};
+    server.layout = ComputerLayout::FileServer;
+    server.logs.emplace();
+    input.companyWorld->computers.push_back(std::move(server));
     fs::create_directory(home);
     auto checkpoint = input.profile;
     checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
@@ -146,6 +163,23 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                 world.missions.back().type == 0 && world.missions.back().payment == 700 && world.missions.back().difficulty == 3 &&
                 world.missions.back().id == before.missionBoard->nextMissionId && world.progress == before.progress,
             "Selected scene lost the typed assignment, identity or terms");
+    auto premature = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
+    game.commitMailSend(premature);
+    world.worldNextUpdate = world.date - 1;
+    const auto incomplete = world;
+    auto retry = game.prepareWorldUpdate();
+    game.commitSecurity(retry);
+    require(world.missions == incomplete.missions && world.progress == incomplete.progress &&
+                world.account == incomplete.account && world.mail->pending.empty() &&
+                world.messages.size() == incomplete.messages.size() + 1 &&
+                formatSessionText(selected, "en", world.messages.back().subject) == "Survey delivery incomplete",
+            "Incomplete bank was paid or lost the retry notice");
+    auto &bank = *std::ranges::find(world.hosts, dropAddress, &SessionHost::address)->files;
+    require(bank.insert({"survey 0", 1, 4}).has_value() && bank.insert({"survey 0", 1, 9}).has_value() &&
+                bank.insert({"survey 1", 1, 6}).has_value() && bank.insert({"survey 9", 1, 9}).has_value() &&
+                bank.erase(*discardedId) && !bank.at(2) && bank.entries().size() == 7,
+            "Cannot prepare ordered delivery files and a sparse slot");
+    std::ranges::find(world.companyWorld->computers, dropAddress, &SessionComputer::address)->running = false;
     auto queue = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
     require(queue.outcome() == MailAdmission::Queued, "Could not queue the special assignment reply");
     game.commitMailSend(queue);
@@ -177,6 +211,8 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                 std::bit_cast<std::uint32_t>(after.progress->specialMissions) == ((1u << 31) | (1u << 11)) &&
                 after.progress->livesRuined == 2 && after.progress->systemsDestroyed == 3,
             "Special completion lost its payment, ratings, mission removal or mask");
+    require(after.findHost(dropAddress)->files == unpaid.findHost(dropAddress)->files,
+            "A campaign delivery query changed the source bank");
     game.save(storage, selected);
     auto later = prepareSession(storage, selected, input.profile, {});
     require(later.state()->sameWorld(after), "Special completion changed on reopen");

@@ -3168,6 +3168,27 @@ and settlement are available to selected scenes and replies. NPC assignment
 and the built-in campaign predicates remain open.
 [Host and save contract](../content/sessions.md#special-assignments)
 
+<a id="campaign-delivery-objectives"></a>
+`PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
+`0x08151e90` dispatch the relevant campaign delivery claim after its
+body and campaign-state checks. `IsMissionComplete_ARCInfiltration`
+at `0x0814fa60` and `IsMissionComplete_Darwin` at `0x0814f3c0`
+resolve the destination by its generated File Server name.
+Each walks the bank's physical file-entry extent using
+`DataBank::GetDataSize` at `0x081119e0` and `DataBank::GetDataFile`
+at `0x081128f0`. It skips holes and entries with nonzero encryption,
+checks a title substring, and parses a number with `%s %d.dat`.
+An index from 0 through 9 contributes its file size on the first match.
+A zero total sends a retry message. A successful total contributes to
+the relevant campaign value, settles the assignment and schedules a successor.
+The scan leaves the delivered files intact. The read used the pinned Linux
+program at revision `1792877132011:57ded7a6:3`.
+
+Selected reply rules inspect a captured File Server by raw name or address.
+The scoped file queries preserve sparse ordering and exact title, encryption
+and size. The selected rule owns matching, aggregation and consequences.
+[Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

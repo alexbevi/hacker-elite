@@ -16,6 +16,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <ranges>
 
 namespace HackerElite {
 namespace {
@@ -141,6 +142,7 @@ struct PlotHosts {
     bool agentActions = false;
     bool personalMailDelivery = false;
     bool specialExpiry = false;
+    bool inspectDelivery = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -373,6 +375,54 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
             random = SessionRandom(candidate.randomSeed);
             return true;
+        }});
+    }
+    if (capabilities.inspectDelivery) {
+        const auto bank = [&](std::string_view address) -> const FileBank * {
+            const auto *computer = candidate.findComputer(address);
+            const auto *host = candidate.findHost(address);
+            return computer && computer->layout == ComputerLayout::FileServer && host && host->files ?
+                &*host->files : nullptr;
+        };
+        const auto file = [&, bank](auto args) -> const FileInstance * {
+            active();
+            const auto *source = bank(std::get<std::string>(args[0]));
+            const auto slot = integer(args[1]);
+            require(source && slot >= 0 && static_cast<std::size_t>(slot) < source->entries().size(),
+                    "Delivery file slot is unavailable");
+            return source->at(slot);
+        };
+        hosts.push_back({"delivery_bank_address", {String}, String, [&, bank](auto args) -> ScriptValue {
+            active();
+            const auto &name = std::get<std::string>(args[0]);
+            require(!name.empty() && name.size() <= 63 && name.find('\0') == name.npos, "Invalid delivery computer name");
+            if (!candidate.companyWorld) return std::string{};
+            auto matches = candidate.companyWorld->computers | std::views::filter([&](const auto &computer) {
+                return computer.name == name && bank(computer.address);
+            });
+            auto match = matches.begin();
+            if (match == matches.end()) return std::string{};
+            const auto &address = match->address;
+            return ++match == matches.end() ? address : std::string{};
+        }});
+        hosts.push_back({"delivery_slot_count", {String}, Integer, [&, bank](auto args) -> ScriptValue {
+            active();
+            const auto *source = bank(std::get<std::string>(args[0]));
+            return source ? static_cast<std::int64_t>(source->entries().size()) : std::int64_t{-1};
+        }});
+        hosts.push_back({"delivery_slot_title", {String, Integer}, String, [file](auto args) -> ScriptValue {
+            const auto *entry = file(args);
+            return entry ? entry->data.title : std::string{};
+        }});
+        hosts.push_back({"delivery_slot_size", {String, Integer}, Integer, [file](auto args) -> ScriptValue {
+            const auto *entry = file(args);
+            require(entry, "Delivery file slot is empty");
+            return static_cast<std::int64_t>(entry->data.size);
+        }});
+        hosts.push_back({"delivery_slot_encryption", {String, Integer}, Integer, [file](auto args) -> ScriptValue {
+            const auto *entry = file(args);
+            require(entry, "Delivery file slot is empty");
+            return static_cast<std::int64_t>(entry->data.encrypted);
         }});
     }
     if (capabilities.sceneSource) {
@@ -831,7 +881,8 @@ bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;
     const auto &requirements = content.behavior(replyTarget).requirements;
     return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") ||
-        requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4");
+        requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4") ||
+        requirements.contains("plot-reply-v5");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -842,7 +893,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool special = selected.requirements.contains("plot-reply-v4");
+    const bool inspectDelivery = selected.requirements.contains("plot-reply-v5");
+    const bool special = inspectDelivery || selected.requirements.contains("plot-reply-v4");
     const bool tracer = special || selected.requirements.contains("plot-reply-v3");
     const bool roles = tracer || selected.requirements.contains("plot-reply-v2");
     require((roles || selected.requirements.contains("plot-reply-v1")) && !selected.declaration.stateSchema &&
@@ -854,7 +906,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     try {
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
                                     {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
-                                     .specialAssignments = special},
+                                     .specialAssignments = special, .inspectDelivery = inspectDelivery},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

@@ -125,7 +125,9 @@ and [test-selection policy](TESTING.md).
   personal computer through the live scheduler. Scene mail delivers saved
   links and codes to the Player and to Agents. Selected scene and reply rules
   share Agent roles that persist across saves. Selected reply rules can act on
-  queued and restored Player mail. The offline sweep calls a selected campaign
+  queued and restored Player mail and use
+  [delivery-bank evidence](content/mail.md#delivery-bank-evidence) for objective
+  checks. The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected

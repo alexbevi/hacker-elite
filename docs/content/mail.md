@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v4`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v5`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -902,6 +902,29 @@ Removal of the processed head publishes with those effects. A callback failure
 retains the captured head and rolls back the private world. The base selection
 retains its built-in campaign recipients' heads until a reply provider is available. Other
 recipients continue on the same update.
+
+#### Delivery-bank evidence
+
+`plot-reply-v5` inherits version 4 and adds read-only queries for captured
+File Server banks. The selected reply defines which delivered files count
+and whether to settle the assignment or send a retry notice.
+
+| Host | Result |
+| --- | --- |
+| `delivery_bank_address(name) -> string` | Resolve an exact raw computer name of 1 to 63 bytes. Return the address of the unique captured File Server with a known bank, or an empty string if it is absent or ambiguous. |
+| `delivery_slot_count(address) -> integer` | Return the stored file-entry extent including holes, or -1 for an unknown delivery bank. |
+| `delivery_slot_title(address, slot) -> string` | Return the raw file title or an empty string for an in-range hole. |
+| `delivery_slot_size(address, slot) -> integer` | Return the occupied memory units of a file. |
+| `delivery_slot_encryption(address, slot) -> integer` | Return the file's saved encryption value. |
+
+Slots are zero-based file-entry indices. Metadata queries reject a hole.
+All slot queries reject an out-of-range index or unavailable bank. An offline
+server can still have a captured bank. These queries use the world at receipt
+time and leave the bank intact. They consume no RNG and add no save fields.
+Select a host-call budget that covers the intended scan. A complete scan of
+256 files using all three slot queries and both bank queries needs 770 calls,
+before any other reply work.
+[Native delivery checks](../evidence/ordinary-missions.md#campaign-delivery-objectives)
 
 ### Composer Send
 
