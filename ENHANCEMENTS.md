@@ -3,8 +3,10 @@
 Intentional changes from the original Uplink.
 
 - **Options screen.** Open Options from the login screen to set window size,
-  font size, button animation, music, and sound effects.
+  button animation, music, and sound effects on one page.
   [Options details](docs/evidence/audio-settings.md#options-screen)
+- **Adjustable font size.** Choose Small, Standard, or Large in Login Options.
+  Apply changes the text size immediately and saves the choice for future launches.
 - **Localizable content packs.** Packs can supply text in multiple languages,
   and separate translation packs can translate existing content. Hacker Elite
   ships with English. [Content pack localization](docs/content/catalogs.md#strings-and-translation-packs)
