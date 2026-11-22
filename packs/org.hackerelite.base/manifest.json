@@ -139,7 +139,8 @@
     "central-mainframe-v1",
     "lan-factory-v1",
     "authored-lan-opening-v1",
-    "plot-companies-v1"
+    "plot-companies-v1",
+    "plot-opening-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2988,6 +2989,13 @@
         "instructions": 1000000,
         "host_calls": 65536
       }
+    },
+    "world.plot-opening": {
+      "script": "scripts/plot.lua",
+      "exports": {
+        "initialize": {"function": "initialize", "arguments": [], "result": "nil"}
+      },
+      "state_schema": null
     },
     "world.plot-companies": {
       "script": "scripts/company_world.lua",

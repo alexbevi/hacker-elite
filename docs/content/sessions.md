@@ -46,6 +46,31 @@ files and RNG together. Save retry uses that candidate, and restore never
 replays its warm-up. These hosts change the runtime contract to v318 with
 pack version 0.1.0 and the current save schema.
 
+## Opening campaign state
+
+After plot-company startup and initial notification scheduling, the new
+session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
+before warm-up. The behavior is stateless and requires `plot-opening-v1`,
+API 1 and `behaviors-v1`. The default stores the global Revelation version
+as binary32 `0.2f` and retains Act 1 scene 2 for 25 March 2010 at an hour
+drawn from 0 through 11. The hour draw advances the same portable
+RNG used by the subsequent warm-up.
+
+`revelation_version(number)` captures the version once. `date(year, month,
+day, hour)` converts checked calendar fields to a serial with zero minutes
+and seconds. `random(minimum, maximum)` uses inclusive int32 bounds.
+`schedule_scene_two(date)` requires the captured version and reserves one
+insertion sequence from the world scheduler. The selected initialization
+publishes the version, deadline, insertion identity and RNG together.
+
+Body 95 stores `plot_revelation_version` independently of each computer's
+infection version and saves `world_schedule.pending_plot` with its date,
+sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
+retains both captured values without activating the opening rule. The
+pending scene stays outside the runnable event list until its handler is
+implemented, so an overdue deadline cannot stall the clock or consume other
+due events. [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+
 ## Implemented M9a3 session creation
 
 Historical initialization host inventory. [T7a2](files.md#gateway-file-bank-contract)

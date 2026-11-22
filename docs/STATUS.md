@@ -114,8 +114,9 @@ and [test-selection policy](TESTING.md).
   company dimensions from the extended draws. [Plot-company startup](content/world.md#plot-company-startup)
   follows mounted LANs, saving the computers, officer selections, mailboxes
   and stock quotes. The saved Andromeda terminal opens its
-  [public bulletin](content/authentication.md#andromeda-bulletin). Remaining
-  object updates and plot dispatch are open.
+  [public bulletin](content/authentication.md#andromeda-bulletin). [Campaign opening](content/sessions.md#opening-campaign-state)
+  stores the global Revelation version and the first scene's deadline and
+  queue identity. Remaining object updates and live plot dispatch are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

@@ -64,7 +64,10 @@ before the next birth.
 [Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
-Recover the remaining campaign scenes and their effects.
+[Campaign opening](content/sessions.md#opening-campaign-state) now saves the
+initial global Revelation version and Act 1 scene 2 deadline. Dispatch that
+scene with its news, agent selection and personal-computer changes, then
+recover the following scenes and their effects.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
@@ -105,8 +108,7 @@ run through the shared scheduler alongside [type-1 company growth](content/world
 logs, saved news and available offers in the same scheduled update.
 Government, ordinary, bank and plot company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
-Remaining opening work includes computer/person update branches and plot
-dispatch. [Player registration](content/sessions.md#opening-player-registration)
+Remaining opening work includes computer/person update branches. [Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)
 follow on the same candidate. The

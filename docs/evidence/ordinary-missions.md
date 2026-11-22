@@ -85,19 +85,30 @@ The [standalone bulletin](../content/authentication.md#andromeda-bulletin)
 uses this page order with original English captions and opens directly from
 the same saved terminal facts.
 
-The initializer then calls `Run_Act1Scene1` `0x0814d4c0`. It sets the binary32
-value at plot offset `+0x250` to 0.2 and schedules act 1 scene 2 for midnight
-on 25 March 2010 plus one `RandomNumber(12)` hour draw. This draw and event
-precede the [world warm-up](session-start-date.md#native-world-warm-up).
+The initializer then calls `Run_Act1Scene1` `0x0814d4c0`. It stores `0x3e4ccccd`
+at plot offset `+0x250`, the global Revelation version read by
+`PlotGenerator::GetVersion_Revelation` `0x08143f00`. The scene constructs a
+`RunPlotSceneEvent` `0x0816dce0`, sets act 1 and scene 2 through `0x0816d8b0`,
+and inserts it with `EventScheduler::ScheduleEvent` `0x08169de0`. The deadline is
+midnight on 25 March 2010 plus one `RandomNumber(12)` hour draw. The insertion
+walks past existing equal-date events. The draw and event precede the
+[world warm-up](session-start-date.md#native-world-warm-up). The [standalone opening](../content/sessions.md#opening-campaign-state)
+saves the version and pending event identity before warm-up.
 `Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
 status-zero agents in descending [raw Uplink score](gateway-seizure.md#terminal-calculation)
-at `+0x210`. A later visited agent precedes an equal score already in the
-list. The scene records the two names and looks up the highest-scoring
-agent's personal computer by its generated name. The successful path
+at `+0x210`. `BTree<Person*>::RecursiveConvertToDArray` `0x080ac8b0` visits the
+node, then its left and right branches. A later visited agent precedes an
+equal score already in the list. The scene reads both positions without a
+short-cohort guard. It stores the runner-up at `+0x0c` and the leader at `+0x8c`,
+then looks up the leader's personal computer by the name produced by
+`NameGenerator::GeneratePersonalComputerName` `0x0813f660`. The successful path
 installs a difficulty-50 password page, a menu and separate Files and mail
 pages, then schedules scene 3 for the current date plus four days and a
-`RandomNumber(12)` hour draw. Missing personal-computer handling and later
-scene effects still need recovery before enabling plot dispatch.
+`RandomNumber(12)` hour draw. If the personal computer is missing,
+`PlotGenerator::UplinkIncompatibleSaveGameAssert` `0x08145050` sends a message
+through `MessageIncompatibleSaveGame` `0x08144f10`. The news and both names have
+already been recorded. This branch skips the page changes, hour draw and
+scene 3 insertion. Live scene dispatch and the later effects are open.
 
 ### Company and computer facts
 

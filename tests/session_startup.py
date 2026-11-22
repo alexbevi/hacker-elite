@@ -78,14 +78,17 @@ if __name__ == "__main__":
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         manifest["requires"] += ["authored-lan-opening-v1", "company-world-v1", "company-stock-v1",
                                   "company-mainframe-creation-v1", "company-lan-creation-v1",
-                                  "company-access-terminal-v1", "computer-revelation-v1", "plot-companies-v1"]
+                                  "company-access-terminal-v1", "computer-revelation-v1", "plot-companies-v1", "plot-opening-v1"]
         declaration = copy.deepcopy(model["behaviors"]["world.authored-lan"])
         declaration["script"] = "scripts/import.lua"
         plot = copy.deepcopy(model["behaviors"]["world.plot-companies"])
         plot["script"] = declaration["script"]
-        manifest["behaviors"] = {"import": declaration, "plot": plot}
+        plot_opening = copy.deepcopy(model["behaviors"]["world.plot-opening"])
+        plot_opening["script"] = "scripts/plot.lua"
+        manifest["behaviors"] = {"import": declaration, "plot": plot, "plot-opening": plot_opening}
         manifest["replacements"] = {"org.hackerelite.base:world.authored-lan": "import",
-                                    "org.hackerelite.base:world.plot-companies": "plot"}
+                                    "org.hackerelite.base:world.plot-companies": "plot",
+                                    "org.hackerelite.base:world.plot-opening": "plot-opening"}
         write_json(pack / "manifest.json", manifest)
         source = (Path(base) / "scripts/company_world.lua").read_text()
         native = 'host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)'
@@ -95,6 +98,12 @@ if __name__ == "__main__":
         (pack / declaration["script"]).write_text(
             source.replace(native, native.replace("0x40, 5", "0x40, 6")).replace(arc, arc.replace("-100", "-99"))
         )
+        (pack / plot_opening["script"]).write_text('''return {initialize=function()
+    host.revelation_version(0.5)
+    host.schedule_scene_two(host.date(2010, 3, 26, 7))
+    return nil
+end}
+''')
         result = subprocess.run(
             [
                 contract,

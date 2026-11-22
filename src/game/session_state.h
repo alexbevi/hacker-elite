@@ -536,6 +536,8 @@ struct SessionState {
     std::optional<std::int32_t> highSecurityHacks{};
     // Current raw counters/mask, independent of a captured terminal result.
     std::optional<SessionProgress> progress{};
+    // Global plot version, separate from each computer's infection observation.
+    std::optional<float> plotRevelationVersion{};
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

@@ -130,6 +130,10 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
     require(kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall);
     insert(WorldEvent{kind, date, nextSequence, {}, {}, {}, {}, order});
 }
+void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
+    require(date && act && scene && !pendingPlot && nextSequence && nextSequence != UINT64_MAX);
+    pendingPlot = PlotSceneEvent{date, nextSequence++, act, scene};
+}
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && nextSequence && nextSequence != UINT64_MAX);
     // Older saves may use every ordinary slot before a calendar event is seeded.
@@ -156,6 +160,11 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
 void WorldSchedule::validate() const {
     require(nextSequence && events.size() <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;
+    if (pendingPlot) {
+        require(pendingPlot->date && pendingPlot->sequence && pendingPlot->sequence < nextSequence &&
+                pendingPlot->act && pendingPlot->scene);
+        seen.insert(pendingPlot->sequence);
+    }
     std::set<WorldEventKind> reserved;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];

@@ -127,6 +127,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         SessionState state;
         state.date = 100; state.speed = 4;
         state.worldSchedule.emplace();
+        state.worldSchedule->retainPlotScene(105, 1, 2);
         state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
         state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
         npcClock.update(state, 151);
@@ -150,6 +151,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto due = state.worldSchedule->detachDue(112);
         require(due == before.events && state.worldSchedule->events.empty(),
                 "Due NPC attempts lost head order, multiplicity or payload");
+        require(state.worldSchedule->pendingPlot == PlotSceneEvent{105, 1, 1, 2},
+                "The unhandled plot scene interrupted clock movement or was consumed by due processing");
     }
     auto cancelled = std::make_shared<std::atomic_bool>(false);
     SessionClock stopped(content, cancelled);

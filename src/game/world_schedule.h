@@ -56,6 +56,12 @@ struct WorldEvent {
     std::optional<HardwareOrder> hardware{};
     bool operator==(const WorldEvent &) const = default;
 };
+struct PlotSceneEvent {
+    std::uint32_t date;
+    std::uint64_t sequence;
+    std::uint32_t act, scene;
+    bool operator==(const PlotSceneEvent &) const = default;
+};
 // Sequence identifies an insertion, including equal-date successors. The native
 // fast clock may move the head one second forward without sorting it again.
 struct WorldSchedule {
@@ -63,11 +69,14 @@ struct WorldSchedule {
     std::vector<WorldEvent> events;
     // Unknown history is distinct from a selected disabled phase.
     std::optional<bool> missionDueEnabled{};
+    // A recovered scene without a live handler retains its deadline and insertion identity.
+    std::optional<PlotSceneEvent> pendingPlot{};
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
+    void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;

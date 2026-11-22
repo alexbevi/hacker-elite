@@ -105,7 +105,8 @@ maps type 1 to saved quotes, size, growth-rate variation and successor timing.
 [Plot-company opening](docs/evidence/ordinary-missions.md#plot-company-opening)
 maps the four initializers to new-session generation after mounted LANs,
 including [Andromeda's public page order](docs/content/authentication.md#andromeda-bulletin).
-It records the native schedule for the first story scene.
+The [campaign opening](docs/content/sessions.md#opening-campaign-state) maps the
+initial Revelation version and scheduler deadline to saved session data.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

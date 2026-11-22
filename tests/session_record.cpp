@@ -1533,6 +1533,27 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
     require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
                 old.date == state.date, "Legacy schedule decoding ran selected initialization");
+    auto plot = state;
+    plot.plotRevelationVersion = 0.2f;
+    plot.worldSchedule->retainPlotScene(*state.loanInterestNext, 1, 2);
+    const auto plotBytes = encodeSessionRecord(plot, content);
+    const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
+    const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
+    require(plotBody["version"] == 95 && reopenedPlot.sameWorld(plot) &&
+                encodeSessionRecord(reopenedPlot, content) == plotBytes,
+            "Plot state or an equal-date event changed on record round trip");
+    auto forgedPlot = plotBody;
+    forgedPlot["version"] = 94;
+    reject(forgedPlot);
+    forgedPlot = plotBody;
+    forgedPlot["state"].erase("plot_revelation_version");
+    reject(forgedPlot);
+    forgedPlot = plotBody;
+    forgedPlot["state"]["world_schedule"]["pending_plot"]["sequence"] = state.worldSchedule->events.front().sequence;
+    reject(forgedPlot);
+    forgedPlot = plotBody;
+    forgedPlot["state"]["world_schedule"]["pending_plot"]["scene"] = 3;
+    reject(forgedPlot);
     ++*state.loanInterestNext;
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }

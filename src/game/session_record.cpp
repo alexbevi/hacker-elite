@@ -60,10 +60,10 @@ std::string boundedString(const Json &value, std::size_t maximum) {
     return text;
 }
 std::string string(const Json &value) { return boundedString(value, 32768); }
-float binary32(const Json &value, float minimum = std::numeric_limits<float>::denorm_min()) {
+float binary32(const Json &value, float minimum = std::numeric_limits<float>::denorm_min(), float maximum = 1000) {
     require(value.is_number());
     const auto number = value.get<double>();
-    require(std::isfinite(number) && number >= minimum && number <= 1000);
+    require(std::isfinite(number) && number >= minimum && number <= maximum);
     const auto result = static_cast<float>(number);
     require(static_cast<double>(result) == number);
     return result;
@@ -1211,10 +1211,15 @@ Json scheduleJson(const WorldSchedule &schedule) {
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
     if (schedule.missionDueEnabled) result["mission_due_enabled"] = *schedule.missionDueEnabled;
+    if (schedule.pendingPlot) {
+        const auto &pending = *schedule.pendingPlot;
+        result["pending_plot"] = {{"date", pending.date}, {"sequence", pending.sequence}, {"act", pending.act}, {"scene", pending.scene}};
+    }
     return result;
 }
 WorldSchedule scheduleValue(const Json &value, unsigned version) {
-    fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr);
+    fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr,
+           version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr);
     require(value.at("next_sequence").is_number_unsigned());
     WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
         array(value.at("events"), [version](const Json &item) {
@@ -1258,6 +1263,13 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt};
         }, version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
+    if (version >= 95 && value.contains("pending_plot")) {
+        const auto &pending = value.at("pending_plot");
+        fields(pending, {"date", "sequence", "act", "scene"});
+        require(pending.at("sequence").is_number_unsigned());
+        result.pendingPlot = PlotSceneEvent{unsigned32(pending.at("date")), pending.at("sequence").get<std::uint64_t>(),
+                                          unsigned32(pending.at("act")), unsigned32(pending.at("scene"))};
+    }
     result.validate();
     return result;
 }
@@ -1322,6 +1334,7 @@ Json stateJson(const SessionState &state) {
     }
     if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
+    if (state.plotRevelationVersion) result["plot_revelation_version"] = *state.plotRevelationVersion;
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -1340,7 +1353,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 36 && value.contains("obituary") ? "obituary" : nullptr,
             version >= 37 && value.contains("progress") ? "progress" : nullptr,
             version >= 46 && value.contains("news") ? "news" : nullptr,
-            version >= 91 && value.contains("stock_holdings") ? "stock_holdings" : nullptr);
+            version >= 91 && value.contains("stock_holdings") ? "stock_holdings" : nullptr,
+            version >= 95 && value.contains("plot_revelation_version") ? "plot_revelation_version" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1359,6 +1373,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
+    if (version >= 95 && value.contains("plot_revelation_version"))
+        result.plotRevelationVersion = binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max());
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
         require(positions.is_array() && positions.size() <= 256);
@@ -1616,6 +1632,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             version = 93;
         if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Protovision))
             version = 94;
+        if (value.plotRevelationVersion) version = 95;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1638,7 +1655,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 94))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 95))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

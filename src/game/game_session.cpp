@@ -23,6 +23,7 @@
 #include "game/mission_board.h"
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
+#include "game/plot.h"
 #include "game/company_administrators.h"
 #include "game/person_legal.h"
 #include <algorithm>
@@ -213,7 +214,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         *state = prepareInitialMissionOffers(content, *state, cancellation, worldSource ? worldSource : &generationSource);
     }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-    if (origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted()) {
+    const bool newPlot = origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted();
+    if (newPlot) {
         *state = prepareAuthoredLans(content, *state, *worldSource, runtimeResources, cancellation);
         *state = preparePlotCompanies(content, *state, *worldSource, cancellation);
         *state = prepareComputerLogs(content, *state, cancellation);
@@ -224,6 +226,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareMissionContactFacts(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
+    if (newPlot) *state = prepareOpeningPlot(content, *state, cancellation);
     disconnect(*state);
     if (registeredRank) {
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");

@@ -24,7 +24,8 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress, s.news);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
+                        s.plotRevelationVersion, s.news);
     };
     return facts(*this) == facts(other);
 }
@@ -298,8 +299,11 @@ void SessionState::validate(const ContentSet &content) const {
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     require(!loanInterestNext || *loanInterestNext != 0);
+    require(!plotRevelationVersion || (std::isfinite(*plotRevelationVersion) && *plotRevelationVersion >= 0));
     if (worldSchedule) {
         worldSchedule->validate();
+        require(!worldSchedule->pendingPlot || (plotRevelationVersion && worldSchedule->pendingPlot->act == 1 &&
+                                                worldSchedule->pendingPlot->scene == 2));
         unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::LoanInterest) {

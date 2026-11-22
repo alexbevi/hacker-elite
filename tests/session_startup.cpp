@@ -8,6 +8,7 @@
 #include "game/session_creation.h"
 #include "game/game_date.h"
 #include "game/company_world.h"
+#include "game/plot.h"
 #include "game/initialized_computers.h"
 #include "game/high_security.h"
 #include "game/mission_generation.h"
@@ -52,6 +53,14 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
+void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
+    require(state.plotRevelationVersion == version && state.worldSchedule && state.worldSchedule->pendingPlot,
+            "Startup lost the global Revelation version or pending scene");
+    const auto &plot = *state.worldSchedule->pendingPlot;
+    require(plot.act == 1 && plot.scene == 2 && plot.date >= first && plot.date <= last &&
+                (plot.date - first) % 3600 == 0 && plot.sequence < state.worldSchedule->nextSequence,
+            "Startup lost the Act 1 scene 2 date or insertion identity");
+}
 void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool beforeWarmUp) {
     const auto &world = *state.companyWorld;
     const auto authored = std::ranges::find(world.computers, authoredAddress, &SessionComputer::address);
@@ -366,6 +375,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         verifyAuthoredLan(state, 5);
         verifyPlotCompanies(state, -100, false);
+        const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
+        verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
+        auto plotInput = state;
+        plotInput.plotRevelationVersion.reset();
+        plotInput.worldSchedule->pendingPlot.reset();
+        plotInput.randomSeed = 90817;
+        SessionRandom expectedDraw(plotInput.randomSeed);
+        const auto expectedDate = plotStart + 3600 * expectedDraw.draw(0, 11);
+        const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput);
+        require(plotOnly.worldSchedule->pendingPlot == PlotSceneEvent{expectedDate, plotInput.worldSchedule->nextSequence, 1, 2} &&
+                    plotOnly.worldSchedule->events == plotInput.worldSchedule->events &&
+                    plotOnly.randomSeed == expectedDraw.state(),
+                "Opening scene did not consume exactly its hour draw before warm-up");
         fs::remove(authoredFile);
         Resources reopened;
         reopened.load(root, ResourceVariant::MacOS);
@@ -397,6 +419,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         resumed.publish(savedOpening, *shared->content);
         verifyAuthoredLan(*resumed.state(), 5);
         verifyPlotCompanies(*resumed.state(), -100, false);
+        require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
+                    resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
+                "Restoring the first save reran plot startup or moved its pending scene");
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");
@@ -465,6 +490,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Explicit startup retry did not publish a complete session");
         verifyAuthoredLan(*frontend.session(), 6);
         verifyPlotCompanies(*frontend.session(), -99, true);
+        const auto customPlotDate = GameDate::fromFields({2010, 3, 26, 7, 0, 0})->seconds();
+        verifyOpeningPlot(*frontend.session(), 0.5f, customPlotDate, customPlotDate);
         fs::remove(authoredFile);
         leave(frontend, 100003);
         removeAgent("MaskRetry");
