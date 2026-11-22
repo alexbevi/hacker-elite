@@ -5,12 +5,20 @@
 behavior. Native recovery starts in [ordinary missions](evidence/ordinary-missions.md)
 and [financial missions](evidence/financial-missions.md).
 
-## Remaining mission families
+## Open work
 
-Add the remaining file, record, finance, destruction and story families after
-recovering their objectives, permissions and consequences. NPC activity must
-produce actual world effects. Preserve the contracts for NPC trace, ALL-file,
-bank-transfer and shutdown attempts. The [ordinary dispatcher](evidence/ordinary-missions.md#where-offers-come-from)
+- Finish built-in campaign progression, including the remaining scene and NPC
+  actions, objectives, replies, outbreak and recovery responses, and endings.
+- Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
+  from a playable native File Server.
+- Check ordinary offer generation, NPC outcomes and progression across a full
+  career. Preserve actual world effects for NPC trace, ALL-file, bank-transfer
+  and shutdown attempts.
+- Close the opening RNG and notification gaps.
+
+## Mission families and LANs
+
+The [ordinary dispatcher](evidence/ordinary-missions.md#where-offers-come-from)
 draws the rank-weighted kind and employer before the null outcomes for kinds
 0, 6 and 9. Type-6 investigations originate with their incident factories.
 The [single-file target factory](content/missions.md#single-file-target-selection)
@@ -103,8 +111,9 @@ its latest computer for a selected campaign reply after save and reopen.
 Console infection launch now applies trace resistance, immediate or delayed
 infection, and checked Player disconnect. The offline sweep can clear the
 resulting infection under the default selection. [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)
-can apply immediate shutdown or start a timed infection, with explicit attempt
-counting. Selected scenes can deliver
+can draw a target through the transmission selector, including an Internal
+Services birth when the pool is empty. Scenes can apply immediate shutdown
+or start a timed infection, with explicit attempt counting. Selected scenes can deliver
 programs from generated or existing file servers. A checked journey downloads
 the executable after reopening the saved grant. [Selected special assignments](content/sessions.md#special-assignments)
 survive save and reopen. A selected reply can settle one by objective number

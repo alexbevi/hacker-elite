@@ -335,6 +335,46 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         require(successor != reopened.worldSchedule->events.end() && successor->date == reopened.date + 1200,
                 "Scene launch lost its saved successor");
     }
+    for (const bool fail : {false, true}) {
+        const auto name = fail ? "scene-target-fallback-failed" : "scene-target-fallback";
+        const auto content = ContentSet::load({base, root / name}, &data);
+        Fixture fixture(content, root / (std::string(name) + "-profile"), root,
+                        {.peer=true, .offline=true, .revelationVersion=0.0f});
+        auto &state = *fixture.session.state();
+        state.plotRevelationVersion = 1.25f;
+        state.plotInfectionAttempts = 4;
+        resetCalendar(state, state.date + 1000);
+        state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
+        state.worldNextUpdate = state.date - 1;
+        const auto before = fixture.record();
+        if (fail) {
+            rejects([&] { (void)fixture.session.prepareWorldUpdate(); });
+            require(fixture.record() == before, "A rejected scene published its fallback computer");
+            continue;
+        }
+        auto change = fixture.session.prepareWorldUpdate();
+        require(fixture.record() == before, "Scene target selection published during preparation");
+        const auto prepared = encodeSessionRecord(change.state(), content);
+        fixture.session.commitSecurity(change);
+        require(fixture.record() == prepared, "Scene target selection commit omitted prepared effects");
+        const auto reopened = decodeSessionRecord(prepared, fixture.profile, content);
+        const auto *target = reopened.findComputer("77.8.9.10");
+        require(target && target->running && target->security.type == 2 &&
+                    target->revelationVersion == 1.25f && target->revelationDate == reopened.date &&
+                    reopened.plotInfections == std::vector<std::string>{"77.8.9.10"} &&
+                    reopened.plotInfectionAttempts == 4,
+                "Scene target selection lost the new infection or counted a repeated positive target");
+        const auto *host = reopened.findHost(target->address);
+        const auto *file = host && host->files ? host->files->at(0) : nullptr;
+        require(file && file->data.title == "fixture",
+                "Scene target selection lost the fallback computer's file bank");
+        const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        require(successor != reopened.worldSchedule->events.end() && successor->date == reopened.date + 1200 &&
+                    successor->plot == PlotScene{7, 3},
+                "Scene target selection lost its saved successor");
+        auto connection = fixture.session.prepareConnection({"127.0.0.1", target->address}, true, content);
+        require(connection.outcome() == ConnectionOutcome::Allowed, "Scene target selection lost the published address");
+    }
 }
 void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
     const IcuData data(dataPath);

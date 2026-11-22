@@ -382,8 +382,9 @@ and appends after any disconnect log. The callback, disconnect, banks and RNG
 publish together. A failed later draw or host action drops the whole candidate.
 
 `computer-activity-v3` invokes `org.hackerelite.base:world.plot-transmission`
-before locally shutting down an infection above 1.0. Both `plot-transmission-v1`
-and `plot-transmission-v2` export `spread(trace: integer) -> nil`. Trace is
+before locally shutting down an infection above 1.0. Versions
+`plot-transmission-v1` through `plot-transmission-v3` export
+`spread(trace: integer) -> nil`. Trace is
 0 for idle, 1 for an active trace, and 2 for a trace that reached the Player.
 The `computer_count` and `computer_index` hosts expose the current computer
 name index. By slot, the rule can query `computer_name`, `computer_company`,
@@ -398,8 +399,17 @@ source version and current world date. The existing `infect(computer)` host
 records a successful attempt with the same requirements. Older saves keep an
 unknown total.
 
+Version 3 also exports `choose(mask: integer) -> integer` for
+[direct scene launches](sessions.md#campaign-scene-infection-launches).
+It returns a one-based computer slot in the current candidate. The chooser
+has the world queries, RNG and factory host. The clean-version and security
+queries and infection hosts are available during `spread`. Version 1 and 2
+providers still support spread. A scene that asks one of those providers to
+choose a target rejects the update.
+
 The default draws once from mask 2 and once from mask 6 before attempting
-either target. It follows the computer-name index, keeps duplicate name
+either target. Scenes use the same selector for individual draws.
+The selector follows the computer-name index, keeps duplicate name
 weighting and excludes Government, offline and untargetable computers.
 An empty pool uses the ordered company draw and Internal Services factory.
 A completed trace resists either transfer. An active trace resists a computer

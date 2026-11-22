@@ -150,7 +150,8 @@ and [test-selection policy](TESTING.md).
   Selected recovery can read the [saved reward gate](content/sessions.md#campaign-recovery-rewards)
   and publish the assignment settlement with cleanup.
   [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)
-  can start a timed infection or clear the target's banks and take it offline.
+  can draw through the transmission selector, including empty-pool births.
+  They can start a timed infection or clear the target's banks and take it offline.
   The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool

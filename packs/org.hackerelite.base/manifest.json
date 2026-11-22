@@ -67,7 +67,7 @@
     "security-reset-v3",
     "recent-hacks-v1",
     "computer-activity-v3",
-    "plot-transmission-v2",
+    "plot-transmission-v3",
     "plot-program-v4",
     "plot-recovery-v1",
     "membership-fee-v1",
@@ -3053,7 +3053,8 @@
     "world.plot-transmission": {
       "script": "scripts/plot_transmission.lua",
       "exports": {
-        "spread": {"function": "spread", "arguments": ["integer"], "result": "nil"}
+        "spread": {"function": "spread", "arguments": ["integer"], "result": "nil"},
+        "choose": {"function": "choose", "arguments": ["integer"], "result": "integer", "optional": true}
       },
       "state_schema": null,
       "limits": {

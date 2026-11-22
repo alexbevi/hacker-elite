@@ -63,12 +63,14 @@ def fixtures(root, base):
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
     for name in ['scene-launch', 'scene-launch-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
-        pack(name, 'world.plot-scene', ['plot-scene-v22'], '''
+        pack(name, 'world.plot-scene', ['plot-scene-v23'], '''
 return {run=function(date, act, scene)
     assert(act == 7 and scene == 1)
+    local target = host.choose_infection_target(2)
+    assert(target == "10.20.30.41")
     host.count_infection_attempt()
-    assert(host.infect_computer("10.20.30.41", 1.0, true))
-    assert(not host.infect_computer("10.20.30.41", 1.25, false))
+    assert(host.infect_computer(target, 1.0, true))
+    assert(not host.infect_computer(target, 1.25, false))
     assert(host.infect_computer("10.20.30.42", 1.5, false))
     host.schedule_scene(date + 1200, 7, 2)
     ''' + failure + '''
@@ -88,6 +90,37 @@ end}''')
            (active == 2 and address == "10.20.30.42"))
     host.news(active, "org.example.recovery:headline", "org.example.recovery:details")
     return nil
+end}''')
+    for name in ['scene-target-fallback', 'scene-target-fallback-failed']:
+        failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
+        pack(name, 'world.plot-scene', ['plot-scene-v23', 'internal-services-v1', 'computer-revelation-v1'], '''
+return {run=function(date, act, scene)
+    assert(act == 7 and scene == 2)
+    local target = host.choose_infection_target(6)
+    assert(target == "77.8.9.10")
+    assert(host.infect_computer(target, 1.25, false))
+    assert(host.choose_infection_target(6) == target)
+    assert(not host.infect_computer(target, 1.5, false))
+    host.schedule_scene(date + 1200, 7, 3)
+    ''' + failure + '''
+    return nil
+end}''')
+        folder = root / name
+        manifest = json.loads((folder / 'manifest.json').read_text())
+        factory = copy.deepcopy(model['behaviors']['world.internal-services'])
+        factory['script'] = 'scripts/internal.lua'
+        manifest['behaviors']['factory'] = factory
+        manifest['replacements']['org.hackerelite.base:world.internal-services'] = 'factory'
+        write_json(folder / 'manifest.json', manifest)
+        (folder / factory['script']).write_text('''return {internal_services=function(company)
+    local address = "77.8.9.10"
+    host.computer(address, company .. " Fixture Machine", company, "org.hackerelite.base:world.computer.internal",
+        "org.hackerelite.base:world.company.name", 10, 20, true, 1, true, 2, 15, 3, 45, true, true)
+    host.bank(address, 3)
+    assert(host.file(address, "fixture", 1, 1, 0, 0, 1.0, 0))
+    host.account(address, "admin", "fixture-code", 1)
+    host.revelation_version(address, 0.0)
+    return address
 end}''')
     for name in ['plot-cleanup', 'plot-cleanup-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''

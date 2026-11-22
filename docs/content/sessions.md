@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps pending scenes outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v22` promotes saved scenes into the ordinary scheduler,
+`plot-scene-v23` promotes saved scenes into the ordinary scheduler,
 preserving each date and sequence. Reopening without a scene provider
 retains those deadlines outside the runnable queue.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
@@ -441,6 +441,16 @@ can count before launching, so the outbreak rule can observe the updated total.
 Immediate shutdown uses the same bank operations as a console launch. The
 Player's active connection is preserved. Both commands publish with the scene's
 other effects and queue. Runtime v377 records the host additions.
+
+`plot-scene-v23` inherits version 22 and adds
+`choose_infection_target(mask: integer) -> string`. The mask must be 2 or 6
+and the campaign must have a captured Revelation version. The host calls
+the selected [transmission rule's chooser](world.md#computer-activity) and
+returns the chosen address. An empty pool can create an Internal Services
+computer. A running, already infected computer can be drawn again.
+The draw and any new computer publish with the scene's other effects.
+Runtime v378 records the host addition.
+
 [Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch)
 
 ### Saved campaign observations

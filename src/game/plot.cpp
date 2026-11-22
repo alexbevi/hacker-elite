@@ -18,6 +18,7 @@
 #include <cmath>
 #include <limits>
 #include <ranges>
+#include <variant>
 
 namespace HackerElite {
 namespace {
@@ -27,6 +28,13 @@ constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-rec
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
 constexpr std::string_view outbreakTarget = "org.hackerelite.base:world.plot-outbreak";
 constexpr std::string_view programTarget = "org.hackerelite.base:world.plot-program";
+struct PlotPropagation {
+    float version;
+    PlotTrace trace;
+};
+std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
+                                    std::variant<PlotPropagation, std::int32_t> action, SessionRandom &random,
+                                    const CompanyWorldSource *source, ScriptCancellation cancellation);
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -137,7 +145,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
                                   requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
-                                  requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22"));
+                                  requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
+                                  requirements.contains("plot-scene-v23"));
 }
 namespace {
 struct PlotHosts {
@@ -176,6 +185,7 @@ struct PlotHosts {
     bool armRecoveryGate = false;
     bool settleRecovery = false;
     bool sceneInfectionLaunch = false;
+    bool sceneInfectionTarget = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -804,6 +814,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return true;
         }});
     }
+    if (capabilities.sceneInfectionTarget) {
+        hosts.push_back({"choose_infection_target", {Integer}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto mask = integer(args[0]);
+            require(candidate.plotRevelationVersion && (mask == 2 || mask == 6),
+                    "Invalid campaign infection target mask");
+            return runPlotTransmissionRule(content, candidate, mask, random, capabilities.sceneSource, cancellation);
+        }});
+    }
     std::optional<std::vector<PersonId>> agents;
     const auto cohort = [&]() -> const std::vector<PersonId> & {
         active();
@@ -1091,7 +1110,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool sceneInfectionLaunch = selected.requirements.contains("plot-scene-v22");
+    const bool sceneInfectionTarget = selected.requirements.contains("plot-scene-v23");
+    const bool sceneInfectionLaunch = sceneInfectionTarget || selected.requirements.contains("plot-scene-v22");
     const bool recoveryGate = sceneInfectionLaunch || selected.requirements.contains("plot-scene-v21");
     const bool recordVictory = recoveryGate || selected.requirements.contains("plot-scene-v20");
     const bool endCampaign = recordVictory || selected.requirements.contains("plot-scene-v19");
@@ -1126,7 +1146,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
                     .endCampaign = endCampaign, .recordVictory = recordVictory,
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
-                    .sceneInfectionLaunch = sceneInfectionLaunch},
+                    .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
@@ -1218,18 +1238,26 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
     }
 }
-void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
-                         const CompanyWorldSource *source, ScriptCancellation cancellation) {
-    require(candidate.companyWorld && candidate.plotInfections && version > 1.0f, "Transmission requires captured infection history");
+namespace {
+std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
+                                    std::variant<PlotPropagation, std::int32_t> action, SessionRandom &random,
+                                    const CompanyWorldSource *source, ScriptCancellation cancellation) {
+    require(candidate.companyWorld.has_value(), "Transmission requires a captured computer world");
+    const auto *spread = std::get_if<PlotPropagation>(&action);
+    require(!spread || (candidate.plotInfections && spread->version > 1.0f), "Transmission requires captured infection history");
     const auto selected = content.behavior(transmissionTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool reportsResistance = selected.requirements.contains("plot-transmission-v2");
+    const bool choosesTarget = selected.requirements.contains("plot-transmission-v3");
+    const bool reportsResistance = choosesTarget || selected.requirements.contains("plot-transmission-v2");
     require((reportsResistance || selected.requirements.contains("plot-transmission-v1")) &&
-            !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("spread") && exports.at("spread").arguments == std::vector{Integer} &&
+            !selected.declaration.stateSchema && exports.size() == (choosesTarget ? 2u : 1u) &&
+            exports.contains("spread") && exports.at("spread").arguments == std::vector{Integer} &&
             exports.at("spread").result == Nil, "Plot transmission requires stateless spread(trace) -> nil");
-    SessionRandom random(candidate.randomSeed);
+    if (choosesTarget)
+        require(exports.contains("choose") && exports.at("choose").arguments == std::vector{Integer} &&
+                exports.at("choose").result == Integer, "Plot transmission requires stateless choose(mask) -> integer");
+    require(spread || choosesTarget, "Scene target selection requires plot-transmission-v3");
     bool invoking = false;
     const auto active = [&] {
         if (cancellation && cancellation->load())
@@ -1261,7 +1289,7 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
         require(target.revelationVersion == 0.0f && target.running, "Transmission requires a running, known clean target");
         if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
         if (!infected) return;
-        recordInfection(candidate, target, version);
+        recordInfection(candidate, target, spread->version);
         observeInfection(content, candidate, candidate.worldSchedule ? &*candidate.worldSchedule : nullptr,
                          target.address, random, cancellation);
     };
@@ -1284,13 +1312,6 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
                 const auto *location = candidate.findHost(target.address);
                 return target.running && location && location->targetable == true;
             }},
-            {"clean", {Integer}, Boolean, [&](auto a) -> ScriptValue { return computer(a[0]).revelationVersion == 0.0f; }},
-            {"system_count", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return std::int64_t(computer(a[0]).security.systems.size());
-            }},
-            {"running_systems", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return std::int64_t(std::ranges::count(computer(a[0]).security.systems, true, &SecuritySystemState::enabled));
-            }},
             {"company_count", {}, Integer, [&](auto) -> ScriptValue {
                 active(); return std::int64_t(candidate.companyWorld->companies.size());
             }},
@@ -1304,31 +1325,51 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
                 require(source, "Transmission computer creation requires mounted world resources");
                 candidate.randomSeed = random.state();
                 auto created = prepareInternalServices(content, candidate, name, *source, cancellation);
-                candidate = std::move(created.state);
-                random = SessionRandom(candidate.randomSeed);
+                candidate.hosts = std::move(created.state.hosts);
+                candidate.companyWorld = std::move(created.state.companyWorld);
+                random = SessionRandom(created.state.randomSeed);
                 const auto &entries = candidate.companyWorld->computers;
                 const auto result = std::ranges::find(entries, created.address, &SessionComputer::address);
                 require(result != entries.end(), "Transmission computer creation returned no target");
                 return std::int64_t(result - entries.begin() + 1);
-            }},
-            {"infect", {Integer}, Nil, [&](auto a) -> ScriptValue {
+            }}};
+        if (spread) {
+            hosts.push_back({"clean", {Integer}, Boolean, [&](auto a) -> ScriptValue {
+                return computer(a[0]).revelationVersion == 0.0f;
+            }});
+            hosts.push_back({"system_count", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return std::int64_t(computer(a[0]).security.systems.size());
+            }});
+            hosts.push_back({"running_systems", {Integer}, Integer, [&](auto a) -> ScriptValue {
+                return std::int64_t(std::ranges::count(computer(a[0]).security.systems, true, &SecuritySystemState::enabled));
+            }});
+            hosts.push_back({"infect", {Integer}, Nil, [&](auto a) -> ScriptValue {
                 attempt(computer(a[0]), true);
                 return {};
-            }}};
-        if (reportsResistance) {
-            hosts.push_back({"attempt", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
-                attempt(computer(a[0]), std::get<bool>(a[1]));
-                return {};
             }});
+            if (reportsResistance) {
+                hosts.push_back({"attempt", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+                    attempt(computer(a[0]), std::get<bool>(a[1]));
+                    return {};
+                }});
+            }
         }
         auto rule = content.activate(transmissionTarget, std::move(hosts), cancellation);
-        const std::array<ScriptValue, 1> args{std::int64_t(trace)};
         invoking = true;
-        (void)rule->invoke("spread", args, cancellation);
+        const auto value = spread ? std::int64_t(spread->trace) : std::int64_t(std::get<std::int32_t>(action));
+        const std::array<ScriptValue, 1> args{value};
+        const auto result = rule->invoke(spread ? "spread" : "choose", args, cancellation);
         active();
         candidate.randomSeed = random.state();
+        return spread ? std::string{} : computer(result).address;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot transmission failed: " + selected.provider);
     }
+}
+}
+void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
+                         const CompanyWorldSource *source, ScriptCancellation cancellation) {
+    SessionRandom random(candidate.randomSeed);
+    (void)runPlotTransmissionRule(content, candidate, PlotPropagation{version, trace}, random, source, std::move(cancellation));
 }
 }

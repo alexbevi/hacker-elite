@@ -133,6 +133,7 @@ end}}''')
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         manifest['requires'].append('plot-transmission-v1')
         declaration = copy.deepcopy(model['behaviors']['world.plot-transmission'])
+        del declaration["exports"]["choose"]
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'transmission': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.plot-transmission': 'transmission'}

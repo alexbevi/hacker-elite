@@ -45,4 +45,4 @@ local function spread(trace)
     return nil
 end
 
-return {spread=spread}
+return {spread=spread, choose=target_for}

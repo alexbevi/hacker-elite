@@ -3134,10 +3134,21 @@ increments the attempt total before invoking the overload. Direct calls from
 `Run_Act5Scene2` `0x0814d700` and `Run_Act5Scene5` `0x0814e160` omit that
 increment. Reads retain Linux revision `1792877132011:57ded7a6:3`.
 
+Act 5 scene 2 interleaves three `WorldGenerator::GetRandomComputer(6)`
+calls with three direct launches. Scene 5 makes one such draw and launch.
+`GetRandomComputer` at `0x0815a0d0` uses the same name-index traversal
+as timed spread, including repeated occurrences of a name. The pool requires
+a running, targetable computer outside Government and matching the mask.
+Already infected computers remain eligible. The native caller does not
+redraw when the launch skips an already infected computer. If the pool
+is empty, `GenerateComputer` at `0x0815a050` creates Internal Services for
+the selected company because mask 6 includes bit 2.
+
 The [selected scene hosts](../content/sessions.md#campaign-scene-infection-launches)
 separate the counting decision from the checked application of an infection.
-The scene supplies its version and timing. The offline-recovery suite checks
-both timing paths, an already positive target, and rollback after both launches.
+Scenes can draw a target through the same selected provider as spread and
+supply the version and timing to the launch. The offline-recovery suite checks
+both timing paths, a repeated draw, an empty-pool birth and scene rollback.
 
 <a id="console-program-entry"></a>
 `ConsoleScreenInterface::RunCommand_RUN` `0x08090990` scans file slots to the

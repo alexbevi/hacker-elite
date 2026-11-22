@@ -143,7 +143,8 @@ maps the saved result and optional code independently of terminal state.
 [Campaign recovery reward](docs/evidence/ordinary-missions.md#campaign-recovery-reward)
 maps the saved gate and assignment settlement to selected recovery.
 [Direct scene infection launch](docs/evidence/ordinary-missions.md#scene-infection-launch)
-maps timed infection and immediate shutdown to the selected scene hosts.
+maps computer selection, timed infection and immediate shutdown to the
+selected scene hosts.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)
