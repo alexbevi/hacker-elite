@@ -454,13 +454,11 @@ cancellation retire the owner, suppress private payloads and never fall back.
 A custom provider may select another condition, identity or level. Secret and
 signed-difficulty edits invalidate captured authority just like account edits.
 
-GameSession::preparePasswordAuthentication currently implements the standalone
-InterNIC screen only, selected by its canonical initialized role. Known metadata
-and a live consistent security connection are required. Unknown/unassigned
-screens and bank administration reject before querying the rule; the bank's
-three-child parent remains unsupported. This capability boundary prevents a
-password-only shortcut to bank Logs. No fixed address or account record supplies
-the role or secret.
+`GameSession::preparePasswordAuthentication` uses the canonical initialized
+role for standalone InterNIC and Introversion challenges. Introversion requires
+the live password field proof. Protected passwords use their own bank or LAN
+child proof and retain the access scope of that child. The connection and
+captured challenge must still be current when the rule runs.
 
 Accepted preparation captures a separate selected access-log password event and
 the current authentication/security epochs. Commit rechecks complete world,
@@ -741,6 +739,21 @@ the destination computer and grants no remote principal.
 
 The opening assigns these roles at birth. [Restore can identify existing
 sites](world.md#fixed-services-during-session-opening) in older sessions.
+See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
+
+### Introversion notebook
+
+Introversion is unlisted. IP Lookup accepts its known address and adds a saved
+link. The Desktop opens the staff welcome, then the shared password field by
+click or Return. The captured challenge has difficulty 30 in the default
+opening. Manual input and raw Password Breaker work use the same field proof.
+Acceptance prepares the Password access log and a full remote principal, then
+publishes both with the preflighted notebook menu.
+
+The selected authentication rule permits `project.read` through security
+level 10 by default. The six rows follow the recovered order. A denied result
+leaves the rows disabled. Each enabled row opens an original English note and
+returns to the menu by click or Return. The page and grant retire on disconnect.
 See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
 ### Stock market quotes

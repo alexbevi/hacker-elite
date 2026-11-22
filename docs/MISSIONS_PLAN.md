@@ -74,11 +74,12 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish the password-gated Protovision and Introversion screens and services,
-then dynamic assets and plot-company setup. [Startup](content/world.md#fixed-services-during-session-opening)
-already creates both sites. Their [native entry screens](evidence/initialized-computers.md#remaining-fixed-site-screens)
-establish the challenge and menu routes. OCP, Steve Jackson Games and Uplink
-credits open their [static notices](content/authentication.md#fixed-site-notices).
+Finish Protovision's password gate, menu and game routes, then dynamic assets
+and plot-company setup. Its [native entry screens](evidence/initialized-computers.md#remaining-fixed-site-screens)
+identify the password challenge and the two game controllers. Introversion's
+[notebook](content/authentication.md#introversion-notebook) opens from its
+unlisted address. OCP, Steve Jackson Games and Uplink credits open their
+[static notices](content/authentication.md#fixed-site-notices).
 The opening places InterNIC and Uplink's sites during their constructors,
 before the associated password, account or bank draws.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)

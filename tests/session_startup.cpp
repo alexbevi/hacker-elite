@@ -256,6 +256,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         recoverFixedNoticeRoles(*shared->content, legacyNotices);
         require(legacyNotices.sameWorld(written->state), "Legacy notice recovery changed captured world facts");
+        constexpr auto introversion = "128.128.128.128";
+        const auto *studio = state.findComputer(introversion);
+        require(studio && studio->passwordChallenge && studio->passwordChallenge->difficulty == 30 &&
+                    state.initializedWorld->role(introversion) == InitializedComputerRole::Introversion &&
+                    !state.findHost(introversion)->listed,
+                "First save omitted the hidden studio or its raw challenge");
+        auto legacyStudio = written->state;
+        legacyStudio.initializedWorld->roles.erase(InitializedComputerRole::Introversion);
+        recoverIntroversionRole(*shared->content, legacyStudio);
+        require(legacyStudio.sameWorld(written->state), "Legacy studio recovery changed captured world facts");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
         require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&

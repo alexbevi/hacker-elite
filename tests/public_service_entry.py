@@ -231,12 +231,46 @@ end }
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Notice recovery wrote storage'
 
 
+def introversion_entry(command, root, base):
+    folder = root / 'introversion-restricted'
+    model = json.loads((base / 'manifest.json').read_text())
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('world-authentication-v10')
+    authentication = copy.deepcopy(model['behaviors']['world.authentication'])
+    authentication['script'] = 'scripts/access.lua'
+    manifest['behaviors'] = {'access': authentication}
+    manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'access'}
+    write_json(folder / 'manifest.json', manifest)
+    source = (base / 'scripts/world_authentication.lua').read_text()
+    marker = '        local threshold\n'
+    assert source.count(marker) == 1
+    (folder / 'scripts/access.lua').write_text(source.replace(marker,
+        '        if operation == "project.read" then return false end\n' + marker))
+
+    def run(mode):
+        result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
+        assert 'studio-fixture-key' not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+
+    for mode in ('introversion', 'introversion-restricted'):
+        run(mode)
+        saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                 for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
+        run(mode + '-restore')
+        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Studio recovery wrote storage'
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
+        command = [str(binary), str(root), str(data), str(base), str(font)]
+        if '--introversion' in sys.argv:
+            introversion_entry(command, root, base)
+            sys.exit(0)
         if '--stock-market' in sys.argv:
             folder = root / 'stock-restricted'
             manifest = gameplay_pack(folder)
@@ -315,7 +349,8 @@ end }
             copy_captures(root)
             sys.exit(0)
         if '--retail' not in sys.argv:
-            fixed_notice_entry([str(binary), str(root), str(data), str(base), str(font)], root, base)
+            fixed_notice_entry(command, root, base)
+            introversion_entry(command, root, base)
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
             cwd=root, capture_output=True, text=True, timeout=180)

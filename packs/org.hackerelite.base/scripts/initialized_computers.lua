@@ -88,6 +88,7 @@ local function fixed_computer(address, name, owner, speed, action, difficulty)
 end
 
 local market, market_name = "456.789.159.459", "International Stock Market System"
+local studio_ip, studio = "128.128.128.128", "Introversion Software"
 local notices = {
     ["ocp-notice"] = {address = "265.125.767.1", name = "OCP remote monitoring system", owner = "OCP"},
     ["sjgames-notice"] = {address = "849.23.459.24", name = "Steve Jackson Games Server", owner = "Steve Jackson Games"},
@@ -120,9 +121,9 @@ local function early_fixed_sites()
     local sjgames = notices["sjgames-notice"]
     company_site(sjgames.address, sjgames.name, sjgames.owner, true, 3, 1, 0)
     host.role("sjgames-notice", sjgames.address)
-    local intro, studio = "128.128.128.128", "Introversion Software"
-    company_site(intro, studio, studio, false, 10, 50, 0)
-    host.password_challenge(intro, password(), 30)
+    company_site(studio_ip, studio, studio, false, 10, 50, 0)
+    host.password_challenge(studio_ip, password(), 30)
+    host.role("introversion", studio_ip)
 end
 
 local function initialize(new_world)
@@ -221,6 +222,10 @@ local function recover_notice(role)
     local site = notices[role]
     return site and host.existing_site(site.address, site.name, site.owner) and site.address or ""
 end
+local function recover_introversion()
+    return host.existing_site(studio_ip, studio, studio) and studio_ip or ""
+end
 
 return {initialize=initialize, administration_cypher=function() return 300 end, recover_market=recover_market,
-    recover_notice=recover_notice, password_challenges=password_challenges, register=register}
+    recover_notice=recover_notice, recover_introversion=recover_introversion,
+    password_challenges=password_challenges, register=register}

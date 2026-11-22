@@ -244,6 +244,15 @@ the authorized project menu at page 2. The six topic rows, in order,
 open pages 3, 4, 5, 6, 8 and 7 at security levels through 10. Each
 topic page acknowledges back to page 2. The world location is unlisted.
 
+PasswordScreen update and acceptance at `0x080a98e0` and `0x080a9780` sample the
+field and follow its configured page on an exact match. They set Admin/1 and
+append the password-accepted log. Menu creation at `0x080a4830` dims rows whose
+required level is lower than the current level. See the [shared password and
+menu evidence](password-administration.md). The [standalone
+notebook](../content/authentication.md#introversion-notebook) maps the six topics
+in constructor order to a distinct menu and original captions. The selected
+authentication rule owns the threshold, and C++ owns the page transitions.
+
 These constructor and dispatcher reads used Linux x86 revision
 `1792877132011:57ded7a6:3`.
 

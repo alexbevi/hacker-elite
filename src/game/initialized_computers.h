@@ -16,6 +16,7 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
                                         ScriptCancellation cancellation = {});
 void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
+void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 enum class FixedComputerOpeningPhase { Gateway, Services };
 SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
                                          const CompanyWorldSource &source, FixedComputerOpeningPhase phase,

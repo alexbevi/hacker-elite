@@ -440,7 +440,17 @@ type-0 computer without a role, layout, record database or financial bank.
 An empty result leaves the role absent. The recovered roles publish together
 on the private candidate without creating locations, drawing RNG or writing
 storage. The [Desktop notice pages](authentication.md#fixed-site-notices) route
-by role. Protovision and Introversion entry remain open.
+by role.
+
+The Introversion birth assigns the `introversion` role after its raw password
+draw. The selected stateless `world.introversion.recover() -> string` can
+identify a saved site with the same read-only `existing_site` host. Recovery
+requires an unassigned type-0 computer with a saved password challenge. A
+layout, high-security parent, record database or financial bank disqualifies
+the site. An empty result leaves the role absent. Recovery leaves the saved
+challenge and listing alone. The [notebook](authentication.md#introversion-notebook)
+opens through the saved link and shared password controller. Protovision entry
+remains open.
 
 [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)

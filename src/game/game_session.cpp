@@ -184,6 +184,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (origin == SessionOrigin::Restored) {
         recoverStockMarketRole(content, *state, cancellation);
         recoverFixedNoticeRoles(content, *state, cancellation);
+        recoverIntroversionRole(content, *state, cancellation);
     }
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);

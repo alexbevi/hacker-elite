@@ -1455,6 +1455,14 @@
       },
       "state_schema": null
     },
+    "world.introversion": {
+      "script": "scripts/initialized_computers.lua",
+      "exports": {
+        "recover": { "function": "recover_introversion", "arguments": [], "result": "string" }
+      },
+      "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
+      "state_schema": null
+    },
     "world.fixed-notices": {
       "script": "scripts/initialized_computers.lua",
       "exports": {

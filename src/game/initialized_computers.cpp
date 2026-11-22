@@ -658,4 +658,34 @@ void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate,
     } catch (...) { throw std::runtime_error("Fixed notice recovery failed: " + selected.provider); }
     candidate.initializedWorld->roles.swap(roles);
 }
+void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    constexpr auto role = InitializedComputerRole::Introversion;
+    if (!candidate.initializedWorld || !candidate.companyWorld || candidate.initializedWorld->roles.contains(role)) return;
+    const auto available = [&](std::string_view address) -> const SessionComputer * {
+        const auto *computer = unassignedTypeZeroSite(candidate, address);
+        return computer && computer->passwordChallenge && !computer->layout && !computer->highSecurity
+            ? computer : nullptr;
+    };
+    using enum ScriptKind;
+    constexpr auto target = "org.hackerelite.base:world.introversion";
+    const auto selected = content.behavior(target);
+    const auto recover = selected.declaration.exports.find("recover");
+    require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&
+            recover->second.arguments.empty() && recover->second.result == String,
+            "Introversion recovery requires a stateless address query");
+    try {
+        auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto *computer = available(string(args[0]));
+                return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
+            }}}, cancellation);
+        const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
+        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Introversion recovery cancelled");
+        if (address.empty()) return;
+        require(available(address), "Introversion requires an existing standalone password computer");
+        candidate.initializedWorld->roles.emplace(role, address);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Introversion recovery failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Introversion recovery failed: " + selected.provider); }
+}
 } // namespace HackerElite

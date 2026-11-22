@@ -41,7 +41,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<std::vector<SessionSecurityChallenge>> requirements;
     std::shared_ptr<HighSecurityPresentation> source;
     std::string company;
-    bool bank = false, lan = false, lanAuthentication = false;
+    bool bank = false, lan = false, lanAuthentication = false, introversion = false;
     std::optional<LanNodeKind> lanPassword;
     std::uint64_t revision, access = 0;
     std::uint32_t now;
@@ -59,6 +59,9 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
           revision(game.revision()), now(time), reference(!s.localized && s.locale == "en") {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool reset = entry == Entry::LanReset;
+        const auto role = roles && computer ? roles->role(computer->address) : std::nullopt;
+        introversion = role == InitializedComputerRole::Introversion;
+        if (introversion) reference = false;
         bank=computer && hasBankAdministration(snapshot,computer->address);
         lan = !reset && game.atLanMainServer();
         lanAuthentication = !reset && game.atLanAuthentication();
@@ -68,10 +71,13 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             throw std::logic_error("LAN reset requires its dialled modem challenge");
         const auto *captured = reset ? &*node->passwordChallenge : game.passwordScreenChallenge();
         const auto *parent = lanPassword ? nullptr : game.highSecurityRequirements(snapshot);
+        const bool standalone = computer && !computer->highSecurity &&
+            (introversion || role == InitializedComputerRole::InterNic);
+        const bool protectedSite = bank || lan || lanAuthentication;
+        const bool parentPassword = parent && std::ranges::any_of(*parent,
+            [](const auto &requirement) { return requirement.kind == SecurityChallengeKind::Password; });
         if (!snapshot.connected || route.size() < 2 || !computer || !captured ||
-            (!lanPassword && (bank || lan || lanAuthentication ? !parent ||
-                std::ranges::none_of(*parent, [](const auto &v) { return v.kind == SecurityChallengeKind::Password; }) :
-                !roles || roles->role(computer->address) != InitializedComputerRole::InterNic || computer->highSecurity)))
+            (!lanPassword && !(protectedSite ? parentPassword : standalone)))
             throw std::logic_error("Password screen requires its known captured challenge");
         challenge = *captured;
         if (parent) requirements = *parent;
@@ -147,7 +153,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
                   ? "org.hackerelite.base:remote.lan-log-server.title" : "org.hackerelite.base:remote.lan-modem.title") : lanAuthentication ?
               shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-authentication.title") : lan ?
               shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title") : bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
-              shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:public-service.internic.title"),
+              shared.content->catalogs().lookup(shared.locale,introversion
+                  ? "org.hackerelite.base:public-service.introversion.title" : "org.hackerelite.base:public-service.internic.title"),
               RemoteTextStyle::Title,{150,120,350,25});
         const auto subtitle = (lan || lanAuthentication || lanPassword) ? shared.content->catalogs().lookup(shared.locale,
             "org.hackerelite.base:remote.lan-main-server.password.subtitle") : lookup("subtitle");
@@ -176,7 +183,8 @@ PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r,const CatalogLoginData &s
     GameSession &game,const SessionState &snapshot,std::uint32_t now, Entry entry)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry)) {
     _state->self=_state;
-    if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword)_state->source=std::make_shared<State::Source>(_state);
+    if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword || _state->introversion)
+        _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
     _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

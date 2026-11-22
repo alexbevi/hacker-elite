@@ -183,6 +183,7 @@ std::string_view initializedComputerRoleName(InitializedComputerRole role) {
     case InitializedComputerRole::OcpNotice: return "ocp-notice";
     case InitializedComputerRole::SjGamesNotice: return "sjgames-notice";
     case InitializedComputerRole::UplinkCredits: return "uplink-credits";
+    case InitializedComputerRole::Introversion: return "introversion";
     }
     return {};
 }
@@ -191,7 +192,8 @@ std::optional<InitializedComputerRole> initializedComputerRole(std::string_view 
                      InitializedComputerRole::UplinkPublic, InitializedComputerRole::UplinkInternal,
                      InitializedComputerRole::UplinkTest, InitializedComputerRole::PlayerBank,
                      InitializedComputerRole::StockMarket, InitializedComputerRole::OcpNotice,
-                     InitializedComputerRole::SjGamesNotice, InitializedComputerRole::UplinkCredits})
+                     InitializedComputerRole::SjGamesNotice, InitializedComputerRole::UplinkCredits,
+                     InitializedComputerRole::Introversion})
         if (initializedComputerRoleName(role) == name) return role;
     return {};
 }
@@ -410,6 +412,9 @@ void SessionState::validate(const ContentSet &content) const {
                     (role != InitializedComputerRole::PlayerBank || findComputer(address)->security.type == 8) &&
                     (role != InitializedComputerRole::StockMarket || findComputer(address)->security.type == 0) &&
                     (!isFixedNoticeRole(role) || (findComputer(address)->security.type == 0 && !findComputer(address)->layout)) &&
+                    (role != InitializedComputerRole::Introversion || (findComputer(address)->security.type == 0 &&
+                     !findComputer(address)->layout && !findComputer(address)->highSecurity &&
+                     findComputer(address)->passwordChallenge)) &&
                     (!population || population->academicHost != address) &&
                     (!socialSecurity || socialSecurity->host != address) &&
                     (!criminal || criminal->host != address));

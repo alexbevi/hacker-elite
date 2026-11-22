@@ -146,7 +146,7 @@ struct LanTopology {
     bool operator==(const LanTopology &) const = default;
 };
 enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket,
-                                     OcpNotice, SjGamesNotice, UplinkCredits };
+                                     OcpNotice, SjGamesNotice, UplinkCredits, Introversion };
 inline constexpr std::array fixedNoticeRoles{InitializedComputerRole::OcpNotice, InitializedComputerRole::SjGamesNotice,
                                               InitializedComputerRole::UplinkCredits};
 constexpr bool isFixedNoticeRole(InitializedComputerRole role) {

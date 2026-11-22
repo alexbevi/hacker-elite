@@ -305,6 +305,7 @@ private:
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
     std::optional<SessionStockRegistration> _nextStockRegistration;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
+    std::optional<PublicServicePage::ProjectAccess> _nextProjectAccess;
     std::optional<std::string> _passwordAttempt;
     std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;

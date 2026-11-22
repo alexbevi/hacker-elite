@@ -972,14 +972,17 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     const auto *challenge = passwordScreenChallenge();
     if (!computer || !challenge)
         throw std::logic_error("Password authentication requires known challenge facts");
-    if (protectedChild || lanPassword) {
+    const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
+    const bool introversion = role == InitializedComputerRole::Introversion;
+    if (introversion && highSecurityRequired())
+        throw std::logic_error("Introversion requires a standalone challenge");
+    if (protectedChild || lanPassword || introversion) {
         if (!child || !child->active() || !child->belongsTo(*this) ||
             child->challenge() != SecurityChallengeKind::Password ||
-            (!lanPassword && (!requirements ||
+            (!introversion && !lanPassword && (!requirements ||
              std::ranges::none_of(*requirements,[](const auto &v){return v.kind==SecurityChallengeKind::Password;}))))
             throw std::logic_error("Password authentication requires its current protected child");
-    } else if (child || !_state->initializedWorld ||
-        _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
+    } else if (child || role != InitializedComputerRole::InterNic || highSecurityRequired())
         throw std::logic_error("Password authentication requires a supported standalone screen");
     const auto revision = _revision, epoch = _accessEpoch;
     auto principal = _authentication->password(computer->address, code, challenge);
@@ -999,8 +1002,8 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     if (protectedChild || lanPassword) {
         result._access = atLanLogServer() ? SessionAuthentication::Access::LanLogs :
             lanPassword ? SessionAuthentication::Access::LanNode : SessionAuthentication::Access::PasswordChild;
-        result._passwordSource = std::move(child);
     }
+    if (protectedChild || lanPassword || introversion) result._passwordSource = std::move(child);
     if (!currentAuthentication(result) || !currentSecurity(*logs))
         throw std::runtime_error("Password authentication became stale");
     result._security = std::move(logs);

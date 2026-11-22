@@ -1115,6 +1115,19 @@ class SessionRecord(unittest.TestCase):
         sites[0]["security"]["type"] = 2
         self.restore(body=body, error="invalid-fields")
 
+    def test_introversion_role_requires_body_93_and_a_standalone_challenge(self):
+        body = world_capacity_body(self.body, 4)
+        studio = body["state"]["company_world"]["computers"][-1]
+        body["state"]["initialized_world"]["roles"]["introversion"] = studio["address"]
+        studio["password_challenge"] = {"password": "captured-studio", "difficulty": 30}
+        body["version"] = 93
+        self.restore(body=body)
+        body["version"] = 92
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 93
+        studio.pop("password_challenge")
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]
