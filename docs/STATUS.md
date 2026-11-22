@@ -314,7 +314,10 @@ and [test-selection policy](TESTING.md).
   and a new offer. In the same world, further paid bank-balance claims earn
   Experienced. A generated account-change job transfers the objective amount,
   pays the claim, and leaves receipts on both accounts and a priority
-  investigation. A fresh process reopens that payout and shows a new offer.
+  investigation. A fresh process reopens the receipt and follows that
+  investigation from the board to the NPC's attempt. The trace exhausts the
+  route and clears suspicion from both copies of the bank's connection log.
+  The career then shows another live account-change offer.
   Later career progression, startup parity, remaining LAN behavior and built-in
   campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has

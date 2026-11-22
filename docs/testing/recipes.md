@@ -305,9 +305,12 @@ another live shutdown offer. It earns Experienced by completing more
 bank-balance jobs, then accepts a generated account-change assignment. The
 bank UI transfers the objective amount and the check verifies both original
 receipts, the employer payment, rank changes and the priority investigation.
-A fourth process verifies the paid record and receipt and displays another
-live account-change offer. The driver checks the bytes and modification times
-of all input checkpoints.
+A fourth process verifies the paid record and receipt, then advances the
+live scheduler until an NPC takes that exact investigation from the board.
+The attempt consumes the assignment, clears suspicion from the visible and
+original bank connection log, and issues no warning, fine or legal event for
+the Player. The career then displays another live account-change offer. The
+driver checks the bytes and modification times of all input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
 --resume-paid` with the same directory to start at the paid shutdown save.

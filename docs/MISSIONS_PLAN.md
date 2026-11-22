@@ -14,8 +14,10 @@ and [financial missions](evidence/financial-missions.md).
 - Check ordinary offer generation, NPC outcomes and progression across a full
   career. The [earned career journey](testing/recipes.md#career-progression)
   reaches Skilled, completes a generated shutdown, and reaches Experienced
-  in the same world. It completes a generated account-change job, reopens the
-  paid receipt and shows another live offer.
+  in the same world. It completes a generated account-change job and follows
+  the resulting priority investigation through NPC assignment and a trace
+  that clears suspicion on the source bank's connection log. The reopened
+  career also shows another live account-change offer.
   Preserve actual world effects for NPC trace, ALL-file, bank-transfer and
   shutdown attempts.
 - Close the opening RNG and notification gaps.

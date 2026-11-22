@@ -3629,7 +3629,8 @@ std::uint32_t completedCareerReply(Tour &t, const SessionMission &mission, std::
     return receipt->id;
 }
 
-void saveCareerPayment(Tour &t, const fs::path &input, const fs::path &output, std::uint32_t reply, std::int32_t amount) {
+void saveCareerPayment(Tour &t, const fs::path &input, const fs::path &output, std::uint32_t reply, std::int32_t amount,
+                       std::optional<std::uint32_t> investigation = {}) {
     auto &session = t.session;
     auto &state = *session.state();
     const auto &content = *t.shared.content;
@@ -3638,7 +3639,9 @@ void saveCareerPayment(Tour &t, const fs::path &input, const fs::path &output, s
     t.desktop.storeState();
     session.save(SessionStorage(output), content);
     std::ofstream out(output / "career-paid.json");
-    out << Json{{"record_sha256", recordHash(state, content)}, {"reply", reply}, {"payment", amount}};
+    Json expected{{"record_sha256", recordHash(state, content)}, {"reply", reply}, {"payment", amount}};
+    if (investigation) expected["investigation"] = *investigation;
+    out << expected;
     out.close();
     require(!out.fail(), "Cannot save the paid career checkpoint");
 }
@@ -3696,7 +3699,7 @@ void shutdownCareer(Tour &t, const fs::path &home, const SessionMissionOffer &re
     std::cout << "Earned career completed its generated mainframe shutdown and received payment\n";
 }
 
-void showCareerPayment(Tour &t, const fs::path &home, const std::string &restoredHash) {
+Json showCareerPayment(Tour &t, const fs::path &home, const std::string &restoredHash) {
     const auto &state = *t.session.state();
     Json expected;
     std::ifstream(home / "career-paid.json") >> expected;
@@ -3709,6 +3712,7 @@ void showCareerPayment(Tour &t, const fs::path &home, const std::string &restore
     t.until([&] { return t.button("email_body box")->caption.find(payment) != std::string::npos; },
             "The reopened career receipt did not display the payment");
     t.click("email_close");
+    return expected;
 }
 
 void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
@@ -3763,19 +3767,76 @@ void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restored
                 state.mail->uplinkScore == score + static_cast<std::int32_t>(mission.difficulty) &&
                 state.mail->neuromancerScore == neuro - 10,
             "The career transfer claim lost its payment or ratings");
-    require(std::ranges::any_of(state.missionBoard->offers, [&](const auto &entry) {
+    const auto investigation = std::ranges::find_if(state.missionBoard->offers, [&](const auto &entry) {
         const auto &job = entry.mission;
         return job.id >= firstOffer && job.type == 6 && job.npcPriority && job.traceHacker == "PLAYER" &&
                job.target == objective.source.bank && job.traceReceiver == state.financialAccount(objective.destination)->owner;
-    }), "The paid career transfer did not publish its priority investigation");
+    });
+    require(investigation != state.missionBoard->offers.end(),
+            "The paid career transfer did not publish its priority investigation");
     const auto paid = home.parent_path() / "financial-career-default-experienced-profiles";
-    saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment);
+    saveCareerPayment(t, home, paid, completedCareerReply(t, mission, firstReply), mission.payment, investigation->mission.id);
     std::cout << "Experienced career completed its generated account-change job and received payment\n";
 }
 
 void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
-    require(t.session.state()->uplinkRating == 7, "Reopening lost the earned Experienced rank");
-    showCareerPayment(t, home, restoredHash);
+    auto &state = *t.session.state();
+    require(state.uplinkRating == 7, "Reopening lost the earned Experienced rank");
+    const auto expected = showCareerPayment(t, home, restoredHash);
+    const auto id = expected.at("investigation").get<std::uint32_t>();
+    const auto pending = [&] {
+        return std::ranges::find_if(state.missionBoard->offers, [&](const auto &offer) { return offer.mission.id == id; });
+    };
+    const auto offer = pending();
+    require(offer != state.missionBoard->offers.end() && offer->mission.type == 6 &&
+                offer->mission.npcPriority && offer->mission.traceHacker == "PLAYER",
+            "Reopening lost the priority investigation of the paid transfer");
+    const auto bank = offer->mission.target;
+    const auto bankLogs = [&]() -> const auto & {
+        const auto *computer = state.findComputer(bank);
+        require(computer && computer->logs, "The investigation lost its source bank's access logs");
+        return computer->logs->entries();
+    };
+    const auto investigating = [&] {
+        return std::ranges::find_if(state.npcWorld->people, [&](const auto &person) {
+            return std::ranges::find(person.missions, id, &SessionMission::id) != person.missions.end();
+        });
+    };
+    const auto firstAttemptEvent = state.worldSchedule->nextSequence;
+    state.speed = 4;
+    t.until([&] { return investigating() != state.npcWorld->people.end(); },
+            "The scheduled NPC dispatch did not take the priority investigation", 10000);
+    require(pending() == state.missionBoard->offers.end(), "NPC uptake left the assigned investigation on the board");
+    const auto investigator = investigating();
+    require(investigator->missions.front().id == id, "The priority investigation is not the investigator's first job");
+    const auto name = state.findPerson(investigator->person)->name;
+    require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
+        return event.sequence >= firstAttemptEvent && event.kind == WorldEventKind::NpcMissionAttempt &&
+               event.agent == name && event.date > state.date;
+    }), "NPC uptake did not schedule the investigator's attempt");
+
+    const auto evidence = std::ranges::find_if(bankLogs(), [](const auto &pair) {
+        return pair.visible && pair.original == pair.visible && pair.visible->owner == "PLAYER" &&
+               pair.visible->type == 2 && pair.visible->suspicious != 0;
+    });
+    require(evidence != bankLogs().end(), "The investigator has no suspicious Player connection at the source bank");
+    auto cleared = *evidence;
+    cleared.visible->suspicious = 0;
+    cleared.original->suspicious = 0;
+    const auto firstNotice = state.mail->nextMessageId;
+    const auto firstEvent = state.worldSchedule->nextSequence;
+    t.until([&] { return investigating() == state.npcWorld->people.end(); },
+            "The scheduled NPC attempt did not consume the priority investigation", 10000);
+    require(std::ranges::find(bankLogs(), cleared) != bankLogs().end(),
+            "The NPC did not clear both copies of the suspicious bank connection");
+    require(state.missions.empty() && std::ranges::none_of(state.messages, [&](const auto &message) {
+        return message.id >= firstNotice && message.subject.key == "org.hackerelite.base:caught.warning.subject";
+    }) && std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
+        return event.sequence >= firstEvent && ((event.legal && event.legal->name == "PLAYER") ||
+                                                (event.seizure && event.seizure->name == "PLAYER"));
+    }), "The exhausted trace unexpectedly published caught consequences");
+    std::cout << "The NPC exhausted the paid transfer investigation and cleared the bank connection's suspicion\n";
+    state.speed = 1;
     t.showOffer(awaitCareerOffer(t, 7));
     std::cout << "Experienced career reopened its transfer receipt and showed another live account-change offer\n";
 }
