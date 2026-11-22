@@ -147,6 +147,22 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             rejects([&] { state.worldSchedule->insert(kind, 120, name); });
             require(*state.worldSchedule == before, "Invalid event insertion consumed an identity or changed the queue");
         }
+        auto inserted = before;
+        inserted.insert(WorldEventKind::MissionDueCheck, 110);
+        inserted.validate();
+        require(inserted.events[0] == before.events[0] && inserted.events[1] == before.events[1] &&
+                    inserted.events[2] == WorldEvent{WorldEventKind::MissionDueCheck, 110, before.nextSequence},
+                "A new tied event overtook an existing event or displaced the shifted head");
+        require(inserted.detachDue(111).empty(), "Insertion changed the shifted head's dispatch boundary");
+        inserted.insert(WorldEventKind::OfferExpiry, 109);
+        inserted.validate();
+        const auto earlier = inserted.detachDue(110);
+        require(earlier == std::vector{WorldEvent{WorldEventKind::OfferExpiry, 109, before.nextSequence + 1}},
+                "An earlier insertion failed to become due before the shifted group");
+        const auto older = inserted.detachDue(111);
+        require(older == std::vector{before.events[1], WorldEvent{WorldEventKind::MissionDueCheck, 110, before.nextSequence}} &&
+                    inserted.events == std::vector{before.events[0]},
+                "Displacing the shifted head changed a deadline or destabilized the tied events");
         require(state.worldSchedule->detachDue(111).empty(), "NPC attempts ignored the strict head boundary");
         const auto due = state.worldSchedule->detachDue(112);
         require(due == before.events && state.worldSchedule->events.empty(),

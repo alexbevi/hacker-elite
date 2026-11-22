@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 #include <stdexcept>
+#include <tuple>
 #include <nlohmann/json.hpp>
 
 namespace HackerElite {
@@ -17,6 +18,9 @@ bool usesReservedSlot(WorldEventKind kind) {
 
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
+}
+bool eventPrecedes(const WorldEvent &a, const WorldEvent &b) {
+    return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
 }
 void validateText(std::string_view value, std::size_t maximum) {
     require(value.size() <= maximum && value.find('\0') == value.npos);
@@ -147,8 +151,17 @@ void WorldSchedule::insert(WorldEvent event) {
         require(ordinary < maxOtherEvents);
     }
     validateEvent(event);
-    const auto at = std::ranges::find_if(events, [&](const auto &existing) { return event.date < existing.date; });
-    events.insert(at, std::move(event));
+    const bool shiftedHead = events.size() > 1 && eventPrecedes(events[1], events[0]);
+    const auto sorted = shiftedHead ? events.begin() + 1 : events.begin();
+    const bool displacesHead = shiftedHead && eventPrecedes(event, *sorted);
+    const auto at = displacesHead ? events.begin() : std::lower_bound(sorted, events.end(), event, eventPrecedes);
+    const auto inserted = events.insert(at, std::move(event));
+    if (displacesHead) {
+        // Only the queue head can stay out of order after a clock shift.
+        const auto head = inserted + 1;
+        const auto position = std::lower_bound(head + 1, events.end(), *head, eventPrecedes);
+        std::rotate(head, head + 1, position);
+    }
     ++nextSequence;
 }
 std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
@@ -174,8 +187,7 @@ void WorldSchedule::validate() const {
         if (i) {
             const auto &previous = events[i - 1];
             const bool shiftedHead = i == 1 && std::uint64_t(previous.date) <= std::uint64_t(event.date) + 1;
-            require(previous.date < event.date ||
-                    (previous.date == event.date && previous.sequence < event.sequence) || shiftedHead);
+            require(eventPrecedes(previous, event) || shiftedHead);
         }
     }
     require(events.size() - reserved.size() <= maxOtherEvents);

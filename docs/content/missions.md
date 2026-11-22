@@ -1493,9 +1493,11 @@ one generation event, one reset event and one expiry event. Generation
 requires known company/board facts; expiry requires a known board. There are no
 placeholder events for unsupported native simulation.
 
-C++ inserts before the first later date and retains equal-date insertion order.
-The native fast clock can shift only the head one second without resorting, so
-validation permits that head exception. Other dates/order must remain sorted.
+C++ orders insertions by date and retains insertion order at equal dates. The
+fast clock can shift the head one second in place. When that changes the sort
+order, an insertion at or after the second event's date leaves the shifted
+head first. An earlier insertion moves the shifted event into date and sequence
+order at its updated deadline. Validation permits only the head exception.
 Known queues restore exactly, including overdue events and insertion identities.
 Their wire `loan_interest_next` is null: the decoder derives the existing C++
 loanInterestNext compatibility view from the interest event and validates equality.
@@ -1512,7 +1514,7 @@ next_deadline(current_date, new_world); the default starts now for new worlds
 and one week later for restored worlds. This restored-world phase is an explicit
 migration choice. With equal deadlines in a new queue, company growth precedes
 generation, and generation precedes expiry and interest. Adding an event to a
-known queue preserves the insertion order of its existing events.
+known queue preserves equal-date insertion order within the sorted queue.
 
 Under the shared strict world gate, C++ prepares computer/security updates, then
 recipient mail, then the event queue. Each pass detaches the complete strictly due
