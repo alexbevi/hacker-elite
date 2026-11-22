@@ -276,9 +276,13 @@ access terminals before drawing the next company. Terminals with the same
 company name retain separate addresses and logs. The default chooses `data/companya.txt`,
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
-and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. [Plot-company births](#plot-company-startup) use the
-same mainframe and LAN factories after mounted LAN startup.
+and emits one admin record per internal host. During full warm-up
+preparation, the default also calls `create_internal_services(company)` after
+public access and before the mainframe. The selected factory seeds files and
+logs before the administrator password. Independent or date-only company
+preparation starts with empty Internal Services file banks.
+[Plot-company births](#plot-company-startup) use the same mainframe and LAN
+factories after mounted LAN startup.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
@@ -689,6 +693,13 @@ overlong/colliding raw computer names reject under standalone storage integrity.
 The existing world.computer.internal/world.company.name and access-log.file-access
 catalog IDs own display text; filenames, account identities and source addresses
 remain raw protocol values.
+
+During full warm-up preparation, the selected ordinary-company and financial
+initializers can call `create_internal_services(company: string) -> string`
+with `internal-services-v1`. It is available once per company declared by
+the caller. The factory returns its address and advances the private RNG
+before the next constructor. Runtime v381 exposes the existing host to
+these two phases. [Opening check](../../tests/financial_opening.py)
 
 This API adds no saved fields, provider state or navigation policy. The execution
 contract records the new VM surface. Default limits are 8 MiB heap, 1,000,000

@@ -45,9 +45,12 @@ def fixtures(root, base):
     company['script'] = 'scripts/company.lua'
     public_bank = copy.deepcopy(model['behaviors']['world.public-bank'])
     public_bank['script'] = 'scripts/opening-bank.lua'
-    manifest['behaviors'] = {'companies': company, 'public_bank': public_bank}
+    internal_services = copy.deepcopy(model['behaviors']['world.internal-services'])
+    internal_services['script'] = 'scripts/opening-internal.lua'
+    manifest['behaviors'] = {'companies': company, 'public_bank': public_bank, 'internal_services': internal_services}
     manifest['replacements'] = {'org.hackerelite.base:world.companies': 'companies',
-                                'org.hackerelite.base:world.public-bank': 'public_bank'}
+                                'org.hackerelite.base:world.public-bank': 'public_bank',
+                                'org.hackerelite.base:world.internal-services': 'internal_services'}
     write_json(names / 'manifest.json', manifest)
     capture = 'host.capture_company_naming_pools(table.concat(a, "\\n"), table.concat(b, "\\n"))'
     assert capture in source
@@ -58,6 +61,10 @@ def fixtures(root, base):
     assert password in source
     (names / public_bank['script']).write_text(source.replace(password,
         'host.password_challenge(address, "Fixture-" .. complex_password(tokens("data/wordlist.txt", false)), 300)'))
+    background_file = 'host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)'
+    assert background_file in source
+    (names / internal_services['script']).write_text(source.replace(background_file,
+        'host.file(address, "Fixture-" .. title, kind, bytes, encryption, compression, 1.0, 0)'))
 
     for name, tail in {
         "registration": "return nil",

@@ -106,6 +106,8 @@ and [test-selection policy](TESTING.md).
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
   The selected public-bank factory captures administration passwords at birth,
   so later preparation skips those draws. [Public bank factory](content/world.md#selected-public-bank-creation)
+  The same opening seeds the ordinary and bank companies' Internal Services
+  files and paired logs before their administrator passwords. [Internal Services creation](content/world.md#selected-internal-services-creation)
   The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
   person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)

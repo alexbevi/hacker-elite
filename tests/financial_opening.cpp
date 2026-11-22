@@ -101,6 +101,25 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
         ++bankCompanies;
     }
     require(bankCompanies == 7, "Opening did not create seven bank companies");
+    unsigned seededServices = 0;
+    std::size_t seededLogs = 0;
+    for (const auto &computer : before.companyWorld->computers) {
+        if (computer.security.type != 2 ||
+            !(computer.company.starts_with("Prefix") || computer.company.starts_with("Handoff"))) continue;
+        const auto &files = before.findHost(computer.address)->files;
+        require(files && std::ranges::any_of(files->entries(), [](const auto &file) {
+                    return file && file->data.title.starts_with("Fixture-");
+                }) && computer.logs,
+                "Opening omitted a selected Internal Services file or log bank");
+        const auto &logs = computer.logs->entries();
+        require(std::ranges::all_of(logs, [](const auto &pair) {
+                    return pair.visible && pair.visible == pair.original && pair.visible->type == 1 &&
+                        pair.visible->suspicious == 0;
+                }), "Opening Internal Services lost its paired background logs");
+        seededLogs += logs.size();
+        ++seededServices;
+    }
+    require(seededServices == 37 && seededLogs > 0, "Opening omitted Internal Services for an ordinary or bank company");
     const auto &address = before.account.bank;
     require(before.financial->banks.size() == 8, "Opening omitted a financial bank");
     for (const auto &bank : before.financial->banks) {

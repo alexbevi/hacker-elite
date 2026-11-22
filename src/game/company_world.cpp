@@ -50,7 +50,7 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
     // Legacy record preparation keeps its zero observation without filling history.
     return person.ratings.uplink.value_or(0);
 }
-enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
+enum class PopulationDomain { Companies, People, OpeningCompanies, WarmupCompanies, OpeningPeople, SocialSecurity, Criminal,
                               Financial, OpeningFinancial, FinancialRecord, PersonFactory, FileServer, InternalServices,
                               CentralMainframe, PublicBank, Lan, AuthoredLan, PlotCompanies };
 struct CompanyNamingPools {
@@ -83,7 +83,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool factory = domain == PopulationDomain::PersonFactory;
     const bool openingPeople = domain == PopulationDomain::OpeningPeople;
     const bool people = domain == PopulationDomain::People || openingPeople || factory;
-    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies || authored || plot;
+    const bool warmupCompanies = domain == PopulationDomain::WarmupCompanies;
+    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies ||
+        warmupCompanies || authored || plot;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
     const bool financialRecord = domain == PopulationDomain::FinancialRecord;
@@ -95,6 +97,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::Companies: return state.companyWorld.has_value();
         case PopulationDomain::People: return state.population.has_value();
         case PopulationDomain::OpeningCompanies:
+        case PopulationDomain::WarmupCompanies:
         case PopulationDomain::OpeningPeople: return false;
         case PopulationDomain::SocialSecurity: return state.socialSecurity.has_value();
         case PopulationDomain::Criminal: return state.criminal.has_value();
@@ -142,7 +145,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     auto *sharedNames = openingPeople && earlyFinancial && openingNames &&
         content.behavior(companyWorldTarget).requirements.contains(companyNamePoolsFeature) &&
         content.behavior(financialWorldTarget).requirements.contains(companyNamePoolsFeature) ? openingNames : nullptr;
-    const bool captureCompanyNames = openingNames && domain == PopulationDomain::OpeningCompanies;
+    const bool captureCompanyNames = openingNames && warmupCompanies;
     const bool readCompanyNames = openingNames && openingFinancial;
     const bool earlyRecords = openingRecordHosts && initial && !state.criminal && !state.socialSecurity &&
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
@@ -429,7 +432,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     };
-    if (plot || authored || (openingPeople && selected.requirements.contains("internal-services-v1")))
+    if (plot || authored || ((openingPeople || warmupCompanies || openingFinancial) &&
+                             selected.requirements.contains("internal-services-v1")))
         bindCompanyFactory("create_internal_services", prepareInternalServices);
     if (openingFinancial && selected.requirements.contains("public-bank-v1"))
         bindCompanyFactory("create_public_bank", preparePublicBank);
@@ -1057,8 +1061,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                                                                     FixedComputerOpeningPhase::Services, cancellation);
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        candidate = prepareGeneratedWorld(PopulationDomain::OpeningCompanies, content, candidate,
-                            openingSource, cancellation, false, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
+                        const auto phase = openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
+                        candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
+                            false, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     random = SessionRandom(candidate.randomSeed);
                     companiesOpened = true;

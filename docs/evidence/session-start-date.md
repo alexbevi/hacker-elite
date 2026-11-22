@@ -63,8 +63,10 @@ establishes this opening order:
    companies, 50 people and 30 agents before 20 rank-weighted mission
    attempts and ordinary boss/administrator selection. Full standalone opening
    now passes the remaining ordinary company name tokens into bank generation.
-   The selected factory captures each generated bank's administration challenge
-   at birth. [Native bank company naming](financial-missions.md#native-bank-company-naming),
+   The selected Internal Services factory stages the ordinary and bank
+   companies' background files and logs before each administrator draw.
+   The public bank factory captures each generated bank's administration
+   challenge at birth. [Native bank company naming](financial-missions.md#native-bank-company-naming),
    [bank challenge draws](password-administration.md#fixed-service-challenge-draw-order).
 3. `PlotGenerator::Initialise` `0x081514f0` creates the
    [plot-company world](ordinary-missions.md#plot-company-opening) and

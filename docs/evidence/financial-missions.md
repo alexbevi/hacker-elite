@@ -98,8 +98,13 @@ earlier duplicate guard makes the financial account keys unique.
 
 WorldGenerator::GetRandomComputer `0x0815a0d0` filters its native computer-index
 traversal by TYPE bitmask, targetable and running, excluding Government owners.
-It draws from the resulting order. If none match, it chooses a random company and
-generates a computer. That fallback is a world mutation requiring its own supported
+It draws from the resulting order. `World::CreateComputer(Computer*)` `0x08170b00`
+inserts a generated bank using its raw computer name. The converter
+`0x081628c0` visits each name before its left and right subtrees through
+`0x08162840`. `GenerateRecord_Financial` `0x08152980` uses this selector
+at account birth and again when choosing the other bank for a history entry.
+If none match, the selector chooses a random company and generates a
+computer. That fallback is a world mutation requiring its own supported
 contract. A custom known-empty world must not silently acquire a fabricated bank.
 
 ## Selected financial preparation

@@ -1075,6 +1075,13 @@ begins at the saved date. Known financial domains skip the initializer and its
 sources and RNG. A source-free opening retains unknown facts. Decode never
 creates a world phase.
 
+During full warm-up preparation the financial initializer can call the
+existing `create_internal_services(company)` host with
+`internal-services-v1`. The default calls it after public access and before
+its mainframe. The factory captures background files, paired logs and its
+administrator in construction order. Runtime v381 extends the host to
+this opening phase. [Internal Services creation](world.md#selected-internal-services-creation)
+
 During full warm-up preparation, a financial initializer with `public-bank-v1`
 can call `create_public_bank(company: string) -> string` once for each company
 it declares. The default calls it after creating the other company services

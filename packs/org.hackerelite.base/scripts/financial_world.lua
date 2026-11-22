@@ -131,19 +131,23 @@ local function initialize(registered_name, initial)
         local public, px, py = location()
         computer(public, company .. " Public Access Server", company, px, py, 1,
             truncate(normal(-1.0, -0x1.99999ap-4)), 0, 0)
-        local internal, ix, iy = location()
-        local speed = truncate(normal(15.0, 1.5))
-        local difficulty = truncate(normal(45.0, 6.75))
-        computer(internal, company .. " Internal Services Machine", company, ix, iy, 2,
-            speed, size < 5 and 3 or size < 12 and 5 or 9, difficulty)
-        for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
-            if size > system[1] then
-                host.system(internal, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
-            end
-        end
-        host.bank(internal, truncate(normal(100.0, 40.0)))
-        host.account(internal, "admin", password(), 1)
         host.company(company, "internal@" .. company .. ".net", public, 3, size, growth, alignment, false)
+        if host.create_internal_services then
+            host.create_internal_services(company)
+        else
+            local internal, ix, iy = location()
+            local speed = truncate(normal(15.0, 1.5))
+            local difficulty = truncate(normal(45.0, 6.75))
+            computer(internal, company .. " Internal Services Machine", company, ix, iy, 2,
+                speed, size < 5 and 3 or size < 12 and 5 or 9, difficulty)
+            for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
+                if size > system[1] then
+                    host.system(internal, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
+                end
+            end
+            host.bank(internal, truncate(normal(100.0, 40.0)))
+            host.account(internal, "admin", password(), 1)
+        end
         host.create_mainframe(company)
         host.create_lan(company)
         host.initialize_stock(company)

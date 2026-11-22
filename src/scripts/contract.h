@@ -11,7 +11,7 @@
 namespace HackerElite {
 
 // Bump when Lua/numeric patches, binding semantics or the exposed VM surface change.
-inline constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v380";
+inline constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v381";
 inline constexpr std::size_t maxScriptSourceBytes = 1024 * 1024;
 enum class ScriptKind { Nil, Boolean, Integer, Number, String };
 inline constexpr std::array<std::string_view, 5> scriptKindNames{"nil", "boolean", "integer", "number", "string"};

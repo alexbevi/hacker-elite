@@ -81,9 +81,11 @@ name tokens into bank generation. The selected factory captures each
 generated bank's administration password at birth.
 [Opening company name pools](content/financial-world.md#opening-company-name-pools),
 [public bank factory](content/world.md#selected-public-bank-creation).
-The ordinary and bank company phases still omit the background file and log
-draws that the native Internal Services constructor makes before drawing its
-administrator password. [Internal Services constructor](evidence/all-file-theft.md#empty-pool-native-target-birth)
+The ordinary and bank company phases use the selected Internal Services factory,
+which draws their background files and logs before the administrator password.
+[Internal Services constructor](evidence/all-file-theft.md#empty-pool-native-target-birth)
+Opening financial records still select banks in declaration order. The native
+selector filters the computer-name tree's preorder. [Financial account selection](evidence/financial-missions.md#financial-account-selection)
 [Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).

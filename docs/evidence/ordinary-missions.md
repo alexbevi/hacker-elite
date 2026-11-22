@@ -309,7 +309,14 @@ The company phase creates 30 ordinary companies. Each has one public host,
 one internal host, one [mainframe](#central-mainframe-construction) and one
 [LAN](#ordinary-company-lan-population). The mainframe and LAN have their own
 files and logs. [Access terminals](#ordinary-company-access-terminals) follow
-the LAN. Internal banks start empty for mission Data placement.
+the LAN. Independent and date-only company preparation leaves Internal
+Services file banks empty. Full warm-up calls the same constructor for all
+30 ordinary and seven bank companies, before each company's mainframe.
+`GenerateCompany` `0x0815a770` calls `GenerateInternalServicesMachine`
+`0x08159230` after public access. That function fills the file bank, generates
+paired source logs and then draws the administrator password. The selected
+opening check verifies populated files and paired type-1 logs for the 37
+generated Internal Services hosts. [Factory evidence](all-file-theft.md#empty-pool-native-target-birth)
 [Initial stock history](#company-stock-initialization) follows the company
 birth. Native warm-up remains outside this phase. There is
 no recurring company-generation callback or saved name-pool VM state.
