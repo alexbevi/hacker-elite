@@ -3216,7 +3216,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_account)
         _account->setEventTime(now);
     if (_contact) _contact->setEventTime(now);
-    for (const auto &tool : _fileTools) tool->setEventTime(now);
+    for (const auto &tool : _fileTools) {
+        tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
+        tool->setEventTime(now);
+    }
     for (const auto &tool : _fileTools)
         if (tool->event(event)) {
             serviceErrors(now);
@@ -3814,7 +3817,8 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
-        if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle) || _session->logModifier(handle))) presentFileTool(handle, now);
+        if (auto fileTool = sessionFileTool(*_session, handle))
+            presentFileTool(std::move(*fileTool), now);
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
@@ -3849,36 +3853,40 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
     _taskViewOrder.push_back(task);
 }
-void Desktop::presentFileTool(TaskHandle task, std::uint32_t now) {
+void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
     FileToolWindowOptions options;
-    if (_session->fileDeleter(task) || _session->decrypter(task) || (_session->logDeleter(task) || _session->logUndeleter(task) || _session->logModifier(task))) {
-        options.kind = _session->logModifier(task) ? FileToolKind::LogModifier :
-            _session->logUndeleter(task) ? FileToolKind::LogUndeleter :
-            _session->logDeleter(task) ? FileToolKind::LogDeleter :
-            _session->decrypter(task) ? FileToolKind::Decrypter : FileToolKind::Deleter;
-        options.messages = &_messages;
-        options.theme = &_shared->assets->theme;
-        if (options.kind == FileToolKind::Decrypter) {
-            options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
-                                             const std::function<void()> &publish) {
-                if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-                if (!address && _memory) _memory->publishFileBank(preview, publish);
-                else if (address && _files) _files->publishFileBank(*address, preview, publish);
+    options.execute = [this](FileToolCommand command) {
+        if (!live()) throw std::logic_error("File tool command requires a live Desktop");
+        prepareSessionCommand(*_session, std::move(command)).commit(*_session);
+    };
+    options.messages = &_messages;
+    options.theme = &_shared->assets->theme;
+    if (state.kind == FileToolKind::Decrypter) {
+        options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
+                                         const std::function<void()> &publish) {
+            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+            if (!address && _memory) _memory->publishFileBank(preview, publish);
+            else if (address && _files) _files->publishFileBank(*address, preview, publish);
+            else publish();
+        };
+    } else if (state.kind != FileToolKind::Copier) {
+        options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
+            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+            const auto remote = [&] {
+                if (_files) _files->publishWorld(preview, publish);
+                else if (_logs) _logs->publishWorld(preview, publish);
                 else publish();
             };
-        } else {
-            options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
-                if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-                const auto remote = [&] { if (_files) _files->publishWorld(preview, publish);
-                    else if (_logs) _logs->publishWorld(preview,publish); else publish(); };
-                if (_memory) _memory->publishWorld(preview, remote); else remote();
-            };
-        }
+            if (_memory) _memory->publishWorld(preview, remote);
+            else remote();
+        };
     }
-    _fileTools.push_back(std::make_unique<FileToolWindow>(
+    auto window = std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
-        _buttons, *_session, task, now, _shared->localized, std::move(options)));
-    _taskViewOrder.push_back(task);
+        _buttons, state, now, _shared->localized, std::move(options));
+    attachFileToolPresentation(*_session, state, window->presentation());
+    _fileTools.push_back(std::move(window));
+    _taskViewOrder.push_back(state.interaction.identity.task);
 }
 void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
     _decyphers.push_back(std::make_unique<DecypherWindow>(
@@ -3957,10 +3965,10 @@ void Desktop::raiseTask(TaskHandle task) {
     if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
-    if (_session->tasks()->active() && (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle) || (_session->logDeleter(handle) || _session->logUndeleter(handle) || _session->logModifier(handle)))) {
+    if (auto fileTool = sessionFileTool(*_session, handle)) {
         if (std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == handle; })) {
             try {
-                presentFileTool(handle, now);
+                presentFileTool(std::move(*fileTool), now);
             } catch (const std::exception &error) {
                 record("file-tool", error.what());
                 _taskFailure = true;
@@ -4031,6 +4039,7 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
 void Desktop::serviceTasks(std::uint32_t now) {
     for (const auto &view : _fileTools) {
         try {
+            view->synchronize(sessionFileToolInteraction(*_session, view->task()));
             view->update(now, _messages.visible());
         } catch (const std::exception &error) {
             record("file-tool", error.what());
@@ -4123,9 +4132,13 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        const auto *analyser = _session->voiceAnalyser(tasks->selected());
-        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()) || (_session->logDeleter(tasks->selected()) || _session->logUndeleter(tasks->selected()) || _session->logModifier(tasks->selected())))
-            raiseTask(tasks->selected());
+        const auto selected = tasks->selected();
+        const auto *analyser = _session->voiceAnalyser(selected);
+        const bool fileTool = std::ranges::any_of(_fileTools, [selected](const auto &view) {
+            return view->task() == selected;
+        });
+        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(selected) || fileTool)
+            raiseTask(selected);
     }
     for (const auto task : _taskViewOrder) {
         for (const auto &view : _fileTools)

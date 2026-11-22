@@ -262,7 +262,7 @@ private:
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProgressTool(TaskHandle task, std::uint32_t now);
-    void presentFileTool(TaskHandle task, std::uint32_t now);
+    void presentFileTool(FileToolState state, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTasks(std::uint32_t now);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/file_tool_window.h"
+#include "content/content_set.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -67,7 +68,7 @@ std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed
         return INT32_MIN;
     }
 }
-struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation, LogUndeleterPresentation, LogModifierPresentation,
+struct FileToolWindow::State final : FileToolPresentation,
                                    std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
@@ -75,10 +76,8 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
     std::string locale;
     const FontSet &fonts;
     ButtonManager &buttons;
-    GameSession &session;
-    TaskHandle handle;
+    FileToolState values;
     FileToolWindowOptions options;
-    std::uint64_t revision;
     std::uint32_t now;
     bool reference, alive = true, closeRequested = false, pickupRequested = false;
     std::array<std::shared_ptr<Button>, 4> controls;
@@ -93,27 +92,14 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
     int editedType = 0;
     bool openEditor = false, submitEdit = false;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, ButtonManager &b,
-          GameSession &s, TaskHandle h, std::uint32_t time, bool local)
-        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
-          revision(s.revision()), now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
+          FileToolState initial, std::uint32_t time, bool local)
+        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), values(std::move(initial)),
+          now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
-    bool isCopier() const { return options.kind == FileToolKind::Copier; }
-    bool hasTask() const {
-        switch (options.kind) {
-        case FileToolKind::Copier: return bool(session.fileCopier(handle));
-        case FileToolKind::Deleter: return bool(session.fileDeleter(handle));
-        case FileToolKind::Decrypter: return bool(session.decrypter(handle));
-        case FileToolKind::LogDeleter: return bool(session.logDeleter(handle));
-        case FileToolKind::LogUndeleter: return bool(session.logUndeleter(handle));
-        case FileToolKind::LogModifier: return bool(session.logModifier(handle));
-        }
-        return false;
-    }
+    bool isCopier() const { return values.kind == FileToolKind::Copier; }
     bool active() const noexcept override {
-        return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-               hasTask() &&
-               std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
+        return alive && std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
     }
     void retire() noexcept {
         alive = false;
@@ -150,8 +136,9 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
             throw std::logic_error("Log Modifier editor services are unavailable");
         ButtonManager::Replacement replacement(buttons, {});
         constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
+        const auto instance = std::to_string(values.interaction.identity.task.instance);
         for (std::size_t i = 0; i < editor.size(); ++i)
-            editor[i] = buttons.add("logmodifier_" + std::string(names[i]) + std::to_string(handle.instance), {});
+            editor[i] = buttons.add("logmodifier_" + std::string(names[i]) + instance, {});
         editor[From]->caption = draft.source;
         editor[Data]->caption = draft.data1;
         editor[Submit]->caption = selected("editor.commit").message.text;
@@ -206,7 +193,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         input->draw(now / 1000);
     }
     CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id="org.hackerelite.base:"+std::string(profile(options.kind).catalogs)+".ui."+std::string(key);
+        const auto id="org.hackerelite.base:"+std::string(profile(values.kind).catalogs)+".ui."+std::string(key);
         return arguments.empty() ? content.catalogs().lookup(locale,id) : content.catalogs().format(locale,id,arguments);
     }
     void frame(Caption &value) {
@@ -378,7 +365,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
                                                        std::optional<LogTargetPosition> position) override {
         if (!active()) throw std::runtime_error("Log Modifier view is inactive");
         const auto phase = next.phase;
-        const auto current = session.logModifier(handle)->phase;
+        const auto current = values.modifier->phase;
         const int width = next.required ? fileTaskProgressWidth(next.required, next.required - next.remaining) : 120;
         auto preview = std::make_shared<std::unique_ptr<Caption>>();
         if (phase != current)
@@ -386,9 +373,10 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
                                       phase == LogModifierPhase::Working ? "status.working" : "status.finished", true);
         const auto destination = position ? std::optional(FileTargetPosition{position->x, position->y}) : std::nullopt;
         auto base = std::shared_ptr<Commit>(prepareWindow(std::move(preview), width, destination, false, false));
-        return std::make_unique<Commit>([self = shared_from_this(), base, phase] {
+        return std::make_unique<Commit>([self = shared_from_this(), base, accepted = LogModifierState(next)]() mutable {
             base->publish();
-            if (phase == LogModifierPhase::Editing) self->openEditor = true;
+            self->values.modifier = std::move(accepted);
+            if (self->values.modifier->phase == LogModifierPhase::Editing) self->openEditor = true;
             else self->removeEditor();
         });
     }
@@ -427,17 +415,18 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
 };
 FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, const Resources &resources,
-                                   ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now,
+                                   ButtonManager &buttons, FileToolState state, std::uint32_t now,
                                    bool localized, FileToolWindowOptions options)
-    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now,
-                                     localized)) {
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, std::move(state), now,
+                                    localized)) {
     auto &s = *_state;
     s.options = std::move(options);
-    const bool publisherReady = s.options.kind == FileToolKind::Decrypter ? bool(s.options.publishFileBank) :
+    const bool publisherReady = s.values.kind == FileToolKind::Decrypter ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
-    if (!s.hasTask() || !publisherReady) throw std::runtime_error("File tool task is not current");
+    if (!s.options.execute || !publisherReady)
+        throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
-    const auto tool = profile(s.options.kind);
+    const auto tool = profile(s.values.kind);
     const std::string prefix(tool.controls);
     constexpr std::array names{"title ", "border ", "progress ", "close "};
     const int y = tool.y;
@@ -446,7 +435,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
                            SDL_Rect{405, progressY, 13, 13}};
     const std::weak_ptr<State> weak = _state;
     for (unsigned i = 0; i < 4; ++i) {
-        auto id = prefix + names[i] + std::to_string(task.instance);
+        auto id = prefix + names[i] + std::to_string(s.values.interaction.identity.task.instance);
         if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
         s.controls[i] = buttons.add(std::move(id), boxes[i]);
         for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
@@ -476,18 +465,14 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
     for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
-        s.controls[i]->tooltip = i==0 && (s.options.kind==FileToolKind::LogDeleter || s.options.kind==FileToolKind::LogUndeleter) ?
-            s.selected(key,{{"version",double(session.tasks()->record(task)->version)}}).message.text : s.selected(key).message.text;
+        s.controls[i]->tooltip = i==0 && (s.values.kind==FileToolKind::LogDeleter || s.values.kind==FileToolKind::LogUndeleter) ?
+            s.selected(key,{{"version",double(s.values.version)}}).message.text : s.selected(key).message.text;
         TextBuffer validated(data, s.controls[i]->tooltip);
     }
     s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
-    if (s.isCopier()) session.attachFileCopier(task, _state);
-    else if (s.options.kind == FileToolKind::Deleter) session.attachFileDeleter(task, _state);
-    else if (s.options.kind == FileToolKind::LogDeleter) session.attachLogDeleter(task, _state);
-    else if (s.options.kind == FileToolKind::LogUndeleter) session.attachLogUndeleter(task, _state);
-    else if (s.options.kind == FileToolKind::LogModifier) {
-        const auto &progress = *session.logModifier(task);
+    if (s.values.modifier) {
+        const auto &progress = *s.values.modifier;
         if (progress.phase == LogModifierPhase::Editing) {
             s.caption = s.prepareCaption("status.edit", true);
             s.createEditor(*progress.draft);
@@ -496,13 +481,18 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
                                         "status.working" : "status.finished", true);
             s.controls[2]->bounds.w = fileTaskProgressWidth(progress.required, progress.required - progress.remaining);
         }
-        session.attachLogModifier(task, _state);
     }
-    else session.attachDecrypter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }
-TaskHandle FileToolWindow::task() const { return _state->handle; }
+TaskHandle FileToolWindow::task() const { return _state->values.interaction.identity.task; }
+std::shared_ptr<FileToolPresentation> FileToolWindow::presentation() const { return _state; }
+void FileToolWindow::synchronize(std::optional<FileToolInteraction> state) noexcept {
+    if (state && state->identity == _state->values.interaction.identity)
+        _state->values.interaction = *state;
+    else
+        _state->retire();
+}
 bool FileToolWindow::active() const { return _state->active(); }
 bool FileToolWindow::animating() const {
     return active() && (_state->movement || _state->caption->reveal->active() ||
@@ -511,7 +501,7 @@ bool FileToolWindow::animating() const {
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 bool FileToolWindow::event(const SDL_Event &event) {
     auto &s = *_state;
-    if (!active() || !s.input || !s.session.state()->speed || s.options.messages->visible())
+    if (!active() || !s.input || !s.values.interaction.running || s.options.messages->visible())
         return false;
     if (event.type == SDL_EVENT_KEY_DOWN && s.buttons.highlighted() != s.editor[State::From] &&
         s.buttons.highlighted() != s.editor[State::Data])
@@ -528,19 +518,22 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
     try {
         const bool close = std::exchange(s.closeRequested, false), pickup = std::exchange(s.pickupRequested, false);
         if (!blocked && close) {
-            s.session.tasks()->remove(s.handle, TaskRetirement::Closed);
+            s.options.execute({s.values.interaction.identity, FileToolAction::Close});
             s.retire();
             return;
         }
         if (std::exchange(s.openEditor, false))
-            s.createEditor(*s.session.logModifier(s.handle)->draft);
+            s.createEditor(*s.values.modifier->draft);
         if (std::exchange(s.submitEdit, false) && !blocked && s.input) {
-            s.session.commitLogModification(s.handle, {s.editedType, s.editor[State::From]->caption,
-                                                        s.editor[State::Data]->caption});
+            s.options.execute({s.values.interaction.identity, SubmitLogModification{
+                {s.editedType, s.editor[State::From]->caption, s.editor[State::Data]->caption}}});
         }
         if (s.input)
-            s.input->updateCaptions(now, !blocked && s.session.state()->speed);
-        if (!blocked && pickup) s.session.tasks()->select(s.handle);
+            s.input->updateCaptions(now, !blocked && s.values.interaction.running);
+        if (!blocked && pickup) {
+            s.options.execute({s.values.interaction.identity, FileToolAction::Select});
+            s.values.interaction.selected = true;
+        }
         if (s.movement) {
             const auto move = *s.movement;
             const auto elapsed = std::min(now - move.started, 1000u);
@@ -551,7 +544,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.moveTo(position);
             if (elapsed == 1000) s.movement.reset();
         }
-        if (!blocked && s.session.state()->speed && s.session.tasks()->selected() == s.handle) {
+        if (!blocked && s.values.interaction.running && s.values.interaction.selected) {
             if (const auto pointer = s.buttons.pointerPosition()) {
                 s.movement.reset();
                 s.moveTo({pointer->x + 3, pointer->y});
@@ -565,14 +558,8 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         }
     } catch (...) {
         s.retire();
-        if (auto *registry = s.session.tasks(); registry && registry->record(s.handle)) {
-            try {
-                if (registry->active()) registry->remove(s.handle, TaskRetirement::Failed);
-                else registry->cancel();
-            } catch (...) {
-                registry->cancel();
-            }
-        }
+        try { s.options.execute({s.values.interaction.identity, FileToolAction::Fail}); }
+        catch (...) { /* Keep the presentation failure in flight. */ }
         throw;
     }
 }

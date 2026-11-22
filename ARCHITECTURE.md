@@ -56,6 +56,12 @@ and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.
 
+Desktop supplies [file-tool state](src/game/session_file_tool.h) to the shared
+task window. The window owns its controls, animation and editor. Selection,
+close and log-edit commands return through the session's revision and task
+identity checks. Task results still preflight captions and affected world
+views on the SDL thread before publishing their gameplay changes.
+
 New-world preparation gives the selected opening calendar access to the shared
 recipient, event and starter-mission commands on one disconnected candidate.
 Selected registration creates the account and Player records on the warmed

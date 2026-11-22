@@ -420,11 +420,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "Recreated copy lost native independent caption state");
     desktop->draw();
     check(SDL_RenderPresent(renderer.get()));
+    auto staleSelection = prepareSessionCommand(f->session,
+        FileToolCommand{{h, f->session.revision()}, FileToolAction::Select});
     desktop->buttons().activate("filecopier_close 1");
     SDL_Event event{};
     event.type = SDL_EVENT_USER;
     desktop->event(event, 1301);
     require(!f->session.fileCopier(h) && !progress(), "Close retained File Copier task or controls");
+    rejects([&] { staleSelection.commit(f->session); });
+    require(!f->session.tasks()->selected(), "A late selection resurrected the closed copier");
     f->session.state()->gateway.modem = 100000;
     f->limit(100000);
     const auto zero = f->launch();
@@ -447,6 +451,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(green > red + 80 && green > blue + 80,
             "Negative-width native quad was not normalized and clipped before drawing");
     check(SDL_RenderPresent(renderer.get()));
+    auto staleClose = prepareSessionCommand(f->session,
+        FileToolCommand{{zero, f->session.revision()}, FileToolAction::Close});
+    f->session.reset();
+    rejects([&] { staleClose.commit(f->session); });
     desktop.reset();
     f.reset();
     {

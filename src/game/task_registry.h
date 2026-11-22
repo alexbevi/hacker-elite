@@ -39,6 +39,7 @@ public:
     void changePriority(TaskHandle handle, TaskPriorityChange change);
     std::vector<TaskRecord> snapshot() const;
     std::optional<TaskRecord> record(TaskHandle handle) const;
+    bool contains(TaskHandle handle) const { return bool(find(handle)); }
     TaskHandle first(std::string_view title) const;
     void select(TaskHandle handle);
     TaskHandle selected() const { return _selected; }

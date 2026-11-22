@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "game/session_file_tool.h"
 #include "game/session_security.h"
 #include "game/session_storage.h"
 #include <variant>
@@ -15,7 +16,7 @@ struct SendSessionMail { SessionDraft draft; std::string locale; };
 struct AbandonSessionMission { std::uint32_t id; };
 struct RequestSessionDocument { std::string subject, body; };
 using SessionCommand = std::variant<SetSessionSpeed, UpdateSessionWorld, StoreSessionDraft, SendSessionMail,
-                                    AbandonSessionMission, RequestSessionDocument>;
+                                    AbandonSessionMission, RequestSessionDocument, FileToolCommand>;
 
 // A pending result belongs to one session revision. Its preview is borrowed
 // until commit or destruction. Destroying the result rejects the proposal.
@@ -37,7 +38,7 @@ class PreparedSessionCommand {
     friend PreparedSessionCommand prepareSessionCommand(GameSession &, SessionCommand);
     struct SpeedChange { unsigned before, after; };
     struct DraftChange { SessionDraft before, after; };
-    using Change = std::variant<std::monostate, SpeedChange, DraftChange, SessionSecurityChange, SessionMailSend>;
+    using Change = std::variant<std::monostate, SpeedChange, DraftChange, SessionSecurityChange, SessionMailSend, FileToolCommand>;
     PreparedSessionCommand() = default;
     PreparedSessionCommand(GameSession &session, Change change);
     void requireCurrent(const GameSession &session) const;

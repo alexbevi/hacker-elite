@@ -38,6 +38,8 @@ void PreparedSessionCommand::commit(GameSession &session) {
         session.state()->draft = std::move(draft->after);
     } else if (auto *world = std::get_if<SessionSecurityChange>(&_change)) {
         session.commitSecurity(*world);
+    } else if (auto *tool = std::get_if<FileToolCommand>(&_change)) {
+        applyFileToolCommand(session, std::move(*tool));
     } else {
         session.commitMailSend(std::get<SessionMailSend>(_change));
     }
@@ -71,6 +73,8 @@ PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionComman
         return {session, session.prepareMailSend(std::move(mail->draft), mail->locale)};
     if (const auto *mission = std::get_if<AbandonSessionMission>(&command))
         return {session, session.prepareMissionAbandonment(mission->id)};
+    if (auto *tool = std::get_if<FileToolCommand>(&command))
+        return {session, std::move(*tool)};
     const auto &document = std::get<RequestSessionDocument>(command);
     return {session, session.prepareDocumentMail(document.subject, document.body)};
 }
