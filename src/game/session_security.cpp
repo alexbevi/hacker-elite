@@ -285,6 +285,7 @@ struct SessionSecurityChange::Data {
     bool beforeValidated = false;
     bool companyGrowth = false;
     bool changedComputerLogs = false;
+    bool scenePlayerGrants = false, sceneAgentGrants = false;
     bool generated = false, passiveDisconnect = false, npcBorn = false;
     bool console = false;
     std::uint32_t completed = 0;
@@ -630,8 +631,10 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
                 if (event.kind == WorldEventKind::PlotScene) {
-                    const auto changed = runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
-                    effects.sceneComputersChanged = effects.sceneComputersChanged || changed;
+                    const auto scene = runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
+                    effects.sceneComputersChanged |= scene.computersChanged;
+                    effects.scenePlayerGrants |= scene.playerGrants;
+                    effects.sceneAgentGrants |= scene.agentGrants;
                 } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
                     after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
@@ -1733,6 +1736,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->companyGrowth = scheduled.companyGrowth;
         data->changedComputerLogs = data->changedComputerLogs || scheduled.agedComputerLogs;
         data->npcBorn = data->npcBorn || scheduled.npcBorn;
+        data->scenePlayerGrants = scheduled.scenePlayerGrants;
+        data->sceneAgentGrants = scheduled.sceneAgentGrants;
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
@@ -2019,6 +2024,10 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);
+        if (d.scenePlayerGrants) {
+            _state->links.swap(d.after->links);
+            _state->codes.swap(d.after->codes);
+        }
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionProgress>>);
         _state->progress.swap(d.after->progress);
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionIncomingMail>>);
@@ -2041,11 +2050,15 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 person.connection.swap(after.connection);
             }
         }
-        if (!d.npcAttempts.empty() || !d.npcDispatches.empty() || (d.lan && d.lan->mission))
+        const bool npcMissions = !d.npcAttempts.empty() || !d.npcDispatches.empty() || (d.lan && d.lan->mission);
+        if (npcMissions || d.sceneAgentGrants)
             for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i) {
                 auto &person=_state->npcWorld->people[i];auto &after=d.after->npcWorld->people[i];
-                person.missions.swap(after.missions);
-                if (!d.npcDispatches.empty()) {person.links.swap(after.links);person.codes.swap(after.codes);}
+                if (npcMissions) person.missions.swap(after.missions);
+                if (!d.npcDispatches.empty() || d.sceneAgentGrants) {
+                    if (person.links != after.links) person.links.swap(after.links);
+                    if (person.codes != after.codes) person.codes.swap(after.codes);
+                }
             }
         if ((d.legal || d.generated || d.companyGrowth) && _state->companyWorld) {
             auto &world = *_state->companyWorld;

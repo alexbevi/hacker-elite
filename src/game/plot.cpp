@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/plot.h"
+#include "game/access_codes.h"
 #include "game/game_date.h"
+#include "game/incoming_mail.h"
 #include "game/session_random.h"
 #include "game/world_name_index.h"
 #include <algorithm>
@@ -88,14 +90,16 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         return;
     }
     const auto &requirements = content.behavior(sceneTarget).requirements;
-    schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2"));
+    schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
+                                  requirements.contains("plot-scene-v3"));
 }
-bool runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                  PlotScene scene, ScriptCancellation cancellation) {
+PlotSceneEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                              PlotScene scene, ScriptCancellation cancellation) {
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool personalComputers = selected.requirements.contains("plot-scene-v2");
+    const bool deliversNotices = selected.requirements.contains("plot-scene-v3");
+    const bool personalComputers = deliversNotices || selected.requirements.contains("plot-scene-v2");
     require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("run") &&
             exports.at("run").arguments == std::vector{Integer, Integer, Integer} && exports.at("run").result == Nil,
@@ -106,10 +110,10 @@ bool runPlotScene(const ContentSet &content, SessionState &candidate, WorldSched
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Plot scene cancelled");
         require(invoking, "Plot scene hosts require an active scene");
     };
-    const auto newsText = [&](const ScriptValue &key, std::size_t limit) {
+    const auto sceneText = [&](const ScriptValue &key, std::size_t limit) {
         SessionText text{std::string(sceneTarget), std::get<std::string>(key), {}};
         require(!text.key.empty() && text.key.size() <= 255 &&
-                formatSessionText(content, "en", text).size() <= limit, "Invalid plot news text");
+                formatSessionText(content, "en", text).size() <= limit, "Invalid plot display text");
         return text;
     };
     std::vector<ScriptHostFunction> hosts{
@@ -126,10 +130,10 @@ bool runPlotScene(const ContentSet &content, SessionState &candidate, WorldSched
             active();
             require(candidate.news && candidate.news->size() < 4096, "Plot news history is unavailable or full");
             candidate.news->insert(candidate.news->begin(), {candidate.date, integer(args[0]), {}, {},
-                newsText(args[1], 127), newsText(args[2], 16383)});
+                sceneText(args[1], 127), sceneText(args[2], 16383)});
             return {};
         }}};
-    bool computersChanged = false;
+    PlotSceneEffects effects;
     std::optional<std::vector<PersonId>> agents;
     const auto cohort = [&]() -> const std::vector<PersonId> & {
         active();
@@ -184,8 +188,54 @@ bool runPlotScene(const ContentSet &content, SessionState &candidate, WorldSched
             if (!host->files) host->files.emplace(capacity);
             computer->passwordChallenge = SessionPasswordChallenge{password, difficulty};
             computer->layout = ComputerLayout::PlotPersonal;
-            computersChanged = true;
+            effects.computersChanged = true;
             return computer->address;
+        }});
+    }
+    struct Notice {
+        SessionActorReference recipient;
+        MailResponse message;
+        MailGrants grants;
+    };
+    std::vector<Notice> notices;
+    const auto notice = [&](const ScriptValue &value) -> Notice & {
+        active();
+        const auto position = positive(value);
+        require(position <= notices.size(), "Unknown plot notice");
+        return notices[position - 1];
+    };
+    const auto grantAddress = [&](const ScriptValue &value) -> const std::string & {
+        const auto &address = std::get<std::string>(value);
+        require(candidate.findHost(address), "Plot notice grant requires a known host");
+        return address;
+    };
+    if (deliversNotices) {
+        hosts.push_back({"notice", {Integer, String, String, String, String}, Integer, [&](auto a) -> ScriptValue {
+            active();
+            const auto &sender = std::get<std::string>(a[1]);
+            require(!sender.empty() && sender.size() <= 127 && sender != "PLAYER" && notices.size() < 256,
+                    "Invalid plot notice sender or capacity");
+            SessionActorReference recipient = PlayerActor{};
+            if (std::get<std::int64_t>(a[0]) != 0) recipient = PersonActor{agent(a[0]).id};
+            notices.push_back({std::move(recipient), {sender, sceneText(a[2], 127), sceneText(a[3], 127),
+                               sceneText(a[4], 16383)}, {}});
+            return static_cast<std::int64_t>(notices.size());
+        }});
+        hosts.push_back({"notice_link", {Integer, String}, Nil, [&](auto a) -> ScriptValue {
+            auto &links = notice(a[0]).grants.links;
+            require(links.size() < 256, "Plot notice link list is full");
+            links.push_back(grantAddress(a[1]));
+            return {};
+        }});
+        hosts.push_back({"notice_code", {Integer, String, String, String}, Nil, [&](auto a) -> ScriptValue {
+            auto &codes = notice(a[0]).grants.codes;
+            require(codes.size() < 256, "Plot notice code list is full");
+            const auto &login = std::get<std::string>(a[2]);
+            const auto &secret = std::get<std::string>(a[3]);
+            require(login.find('\'') == login.npos && secret.find('\'') == secret.npos,
+                    "Plot notice code fields must fit the access-code protocol");
+            codes.push_back({grantAddress(a[1]), login.empty() ? passwordAccessCode(secret) : userIdAccessCode(login, secret)});
+            return {};
         }});
     }
     auto instance = content.activate(sceneTarget, std::move(hosts), cancellation);
@@ -193,7 +243,15 @@ bool runPlotScene(const ContentSet &content, SessionState &candidate, WorldSched
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     (void)instance->invoke("run", args, cancellation);
     active();
+    for (auto &delivery : notices) {
+        active();
+        if (!delivery.grants.links.empty() || !delivery.grants.codes.empty()) {
+            if (std::holds_alternative<PlayerActor>(delivery.recipient)) effects.playerGrants = true;
+            else effects.agentGrants = true;
+        }
+        appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants));
+    }
     candidate.randomSeed = random.state();
-    return computersChanged;
+    return effects;
 }
 }

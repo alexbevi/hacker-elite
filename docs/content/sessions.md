@@ -69,7 +69,8 @@ infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
-`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` or `plot-scene-v2` promotes
+`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1`,
+`plot-scene-v2` or `plot-scene-v3` promotes
 the saved scene into the ordinary scheduler, preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -97,6 +98,17 @@ returns that address. `capacity` initializes a missing file bank. An existing
 bank keeps its files and capacity. The scene's other effects and the updated
 computer publish together. Password or layout changes at the connected site
 retire its current authentication grant.
+
+`plot-scene-v3` adds [notice delivery](npc.md#selected-incoming-notices-and-update-order)
+for the Player and saved Agents. `notice(recipient, sender, from_key,
+subject_key, body_key)` declares localized mail. Recipient zero is the Player.
+Positive recipients use the Agent index. The return value is a one-based handle
+for this scene. `notice_link(handle, address)` adds a known location.
+`notice_code(handle, address, login, code)` adds a code for a known host. An
+empty login selects the standalone-password protocol. The scheduler sends the
+declared notices in order on the private world after a successful callback.
+It imports grants into each recipient's saved banks and reveals granted
+locations. An invalid delivery rejects the scene and its other effects.
 
 ## Implemented M9a3 session creation
 

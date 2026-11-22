@@ -33,12 +33,17 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('plot-scene-v2')
+    manifest['requires'].append('plot-scene-v3')
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
     manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
     write_json(folder / 'manifest.json', manifest)
+    catalog = folder / 'locales/en.json'
+    messages = json.loads(catalog.read_text())
+    messages['messages'].update({'scene-sender': 'The Observers', 'scene-subject': 'Field station access',
+                                 'scene-body': 'The next weather report is ready at the field station.'})
+    write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
         assert(host.agent_name(1) == "Fixture Company" and host.agent_name(2) == "Zeta Observer")
@@ -48,8 +53,15 @@ def prepare(root, base):
             host.protect_agent_home(1, "rotated-personal-key", 55, 5)
             return nil
         end
-        assert(host.protect_agent_home(1, "personal-fixture-code", 50, 5) == "10.20.30.54")
+        local address = host.protect_agent_home(1, "personal-fixture-code", 50, 5)
+        assert(address == "10.20.30.54")
         assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
+        for _, recipient in ipairs({0, 2}) do
+            local message = host.notice(recipient, "Observatory", "org.example.flow:scene-sender",
+                "org.example.flow:scene-subject", "org.example.flow:scene-body")
+            host.notice_link(message, address)
+            host.notice_code(message, address, "", "personal-fixture-code")
+        end
         assert(scene == 1)
         return nil
     end}''')

@@ -122,8 +122,9 @@ and [test-selection policy](TESTING.md).
   queue identity. A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and a successor, read saved Agent facts and protect an Agent's
-  personal computer through the live scheduler. The built-in scene handler
-  and remaining campaign object updates are open.
+  personal computer through the live scheduler. Scene mail delivers saved
+  links and codes to the Player and to Agents. The built-in scene handler and
+  remaining campaign object updates are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

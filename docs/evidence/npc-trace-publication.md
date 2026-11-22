@@ -481,6 +481,10 @@ The [notice delivery contract](../content/npc.md#selected-incoming-notices-and-u
 copies grants into the corresponding saved owner at arrival. The
 [caught response owner](../content/security.md#caught-warning-and-code-change-candidates)
 now composes canonical notice delivery with its other accepted effects.
+Campaign scene callbacks [use the same delivery path](../content/sessions.md#opening-campaign-state).
+The personal-computer journey checks that a scheduled scene sends separate
+Player and Agent notices, persists both grant owners and reveals the Player's
+granted link and password in the existing mail and computer UI.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
 defines the standalone local IDs, integrity bounds and codec/slot checks.
 

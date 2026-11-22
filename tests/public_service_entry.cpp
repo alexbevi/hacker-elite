@@ -173,6 +173,7 @@ struct Fixture {
             if (name == "plot-personal") {
                 auto host = *state.findHost(Test::companyPublic);
                 host.address = personalAddress;
+                host.display = 0;
                 host.targetable = false;
                 host.listed = false;
                 host.files.emplace(10);
@@ -183,7 +184,6 @@ struct Fixture {
                                          {16, 0, 1, {}}, 0, true, true, {}};
                 computer.logs.emplace();
                 state.companyWorld->computers.push_back(std::move(computer));
-                state.links.push_back(personalAddress);
                 auto spare = *state.findHost(personalAddress);
                 spare.address = sparePersonalAddress;
                 spare.files.reset();
@@ -195,7 +195,7 @@ struct Fixture {
                 state.companyWorld->computers.push_back(std::move(spareComputer));
                 state.population = SessionPopulation{3, {
                     {1, "Zeta Observer", sparePersonalAddress, Test::companyPublic, Test::companyPublic,
-                     30, 1, 1, false, SessionAgentFacts{"Spare"}, {2, 1, 1, 12, 0}},
+                     30, 1, 1, false, SessionAgentFacts{"Spare"}, {2, 1, 1, 12, 0}, SessionIncomingMail{}},
                     {2, "Fixture Company", personalAddress, Test::companyPublic, Test::companyPublic,
                      30, 1, 1, false, SessionAgentFacts{"Home"}, {3, 1, 1, 22, 0}}}, {}};
                 state.npcWorld = SessionNpcWorld{0, {{1, 17, {}, {}, {}}, {2, 0, {}, {}, {}}}};
@@ -1336,8 +1336,9 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
         event->plot->scene = 1;
         auto configured = f.session.prepareWorldUpdate();
-        require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files,
-                "Prepared scene changed live entry or file banks");
+        require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files &&
+                    state.messages.size() == before.messages.size() && state.links == before.links && state.codes == before.codes,
+                "Prepared scene published computers, notices or grants early");
         f.session.commitSecurity(configured);
         require(state.findComputer(personalAddress)->layout == ComputerLayout::PlotPersonal &&
                     state.findHost(personalAddress)->files && &*state.findHost(personalAddress)->files == bank && *bank == retained &&
@@ -1349,8 +1350,26 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 "Scene did not retain the original bank or publish the second Agent's new bank");
         f.session.save(*f.shared->sessions, *f.shared->content);
     }
+    const auto &state = *f.session.state();
+    const SessionCode grantedCode{personalAddress, passwordAccessCode(personalCode)};
+    const auto &notice = state.messages.back();
+    const auto &agent = state.npcWorld->people.front();
+    const auto &inbox = *state.findPerson(agent.person)->incomingMail;
+    require(notice.sender == "Observatory" && notice.to == "PLAYER" && notice.links == std::vector<std::string>{personalAddress} &&
+                notice.codes == std::vector{grantedCode} && std::ranges::find(state.codes, grantedCode) != state.codes.end() &&
+                state.links.front() == personalAddress && state.findHost(personalAddress)->display == 1 &&
+                inbox.messages.size() == 1 && inbox.messages.front().to == "Zeta Observer" &&
+                inbox.messages.front().links == notice.links && inbox.messages.front().codes == notice.codes &&
+                agent.links == notice.links && agent.codes == notice.codes && state.npcWorld->people.back().codes.empty(),
+            "Scene notice did not publish its inbox, revealed link and code to the right owners");
     Tour t(renderer, f);
     f.session.state()->speed = 1;
+    t.click("hud_message " + std::to_string(state.messages.size() - 1));
+    t.wait(70);
+    require(t.button("email_subject")->caption == "Subject : Field station access" &&
+                t.button("email_body box")->caption.starts_with("The next weather report is ready at the field station."),
+            "The mail reader lost the scheduled notice");
+    t.click("email_close");
     t.connect(personalAddress);
     require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&
                 !t.desktop.buttons().get("plot-personal_topic files"), "Personal computer bypassed its password page");
@@ -1362,7 +1381,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.text("incorrect"); t.wait(2);
     require(!f.session.remotePrincipal(), "Incorrect password authenticated the personal computer");
     t.key(SDLK_ESCAPE);
-    t.text(personalCode); t.wait(12);
+    t.click("passwordscreen_codes"); t.wait(20);
     require(f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::BrowsePersonalComputer) &&
                 t.button("menuscreen_subtitle")->caption == "Personal workspace", "Personal computer did not publish its authenticated menu");
     const auto files = t.button("plot-personal_topic files"), mail = t.button("plot-personal_topic mail");

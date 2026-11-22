@@ -359,6 +359,9 @@ in their inbox only. A save or a later head consumption leaves the grant banks
 as captured. The C++ notice path carries links and codes. Player submissions
 own attached Data and claims.
 
+[Selected campaign scenes](sessions.md#opening-campaign-state) use this same
+notice path for ordered Player and Agent grants in a scheduled world update.
+
 Unknown recipients or Agent grant history, Player senders, invalid text and
 grants, or exhausted capacities reject the private candidate. A notice without
 grants can still reach a known inbox when Agent grant history is unknown.
