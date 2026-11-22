@@ -338,14 +338,35 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
         expected.draw(0, 99);
         const auto newsType = expected.draw(100, 999);
         const auto *computer = state.findComputer(target);
+        const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
         require(state.randomSeed == expected.state() && state.news->size() == 1 && state.news->front().type == newsType &&
-                    state.worldSchedule->pendingPlot == PlotSceneEvent{state.date + 7, before.worldSchedule->nextSequence, 8, 2} &&
+                    due != state.worldSchedule->events.end() && due->date == state.date + 7 &&
+                    due->plot == PlotScene{8, 2} && due->sequence == before.worldSchedule->nextSequence &&
                     computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
                     state.plotInfections->empty() && state.plotInfectionAttempts == 9,
                 "Selected cleanup callback lost its phase, RNG, world or schedule effects");
+        require(state.connected && !state.obituary && state.plotVictory && state.plotVictory->code == "FIELD-7" &&
+                    formatSessionText(*f.shared->content, "en", state.plotVictory->description) == "All field stations are clean." &&
+                    state.messages.size() == before.messages.size() + 1 &&
+                    formatSessionText(*f.shared->content, "en", state.messages.back().body) == "Clearance code FIELD-7",
+                "Cleanup did not retain the victory or its message in a live session");
+        const auto dueDate = due->date;
         f.game.save(*f.shared->sessions, *f.shared->content);
         const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
-        require(saved && saved->state.sameWorld(state), "Cleaned computer or recovery notice changed on reopen");
+        require(saved && saved->state.sameWorld(state), "Cleaned computer or victory changed on reopen");
+        auto opening = prepareSession(*f.shared->sessions, *f.shared->content, state.profile, {}, {}, nullptr,
+                                      f.shared->resources->reader());
+        f.game.publish(opening, *f.shared->content);
+        auto &restored = *f.game.state();
+        restored.bootComplete = true;
+        restored.date = dueDate + 1;
+        restored.worldNextUpdate = dueDate;
+        auto followUp = f.game.prepareWorldUpdate();
+        f.game.commitSecurity(followUp);
+        require(restored.plotVictory == saved->state.plotVictory && !restored.obituary &&
+                    restored.plotPhase == PlotScene{8, 2} &&
+                    formatSessionText(*f.shared->content, "en", restored.messages.back().subject) == "Routine monitoring resumed",
+                "The reopened victory did not continue to its scheduled scene");
     }
 }
 void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,

@@ -321,7 +321,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             if (campaign) {
                 require(captured.reason.key == "org.example.flow:ending" &&
                             captured.specialMissions == finalAwards && stored->state.account.balance == initialBalance + 250 &&
-                            stored->state.plotPhase == PlotScene{7, 2} && stored->state.speed == 0,
+                            stored->state.plotPhase == PlotScene{7, 2} && stored->state.speed == 0 &&
+                            stored->state.plotVictory && !stored->state.plotVictory->code &&
+                            stored->state.plotVictory->description.key == "org.example.flow:award",
                         "Campaign ending lost the final reward, phase or captured report");
                 require(front.disavowed()->buttons.get("disavowed")->caption == "Field research campaign closed." &&
                             !front.disavowed()->buttons.get("disavowed_mainmenu"),

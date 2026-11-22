@@ -1200,6 +1200,26 @@ class SessionRecord(unittest.TestCase):
         del state["plot_revelation_version"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_campaign_victory_requires_body_112(self):
+        body = account_change_body(self.body)
+        body["version"] = 112
+        state = body["state"]
+        state["plot_revelation_version"] = 0.25
+        victory = {"description": copy.deepcopy(state["messages"][0]["subject"]), "code": "FIELD-7"}
+        state["plot_victory"] = victory
+        self.restore(body=body)
+        victory["code"] = None
+        self.restore(body=body)
+        body["version"] = 111
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 112
+        for invalid in ("", [], "x" * 128):
+            victory["code"] = invalid
+            self.restore(body=body, error="invalid-fields")
+        victory["code"] = None
+        del state["plot_revelation_version"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_campaign_phase_requires_body_111(self):
         body = account_change_body(self.body)
         body["version"] = 111

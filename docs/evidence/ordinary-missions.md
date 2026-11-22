@@ -3119,7 +3119,7 @@ notification before clearing the positive version.
 
 The default `world.plot-program` rule runs that decision. The host removes
 the tracked address and passes the prior version and the remaining count to
-an opted-in `plot-recovery-v3` provider, then clears the local version and
+an opted-in `plot-recovery-v3` or `plot-recovery-v4` provider, then clears the local version and
 date. The console check uses exact cutoffs, known and unknown history, a
 changed callback, a late callback failure and save/reopen. The built-in
 campaign notification remains open.
@@ -3361,6 +3361,27 @@ revision `1792877132011:57ded7a6:3`.
 Standalone scenes can request a terminal report with their own narrative.
 The save-before-retirement and frozen report reuse the ordinary terminal
 publication. [Selected endings](../content/sessions.md#selected-campaign-endings)
+
+<a id="campaign-victory"></a>
+`Disinfected` at `0x0814e8a0` removes the host from the infection list.
+When the list is empty, the ending gate at `PlotGenerator+0x26e` is set,
+the faction is +1, and objective 4 is unfinished, it mails the Player and
+completes the objective. It records the win through `WinCode` and schedules
+Act 5 scene 3 after three hours. This path leaves the session running.
+`Run_Act5Scene7` at `0x08150370` calls both `WinCode` and `GameOver`.
+
+`Game::WinCode` at `0x0805aa70` replaces the description at `Game+0x28`
+and optional code suffix at `+0x2c`. `Game::Save` at `0x0805acd0` and
+`Game::Load` at `0x0805af20` serialize those strings and the eligibility
+flag at `+0x24` independently of the obituary. `GetWinningCode` at
+`0x0805a680` constructs the original code using that flag and the suffix.
+`GetWinningCodeDesc` at `0x0805a880` reads the description separately.
+There are no internal call sites for the two getters in the inspected Linux
+program at revision `1792877132011:57ded7a6:3`.
+
+Standalone stores an authored description and optional code in the campaign
+result. Selected recovery mail can make the result visible during play.
+[Victory and recovery contract](../content/sessions.md#campaign-victory)
 
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls

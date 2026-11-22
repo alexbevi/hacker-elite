@@ -506,6 +506,12 @@ struct SessionNews {
     bool operator==(const SessionNews &) const = default;
 };
 enum class PlotFaction : std::int32_t { Arc = -1, Unaligned = 0, Arunmor = 1 };
+struct SessionCampaignVictory {
+    SessionText description;
+    std::optional<std::string> code;
+    void validate(const ContentSet &content) const;
+    bool operator==(const SessionCampaignVictory &) const = default;
+};
 
 struct SessionState {
     OnboardingProfile profile;
@@ -560,6 +566,7 @@ struct SessionState {
     std::optional<float> plotFaithVersion{};
     std::optional<PlotFaction> plotFaction{};
     std::optional<PlotScene> plotPhase{};
+    std::optional<SessionCampaignVictory> plotVictory{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;

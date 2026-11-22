@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v19` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v20` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -372,8 +372,26 @@ reason. The caption begins after the first whole-second gate and Return
 appears after the second. Return opens Login. Reopening the terminal save
 opens its [frozen report](#saved-obituary-presentation). Scene failure,
 presentation failure or a rejected save keep the live session and queue.
-The built-in branches, win codes and the nonterminal win path remain open.
+The built-in ending branches remain open.
 [Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)
+
+### Campaign victory
+
+`plot-scene-v20` and `plot-recovery-v4` inherit their previous contracts and
+add `record_campaign_victory(description_key, code) -> nil`. The description
+uses a qualified catalog key. A nonempty code is an opaque authored UTF-8
+value of up to 127 bytes. An empty argument records victory with an absent
+code. A later call replaces the description and code together.
+
+Recording a victory leaves the session playable. A recovery rule can send a
+[Player notice](security.md#selected-offline-recovery) and schedule the next
+scene on the same candidate. A scene can also request an
+[ending](#selected-campaign-endings) with a victory already recorded.
+Body 112 saves the result in `plot_victory` with a typed description and a
+nullable code. It restores separately from the terminal report. Earlier
+records leave the victory unknown. The original winning-code derivation and
+built-in recovery reward remain open.
+[Native victory storage and continuation](../evidence/ordinary-missions.md#campaign-victory)
 
 ### Saved campaign observations
 
@@ -1298,7 +1316,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 111. Body 111 retains the
+conversion accepts bodies 1 through 112. Body 112 retains the
+[campaign victory](#campaign-victory). Body 111 retains the
 [current campaign phase](#current-campaign-phase). Body 110 retains the
 [campaign faction](#campaign-faction). Body 109 retains
 [Player mail attachments](mail.md#incoming-campaign-programs). Body 108 retains the

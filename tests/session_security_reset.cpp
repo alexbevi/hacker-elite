@@ -296,6 +296,11 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         require(state.sameWorld(before), "Plot recovery published before commit");
         session.commitSecurity(recovery);
         require(state.plotInfections && state.plotInfections->empty(), "Plot recovery left tracked computers");
+        require(state.plotVictory && state.plotVictory->code == "SWEEP-CLEAR" &&
+                    state.plotVictory->description.key == "org.example.recovery:headline" &&
+                    state.messages.size() == before.messages.size() + 1 &&
+                    state.messages.back().sender == "Recovery Office" && !state.obituary,
+                "Last offline recovery lost its live victory or sent more than one notice");
         for (const auto &address : *before.plotInfections) {
             const auto *target = state.findComputer(address);
             const auto *previous = before.findComputer(address);

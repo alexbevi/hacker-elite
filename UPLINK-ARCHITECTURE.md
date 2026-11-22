@@ -136,6 +136,8 @@ maps reply-driven side selection to one saved field shared with scenes.
 maps the dispatcher and reply phase transitions to saved act and scene.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
+[Campaign victory](docs/evidence/ordinary-missions.md#campaign-victory)
+maps the saved result and optional code independently of terminal state.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)

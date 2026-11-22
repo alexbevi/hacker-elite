@@ -124,7 +124,10 @@ for later scenes and replies. [The current phase](content/sessions.md#current-ca
 updates at scene dispatch or by selected reply and survives reopen alongside
 the pending queue. [Selected endings](content/sessions.md#selected-campaign-endings)
 save the final scene effects and a frozen report before the timed campaign
-message. The remaining campaign NPC actions and built-in objective checks,
+message. [Selected victories](content/sessions.md#campaign-victory)
+retain a result and optional code. Recovery can send the result and queue
+a follow-up that runs after reopening the playable session. The remaining
+campaign NPC actions and built-in objective checks,
 program and mail handoffs, replies, outbreak and recovery responses, and
 ending rules remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)

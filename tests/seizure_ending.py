@@ -61,6 +61,7 @@ if __name__ == '__main__':
             host.assign_special(10, 2, 250, "Field Office", "org.example.flow:office",
                 "org.example.flow:award", "org.example.flow:briefing")
             assert(host.complete_special(10, false, "org.example.flow:receipt"))
+            host.record_campaign_victory("org.example.flow:award", "")
             host.end_campaign("org.example.flow:ending")
             FAIL
             return nil
@@ -69,7 +70,7 @@ if __name__ == '__main__':
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-            manifest['requires'] += ['messageformat-v1', 'plot-scene-v19']
+            manifest['requires'] += ['messageformat-v1', 'plot-scene-v20']
             declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'scene': declaration}

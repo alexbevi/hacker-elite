@@ -63,14 +63,17 @@ def fixtures(root, base):
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
     for name in ['plot-cleanup', 'plot-cleanup-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
-        pack(name, 'world.plot-recovery', ['plot-recovery-v1', 'plot-scene-v5'], '''
+        pack(name, 'world.plot-recovery', ['plot-recovery-v4', 'plot-scene-v5'], '''
 return {recover=function(date, address, version, remaining)
     assert((address == "10.20.30.41" and version == 1.25) or
            (address == "10.20.30.42" and version == 1.5))
-    assert(remaining == 0 or remaining == 1)
+    assert((remaining == 0 or remaining == 1) and host.recovery_phase() == "offline")
     host.random(0, 2)
     host.news(40 + remaining, "org.example.recovery:headline", "org.example.recovery:details")
     if remaining == 0 then
+        host.record_campaign_victory("org.example.recovery:headline", "SWEEP-CLEAR")
+        host.notice(0, "Recovery Office", "org.example.recovery:headline",
+            "org.example.recovery:headline", "org.example.recovery:details")
         host.schedule_scene(date + 3600, 4, 2)
         ''' + failure + '''
     end
@@ -127,7 +130,11 @@ if __name__ == '__main__':
         snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
         saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
                     key=lambda body: body['state']['generation'])
-        assert saved['version'] == 101 and saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
+        assert saved['version'] == 111 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
+        assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
+        assert 'plot_victory' not in saved['state']
+        completed = json.loads((root / 'plot-cleanup-completed.bin').read_bytes()[8:-4])
+        assert completed['version'] == 112 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
         assert [computer['revelation_date'] for computer in saved['state']['company_world']['computers']
                 if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
         run(root, 'plot-cleanup-restart')

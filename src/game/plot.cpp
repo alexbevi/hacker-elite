@@ -52,7 +52,7 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
-                !state.plotPhase && !state.plotInfectionAttempts && !state.worldSchedule->pendingPlot,
+                !state.plotPhase && !state.plotVictory && !state.plotInfectionAttempts && !state.worldSchedule->pendingPlot,
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -126,7 +126,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
                                   requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
-                                  requirements.contains("plot-scene-v19"));
+                                  requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20"));
 }
 namespace {
 struct PlotHosts {
@@ -160,6 +160,7 @@ struct PlotHosts {
     bool inspectInfection = false;
     bool inspectDisruption = false;
     bool endCampaign = false;
+    bool recordVictory = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -216,6 +217,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.recordVictory) {
+        hosts.push_back({"record_campaign_victory", {String, String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            require(candidate.plotRevelationVersion.has_value(), "Campaign victory requires an initialized campaign");
+            const auto &code = std::get<std::string>(args[1]);
+            SessionCampaignVictory victory{sceneText(args[0], 16383), code.empty() ? std::nullopt : std::optional(code)};
+            victory.validate(content);
+            candidate.plotVictory = std::move(victory);
+            return {};
+        }});
+    }
     if (capabilities.endCampaign) {
         hosts.push_back({"end_campaign", {String}, Nil, [&](auto args) -> ScriptValue {
             active();
@@ -682,12 +694,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(target->running && target->revelationVersion > 0.0f, "Program disinfection requires a running, infected computer");
             if (candidate.plotInfections) {
                 std::erase(*candidate.plotInfections, target->address);
-                if (content.providers().contains(recoveryTarget) &&
-                    content.behavior(recoveryTarget).requirements.contains("plot-recovery-v3")) {
-                    candidate.randomSeed = random.state();
-                    runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
-                                    PlotRecoveryPhase::Program, cancellation);
-                    random = SessionRandom(candidate.randomSeed);
+                if (content.providers().contains(recoveryTarget)) {
+                    const auto &requirements = content.behavior(recoveryTarget).requirements;
+                    if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4")) {
+                        candidate.randomSeed = random.state();
+                        runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
+                                        PlotRecoveryPhase::Program, cancellation);
+                        random = SessionRandom(candidate.randomSeed);
+                    }
                 }
             }
             target->revelationVersion = 0.0f;
@@ -874,12 +888,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         notices.push_back({std::move(recipient), std::move(message), {}, {}});
         return static_cast<std::int64_t>(notices.size());
     };
-    if (capabilities.notices) {
+    if (capabilities.notices || capabilities.recordVictory) {
         hosts.push_back({"notice", {Integer, String, String, String, String}, Integer, [&](auto a) -> ScriptValue {
             active();
+            require(capabilities.notices || std::get<std::int64_t>(a[0]) == 0,
+                    "Recovery notices require the Player recipient");
             return stageNotice(a[0], {std::get<std::string>(a[1]), sceneText(a[2], 127), sceneText(a[3], 127),
                                      sceneText(a[4], 16383)});
         }});
+    }
+    if (capabilities.notices) {
         if (capabilities.personalMailDelivery) {
             hosts.push_back({"send_personal_mail", {String, Integer, Integer, String, String}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -1005,7 +1023,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool endCampaign = selected.requirements.contains("plot-scene-v19");
+    const bool recordVictory = selected.requirements.contains("plot-scene-v20");
+    const bool endCampaign = recordVictory || selected.requirements.contains("plot-scene-v19");
     const bool phase = endCampaign || selected.requirements.contains("plot-scene-v18");
     const bool faction = phase || selected.requirements.contains("plot-scene-v17");
     const bool noticePrograms = faction || selected.requirements.contains("plot-scene-v16");
@@ -1034,7 +1053,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
-                    .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase, .endCampaign = endCampaign},
+                    .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
+                    .endCampaign = endCampaign, .recordVictory = recordVictory},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
@@ -1093,7 +1113,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
 bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
     if (!content.providers().contains(recoveryTarget)) return false;
     const auto selected = content.behavior(recoveryTarget);
-    return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3");
+    return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3") ||
+        selected.requirements.contains("plot-recovery-v4");
 }
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
@@ -1101,7 +1122,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool phaseQuery = selected.requirements.contains("plot-recovery-v3");
+    const bool recordVictory = selected.requirements.contains("plot-recovery-v4");
+    const bool phaseQuery = recordVictory || selected.requirements.contains("plot-recovery-v3");
     const bool phaseHost = phaseQuery || selected.requirements.contains("plot-recovery-v2");
     const bool supported = phaseQuery || (phase == PlotRecoveryPhase::RunningShutdown && phaseHost) ||
         (phase == PlotRecoveryPhase::OfflineSweep && (phaseHost || selected.requirements.contains("plot-recovery-v1")));
@@ -1114,7 +1136,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
         std::int64_t(candidate.plotInfections->size())};
     try {
         (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
-                      {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery},
+                      {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
+                       .recordVictory = recordVictory},
                       std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {

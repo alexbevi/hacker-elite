@@ -53,19 +53,31 @@ end}''')
         for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-error', 'error("late cleanup error")')]:
             folder = root / name
             recovery = gameplay_pack(folder)
-            recovery['requires'].append('plot-recovery-v3')
+            recovery['requires'] += ['plot-recovery-v4', 'plot-scene-v20']
             recovery['dependencies'] = {'org.hackerelite.base': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
             declaration['script'] = 'scripts/flow.lua'
-            recovery['behaviors'] = {'recovery': declaration}
-            recovery['replacements'] = {'org.hackerelite.base:world.plot-recovery': 'recovery'}
+            scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+            scene['script'] = 'scripts/scene.lua'
+            recovery['behaviors'] = {'recovery': declaration, 'scene': scene}
+            recovery['replacements'] = {'org.hackerelite.base:world.plot-recovery': 'recovery',
+                                        'org.hackerelite.base:world.plot-scene': 'scene'}
             write_json(folder / 'manifest.json', recovery)
             write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
-                'headline': 'Field station restored', 'details': 'The cleanup crew confirmed a clean system.'}})
+                'headline': 'Field station restored', 'details': 'The cleanup crew confirmed a clean system.',
+                'office': 'Field Office', 'victory': 'All field stations are clean.',
+                'award': 'Clearance code FIELD-7', 'follow-up': 'Routine monitoring resumed'}})
+            (folder / scene['script']).write_text('''return {run=function(date, act, scene)
+    assert(act == 8 and scene == 2)
+    host.notice(0, "Field Office", "org.example.flow:office", "org.example.flow:follow-up", "org.example.flow:details")
+    return nil
+end}''')
             (folder / declaration['script']).write_text('''return {recover=function(date, address, version, remaining)
     assert(address == "10.20.30.41" and version == 1.125 and remaining == 0)
     assert(host.recovery_phase() == "program" and not host.running_shutdown())
     host.news(host.random(100, 999), "org.example.flow:headline", "org.example.flow:details")
+    host.record_campaign_victory("org.example.flow:victory", "FIELD-7")
+    host.notice(0, "Field Office", "org.example.flow:office", "org.example.flow:victory", "org.example.flow:award")
     host.schedule_scene(date + 7, 8, 2)
     ''' + outcome + '''
 end}''')

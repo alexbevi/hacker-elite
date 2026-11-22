@@ -25,7 +25,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.plotRevelationVersion, s.plotFaithVersion, s.plotFaction, s.plotPhase, s.plotAgents,
+                        s.plotRevelationVersion, s.plotFaithVersion, s.plotFaction, s.plotPhase, s.plotVictory, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -51,6 +51,10 @@ bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;
     return validUtf8(value);
 }
+}
+void SessionCampaignVictory::validate(const ContentSet &content) const {
+    require(text(formatSessionText(content, "en", description), 16383));
+    if (code) require(!code->empty() && text(*code, 127));
 }
 const LanNode *LanTopology::find(std::uint32_t id) const {
     const auto node = std::ranges::lower_bound(nodes, id, {}, &LanNode::id);
@@ -322,6 +326,10 @@ void SessionState::validate(const ContentSet &content) const {
                                           *plotFaction == PlotFaction::Arunmor));
     if (plotPhase)
         require(plotRevelationVersion && (plotPhase->act == 0) == (plotPhase->scene == 0));
+    if (plotVictory) {
+        require(plotRevelationVersion.has_value());
+        plotVictory->validate(content);
+    }
     require(plotAgents.size() <= maxPlotRoles && (plotAgents.empty() || (plotRevelationVersion && actorWorld)));
     for (const auto &[role, id] : plotAgents) {
         const auto *person = findPerson(id);

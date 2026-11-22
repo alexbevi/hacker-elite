@@ -140,7 +140,9 @@ and [test-selection policy](TESTING.md).
   update at dispatch or through a selected reply and survive reopening.
   A [selected ending scene](content/sessions.md#selected-campaign-endings)
   saves a terminal report with the final world effects and presents its authored
-  message. The offline sweep calls a selected campaign
+  message. [Selected recovery victories](content/sessions.md#campaign-victory)
+  retain an authored result and optional code and can leave live play running.
+  The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected
