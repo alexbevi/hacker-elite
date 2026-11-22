@@ -544,6 +544,7 @@ struct SessionState {
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;
+    std::optional<std::string> plotTracerAddress;
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

@@ -135,8 +135,9 @@ and [test-selection policy](TESTING.md).
   [Console RUN](content/security.md#selected-console-programs) can invoke a
   selected campaign program rule after its delayed file lookup. The default
   cleanup program can clear a tracked infection and invoke a selected recovery
-  callback. Program delivery, other program effects, built-in outbreak and
-  recovery outcomes, and endings remain open.
+  callback. The tracer saves the last computer it ran on for selected campaign
+  replies. Program delivery, infection launch, built-in campaign replies,
+  outbreak and recovery outcomes, and endings remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

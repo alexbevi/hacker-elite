@@ -98,9 +98,10 @@ resisted attempts on clean targets. Selected outbreak rules can publish news
 and schedule a follow-up scene after a new infection. [Console RUN](content/security.md#selected-console-programs)
 resolves saved executable files and invokes selected rules after the command
 delay. The default cleanup program clears tracked infections using the saved
-file version and can invoke a selected recovery callback. Program delivery,
-other program effects, built-in outbreak and recovery outcomes, and endings
-remain open.
+file version and can invoke a selected recovery callback. The tracer records
+its latest computer for a selected campaign reply after save and reopen.
+Program delivery, infection launch, built-in campaign replies, outbreak and
+recovery outcomes, and endings remain open.
 
 ## Native fidelity gates
 

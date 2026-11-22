@@ -3024,7 +3024,19 @@ the tracked address and passes the prior version and the remaining count to
 an opted-in `plot-recovery-v3` provider, then clears the local version and
 date. The console check uses exact cutoffs, known and unknown history, a
 changed callback, a late callback failure and save/reopen. The built-in
-campaign notification and other program effects remain open.
+campaign notification remains open.
+
+`RunRevelationTracer` `0x08146340` copies the computer address into the 24-byte
+slot at `PlotGenerator+0x232`. The zero write at `+0x249` terminates that slot.
+The constructors initialize it to the sentinel `None`. `Save` `0x08144340`
+and `Load` `0x081446f0` serialize the address. `IsMissionComplete_Tracer`
+`0x08150110` resolves the expected computer and compares its address with
+the slot. Its caller is the campaign reply handler `0x08151950`.
+
+The console transaction records the latest address. Body 103 captures it and
+`plot-reply-v3` exposes it to the selected reply. The console, codec and mail
+checks cover replacement, rollback, reopening and a reply that checks the
+saved location. The shipped objective, reply text and follow-up remain open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

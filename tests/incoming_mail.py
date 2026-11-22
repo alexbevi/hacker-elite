@@ -52,11 +52,16 @@ def fixtures(root, base):
     (folder / 'scripts/flow.lua').write_text(source.replace(route,
         '    if host.person_recipient_known() then return "PLAYER" end'))
 
-    for name, failure in [('plot-reply', ''), ('plot-reply-error', 'error("incoming-private-marker")')]:
+    for name, query, failure in [
+        ('plot-reply', '', ''), ('plot-reply-error', '', 'error("incoming-private-marker")'),
+        ('tracer-reply', 'if host.tracer_address() ~= "10.20.30.41" then return false end', ''),
+        ('tracer-reply-error', 'if host.tracer_address() ~= "10.20.30.41" then return false end',
+         'error("incoming-private-marker")'),
+    ]:
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'].append('plot-reply-v1')
+        manifest['requires'].append('plot-reply-v3' if query else 'plot-reply-v1')
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': rule}
@@ -69,6 +74,7 @@ def fixtures(root, base):
         write_json(catalog, messages)
         source = '''return {handle=function(date, recipient, body)
             if recipient ~= "internal@Arunmor.net" then return false end
+            TRACER
             assert(body == "Captured {weather}" or body == "Queued {weather}")
             local mail = host.notice(0, "Observatory", "org.example.flow:sender",
                 "org.example.flow:subject", "org.example.flow:body")
@@ -78,7 +84,7 @@ def fixtures(root, base):
             FAIL
             return true
         end}'''
-        (folder / 'scripts/flow.lua').write_text(source.replace('FAIL', failure))
+        (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure))
 
 
 if __name__ == '__main__':

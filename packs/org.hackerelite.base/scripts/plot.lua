@@ -1,6 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function execute(date, address, title, version)
-    if string.lower(title) ~= "faith" then return nil end
+    local executable = string.lower(title)
+    if executable == "revelationtracer" then
+        host.record_tracer()
+        return nil
+    end
+    if executable ~= "faith" then return nil end
     local infection = host.infection_version()
     if infection < 0 then return nil end
     if infection > 0 and infection <= version then

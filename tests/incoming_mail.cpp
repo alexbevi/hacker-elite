@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
+#include "game/plot.h"
 #include "game/access_codes.h"
 #include "game/session_mail.h"
 #include "game/session_creation.h"
@@ -25,7 +26,7 @@ template<class F> void rejects(F operation) {
     throw std::runtime_error("Expected incoming-mail rejection");
 }
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
-                     const SessionState &seed, const fs::path &home) {
+                     const SessionState &seed, const fs::path &home, bool tracer = false) {
     constexpr auto contact = "internal@Arunmor.net";
     const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
     auto input = seed;
@@ -48,6 +49,15 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     GameSession sender;
     sender.publish(opening, selected);
     sender.state()->bootComplete = true;
+    if (tracer) {
+        auto absent = *sender.state();
+        require(!runPlotReply(selected, absent, contact, "Captured {weather}").handled && absent.sameWorld(*sender.state()),
+                "A campaign reply treated an uncaptured tracer address as a match");
+        require(runPlotProgram(base, *sender.state(), Test::companyInternal, {"RevelationTracer", 2, 1}, PlotTrace::Idle) &&
+                    sender.state()->plotTracerAddress == Test::companyInternal,
+                "Tracer failed to record a computer for the saved campaign reply");
+    }
+    const auto tracerAddress = sender.state()->plotTracerAddress;
     auto queued = sender.prepareMailSend({contact, "Queued report", "Queued {weather}", {}}, "en");
     require(queued.outcome() == MailAdmission::Queued, "Campaign recipient could not queue mail");
     sender.commitMailSend(queued);
@@ -80,6 +90,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
                 world.messages.size() == before.messages.size() + 1 && world.messages.back().codes == std::vector{code} &&
                 world.links.front() == Test::companyInternal && std::ranges::find(world.codes, code) != world.codes.end() &&
                 world.missions == before.missions && world.randomSeed == before.randomSeed &&
+                world.plotTracerAddress == tracerAddress &&
                 world.worldSchedule->pendingPlot && world.worldSchedule->pendingPlot->date == world.date + 10000 &&
                 world.worldSchedule->pendingPlot->act == 2 && world.worldSchedule->pendingPlot->scene == 1,
             "Captured campaign reply lost its selected effects or bypassed recipient order");
@@ -398,6 +409,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
+    campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", true);
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }
 }

@@ -1364,6 +1364,7 @@ Json stateJson(const SessionState &state) {
     }
     if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
     if (state.plotInfectionAttempts) result["plot_infection_attempts"] = *state.plotInfectionAttempts;
+    if (state.plotTracerAddress) result["plot_tracer_address"] = *state.plotTracerAddress;
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -1386,7 +1387,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 95 && value.contains("plot_revelation_version") ? "plot_revelation_version" : nullptr,
             version >= 99 && value.contains("plot_agents") ? "plot_agents" : nullptr,
             version >= 100 && value.contains("plot_infections") ? "plot_infections" : nullptr,
-            version >= 102 && value.contains("plot_infection_attempts") ? "plot_infection_attempts" : nullptr);
+            version >= 102 && value.contains("plot_infection_attempts") ? "plot_infection_attempts" : nullptr,
+            version >= 103 && value.contains("plot_tracer_address") ? "plot_tracer_address" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1421,6 +1423,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     if (version >= 102 && value.contains("plot_infection_attempts"))
         result.plotInfectionAttempts = unsigned32(value.at("plot_infection_attempts"));
+    if (version >= 103 && value.contains("plot_tracer_address"))
+        result.plotTracerAddress = boundedString(value.at("plot_tracer_address"), 23);
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
         require(positions.is_array() && positions.size() <= 256);
@@ -1698,6 +1702,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
                 [](const auto &computer) { return computer.revelationDate.has_value(); })) version = 101;
         if (value.plotInfectionAttempts) version = 102;
+        if (value.plotTracerAddress) version = 103;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1720,7 +1725,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 102))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 103))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

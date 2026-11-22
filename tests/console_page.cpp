@@ -20,7 +20,7 @@ std::string phase;
 void require(bool value,std::string_view reason) { if(!value)throw std::runtime_error(phase+": "+std::string(reason)); }
 struct FixtureOptions {
     bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false;
-    std::string_view recoveryPack{};
+    std::string_view extraPack{};
 };
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
@@ -32,7 +32,7 @@ struct Fixture {
         fs::create_directory(home);
         std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
         if(options.custom||options.bad)args.insert(args.end(),{"--pack",(root/(options.bad?"bad-console":"selected")).string()});
-        if (!options.recoveryPack.empty()) args.insert(args.end(), {"--pack", (root / options.recoveryPack).string()});
+        if (!options.extraPack.empty()) args.insert(args.end(), {"--pack", (root / options.extraPack).string()});
         std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         OnboardingProfile profile{{"Agent","console-owner"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
@@ -71,6 +71,7 @@ struct Fixture {
                 for (const auto name : {"Calibration Probe", "Broken Sensor"})
                     require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
                 require(bank.insert({"Faith", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the cleanup fixture program");
+                require(bank.insert({"RevelationTracer", 2, 2}).has_value(), "Cannot add the tracer fixture program");
             }
             return state;
         };
@@ -314,7 +315,7 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
         check(0.25f, {}, true, false);
     }
     for (const std::string_view name : {"cleanup-notice", "cleanup-error"}) {
-        Fixture f(root, data, base, font, std::string(name), {.programs = true, .recoveryPack = name});
+        Fixture f(root, data, base, font, std::string(name), {.programs = true, .extraPack = name});
         f.connect();
         auto &state = *f.game.state();
         stage(state, 1.125f, seedFor(68));
@@ -341,6 +342,30 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
         f.game.save(*f.shared->sessions, *f.shared->content);
         const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
         require(saved && saved->state.sameWorld(state), "Cleaned computer or recovery notice changed on reopen");
+    }
+}
+void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                  const fs::path &base, const fs::path &font) {
+    phase = "console tracer";
+    for (const bool failing : {false, true}) {
+        Fixture f(root, data, base, font, failing ? "tracer-failed" : "tracer",
+                  {.programs = true, .extraPack = failing ? "tracer-error" : ""});
+        Page page(f, renderer);
+        auto &state = *f.game.state();
+        state.plotTracerAddress = Test::companyPublic;
+        auto expected = state;
+        page.command("cd usr");
+        bool rejected = false;
+        try { page.command("run revelationtracer"); }
+        catch (const std::runtime_error &) { rejected = true; }
+        require(rejected == failing, "Tracer command had an unexpected outcome");
+        if (!failing) expected.plotTracerAddress = Test::companyInternal;
+        require(state.sameWorld(expected), "Tracer did not preserve or replace only the saved computer address");
+        if (!failing) {
+            f.game.save(*f.shared->sessions, *f.shared->content);
+            const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+            require(saved && saved->state.sameWorld(state), "Tracer address changed on reopen");
+        }
     }
 }
 void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
@@ -424,6 +449,7 @@ int main(int argc,char **argv) {
         pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
+        tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});

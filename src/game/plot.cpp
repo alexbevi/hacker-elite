@@ -120,6 +120,8 @@ struct PlotHosts {
     std::optional<PlotRecoveryPhase> recovery{};
     bool recoveryPhaseQuery = false;
     SessionComputer *programComputer = nullptr;
+    bool recordTracer = false;
+    bool readTracer = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -179,6 +181,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }
     }
     if (auto *target = capabilities.programComputer) {
+        if (capabilities.recordTracer) {
+            hosts.push_back({"record_tracer", {}, Nil, [&, target](auto) -> ScriptValue {
+                active();
+                require(target->running, "Tracer requires a running computer");
+                candidate.plotTracerAddress = target->address;
+                return {};
+            }});
+        }
         hosts.push_back({"infection_version", {}, Number, [&, target](auto) -> ScriptValue {
             active();
             return double(target->revelationVersion.value_or(-1));
@@ -200,6 +210,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             target->revelationDate.reset();
             effects.computersChanged = true;
             return {};
+        }});
+    }
+    if (capabilities.readTracer) {
+        hosts.push_back({"tracer_address", {}, String, [&](auto) -> ScriptValue {
+            active();
+            return candidate.plotTracerAddress.value_or("");
         }});
     }
     if (capabilities.infections) {
@@ -395,7 +411,8 @@ bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::str
                     const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
     if (!content.providers().contains(programTarget)) return false;
     const auto selected = content.behavior(programTarget);
-    const bool supportsCleanup = selected.requirements.contains("plot-program-v2");
+    const bool tracer = selected.requirements.contains("plot-program-v3");
+    const bool supportsCleanup = tracer || selected.requirements.contains("plot-program-v2");
     if (!supportsCleanup && !selected.requirements.contains("plot-program-v1")) return false;
     if (supportsCleanup && !candidate.worldSchedule) return false;
     const auto &exports = selected.declaration.exports;
@@ -415,7 +432,8 @@ bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::str
         require(found != computers.end(), "Program computer is unavailable");
         target = &*found;
     }
-    (void)runPlot(content, programTarget, "execute", candidate, schedule, args, {.programComputer = target}, std::move(cancellation));
+    (void)runPlot(content, programTarget, "execute", candidate, schedule, args,
+                  {.programComputer = target, .recordTracer = tracer}, std::move(cancellation));
     selectPlotSceneDispatch(content, schedule);
     return true;
 }
@@ -440,7 +458,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;
     const auto &requirements = content.behavior(replyTarget).requirements;
-    return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2");
+    return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2") || requirements.contains("plot-reply-v3");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -451,7 +469,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool roles = selected.requirements.contains("plot-reply-v2");
+    const bool tracer = selected.requirements.contains("plot-reply-v3");
+    const bool roles = tracer || selected.requirements.contains("plot-reply-v2");
     require((roles || selected.requirements.contains("plot-reply-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
@@ -460,7 +479,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     auto &schedule = *candidate.worldSchedule;
     try {
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
-                                    {.personalComputers = true, .notices = true, .roles = roles}, std::move(cancellation));
+                                    {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer},
+                                    std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};
     } catch (const ScriptError &error) {

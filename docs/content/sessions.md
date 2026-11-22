@@ -134,6 +134,11 @@ new attempts. The selected transmission rule reports both successful and
 resisted attempts through the computer activity hosts.
 [Transmission and outbreak rules](world.md#computer-activity)
 
+Body 103 records the last tracer run as `plot_tracer_address`. The value is
+the canonical address of a saved computer and is limited to 23 bytes. Earlier
+records restore with this observation absent. A later run replaces the address.
+[Console program rules](security.md#selected-console-programs)
+
 [Selected campaign replies](mail.md#campaign-replies) use the same gameplay
 hosts at the recipient update and can schedule a scene on that update's
 private queue.
@@ -1044,8 +1049,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 102. Body 102 retains known campaign
-infection attempt totals. [Body 101](#saved-revelation-observations) retains
+conversion accepts bodies 1 through 103. Body 103 retains the latest tracer
+address. Body 102 retains known campaign infection attempt totals.
+[Body 101](#saved-revelation-observations) retains
 infection dates. Body 100 retains tracked infected computers.
 Body 99 retains Agent roles, and Body 98
 retains runnable plot events. Body 97 retains

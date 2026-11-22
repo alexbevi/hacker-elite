@@ -1656,14 +1656,14 @@ authorized computer and checks that the file is still executable. The queue
 owns the callback until it fires or the console closes.
 
 A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
-`plot-program-v1` or `plot-program-v2` rule. Both export
+`plot-program-v1`, `plot-program-v2` or `plot-program-v3` rule. Each exports
 `execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
 It receives the stored title and version of the current file. Trace values
 are 0 for idle, 1 for active and 2 for reached. The rule can use `random`,
 `news` and `schedule_scene` under the shared campaign contract. News, the world
 RNG and queued scenes publish through the checked console transaction. Script
-errors discard those effects. Version 2 dispatches when the saved schedule is
-known and adds two hosts scoped to the executing computer.
+errors discard those effects. Versions 2 and 3 dispatch when the saved
+schedule is known. Both have these hosts scoped to the executing computer.
 
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
 - `disinfect() -> nil` requires a running computer with a positive version. It
@@ -1676,6 +1676,10 @@ positive infection at or below that version clears without a draw. Otherwise
 the rule draws from 0 through 99 and accepts values at or below
 `max(33, trunc((1 - (infection - executable) * 0.5) * 100))`. A known clean
 computer consumes that draw. Unknown version history skips the operation.
-Program delivery, the other individual program effects and the built-in
-campaign recovery response remain open.
+
+Version 3 adds `record_tracer() -> nil`. The shipped rule invokes it for
+`revelationtracer`. It replaces the saved address with the running computer's
+address in the console transaction. A selected version 3 campaign reply can
+use that address after save and reopen. Program delivery, infection launch,
+and the built-in campaign replies and recovery response remain open.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)

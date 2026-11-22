@@ -3146,6 +3146,24 @@ void revelationRecords(SessionState state, const ContentSet &content) {
         bad["state"]["plot_infection_attempts"] = value;
         rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
     }
+
+    const auto beforeTracer = encodeSessionRecord(state, content);
+    require(!decodeSessionRecord(beforeTracer, state.profile, content).plotTracerAddress,
+            "An older world acquired a tracer address");
+    state.plotTracerAddress = host;
+    const auto traced = encodeSessionRecord(state, content);
+    const auto tracedBody = Json::parse(traced.begin() + 8, traced.end() - 4);
+    require(tracedBody["version"] == 103 && tracedBody["state"]["plot_tracer_address"] == host &&
+                decodeSessionRecord(traced, state.profile, content).sameWorld(state),
+            "The saved tracer address did not round trip");
+    bad = tracedBody;
+    bad["version"] = 102;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    for (const auto &value : {Json(nullptr), Json(""), Json("255.255.255.254"), Json(std::string(24, '1'))}) {
+        bad = tracedBody;
+        bad["state"]["plot_tracer_address"] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };
