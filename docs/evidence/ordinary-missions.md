@@ -2164,6 +2164,25 @@ authored routing, Password Breaker binding, pursuit, log access, selected
 permission denial, failed page preparation and fresh-process restore. The
 default layout factory's routes retain their existing nodes.
 
+#### Constructor log source order
+
+Read-only checks of the pinned Linux x86 program at revision
+`1792877132011:57ded7a6:3` confirm that `GenerateInternalServicesMachine`
+`0x08159230`, `GenerateCentralMainframe` `0x081587f0`, `GenerateLAN` `0x0812d5c0`
+and `LoadLAN` `0x0812da90` call `WorldGenerator::GetRandomLocation` `0x08154e50`
+for each background log. The new computer's location is already in the tree
+when each constructor starts the log loop.
+
+`World::CreateVLocation(VLocation*)` `0x08170aa0` inserts entries by address.
+`BTree<VLocation*>::PutData` `0x080f9a70` compares raw keys with `strcmp` and
+places lower or equal keys on the left. `ConvertIndexToDArray` `0x08162a60`
+uses `RecursiveConvertIndexToDArray` `0x081629e0` to emit the current key,
+then visit the left and right branches. `GetRandomLocation` draws one slot
+from that complete key array and resolves it through `World::GetVLocation`.
+The default standalone factories draw against the same traversal over
+their candidate address cohort.
+[Generated log source contract](../content/world.md#generated-computer-log-sources)
+
 #### Mounted LAN definitions
 
 In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
@@ -2462,10 +2481,9 @@ Disassembly of `LanGenerator::GenerateLAN` shows truncate-mode `FISTP` at
 `0x0812d76f`, `0x0812d7ae` and `0x0812d88f` for capacity, file count and
 size. After the topology, it draws normal capacity (100, 40), normal count
 (10, 5) and ordered records with normal size (6, 4), type, name suffix,
-conditional compression and encryption. Random sources for background logs
-come from `BTree<VLocation*>::ConvertIndexToDArray` `0x08162a60`. The standalone
-uses the same draw against the saved host order shared by its other computer
-factories. The complex admin password follows the logs. The inherited
+conditional compression and encryption. Background logs draw sources in
+[address-tree order](#constructor-log-source-order). The complex admin
+password follows the logs. The inherited
 computer constructor starts the computer running, targetable and externally open.
 
 The [selected factory](../content/world.md#selected-lan-creation) emits this

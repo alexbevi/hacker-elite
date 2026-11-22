@@ -208,6 +208,8 @@ map the authored node, password-to-Logs route and pursuit trigger.
 records the kind-7 table entry, constructor inventory and retail resource scope.
 [Mounted LAN startup](docs/evidence/ordinary-missions.md#mounted-lan-definitions)
 maps authored modem placement and dial-up locations in node order.
+[Constructor log source order](docs/evidence/ordinary-missions.md#constructor-log-source-order)
+maps the location tree traversal used during computer creation.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)

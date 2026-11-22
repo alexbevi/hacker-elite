@@ -2,13 +2,13 @@
 """Index traversal and resolved computer pools for small fixture worlds."""
 
 
-def preorder(rows):
+def preorder(rows, key='name'):
     if not rows:
         return []
     first, *rest = rows
-    left = [row for row in rest if row['name'] <= first['name']]
-    right = [row for row in rest if row['name'] > first['name']]
-    return [first] + preorder(left) + preorder(right)
+    left = [row for row in rest if row[key] <= first[key]]
+    right = [row for row in rest if row[key] > first[key]]
+    return [first] + preorder(left, key) + preorder(right, key)
 
 
 def computer_pool(computers, hosts, mask):

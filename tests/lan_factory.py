@@ -9,6 +9,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom
+from fixtures.name_index import preorder
 from gameplay_pack_fixture import gameplay_pack
 
 
@@ -262,10 +263,11 @@ def expected(case, before):
             files.append(dict(title=title, type=kind, size=size, encrypted=encryption,
                               compressed=compression, version=1.0, software_type=0))
             used += size
-    locations = [host["address"] for host in before["hosts"]] + [address]
+    locations = [*before["hosts"], {"address": address}]
     if alias:
-        locations.append(alias["address"])
-    sources = [locations[draw(0, len(locations) - 1)] for _ in range(draw(0, 9))]
+        locations.append(alias)
+    address_index = [host["address"] for host in preorder(locations, "address")]
+    sources = [address_index[draw(0, len(address_index) - 1)] for _ in range(draw(0, 9))]
     admin = complex_password()
     return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
                 rotation=rotation, output=output, level=level, main_password=main_password, capacity=capacity, files=files,

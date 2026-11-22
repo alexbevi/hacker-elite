@@ -419,7 +419,7 @@ this caller ignores failure and does not enlarge the bank.
 
 Next, R(10) chooses the log count. Each GetRandomLocation 0x08154e50 selects from
 the converted VLocation index, including the newly created location. The log uses
-world date, chosen source, owner `" "`, type 0, suspicious 1 and data1
+world date, chosen source, owner `" "`, type 1, suspicious 0 and data1
 `"Accessed File"`; data2/3 stay null. LogBank::AddLog 0x0811b7b0 retains an
 independent original. The final admin record draws GeneratePassword and stores
 security 1. The empty delivery-server factory omits these files/logs/password
@@ -440,8 +440,9 @@ stores its signed fields unchanged, including size zero. GenerateDataName
 data/prog suffix. An embedded zero terminates the effective name for a short
 zero-padded company. GetRandomLocation 0x08154e50 draws from the converted index
 after the new location exists. GeneratePassword 0x0813fd80 draws a slot from the
-existing word array, retrying holes. Standalone sources use the existing compact
-mounted token pool and candidate-host order, preserving their explicit adaptations.
+existing word array, retrying holes. Standalone draws the admin password from a
+compact mounted pool. Log sources follow
+[address-tree order](ordinary-missions.md#constructor-log-source-order).
 
 [prepareInternalServices](../../src/game/company_world.h) activates the same
 selected API for defaults and replacements. Lua shares normal/location helpers

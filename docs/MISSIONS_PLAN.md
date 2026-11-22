@@ -152,7 +152,8 @@ creates the owning company and supported authored networks, including radio
 receivers, wired access to untunable nodes and notes on eligible status pages.
 The authored company uses the native truncation order for size, growth and
 alignment. Authored modem locations enter the placement check in node order.
-Complete native RNG draw parity remains open.
+Computer constructors draw [background log sources](content/world.md#generated-computer-log-sources)
+in address-tree order. Complete native RNG draw parity remains open.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

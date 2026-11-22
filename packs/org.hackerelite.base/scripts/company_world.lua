@@ -203,7 +203,7 @@ end
 local function background_logs(address)
     local logs = host.random(0, 9)
     for _ = 1, logs do
-        local source = host.location_address(host.random(1, host.location_count()))
+        local source = host.location_index_address(host.random(1, host.location_count()))
         host.log(address, host.world_date(), source, " ", 1, 0,
             "org.hackerelite.base:access-log.file-access")
     end

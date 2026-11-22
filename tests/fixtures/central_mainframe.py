@@ -2,6 +2,7 @@
 """Native central-mainframe draw order, independent of the selected Lua script."""
 from fractions import Fraction
 from fixtures.internal_services import ConstructorRandom
+from fixtures.name_index import preorder
 
 
 def expected(case, before):
@@ -41,7 +42,8 @@ def expected(case, before):
             memory[start:start + length] = [index] * length
             files.append(dict(id=index + 1, title=title.decode(), type=kind, size=length, encrypted=encryption,
                               compressed=compression, version=1.0, software=0))
-    sources = [host['address'] for host in before['hosts']] + [address]
+    locations = [*before['hosts'], {'address': address}]
+    sources = [host['address'] for host in preorder(locations, 'address')]
     logs = [sources[draw(0, len(sources) - 1)] for _ in range(draw(0, 9))]
     passwords = case.get('words', ['violet', 'orange', 'cyan'] if case.get('provider') == 'words' else ['alpha', 'beta', 'gamma'])
     assert len(passwords[draw(0, len(passwords) - 1)]) <= 8

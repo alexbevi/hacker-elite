@@ -18,6 +18,9 @@ def fixtures(root, base):
     computer = 'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"org.hackerelite.base:world.computer.internal","org.hackerelite.base:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
     bodies = {
         'custom': computer + '''host.bank("77.8.9.10",3)
+            local locations = host.location_count()
+            assert(host.location_address(locations - 1) == "10.20.30.41")
+            assert(host.location_address(locations) == "77.8.9.10")
             assert(not host.file("77.8.9.10","too-big",1,4,0,0,1.0,0))
             assert(host.file("77.8.9.10","custom",2,3,4,2,2.5,9))
             host.log("77.8.9.10",host.world_date(),"custom-source"," ",0,1,"org.example.internal:background")

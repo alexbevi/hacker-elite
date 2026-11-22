@@ -559,6 +559,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return found == state.companyWorld->computers.end() ? std::string{} : found->address;
             }});
     }
+    std::vector<std::size_t> locationOrder;
     if (internal || mainframe || lan || authored) {
         if (!authored) {
             std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
@@ -571,6 +572,17 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         declarations.push_back({"location_address", {ScriptKind::Integer}, ScriptKind::String,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 active(); return candidate.hosts[integer(a[0], 1, std::int32_t(candidate.hosts.size())) - 1].address;
+            }});
+        declarations.push_back({"location_index_address", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                const auto &locations = candidate.hosts;
+                const auto position = integer(a[0], 1, std::int32_t(locations.size())) - 1;
+                if (locationOrder.size() != locations.size())
+                    locationOrder = namePreorder(locations.size(), [&](auto index) -> std::string_view {
+                        return locations[index].address;
+                    });
+                return locations[locationOrder[position]].address;
             }});
         declarations.push_back({"world_date", {}, ScriptKind::Integer,
             [&](auto) -> ScriptValue { active(); return std::int64_t(state.date); }});

@@ -651,7 +651,8 @@ write scope is the new computer only. It adds these hosts:
 | --- | --- |
 | company_size() -> integer | Captured requested company's size. |
 | location_count() -> integer | Candidate host count, including the newborn location once declared. |
-| location_address(index: integer) -> string | One-based candidate host order. This is the existing standalone world-order adaptation, not recovered native tree order. |
+| location_address(index: integer) -> string | One-based candidate host insertion order. |
+| location_index_address(index: integer) -> string | One-based traversal of the candidate address tree in node, left, right order. |
 | world_date() -> integer | Captured game date, without advancing it. |
 | file(address, title: string, type, size, encrypted, compressed: integer, version: number, software: integer) -> boolean | Insert through the new bank's first-free placement. Existing FileData bounds and binary32 version storage apply. Failed placement returns false without growing the bank, consuming an identity or dropping earlier files. |
 | log(address: string, date: integer, source, owner: string, type, suspicious: integer, caption_key: string) -> nil | Append an independent visible/original pair to the new computer. Date is 0..UINT32_MAX. Resolve the producer-authorized no-argument caption in English into the existing raw access-log field; data2/3 remain null. |
@@ -690,6 +691,15 @@ covers default/custom creation through ordinary low-security theft, delivery,
 rewards and saved recurrence. Protected-source/mainframe/LAN journeys and native
 runtime parity remain open.
 
+#### Generated computer log sources
+
+The default Internal Services, central-mainframe, generated LAN and mounted LAN
+rules draw background log sources from `location_index_address`. C++ reconstructs
+the tree from candidate host insertion order using raw addresses. The full cohort
+includes locations without computers, unlisted dial-up locations and the new
+computer's location. Lua chooses the log count and draws each source. The new
+index query is recorded in runtime contract v375.
+[Native constructor calls and traversal](../evidence/ordinary-missions.md#constructor-log-source-order)
 
 ### Selected public-bank creation
 
@@ -755,8 +765,9 @@ password consumes a discarded pool draw, a retained pool draw, a mutation count
 and ordered index/letter draws. Native numeric stores and sequencing are mapped
 in [the evidence](../evidence/ordinary-missions.md#central-mainframe-construction).
 
-The standalone host-order location adaptation, bounded FileBank placement and
-UTF-8/raw-name integrity rules remain those of the Internal Services factory.
+The mainframe shares the Internal Services factory's
+[log source index](#generated-computer-log-sources), bounded FileBank placement and
+UTF-8/raw-name integrity rules.
 Mainframes of the same company can share a raw name. Each birth requires a
 different address and keeps its own files, security, logs and running state.
 The raw computer name must fit the existing 63-byte bound; an overlong name or

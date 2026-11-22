@@ -34,7 +34,10 @@ and [test-selection policy](TESTING.md).
   ordinary company officials. The first save retains its coordinates, anchors,
   modem numbers, subnet references, radio frequencies and notes on eligible
   status pages. Later modem placements check earlier dial-up positions.
-  Untunable receivers retain their wired routes and status notes.
+  Untunable receivers retain their wired routes and status notes. Internal
+  Services, mainframe and LAN constructors draw
+  [background log sources](content/world.md#generated-computer-log-sources) in
+  address-tree order.
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
   displays saved deletion reports after default and replacement recent-hack

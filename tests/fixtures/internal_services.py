@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Independent native constructor draws, binary32 stores and binary80 arithmetic."""
 from fractions import Fraction as F
+from fixtures.name_index import preorder
 from mission_generation import Random, binary32
 
 
@@ -68,7 +69,8 @@ def expected(case, before):
             memory[start:start+length] = [index]*length
             files.append(dict(id=index+1,title=title.decode(),type=kind,size=length,encrypted=encryption,
                 compressed=compression,version=1.0,software=0))
-    sources = [host['address'] for host in before['hosts']] + [address]
+    locations = [*before['hosts'], {'address': address}]
+    sources = [host['address'] for host in preorder(locations, 'address')]
     logs = [sources[draw(0,len(sources)-1)] for _ in range(draw(0,9))]
     passwords = ['violet','orange','cyan'] if case.get('provider')=='words' else ['alpha','beta','gamma']
     password = passwords[draw(0,2)]
