@@ -157,6 +157,7 @@ struct PlotHosts {
     bool readPhase = false;
     bool setPhase = false;
     bool inspectInfection = false;
+    bool inspectDisruption = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -462,12 +463,25 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto found = std::ranges::find(computers, name, &SessionComputer::name);
             return found != computers.end() ? found->address : std::string{};
         }});
-        hosts.push_back({"campaign_infection_version", {String}, Number, [&](auto args) -> ScriptValue {
+        const auto computer = [&](const ScriptValue &address) -> const SessionComputer & {
             active();
-            const auto *computer = candidate.findComputer(std::get<std::string>(args[0]));
-            require(computer, "Campaign infection target is unavailable");
-            return double(computer->revelationVersion.value_or(-1.0f));
+            const auto *found = candidate.findComputer(std::get<std::string>(address));
+            require(found, "Campaign computer is unavailable");
+            return *found;
+        };
+        hosts.push_back({"campaign_infection_version", {String}, Number, [computer](auto args) -> ScriptValue {
+            return double(computer(args[0]).revelationVersion.value_or(-1.0f));
         }});
+        if (capabilities.inspectDisruption) {
+            hosts.push_back({"campaign_computer_running", {String}, Boolean, [computer](auto args) -> ScriptValue {
+                return computer(args[0]).running;
+            }});
+            hosts.push_back({"campaign_deletion_pending", {String}, Boolean, [&, computer](auto args) -> ScriptValue {
+                const auto *host = candidate.findHost(computer(args[0]).address);
+                require(host && host->files, "Campaign deletion history is unavailable");
+                return host->files->formatted();
+            }});
+        }
     }
     if (capabilities.inspectDelivery) {
         const auto bank = [&](std::string_view address) -> const FileBank * {
@@ -1019,7 +1033,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v3") || requirements.contains("plot-reply-v4") ||
         requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6") ||
         requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
-        requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10");
+        requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
+        requirements.contains("plot-reply-v11");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1030,7 +1045,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool inspectInfection = selected.requirements.contains("plot-reply-v10");
+    const bool inspectDisruption = selected.requirements.contains("plot-reply-v11");
+    const bool inspectInfection = inspectDisruption || selected.requirements.contains("plot-reply-v10");
     const bool phase = inspectInfection || selected.requirements.contains("plot-reply-v9");
     const bool faction = phase || selected.requirements.contains("plot-reply-v8");
     const bool versions = faction || selected.requirements.contains("plot-reply-v7");
@@ -1052,7 +1068,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
-                                     .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection},
+                                     .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection,
+                                     .inspectDisruption = inspectDisruption},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};

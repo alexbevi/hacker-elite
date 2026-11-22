@@ -319,6 +319,7 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
     input.plotRevelationVersion = 0.25f;
+    input.plotFaithVersion = 2.5f;
     input.progress = SessionProgress{};
     input.news.emplace();
     auto target = Test::companyFacts().computers[1];
@@ -359,8 +360,8 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     require(world.missions.back().specialMission == 26, "Relay fixture needs a live campaign objective");
     const auto originalBalance = world.account.balance;
     const auto originalUplink = world.mail->uplinkScore;
-    const auto claim = [](GameSession &session) {
-        auto queued = session.prepareMailSend({contact, "Report", "Relay report", {}}, "en");
+    const auto claim = [](GameSession &session, std::string body = "Relay report") {
+        auto queued = session.prepareMailSend({contact, "Report", std::move(body), {}}, "en");
         require(queued.outcome() == MailAdmission::Queued, "Cannot queue relay report");
         session.commitMailSend(queued);
         session.state()->worldNextUpdate = session.state()->date - 1;
@@ -382,8 +383,8 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     require(launched.outcome() == ConsoleOutcome::Disconnected, "Relay console program did not run");
     game.commitConsole(launched);
     require(!world.connected && !world.findComputer(address)->running &&
-                world.findComputer(address)->revelationVersion == version,
-            "Console execution lost the offline version evidence");
+                world.findComputer(address)->revelationVersion == version && world.findHost(address)->files->formatted(),
+            "Console execution lost the offline infection or deletion evidence");
 
     claim(game);
     game.save(storage, selected);
@@ -401,7 +402,8 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(paid);
     const auto &after = *game.state();
     require(after.account.balance == originalBalance + 250 && after.mail->uplinkScore == originalUplink + 3 &&
-                after.mail->pending.empty() && after.missions == originalMissions &&
+                after.mail->pending.empty() && after.missions.size() == originalMissions.size() + 1 &&
+                after.missions.back().specialMission == 25 &&
                 after.progress->specialMissions == (1 << 26) && after.plotPhase == PlotScene{7, 2} &&
                 after.findComputer(address)->revelationVersion == version,
             "The infection report lost the reward, phase, completion or saved target evidence");
@@ -410,6 +412,50 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(duplicate);
     require(after.account.balance == originalBalance + 250 && after.mail->pending.empty(),
             "A duplicate report repeated settlement");
+
+    struct DamageCase { bool running, pending; float faith; };
+    const SessionDraft damage{contact, "Report", "Damage report", {}};
+    for (const auto [running, pending, faith] : std::array{
+             DamageCase{true, false, 2.5f}, DamageCase{true, true, 1.75f},
+             DamageCase{false, false, 2.25f}, DamageCase{false, true, 1.25f}}) {
+        auto candidate = after;
+        auto &computers = candidate.companyWorld->computers;
+        auto &computer = *std::ranges::find(computers, address, &SessionComputer::address);
+        computer.running = running;
+        auto &bank = *std::ranges::find(candidate.hosts, address, &SessionHost::address)->files;
+        if (!pending) bank.acknowledgeDeletion();
+        const auto checked = candidate;
+        require(runPlotReply(selected, candidate, contact, damage).handled &&
+                    candidate.plotFaithVersion == faith && *candidate.findComputer(address) == *checked.findComputer(address) &&
+                    candidate.findHost(address)->files == checked.findHost(address)->files,
+                "Reply read the wrong combination of running and deletion facts");
+        if (running && !pending) {
+            require(candidate.account.balance == after.account.balance && candidate.missions == after.missions &&
+                        formatSessionText(selected, "en", candidate.messages.back().subject) == "Relay damage unconfirmed",
+                    "An empty bank without a pending flag settled the running target");
+        } else {
+            require(candidate.account.balance == after.account.balance + 120 && candidate.missions == originalMissions,
+                    "A damaged target did not settle the objective");
+        }
+    }
+    auto unknown = after;
+    std::ranges::find(unknown.hosts, address, &SessionHost::address)->files.reset();
+    const auto uncaptured = unknown;
+    rejects([&] { (void)runPlotReply(selected, unknown, contact, damage); });
+    require(unknown.sameWorld(uncaptured), "An unknown deletion flag changed the campaign");
+
+    claim(game, damage.body);
+    game.save(storage, selected);
+    auto openedDamage = prepareSession(storage, selected, input.profile, {});
+    require(openedDamage.state()->sameWorld(after), "Pending deletion or damage report changed on reopen");
+    game.publish(openedDamage, selected);
+    auto confirmed = game.prepareWorldUpdate();
+    game.commitSecurity(confirmed);
+    const auto &settled = *game.state();
+    require(settled.account.balance == originalBalance + 370 && settled.missions == originalMissions &&
+                settled.plotPhase == PlotScene{7, 3} && settled.plotFaithVersion == 1.25f &&
+                settled.progress->specialMissions == ((1 << 26) | (1 << 25)),
+            "Saved console damage did not settle with the version and phase changes");
 }
 void campaignNotice(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
     const FileData fitting{"Survey Analyzer", 2, 2, 0, 0, 1.25f, 24};

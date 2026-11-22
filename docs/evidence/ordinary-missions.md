@@ -3209,6 +3209,30 @@ A selected reply can resolve its own exact target and read that saved
 computer observation. The rule chooses any retry and settlement effects.
 [Reply hosts](../content/mail.md#computer-infection-evidence)
 
+<a id="campaign-disruption-objective"></a>
+`IsMissionComplete_ShinyHammer` at `0x0814eaa0` resolves the named LAN
+through `World::GetComputer` at `0x081706a0` and guards an absent target.
+It reads the running byte at `Computer+0xb6` and the pending deletion byte
+at `+0x114`. The running security sweep consumes the latter byte after
+publishing type-3 news. The offline sweep consumes it when bringing the
+computer back online. [File deletion evidence](file-deleter.md#all-generation-and-destruction-news)
+
+| Running | Deletion pending | Native result |
+| --- | --- | --- |
+| Yes | No | Send a retry message and leave the assignment active. |
+| Yes | Yes | Subtract 1.0 from Faith. |
+| No | No | Subtract 0.5 from Faith. |
+| No | Yes | Subtract 2.0 from Faith. |
+
+The successful branches clamp Faith to at least 0.2, send their outcome
+message, set byte `PlotGenerator+0x199`, settle objective 8 and schedule
+Act 4 scene 12 after `R(3)+2` hours. These reads used the pinned Linux
+program at revision `1792877132011:57ded7a6:3`.
+
+Standalone reads the existing running and file-bank flags and lets a
+selected reply choose the outcome, version change and settlement.
+[Reply hosts](../content/mail.md#computer-disruption-evidence)
+
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
 `PlotGenerator::PlayerContactsARUNMOR` at `0x08151950` gets that copy

@@ -257,7 +257,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v18', 'plot-reply-v10']
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v18', 'plot-reply-v11']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         scene['script'] = 'scripts/scene.lua'
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
@@ -269,6 +269,8 @@ def fixtures(root, base):
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'office': 'Survey Office', 'objective': 'Test the relay fault detector', 'receipt': 'Relay test completed',
             'retry': 'Relay fault unconfirmed', 'body': 'Report back once the test registers.',
+            'damage': 'Report relay damage', 'damage-receipt': 'Relay damage confirmed',
+            'undamaged': 'Relay damage unconfirmed',
             'briefing': {'format': 'icu-mf1', 'text': 'Send the relay test report to {contact}.',
                          'arguments': {'contact': 'string'}}}})
         (folder / scene['script']).write_text("""return {run=function(date, act, scene)
@@ -277,8 +279,28 @@ def fixtures(root, base):
                 "org.example.flow:objective", "org.example.flow:briefing")
             return nil
         end}""")
-        source = """return {handle=function(date, recipient, body)
-            if recipient ~= "internal@Arunmor.net" or body ~= "Relay report" then return false end
+        source = """local function damage()
+            if host.special_completed(25) == 1 then return true end
+            assert(host.campaign_act() == 7 and host.campaign_scene() == 2)
+            local address = host.campaign_computer_address("Survey Relay")
+            local running = host.campaign_computer_running(address)
+            local pending = host.campaign_deletion_pending(address)
+            if running and not pending then
+                host.notice(0, "Survey Office", "org.example.flow:office",
+                    "org.example.flow:undamaged", "org.example.flow:body")
+                return true
+            end
+            local reduction = running and 0.75 or pending and 1.25 or 0.25
+            host.set_campaign_program_version("faith", host.campaign_program_version("faith") - reduction)
+            assert(host.complete_special(25, true, "org.example.flow:damage-receipt"))
+            host.set_campaign_phase(7, 3)
+            FAIL
+            return true
+        end
+        return {handle=function(date, recipient, body)
+            if recipient ~= "internal@Arunmor.net" then return false end
+            if body == "Damage report" then return damage() end
+            if body ~= "Relay report" then return false end
             if host.special_completed(26) == 1 then return true end
             assert(host.campaign_act() == 7 and host.campaign_scene() == 1)
             assert(host.campaign_computer_address("survey relay") == "")
@@ -294,6 +316,8 @@ def fixtures(root, base):
             else
                 assert(version == 0.500000059604644775390625)
                 assert(host.complete_special(26, false, "org.example.flow:receipt"))
+                host.assign_special(25, 2, 120, recipient, "org.example.flow:office",
+                    "org.example.flow:damage", "org.example.flow:briefing")
                 host.set_campaign_phase(7, 2)
                 FAIL
             end

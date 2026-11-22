@@ -122,6 +122,8 @@ maps payment, both rating changes and the completion bit to selected campaign ru
 map received claims to the captured File Server bank.
 [Campaign infection objective](docs/evidence/ordinary-missions.md#campaign-infection-objective)
 maps the target name lookup and positive saved infection version to selected replies.
+[Campaign disruption objective](docs/evidence/ordinary-missions.md#campaign-disruption-objective)
+maps the running and pending-deletion flags to independent reply inputs.
 [Campaign program submissions](docs/evidence/ordinary-missions.md#campaign-program-submissions)
 map the native file checks to the queued attachment snapshot.
 [Campaign notice attachments](docs/evidence/ordinary-missions.md#campaign-notice-attachments)

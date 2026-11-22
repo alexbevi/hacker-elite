@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v10`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v11`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -968,6 +968,24 @@ predicate, and any settlement or retry effects. Standalone reads the existing
 [per-computer infection observation](sessions.md#saved-revelation-observations)
 after reopening. The built-in objective handler remains open.
 [Native infection objective](../evidence/ordinary-missions.md#campaign-infection-objective)
+
+#### Computer disruption evidence
+
+`plot-reply-v11` inherits version 10 and adds two queries on a captured
+computer address.
+
+| Host | Result |
+| --- | --- |
+| `campaign_computer_running(address) -> boolean` | Read the computer's saved running flag. |
+| `campaign_deletion_pending(address) -> boolean` | Read the captured file bank's pending-deletion flag. |
+
+The deletion query reads the flag consumed by the
+[security sweep](security.md#selected-offline-recovery). A bank can be empty
+after the sweep has cleared its flag. An unknown computer or a missing bank
+for the deletion query rejects the callback. The reply chooses the outcome
+for each combination and can publish the assignment result, version change,
+phase and notice together. The built-in objective handler remains open.
+[Native disruption objective](../evidence/ordinary-missions.md#campaign-disruption-objective)
 
 ### Incoming campaign programs
 

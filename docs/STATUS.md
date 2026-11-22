@@ -130,7 +130,9 @@ and [test-selection policy](TESTING.md).
   queued and restored Player mail and use
   [delivery-bank evidence](content/mail.md#delivery-bank-evidence) or a
   [target's infection version](content/mail.md#computer-infection-evidence)
-  for objective checks. They can read an [attached program's metadata](content/mail.md#attached-programs)
+  for objective checks. They also read the target's
+  [running and pending-deletion flags](content/mail.md#computer-disruption-evidence)
+  independently. Selected replies can read an [attached program's metadata](content/mail.md#attached-programs)
   from the saved submission and compare it with a
   [saved campaign version](content/sessions.md#campaign-program-versions).
   A selected reply can choose the [saved faction](content/sessions.md#campaign-faction)
