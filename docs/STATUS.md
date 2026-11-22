@@ -132,7 +132,9 @@ and [test-selection policy](TESTING.md).
   campaign callback before disconnect and ordinary log activity. The campaign
   saves attempts on clean targets, including resisted attempts. Selected rules
   can publish outbreak news and a follow-up scene after a new infection.
-  Built-in outbreak outcomes, tool entry and endings remain open.
+  [Console RUN](content/security.md#selected-console-programs) can invoke a
+  selected campaign program rule after its delayed file lookup. Built-in
+  program effects, outbreak outcomes and endings remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

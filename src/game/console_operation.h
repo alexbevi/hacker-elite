@@ -9,12 +9,14 @@
 namespace HackerElite {
 enum class ConsoleDirectory { Root, Public, User, Logs, Records, System };
 std::string_view consoleDirectoryName(ConsoleDirectory directory);
-enum class ConsoleAction { Enter, Delete, Erase, Shutdown };
+const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowerName);
+enum class ConsoleAction { Enter, Delete, Erase, Shutdown, Run };
 enum class ConsoleOutcome { Opened, Ready, ReadyFormat, Applied, Declined, Proxy, Firewall, Inaccessible, Reboot, KernelMissing };
 struct ConsoleRequest {
     ConsoleAction action;
     ConsoleDirectory directory = ConsoleDirectory::Root;
     bool systemFilesDeleted = false;
+    std::string_view program{};
 };
 struct ConsoleInput {
     // Borrowed for one synchronous rule invocation.

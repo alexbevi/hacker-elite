@@ -1788,7 +1788,7 @@ they do not establish native execution or a playable Player mission.
 | ConsoleScreenInterface::RunCommand(char*) | `0x08091470` | Lowercase the whole input and search substrings in precedence help, dir, cd-space, delete, run-space, exit, shutdown, disconnect. CD and RUN take the whole line starting at byte 3 or 4, even if their matching substring appeared later. |
 | ConsoleScreenInterface::RunCommand_TEXT / TEXT_DIR / WaitingCallback | `0x080911a0` / `0x080913d0` / `0x08090890` | Shift the 21 rows and reveal the last caption over 200 milliseconds while paused. TEXT_DIR resolves the current prompt when executed. WaitingCallback unpauses the current console. |
 | ConsoleScreenInterface::RunCommand_DIR / HELP | `0x08092a50` / `0x080900c0` | Front insertion reverses listing traversal. Root displays sys/rec/log/usr/pub; SYS displays kernel/os/boot until the interface deletion flag is set. USR traverses sparse extent; LOG traverses visible slots. Help lists the eight supported native commands including RUN. |
-| ConsoleScreenInterface::RunCommand_RUN | `0x08090990` | Initial execution requires USR, exact lowercased file name and executable type 2. It queues start text, Started and a second-phase command delayed 1000 ms. That callback calls the Revelation, Faith or RevelationTracer plot functions for their exact names. Standalone RUN remains unsupported pending those effects. |
+| ConsoleScreenInterface::RunCommand_RUN | `0x08090990` | Initial execution requires USR, exact lowercased file name and executable type 2. It queues start text, Started and a second-phase command delayed 1000 ms. That callback calls the Revelation, Faith or RevelationTracer plot functions for their exact names. Standalone RUN dispatches selected program rules. |
 | ConsoleScreenInterface::AddUser / EXIT / DISCONNECT | `0x080908b0` / `0x08090330` / `0x08090290` | Queue session-start and raw user-name text. EXIT runs the configured next screen; DISCONNECT disconnects/resets the Player connection and opens the new-location screen. |
 | ConsoleCommand constructor / destructor | `0x0808fdc0` / `0x0808fd80` | Copy a nonnull command payload and delete it with the command. The interface destructor destroys the pending list. |
 | ConsoleScreenInterface::MessageDraw | `0x08093440` | Clear each row and set RGB 0.6/1.0/0.6, then call text_draw; that callee overwrites the color with DefaultText. |
@@ -2998,6 +2998,17 @@ reads it. Body 102 captures known totals. `Infected` calls
 more than 19 entries. This calls the built-in response, including a scene ten
 seconds later. The selected outbreak hook receives the count after append so
 a campaign can supply its response. The shipped outbreak sequence remains open.
+
+<a id="console-program-entry"></a>
+`ConsoleScreenInterface::RunCommand_RUN` `0x08090990` scans file slots to the
+sparse extent on both phases. The first checks USR and executable type 2
+before queuing two captions and the 1,000 ms continuation. The continuation
+resolves the first case-folded filename again and dispatches by name. On the
+Revelation branch it reads the file version at `+0x54` and calls `RunRevelation`
+`0x0814e470` with the computer address. Standalone rechecks type 2 at dispatch
+and uses original launch captions. The selected program rule gets the live
+file and trace facts on this checked world candidate. The built-in program
+effects remain open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

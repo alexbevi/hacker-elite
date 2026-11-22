@@ -3067,6 +3067,13 @@
       },
       "state_schema": null
     },
+    "world.plot-program": {
+      "script": "scripts/plot.lua",
+      "exports": {
+        "execute": {"function": "execute", "arguments": ["integer", "string", "string", "number", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "world.lan": {
       "script": "scripts/company_world.lua",
       "exports": {

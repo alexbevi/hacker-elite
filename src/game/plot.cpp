@@ -20,6 +20,7 @@ constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply"
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
 constexpr std::string_view outbreakTarget = "org.hackerelite.base:world.plot-outbreak";
+constexpr std::string_view programTarget = "org.hackerelite.base:world.plot-program";
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -352,6 +353,24 @@ void PlotEffects::merge(const PlotEffects &other) {
     computersChanged |= other.computersChanged;
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
+}
+bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
+                    const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
+    if (!content.providers().contains(programTarget)) return false;
+    const auto selected = content.behavior(programTarget);
+    if (!selected.requirements.contains("plot-program-v1")) return false;
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(candidate.worldSchedule && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("execute") &&
+            exports.at("execute").arguments == std::vector{Integer, String, String, Number, Integer} &&
+            exports.at("execute").result == Nil, "Plot program requires a schedule and stateless execute callback");
+    auto &schedule = *candidate.worldSchedule;
+    const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(address),
+        program.title, double(program.version), std::int64_t(trace)};
+    (void)runPlot(content, programTarget, "execute", candidate, schedule, args, {}, std::move(cancellation));
+    selectPlotSceneDispatch(content, schedule);
+    return true;
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, ScriptCancellation cancellation) {

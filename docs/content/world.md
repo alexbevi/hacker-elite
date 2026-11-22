@@ -418,7 +418,7 @@ It runs after a successful transmission or a scene that starts a new infection.
 unknown. The rule has `random`, `news` and `schedule_scene` with the same
 arguments and queue limits as scene rules. It decides when to act. Its
 effects and RNG draws publish with the parent update. Built-in outbreak
-outcomes, tool entry and endings remain open.
+outcomes, program effects and endings remain open.
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named

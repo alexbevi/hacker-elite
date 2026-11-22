@@ -1608,8 +1608,8 @@ the selected access-log writer's console event. Effects stage a complete private
 candidate and retain connection/security/access scope. Commit checks the world,
 authority and cancellation again, preserves live FileBank addresses, and publishes
 logs, file contents, running state and authentication authority together.
-Consumed, moved-from, stale and cancelled commands cannot publish. Provider errors
-retire the console rule and expose only a host diagnostic. Pending UI callbacks
+Consumed, moved-from, stale and cancelled commands cannot publish. Errors in
+`world.console` retire that rule and expose only a host diagnostic. Pending UI callbacks
 prepare against the then-current world instead of retaining a candidate
 across presentation delays. No new save fields or provider-state schema are added.
 
@@ -1630,16 +1630,32 @@ The parser preserves native ASCII lowercase and substring precedence, CD/RUN
 argument offsets, first-greater-than splitting and execution-time echo prompts.
 Directories remain protocol values. Root, SYS, sparse USR and visible LOG listing
 order and inaccessible PUB/REC text follow the recovered controller. Enter and
-Post share submission. EXIT returns to the captured host's menu; DISCONNECT uses
-the normal checked Player disconnect and lost-login presentation. Story program
-execution through RUN remains explicitly unavailable, including Revelation,
-Faith and RevelationTracer, until their plot state and consequences exist.
+Post share submission. EXIT returns to the captured host's menu. DISCONNECT uses
+the normal checked Player disconnect and lost-login presentation.
 
 Console captions use `org.hackerelite.base:remote.console.*`; output uses native text wrapping inside
 one clipped row, the ten-pixel inset and the theme DefaultText color. Native
 ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
-shaped presentation is otherwise requested; UTF-8 rows use the fallback pipeline. English retains native spacing and
-spelling. C++ owns glyph preparation before publication, modal Proxy refusal for
-shutdown, queued deletion refusals and output reveal. The VM contract is
-v276 and save body remains 60. Tests use synthetic SDL input and software-rendered
-pixels; they do not establish physical input or retail interactive parity.
+shaped presentation is otherwise requested. UTF-8 rows use the fallback pipeline.
+C++ owns glyph preparation before publication, modal Proxy refusal for shutdown,
+queued deletion refusals and output reveal. Tests use synthetic SDL input and
+software-rendered pixels.
+
+## Selected console programs
+
+`RUN` looks up the first matching filename in the sparse `usr` bank using
+ASCII case folding. A type-2 file queues the launch captions and a callback
+with a 1,000 ms UI delay. The callback resolves the name again on the current
+authorized computer and checks that the file is still executable. The queue
+owns the callback until it fires or the console closes.
+
+A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
+`plot-program-v1` rule. The export is
+`execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
+It receives the stored title and version of the current file. Trace values
+are 0 for idle, 1 for active and 2 for reached. The rule can use `random`,
+`news` and `schedule_scene` under the shared campaign contract. News, the world
+RNG and queued scenes publish through the checked console transaction. Script
+errors discard those effects. The shipped pack launches eligible files and
+has no campaign program rule. The individual story programs remain open.
+[Native console evidence](../evidence/ordinary-missions.md#console-program-entry)

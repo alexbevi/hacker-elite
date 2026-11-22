@@ -1349,7 +1349,18 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     data->world = true; data->console = true;
     auto outcome = ConsoleOutcome::Opened;
     if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
-    else {
+    else if (request.action == ConsoleAction::Run) {
+        outcome = ConsoleOutcome::Declined;
+        const auto *file = request.directory == ConsoleDirectory::User ? findConsoleFile(*host->files, request.program) : nullptr;
+        if (file && file->data.type == 2) {
+            const auto &progress = data->connection->snapshot.progress;
+            auto trace = PlotTrace::Idle;
+            if (progress.tracing)
+                trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
+            if (runPlotProgram(*_security->_content, *data->after, address, file->data, trace, cancellation))
+                outcome = ConsoleOutcome::Applied;
+        }
+    } else {
         auto result = _security->_console.prepare(
             {description->systems, &*host->files, &*computer->logs, _state->date, !atLanMainServer()}, request);
         outcome = result.outcome;

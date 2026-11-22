@@ -14,7 +14,7 @@ namespace {
 constexpr std::size_t rowCount = 21;
 constexpr std::string_view prefix = "org.hackerelite.base:remote.console.";
 enum class Kind { Text, Echo, Help, Directory, ChangeDirectory, Delete, EraseUser, EraseLogs, EraseSystem,
-                  Shutdown, Exit, Disconnect, Run };
+                  Shutdown, Exit, Disconnect, Run, Execute };
 struct Command {
     Kind kind;
     std::string value{};
@@ -232,6 +232,19 @@ struct ConsolePage::State {
         }
         prepend(std::move(next),&change);
     }
+    void run(const std::string &name) {
+        if (directory != ConsoleDirectory::User) {
+            prepend({message("invalid-directory")});
+            return;
+        }
+        const auto *file = findConsoleFile(files(), name);
+        if (!file || file->data.type != 2) {
+            prepend({message(file ? "run.not-executable" : "run.missing")});
+            return;
+        }
+        prepend({message("run.start", 0, {{"name", file->data.title}}), message("run.started"),
+                 {Kind::Execute, name, 1000}});
+    }
     void execute(Command command) {
         switch (command.kind) {
         case Kind::Echo: command.value=prompt()+command.value; [[fallthrough]];
@@ -260,7 +273,12 @@ struct ConsolePage::State {
         case Kind::Shutdown: shutdown(); break;
         case Kind::Exit: request=ConsoleNavigation::Menu; break;
         case Kind::Disconnect: request=ConsoleNavigation::Disconnect; break;
-        case Kind::Run: prepend({message("run.unavailable")}); break;
+        case Kind::Run: run(command.value); break;
+        case Kind::Execute: {
+            auto change = session->prepareConsole({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
+            if (change.outcome() == ConsoleOutcome::Applied) session->commitConsole(change);
+            break;
+        }
         }
     }
     void action(const std::shared_ptr<Button> &control, Button::Callback callback) {

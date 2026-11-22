@@ -22,17 +22,31 @@ if __name__ == '__main__':
         folder = root / 'selected'
         manifest = gameplay_pack(folder)
         model = json.loads((base / 'manifest.json').read_text())
-        manifest['requires'] += ['console-operations-v1']
+        manifest['requires'] += ['console-operations-v1', 'plot-program-v1']
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.console'])
         declaration['script'] = 'scripts/flow.lua'
-        manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.console': 'rule'}
+        program = copy.deepcopy(model['behaviors']['world.plot-program'])
+        program['script'] = 'scripts/program.lua'
+        manifest['behaviors'] = {'rule': declaration, 'program': program}
+        manifest['replacements'] = {'org.hackerelite.base:world.console': 'rule',
+                                    'org.hackerelite.base:world.plot-program': 'program'}
         write_json(folder / 'manifest.json', manifest)
         source = (base / 'scripts/console.lua').read_text()
         marker = 'if directory == "usr" then host.format_files()'
         assert source.count(marker) == 1
         (folder / 'scripts/flow.lua').write_text(source.replace(marker, 'if directory == "usr" then return false'))
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'headline': 'Field instruments calibrated', 'details': 'The station recorded a fresh reading.'}})
+        (folder / program['script']).write_text('''return {execute=function(date, address, title, version, trace)
+    assert(address == "10.20.30.41" and version == 1.25 and trace == 0)
+    assert(title == "Calibration Probe" or title == "Broken Sensor")
+    local kind = host.random(100, 999)
+    host.news(kind, "org.example.flow:headline", "org.example.flow:details")
+    if title == "Broken Sensor" then error("synthetic program failure") end
+    host.schedule_scene(date + 10, 8, 1)
+    return nil
+end}''')
         bad, _ = translation_fixture(root / 'bad-console', namespace='org.hackerelite.base', locale='en',
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
         bad['dependencies'] = {'org.hackerelite.base': model['version']}

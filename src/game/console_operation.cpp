@@ -16,6 +16,15 @@ std::string_view consoleDirectoryName(ConsoleDirectory directory) {
     constexpr std::array names{"/","pub","usr","log","rec","sys"};
     require(static_cast<unsigned>(directory) < names.size()); return names[static_cast<unsigned>(directory)];
 }
+const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowerName) {
+    for (const auto &entry : files.entries()) {
+        if (entry && std::ranges::equal(entry->data.title, lowerName, [](char stored, char name) {
+                if (stored >= 'A' && stored <= 'Z') stored += 'a' - 'A';
+                return stored == name;
+            })) return &*entry;
+    }
+    return nullptr;
+}
 ConsoleRule::ConsoleRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target); _provider = selected.provider;

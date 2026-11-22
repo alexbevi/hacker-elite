@@ -9,5 +9,6 @@ return {
     run=function() error("No plot scene rule selected") end,
     handle=function() return false end,
     recover=function() error("No plot recovery rule selected") end,
-    observe=function() return nil end
+    observe=function() return nil end,
+    execute=function() return nil end
 }

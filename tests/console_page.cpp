@@ -18,7 +18,7 @@ namespace fs=std::filesystem;
 using Json=nlohmann::json;
 std::string phase;
 void require(bool value,std::string_view reason) { if(!value)throw std::runtime_error(phase+": "+std::string(reason)); }
-struct FixtureOptions { bool custom=false, proxy=false, sparse=false, bad=false, test=false; };
+struct FixtureOptions { bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false; };
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession game;
@@ -60,6 +60,12 @@ struct Fixture {
                 target.logs=AccessLogBank::restore({{{},AccessLog{state.date,"retained","PLAYER",2,0,{}}}});
                 auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
                 const auto first=bank.entries()[0]->id;require(bank.insert({"Zoë's {file}%s",1,2}).has_value()&&bank.erase(first),"Cannot prepare sparse files");
+            }
+            if (options.programs) {
+                state.plotRevelationVersion = 0.2f;
+                auto &bank = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
+                for (const auto name : {"Calibration Probe", "Broken Sensor"})
+                    require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
             }
             return state;
         };
@@ -141,7 +147,7 @@ void pageChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data
         if(oldLogs.entries()[i].visible)require(newLogs[i].visible==AccessLog{f.game.state()->date,"Unknown"," ",-1,0,{}},"Console LOG did not publish native sentinel");
         else require(!newLogs[i].visible,"Console LOG filled a visible hole");
     }
-    page.command("run revelation");page.suffix({"Remote program execution is not available."});
+    page.command("run missing");page.suffix({"Invalid directory"});
     page.buttons.highlight(page.buttons.get("console_typehere"));
     SDL_Event composition{};composition.type=SDL_EVENT_TEXT_EDITING;composition.edit.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));composition.edit.text="ime";
     require(page.view->event(composition,++f.now),"Console did not retain composition input");
@@ -183,6 +189,71 @@ void pageChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data
     denied.messages.update(proxy.now+5000);
     require(denied.messages.visible()&&denied.messages.text()=="Denied access by Proxy Server"&&proxy.game.state()->findComputer(Test::companyInternal)->running,"Shutdown Proxy refusal lost modal or changed running state");
     }
+}
+void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                   const fs::path &base, const fs::path &font) {
+    phase = "console program";
+    const auto queueProgram = [](Page &page) {
+        page.post("RUN CALIBRATION PROBE");
+        for (unsigned steps = 0; page.rows().back() != "Program started."; ++steps) {
+            require(steps < 2000, "Program launch captions did not finish");
+            page.update(1);
+        }
+        page.update(1);
+        return page.f.now + 1000;
+    };
+    {
+        Fixture f(root, data, base, font, "program", {.custom = true, .programs = true});
+        Page page(f, renderer);
+        page.command("cd usr");
+        page.command("run absent");
+        page.suffix({"Program file not found."});
+        page.command("run fixture data");
+        page.suffix({"This file is not executable."});
+
+        auto &state = *f.game.state();
+        const auto before = state;
+        const auto deadline = queueProgram(page);
+        page.suffix({"Launching Calibration Probe.", "Program started."});
+        page.view->update(deadline);
+        require(state.sameWorld(before), "Program changed the world before its strict deadline");
+        f.now = deadline;
+        page.update(1);
+        SessionRandom random(before.randomSeed);
+        const auto kind = random.draw(100, 999);
+        require(state.randomSeed == random.state() && state.news->size() == 1 && state.news->front().type == kind &&
+                    state.worldSchedule->pendingPlot == PlotSceneEvent{state.date + 10, before.worldSchedule->nextSequence, 8, 1},
+                "Delayed program lost its news, RNG or queued scene");
+        page.drain();
+
+        const auto accepted = state;
+        bool rejected = false;
+        try { page.command("run broken sensor"); }
+        catch (const std::runtime_error &) { rejected = true; }
+        require(rejected && state.sameWorld(accepted), "Failed program published staged effects");
+        f.game.save(*f.shared->sessions, *f.shared->content);
+        const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+        require(saved && saved->state.sameWorld(state), "Saved program news or scene changed on reopen");
+    }
+
+    Fixture cancelled(root, data, base, font, "program-cancelled", {.custom = true, .programs = true});
+    Page abandoned(cancelled, renderer);
+    abandoned.command("cd usr");
+    (void)queueProgram(abandoned);
+    auto &bank = *std::ranges::find(cancelled.game.state()->hosts, Test::companyInternal, &SessionHost::address)->files;
+    const auto *pending = findConsoleFile(bank, "calibration probe");
+    require(pending, "Cannot find the queued fixture program");
+    const auto file = *pending;
+    require(bank.erase(file.id), "Cannot remove the queued program");
+    const auto missing = *cancelled.game.state();
+    abandoned.drain();
+    require(cancelled.game.state()->sameWorld(missing), "Removed program executed after the delay");
+    require(bank.insert(file.data).has_value(), "Cannot restore the fixture program");
+    (void)queueProgram(abandoned);
+    const auto beforeClose = *cancelled.game.state();
+    abandoned.view.reset();
+    require(cancelled.game.state()->sameWorld(beforeClose) && cancelled.game.state()->news->empty(),
+            "Closing the console published an unexecuted program");
 }
 void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
     const auto custom=options.custom;
@@ -263,6 +334,7 @@ int main(int argc,char **argv) {
         require(bool(window),"Window creation failed");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer creation failed");Json native;std::ifstream(fs::path(argv[3])/"console-native.json")>>native;
         pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
+        programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});
