@@ -74,7 +74,7 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish dynamic assets and plot-company setup. The
+Finish plot-company setup after mounted LAN startup. The
 [Protovision game server](content/authentication.md#protovision-game-server)
 opens its password gate, hints, briefing and exercise. The first Close
 records its special mission and news, then disconnects. Introversion's
@@ -89,7 +89,8 @@ The [LAN view](content/authentication.md#external-lan-router) draws saved
 authored anchors. [Mounted LAN startup](content/world.md#mounted-lan-definitions)
 creates the owning company and supported authored networks, including radio
 receivers, wired access to untunable nodes and notes on eligible status pages.
-Complete native RNG draw parity remains open.
+The authored company uses the native truncation order for size, growth and
+alignment. Complete native RNG draw parity remains open.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

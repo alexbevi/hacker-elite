@@ -698,7 +698,8 @@ ordinary company official assignment, before warm-up. The selected
 `authored-lan-opening-v1`, API 1 and `behaviors-v1`. The operation reserves the
 declared address and position. The provider creates the company and its ordinary
 facilities and stock history, assigns officers and builds the authored computer
-at the reservation. The authored type-0x40 computer stays out of the kind-8
+at the reservation. Size, growth and alignment draw in that order and truncate
+their extended results. The authored type-0x40 computer stays out of the kind-8
 mission target pool. Its files, logs, security and LAN node credentials belong
 to the first saved world. Restore uses that world without visiting the sources.
 

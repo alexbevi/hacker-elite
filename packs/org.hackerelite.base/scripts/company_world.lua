@@ -739,7 +739,9 @@ local authored_kinds = {
 
 local function authored_lan(company, address, name, x, y)
     host.world()
-    local size, growth, alignment = company_dimensions()
+    local size = truncate(normal(20.0, 20.0))
+    local growth = truncate(normal(10.0, 20.0))
+    local alignment = truncate(normal(0.0, 50.0))
     local words = tokens("data/wordlist.txt", false)
     build_company(company, size, growth, alignment, words)
     host.authored_officials()

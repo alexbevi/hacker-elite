@@ -2035,6 +2035,15 @@ stock history first. The loader then selects the boss and administrator and
 creates the separate, untargetable type-0x40 computer at the declared address.
 It uses trace speed 5, trace action 9, a level-5 proxy and a level-5 monitor.
 
+The loader draws company size, growth and alignment with normal parameters
+`(20, 20)`, `(10, 20)` and `(0, 50)`. The `FISTP` conversions at
+`0x0812de91`, `0x0812ded3` and `0x0812df1c` use the truncating control word
+and consume the extended results directly. Ordinary company generation has
+separate binary32 stores for size and growth. The authored provider truncates
+directly. The startup fixture imports a second definition from a copy of the
+first saved world. Its size draw is just below 25 and would round to 25 through
+binary32. The fixture checks that the new company gets 24.
+
 The file then supplies four sections delimited by period lines. Node rows
 hold a printed label, a factory tag, integer diagram coordinates and four
 signed integers for security and three assignments. The factory's returned

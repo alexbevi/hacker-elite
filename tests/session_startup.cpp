@@ -14,6 +14,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <map>
 #ifndef _WIN32
@@ -311,6 +312,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Resources reopened;
         reopened.load(root, ResourceVariant::MacOS);
         require(reopened.reader().list("data/lans/", ".txt").empty(), "Reopened mount retained the removed LAN definition");
+        const auto precisionFile = authoredFile.parent_path() / "precision.txt";
+        {
+            std::ofstream definition(precisionFile);
+            definition << "NAME Precision Router\nCOMPANY Precision Laboratory\nIP 111.402.77.10\nXPOS 22\nYPOS 19\n"
+                          "0 ROUTER 7 30 1 -1 -1 -1\n.\n.\n.\n.\n";
+            require(bool(definition), "Could not write the precision LAN fixture");
+        }
+        Resources precision;
+        precision.load(root, ResourceVariant::MacOS);
+        const CompanyWorldSource precisionSource{
+            [&] { return loadSessionMask(precision, state.profile.gateway.defcon); },
+            [&](std::string_view key) { return precision.read(key); }};
+        auto precisionWorld = state;
+        // The first normal draw is 24.999999469..., which a binary32 store rounds to 25.
+        precisionWorld.randomSeed = 445740;
+        const auto imported = prepareAuthoredLans(*shared->content, precisionWorld, precisionSource, precision.reader());
+        const auto &companies = imported.companyWorld->companies;
+        const auto company = std::ranges::find(companies, "Precision Laboratory", &SessionCompany::name);
+        require(company != companies.end() && company->size == 24 && company->growth == 11 && company->alignment == -20,
+                "Authored LAN company dimensions did not truncate the three ordered extended results");
+        fs::remove(precisionFile);
         auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
                                           reopened.reader());
         GameSession resumed;
