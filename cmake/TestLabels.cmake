@@ -117,6 +117,7 @@ label_test_domain(missions
     social-mission-journey-contract
     criminal-mission-journey-contract
     financial-mission-journey-contract
+    skilled-career-journey-contract
     financial-trace-mission-journey-contract
     mission-board-contract
     all-file-theft-contract
@@ -464,6 +465,7 @@ set_property(TEST
     social-mission-journey-contract
     criminal-mission-journey-contract
     financial-mission-journey-contract
+    skilled-career-journey-contract
     financial-trace-mission-journey-contract
     security-reset-journey-contract
     initialized-service-journey-contract

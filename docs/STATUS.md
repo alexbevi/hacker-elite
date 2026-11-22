@@ -306,7 +306,12 @@ and [test-selection policy](TESTING.md).
   [FINANCIAL journey](evidence/ordinary-missions.md#earned-financial-framing)
   verifies the NPC bank transfer, same-bank breach and arrest, paid claim and
   recurring offers through five checkpoints.
-  Full career/startup population, remaining LAN behavior and built-in campaign outcomes remain open.
+  The [Skilled career journey](testing/recipes.md#career-progression) earns
+  rank 6 from a fresh world through paid file and bank-balance jobs. The board
+  shows a newly generated remove-computer offer, retains it across reopen and
+  displays another live offer afterward.
+  Later career progression, startup parity, remaining LAN behavior and built-in
+  campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

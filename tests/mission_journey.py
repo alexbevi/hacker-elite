@@ -89,6 +89,9 @@ def prepare_financial(root, base):
     folder = root/'custom'
     custom = json.loads((folder/'manifest.json').read_text())
     (folder/'scripts/generation.lua').write_text(financial_live_rule((folder/'scripts/generation.lua').read_text()))
+    generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
+    custom['requires'].remove('mission-generation-v15')
+    custom['requires'].append(generation_feature)
     query = copy.deepcopy(model['behaviors']['missions.financial-query'])
     query['script'] = 'scripts/financial-query.lua'
     custom['behaviors']['missions.financial-query'] = query
@@ -426,7 +429,8 @@ if __name__ == '__main__':
         index = sys.argv.index('--retail')
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
     trace = '--financial-trace' in sys.argv
-    financial = trace or '--financial' in sys.argv
+    career = '--career' in sys.argv
+    financial = trace or career or '--financial' in sys.argv
     fixture = os.environ.get('HE_MISSION_FIXTURE')
     resume_paid = '--resume-paid' in sys.argv
     inspect_only = '--inspect-only' in sys.argv
@@ -451,6 +455,8 @@ if __name__ == '__main__':
             scenarios = ['criminal-default', 'criminal-custom']
         if financial:
             scenarios = ['financial-trace-default', 'financial-trace-custom'] if trace else ['financial-default', 'financial-custom']
+        if career:
+            scenarios = ['financial-career-default']
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -459,7 +465,7 @@ if __name__ == '__main__':
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             if not inspect_only:
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
-                                        timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial', '--financial-trace']) else 360)
+                                        timeout=1000 if financial or any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
                 print(result.stdout, end='', flush=True)
                 assert 'mission-journey-private-key' not in result.stdout + result.stderr
                 assert result.returncode == 0, result.stderr
@@ -467,11 +473,11 @@ if __name__ == '__main__':
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial', '--financial-trace']) else 90)
+                                    timeout=300 if financial or any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
-            if '--social' in sys.argv or '--criminal' in sys.argv or financial:
+            if '--social' in sys.argv or '--criminal' in sys.argv or (financial and not career):
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
                 print(result.stdout, end='', flush=True)
                 assert 'mission-journey-private-key' not in result.stdout + result.stderr

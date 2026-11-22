@@ -12,8 +12,10 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
 - Check ordinary offer generation, NPC outcomes and progression across a full
-  career. Preserve actual world effects for NPC trace, ALL-file, bank-transfer
-  and shutdown attempts.
+  career. The [earned Skilled journey](testing/recipes.md#career-progression)
+  links paid file and financial work to the first live remove-computer offers.
+  Preserve actual world effects for NPC trace, ALL-file, bank-transfer and
+  shutdown attempts.
 - Close the opening RNG and notification gaps.
 
 ## Mission families and LANs

@@ -277,11 +277,33 @@ it does not author rank, funds, installed tools or missions. Default invocations
 still run the complete journey.
 The default and custom paths retain a further assignment, compare three complete
 world/RNG projections and continue after catalog and gameplay-rule replacement in
-separate processes. --scenario selects one path. With the same retained fixture,
+separate processes. Reopening checks the UI readings against the account values
+at the saved checkpoint. World activity can change those values after a claim.
+--scenario selects one path. With the same retained fixture,
 --financial --inspect-only repeats only restored and reselected UI continuation;
 add --retail macos PATH for local retail-asset views. Each inspection checks
 unchanged profile bytes and modification times, including after in-memory rewards
 and further recurring assignments.
+
+### Career progression
+
+`skilled-career-journey-contract` runs `mission_journey.py --career`. It opens
+a fresh synthetic world with the default pack, completes the test assignment
+and earns Intermediate through paid file work. It then accepts live bank-balance
+jobs, reads the account values through the Desktop and earns Skilled by
+submitting the answers. The Status pane shows the earned rank. The board shows
+a newly generated remove-computer offer at that rank. A fresh process checks
+the complete saved record, displays the retained offer and waits for another.
+The driver checks that reopening and the in-memory continuation leave the
+source profile bytes and modification times intact.
+
+The route fixture prepares a bounded set of discovered relays. The recurring
+checks allow an unexpired job to leave the board when its ID appears in an NPC's
+queue. The journey covers the career through the first Skilled offers. Later
+ranks, remove-computer completion in this same world and native startup parity
+remain separate checks.
+
+### Financial transfer tracing
 
 financial-trace-mission-journey-contract selects --financial-trace on the same
 driver. It earns the prerequisites afresh, accepts generated TraceTransfer work,
