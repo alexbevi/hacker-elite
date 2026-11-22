@@ -80,8 +80,10 @@ add the stock market, Protovision, OCP, Steve Jackson Games and Introversion
 between InterNIC and Uplink, with credits before the Player bank. The ordered
 opening places InterNIC and Uplink's sites at their constructors before the
 associated password, account or bank draws. The [stock market](content/authentication.md#stock-market-quotes)
-supports sign-in, quote filtering and monthly price history. Account
-registration, administration, holdings and trades remain open.
+supports sign-in, quote filtering and monthly price history.
+[Account registration](evidence/initialized-computers.md#stock-market-registration)
+and [administration, holdings and trades](evidence/initialized-computers.md#stock-market-administration-and-trading)
+have native control-flow evidence and remain open.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 The [LAN view](content/authentication.md#external-lan-router) draws saved

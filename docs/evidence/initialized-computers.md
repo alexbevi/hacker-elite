@@ -244,6 +244,52 @@ with the prior year. Verified in Linux x86 revision
 shared Desktop login and a distinct list and history layout. Registration,
 administration, holdings and trading are open.
 
+#### Stock market registration
+
+`WorldGenerator::GenerateStockMarket` `0x0815c020` adds the registration
+option to public page 1 with a security threshold of 10. Page 2 is a dialog
+with a Name field and two password fields. Cancel returns to page 1. Submit
+calls `ScriptLibrary::Script12` `0x08061e00`. A password mismatch reports an
+error before any mutation. On equality the script truncates the Name and
+password to 32 bytes each, then adds a record with those fields and security
+3 to the current computer. `RecordBank::AddRecord` `0x0811c480` passes it
+directly to the list without a Name lookup.
+
+`Computer::GenerateAccessCode` `0x08109bd0` serializes the credentials in a
+128-byte buffer. `Agent::GiveLink` `0x08100cf0` prepends the market address
+when missing. `Agent::GiveCode` `0x08101540` keeps an identical code and
+replaces an existing code at that address when the parsed account Name
+matches. The script then grants security 3 to the entered Name and opens
+confirmation page 3. Its acknowledgement leads to authenticated menu 5.
+The dialog's handling of untouched or empty fields needs a separate check.
+
+#### Stock market administration and trading
+
+Menu 5 admits security 1 to administration page 8. Its Logs option leads
+to page 10, which reads the market computer's logs and returns to page 8.
+Done returns to menu 5. The constructor also creates Records page 9 with
+Return to page 8. Page 8 has no option targeting page 9.
+
+`SharesViewScreenInterface::Create` `0x080b2a10` installs trading controls
+only below security 10. `BuyClick` `0x080b3590` and `SellClick` `0x080b34f0`
+pass +10 and −10 respectively to `Player::TradeShares` `0x08165e50`, then
+refresh the displayed position. The player's company-keyed holdings store
+two signed integers, quantity and total paid. `UpdateStatus` `0x080b27e0`
+uses the current quote times quantity as the position value and subtracts
+total paid to show profit.
+
+Buying checks the current balance against the current quote times quantity.
+An accepted buy increases quantity and total paid and debits the same cost
+through `Person::ChangeBalance` `0x08164610`. A sell with positive holdings
+credits the current quote times the sold quantity and reduces total paid in
+proportion to the retained quantity. The x87 sequence at `0x081660be` through
+`0x081660ed` computes `paid × (1 + delta / held)` and truncates toward zero.
+A full sale retains a zero position entry. Trade quantity products and
+balance deltas use signed 32-bit machine arithmetic.
+
+The registration, administration and trade reads used the pinned Linux x86
+program at revision `1792877132011:57ded7a6:3`.
+
 ## Mapping into the next implementation
 
 The following are required integration decisions, not active APIs or saved fields:
