@@ -395,6 +395,7 @@ void verifyOpeningSchedule(const SessionState &state) {
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
                 state.plotFaction == PlotFaction::Unaligned && state.plotPhase == PlotScene{0, 0} &&
+                state.plotRecoveryGate == false &&
                 state.worldSchedule && state.worldSchedule->pendingPlot,
             "Startup lost a campaign program version or pending scene");
     const auto &plot = *state.worldSchedule->pendingPlot;
@@ -732,6 +733,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         plotInput.plotFaithVersion.reset();
         plotInput.plotFaction.reset();
         plotInput.plotPhase.reset();
+        plotInput.plotRecoveryGate.reset();
         plotInput.plotInfectionAttempts.reset();
         plotInput.worldSchedule->pendingPlot.reset();
         plotInput.randomSeed = 90817;
@@ -777,6 +779,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->plotFaithVersion == state.plotFaithVersion &&
                     resumed.state()->plotFaction == state.plotFaction &&
                     resumed.state()->plotPhase == state.plotPhase &&
+                    resumed.state()->plotRecoveryGate == state.plotRecoveryGate &&
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);

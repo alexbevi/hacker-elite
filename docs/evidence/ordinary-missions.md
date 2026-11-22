@@ -3119,7 +3119,7 @@ notification before clearing the positive version.
 
 The default `world.plot-program` rule runs that decision. The host removes
 the tracked address and passes the prior version and the remaining count to
-an opted-in `plot-recovery-v3` or `plot-recovery-v4` provider, then clears the local version and
+an opted-in `plot-recovery-v3` through `plot-recovery-v5` provider, then clears the local version and
 date. The console check uses exact cutoffs, known and unknown history, a
 changed callback, a late callback failure and save/reopen. The built-in
 campaign notification remains open.
@@ -3382,6 +3382,29 @@ program at revision `1792877132011:57ded7a6:3`.
 Standalone stores an authored description and optional code in the campaign
 result. Selected recovery mail can make the result visible during play.
 [Victory and recovery contract](../content/sessions.md#campaign-victory)
+
+<a id="campaign-recovery-reward"></a>
+Both PlotGenerator constructors (`0x081515d0` and `0x08151790`) clear
+`PlotGenerator+0x26e`. `Run_Act5Scene6` (`0x0814a300`) sets it before
+branching on faction. Save (`0x08144340`) and Load (`0x081446f0`) store it
+as a single byte.
+
+`Disinfected` at `0x0814e8a0` removes matching infected hosts first.
+Its reward path checks that the list is empty, the gate byte is set, the
+faction is +1 and objective 4 is still clear in the completion mask.
+`PlayerCompletesSpecialMission` at `0x0814e6d0` locates the assigned
+mission, pays its recorded amount, applies both score changes, removes the
+assignment and sets the completion bit. An absent assignment causes the
+settlement helper to return without changing those values. The enclosing
+recovery path also sends mail, records the victory and schedules a successor.
+These reads used the pinned Linux program at revision
+`1792877132011:57ded7a6:3`.
+
+Standalone keeps the gate in saved campaign state. The selected recovery
+rule owns the eligibility and uses the same settlement as scene and reply
+rules. Settlement applies its Player effects while recovery retains its
+current computer and event queue.
+[Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
 
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls

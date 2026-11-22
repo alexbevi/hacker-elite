@@ -126,8 +126,10 @@ the pending queue. [Selected endings](content/sessions.md#selected-campaign-endi
 save the final scene effects and a frozen report before the timed campaign
 message. [Selected victories](content/sessions.md#campaign-victory)
 retain a result and optional code. Recovery can send the result and queue
-a follow-up that runs after reopening the playable session. The remaining
-campaign NPC actions and built-in objective checks,
+a follow-up that runs after reopening the playable session. A
+[selected recovery rule](content/sessions.md#campaign-recovery-rewards)
+can settle an assigned objective after the last tracked infection clears.
+The remaining campaign NPC actions and built-in objective checks,
 program and mail handoffs, replies, outbreak and recovery responses, and
 ending rules remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)

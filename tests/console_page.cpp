@@ -320,8 +320,17 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
     }
     for (const std::string_view name : {"cleanup-notice", "cleanup-error"}) {
         Fixture f(root, data, base, font, std::string(name), {.programs = true, .extraPack = name});
-        f.connect();
         auto &state = *f.game.state();
+        state.progress = SessionProgress{};
+        state.plotFaction = PlotFaction::Arunmor;
+        const auto originalMissions = state.missions;
+        state.worldSchedule->insertPlotScene(state.date - 1, {8, 1});
+        state.worldNextUpdate = state.date - 1;
+        auto armed = f.game.prepareWorldUpdate();
+        f.game.commitSecurity(armed);
+        require(state.plotRecoveryGate == true && state.missions.back().specialMission == 23,
+                "The scene did not arm and assign the cleanup objective");
+        f.connect();
         stage(state, 1.125f, seedFor(68));
         const auto before = state;
         if (name.ends_with("error")) {
@@ -345,9 +354,15 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                     computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
                     state.plotInfections->empty() && state.plotInfectionAttempts == 9,
                 "Selected cleanup callback lost its phase, RNG, world or schedule effects");
+        require(state.account.balance == before.account.balance + 175 && state.missions == originalMissions &&
+                    state.progress->specialMissions == (1 << 23) &&
+                    state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
+                    state.mail->neuromancerScore == before.mail->neuromancerScore + 3,
+                "Cleanup lost or repeated the assigned objective reward");
         require(state.connected && !state.obituary && state.plotVictory && state.plotVictory->code == "FIELD-7" &&
                     formatSessionText(*f.shared->content, "en", state.plotVictory->description) == "All field stations are clean." &&
-                    state.messages.size() == before.messages.size() + 1 &&
+                    std::ranges::count(state.messages, "Field Office", &SessionMessage::sender) ==
+                        std::ranges::count(before.messages, "Field Office", &SessionMessage::sender) + 1 &&
                     formatSessionText(*f.shared->content, "en", state.messages.back().body) == "Clearance code FIELD-7",
                 "Cleanup did not retain the victory or its message in a live session");
         const auto dueDate = due->date;

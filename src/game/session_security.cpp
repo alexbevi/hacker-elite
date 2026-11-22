@@ -2080,6 +2080,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->plotFaction = d.after->plotFaction;
         _state->plotPhase = d.after->plotPhase;
         _state->plotVictory.swap(d.after->plotVictory);
+        _state->plotRecoveryGate = d.after->plotRecoveryGate;
         _state->plotAgents.swap(d.after->plotAgents);
         _state->plotInfections.swap(d.after->plotInfections);
         _state->plotInfectionAttempts = d.after->plotInfectionAttempts;

@@ -53,7 +53,7 @@ end}''')
         for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-error', 'error("late cleanup error")')]:
             folder = root / name
             recovery = gameplay_pack(folder)
-            recovery['requires'] += ['plot-recovery-v4', 'plot-scene-v20']
+            recovery['requires'] += ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21']
             recovery['dependencies'] = {'org.hackerelite.base': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
             declaration['script'] = 'scripts/flow.lua'
@@ -66,15 +66,29 @@ end}''')
             write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
                 'headline': 'Field station restored', 'details': 'The cleanup crew confirmed a clean system.',
                 'office': 'Field Office', 'victory': 'All field stations are clean.',
-                'award': 'Clearance code FIELD-7', 'follow-up': 'Routine monitoring resumed'}})
+                'award': 'Clearance code FIELD-7', 'follow-up': 'Routine monitoring resumed',
+                'objective': 'Clear the final station', 'receipt': 'Field cleanup award',
+                'briefing': {'format': 'icu-mf1', 'text': 'Report to {contact} after cleanup.',
+                             'arguments': {'contact': 'string'}}}})
             (folder / scene['script']).write_text('''return {run=function(date, act, scene)
-    assert(act == 8 and scene == 2)
+    assert(act == 8)
+    if scene == 1 then
+        assert(host.campaign_recovery_gate() == -1)
+        host.assign_special(23, 3, 175, "Field Office", "org.example.flow:office",
+            "org.example.flow:objective", "org.example.flow:briefing")
+        host.arm_campaign_recovery()
+        return nil
+    end
+    assert(scene == 2)
     host.notice(0, "Field Office", "org.example.flow:office", "org.example.flow:follow-up", "org.example.flow:details")
     return nil
 end}''')
             (folder / declaration['script']).write_text('''return {recover=function(date, address, version, remaining)
     assert(address == "10.20.30.41" and version == 1.125 and remaining == 0)
     assert(host.recovery_phase() == "program" and not host.running_shutdown())
+    assert(host.campaign_recovery_gate() == 1 and host.campaign_faction() == "arunmor")
+    assert(host.special_completed(23) == 0 and host.complete_special(23, false, "org.example.flow:receipt"))
+    assert(host.special_completed(23) == 1 and not host.complete_special(23, false, "org.example.flow:receipt"))
     host.news(host.random(100, 999), "org.example.flow:headline", "org.example.flow:details")
     host.record_campaign_victory("org.example.flow:victory", "FIELD-7")
     host.notice(0, "Field Office", "org.example.flow:office", "org.example.flow:victory", "org.example.flow:award")

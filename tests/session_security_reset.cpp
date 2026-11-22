@@ -298,9 +298,15 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         require(state.plotInfections && state.plotInfections->empty(), "Plot recovery left tracked computers");
         require(state.plotVictory && state.plotVictory->code == "SWEEP-CLEAR" &&
                     state.plotVictory->description.key == "org.example.recovery:headline" &&
-                    state.messages.size() == before.messages.size() + 1 &&
+                    std::ranges::count(state.messages, "Recovery Office", &SessionMessage::sender) ==
+                        std::ranges::count(before.messages, "Recovery Office", &SessionMessage::sender) + 1 &&
                     state.messages.back().sender == "Recovery Office" && !state.obituary,
                 "Last offline recovery lost its live victory or sent more than one notice");
+        require(state.plotRecoveryGate == true && state.account.balance == before.account.balance + 125 &&
+                    state.progress->specialMissions == (1 << 24) &&
+                    state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
+                    std::ranges::none_of(state.missions, [](const auto &mission) { return mission.specialMission == 24; }),
+                "Last offline recovery lost the saved objective reward");
         for (const auto &address : *before.plotInfections) {
             const auto *target = state.findComputer(address);
             const auto *previous = before.findComputer(address);
@@ -345,14 +351,16 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         fixture.session.commitSecurity(recovery);
         require(computer(state).running && computer(state).revelationVersion == 0.0f &&
                 state.plotInfections && state.plotInfections->empty() &&
-                state.news->size() == 1 && state.news->front().type == 40,
-                "Recovery skipped a positive computer already absent from a known list");
+                state.news->size() == 1 && state.news->front().type == 40 && !state.plotVictory,
+                "Recovery skipped an unlisted positive computer or awarded an unarmed campaign");
     }
     for (const std::string name : {"plot-cleanup", "plot-cleanup-failed"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
         state.plotRevelationVersion = 0.2f;
+        state.plotFaction = PlotFaction::Arunmor;
+        state.progress = SessionProgress{};
         resetCalendar(state, state.date + 1000);
         state.worldSchedule->insertPlotScene(state.date - 1, {4, 1});
         state.worldNextUpdate = state.date - 1;
@@ -368,6 +376,20 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         resetCalendar(state, state.date - 1);
         state.worldSchedule = prepareWorldSchedule(content, state, false).worldSchedule;
         state.worldNextUpdate = state.date - 1;
+        if (name == "plot-cleanup") {
+            for (const auto [armed, faction] : std::array{
+                     std::pair{false, PlotFaction::Arunmor}, std::pair{true, PlotFaction::Arc}}) {
+                state.plotRecoveryGate = armed;
+                state.plotFaction = faction;
+                const auto recovery = fixture.session.prepareWorldUpdate();
+                const auto &after = recovery.state();
+                require(after.plotInfections->empty() && !after.plotVictory && after.missions == state.missions &&
+                            after.account == state.account && after.progress == state.progress,
+                        "Ineligible recovery awarded the objective");
+            }
+            state.plotRecoveryGate = true;
+            state.plotFaction = PlotFaction::Arunmor;
+        }
         fixture.save();
         if (name == "plot-cleanup-failed") {
             const auto before = fixture.record();

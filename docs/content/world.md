@@ -376,7 +376,7 @@ The shutdown preserves the deletion flag that was already recorded.
 
 The default invokes this operation for versions above 1.0 strictly after
 180 seconds. After emptying the banks and updating the plot list, the
-sweep invokes a selected provider with `plot-recovery-v2` through `plot-recovery-v4` and disconnects a Player
+sweep invokes a selected provider with `plot-recovery-v2` through `plot-recovery-v5` and disconnects a Player
 connected to the computer. The ordinary log draw follows both operations
 and appends after any disconnect log. The callback, disconnect, banks and RNG
 publish together. A failed later draw or host action drops the whole candidate.

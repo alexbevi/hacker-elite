@@ -52,7 +52,8 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
-                !state.plotPhase && !state.plotVictory && !state.plotInfectionAttempts && !state.worldSchedule->pendingPlot,
+                !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
+                !state.worldSchedule->pendingPlot,
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -65,6 +66,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
     candidate.plotFaithVersion = 0.0f;
     candidate.plotFaction = PlotFaction::Unaligned;
     candidate.plotPhase = PlotScene{0, 0};
+    candidate.plotRecoveryGate = false;
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     const auto active = [&] {
@@ -126,7 +128,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
                                   requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
-                                  requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20"));
+                                  requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
+                                  requirements.contains("plot-scene-v21"));
 }
 namespace {
 struct PlotHosts {
@@ -161,6 +164,9 @@ struct PlotHosts {
     bool inspectDisruption = false;
     bool endCampaign = false;
     bool recordVictory = false;
+    bool readRecoveryGate = false;
+    bool armRecoveryGate = false;
+    bool settleRecovery = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -217,6 +223,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.readRecoveryGate) {
+        hosts.push_back({"campaign_recovery_gate", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return candidate.plotRecoveryGate ? std::int64_t(*candidate.plotRecoveryGate) : -1;
+        }});
+    }
+    if (capabilities.armRecoveryGate) {
+        hosts.push_back({"arm_campaign_recovery", {}, Nil, [&](auto) -> ScriptValue {
+            active();
+            require(candidate.plotRevelationVersion.has_value(), "Recovery gate requires an initialized campaign");
+            candidate.plotRecoveryGate = true;
+            return {};
+        }});
+    }
     if (capabilities.recordVictory) {
         hosts.push_back({"record_campaign_victory", {String, String}, Nil, [&](auto args) -> ScriptValue {
             active();
@@ -356,7 +376,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
     }
-    if (capabilities.specialAssignments) {
+    if (capabilities.specialAssignments || capabilities.settleRecovery) {
         const auto specialNumber = [&](const ScriptValue &value) {
             active();
             const auto number = integer(value);
@@ -368,11 +388,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return mission.specialMission == number;
             });
         };
-        const auto findOffer = [&](std::uint32_t number) {
-            return std::ranges::find_if(candidate.missionBoard->offers, [number](const auto &offer) {
-                return offer.mission.specialMission == number;
-            });
-        };
         const auto finished = [&](std::uint32_t number) {
             return (std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) & (std::uint32_t{1} << number)) != 0;
         };
@@ -380,76 +395,83 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto number = specialNumber(args[0]);
             return candidate.progress ? std::int64_t(finished(number)) : std::int64_t(-1);
         }});
-        const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](auto args) {
-            const auto number = specialNumber(args[0]);
-            const auto difficulty = integer(args[1]);
-            const auto &contact = std::get<std::string>(args[3]);
-            require(candidate.progress && !finished(number) && candidate.missionBoard &&
-                        candidate.missionBoard->nextMissionId <= UINT32_MAX &&
-                        findSpecial(number) == candidate.missions.end() && findOffer(number) == candidate.missionBoard->offers.end() &&
-                        difficulty >= 0 && difficulty <= 65535 &&
-                        !contact.empty() && contact.size() <= 127,
-                    "Cannot issue this special objective");
-            SessionMission mission;
-            mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
-            mission.specialMission = number;
-            mission.difficulty = static_cast<std::uint32_t>(difficulty);
-            mission.payment = integer(args[2]);
-            mission.contact = contact;
-            mission.employer = sceneText(args[4], 127);
-            mission.description = sceneText(args[5], 127);
-            mission.details = sceneText(args[6], 16383, {{"contact", contact}});
-            return mission;
-        };
-        hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
-                [&, newSpecial](auto args) -> ScriptValue {
-            require(candidate.missions.size() < 256, "Special assignment list is full");
-            candidate.missions.push_back(newSpecial(args));
-            return {};
-        }});
-        if (capabilities.specialExpiry) {
-            hosts.push_back({"expire_special", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
-                const auto assignment = findSpecial(specialNumber(args[0]));
-                if (assignment == candidate.missions.end()) return false;
-                effects.expiredSpecialAssignments.push_back(assignment->id);
-                candidate.missions.erase(assignment);
-                return true;
-            }});
-        }
-        if (capabilities.specialOffers) {
-            hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
-                    Nil, [&, newSpecial](auto args) -> ScriptValue {
-                const auto minimum = integer(args[8]);
-                const auto acceptance = integer(args[9]);
-                require(candidate.missionBoard && candidate.missionBoard->offers.size() < 256 &&
-                            minimum >= 0 && minimum <= 65535 && acceptance >= -1 && acceptance <= 65535,
-                        "Invalid special offer capacity or ranks");
-                auto mission = newSpecial(args);
-                mission.contactTerms = SessionMissionContact{mission.payment, {}, {}, {}};
-                auto &offers = candidate.missionBoard->offers;
-                const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
-                offers.insert(position, {std::move(mission), candidate.date, sceneText(args[7], 16383), minimum, acceptance});
-                return {};
-            }});
-            const auto offeredSpecial = [&, specialNumber, findOffer](const ScriptValue &value) -> SessionMission & {
-                const auto number = specialNumber(value);
-                require(candidate.missionBoard.has_value(), "Special offer requires a mission board");
-                const auto offer = findOffer(number);
-                require(offer != candidate.missionBoard->offers.end(), "Unknown special offer");
-                return offer->mission;
+        if (capabilities.specialAssignments) {
+            const auto findOffer = [&](std::uint32_t number) {
+                return std::ranges::find_if(candidate.missionBoard->offers, [number](const auto &offer) {
+                    return offer.mission.specialMission == number;
+                });
             };
-            hosts.push_back({"special_offer_link", {Integer, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
-                auto &links = offeredSpecial(args[0]).links;
-                require(links.size() < 256, "Special offer link list is full");
-                links.push_back(grantAddress(args[1]));
+            const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](auto args) {
+                const auto number = specialNumber(args[0]);
+                const auto difficulty = integer(args[1]);
+                const auto &contact = std::get<std::string>(args[3]);
+                require(candidate.progress && !finished(number) && candidate.missionBoard &&
+                            candidate.missionBoard->nextMissionId <= UINT32_MAX &&
+                            findSpecial(number) == candidate.missions.end() && findOffer(number) == candidate.missionBoard->offers.end() &&
+                            difficulty >= 0 && difficulty <= 65535 &&
+                            !contact.empty() && contact.size() <= 127,
+                        "Cannot issue this special objective");
+                SessionMission mission;
+                mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
+                mission.specialMission = number;
+                mission.difficulty = static_cast<std::uint32_t>(difficulty);
+                mission.payment = integer(args[2]);
+                mission.contact = contact;
+                mission.employer = sceneText(args[4], 127);
+                mission.description = sceneText(args[5], 127);
+                mission.details = sceneText(args[6], 16383, {{"contact", contact}});
+                return mission;
+            };
+            hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                    [&, newSpecial](auto args) -> ScriptValue {
+                require(candidate.missions.size() < 256, "Special assignment list is full");
+                candidate.missions.push_back(newSpecial(args));
                 return {};
             }});
-            hosts.push_back({"special_offer_code", {Integer, String, String, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
-                auto &codes = offeredSpecial(args[0]).codes;
-                require(codes.size() < 256, "Special offer code list is full");
-                codes.push_back(grantCode(args.subspan(1)));
-                return {};
-            }});
+            if (capabilities.specialExpiry) {
+                hosts.push_back({"expire_special", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
+                    const auto assignment = findSpecial(specialNumber(args[0]));
+                    if (assignment == candidate.missions.end()) return false;
+                    effects.expiredSpecialAssignments.push_back(assignment->id);
+                    candidate.missions.erase(assignment);
+                    return true;
+                }});
+            }
+            if (capabilities.specialOffers) {
+                hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
+                        Nil, [&, newSpecial](auto args) -> ScriptValue {
+                    const auto minimum = integer(args[8]);
+                    const auto acceptance = integer(args[9]);
+                    require(candidate.missionBoard && candidate.missionBoard->offers.size() < 256 &&
+                                minimum >= 0 && minimum <= 65535 && acceptance >= -1 && acceptance <= 65535,
+                            "Invalid special offer capacity or ranks");
+                    auto mission = newSpecial(args);
+                    mission.contactTerms = SessionMissionContact{mission.payment, {}, {}, {}};
+                    auto &offers = candidate.missionBoard->offers;
+                    const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
+                    offers.insert(position, {std::move(mission), candidate.date, sceneText(args[7], 16383), minimum, acceptance});
+                    return {};
+                }});
+                const auto offeredSpecial = [&, specialNumber, findOffer](const ScriptValue &value) -> SessionMission & {
+                    const auto number = specialNumber(value);
+                    require(candidate.missionBoard.has_value(), "Special offer requires a mission board");
+                    const auto offer = findOffer(number);
+                    require(offer != candidate.missionBoard->offers.end(), "Unknown special offer");
+                    return offer->mission;
+                };
+                hosts.push_back({"special_offer_link", {Integer, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
+                    auto &links = offeredSpecial(args[0]).links;
+                    require(links.size() < 256, "Special offer link list is full");
+                    links.push_back(grantAddress(args[1]));
+                    return {};
+                }});
+                hosts.push_back({"special_offer_code", {Integer, String, String, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
+                    auto &codes = offeredSpecial(args[0]).codes;
+                    require(codes.size() < 256, "Special offer code list is full");
+                    codes.push_back(grantCode(args.subspan(1)));
+                    return {};
+                }});
+            }
         }
         hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
                 [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
@@ -463,13 +485,25 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto difficulty = static_cast<std::int32_t>(assignment->difficulty);
             const auto receipt = sceneText(args[2], 127);
             candidate.randomSeed = random.state();
-            candidate = preparePlayerBalanceChange(content, candidate, payment, receipt, cancellation);
-            candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Uplink, difficulty, cancellation);
-            std::erase_if(candidate.missions, [id](const auto &mission) { return mission.id == id; });
-            candidate.progress->specialMissions = std::bit_cast<std::int32_t>(
-                std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) | (std::uint32_t{1} << number));
+            auto settled = preparePlayerBalanceChange(content, candidate, payment, receipt, cancellation);
+            settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Uplink, difficulty, cancellation);
+            std::erase_if(settled.missions, [id](const auto &mission) { return mission.id == id; });
+            settled.progress->specialMissions = std::bit_cast<std::int32_t>(
+                std::bit_cast<std::uint32_t>(settled.progress->specialMissions) | (std::uint32_t{1} << number));
             const auto moralScore = std::get<bool>(args[1]) ? -difficulty : difficulty;
-            candidate = prepareRatingChange(content, candidate, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
+            settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
+
+            // Recovery callers still borrow the current computer and scheduler.
+            candidate.account = std::move(settled.account);
+            candidate.missionBoard = std::move(settled.missionBoard);
+            candidate.missions = std::move(settled.missions);
+            candidate.mail = std::move(settled.mail);
+            candidate.messages = std::move(settled.messages);
+            candidate.progress = settled.progress;
+            candidate.uplinkRating = settled.uplinkRating;
+            candidate.neuromancerRating = settled.neuromancerRating;
+            candidate.creditRating = settled.creditRating;
+            candidate.randomSeed = settled.randomSeed;
             random = SessionRandom(candidate.randomSeed);
             return true;
         }});
@@ -696,7 +730,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 std::erase(*candidate.plotInfections, target->address);
                 if (content.providers().contains(recoveryTarget)) {
                     const auto &requirements = content.behavior(recoveryTarget).requirements;
-                    if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4")) {
+                    if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4") ||
+                        requirements.contains("plot-recovery-v5")) {
                         candidate.randomSeed = random.state();
                         runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
                                         PlotRecoveryPhase::Program, cancellation);
@@ -1023,7 +1058,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool recordVictory = selected.requirements.contains("plot-scene-v20");
+    const bool recoveryGate = selected.requirements.contains("plot-scene-v21");
+    const bool recordVictory = recoveryGate || selected.requirements.contains("plot-scene-v20");
     const bool endCampaign = recordVictory || selected.requirements.contains("plot-scene-v19");
     const bool phase = endCampaign || selected.requirements.contains("plot-scene-v18");
     const bool faction = phase || selected.requirements.contains("plot-scene-v17");
@@ -1054,7 +1090,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
-                    .endCampaign = endCampaign, .recordVictory = recordVictory},
+                    .endCampaign = endCampaign, .recordVictory = recordVictory,
+                    .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
@@ -1114,7 +1151,7 @@ bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
     if (!content.providers().contains(recoveryTarget)) return false;
     const auto selected = content.behavior(recoveryTarget);
     return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3") ||
-        selected.requirements.contains("plot-recovery-v4");
+        selected.requirements.contains("plot-recovery-v4") || selected.requirements.contains("plot-recovery-v5");
 }
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
@@ -1122,7 +1159,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool recordVictory = selected.requirements.contains("plot-recovery-v4");
+    const bool settleRecovery = selected.requirements.contains("plot-recovery-v5");
+    const bool recordVictory = settleRecovery || selected.requirements.contains("plot-recovery-v4");
     const bool phaseQuery = recordVictory || selected.requirements.contains("plot-recovery-v3");
     const bool phaseHost = phaseQuery || selected.requirements.contains("plot-recovery-v2");
     const bool supported = phaseQuery || (phase == PlotRecoveryPhase::RunningShutdown && phaseHost) ||
@@ -1137,7 +1175,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     try {
         (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
                       {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
-                       .recordVictory = recordVictory},
+                       .readFaction = settleRecovery, .recordVictory = recordVictory,
+                       .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery},
                       std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {

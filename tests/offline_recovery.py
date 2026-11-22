@@ -63,14 +63,16 @@ def fixtures(root, base):
         pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
     for name in ['plot-cleanup', 'plot-cleanup-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
-        pack(name, 'world.plot-recovery', ['plot-recovery-v4', 'plot-scene-v5'], '''
+        pack(name, 'world.plot-recovery', ['messageformat-v1', 'plot-recovery-v5', 'plot-scene-v21'], '''
 return {recover=function(date, address, version, remaining)
     assert((address == "10.20.30.41" and version == 1.25) or
            (address == "10.20.30.42" and version == 1.5))
     assert((remaining == 0 or remaining == 1) and host.recovery_phase() == "offline")
     host.random(0, 2)
     host.news(40 + remaining, "org.example.recovery:headline", "org.example.recovery:details")
-    if remaining == 0 then
+    if remaining == 0 and host.campaign_recovery_gate() == 1 and host.campaign_faction() == "arunmor"
+            and host.special_completed(24) == 0
+            and host.complete_special(24, false, "org.example.recovery:headline") then
         host.record_campaign_victory("org.example.recovery:headline", "SWEEP-CLEAR")
         host.notice(0, "Recovery Office", "org.example.recovery:headline",
             "org.example.recovery:headline", "org.example.recovery:details")
@@ -86,8 +88,16 @@ end}''')
         manifest['behaviors']['scene'] = scene
         manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
         write_json(folder / 'manifest.json', manifest)
+        path = folder / 'locales/en.json'
+        catalog = json.loads(path.read_text())
+        catalog['messages']['briefing'] = {'format': 'icu-mf1', 'text': 'Report to {contact} after cleanup.',
+                                           'arguments': {'contact': 'string'}}
+        write_json(path, catalog)
         (folder / scene['script']).write_text('''return {run=function(date, act, scene)
     assert(act == 4 and scene == 1)
+    host.assign_special(24, 3, 125, "Recovery Office", "org.example.recovery:headline",
+        "org.example.recovery:details", "org.example.recovery:briefing")
+    host.arm_campaign_recovery()
     host.track_infection("10.20.30.41", 1.25)
     host.track_infection("10.20.30.42", 1.5)
     return nil
@@ -130,11 +140,12 @@ if __name__ == '__main__':
         snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
         saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
                     key=lambda body: body['state']['generation'])
-        assert saved['version'] == 111 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
+        assert saved['version'] == 113 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
+        assert saved['state']['plot_recovery_gate'] is True
         assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
         assert 'plot_victory' not in saved['state']
         completed = json.loads((root / 'plot-cleanup-completed.bin').read_bytes()[8:-4])
-        assert completed['version'] == 112 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
+        assert completed['version'] == 113 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
         assert [computer['revelation_date'] for computer in saved['state']['company_world']['computers']
                 if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
         run(root, 'plot-cleanup-restart')

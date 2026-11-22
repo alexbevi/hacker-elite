@@ -142,6 +142,8 @@ and [test-selection policy](TESTING.md).
   saves a terminal report with the final world effects and presents its authored
   message. [Selected recovery victories](content/sessions.md#campaign-victory)
   retain an authored result and optional code and can leave live play running.
+  Selected recovery can read the [saved reward gate](content/sessions.md#campaign-recovery-rewards)
+  and publish the assignment settlement with cleanup.
   The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool

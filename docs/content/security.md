@@ -1056,7 +1056,7 @@ computer must have a positive version and the saved
 [plot infection list](sessions.md#opening-campaign-state) must be known.
 The reset stages the running state and removes the address if present. It invokes
 the selected `org.hackerelite.base:world.plot-recovery` provider with
-`plot-recovery-v1` through `plot-recovery-v4` and the stateless export
+`plot-recovery-v1` through `plot-recovery-v5` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. After the
@@ -1083,7 +1083,8 @@ and `notice(0, sender, from_key, subject_key, body_key) -> integer`.
 The notice is delivered to the Player after a successful callback and uses
 the same catalog and inbox limits as scene mail. The returned value is its
 one-based handle for the invocation. A failure rolls back the notice,
-victory and cleanup together.
+victory and cleanup together. Version 5 can also read the saved
+[campaign recovery gate and settle an assignment](sessions.md#campaign-recovery-rewards).
 [Console programs](#selected-console-programs)
 
 For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`

@@ -138,6 +138,8 @@ maps the dispatcher and reply phase transitions to saved act and scene.
 map explicit game-over calls and timed presentation to the checked terminal save.
 [Campaign victory](docs/evidence/ordinary-missions.md#campaign-victory)
 maps the saved result and optional code independently of terminal state.
+[Campaign recovery reward](docs/evidence/ordinary-missions.md#campaign-recovery-reward)
+maps the saved gate and assignment settlement to selected recovery.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)

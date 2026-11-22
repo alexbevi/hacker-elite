@@ -567,6 +567,7 @@ struct SessionState {
     std::optional<PlotFaction> plotFaction{};
     std::optional<PlotScene> plotPhase{};
     std::optional<SessionCampaignVictory> plotVictory{};
+    std::optional<bool> plotRecoveryGate{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;

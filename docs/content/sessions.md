@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v20` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v21` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -390,8 +390,32 @@ scene on the same candidate. A scene can also request an
 Body 112 saves the result in `plot_victory` with a typed description and a
 nullable code. It restores separately from the terminal report. Earlier
 records leave the victory unknown. The original winning-code derivation and
-built-in recovery reward remain open.
+built-in recovery rule remain open.
 [Native victory storage and continuation](../evidence/ordinary-missions.md#campaign-victory)
+
+### Campaign recovery rewards
+
+Body 113 adds the optional boolean `plot_recovery_gate`. New campaigns save
+it clear. Older records leave it unknown. `plot-scene-v21` inherits version
+20 and adds `arm_campaign_recovery() -> nil` to record that the campaign
+has reached its cleanup phase. The call sets the gate for an initialized
+campaign and can be repeated. Scenes and recovery rules can read it with
+`campaign_recovery_gate() -> integer`, which returns -1 for unknown, 0 for
+clear or 1 for armed.
+
+`plot-recovery-v5` inherits version 4 and adds this gate query,
+`campaign_faction()`, `special_completed(number)` and
+`complete_special(number, adverse, receipt_key)` from the
+[special-assignment contract](#special-assignments). The selected recovery
+rule decides whether the phase, faction, remaining infection count and
+objective qualify. It can settle an existing assignment, publish its notice
+and victory and schedule a successor on the cleanup candidate.
+
+Settlement uses the selected balance and rating rules. The award, receipt,
+scoring, completion bit, assignment removal and any selected fine publish
+with the recovery. A failed callback leaves the infection, assignment and
+other effects in the prior state. The shipped recovery rule remains open.
+[Native recovery gate and award](../evidence/ordinary-missions.md#campaign-recovery-reward)
 
 ### Saved campaign observations
 
@@ -1316,7 +1340,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 112. Body 112 retains the
+conversion accepts bodies 1 through 113. Body 113 retains the
+[campaign recovery gate](#campaign-recovery-rewards). Body 112 retains the
 [campaign victory](#campaign-victory). Body 111 retains the
 [current campaign phase](#current-campaign-phase). Body 110 retains the
 [campaign faction](#campaign-faction). Body 109 retains

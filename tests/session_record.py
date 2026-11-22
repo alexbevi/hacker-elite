@@ -1200,6 +1200,24 @@ class SessionRecord(unittest.TestCase):
         del state["plot_revelation_version"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_campaign_recovery_gate_requires_body_113(self):
+        body = account_change_body(self.body)
+        body["version"] = 113
+        state = body["state"]
+        state["plot_revelation_version"] = 0.25
+        for gate in (False, True):
+            state["plot_recovery_gate"] = gate
+            self.restore(body=body)
+        body["version"] = 112
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 113
+        for gate in (None, 0, "true"):
+            state["plot_recovery_gate"] = gate
+            self.restore(body=body, error="invalid-fields")
+        state["plot_recovery_gate"] = True
+        del state["plot_revelation_version"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_campaign_victory_requires_body_112(self):
         body = account_change_body(self.body)
         body["version"] = 112
