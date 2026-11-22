@@ -53,10 +53,17 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
 enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
                               Financial, FinancialRecord, PersonFactory, FileServer, InternalServices,
                               CentralMainframe, PublicBank, Lan, AuthoredLan, PlotCompanies };
+struct CompanyNamingPools {
+    std::string prefixes;
+    std::string suffixes;
+};
+constexpr auto companyNamePoolsFeature = "opening-company-name-pools-v1";
+
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
-                                    std::string_view serverCompany = {}, const LanDefinition *definition = nullptr) {
+                                    std::string_view serverCompany = {}, const LanDefinition *definition = nullptr,
+                                    std::optional<CompanyNamingPools> *openingNames = nullptr) {
     const bool fileServer = domain == PopulationDomain::FileServer;
     const bool internal = domain == PopulationDomain::InternalServices;
     const bool mainframe = domain == PopulationDomain::CentralMainframe;
@@ -128,6 +135,12 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool openingRecordHosts = !factory && people && selected.requirements.contains("record-opening-v1");
     const bool earlyFinancial = openingFinancialHost && initial && !state.financial &&
         content.behavior(financialWorldTarget).requirements.contains("financial-opening-v1");
+    std::optional<CompanyNamingPools> companyNames;
+    auto *sharedNames = openingPeople && earlyFinancial && openingNames &&
+        content.behavior(companyWorldTarget).requirements.contains(companyNamePoolsFeature) &&
+        content.behavior(financialWorldTarget).requirements.contains(companyNamePoolsFeature) ? openingNames : nullptr;
+    const bool captureCompanyNames = openingNames && domain == PopulationDomain::OpeningCompanies;
+    const bool readCompanyNames = openingNames && domain == PopulationDomain::Financial;
     const bool earlyRecords = openingRecordHosts && initial && !state.criminal && !state.socialSecurity &&
         content.behavior(criminalWorldTarget).requirements.contains("record-opening-v1");
     const bool earlyGateway = openingPeople &&
@@ -903,6 +916,30 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             }});
         }
     }
+    if (captureCompanyNames) {
+        declarations.push_back({"capture_company_naming_pools", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing();
+                const auto &prefixes = string(a[0]);
+                const auto &suffixes = string(a[1]);
+                require(!companyNames && !suffixes.empty() && prefixes.size() <= 65536 && suffixes.size() <= 65536 &&
+                            prefixes.find('\0') == prefixes.npos && suffixes.find('\0') == suffixes.npos,
+                        "Invalid or repeated opening company naming pools");
+                companyNames = CompanyNamingPools{prefixes, suffixes};
+                return {};
+            }});
+    }
+    if (readCompanyNames) {
+        declarations.push_back({"opening_company_naming_pool", {ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing();
+                const auto &kind = string(a[0]);
+                require(openingNames->has_value(), "Opening company naming pools were not captured");
+                if (kind == "prefixes") return openingNames->value().prefixes;
+                require(kind == "suffixes", "Unknown opening company naming pool");
+                return openingNames->value().suffixes;
+            }});
+    }
     if (people) {
         if (naming) {
             declarations.push_back({"naming_known", {}, ScriptKind::Boolean,
@@ -1016,7 +1053,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
                         candidate = prepareGeneratedWorld(PopulationDomain::OpeningCompanies, content, candidate,
-                                                          openingSource, cancellation).state;
+                            openingSource, cancellation, false, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     random = SessionRandom(candidate.randomSeed);
                     companiesOpened = true;
@@ -1034,7 +1071,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     candidate.randomSeed = random.state();
                     try {
                         candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
-                        candidate = prepareFinancialWorld(content, candidate, openingSource, true, cancellation);
+                        candidate = prepareGeneratedWorld(PopulationDomain::Financial, content, candidate,
+                            openingSource, cancellation, true, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     random = SessionRandom(candidate.randomSeed);
                     openingFinancialDeclared = true;
@@ -1500,6 +1538,10 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     candidate.playerCriminalHistory() == state.playerConvictions,
                 "Criminal preparation must preserve known player history");
         stopped();
+        if (captureCompanyNames) {
+            require(companyNames.has_value(), "Opening company initializer omitted naming pools");
+            *openingNames = std::move(companyNames);
+        }
         return {std::move(candidate), std::move(serverAddress)};
     } catch (const ScriptError &error) {
         const auto context = plot ? "Plot-company creation" : authored ? "Authored LAN creation" : lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
@@ -1600,11 +1642,15 @@ bool supportsPhasedWorldOpening(const ContentSet &content) {
 }
 
 SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
-                                const CompanyWorldSource &source, ScriptCancellation cancellation) {
+                                const CompanyWorldSource &source, WorldOpeningMode mode, ScriptCancellation cancellation) {
     const bool fresh = !state.companyWorld && !state.population && !state.socialSecurity && !state.criminal &&
                        !state.initializedWorld && !state.financial;
-    if (fresh && supportsPhasedWorldOpening(content))
-        return prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation), true).state;
+    if (fresh && supportsPhasedWorldOpening(content)) {
+        std::optional<CompanyNamingPools> names;
+        auto *openingNames = mode == WorldOpeningMode::Warmup ? &names : nullptr;
+        return prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation),
+                                     true, {}, PersonKind::Ordinary, {}, nullptr, openingNames).state;
+    }
 
     auto companies = prepareCompanyWorld(content, state, source, cancellation);
     return prepareGeneratedWorld(PopulationDomain::People, content, companies, source, std::move(cancellation), true).state;

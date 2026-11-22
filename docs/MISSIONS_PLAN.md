@@ -76,7 +76,8 @@ companies.
 also generate a mainframe and LAN before their public bank. The [default opening](content/financial-world.md#financial-session-opening)
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
 prepares each person's social, criminal, academic and financial records
-before the next birth.
+before the next birth. The full opening carries the ordinary company's remaining
+name tokens into bank generation. [Opening company name pools](content/financial-world.md#opening-company-name-pools)
 [Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).

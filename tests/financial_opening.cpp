@@ -85,13 +85,22 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
                 custom.randomSeed == world.randomSeed && gateway.account.bank.empty() && gateway.hosts.size() == 1,
             "Selected service placement or private candidate ownership differs");
 }
-void verifyRegistration(const ContentSet &base, const ContentSet &custom, const ContentSet &failing,
-                        const OnboardingProfile &profile, const CompanyWorldSource &source) {
+void verifyRegistration(const ContentSet &base, const ContentSet &naming, const ContentSet &custom,
+                        const ContentSet &failing, const OnboardingProfile &profile, const CompanyWorldSource &source) {
     auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
     require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
             "Opening reserved a Player account or delivered registration before creating the bank");
-    auto before = prepareOpeningWorld(base, seed.state, source);
+    auto before = prepareOpeningWorld(naming, seed.state, source, WorldOpeningMode::Warmup);
+    unsigned bankCompanies = 0;
+    for (const auto &company : before.companyWorld->companies) {
+        if (company.type != 3) continue;
+        require(company.name.starts_with("Handoff") == (bankCompanies < 2) &&
+                    company.name.ends_with(" SharedSuffix"),
+                "Opening bank did not use the selected name pools and refill only the prefix pool");
+        ++bankCompanies;
+    }
+    require(bankCompanies == 7, "Opening did not create seven bank companies");
     const auto &address = before.account.bank;
     const auto &internal = before.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
     const auto *emptyBank = before.findFinancialBank(address);
@@ -382,7 +391,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "Player registration";
-    verifyRegistration(defaults, selected("registration"), selected("registration-error"), profile, source);
+    verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
+                       profile, source);
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
                               SessionCreationFacts::PendingWorld);
     const auto original = seed;

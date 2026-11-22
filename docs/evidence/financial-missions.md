@@ -58,10 +58,31 @@ must refer to the same account without copying its balance into RecordBank field
 BankAccount::SetBalance `0x08107980` stores the two supplied signed values
 without clamping.
 
-On the normal bounded-name path, GenerateCompany_Bank calls GenerateBankName
-once for the length check and again for the copied name. Disassembly at
-`0x0815a9a7` and `0x0815a9f3` confirms both calls. Default Lua naming must retain
-that token consumption while leaving paths, pools and composition configurable.
+#### Native bank company naming
+
+In Linux x86 revision `1792877132011:57ded7a6:3`, ordinary
+`WorldGenerator::GenerateCompany` `0x0815aab0` and bank
+`GenerateCompany_Bank` `0x0815a9a0` each call the name generator once for
+the length check and again for the kept name. Disassembly at `0x0815a9a7`
+and `0x0815a9f3` confirms both bank calls. `GenerateBankName`
+`0x081409b0` uses the same `GenerateCompanyName` `0x08140830` and
+global token lists as the ordinary phase. The native company cohort uses
+60 prefix draws before the first bank company draws from the remaining
+prefixes. Both phases retain the suffix pool. `LoadNames` `0x0813ff40`
+loads a pool when empty. Its list insertion at `0x08055eb0` appends the
+tokens in resource order. No startup call resets the company pools between
+the 30 ordinary and seven bank constructors at `0x0815abb0`.
+
+The standalone full warm-up passes the remaining ordered lists from the
+selected ordinary provider to the selected bank provider. It retains the
+drawn name on the common path. A duplicate kept name uses the existing
+unused-name selection to retain unique standalone company references.
+The financial opening check supplies four carried prefixes and a distinct
+suffix. It checks that the first two bank companies use the carried
+prefixes and that all seven retain the suffix after the prefix refill.
+[Opening company name pools](../content/financial-world.md#opening-company-name-pools)
+
+#### Financial account selection
 
 Random account selection has a different order from login records.
 BankComputer::GetRandomAccount `0x08109090` converts its account tree to an array,

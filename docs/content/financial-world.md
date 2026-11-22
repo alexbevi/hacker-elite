@@ -1075,6 +1075,31 @@ begins at the saved date. Known financial domains skip the initializer and its
 sources and RNG. A source-free opening retains unknown facts. Decode never
 creates a world phase.
 
+#### Opening company name pools
+
+During a full new-game opening that will warm the world, the selected
+`world.companies` and `world.financial` providers can both declare
+`opening-company-name-pools-v1`. The ordinary company initializer calls
+`capture_company_naming_pools(prefixes: string, suffixes: string) -> nil`
+once after completing its draws. Both arguments contain ordered,
+newline-separated tokens. Each string is at most 65,536 bytes and contains
+no NUL. The prefix list may be empty, which lets the bank initializer reload
+it on its next draw. The suffix list must contain tokens.
+
+The selected bank initializer can then read either list with
+`opening_company_naming_pool(kind: string) -> string`. The keys are
+`prefixes` and `suffixes`. The host transports temporary data between
+the two private candidates. Both scripts own their draws and the lists
+are absent from saved state. Runtime v379 adds the two bindings. Date-only
+and legacy opening keep their separate financial name pools.
+
+The default bank phase draws and removes a prefix and draws a reusable
+suffix for each discarded and used name. It reloads the prefix list when
+depleted. If a drawn name to be used already belongs to a company, it
+chooses an unused name through its existing bounded selection. That retry
+preserves the unique company identity required by standalone storage.
+[Native name selection](../evidence/financial-missions.md#native-bank-company-naming)
+
 The default creates seven bank companies before generating its 50 people and
 30 agents, with eight financial banks including the existing Player bank.
 Full [Player registration](sessions.md#opening-player-registration) seeds an

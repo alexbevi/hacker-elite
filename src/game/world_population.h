@@ -20,8 +20,9 @@ SessionState preparePopulation(const ContentSet &content, const SessionState &st
 bool supportsPhasedWorldOpening(const ContentSet &content);
 // Prepares fixed services, ordinary companies and population in one opening
 // candidate using the order supported by the selected providers.
-SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
-                                const CompanyWorldSource &source, ScriptCancellation cancellation = {});
+enum class WorldOpeningMode { DateOnly, Warmup };
+SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state, const CompanyWorldSource &source,
+                                WorldOpeningMode mode, ScriptCancellation cancellation = {});
 // Appends social data only when its independent preparation fact is unknown.
 SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, ScriptCancellation cancellation = {});

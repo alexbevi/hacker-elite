@@ -101,7 +101,10 @@ and [test-selection policy](TESTING.md).
   challenges now draw during fixed construction, before ordinary companies.
   [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
-  creates the bank companies before people and agents. The [record sequence](content/records.md#new-session-record-opening)
+  creates the bank companies before people and agents. Full warm-up carries
+  unused ordinary-company prefixes and reusable suffixes into bank creation.
+  [Opening company name pools](content/financial-world.md#opening-company-name-pools)
+  The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
   person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
   now updates saved per-computer counters and retains its deadline on reload.

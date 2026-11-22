@@ -5,8 +5,8 @@ local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare, store = host.ext_truncate, host.ext_compare, host.ext_store_float
 local three, six
-local function tokens(path, remove_last)
-    local bytes, values, start = host.resource(path), {}, nil
+local function read_tokens(bytes, remove_last)
+    local values, start = {}, nil
     for i = 1, #bytes + 1 do
         local b = string.byte(bytes, i)
         if b == 0 then error("NUL in financial token pool") end
@@ -15,6 +15,10 @@ local function tokens(path, remove_last)
         elseif not start then start = i end
     end
     if remove_last then table.remove(values) end
+    return values
+end
+local function tokens(path, remove_last)
+    local values = read_tokens(host.resource(path), remove_last)
     if #values == 0 then error("Empty financial token pool") end
     return values
 end
@@ -52,7 +56,15 @@ local function initialize(registered_name, initial)
     three, six = integer(3), integer(6)
     host.reference_current()
     local a_path, b_path = "data/companya.txt", "data/companyb.txt"
-    local a, b = tokens(a_path, true), tokens(b_path, true)
+    local a, b
+    local shared = host.opening_company_naming_pool
+    if shared then
+        a = read_tokens(shared("prefixes"))
+        b = read_tokens(shared("suffixes"))
+        if #b == 0 then error("Empty opening company suffix pool") end
+    else
+        a, b = tokens(a_path, true), tokens(b_path, true)
+    end
     local words = tokens("data/wordlist.txt", false)
     local used = {}
     for i = 0, host.company_count() - 1 do used[host.company_name(i)] = true end
@@ -67,7 +79,7 @@ local function initialize(registered_name, initial)
         end
         return result
     end
-    local function name()
+    local function unused_name()
         local available = choices()
         if #available == 0 then a = tokens(a_path, true); available = choices() end
         if #available == 0 then error("Financial company names are exhausted") end
@@ -75,6 +87,17 @@ local function initialize(registered_name, initial)
         local value = a[entry[1]] .. " " .. entry[2][host.random(1, #entry[2])]
         if #value > 63 then error("Financial company name exceeds native capacity") end
         table.remove(a, entry[1])
+        return value
+    end
+    local function name(keep)
+        if not shared then return unused_name() end
+        if #a == 0 then a = tokens(a_path, true) end
+        local ai = host.random(1, #a)
+        local bi = host.random(1, #b)
+        local value = a[ai] .. " " .. b[bi]
+        if #value > 63 then error("Financial company name exceeds native capacity") end
+        table.remove(a, ai)
+        if keep and used[value] then return unused_name() end
         return value
     end
     local function password() return words[host.random(1, #words)] end
@@ -100,7 +123,7 @@ local function initialize(registered_name, initial)
     end
     for _ = 1, 7 do
         name()
-        local company = name()
+        local company = name(true)
         used[company] = true
         local size = truncate(number(store(normal(4.0, 4.0))))
         local growth = truncate(number(store(normal(10.0, 20.0))))

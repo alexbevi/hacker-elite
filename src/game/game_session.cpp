@@ -208,7 +208,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     const bool newMailboxes = worldSource && !state->companyWorld;
     if (worldSource) {
         if (origin == SessionOrigin::Created) {
-            *state = prepareOpeningWorld(content, *state, *worldSource, cancellation);
+            const auto mode = registeredRank ? WorldOpeningMode::Warmup : WorldOpeningMode::DateOnly;
+            *state = prepareOpeningWorld(content, *state, *worldSource, mode, cancellation);
         } else {
             *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
             *state = preparePopulation(content, *state, *worldSource, cancellation);

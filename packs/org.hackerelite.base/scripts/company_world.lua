@@ -171,6 +171,9 @@ local function initialize()
         local size, growth, alignment = company_dimensions()
         build_company(company, size, growth, alignment, passwords)
     end
+    if host.capture_company_naming_pools then
+        host.capture_company_naming_pools(table.concat(a, "\n"), table.concat(b, "\n"))
+    end
     return nil
 end
 local function file_server(company)

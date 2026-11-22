@@ -61,7 +61,9 @@ establishes this opening order:
    the Player and the random world, then loads dynamic assets.
    `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
    companies, 50 people and 30 agents before 20 rank-weighted mission
-   attempts and ordinary boss/administrator selection.
+   attempts and ordinary boss/administrator selection. Full standalone opening
+   now passes the remaining ordinary company name tokens into bank generation.
+   [Native bank company naming](financial-missions.md#native-bank-company-naming)
 3. `PlotGenerator::Initialise` `0x081514f0` creates the
    [plot-company world](ordinary-missions.md#plot-company-opening) and
    schedules act 1 scene 2. Demo plot initialization and native interface

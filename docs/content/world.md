@@ -506,8 +506,10 @@ people. It runs the selected initialized-computer provider, then appends the
 ordinary companies using the selected `world.companies` initializer. The
 initializer's placement checks see the fixed locations. Its write hosts can
 modify only new companies and computers. The RNG resumes in the population
-rule at the end of company generation. The first save publishes the complete
-world. With `fixed-world-opening-v1` alone the initialized provider runs once
+rule at the end of company generation. Full warm-up can also carry the
+remaining name tokens from the company phase into bank creation.
+[Opening company name pools](financial-world.md#opening-company-name-pools)
+The first save publishes the complete world. With `fixed-world-opening-v1` alone the initialized provider runs once
 after the record databases without the phase host. Older world providers use
 the company-first path. Saved worlds keep their captured order and roles.
 
