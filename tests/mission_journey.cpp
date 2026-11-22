@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "fixtures/upper_career_native.h"
 #include "session_account_fixture.h"
 #include "npc_trace_fixture.h"
 #include "software_market_world_fixture.h"
@@ -23,6 +24,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #include <ranges>
 #include <set>
@@ -30,6 +32,8 @@
 
 namespace {
 using namespace HackerElite;
+using Test::UpperCareerRank;
+using Test::upperCareerRanks;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 void require(bool value, const std::string &why) { if (!value) throw std::runtime_error(why); }
@@ -4234,17 +4238,54 @@ void reopenEliteCareer(Tour &t, const fs::path &home, const std::string &restore
     std::cout << "Earned Mage and retained the live career" << std::endl;
 }
 
-void reopenMageCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+constexpr std::string_view careerAdvancePrefix = "advance-";
+
+auto upperCareerRankForMode(std::string_view mode) {
+    if (mode.starts_with(careerAdvancePrefix))
+        mode.remove_prefix(careerAdvancePrefix.size());
+    return std::ranges::find(upperCareerRanks, mode, &UpperCareerRank::checkpoint);
+}
+
+void checkUpperCareerRank(Tour &t, const UpperCareerRank &rank) {
+    const auto &state = *t.session.state();
+    const auto label = std::string(rank.label);
+    require(state.uplinkRating == rank.rating && state.mail->uplinkScore >= rank.minimumScore,
+            "Paid career did not reach " + label);
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.ends_with(rank.label); },
+            "Status did not show the earned upper rank");
+    t.click("hud_status");
+}
+
+void reopenUpperCareer(Tour &t, const fs::path &home, const std::string &restoredHash,
+                       const UpperCareerRank &rank) {
     const auto &state = *t.session.state();
     Json expected;
     std::ifstream(home / "career.json") >> expected;
-    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.uplinkRating == 12 &&
+    require(restoredHash == expected.at("record_sha256").get<std::string>() &&
                 state.mail->uplinkScore == expected.at("score") && state.missions.empty(),
-            "Reopening changed the Mage rank or world");
-    t.click("hud_status");
-    t.until([&] { return t.button("status_uplinkrating")->caption.find("Mage") != std::string::npos; },
-            "Status did not show the saved Mage rank");
-    std::cout << "Reopened the earned Mage career\n";
+            "Reopening changed the upper-rank world");
+    checkUpperCareerRank(t, rank);
+    std::cout << "Reopened the earned " << rank.label << " career" << std::endl;
+}
+
+void advanceUpperCareer(Tour &t, const fs::path &home, const UpperCareerRank &rank) {
+    auto &state = *t.session.state();
+    const auto checkpoint = home.parent_path() /
+        ("financial-career-default-" + std::string(rank.checkpoint) + "-profiles");
+    t.useSavedCareerRoute = true;
+    t.savedCareerRoute = state.savedRoute.size() > Tour::longRouteRelays + 1;
+    const auto maximumPayments = static_cast<unsigned>(rank.minimumScore - state.mail->uplinkScore);
+    earnCareerRankWithTransfers(t, rank.rating, maximumPayments);
+    checkUpperCareerRank(t, rank);
+    fs::copy(home, checkpoint, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    t.session.save(SessionStorage(checkpoint), *t.shared.content);
+    std::ofstream out(checkpoint / "career.json");
+    out << Json{{"record_sha256", recordHash(state, *t.shared.content)}, {"score", state.mail->uplinkScore}};
+    out.close();
+    require(!out.fail(), "Cannot save the earned upper-rank career");
+    std::cout << "Earned " << rank.label << " at score " << state.mail->uplinkScore << std::endl;
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -4698,14 +4739,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool uberSkilled = mode == "uberskilled";
     const bool professional = mode == "professional";
     const bool elite = mode == "elite";
-    const bool mage = mode == "mage";
-    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional || elite || mage;
+    const auto upperRank = upperCareerRankForMode(mode);
+    const bool advanceCareer = mode.starts_with(careerAdvancePrefix);
+    require(!advanceCareer || (upperRank != upperCareerRanks.end() && std::next(upperRank) != upperCareerRanks.end()),
+            "Advancing requires a checkpoint below TERMINAL");
+    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional || elite ||
+        upperRank != upperCareerRanks.end();
     const bool continuingCareer = career && (paidOnly || rankCheckpoint);
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
     require(career || !rankCheckpoint, "Rank checkpoint mode requires the career journey");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
-    const auto suffix = continuingCareer ? "-" + std::string(mode) + "-profiles" : "-profiles";
+    const auto stage = upperRank == upperCareerRanks.end() ? mode : upperRank->checkpoint;
+    const auto suffix = continuingCareer ? "-" + std::string(stage) + "-profiles" : "-profiles";
     const auto home = root / (scenario + suffix);
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
@@ -4807,7 +4853,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (uberSkilled) { reopenUberSkilledCareer(t, home, restoredHash); return; }
     if (professional) { reopenProfessionalCareer(t, home, restoredHash); return; }
     if (elite) { reopenEliteCareer(t, home, restoredHash); return; }
-    if (mage) { reopenMageCareer(t, home, restoredHash); return; }
+    if (upperRank != upperCareerRanks.end()) {
+        reopenUpperCareer(t, home, restoredHash, *upperRank);
+        if (advanceCareer)
+            advanceUpperCareer(t, home, *std::next(upperRank));
+        return;
+    }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4979,7 +5030,7 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" &&
             mode != "experienced" && mode != "knowledgeable" && mode != "uberskilled" &&
-            mode != "professional" && mode != "elite" && mode != "mage") return 2;
+            mode != "professional" && mode != "elite" && upperCareerRankForMode(mode) == upperCareerRanks.end()) return 2;
         run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
             argc == 9 ? fs::path(argv[8]) : fs::path{});
         return 0;

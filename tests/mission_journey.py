@@ -440,6 +440,11 @@ if __name__ == '__main__':
     assert sum((resume_paid, resume_knowledgeable, resume_uberskilled, resume_career, inspect_only)) <= 1, 'Choose one checkpoint mode'
     career_phases = {'paid': 600, 'experienced': 720, 'knowledgeable': 330, 'uberskilled': 450,
                      'professional': 700, 'elite': 450, 'mage': 90}
+    through_terminal = '--through-terminal' in sys.argv
+    assert not through_terminal or career, 'Use --through-terminal with --career'
+    upper_career_phases = {'mage': 1200, 'expert': 2200, 'veteran': 2600, 'techno-mage': 5000, 'terminal': 90}
+    if through_terminal:
+        career_phases.update(upper_career_phases)
     resume_stage = None
     if resume_career:
         index = sys.argv.index('--resume-career') + 1
@@ -505,9 +510,13 @@ if __name__ == '__main__':
                 for mode, timeout in phases:
                     checkpoint = root / f'{scenario}-{mode}-profiles'
                     before_checkpoint = snapshots(checkpoint)
-                    result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=timeout)
-                    print(result.stdout, end='', flush=True)
-                    assert result.returncode == 0, f'{mode} exited {result.returncode}: {result.stderr}'
+                    advance = through_terminal and mode in upper_career_phases and mode != 'terminal'
+                    command_mode = 'advance-' + mode if advance else mode
+                    result = subprocess.run([*command, command_mode], cwd=root, capture_output=not advance,
+                                            text=True, timeout=timeout)
+                    if result.stdout:
+                        print(result.stdout, end='', flush=True)
+                    assert result.returncode == 0, f'{mode} exited {result.returncode} {result.stderr or ""}'.rstrip()
                     assert snapshots(checkpoint) == before_checkpoint, f'Reopening the {mode} career wrote storage'
             if '--social' in sys.argv or '--criminal' in sys.argv or (financial and not career):
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)

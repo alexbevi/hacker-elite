@@ -11,18 +11,6 @@ and [financial missions](evidence/financial-missions.md).
   actions, objectives, replies, outbreak and recovery responses, and endings.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
-- Continue beyond Mage and check the remaining ranks in a live
-  career. The [earned career journey](testing/recipes.md#career-progression)
-  reaches Knowledgeable in the same world through paid jobs, including a
-  generated shutdown and account change. It follows the priority investigation
-  and verifies scheduled NPC ALL theft, deletion, shutdown and bank transfer.
-  The reopened Knowledgeable save generates account-change, shutdown and
-  remove-user offers. Further paid account changes earn Uber-Skilled. The
-  board opens a new framing brief and retains the offer across reopening.
-  More paid transfers earn Professional, whose live board generates fresh
-  framing, account-change and remove-user jobs. The reopened career earns
-  Elite and verifies that the final offer mix also brings back earlier-rank
-  work. Further paid transfers earn Mage, and a fresh process reopens that save.
 - Verify the full native opening RNG draw sequence and finish the remaining
   notification outcomes. The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
@@ -177,6 +165,10 @@ The authored company uses the native truncation order for size, growth and
 alignment. Authored modem locations enter the placement check in node order.
 Computer constructors draw [background log sources](content/world.md#generated-computer-log-sources)
 in address-tree order. Complete native RNG draw parity remains open.
+The base pack's original radio and higher-tier LAN layouts consume draws for
+their own nodes, credentials and links. [Level-one radio](evidence/ordinary-missions.md#default-radio-layouts),
+[level two](evidence/ordinary-missions.md#default-level-two-layouts),
+[levels three and four](evidence/ordinary-missions.md#default-level-three-and-four-layouts).
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes the supported scheduler and recipient updates, then the daily time

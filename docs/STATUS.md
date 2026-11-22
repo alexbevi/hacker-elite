@@ -337,8 +337,11 @@ and [test-selection policy](TESTING.md).
   earlier-rank work again, along with framing, account-change, shutdown
   and remove-user offers. The next process checks the saved Elite record and
   Status, then earns Mage through more paid transfers on the same career.
-  A fresh process checks the Mage record and Status. Progression beyond Mage,
-  startup parity, remaining LAN behavior and built-in campaign outcomes remain open.
+  A fresh process checks the Mage record and Status. The opt-in career follow-up
+  earns Expert, Veteren, Techno-mage and TERMINAL through funded transfers.
+  It reopens each promotion and checks its record and Status without rewriting
+  its saved profile. Startup parity, remaining LAN behavior and built-in
+  campaign outcomes remain open. [Career progression](testing/recipes.md#career-progression)
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

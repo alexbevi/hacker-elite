@@ -344,9 +344,17 @@ Use `--career --resume-career professional` to start at the Professional save
 or `--career --resume-career elite` to continue from Elite. Use
 `--career --resume-career mage` to inspect the Mage checkpoint.
 
+Add `--through-terminal` to continue through Expert, Veteren, Techno-mage
+and TERMINAL. This opt-in run completes funded transfers and checks the
+employer payment, score and Status at each promotion. It saves each rank
+and reopens it in a fresh process before advancing. With a retained fixture,
+`--career --through-terminal --resume-career mage` starts at Mage. Replace
+`mage` with `expert`, `veteran`, `techno-mage` or `terminal` to resume
+from the corresponding earned checkpoint.
+
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's
-queue. Later ranks and native startup parity remain open.
+queue. Complete native startup parity remains open.
 
 ### Financial transfer tracing
 
