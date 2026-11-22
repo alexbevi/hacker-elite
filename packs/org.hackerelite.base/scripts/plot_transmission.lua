@@ -32,9 +32,9 @@ local function target_for(mask)
 end
 
 local function attempt(target, trace)
-    if trace == 2 or not host.clean(target) then return end
+    if not host.clean(target) then return end
     local total, running = host.system_count(target), host.running_systems(target)
-    if trace == 0 or running < total then host.infect(target) end
+    host.attempt(target, trace == 0 or (trace == 1 and running < total))
 end
 
 local function spread(trace)

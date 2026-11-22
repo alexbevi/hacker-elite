@@ -57,7 +57,8 @@ Files snapshot(const fs::path &root) {
 constexpr auto authoredAddress = "111.402.77.9";
 void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing,
                             const ContentSet &failedInfection, const ContentSet &declinedTransmission,
-                            const ContentSet &failedTransmission) {
+                            const ContentSet &failedTransmission, const ContentSet &outbreak,
+                            const ContentSet &failedOutbreak) {
     constexpr auto active = "20.0.0.2", empty = "10.0.0.2", offline = "90.0.0.2", relay = "15.0.0.2";
     const auto fixture = [&](std::size_t capacity) {
         SessionState state;
@@ -126,6 +127,8 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     state.companyWorld->computers.back().revelationVersion = 0.0f;
     state.hosts[2].targetable = true;
     state.randomSeed = 1;
+    state.plotRevelationVersion = 0.2f;
+    state.plotInfectionAttempts = 0;
     infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
     const auto beforeInfection = state;
     rejected = false;
@@ -139,7 +142,8 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     auto declined = beforeInfection;
     applyComputerActivity(declinedTransmission, declined);
     require(!declined.findComputer(active)->running && declined.findComputer(empty)->revelationVersion == 0.0f &&
-                declined.plotInfections->empty(), "Selected transmission rule fell back to the built-in spread");
+                declined.plotInfections->empty() && declined.plotInfectionAttempts == 0,
+            "Selected transmission rule fell back to the built-in spread");
     applyComputerActivity(content, state);
     SessionRandom draws(beforeInfection.randomSeed);
     draws.draw(1, 1);
@@ -151,7 +155,8 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
                 *state.plotInfections == std::vector<std::string>{empty} && stopped.logs->entries().empty() &&
                 receiver.running && receiver.revelationVersion == 1.25f && receiver.revelationDate == state.date &&
                 state.findHost(active)->files->entries().empty() && !state.findHost(active)->files->formatted() &&
-                state.randomSeed == draws.state(), "Transmission did not consume both singleton draws before local shutdown");
+                state.randomSeed == draws.state() && state.plotInfectionAttempts == 1,
+            "Transmission changed the singleton draw order or counted an already infected target");
     for (const auto trace : {PlotTrace::Tracing, PlotTrace::Traced}) {
         for (const bool enabled : {true, false}) {
             auto traced = beforeInfection;
@@ -160,12 +165,46 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
             const bool eligible = trace == PlotTrace::Tracing && !enabled;
             require(traced.findComputer(empty)->revelationVersion == (eligible ? 1.25f : 0.0f),
                     "Transmission did not respect the selected trace-resistance policy");
+            require(traced.plotInfectionAttempts == (eligible ? 1u : 2u),
+                    "A resisted transfer did not count as an attempt on a clean target");
             SessionRandom netDraws(beforeInfection.randomSeed);
             netDraws.draw(1, 1);
             netDraws.draw(1, 1);
             require(traced.randomSeed == netDraws.state(), "Resisted transmission changed the two target draws");
         }
     }
+    auto observed = beforeInfection;
+    observed.worldSchedule.emplace();
+    observed.news.emplace();
+    const auto beforeOutbreak = observed;
+    SessionRandom outbreakDraws(observed.randomSeed);
+    outbreakDraws.draw(1, 1);
+    outbreakDraws.draw(1, 1);
+    const auto newsType = outbreakDraws.draw(100, 999);
+    runPlotTransmission(outbreak, observed, 1.25f, PlotTrace::Idle, nullptr);
+    require(observed.plotInfectionAttempts == 1 && observed.randomSeed == outbreakDraws.state() &&
+                observed.news->size() == 1 && observed.news->front().type == newsType &&
+                observed.worldSchedule->pendingPlot == PlotSceneEvent{observed.date + 10, 1, 7, 1},
+            "Selected outbreak callback lost an attempt, RNG draw, story or follow-up scene");
+    observed = beforeOutbreak;
+    observed.plotInfectionAttempts.reset();
+    runPlotTransmission(outbreak, observed, 1.25f, PlotTrace::Idle, nullptr);
+    require(!observed.plotInfectionAttempts && observed.news->size() == 1,
+            "Selected outbreak callback invented a count for an older save");
+    auto failedCandidate = beforeOutbreak;
+    rejected = false;
+    try { runPlotTransmission(failedOutbreak, failedCandidate, 1.25f, PlotTrace::Idle, nullptr); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && failedCandidate.plotInfectionAttempts == 1 && failedCandidate.news->size() == 1 &&
+                failedCandidate.worldSchedule->events.size() == 1,
+            "Outbreak failure fixture did not stage an attempt, story and scene before throwing");
+    observed = beforeOutbreak;
+    rejected = false;
+    try { applyComputerActivity(failedOutbreak, observed); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && observed.sameWorld(beforeOutbreak),
+            "Failed outbreak callback published staged state, news, queue or RNG");
+
     auto mixed = beforeInfection;
     auto &mainframe = mixed.companyWorld->computers[1];
     mainframe.security.type = 4;
@@ -319,7 +358,8 @@ void verifyTransmissionFallback(GameSession &session, const ContentSet &content)
     const auto &computers = expected.companyWorld->computers;
     const auto oldCount = before.companyWorld->computers.size();
     require(computers.size() > oldCount && computers.size() <= oldCount + 2 &&
-                !expected.findComputer(authoredAddress)->running &&
+                !expected.findComputer(authoredAddress)->running && before.plotInfectionAttempts == 0 &&
+                expected.plotInfectionAttempts == computers.size() - oldCount &&
                 std::ranges::all_of(computers.begin() + oldCount, computers.end(), [&](const auto &computer) {
                     return computer.security.type == 2 && computer.revelationDate == expected.date &&
                         computer.revelationVersion == 1.25f && expected.findHost(computer.address) &&
@@ -345,7 +385,8 @@ void verifyOpeningSchedule(const SessionState &state) {
         {WorldEventKind::MembershipFee, nextMonth, 7},
     };
     require(state.date == start && state.loanInterestNext == start && state.worldSchedule &&
-                state.worldSchedule->missionDueEnabled == true && state.worldSchedule->events == expected,
+                state.worldSchedule->missionDueEnabled == true && state.worldSchedule->events == expected &&
+                state.plotInfectionAttempts == 0,
             "The first save lost an opening notification deadline or insertion position");
     const auto &queue = *state.worldSchedule;
     require(queue.pendingPlot && queue.pendingPlot->sequence == 10 && queue.nextSequence == 11,
@@ -588,7 +629,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
         const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
         const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
-        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, declinedTransmission, failedTransmission);
+        const auto outbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-observer"}, &shared->data);
+        const auto failedOutbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-error"}, &shared->data);
+        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection,
+                               declinedTransmission, failedTransmission, outbreak, failedOutbreak);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
@@ -683,6 +727,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
         auto plotInput = state;
         plotInput.plotRevelationVersion.reset();
+        plotInput.plotInfectionAttempts.reset();
         plotInput.worldSchedule->pendingPlot.reset();
         plotInput.randomSeed = 90817;
         SessionRandom expectedDraw(plotInput.randomSeed);

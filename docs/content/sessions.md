@@ -128,6 +128,12 @@ existing positive version retains its recorded date or its absence. Body
 by recovery. Earlier records leave this history unknown. The
 [offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
 
+Body 102 stores `plot_infection_attempts` as an unsigned 32-bit total. Campaign
+opening captures zero. Older records leave the total unknown, including after
+new attempts. The selected transmission rule reports both successful and
+resisted attempts through the computer activity hosts.
+[Transmission and outbreak rules](world.md#computer-activity)
+
 [Selected campaign replies](mail.md#campaign-replies) use the same gameplay
 hosts at the recipient update and can schedule a scene on that update's
 private queue.
@@ -1038,8 +1044,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 101. [Body 101](#saved-revelation-observations)
-retains infection dates. Body 100 retains tracked infected computers.
+conversion accepts bodies 1 through 102. Body 102 retains known campaign
+infection attempt totals. [Body 101](#saved-revelation-observations) retains
+infection dates. Body 100 retains tracked infected computers.
 Body 99 retains Agent roles, and Body 98
 retains runnable plot events. Body 97 retains
 the entered holder of a [Player bank account](financial-world.md#player-account-storage).

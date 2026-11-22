@@ -25,7 +25,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.plotRevelationVersion, s.plotAgents, s.plotInfections, s.news);
+                        s.plotRevelationVersion, s.plotAgents, s.plotInfections, s.plotInfectionAttempts, s.news);
     };
     return facts(*this) == facts(other);
 }
@@ -319,6 +319,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(affected.insert(address).second && computer && computer->revelationVersion > 0.0f);
         }
     }
+    require(!plotInfectionAttempts || plotRevelationVersion);
     if (worldSchedule) {
         worldSchedule->validate();
         require(!worldSchedule->pendingPlot || plotRevelationVersion.has_value());

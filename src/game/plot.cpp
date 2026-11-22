@@ -19,6 +19,7 @@ constexpr std::string_view sceneTarget = "org.hackerelite.base:world.plot-scene"
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
+constexpr std::string_view outbreakTarget = "org.hackerelite.base:world.plot-outbreak";
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -43,7 +44,7 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
 }
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    require(state.worldSchedule && !state.plotRevelationVersion && !state.worldSchedule->pendingPlot,
+    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotInfectionAttempts && !state.worldSchedule->pendingPlot,
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -52,6 +53,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
             exports.size() == 1 && exports.contains("initialize") && exports.at("initialize").arguments.empty() &&
             exports.at("initialize").result == Nil, "Plot opening requires stateless initialize() -> nil");
     auto candidate = state;
+    candidate.plotInfectionAttempts = 0;
     SessionRandom random(state.randomSeed);
     bool invoking = false;
     const auto active = [&] {
@@ -120,6 +122,8 @@ struct PlotRun {
     ScriptValue result;
     PlotEffects effects;
 };
+void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+                      std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation);
 PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::string_view operation,
                 SessionState &candidate, WorldSchedule &schedule, std::span<const ScriptValue> arguments,
                 PlotHosts capabilities, ScriptCancellation cancellation) {
@@ -173,7 +177,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(stored > 0 && target != candidate.companyWorld->computers.end() &&
                     (target->revelationVersion == 0.0f || target->revelationVersion == stored),
                     "Plot infection requires a computer with a known version");
+            const bool started = target->revelationVersion == 0.0f;
             recordInfection(candidate, *target, stored);
+            if (started) observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return {};
         }});
@@ -322,6 +328,25 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     candidate.randomSeed = random.state();
     return {std::move(result), effects};
 }
+void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+                      std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation) {
+    if (!content.providers().contains(outbreakTarget)) return;
+    const auto selected = content.behavior(outbreakTarget);
+    if (!selected.requirements.contains("plot-outbreak-v1")) return;
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(schedule && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("observe") &&
+            exports.at("observe").arguments == std::vector{Integer, String, Integer, Integer} &&
+            exports.at("observe").result == Nil, "Plot outbreak requires a schedule and stateless observe(date, address, active, attempts) -> nil");
+    const std::array<ScriptValue, 4> args{std::int64_t(candidate.date), std::string(address),
+        std::int64_t(candidate.plotInfections->size()),
+        candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : -1};
+    candidate.randomSeed = random.state();
+    (void)runPlot(content, outbreakTarget, "observe", candidate, *schedule, args, {}, cancellation);
+    selectPlotSceneDispatch(content, *schedule);
+    random = SessionRandom(candidate.randomSeed);
+}
 }
 void PlotEffects::merge(const PlotEffects &other) {
     computersChanged |= other.computersChanged;
@@ -410,7 +435,9 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
     const auto selected = content.behavior(transmissionTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-transmission-v1") && !selected.declaration.stateSchema &&
+    const bool reportsResistance = selected.requirements.contains("plot-transmission-v2");
+    require((reportsResistance || selected.requirements.contains("plot-transmission-v1")) &&
+            !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("spread") && exports.at("spread").arguments == std::vector{Integer} &&
             exports.at("spread").result == Nil, "Plot transmission requires stateless spread(trace) -> nil");
     SessionRandom random(candidate.randomSeed);
@@ -441,8 +468,16 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
             order = namePreorder(entries.size(), [&](auto i) -> std::string_view { return entries[i].name; });
         return std::int64_t(order[index(arg, order.size())] + 1);
     };
+    const auto attempt = [&](SessionComputer &target, bool infected) {
+        require(target.revelationVersion == 0.0f && target.running, "Transmission requires a running, known clean target");
+        if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
+        if (!infected) return;
+        recordInfection(candidate, target, version);
+        observeInfection(content, candidate, candidate.worldSchedule ? &*candidate.worldSchedule : nullptr,
+                         target.address, random, cancellation);
+    };
     try {
-        auto rule = content.activate(transmissionTarget, {
+        std::vector<ScriptHostFunction> hosts{
             {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
             }},
@@ -488,11 +523,16 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
                 return std::int64_t(result - entries.begin() + 1);
             }},
             {"infect", {Integer}, Nil, [&](auto a) -> ScriptValue {
-                auto &target = computer(a[0]);
-                require(target.revelationVersion == 0.0f && target.running, "Transmission requires a running, known clean target");
-                recordInfection(candidate, target, version);
+                attempt(computer(a[0]), true);
                 return {};
-            }}}, cancellation);
+            }}};
+        if (reportsResistance) {
+            hosts.push_back({"attempt", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+                attempt(computer(a[0]), std::get<bool>(a[1]));
+                return {};
+            }});
+        }
+        auto rule = content.activate(transmissionTarget, std::move(hosts), cancellation);
         const std::array<ScriptValue, 1> args{std::int64_t(trace)};
         invoking = true;
         (void)rule->invoke("spread", args, cancellation);

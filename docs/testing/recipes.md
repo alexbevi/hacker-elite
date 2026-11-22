@@ -900,6 +900,7 @@ Timed shutdown uses session-startup-contract for the strict deadline, the
 legacy activity provider, both plot callback phases and the disconnect-before-log
 order. The connected fixture checks rollback after the disconnect and both
 log entries have been staged. The transmission cases cover duplicate draws,
-trace resistance, custom decline and rollback, and publication of a computer
-born from an empty pool. Session-record-contract checks the saved infection
-date and rejects inconsistent dates and versions.
+counted resistance, custom decline and rollback, and publication of a computer
+born from an empty pool. The outbreak fixture checks selected news, scheduling
+and RNG, including rollback after a late error. Session-record-contract checks
+infection dates, known and unknown attempt totals, and malformed records.

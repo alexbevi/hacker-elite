@@ -382,8 +382,8 @@ and appends after any disconnect log. The callback, disconnect, banks and RNG
 publish together. A failed later draw or host action drops the whole candidate.
 
 `computer-activity-v3` invokes `org.hackerelite.base:world.plot-transmission`
-before locally shutting down an infection above 1.0. Its
-`plot-transmission-v1` export is `spread(trace: integer) -> nil`. Trace is
+before locally shutting down an infection above 1.0. Both `plot-transmission-v1`
+and `plot-transmission-v2` export `spread(trace: integer) -> nil`. Trace is
 0 for idle, 1 for an active trace, and 2 for a trace that reached the Player.
 The `computer_count` and `computer_index` hosts expose the current computer
 name index. By slot, the rule can query `computer_name`, `computer_company`,
@@ -391,20 +391,34 @@ name index. By slot, the rule can query `computer_name`, `computer_company`,
 `system_count` and `running_systems`. The analogous company count, index,
 name and type queries support `internal_services(company)`, which stages a
 new computer through the selected factory and returns its slot. `random`
-uses the shared session stream. `infect(computer)` requires a running computer
-with captured zero and records the source's version and current world date.
+uses the shared session stream. Version 2 adds `attempt(computer, succeeded)`
+for a running computer with captured zero. Every call increments a known
+attempt total by one with unsigned 32-bit wrap. Success also records the
+source version and current world date. The existing `infect(computer)` host
+records a successful attempt with the same requirements. Older saves keep an
+unknown total.
 
 The default draws once from mask 2 and once from mask 6 before attempting
 either target. It follows the computer-name index, keeps duplicate name
 weighting and excludes Government, offline and untargetable computers.
 An empty pool uses the ordered company draw and Internal Services factory.
 A completed trace resists either transfer. An active trace resists a computer
-whose security systems are all enabled. An existing positive or unknown
-version keeps its history. New infections and births publish with the
-source shutdown and later effects. Version 3 also exposes
-`location_count()` so the ordinary log draw includes locations created
-earlier in the sweep. Built-in campaign counters and endings
-remain open.
+whose security systems are all enabled. A repeated draw can count twice
+when resistance keeps the target clean. Draws of an already infected computer
+or one whose version is unknown leave its history alone. New infections and
+births publish with the source shutdown and later effects. Activity version 3
+also exposes `location_count()` so the ordinary log draw includes locations
+created earlier in the sweep.
+
+A selected replacement for `org.hackerelite.base:world.plot-outbreak` can
+declare `plot-outbreak-v1` and export a stateless
+`observe(date: integer, address: string, active: integer, attempts: integer) -> nil`.
+It runs after a successful transmission or a scene that starts a new infection.
+`active` includes the new address, and `attempts` is `-1` when the total is
+unknown. The rule has `random`, `news` and `schedule_scene` with the same
+arguments and queue limits as scene rules. It decides when to act. Its
+effects and RNG draws publish with the parent update. Built-in outbreak
+outcomes, tool entry and endings remain open.
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named
@@ -419,8 +433,9 @@ that request a bank change use the full world proposal, including the Files
 and Logs page preflight. A rejected proposal retains the accepted world.
 The [startup check](../../tests/session_startup.py) covers the default draws,
 replacement activity, rollback, saved live changes and publication after a save
-retry. It also checks timed shutdown, transmission rollback, an empty-pool
-birth, campaign callback order and connection retirement.
+retry. It also checks timed shutdown, counted attempts, transmission and
+outbreak rollback, an empty-pool birth, campaign callback order and connection
+retirement.
 [Native mapping](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Fixed services during session opening

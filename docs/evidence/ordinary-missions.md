@@ -2985,8 +2985,19 @@ resists either transfer. An active trace resists a target with every system
 enabled. Successful high-version transfers set the version and current date
 in `InfectWithRevelation` `0x08109d00` and append the target address in
 `PlotGenerator::Infected` `0x081451b0`. The selected transmission rule covers
-that spread and fallback creation. The native attempt counter and outbreak
-threshold outcome remain part of the built-in plot work.
+that spread and fallback creation.
+
+<a id="campaign-infection-attempts"></a>
+`PlotGenerator` constructors `0x081515d0` and `0x08151790` initialize the
+four-byte attempt counter at `+0x24c` to zero. `RunRevelation` `0x0814e470`
+increments it for a clean target before calling `0x0814d5d0`, including when
+trace resistance blocks the infection. Positive targets skip the increment.
+`PlotGenerator::Save` `0x08144340` writes the counter and `Load` `0x081446f0`
+reads it. Body 102 captures known totals. `Infected` calls
+`Revelation_ReleaseUncontrolled` `0x081450b0` after each append that leaves
+more than 19 entries. This calls the built-in response, including a scene ten
+seconds later. The selected outbreak hook receives the count after append so
+a campaign can supply its response. The shipped outbreak sequence remains open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

@@ -93,8 +93,10 @@ remaining hosts. [Computer activity](content/world.md#computer-activity)
 uses saved infection dates to select two transmission targets before local
 shutdown, including Internal Services births for empty pools. The sweep
 clears the source's banks, runs the selected plot callback and retires the
-connection before ordinary log activity. Built-in campaign counters,
-tool entry and endings remain open.
+connection before ordinary log activity. The saved attempt count includes
+resisted attempts on clean targets. Selected outbreak rules can publish news
+and schedule a follow-up scene after a new infection. Built-in outbreak
+outcomes, tool entry and endings remain open.
 
 ## Native fidelity gates
 

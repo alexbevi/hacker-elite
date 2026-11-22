@@ -129,8 +129,10 @@ and [test-selection policy](TESTING.md).
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected
-  campaign callback before disconnect and ordinary log activity. Built-in
-  campaign counters, tool entry and endings remain open.
+  campaign callback before disconnect and ordinary log activity. The campaign
+  saves attempts on clean targets, including resisted attempts. Selected rules
+  can publish outbreak news and a follow-up scene after a new infection.
+  Built-in outbreak outcomes, tool entry and endings remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC
@@ -249,7 +251,7 @@ and [test-selection policy](TESTING.md).
   [FINANCIAL journey](evidence/ordinary-missions.md#earned-financial-framing)
   verifies the NPC bank transfer, same-bank breach and arrest, paid claim and
   recurring offers through five checkpoints.
-  Full career/startup population, remaining LAN behavior and positive Revelation plot effects remain open.
+  Full career/startup population, remaining LAN behavior and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

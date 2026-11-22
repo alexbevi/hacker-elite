@@ -138,6 +138,28 @@ end}}''')
         manifest['replacements'] = {'org.hackerelite.base:world.plot-transmission': 'transmission'}
         write_json(pack / 'manifest.json', manifest)
         (pack / declaration['script']).write_text('return {spread=function(trace) ' + outcome + ' end}')
+    for name, outcome in [('outbreak-observer', 'return nil'),
+                          ('outbreak-error', 'error("late outbreak callback failure")')]:
+        pack = root / 'boot-fixtures' / name
+        manifest = gameplay_pack(pack)
+        namespace = 'org.example.' + name
+        manifest['id'] = namespace
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('plot-outbreak-v1')
+        declaration = copy.deepcopy(model['behaviors']['world.plot-outbreak'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'outbreak': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-outbreak': 'outbreak'}
+        write_json(pack / 'manifest.json', manifest)
+        write_json(pack / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'headline': 'A second field station is affected', 'body': 'The monitors logged a new incident.'}})
+        (pack / declaration['script']).write_text(f'''return {{observe=function(date, address, active, attempts)
+    assert(address == "10.0.0.2" and active == 2 and (attempts == 1 or attempts == -1))
+    local kind = host.random(100, 999)
+    host.news(kind, "{namespace}:headline", "{namespace}:body")
+    host.schedule_scene(date + 10, 7, 1)
+    {outcome}
+end}}''')
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

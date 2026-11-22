@@ -3127,6 +3127,25 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     bad = datedBody;
     bad["state"]["company_world"]["computers"][0]["revelation_version"] = 0.0;
     rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+
+    for (const auto attempts : {0u, std::numeric_limits<std::uint32_t>::max()}) {
+        state.plotInfectionAttempts = attempts;
+        const auto counted = encodeSessionRecord(state, content);
+        const auto countedBody = Json::parse(counted.begin() + 8, counted.end() - 4);
+        require(countedBody["version"] == 102 && countedBody["state"]["plot_infection_attempts"] == attempts &&
+                    decodeSessionRecord(counted, state.profile, content).sameWorld(state),
+                "Plot infection attempt count did not round trip");
+    }
+    require(!decodeSessionRecord(dated, state.profile, content).plotInfectionAttempts,
+            "Older infection records acquired an attempt count");
+    bad = datedBody;
+    bad["state"]["plot_infection_attempts"] = 0;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    bad["version"] = 102;
+    for (const auto &value : {Json(nullptr), Json(-1), Json(std::uint64_t{1} << 32)}) {
+        bad["state"]["plot_infection_attempts"] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

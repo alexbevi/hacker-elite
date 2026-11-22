@@ -67,7 +67,7 @@
     "security-reset-v3",
     "recent-hacks-v1",
     "computer-activity-v3",
-    "plot-transmission-v1",
+    "plot-transmission-v2",
     "membership-fee-v1",
     "company-stock-v1",
     "company-growth-v1",
@@ -3059,6 +3059,13 @@
         "instructions": 1000000,
         "host_calls": 16384
       }
+    },
+    "world.plot-outbreak": {
+      "script": "scripts/plot.lua",
+      "exports": {
+        "observe": {"function": "observe", "arguments": ["integer", "string", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
     },
     "world.lan": {
       "script": "scripts/company_world.lua",
