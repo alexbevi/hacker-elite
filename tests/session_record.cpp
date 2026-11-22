@@ -342,16 +342,23 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     SessionStorage storage(home);
     for (bool mailbox : {false, true}) {
         auto fresh = state; fresh.generation = 0;
-        fresh.population->people[0].incomingMail->messages[0].sender = "PLAYER";
+        auto reply = message;
+        reply.sender = "PLAYER";
+        reply.body = fresh.missions.front().description;
         if (mailbox) {
             fresh.population->people[0].incomingMail.reset();
-            auto notice = message; notice.to = fresh.companyWorld->companies[0].mailbox; notice.sender = "PLAYER";
-            fresh.actorWorld->mailboxes[0].incomingMail = SessionIncomingMail{8, {notice}};
+            reply.to = fresh.companyWorld->companies[0].mailbox;
+            fresh.actorWorld->mailboxes[0].incomingMail = SessionIncomingMail{8, {reply}};
+        } else {
+            fresh.population->people[0].incomingMail->messages[0] = reply;
         }
         bool refused = false;
         try { prepareSession(storage, content, fresh.profile, [&](ScriptCancellation) { return fresh; }); }
-        catch (const std::runtime_error &error) { refused = std::string_view(error.what()) == "Incoming Player message evaluation is unavailable"; }
-        require(refused && !storage.load(fresh.profile, content), "Opening discarded or admitted unsupported incoming mail");
+        catch (const std::runtime_error &error) {
+            if (std::string_view(error.what()) != "Incoming Player mail requires captured text") throw;
+            refused = true;
+        }
+        require(refused && !storage.load(fresh.profile, content), "Opening admitted uncaptured Player mail or wrote a save");
     }
     auto ordered = state;
     auto &mail = *ordered.mail;

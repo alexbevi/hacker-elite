@@ -864,9 +864,11 @@ decides which literal body claims match and applies the ordinary family outcome.
 
 Delivery uses the existing combined inbox and pending-submission order. A
 successful private candidate includes the reply, any settlement effects and
-removal of the captured head by its local ID. A failed dispatch leaves all of
-them pending. Campaign recipients and saved Player inbox messages with grants or
-without literal Subject and Body remain outside this path.
+removal of the captured head by its local ID. A failed dispatch leaves the head
+pending and publishes none of its effects. Links and codes on a saved inbox head
+are delivery metadata. Settlement uses the separately saved grant owners.
+Campaign recipients and Player messages without literal Subject and Body remain
+outside this path.
 
 ### Composer Send
 

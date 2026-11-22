@@ -147,6 +147,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     capturedHead.from = authoredMailText(capturedHead.sender);
     capturedHead.subject = authoredMailText("File deletion report");
     capturedHead.body = authoredMailText("Deletion completed.\n" + description);
+    capturedHead.links = {Test::companyPublic};
+    capturedHead.codes = {{Test::companyPublic, "captured-mail-code"}};
     auto &target = *std::ranges::find(captured.hosts, Test::companyInternal, &SessionHost::address)->files;
     require(target.erase(target.entries().front()->id), "Cannot prepare deleted file");
 
@@ -191,6 +193,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(encodeSessionRecord(*live.state(), content) == beforeLive &&
             accepted.completedMissions() == 1 && accepted.state().missions.empty() &&
             accepted.state().account.balance == live.state()->account.balance + 101 &&
+            accepted.state().links == captured.links && accepted.state().codes == captured.codes &&
             (*accepted.state().findIncomingMail(mailbox))->messages.size() == 1 &&
             accepted.state().mail->pending == captured.mail->pending,
             "Prepared world update lost the incoming claim or published it early");

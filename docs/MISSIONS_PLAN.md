@@ -113,7 +113,7 @@ Government, ordinary, bank and plot company births
 [Computer activity](content/world.md#computer-activity) adds background files
 and logs during warm-up and live updates. The
 [campaign computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates)
-remain open, including campaign replies and inbox mail with grants.
+remain open, including campaign replies and grant delivery.
 [Player registration](content/sessions.md#opening-player-registration)
 allocates the account and writes the Player records after warm-up.
 The [welcome message and test assignment](content/sessions.md#opening-delivery)

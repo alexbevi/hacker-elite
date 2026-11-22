@@ -465,9 +465,10 @@ SessionMail now stages canonical non-Player notice delivery and selected one-hea
 consumption. Player submissions retain owned Data/claims in their existing
 pending owner. Body 43 captures each submission's preceding notice ID to preserve
 one combined recipient order without reconstructing it from dates. This is a
-standalone adaptation; native messages occupy one Person list. Unknown mixed
-history and incoming PLAYER evaluation remain unsupported. Notice delivery does
-not expose attachments or grant import. The
+standalone adaptation. Native messages occupy one Person list. Unknown mixed
+history still rejects live opening. [Saved ordinary Player replies](../content/mail.md#saved-player-replies)
+use the selected recipient rule. Notice delivery leaves attachments and grant
+import to their own paths. The
 [caught response owner](../content/security.md#caught-warning-and-code-change-candidates)
 now composes canonical notice delivery with its other accepted effects.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)

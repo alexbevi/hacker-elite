@@ -156,6 +156,13 @@ canonical inboxes use the attachment-free contract and the same recipient rule.
 The pinned executable checks two campaign To values before the ordinary scan.
 Those branches remain separate from ordinary reply evaluation.
 
+Agent::GiveMessage at 0x081019e0 appends through Person::GiveMessage, then
+imports links in list order and codes from the message tree. Player::GiveMessage
+at 0x081661d0 calls that Agent path and separately copies Data on arrival.
+Message::Save retains both grant collections, and Person::Update does not import
+them again. The standalone evaluator preserves this distinction when processing
+a saved head. The already saved ownership data supplies access after restart.
+
 Lua must own recipient availability, claim/mission matching, update eligibility,
 acceptance, score/payment policy and narrative outcomes. C++ must own draft
 capture/editing, mailbox/mission identities, ordered dispatch, owned Data,
