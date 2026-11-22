@@ -5,7 +5,7 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v17, behaviors-v1 and
+The current provider requires world-mail-v18, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
@@ -34,11 +34,24 @@ and ranks/credit 0..65535; unsupported default rank indexes fail explicitly.
 Route returns an empty string for unknown recipients, PLAYER for the player's
 inbox, or a canonical person-mailbox ID. These IDs are bounded UTF-8 values up to
 127 bytes, independent of translations and active missions. The default checks
-PLAYER/the exact player-handle alias, internal@Uplink.net, then the captured
-SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
-or trimming occurs. Removing a job does not remove its employer mailbox. Other
-native people and plot hooks remain outside this supported population; selected
-replacements can define additional known IDs.
+PLAYER and the exact player handle first, then internal@Uplink.net, the saved
+Person and Agent names, and company mailboxes. Matching uses the entire raw
+recipient. Removing a job does not remove its employer mailbox. Replacements
+can define additional known IDs. Campaign replies still need their scene logic.
+
+### Named recipient routing
+
+world-mail-v18 adds the route-only host person_recipient_known(). It reports
+whether the current To resolves to a Person or Agent in the saved actor
+cohort. The company mailbox hosts retain their existing scope. Older providers
+receive the earlier host set. The selected provider may decline a known person.
+There is no fallback after a decline. Runtime v338 includes this host.
+
+A routed person uses the existing pending submission queue, including the
+attachment, captured claims and saved inbox predecessor. The commit checks the
+addressed actor, selected recipient actor and predecessor again. The later world update processes the
+reply through the selected mission evaluator in the saved actor order. Older
+unattributed submissions keep their raw-key traversal.
 
 ### Frame-user completion mail
 

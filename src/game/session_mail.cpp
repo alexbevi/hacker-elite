@@ -263,7 +263,8 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 captureMissingClaims(*_content, after, "en", draft);
                 submission = {incoming->sender, mailbox, std::move(draft)};
             } else {
-                if (_rule.route(mailbox, after.profile.registration.name, mailboxes) != mailbox)
+                const bool knownPerson = actor && std::holds_alternative<PersonActor>(*actor);
+                if (_rule.route(mailbox, after.profile.registration.name, mailboxes, knownPerson) != mailbox)
                     throw std::runtime_error("Queued mailbox is unavailable in the selected world");
                 submission = {queued->sender, mailbox, queued->draft};
             }
@@ -375,7 +376,9 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     draft.validate();
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail admission requires initialized active rules");
-    const auto recipient = _rule.route(draft.to, state.profile.registration.name, companyMailboxes(state));
+    const auto actor = state.findActor(draft.to);
+    const bool knownPerson = actor && std::holds_alternative<PersonActor>(*actor);
+    const auto recipient = _rule.route(draft.to, state.profile.registration.name, companyMailboxes(state), knownPerson);
     MailSendResult result{state, MailAdmission::Queued};
     auto &after = result.state;
     auto &mail = *after.mail;
@@ -544,10 +547,17 @@ void GameSession::commitMailSend(SessionMailSend &change) {
     if (const auto *facts = std::get_if<MailAdmissionFacts>(&data.before)) {
         if (!facts->matches(*_state))
             throw std::logic_error("Mail admission dependencies changed after preparation");
+        if (!data.remote) {
+            const auto &requested = data.result.outcome == MailAdmission::Queued
+                ? after.mail->pending.back().draft.to : after.messages.back().to;
+            if (_state->findActor(requested) != after.findActor(requested))
+                throw std::logic_error("Addressed actor changed after mail admission");
+        }
         if (data.result.outcome == MailAdmission::Queued) {
             const auto &queued = after.mail->pending.back();
-            if (incomingCursor(*_state, queued.mailbox) != queued.afterIncoming)
-                throw std::logic_error("Recipient inbox changed after mail admission");
+            if (_state->findActor(queued.mailbox) != after.findActor(queued.mailbox) ||
+                incomingCursor(*_state, queued.mailbox) != queued.afterIncoming)
+                throw std::logic_error("Recipient changed after mail admission");
         }
         // Check record capacity against the current world, including any
         // unrelated changes since preparation, before publishing mail.

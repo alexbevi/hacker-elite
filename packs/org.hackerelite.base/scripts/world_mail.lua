@@ -148,6 +148,7 @@ return {
   route = function(recipient, agent)
     if recipient == "PLAYER" or recipient == agent then return "PLAYER" end
     if recipient == internal then return internal end
+    if host.person_recipient_known and host.person_recipient_known() then return recipient end
     for i = 0, host.mailbox_count() - 1 do
       if recipient == host.mailbox_name(i) then return recipient end
     end

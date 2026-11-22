@@ -291,7 +291,8 @@ and [test-selection policy](TESTING.md).
   See the [account contract](content/financial-world.md#player-account-storage).
 - [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
   imports supplied links and codes into the recipient Agent or Player at arrival.
-  Saved ordinary PLAYER replies with a literal Body use
+  Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)
+  by exact name. Saved ordinary PLAYER replies with a literal Body use
   [mission settlement](content/mail.md#saved-player-replies). Campaign replies
   and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending

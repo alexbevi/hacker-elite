@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    _frameUsers = selected.requirements.contains("world-mail-v17");
+    const bool personRouting = selected.requirements.contains("world-mail-v18");
+    _frameUsers = personRouting || selected.requirements.contains("world-mail-v17");
     _removeUsers = _frameUsers || selected.requirements.contains("world-mail-v16");
     _removeComputers = _removeUsers || selected.requirements.contains("world-mail-v15");
     _traceUsers = _removeComputers || selected.requirements.contains("world-mail-v14");
@@ -78,6 +79,11 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
             const auto index = integer(a[0]);
             require(index >= 0 && std::uint64_t(index) < _mailboxes.size());
             return _mailboxes[index];
+        }});
+    if (personRouting)
+        hosts.push_back({"person_recipient_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
+            require(_phase == Phase::Route);
+            return _knownPerson;
         }});
     const auto read = [&](std::string name, ScriptKind kind, auto getter) {
         hosts.push_back({std::move(name), {}, kind, [this, getter](std::span<const ScriptValue>) -> ScriptValue {
@@ -504,6 +510,7 @@ void MailRule::idle() noexcept {
     _remaining.clear();
     _theftResults.clear();
     _mailboxes.clear();
+    _knownPerson = false;
     _initialized = false;
     _nestedFailure.reset();
     _fineFailureRequested = false;
@@ -543,7 +550,7 @@ MailRatings MailRule::initialize(std::uint32_t uplink, std::uint32_t neuromancer
     }
 }
 std::string MailRule::route(std::string_view recipient, std::string_view agent,
-                           std::span<const std::string> mailboxes) {
+                           std::span<const std::string> mailboxes, bool knownPerson) {
     require(_phase == Phase::Idle);
     text(recipient, 127);
     text(agent, 63);
@@ -557,6 +564,7 @@ std::string MailRule::route(std::string_view recipient, std::string_view agent,
     if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
     try {
         _mailboxes.assign(mailboxes.begin(), mailboxes.end());
+        _knownPerson = knownPerson;
         _phase = Phase::Route;
         const std::array<ScriptValue, 2> args{std::string(recipient), std::string(agent)};
         auto result = std::get<std::string>(_instance->invoke("route", args, _cancellation));

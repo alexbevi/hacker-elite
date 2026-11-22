@@ -22,7 +22,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 6 | Map and connections | Done | Links, routes, bounces, dialling and disconnect. |
 | 7 | Session clock and tasks | Done | Clock, RNG, CPU allocation and task scheduling. |
 | 8 | Tutorial | Done | All three chapters and their supported gameplay sequence. |
-| 9 | Mail UI and outgoing delivery | Done | Read, compose, reply, delete, attach, Send and saved queues. |
+| 9 | Mail UI and outgoing delivery | Done | Read, compose, reply, delete, attach, Send and saved queues. [Exact recipient routing](docs/content/mail.md#named-recipient-routing) includes saved people and Agents. |
 | 10 | Software market | Done | 27 products / 73 versions. Selected rules quote prices and prerequisites. Discounted purchases persist with their installed software. Selected balance changes publish current-account debits, paired logs, overdraft assignments and RNG atomically after HUD preflight; saved Player fines reopen. Known additional accounts open live and Finance publishes selection. Tool execution coverage varies. |
 | 11 | Password Breaker | Done | Selected account/raw-challenge rules and shared live task/window; standalone InterNIC raw targeting is available through its password field. |
 | 12 | File Copier | Done | Supported remote/local transfers, including captured dedicated delivery servers, and attachment workflow. |

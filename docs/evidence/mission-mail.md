@@ -44,6 +44,12 @@ is skipped. Failed evaluation retains the mission and scanning continues. The
 incoming message is destroyed and removed after the scan. A second queued copy
 cannot award the already removed mission, even if processed in a later update.
 
+[Named recipient routing](../content/mail.md#named-recipient-routing) uses the
+exact Person lookup from World::GetPerson for captured actors. Read-only
+verification used the pinned Linux program at revision
+1792877132011:57ded7a6:3. A live Send and save/reopen test checks that a personal
+mission reply reaches the same ordinary evaluator as an employer reply.
+
 ## Test file acceptance and effects
 
 Script33 at `0x08060ea0` creates a type-1 mission with difficulty 1, employer

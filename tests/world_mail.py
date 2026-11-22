@@ -73,6 +73,7 @@ def fixtures(root, base):
         "mailboxes-index": "",
         "mailboxes-error": "",
         "mailboxes-phase": "",
+        "person-denied": "",
         "retired-v2": "",
         "retired-v3": "",
         "retired-v4": "",
@@ -85,7 +86,9 @@ def fixtures(root, base):
         folder = root / name
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
-        if name != "feature":
+        if name == "person-denied":
+            selected["requires"].append("world-mail-v18")
+        elif name != "feature":
             selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v8")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
@@ -112,6 +115,9 @@ def fixtures(root, base):
                            "abandon-complete": 'host.complete(0)', "abandon-omit": 'local ignored = 0',
                            "abandon-budget": 'while true do end'}[name]
                 code = code.replace('host.failure(0)', command)
+        if name == "person-denied":
+            code = code.replace("    if host.person_recipient_known and host.person_recipient_known() then return recipient end",
+                                '    if host.person_recipient_known() then return "" end')
         if name.startswith("mailboxes-"):
             marker = "  route = function(recipient, agent)\n"
             if name == "mailboxes-custom":

@@ -88,7 +88,7 @@ class MailRule {
     // Empty means unknown, PLAYER means the player's inbox; other strings are
     // canonical person mailbox IDs, independent of the current mission list.
     std::string route(std::string_view recipient, std::string_view agent,
-                      std::span<const std::string> mailboxes = {});
+                      std::span<const std::string> mailboxes = {}, bool knownPerson = false);
     // nullopt means explicitly unsupported. No partial candidate is returned.
     std::optional<MailEvaluation> process(MailEvent event, const MailInput &input);
     // Unknown is distinct from a protected computer; persisted facts win on reload.
@@ -117,6 +117,7 @@ class MailRule {
     std::map<std::uint32_t, MissionNewsOutcome> _newsResults;
     std::set<std::uint32_t> _destructions;
     std::vector<std::string> _mailboxes;
+    bool _knownPerson = false;
     Phase _phase = Phase::Idle;
     MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false, _gatewayEscape = false;

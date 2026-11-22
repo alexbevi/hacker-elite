@@ -228,6 +228,18 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(ignored.completed == 0 && ignored.state.missions == captured.missions &&
             ignored.state.account == captured.account && (*ignored.state.findIncomingMail(mailbox))->messages.size() == 1 &&
             ignored.state.mail->pending == captured.mail->pending, "Custom Player-mail settlement was bypassed");
+    GameSession redirected;
+    redirected.publish(customOpening, ignorePlayer);
+    redirected.state()->bootComplete = true;
+    const auto messages = redirected.state()->messages;
+    auto *firstPerson = redirected.state()->findPerson(7);
+    auto *secondPerson = redirected.state()->findPerson(9);
+    auto redirect = redirected.prepareMailSend({firstPerson->name, "Redirect", "Same text", {}}, "en");
+    require(redirect.outcome() == MailAdmission::Delivered, "Selected route could not redirect a named recipient");
+    std::swap(firstPerson->name, secondPerson->name);
+    rejects([&] { redirected.commitMailSend(redirect); });
+    std::swap(firstPerson->name, secondPerson->name);
+    require(redirected.state()->messages == messages, "Stale route input published redirected mail");
     GameSession live;
     live.publish(opening, content); live.state()->bootComplete = true;
     live.state()->worldNextUpdate = live.state()->date - 1;
@@ -270,7 +282,44 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             "Saved live notice continuation lost its head or counter");
     require(continued.state()->missions.empty() && continued.state()->account.balance == captured.account.balance + 101 &&
             continued.state()->npcWorld == captured.npcWorld, "Reload repeated a mission reward or replayed Agent grants");
-    std::cout << "Selected notice delivery, saved Player claims, mixed queue order, rollback and restart passed\n";
+    auto assignment = captured.missions.front();
+    auto *individual = continued.state()->findPerson(7);
+    assignment.contact = individual->name;
+    assignment.details.arguments["contact"] = assignment.contact;
+    continued.state()->missions.push_back(assignment);
+    const auto claim = formatSessionText(content, "en", assignment.description);
+    SessionDraft reply{assignment.contact, "File deletion report", "Completed.\n" + claim,
+                       FileData{"Owned receipt", 1, 2, 0, 0, 1.0f, 0}};
+    auto stale = continued.prepareMailSend(reply, "en");
+    require(stale.outcome() == MailAdmission::Queued, "Exact named recipient was unavailable");
+    auto *other = continued.state()->findPerson(9);
+    std::swap(individual->name, other->name);
+    rejects([&] { continued.commitMailSend(stale); });
+    std::swap(individual->name, other->name);
+    require(continued.state()->mail->pending.empty(), "Changed recipient published pending mail");
+    auto wrongName = reply;
+    wrongName.to += " ";
+    const auto bounced = mail.prepareSend(*continued.state(), wrongName, "en");
+    require(bounced.outcome == MailAdmission::Bounced && bounced.state.mail->pending.empty(),
+            "Named recipient lookup trimmed a spelling mismatch");
+    auto submit = continued.prepareMailSend(reply, "en");
+    continued.commitMailSend(submit);
+    const auto sent = continued.state()->mail->pending.front();
+    require(sent.mailbox == assignment.contact && sent.afterIncoming == 0 && sent.draft.attachment == reply.attachment &&
+            continued.state()->missions.size() == 1, "Personal mail lost its payload or completed on Send");
+    continued.save(storage, content);
+
+    auto personalOpening = prepareSession(storage, content, profile, {});
+    GameSession personal; personal.publish(personalOpening, content);
+    require(personal.state()->mail->pending == std::vector{sent}, "Reload changed the admitted personal submission");
+    personal.state()->date = personal.state()->worldNextUpdate + 1;
+    const auto balance = personal.state()->account.balance;
+    auto deliveredReply = personal.prepareWorldUpdate();
+    require(deliveredReply.completedMissions() == 1, "Saved submission did not settle at the named Agent");
+    personal.commitSecurity(deliveredReply);
+    require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
+            personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
+    std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }
 }
 #ifdef _WIN32

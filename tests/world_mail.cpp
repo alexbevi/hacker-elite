@@ -299,12 +299,22 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     for (const auto mailbox : {"internal@example Labs.net", "internal@Example Labs.net ", "mail@Studio"})
         require(rule.route(mailbox, "Agent", mailboxes).empty(), "Canonical routing parsed, folded or trimmed a mailbox");
     require(rule.route(mailboxes[0], "Agent").empty(), "Routing retained a preceding query's company facts");
+    require(rule.route("Known Person", "Agent", mailboxes, true) == "Known Person" &&
+            rule.route("Known Person", "Agent", mailboxes).empty() &&
+            rule.route("Agent", "Agent", mailboxes, true) == "PLAYER",
+            "Exact Person routing retained a preceding fact or displaced the Player alias");
+    const auto personDenial = ContentSet::load({base, root / "person-denied"}, &icu);
+    MailRule refusePerson(personDenial);
+    require(refusePerson.route("Known Person", "Agent", mailboxes, true).empty() &&
+            refusePerson.route(mailboxes[0], "Agent", mailboxes) == mailboxes[0],
+            "Selected Person route denial affected company routing or fell back");
     rejects([&] { rule.route("other", "Agent", std::vector<std::string>{"duplicate", "duplicate"}); });
     require(rule.checkActive(), "Invalid canonical route input retired an otherwise valid rule");
     const auto replacement = ContentSet::load({base, root / "mailboxes-custom"}, &icu);
     MailRule changedRoute(replacement);
-    require(changedRoute.route("selected-alias", "Agent", mailboxes) == mailboxes[1],
-            "Selected route replacement could not observe canonical mailboxes");
+    require(changedRoute.route("selected-alias", "Agent", mailboxes) == mailboxes[1] &&
+            changedRoute.route("Known Person", "Agent", mailboxes, true).empty(),
+            "Older route replacement lost its company facts or received a new Person host");
     const auto denial = ContentSet::load({base, root / "mailboxes-denied"}, &icu);
     MailRule denied(denial);
     require(denied.route(mailboxes[0], "Agent", mailboxes).empty() && denied.checkActive(),

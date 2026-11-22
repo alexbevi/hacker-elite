@@ -37,7 +37,7 @@ def fixtures(root, base):
     folder = root / 'ignore-player'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('world-mail-v8')
+    manifest['requires'].append('world-mail-v18')
     rule = copy.deepcopy(model['behaviors']['world.mail'])
     source = (base / rule['script']).read_text()
     rule['script'] = 'scripts/flow.lua'
@@ -46,8 +46,11 @@ def fixtures(root, base):
     write_json(folder / 'manifest.json', manifest)
     anchor = '    if host.sender() ~= "PLAYER" then return "processed" end'
     assert source.count(anchor) == 1
-    (folder / 'scripts/flow.lua').write_text(source.replace(anchor,
-        '    if host.sender() == "PLAYER" then return "processed" end'))
+    source = source.replace(anchor, '    if host.sender() == "PLAYER" then return "processed" end')
+    route = '    if host.person_recipient_known and host.person_recipient_known() then return recipient end'
+    assert source.count(route) == 1
+    (folder / 'scripts/flow.lua').write_text(source.replace(route,
+        '    if host.person_recipient_known() then return "PLAYER" end'))
 
 
 if __name__ == '__main__':
