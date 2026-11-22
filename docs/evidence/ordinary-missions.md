@@ -616,6 +616,12 @@ the employer draw still occurs for unsupported types. StealFile `0813ed20`
 then draws RandomNumber(2); zero selects low-security single-file theft, one
 selects ALL-files. Matching raw employer/target ownership returns no job.
 
+At Knowledgeable (rank 8), the nonzero ordinary weights are 5 for type 3,
+15 for type 4, 20 each for types 7 and 8, and 40 for type 10. The framing
+row, type 5 at `081b8760`, first has weight 40 at rank 9. The remove-user
+row, type 10 at `081b8940`, starts one rank earlier. The offer's viewing
+rank is checked separately from generation.
+
 GetRandomCompany `08154c80` samples the full company index array until it finds
 a nonzero-type company outside Player/Government/Uplink/Sample Company and the
 plot companies. The company index conversion at `08162990` walks the tree in

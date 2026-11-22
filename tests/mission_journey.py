@@ -433,9 +433,11 @@ if __name__ == '__main__':
     financial = trace or career or '--financial' in sys.argv
     fixture = os.environ.get('HE_MISSION_FIXTURE')
     resume_paid = '--resume-paid' in sys.argv
+    resume_knowledgeable = '--resume-knowledgeable' in sys.argv
     inspect_only = '--inspect-only' in sys.argv
-    assert not (resume_paid and inspect_only), 'Choose paid continuation or saved inspection'
-    reuse = resume_paid or inspect_only
+    assert sum((resume_paid, resume_knowledgeable, inspect_only)) <= 1, 'Choose one checkpoint mode'
+    assert not resume_knowledgeable or career, 'The Knowledgeable checkpoint requires --career'
+    reuse = resume_paid or resume_knowledgeable or inspect_only
     assert not reuse or (fixture and financial), 'Continuation requires a retained financial fixture'
     if fixture:
         fixture = str(Path(fixture).resolve())
@@ -468,7 +470,8 @@ if __name__ == '__main__':
             scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            if not inspect_only and not (career and resume_paid):
+            resume_career = career and (resume_paid or resume_knowledgeable)
+            if not inspect_only and not resume_career:
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
                                         timeout=1000 if financial or any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
                 print(result.stdout, end='', flush=True)
@@ -476,7 +479,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             if '--initialized' in sys.argv and scenario.endswith('custom'):
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
-            if not (career and resume_paid):
+            if not resume_career:
                 before = snapshots(root / (scenario + '-profiles'))
                 result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
                                         timeout=300 if financial or any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
@@ -484,7 +487,9 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
             if career:
-                for mode, timeout in [('paid', 600), ('experienced', 720)]:
+                phases = [('knowledgeable', 180)] if resume_knowledgeable else [
+                    ('paid', 600), ('experienced', 720), ('knowledgeable', 180)]
+                for mode, timeout in phases:
                     checkpoint = root / f'{scenario}-{mode}-profiles'
                     before_checkpoint = snapshots(checkpoint)
                     result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=timeout)

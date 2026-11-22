@@ -323,8 +323,11 @@ and [test-selection policy](TESTING.md).
   takes its running target offline. A subsequent NPC bank job debits and
   credits its two accounts and records both receipts under the investigator's name.
   Further paid bank-balance claims earn Knowledgeable. Status shows the
-  earned rank. Progression beyond Knowledgeable, startup parity, remaining
-  LAN behavior and built-in campaign outcomes remain open.
+  earned rank. A new process reopens that world and follows its recurring
+  board through account-change, shutdown and remove-user generation.
+  Internal Services displays the newly generated remove-user brief.
+  Progression beyond Knowledgeable, startup parity, remaining LAN behavior
+  and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

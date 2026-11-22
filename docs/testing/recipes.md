@@ -316,11 +316,15 @@ file bank. A later NPC job connects to its running target and takes it offline.
 The scheduler eventually assigns a funded NPC bank transfer. It moves the job's
 amount between its two accounts and writes paired receipts naming that NPC.
 Further paid bank-balance claims bring the same career to Knowledgeable. The
-Status pane shows the earned rank.
+Status pane shows the earned rank. A fresh process reopens the complete
+Knowledgeable record and follows new account-change, shutdown and remove-user
+offers while checking that ordinary offers stay within the native rank-8
+mix. Internal Services displays the generated remove-user brief.
 The driver checks the bytes and modification times of all input checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
 --resume-paid` with the same directory to start at the paid shutdown save.
+Use `--career --resume-knowledgeable` to start at the earned Knowledgeable save.
 
 The route fixture prepares a bounded set of discovered relays. The recurring
 checks allow an unexpired job to leave the board when its ID appears in an NPC's

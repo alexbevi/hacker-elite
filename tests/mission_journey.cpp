@@ -3969,8 +3969,53 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     t.click("hud_status");
     t.until([&] { return t.button("status_uplinkrating")->caption.find("Knowledgeable") != std::string::npos; },
             "Status did not show the earned Knowledgeable rank");
+    t.click("hud_status");
+    const auto checkpoint = home.parent_path() / "financial-career-default-knowledgeable-profiles";
+    fs::copy(home, checkpoint, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    t.session.save(SessionStorage(checkpoint), *t.shared.content);
+    std::ofstream out(checkpoint / "career.json");
+    out << Json{{"record_sha256", recordHash(state, *t.shared.content)}, {"score", state.mail->uplinkScore}};
+    out.close();
+    require(!out.fail(), "Cannot save the Knowledgeable career checkpoint");
     std::cout << "Reached Knowledgeable at score " << state.mail->uplinkScore << std::endl;
+}
 
+void reopenKnowledgeableCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    auto &state = *t.session.state();
+    Json expected;
+    std::ifstream(home / "career.json") >> expected;
+    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.uplinkRating == 8 &&
+                state.mail->uplinkScore == expected.at("score") && state.missions.empty(),
+            "Reopening changed the Knowledgeable rank or world");
+
+    const auto firstOffer = state.missionBoard->nextMissionId;
+    const auto visibleRemoveUser = [&](const SessionMissionOffer &offer) {
+        return offer.mission.id >= firstOffer && offer.mission.type == 10 && offer.minimumRating <= 8;
+    };
+    const std::set<std::uint32_t> ordinaryKinds{3, 4, 7, 8, 10};
+    std::set<std::uint32_t> observed;
+    state.speed = 4;
+    t.until([&] {
+        require(state.uplinkRating == 8, "The career changed rank during the Knowledgeable offer check");
+        for (const auto &offer : state.missionBoard->offers) {
+            const auto &mission = offer.mission;
+            if (mission.id < firstOffer || mission.type == 6) continue;
+            require(ordinaryKinds.contains(mission.type), "Knowledgeable generated a job outside its native offer mix");
+            observed.insert(mission.type);
+        }
+        return observed.contains(7) && observed.contains(8) &&
+               std::ranges::any_of(state.missionBoard->offers, visibleRemoveUser);
+    }, "The Knowledgeable board did not generate account-change, shutdown and visible remove-user jobs", 2400);
+    state.speed = 1;
+
+    const auto offer = *std::ranges::find_if(state.missionBoard->offers, visibleRemoveUser);
+    const auto &mission = offer.mission;
+    require(mission.data != "PLAYER" && state.findActor(mission.data) && mission.target.empty() &&
+                mission.links.empty() && mission.codes.empty(),
+            "The generated remove-user job lost its person objective or included unrelated grants");
+    t.showOffer(offer);
+    std::cout << "Reopened Knowledgeable, observed its live offer mix and displayed a generated remove-user job\n";
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -4420,11 +4465,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool reselected = mode == "reselected";
     const bool paidOnly = mode == "paid";
     const bool experienced = mode == "experienced";
+    const bool knowledgeable = mode == "knowledgeable";
+    const bool continuingCareer = career && (paidOnly || experienced || knowledgeable);
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
-    require(!experienced || career, "Experienced checkpoint mode requires the career journey");
+    require(career || (!experienced && !knowledgeable), "Rank checkpoint mode requires the career journey");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
-    const auto home = root / (scenario + (experienced ? "-experienced-profiles" :
+    const auto home = root / (scenario + (knowledgeable ? "-knowledgeable-profiles" :
+                                         experienced ? "-experienced-profiles" :
                                          career && paidOnly ? "-paid-profiles" : "-profiles"));
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
@@ -4465,7 +4513,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     OnboardingProfile profile;
     GameSession session;
-    if (restart || paidOnly || experienced) {
+    if (restart || paidOnly || continuingCareer) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
         const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
             [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
@@ -4493,11 +4541,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture = std::getenv("HE_MISSION_CAPTURE");
-    const auto restoredHash = restart || experienced || (career && paidOnly) ?
+    const auto restoredHash = restart || continuingCareer ?
         recordHash(*session.state(), *shared->content) : std::string{};
     // This isolated reset scenario supplies a known target link before the UI opens.
     if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
-    if ((social || criminal || financial) && !restart && !(career && (paidOnly || experienced))) {
+    if ((social || criminal || financial) && !restart && !continuingCareer) {
         // Leave one spare relay when the destination is among the prepared locations.
         auto &state = *session.state();
         unsigned relays = 0;
@@ -4522,6 +4570,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     t.retailAssets = !retail.empty();
     if (experienced) { reopenExperiencedCareer(t, home, restoredHash); return; }
+    if (knowledgeable) { reopenKnowledgeableCareer(t, home, restoredHash); return; }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4691,7 +4740,8 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("account-change-")) {accountChangeJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("fine-")) {fineJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
-        if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" && mode != "experienced") return 2;
+        if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" &&
+            mode != "experienced" && mode != "knowledgeable") return 2;
         run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
             argc == 9 ? fs::path(argv[8]) : fs::path{});
         return 0;
