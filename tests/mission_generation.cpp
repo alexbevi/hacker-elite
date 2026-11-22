@@ -544,6 +544,47 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
     require(savedFiles(home)==files,"ALL continuation implicitly saved");
     std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';
 }
+void indexedCompanies(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
+    auto input = initial;
+    auto &companies = input.companyWorld->companies;
+    companies.insert(companies.begin() + 1, {"Western Company", "jobs@Western", {}, 2, 3, 0, 0, false});
+    companies.push_back({"ARC", {}, {}, 2, 3, 0, 0, false});
+    // Creation order is Fixture, Western, Another, ARC. The two left nodes precede Western in the name tree.
+    input.uplinkRating = 10;
+    input.randomSeed = 724;
+    const auto before = input;
+    SessionRandom random(input.randomSeed);
+    const auto kind = std::uint64_t(random.draw(0, INT32_MAX)) * 100 / (std::uint64_t(1) << 31);
+    require(kind >= 60 && kind < 70, "Company fixture lost its kind-8 attempt");
+    require(random.draw(1, 4) == 3, "Company fixture lost the ARC rejection");
+    require(random.draw(1, 4) == 2, "Company fixture lost the Another employer");
+    require(random.draw(1, 4) == 4, "Company fixture lost the Western fallback owner");
+    auto factoryInput = input;
+    factoryInput.randomSeed = random.state();
+    const auto created = prepareCentralMainframe(content, factoryInput, "Western Company", source);
+    MissionGeneration generation(content);
+    const auto result = generation.generate(input, false, &source);
+    require(result.companyWorld == created.state.companyWorld && result.hosts == created.state.hosts &&
+                result.missionBoard->offers.size() == 1 && input.sameWorld(before),
+            "Ordered fallback did not publish exactly the selected mainframe birth");
+    const auto &offer = result.missionBoard->offers.front().mission;
+    require(offer.type == 8 && offer.contact == "jobs@Another" && offer.target == created.address,
+            "Ordinary dispatch lost its employer or fallback target");
+
+    input.randomSeed = 6;
+    SessionRandom starterRandom(input.randomSeed);
+    require(starterRandom.draw(1, 4) == 3, "Starter fixture lost the ARC rejection");
+    auto afterRejection = input;
+    afterRejection.randomSeed = starterRandom.state();
+    for (const bool deletion : {false, true}) {
+        const auto started = generation.starter(input, deletion, source);
+        require(started.missionBoard->offers.size() == 1 &&
+                    started.missionBoard->offers.front().mission.contact == "jobs@Western" &&
+                    started.sameWorld(generation.starter(afterRejection, deletion, source)),
+                "Starter omitted the rejected company draw or chose the creation-order employer");
+    }
+}
+
 void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     IcuData data(dataFile);
     const auto content = ContentSet::load({base}, &data);
@@ -568,6 +609,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     scheduled(data, base, root);
     scheduledNoOffer(data, base, root);
     emptySingleFilePool(content, initial, source);
+    indexedCompanies(content, initial, source);
     {
         auto input = initial;
         input.companyWorld->computers[3].running = false;

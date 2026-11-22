@@ -516,7 +516,12 @@ Arunmor and Darwin Research Associates. GetRandomComputer `0815a0d0` filters by 
 targetable/running and non-Government ownership before drawing. LowSecurity
 `0815a400` repeatedly chooses from that pool until neither proxy nor firewall is
 enabled and trace action is at most 7. It does not test trace speed or openness.
-The default preserves rejection draws over the available company/type-2 pool.
+Both starter factories (`0815a520`, `0815a450`) call the same company selector.
+The standalone company pool retains excluded positions in preorder for the
+rejection draws. The generated mainframe check crosses a rejected position and
+compares the two selected companies and the complete fallback birth against
+the isolated constructor. Both starter variants check the rejected draw with
+the same tree layout.
 The current empty-pool path is described under
 [single-file target birth](#single-file-target-birth).
 

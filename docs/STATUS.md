@@ -298,6 +298,7 @@ and [test-selection policy](TESTING.md).
   endpoint before drawing an amount.
 - Default ALL-file and remove-computer offers
   [draw their targets in computer-name index order](content/missions.md#remove-computer-generation).
+  Ordinary and starter attempts [draw employers and fallback owners in company-name index order](content/missions.md#employer-and-fallback-owner-draws).
 - [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
   imports supplied links and codes into the recipient Agent or Player at arrival.
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)

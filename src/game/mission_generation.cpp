@@ -81,7 +81,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool financialTargets = selected.requirements.contains("mission-generation-v22");
+    const bool indexedCompanies = selected.requirements.contains("mission-generation-v23");
+    const bool financialTargets = indexedCompanies || selected.requirements.contains("mission-generation-v22");
     const bool frameUser = financialTargets || selected.requirements.contains("mission-generation-v21");
     const bool removeUser = frameUser || selected.requirements.contains("mission-generation-v20");
     const bool removeComputer = removeUser || selected.requirements.contains("mission-generation-v19");
@@ -101,7 +102,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v15 through v22 and stateless commands");
+            "Mission generation requires mission-generation-v15 through v23 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -110,7 +111,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     bool invoking = false;
     std::optional<SessionNews> news;
     std::exception_ptr childFailure;
-    std::vector<std::size_t> people, computerOrder;
+    std::vector<std::size_t> people, computerOrder, companyOrder;
     const auto active = [&] {
         stopped();
         require(invoking, "Mission generation hosts require an active attempt");
@@ -935,6 +936,19 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 return std::int64_t(id);
             }});
     }
+    if (!incident && indexedCompanies)
+        domain.push_back({"company_index", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                require(candidate.companyWorld.has_value(), "Unknown company index");
+                const auto &companies = candidate.companyWorld->companies;
+                if (companyOrder.size() != companies.size())
+                    companyOrder = namePreorder(companies.size(), [&](std::size_t index) -> std::string_view {
+                        return companies[index].name;
+                    });
+                const auto position = integer(a[0], 1, static_cast<std::int32_t>(companyOrder.size()));
+                return std::int64_t(companyOrder[position - 1] + 1);
+            }});
     if (!incident && financialTargets)
         domain.push_back({"financial_world_known", {}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue>) -> ScriptValue { active(); return candidate.financial.has_value(); }});
@@ -1137,14 +1151,18 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require((selected.requirements.contains("mission-generation-v15") || selected.requirements.contains("mission-generation-v16") || selected.requirements.contains("mission-generation-v17") || selected.requirements.contains("mission-generation-v18") || selected.requirements.contains("mission-generation-v19") || selected.requirements.contains("mission-generation-v20") || selected.requirements.contains("mission-generation-v21") || selected.requirements.contains("mission-generation-v22")) && !selected.declaration.stateSchema &&
+    const auto supported = {"mission-generation-v15", "mission-generation-v16", "mission-generation-v17",
+        "mission-generation-v18", "mission-generation-v19", "mission-generation-v20", "mission-generation-v21",
+        "mission-generation-v22", "mission-generation-v23"};
+    require(std::ranges::any_of(supported, [&](const char *feature) { return selected.requirements.contains(feature); }) &&
+            !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v15 through v22 provider");
+            "Invalid mission-generation-v15 through v23 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

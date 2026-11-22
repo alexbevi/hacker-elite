@@ -4,7 +4,7 @@ from fractions import Fraction as F
 import copy
 from fixtures.central_mainframe import expected as mainframe
 from fixtures.internal_services import ConstructorRandom, extended
-from fixtures.name_index import computer_pool
+from fixtures.name_index import computer_pool, preorder
 from mission_generation import binary32
 
 WEIGHTS = {
@@ -52,7 +52,7 @@ def offer(random, date, target, identity, initial):
 
 def expected(case, before):
     random = ConstructorRandom(case['seed'])
-    companies = before['company_world']['companies']
+    companies = preorder(before['company_world']['companies'])
     computers = copy.deepcopy(before['company_world']['computers'])
     hosts = copy.deepcopy(before['hosts'])
     eligible = [c['name'] not in EXCLUDED and c['type'] != 0 for c in companies]

@@ -4,7 +4,7 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v22,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v23,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -16,6 +16,18 @@ and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
 cursor. Investigation exports use the separate contexts below and omit financial
 hosts. Retired generation features reject without fallback.
+
+### Employer and fallback-owner draws
+
+`mission-generation-v23` retains the v22 bindings and adds the read-only
+`company_index(position: integer) -> integer` host to ordinary and starter
+attempts. It maps a one-based company-name preorder position to the canonical
+company index used by company queries and factories. The name tree is rebuilt
+from saved insertion order. The default draws from the full index and repeats
+after hitting a zero-type company, Player, Government, Uplink, Sample Company,
+ARC, Arunmor or Darwin Research Associates. Employers and fallback owners use
+the same draw. Earlier feature versions keep their existing host surface.
+[Native selection path](../evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
 Type-20 fines are not admitted by these exports. The
 [native fine contract](../evidence/fines.md) records generation, confirmation and
@@ -407,9 +419,8 @@ ALL uses the same name-tree traversal and first-match resolution as
 mask 0x46 and targetable/running flags, excluding raw Government ownership.
 It ignores Proxy, Firewall, trace action and external openness. One
 uniform target draw precedes the raw same-company check for a nonempty pool.
-For an empty pool, the rule instead samples the full company array until it
-finds a nonzero-type company outside Player, Government, Uplink, Sample Company,
-ARC, Arunmor and Darwin Research Associates. It requests Internal Services and
+For an empty pool, the rule uses the
+[company-name index draw](#employer-and-fallback-owner-draws). It requests Internal Services and
 uses the returned target directly, without another target-selection draw.
 Creation precedes the same-company check. A match produces no offer but retains
 the new computer, background files/logs, admin account and consumed RNG. There is
@@ -1473,7 +1484,7 @@ This covers initial jobs. The following contract adds recurring attempts.
 `org.hackerelite.base:missions.starter` declares `starter-missions-v1`,
 stateless `starter(date: integer, deletion: boolean) -> nil`, and uses the
 same checked generation hosts and single-file builders as ordinary offers.
-The default draws an employer, then a running, targetable low-security
+The default draws an [employer](#employer-and-fallback-owner-draws), then a running, targetable low-security
 type-2 target. If both have the same owner it redraws them in the same order.
 It reuses the selected Internal Services factory for an empty type-2 pool.
 If the resulting pools cannot supply a distinct pair, the gate yields no
