@@ -219,6 +219,8 @@ struct SessionIncomingMail {
     bool operator==(const SessionIncomingMail &) const = default;
 };
 using PersonId = std::uint32_t;
+inline constexpr std::size_t maxPlotRoles = 256;
+bool validPlotRole(std::string_view role);
 struct SessionRatings {
     std::optional<std::int32_t> uplink, neuromancer, credit, uplinkScore, neuromancerScore;
     bool operator==(const SessionRatings &) const = default;
@@ -538,6 +540,7 @@ struct SessionState {
     std::optional<SessionProgress> progress{};
     // Global plot version, separate from each computer's infection observation.
     std::optional<float> plotRevelationVersion{};
+    std::map<std::string, PersonId, std::less<>> plotAgents;
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

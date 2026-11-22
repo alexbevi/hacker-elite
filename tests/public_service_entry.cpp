@@ -1333,13 +1333,14 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         bool rejected = false;
         try { (void)f.session.prepareWorldUpdate(); }
         catch (const std::exception &) { rejected = true; }
-        require(rejected && state.sameWorld(before), "Failed scene published a password, bank or queue change");
+        require(rejected && state.sameWorld(before), "Failed scene published a role, password, bank or queue change");
         auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
         event->plot->scene = 1;
         auto configured = f.session.prepareWorldUpdate();
         require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files &&
-                    state.messages.size() == before.messages.size() && state.links == before.links && state.codes == before.codes,
-                "Prepared scene published computers, notices or grants early");
+                    state.messages.size() == before.messages.size() && state.links == before.links &&
+                    state.codes == before.codes && state.plotAgents.empty(),
+                "Prepared scene published roles, computers, notices or grants early");
         f.session.commitSecurity(configured);
         require(state.findComputer(personalAddress)->layout == ComputerLayout::PlotPersonal &&
                     state.findHost(personalAddress)->files && &*state.findHost(personalAddress)->files == bank && *bank == retained &&
@@ -1351,7 +1352,17 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 "Scene did not retain the original bank or publish the second Agent's new bank");
         f.session.save(*f.shared->sessions, *f.shared->content);
     }
-    const auto &state = *f.session.state();
+    auto &state = *f.session.state();
+    require(state.plotAgents.size() == 2 && state.plotAgents.at("station-manager") == 2 &&
+                state.plotAgents.at("relief-observer") == 1, "Scene roles lost their Person IDs");
+    if (restore) {
+        auto &order = state.actorWorld->order;
+        const auto observer = std::ranges::find(order, SessionActorReference{PersonActor{1}});
+        require(observer != order.end() && observer != order.begin(), "Fixture cannot change Agent traversal order");
+        std::rotate(order.begin(), observer, observer + 1);
+        state.findPerson(1)->ratings.uplinkScore = 99;
+        state.findPerson(2)->ratings.uplinkScore = 1;
+    }
     const SessionCode grantedCode{personalAddress, passwordAccessCode(personalCode)};
     const auto &notice = state.messages.back();
     const auto &agent = state.npcWorld->people.front();
@@ -1382,8 +1393,9 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             "Reply failed to queue the raw scene contact or evaluated on Send");
     f.session.state()->worldNextUpdate = state.date - 1;
     t.wait(12);
-    require(state.mail->pending.empty() && state.messages.size() == messageCount + 1,
-            "The live recipient update failed to process the campaign reply");
+    require(state.mail->pending.empty() && state.messages.size() == messageCount + 1 &&
+                state.plotAgents.at("report-recipient") == 2,
+            "The live recipient update failed to publish the campaign reply and role");
     t.click("hud_message " + std::to_string(messageCount));
     t.wait(70);
     require(t.button("email_subject")->caption == "Subject : Forecast archived" &&

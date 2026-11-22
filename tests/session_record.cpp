@@ -2656,6 +2656,29 @@ void actorRecords(SessionState state, const ContentSet &content) {
             restored.actorFacts(MailboxActor{"Fixture Company"})->name == "internal@Fixture Company.net" &&
             restored.actorFacts(MailboxActor{"Fixture Company"})->localHost == Test::companyInternal,
             "Actor binding duplicated Player or inferred the mailbox's public host");
+    auto campaign = state;
+    campaign.plotRevelationVersion = 0.2f;
+    campaign.findPerson(7)->agent = SessionAgentFacts{"Saved alias"};
+    campaign.findPerson(7)->ratings.uplink = 0;
+    campaign.plotAgents.emplace("station-manager", 7);
+    const auto campaignBytes = encodeSessionRecord(campaign, content);
+    const auto campaignBody = Json::parse(campaignBytes.begin() + 8, campaignBytes.end() - 4);
+    const auto reopenedCampaign = decodeSessionRecord(campaignBytes, state.profile, content);
+    require(campaignBody["version"] == 99 && reopenedCampaign.sameWorld(campaign) &&
+                encodeSessionRecord(reopenedCampaign, content) == campaignBytes,
+            "Campaign role or Person identity changed on record round trip");
+    for (const auto &[path, value] : std::initializer_list<std::pair<const char *, Json>>{
+             {"/version", 98u},
+             {"/state/plot_agents/0/role", "bad role"},
+             {"/state/plot_agents/0/person", 9u},
+             {"/state/plot_agents/0/person", 999u},
+             {"/state/plot_agents", Json::array({campaignBody["state"]["plot_agents"][0],
+                                                campaignBody["state"]["plot_agents"][0]})}}) {
+        auto malformed = campaignBody;
+        malformed[Json::json_pointer(path)] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(malformed), state.profile, content); },
+                SessionRecordCode::InvalidFields);
+    }
     auto changed = state;
     changed.npcWorld->people[0].status = 17;
     require(changed.actorFacts(PersonActor{7})->status == 17 && changed.actorWorld == state.actorWorld,

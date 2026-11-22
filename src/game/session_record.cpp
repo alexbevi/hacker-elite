@@ -1353,6 +1353,11 @@ Json stateJson(const SessionState &state) {
     if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     if (state.plotRevelationVersion) result["plot_revelation_version"] = *state.plotRevelationVersion;
+    if (!state.plotAgents.empty()) {
+        auto roles = Json::array();
+        for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
+        result["plot_agents"] = std::move(roles);
+    }
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -1372,7 +1377,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 37 && value.contains("progress") ? "progress" : nullptr,
             version >= 46 && value.contains("news") ? "news" : nullptr,
             version >= 91 && value.contains("stock_holdings") ? "stock_holdings" : nullptr,
-            version >= 95 && value.contains("plot_revelation_version") ? "plot_revelation_version" : nullptr);
+            version >= 95 && value.contains("plot_revelation_version") ? "plot_revelation_version" : nullptr,
+            version >= 99 && value.contains("plot_agents") ? "plot_agents" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1393,6 +1399,14 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     SessionState result;
     if (version >= 95 && value.contains("plot_revelation_version"))
         result.plotRevelationVersion = binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max());
+    if (version >= 99 && value.contains("plot_agents")) {
+        const auto &roles = value.at("plot_agents");
+        require(roles.is_array() && !roles.empty() && roles.size() <= maxPlotRoles);
+        for (const auto &row : roles) {
+            fields(row, {"role", "person"});
+            require(result.plotAgents.emplace(boundedString(row.at("role"), 64), unsigned32(row.at("person"))).second);
+        }
+    }
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
         require(positions.is_array() && positions.size() <= 256);
@@ -1665,6 +1679,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 std::ranges::find(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind) != schedule.events.end())
                 version = 98;
         }
+        if (!value.plotAgents.empty()) version = 99;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1687,7 +1702,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 98))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 99))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -69,8 +69,8 @@ infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
-`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1`,
-`plot-scene-v2` or `plot-scene-v3` promotes
+`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
+`plot-scene-v4` promotes
 the saved scene into the ordinary scheduler, preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -109,6 +109,15 @@ empty login selects the standalone-password protocol. The scheduler sends the
 declared notices in order on the private world after a successful callback.
 It imports grants into each recipient's saved banks and reveals granted
 locations. An invalid delivery rejects the scene and its other effects.
+
+`plot-scene-v4` adds saved Agent roles. `remember_agent(role, index)`
+assigns or replaces a role using the Agent's stable Person ID. Role names
+contain 1 to 64 ASCII letters, digits, periods, underscores or hyphens.
+`remembered_agent(role)` returns the Agent's current one-based index, or
+zero for an unassigned role. The selection survives changes in score and
+actor order. Up to 256 roles publish with the callback's other effects.
+Body 99 stores them as `plot_agents` rows with unique roles and known Agent
+Person IDs. Older records have an empty role table.
 
 [Selected campaign replies](mail.md#campaign-replies) use the same gameplay
 hosts at the recipient update and can schedule a scene on that update's
@@ -1018,9 +1027,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 98. [Body 98](#opening-campaign-state)
-retains runnable plot events. Body 97 retains the entered holder of
-a [Player bank account](financial-world.md#player-account-storage).
+conversion accepts bodies 1 through 99. [Body 99](#opening-campaign-state)
+retains Agent roles, and Body 98 retains runnable plot events. Body 97 retains
+the entered holder of a [Player bank account](financial-world.md#player-account-storage).
 The `protovision` and `introversion`
 roles require bodies 94 and 93 respectively, with captured standalone password
 challenges. Notice roles `ocp-notice`,

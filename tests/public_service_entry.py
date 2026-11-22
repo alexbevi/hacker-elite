@@ -33,7 +33,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v3', 'plot-reply-v1']
+    manifest['requires'] += ['plot-scene-v4', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -51,13 +51,18 @@ def prepare(root, base):
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
+        if scene == 2 then
+            local manager = host.remembered_agent("station-manager")
+            assert(host.agent_name(manager) == "Fixture Company")
+            host.protect_agent_home(manager, "rotated-personal-key", 55, 5)
+            return nil
+        end
         assert(host.agent_name(1) == "Fixture Company" and host.agent_name(2) == "Zeta Observer")
         assert(host.agent_status(1) == 0 and host.agent_status(2) == 17)
         assert(host.agent_uplink_score(1) == 22 and host.agent_uplink_score(2) == 12)
-        if scene == 2 then
-            host.protect_agent_home(1, "rotated-personal-key", 55, 5)
-            return nil
-        end
+        assert(host.remembered_agent("station-manager") == 0)
+        host.remember_agent("station-manager", 1)
+        host.remember_agent("relief-observer", 2)
         local address = host.protect_agent_home(1, "personal-fixture-code", 50, 5)
         assert(address == "10.20.30.54")
         assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
@@ -73,6 +78,15 @@ def prepare(root, base):
     (folder / 'scripts/reply.lua').write_text('''return {handle=function(date, recipient, body)
         if recipient ~= "observatory@fixture" then return false end
         assert(body == "Weather report filed.")
+        local manager = host.remembered_agent("station-manager")
+        local observer = host.remembered_agent("relief-observer")
+        assert(host.agent_name(manager) == "Fixture Company" and host.agent_name(observer) == "Zeta Observer")
+        if host.agent_uplink_score(observer) == 99 then
+            assert(manager == 2 and observer == 1 and host.agent_uplink_score(manager) == 1)
+        else
+            assert(manager == 1 and observer == 2 and host.agent_uplink_score(manager) == 22)
+        end
+        host.remember_agent("report-recipient", manager)
         host.notice(0, recipient, "org.example.flow:scene-sender", "org.example.flow:reply-subject",
             "org.example.flow:reply-body")
         return true
@@ -357,8 +371,10 @@ def read_only_service_entry(command, root, site):
     if site == 'plot-personal':
         body = max((json.loads(p.read_bytes()[8:-4]) for p in files.glob('Agent.state[01]')),
                    key=lambda record: record['state']['generation'])
-        assert body['version'] == 96 and any(computer.get('layout') == 'plot-personal'
+        assert body['version'] == 99 and any(computer.get('layout') == 'plot-personal'
                                              for computer in body['state']['company_world']['computers'])
+        assert body['state']['plot_agents'] == [{'role': 'relief-observer', 'person': 1},
+                                                {'role': 'station-manager', 'person': 2}]
     run(site + '-restore')
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()} == saved
 

@@ -25,9 +25,15 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.plotRevelationVersion, s.news);
+                        s.plotRevelationVersion, s.plotAgents, s.news);
     };
     return facts(*this) == facts(other);
+}
+bool validPlotRole(std::string_view role) {
+    return !role.empty() && role.size() <= 64 && std::ranges::all_of(role, [](char value) {
+        return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') ||
+            (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
+    });
 }
 namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid session fields or references"); }
@@ -300,6 +306,11 @@ void SessionState::validate(const ContentSet &content) const {
         && neuromancerRating <= 65535 && creditRating <= 65535);
     require(!loanInterestNext || *loanInterestNext != 0);
     require(!plotRevelationVersion || (std::isfinite(*plotRevelationVersion) && *plotRevelationVersion >= 0));
+    require(plotAgents.size() <= maxPlotRoles && (plotAgents.empty() || (plotRevelationVersion && actorWorld)));
+    for (const auto &[role, id] : plotAgents) {
+        const auto *person = findPerson(id);
+        require(validPlotRole(role) && person && person->agent);
+    }
     if (worldSchedule) {
         worldSchedule->validate();
         require(!worldSchedule->pendingPlot || plotRevelationVersion.has_value());

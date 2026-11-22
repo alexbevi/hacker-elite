@@ -123,7 +123,8 @@ and [test-selection policy](TESTING.md).
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and a successor, read saved Agent facts and protect an Agent's
   personal computer through the live scheduler. Scene mail delivers saved
-  links and codes to the Player and to Agents. Selected reply rules can act on
+  links and codes to the Player and to Agents. Selected scene and reply rules
+  share Agent roles that persist across saves. Selected reply rules can act on
   queued and restored Player mail. The built-in campaign outcomes and remaining
   object updates are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)

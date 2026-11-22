@@ -92,12 +92,13 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     }
     const auto &requirements = content.behavior(sceneTarget).requirements;
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
-                                  requirements.contains("plot-scene-v3"));
+                                  requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4"));
 }
 namespace {
 struct PlotHosts {
     bool personalComputers;
     bool notices;
+    bool roles;
 };
 struct PlotRun {
     ScriptValue result;
@@ -158,6 +159,31 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(position <= people.size(), "Unknown plot Agent index");
         return *candidate.findPerson(people[position - 1]);
     };
+    const auto plotRole = [&](const ScriptValue &key) -> const std::string & {
+        active();
+        const auto &role = std::get<std::string>(key);
+        require(validPlotRole(role), "Invalid plot role");
+        return role;
+    };
+    if (capabilities.roles) {
+        hosts.push_back({"remember_agent", {String, Integer}, Nil, [&](auto a) -> ScriptValue {
+            const auto &role = plotRole(a[0]);
+            const auto &person = agent(a[1]);
+            require(candidate.plotRevelationVersion.has_value(), "Plot state is unavailable");
+            require(candidate.plotAgents.contains(role) || candidate.plotAgents.size() < maxPlotRoles,
+                    "Plot role table is full");
+            candidate.plotAgents.insert_or_assign(role, person.id);
+            return {};
+        }});
+        hosts.push_back({"remembered_agent", {String}, Integer, [&](auto a) -> ScriptValue {
+            const auto found = candidate.plotAgents.find(plotRole(a[0]));
+            if (found == candidate.plotAgents.end()) return std::int64_t(0);
+            const auto &people = cohort();
+            const auto position = std::ranges::find(people, found->second);
+            require(position != people.end(), "Remembered Agent is outside the current cohort");
+            return std::int64_t(position - people.begin() + 1);
+        }});
+    }
     if (capabilities.personalComputers) {
         hosts.push_back({"agent_count", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(cohort().size()); }});
         hosts.push_back({"agent_name", {Integer}, String, [&](auto a) -> ScriptValue { return agent(a[0]).name; }});
@@ -267,7 +293,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool notices = selected.requirements.contains("plot-scene-v3");
+    const bool roles = selected.requirements.contains("plot-scene-v4");
+    const bool notices = roles || selected.requirements.contains("plot-scene-v3");
     const bool personalComputers = notices || selected.requirements.contains("plot-scene-v2");
     require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("run") &&
@@ -275,10 +302,12 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
             "Plot scene requires stateless run(date, act, scene) -> nil");
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
-                   {.personalComputers = personalComputers, .notices = notices}, std::move(cancellation)).effects;
+                   {.personalComputers = personalComputers, .notices = notices, .roles = roles}, std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {
-    return content.providers().contains(replyTarget) && content.behavior(replyTarget).requirements.contains("plot-reply-v1");
+    if (!content.providers().contains(replyTarget)) return false;
+    const auto &requirements = content.behavior(replyTarget).requirements;
+    return requirements.contains("plot-reply-v1") || requirements.contains("plot-reply-v2");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -289,7 +318,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-reply-v1") && !selected.declaration.stateSchema &&
+    const bool roles = selected.requirements.contains("plot-reply-v2");
+    require((roles || selected.requirements.contains("plot-reply-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
@@ -297,7 +327,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     auto &schedule = *candidate.worldSchedule;
     try {
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
-                                    {.personalComputers = true, .notices = true}, std::move(cancellation));
+                                    {.personalComputers = true, .notices = true, .roles = roles}, std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};
     } catch (const ScriptError &error) {

@@ -2009,6 +2009,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->obituary.swap(d.after->obituary);
         static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
         _state->news.swap(d.after->news);
+        _state->plotAgents.swap(d.after->plotAgents);
         _state->gateway.proximity = d.after->gateway.proximity;
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);

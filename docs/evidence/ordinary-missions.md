@@ -116,6 +116,13 @@ computer. A synthetic scene exercises those updates through the scheduler,
 rollback, saved reopen, and authentication UI. The built-in scene and its
 following effects remain open.
 
+In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
+both names with `SaveDynamicString` using a size of `0x80`.
+`PlotGenerator::Load` `0x081446f0` restores both fields. `Run_Act1Scene3`
+`0x0814a050` passes the saved runner-up name at `+0x0c` to
+`World::GetPerson`. Standalone selected scenes and replies can save explicit
+roles by Person ID and resolve them in the current cohort after reopening.
+
 ### Company and computer facts
 
 Additional read-only recovery at standalone baseline `ce75f8c`, with the same

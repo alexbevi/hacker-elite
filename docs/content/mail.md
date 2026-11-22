@@ -886,14 +886,15 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1`, recipient evaluation calls its stateless
+`plot-reply-v1` or `plot-reply-v2`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
 on the same private candidate. The callback can use the
 [scene hosts](sessions.md#opening-campaign-state) to publish notices, grants,
-news, Agent computer changes and a successor. Removal of the processed head
-publishes with those effects. A callback failure retains the captured head
+news, Agent computer changes and a successor. Version 2 can also read and
+assign the same saved Agent roles as `plot-scene-v4`. Removal of the processed
+head publishes with those effects. A callback failure retains the captured head
 and rolls back the private world. The base selection retains its built-in
 campaign recipients' heads until a reply provider is available. Other
 recipients continue on the same update.

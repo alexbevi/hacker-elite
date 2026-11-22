@@ -79,8 +79,9 @@ supports the scene's password, Files and Mail settings pages. Dispatch the
 scene with its news, agent selection and computer changes through the
 [selected scene scheduler](content/sessions.md#opening-campaign-state), then
 recover the following scenes and their effects. Selected scenes can read saved
-Agent facts and install the personal-computer layout. The shipped deadline is
-retained until its built-in handler exists.
+Agent facts, persist their chosen Agents for later callbacks, and install the
+personal-computer layout. The scheduler retains the shipped deadline until
+its built-in handler exists.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
