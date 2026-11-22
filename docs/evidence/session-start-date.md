@@ -65,7 +65,14 @@ establishes this opening order:
 3. `PlotGenerator::Initialise` `0x081514f0` creates the
    [plot-company world](ordinary-missions.md#plot-company-opening) and
    schedules act 1 scene 2. Demo plot initialization and native interface
-   construction follow before the warm-up loop. `Game::NewGame` sets
+   construction follow before the warm-up loop. The demo initializer
+   `0x08123e90` returns immediately in this build. `Interface::Create`
+   `0x080630a0` opens the initial Gateway Links screen and skips local HUD
+   creation when `game_firsttime` is 1. When the HUD creates the map,
+   `HUDInterface::Create` `0x0806b010` requests mode 1, the small map.
+   The large-map path at `0x08083520` can consume the shared RNG through
+   `FullLayoutLabels` `0x08088c60` and `PartialLayoutLabels` `0x08088a60`.
+   That path is outside this opening interface setup. `Game::NewGame` sets
    `Game+0x10` to one before entering the loop. Since
    `Game::IsRunning` `0x0805a590` reads that field, scheduled ordinary
    offers use their live creation dates during warm-up.
