@@ -66,7 +66,9 @@ establishes this opening order:
    The selected Internal Services factory stages the ordinary and bank
    companies' background files and logs before each administrator draw.
    The public bank factory captures each generated bank's administration
-   challenge at birth. [Native bank company naming](financial-missions.md#native-bank-company-naming),
+   challenge at birth. [Opening financial records](financial-missions.md#financial-account-selection)
+   choose account and history banks in computer-name preorder.
+   [Native bank company naming](financial-missions.md#native-bank-company-naming),
    [bank challenge draws](password-administration.md#fixed-service-challenge-draw-order).
 3. `PlotGenerator::Initialise` `0x081514f0` creates the
    [plot-company world](ordinary-missions.md#plot-company-opening) and

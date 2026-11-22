@@ -528,12 +528,19 @@ creation, reference_current, financial_bank and recursive financial_record hosts
 are absent. Invalid scope, missing terms, provider errors, limits and cancellation
 discard the entire candidate and RNG without a default fallback.
 
-The default preserves the existing credit, cash/loan, account-allocation and
-paired-history algorithm. The initial flag retains the history policy above;
-dynamic creation will use the captured world date. Declared eligible-bank order
-and rejection of an empty eligible pool remain explicit standalone adaptations.
-This API does not implement native computer-factory fallback or enable live
-person/agent creation. [Evidence](../evidence/financial-missions.md#selected-financial-preparation).
+A record provider with `financial-record-bank-index-v1` can use
+`financial_index_host(index: integer) -> string` during full new-game warm-up
+preparation. The zero-based indices cover the same banks as
+`financial_count()`. The host walks the raw computer-name tree in preorder and
+keeps the computers that own a captured bank. It leaves eligibility and RNG
+to the selected rule. The existing `financial_host(index)` keeps declaration
+order. Runtime v382 adds the opening index host.
+
+The default filters that indexed bank list to running, targetable banks outside
+Government before selecting the account bank or a history counterparty. Date-only,
+legacy and dynamic record creation use declaration order. The initial flag still
+selects the history start. An empty eligible pool rejects preparation.
+[Native financial account selection](../evidence/financial-missions.md#financial-account-selection).
 
 ### Monthly membership fee
 

@@ -39,7 +39,7 @@ def fixtures(root, base):
     manifest['requires'] += ['company-world-v1', 'computer-revelation-v1', 'company-mainframe-creation-v1',
                              'company-lan-creation-v1', 'company-access-terminal-v1', 'company-stock-v1',
                              'internal-services-v1', 'fixed-world-opening-v1', 'opening-company-name-pools-v1',
-                             'public-bank-v1']
+                             'public-bank-v1', 'financial-record-v1', 'financial-record-bank-index-v1']
     company = copy.deepcopy(model['behaviors']['world.companies'])
     source = (base / company['script']).read_text()
     company['script'] = 'scripts/company.lua'
@@ -47,11 +47,16 @@ def fixtures(root, base):
     public_bank['script'] = 'scripts/opening-bank.lua'
     internal_services = copy.deepcopy(model['behaviors']['world.internal-services'])
     internal_services['script'] = 'scripts/opening-internal.lua'
-    manifest['behaviors'] = {'companies': company, 'public_bank': public_bank, 'internal_services': internal_services}
+    records = copy.deepcopy(model['behaviors']['records.financial'])
+    records['script'] = 'scripts/opening-records.lua'
+    manifest['behaviors'] = {'companies': company, 'public_bank': public_bank, 'internal_services': internal_services,
+                             'records': records}
     manifest['replacements'] = {'org.hackerelite.base:world.companies': 'companies',
                                 'org.hackerelite.base:world.public-bank': 'public_bank',
-                                'org.hackerelite.base:world.internal-services': 'internal_services'}
+                                'org.hackerelite.base:world.internal-services': 'internal_services',
+                                'org.hackerelite.base:records.financial': 'records'}
     write_json(names / 'manifest.json', manifest)
+    shutil.copyfile(Path(__file__).with_name('fixtures') / 'opening_financial_index.lua', names / records['script'])
     capture = 'host.capture_company_naming_pools(table.concat(a, "\\n"), table.concat(b, "\\n"))'
     assert capture in source
     (names / company['script']).write_text(source.replace(capture, '''assert(#a == 4 and #b == 2)
@@ -59,8 +64,12 @@ def fixtures(root, base):
 
     password = 'host.password_challenge(address, complex_password(tokens("data/wordlist.txt", false)), 300)'
     assert password in source
+    bank_name = 'company .. " International Bank"'
+    assert bank_name in source
+    # Group bank names beyond the other computers, with the first births on the Z branch.
     (names / public_bank['script']).write_text(source.replace(password,
-        'host.password_challenge(address, "Fixture-" .. complex_password(tokens("data/wordlist.txt", false)), 300)'))
+        'host.password_challenge(address, "Fixture-" .. complex_password(tokens("data/wordlist.txt", false)), 300)')
+        .replace(bank_name, '''"~Fixture " .. (company:sub(1, 7) == "Handoff" and "Z " or "A ") .. company''', 1))
     background_file = 'host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)'
     assert background_file in source
     (names / internal_services['script']).write_text(source.replace(background_file,

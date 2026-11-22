@@ -110,7 +110,9 @@ and [test-selection policy](TESTING.md).
   files and paired logs before their administrator passwords. [Internal Services creation](content/world.md#selected-internal-services-creation)
   The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
-  person's creation. The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
+  person's creation. [Opening financial records](content/financial-world.md#selected-per-person-financial-records)
+  select account and history banks in computer-name tree preorder.
+  The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
   now updates saved per-computer counters and retains its deadline on reload.
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
   debits selected accounts and delivers notices through the saved scheduler.

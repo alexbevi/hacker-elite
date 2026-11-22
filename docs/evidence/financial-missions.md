@@ -105,7 +105,16 @@ inserts a generated bank using its raw computer name. The converter
 at account birth and again when choosing the other bank for a history entry.
 If none match, the selector chooses a random company and generates a
 computer. That fallback is a world mutation requiring its own supported
-contract. A custom known-empty world must not silently acquire a fabricated bank.
+contract. An empty standalone bank pool still rejects preparation.
+
+For full new games, the selected record provider now receives the preorder of
+captured bank computers. It derives this from the raw names and insertion order
+of the entire captured computer index. The default uses it for both account
+creation and history counterparty draws after applying the existing
+running, targetable and owner filters. The opening regression checks the
+published accounts against an independent recursive partition of the computer
+insertion list. Its fixture distinguishes declaration order, sorted names and
+preorder. [Selected per-person financial records](../content/financial-world.md#selected-per-person-financial-records)
 
 ## Selected financial preparation
 
@@ -158,9 +167,9 @@ This separate phase has explicit standalone adaptations:
   The provider retains discarded/kept name draws, pool removal/reload and bounded
   composition within its supported phase. Exhausted names fail without retries
   that fabricate another pool. Custom providers can choose paths or Lua lists.
-- Eligible bank order is declaration order, not full native computer-tree order.
-  Account selection within each bank retains native decimal-key preorder.
-  An empty eligible pool fails rather than using the unsupported computer factory.
+- In this independent preparation phase, eligible bank order is declaration
+  order. Account selection within each bank retains native decimal-key
+  preorder. An empty eligible pool fails.
 - The explicit initial flag selects 24 February 2010 for prehistory; otherwise
   history begins at the captured saved date. This allows fresh-world prehistory
   despite the standalone's later phase and avoids backdating legacy saves. Logs

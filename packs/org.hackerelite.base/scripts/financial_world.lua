@@ -172,8 +172,9 @@ local function generate(registered_name, id, initial)
     local words = tokens("data/wordlist.txt", false)
     local function password() return words[host.random(1, #words)] end
     local banks = {}
+    local bank_at = host.financial_index_host or host.financial_host
     for i = 0, host.financial_count() - 1 do
-        local bank = host.financial_host(i)
+        local bank = bank_at(i)
         if host.financial_flag(bank, "targetable") and host.financial_flag(bank, "running") and
             host.financial_text(bank, "company") ~= "Government" then banks[#banks + 1] = bank end
     end

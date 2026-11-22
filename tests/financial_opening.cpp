@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "fixtures/opening_financial_index.h"
 #include "game/world_limits.h"
 #include "debug/log.h"
 #include "game/game_date.h"
@@ -130,6 +131,21 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
                     generated->passwordChallenge->difficulty == 300 && generated->cypherDifficulty == 300 &&
                     generated->highSecurity && generated->highSecurity->size() == 3,
                 "Opening omitted the selected bank factory's captured administration facts");
+    }
+    std::vector<const SessionComputer *> computers;
+    for (const auto &computer : before.companyWorld->computers) computers.push_back(&computer);
+    std::vector<std::string> bankOrder, declarationOrder;
+    Test::openingBankOrder(before, computers, bankOrder);
+    for (const auto &bank : before.financial->banks)
+        if (bank.host != address) declarationOrder.push_back(bank.host);
+    require(bankOrder.size() == 7 && bankOrder != declarationOrder,
+            "Opening fixture needs distinct declaration and native bank orders");
+    require(!std::ranges::is_sorted(bankOrder, {}, [&](const auto &bank) { return before.findComputer(bank)->name; }),
+            "Opening fixture needs to distinguish preorder from sorted bank names");
+    for (const auto &person : before.financial->people) {
+        const auto expected = (person.person - 1) % bankOrder.size();
+        require(person.accounts.size() == 1 && person.accounts.front().bank == bankOrder[expected],
+                "An opening financial record used the wrong bank ordinal");
     }
     const auto afterChallenges = preparePasswordChallenges(openingContent, before,
         [](std::string_view) -> std::vector<std::uint8_t> {
