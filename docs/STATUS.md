@@ -127,8 +127,9 @@ and [test-selection policy](TESTING.md).
   share Agent roles that persist across saves. Selected reply rules can act on
   queued and restored Player mail. The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
-  a computer, clear its banks and disconnect the Player. Propagation and the
-  built-in campaign outcomes remain open.
+  a computer, clear its banks and run a selected campaign callback before
+  disconnect and ordinary log activity. Propagation and the built-in campaign
+  outcomes remain open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

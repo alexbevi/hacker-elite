@@ -103,6 +103,7 @@ struct PlotHosts {
     bool notices;
     bool roles;
     bool infections = false;
+    std::optional<PlotRecoveryPhase> recovery{};
 };
 struct PlotRun {
     ScriptValue result;
@@ -142,6 +143,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }}};
     PlotEffects effects;
+    if (capabilities.recovery) {
+        hosts.push_back({"running_shutdown", {}, Boolean, [&](auto) -> ScriptValue {
+            active();
+            return capabilities.recovery == PlotRecoveryPhase::RunningShutdown;
+        }});
+    }
     if (capabilities.infections) {
         hosts.push_back({"track_infection", {String, Number}, Nil, [&](auto a) -> ScriptValue {
             active();
@@ -366,20 +373,27 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
         throw std::runtime_error("Plot reply failed: " + selected.provider);
     }
 }
+bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
+    return content.providers().contains(recoveryTarget) &&
+        content.behavior(recoveryTarget).requirements.contains("plot-recovery-v2");
+}
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                     std::string_view address, float version, ScriptCancellation cancellation) {
+                     std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
     require(candidate.plotInfections.has_value(), "Plot recovery requires a saved infection list");
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-recovery-v1") && !selected.declaration.stateSchema &&
+    const bool versionTwo = selected.requirements.contains("plot-recovery-v2");
+    require((versionTwo || (phase == PlotRecoveryPhase::OfflineSweep && selected.requirements.contains("plot-recovery-v1"))) &&
+            !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("recover") &&
             exports.at("recover").arguments == std::vector{Integer, String, Number, Integer} &&
             exports.at("recover").result == Nil, "No selected plot recovery rule");
     const std::array<ScriptValue, 4> args{std::int64_t(candidate.date), std::string(address), double(version),
         std::int64_t(candidate.plotInfections->size())};
     try {
-        (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args, {}, std::move(cancellation));
+        (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
+                      {.recovery = versionTwo ? std::optional(phase) : std::nullopt}, std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);

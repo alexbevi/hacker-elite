@@ -508,7 +508,8 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                         if (!queue || !after.plotInfections)
                             throw std::runtime_error("Infected recovery requires a saved plot schedule and affected hosts");
                         std::erase(*after.plotInfections, computer.address);
-                        runPlotRecovery(*_content, after, *queue, computer.address, *computer.revelationVersion, _cancellation);
+                        runPlotRecovery(*_content, after, *queue, computer.address, *computer.revelationVersion,
+                                        PlotRecoveryPhase::OfflineSweep, _cancellation);
                     }
                     computer.revelationVersion = 0.0f;
                     computer.revelationDate.reset();
@@ -1712,7 +1713,15 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         std::optional<ComputerActivity> activity;
         if (event == SecurityEvent::Update && supportsLiveComputerActivity(recipientSource)) {
             const auto seed = data->after ? data->after->randomSeed : data->progress->random;
-            activity = prepareComputerActivity(*owner->_content, recipientSource, seed, owner->_cancellation);
+            const InfectedDisconnect disconnectInfected = [&](SessionState &candidate) {
+                if (!data->connection) throw std::logic_error("Infected shutdown requires the current connection");
+                snapshot();
+                candidate.worldNextUpdate = nextUpdate;
+                data->terminalTrace = data->connection->snapshot;
+                disconnect(candidate, data->terminalTrace->progress);
+            };
+            activity = prepareComputerActivity(*owner->_content, recipientSource, seed,
+                                               owner->_cancellation, disconnectInfected);
         }
         // RNG-only activity can share the progress path when no callbacks are due.
         if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
@@ -1733,18 +1742,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
         if (activity) {
-            auto &candidate = *data->after;
-            const auto *remote = candidate.connected
-                ? candidate.findComputer(candidate.computerAddressAt(candidate.route.back())) : nullptr;
-            const bool remoteWasRunning = remote && remote->running;
             data->changedComputerLogs = activity->changedLogs();
             activityStopped = activity->stoppedComputers();
-            std::move(*activity).apply(candidate);
-            if (activityStopped && remoteWasRunning && !remote->running) {
-                if (!data->connection) throw std::logic_error("Infected shutdown requires the current connection");
-                data->terminalTrace = data->connection->snapshot;
-                disconnect(candidate, data->terminalTrace->progress);
-            }
+            std::move(*activity).apply(*data->after);
         }
         if (!emptyRecipients) {
             const WorldDispatchTiming recipientsTiming("recipient-mail");

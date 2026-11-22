@@ -22,6 +22,8 @@ struct PlotReply {
 };
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        std::string_view body, ScriptCancellation cancellation = {});
+enum class PlotRecoveryPhase { OfflineSweep, RunningShutdown };
+bool hasPlotRecoveryAfterShutdown(const ContentSet &content);
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                     std::string_view address, float version, ScriptCancellation cancellation = {});
+                     std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation = {});
 }

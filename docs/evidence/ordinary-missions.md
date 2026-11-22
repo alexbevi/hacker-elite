@@ -2972,7 +2972,9 @@ after the infection date plus three minutes. `Computer::Save` `0x0810a340`
 and `Computer::Load` `0x0810a570` serialize that date at `+0xbc`. Standalone
 Body 101 captures the date when a scene starts a new infection. The
 [running sweep](../content/world.md#computer-activity) covers local shutdown,
-bank clearing and disconnect. Propagation and immediate plot effects are open.
+bank clearing, selected plot notification and disconnect. The sweep resumes
+ordinary log activity after those effects. Propagation and built-in plot
+outcomes are open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

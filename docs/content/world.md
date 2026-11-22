@@ -375,10 +375,11 @@ present. The computer retains its version and date for later offline recovery.
 The shutdown preserves the deletion flag that was already recorded.
 
 The default invokes this operation for versions above 1.0 strictly after
-180 seconds. The rest of that computer's pass sees an empty file bank. An
-ordinary log draw can add the first new entry. After the activity pass, the
-existing connection owner disconnects the Player if they were connected to
-that computer. The world changes and connection outcome publish together.
+180 seconds. After emptying the banks and updating the plot list, the
+sweep invokes a selected `plot-recovery-v2` provider and disconnects a Player
+connected to the computer. The ordinary log draw follows both operations
+and appends after any disconnect log. The callback, disconnect, banks and RNG
+publish together. A failed later draw or host action drops the whole candidate.
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named
@@ -393,8 +394,8 @@ that request a bank change use the full world proposal, including the Files
 and Logs page preflight. A rejected proposal retains the accepted world.
 The [startup check](../../tests/session_startup.py) covers the default draws,
 replacement activity, rollback, saved live changes and publication after a save
-retry. It also checks timed shutdown, rollback and connection retirement.
-Propagation and immediate campaign outcomes remain open.
+retry. It also checks timed shutdown, rollback, campaign callback order and
+connection retirement. Propagation and built-in campaign outcomes remain open.
 [Native mapping](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Fixed services during session opening

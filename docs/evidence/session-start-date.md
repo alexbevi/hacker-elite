@@ -147,9 +147,9 @@ generated filename. The activity rule also supports timed local shutdown,
 bank clearing and disconnection. The native infection branch can
 start two transmissions, shut down the source, clear files and logs, notify the
 plot owner and disconnect a Player connected to the source before the
-ordinary log draw. Standalone stages the log draw in the activity pass and
-uses the checked connection teardown afterward. Propagation and the
-immediate plot callback remain open.
+ordinary log draw. Standalone runs the selected version 2 plot callback
+and the checked connection teardown before that draw in the same private
+sweep. Propagation and the built-in campaign outcomes remain open.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::Update` skips the Player inbox and processes at most one head per

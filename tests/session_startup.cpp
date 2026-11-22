@@ -130,8 +130,9 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     applyComputerActivity(content, state);
     SessionRandom draws(beforeInfection.randomSeed);
     require(draws.draw(0, 999) != 0 && draws.draw(0, 999) != 0, "Infection fixture must avoid ambient insertion");
-    require(!infected.running && infected.revelationVersion == 1.25f && infected.revelationDate == 100 &&
-                state.plotInfections->empty() && infected.logs->entries().empty() &&
+    const auto &stopped = *state.findComputer(active);
+    require(!stopped.running && stopped.revelationVersion == 1.25f && stopped.revelationDate == 100 &&
+                state.plotInfections->empty() && stopped.logs->entries().empty() &&
                 state.findHost(active)->files->entries().empty() && !state.findHost(active)->files->formatted() &&
                 state.randomSeed == draws.state(), "Timed failure lost local effects, infection history or log draw order");
 }
@@ -207,7 +208,7 @@ void verifyLiveComputerActivity(GameSession &session, const ContentSet &content,
     session.commitSecurity(proposal);
     require(state.sameWorld(expected), "Live activity did not publish the proposed files, logs and RNG");
 }
-void verifyInfectedConnection(GameSession &session, const ContentSet &content) {
+void verifyInfectedConnection(GameSession &session, const ContentSet &content, bool fail) {
     auto &state = *session.state();
     isolateComputerActivity(state);
     auto connection = session.prepareConnection({"127.0.0.1", authoredAddress}, true, content);
@@ -220,14 +221,41 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content) {
     target.revelationDate = state.date - 181;
     state.plotInfections = std::vector<std::string>{authoredAddress};
     state.worldNextUpdate = state.date - 1;
+    state.randomSeed = 12345;
     const auto before = state;
+    if (fail) {
+        bool rejected = false;
+        try { (void)session.prepareLiveWorldUpdate(); }
+        catch (const ScriptError &) { rejected = true; }
+        require(rejected && state.sameWorld(before) && session.security(),
+                "Late activity failure published the already staged disconnect, plot or logs");
+        return;
+    }
     auto change = session.prepareLiveWorldUpdate();
     require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.state().connected &&
                 state.sameWorld(before), "Infected shutdown did not stage a checked disconnect");
+    const auto &preview = change.state();
+    const auto &logs = preview.findComputer(authoredAddress)->logs->entries();
+    require(logs.size() == 2 && logs.front().visible && logs.front().visible->type == 3 &&
+                logs.back().visible && logs.back().visible->type == 1,
+            "Shutdown log order differs from disconnect followed by ordinary access");
+    SessionRandom random(before.randomSeed);
+    const auto plotDraw = random.draw(0, 999999);
+    random.draw(0, 999);
+    require(preview.news->size() == before.news->size() + 1 && preview.news->front().type == plotDraw &&
+                preview.randomSeed == random.state(), "Plot shutdown ran after the ordinary draw or lost its candidate state");
+    auto expected = preview;
     session.commitSecurity(change);
     require(!state.connected && !session.security() && !state.findComputer(authoredAddress)->running &&
-                state.plotInfections->empty() && state.findHost(authoredAddress)->files->entries().empty(),
+                state.plotInfections->empty() && state.findHost(authoredAddress)->files->entries().empty() &&
+                state.sameWorld(expected),
             "Infected shutdown did not publish the offline host, empty bank and disconnected route");
+    auto recovery = session.prepareSecurityReset();
+    session.commitSecurity(recovery);
+    const auto &reopened = *state.findComputer(authoredAddress);
+    require(reopened.running && reopened.revelationVersion == 0.0f && !reopened.revelationDate &&
+                state.news->size() == before.news->size() + 2 && state.news->front().type == 999998,
+            "Offline sweep did not deliver the second callback with its own phase");
 }
 void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
@@ -624,11 +652,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     resumed.state()->worldSchedule->pendingPlot == state.worldSchedule->pendingPlot,
                 "Restoring the first save reran plot startup or moved its pending scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);
-        auto infectedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
-                                              reopened.reader());
-        GameSession infectedConnection;
-        infectedConnection.publish(infectedOpening, *shared->content);
-        verifyInfectedConnection(infectedConnection, *shared->content);
+        for (const bool fail : {false, true}) {
+            const auto name = fail ? "ordered-shutdown-error" : "ordered-shutdown";
+            const auto selected = ContentSet::load({base, root / "boot-fixtures" / name}, &shared->data);
+            auto infectedOpening = prepareSession(*shared->sessions, selected, state.profile, {}, {}, nullptr,
+                                                  reopened.reader());
+            GameSession infectedConnection;
+            infectedConnection.publish(infectedOpening, selected);
+            verifyInfectedConnection(infectedConnection, selected, fail);
+        }
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");

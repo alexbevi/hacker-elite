@@ -1054,7 +1054,7 @@ computer must have a positive version and the saved
 [plot infection list](sessions.md#opening-campaign-state) must be known.
 The reset stages the running state and removes the address if present. It invokes
 the selected `org.hackerelite.base:world.plot-recovery` provider with
-`plot-recovery-v1` and the stateless export
+`plot-recovery-v1` or `plot-recovery-v2` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. After the
@@ -1063,6 +1063,13 @@ acknowledges the file bank's deletion flag. It skips the ordinary destruction re
 publishes callback effects, RNG, schedule and computer changes together.
 Unknown infection history or a missing provider rejects the sweep.
 The base campaign still needs its built-in disinfection outcomes.
+
+`plot-recovery-v2` also runs after a timed [running shutdown](world.md#computer-activity).
+The export signature stays the same. The host `running_shutdown()` returns
+true at that point and false on the offline sweep. Both calls see the
+updated list count. The running callback precedes connection retirement
+and the rest of that computer's activity. A version 1 provider participates
+in the offline sweep.
 
 For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`
 in a fresh VM. It requires computer-destruction-news-v1, a null state_schema and:

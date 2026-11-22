@@ -897,5 +897,7 @@ the English recipes. The recovery checks use synthetic worlds and selected
 rules. Built-in campaign disinfection outcomes remain open.
 
 Timed shutdown uses session-startup-contract for the strict deadline, the
-legacy activity provider, rollback and a live connection. Session-record-contract
-checks the saved infection date and rejects inconsistent dates and versions.
+legacy activity provider, both plot callback phases and the disconnect-before-log
+order. The connected fixture checks rollback after the disconnect and both
+log entries have been staged. Session-record-contract checks the saved infection
+date and rejects inconsistent dates and versions.
