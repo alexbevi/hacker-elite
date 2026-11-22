@@ -8,7 +8,7 @@
 #include "game/game_session.h"
 #include "profiles/onboarding_identity.h"
 #include "profiles/onboarding_profile.h"
-#include "financial_world_fixture.h"
+#include "software_market_world_fixture.h"
 #include "actor_world_fixture.h"
 #include <algorithm>
 #include <array>
@@ -189,6 +189,104 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(duplicate);
     require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
                 game.state()->mail->pending.empty(), "A duplicate special report paid a second time");
+}
+void campaignBoard(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
+    constexpr auto contact = "internal@Arunmor.net";
+    const SessionCode code{Test::companyInternal, userIdAccessCode("review", "board-code")};
+    auto input = seed;
+    Test::addUplinkInternalServices(input);
+    input.generation = 0;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotRevelationVersion = 0.1f;
+    input.progress = SessionProgress{};
+    input.playerConvictions = "None";
+    input.uplinkRating = 1;
+    input.missionBoard = SessionMissionBoard{4, {}};
+    auto ordinary = input.missions.front();
+    ordinary.id = 2;
+    input.missionBoard->offers.push_back({ordinary, input.date, ordinary.details, 0, 0});
+    ordinary.id = 3;
+    input.missionBoard->offers.push_back({ordinary, input.date - 1, ordinary.details, 0, 0});
+    std::erase(input.links, Test::companyInternal);
+    for (auto &host : input.hosts)
+        if (host.address == Test::companyInternal) host.display = 0;
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the campaign-board checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, selected);
+    GameSession game;
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    game.publish(opening, selected);
+    game.state()->bootComplete = true;
+    game.state()->worldNextUpdate = game.state()->date - 1;
+    game.state()->worldSchedule->insertPlotScene(game.state()->date - 1, {7, 2});
+    const auto before = *game.state();
+    auto world = game.prepareWorldUpdate();
+    require(game.state()->sameWorld(before), "Campaign board published before acceptance");
+    game.commitSecurity(world);
+    const auto &listed = game.state()->missionBoard->offers;
+    require(listed.size() == 4 && listed[0].mission.id == 2 && listed[1].mission.id == 4 &&
+                listed[2].mission.id == 5 && listed[3].mission.id == 3 &&
+                listed[1].mission.specialMission == 29 && listed[2].mission.specialMission == 30 &&
+                listed[1].date == before.date && listed[2].date == before.date &&
+                listed[1].mission.links == std::vector<std::string>{Test::companyInternal} &&
+                listed[1].mission.codes == std::vector{code} && game.state()->missions == before.missions &&
+                game.state()->links == before.links && game.state()->codes == before.codes,
+            "Campaign listing lost its identity, order, or deferred grants");
+    game.save(storage, selected);
+    auto restored = prepareSession(storage, selected, input.profile, {});
+    require(restored.state()->sameWorld(*game.state()), "Campaign board changed after reopen");
+    game.publish(restored, selected);
+    auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, selected);
+    game.commitConnection(route);
+    auto authentication = game.prepareAuthentication(input.profile.registration.name, input.profile.registration.password);
+    require(authentication.has_value(), "Campaign board fixture could not authenticate");
+    game.commitAuthentication(*authentication);
+    require(!game.missionOfferVisible(4), "Campaign offer bypassed minimum viewing rank");
+    game.state()->uplinkRating = 2;
+    require(game.missionOfferVisible(4) &&
+                game.prepareMissionAdmission(4, selected).outcome() == MissionAdmissionOutcome::InsufficientRating &&
+                game.prepareMissionAdmission(5, selected).outcome() == MissionAdmissionOutcome::ContactRequired,
+            "Campaign offer conflated its visibility, automatic and Contact gates");
+    game.state()->uplinkRating = 3;
+    const auto startingBalance = game.state()->account.balance;
+    auto accepted = game.prepareMissionAdmission(4, selected);
+    auto duplicate = game.prepareMissionAdmission(4, selected);
+    require(accepted.outcome() == MissionAdmissionOutcome::Accepted, "Campaign automatic admission declined");
+    game.commitMissionAdmission(accepted);
+    rejects([&] { game.commitMissionAdmission(duplicate); });
+    require(game.state()->missions.back().id == 4 && game.state()->missions.back().specialMission == 29 &&
+                std::ranges::count(game.state()->links, code.address) == 1 && std::ranges::count(game.state()->codes, code) == 1,
+            "Campaign automatic admission lost the objective or grants");
+    auto start = game.prepareMissionContact(5, selected);
+    require(start.outcome() == MissionContactOutcome::Eligible, "Campaign Contact is unavailable");
+    game.commitMissionContact(start);
+    auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+    require(agreement.outcome() == MissionContactOutcome::Agreed, "Campaign Contact could not transfer the offer");
+    game.commitMissionContact(agreement);
+    require(game.state()->missions.back().id == 5 && game.state()->missions.back().specialMission == 30 &&
+                game.state()->missionBoard->offers.size() == 2 && game.state()->account.balance == startingBalance,
+            "Campaign Contact changed the identity, unrelated offers, or payment timing");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, selected);
+    game.commitConnection(disconnect);
+    auto reply = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
+    require(reply.outcome() == MailAdmission::Queued, "Cannot queue completion for the transferred offer");
+    game.commitMailSend(reply);
+    game.save(storage, selected);
+    auto assigned = prepareSession(storage, selected, input.profile, {});
+    require(assigned.state()->sameWorld(*game.state()), "Transferred campaign offers changed after reopen");
+    game.publish(assigned, selected);
+    game.state()->worldNextUpdate = game.state()->date - 1;
+    auto completion = game.prepareWorldUpdate();
+    game.commitSecurity(completion);
+    require(game.state()->account.balance == startingBalance + 700 && game.state()->progress->specialMissions == (1 << 29) &&
+                game.state()->mail->pending.empty() && game.state()->missions.size() == before.missions.size() + 1 &&
+                game.state()->missions.back().id == 5,
+            "Saved campaign reply did not settle the accepted board objective");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
@@ -489,6 +587,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", true);
     campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
+    campaignBoard(selected("special-board"), known, root / "campaign-board");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }
 }

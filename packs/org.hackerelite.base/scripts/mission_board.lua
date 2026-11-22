@@ -7,7 +7,7 @@ return {
     if acceptance == -1 then return "contact-required" end
     if kind == 6 and hacker == "PLAYER" then return "denied" end
     if rank < acceptance then return "insufficient-rating" end
-    if (kind < 1 or kind > 8) and kind ~= 10 then return "unsupported" end
+    if (kind < 0 or kind > 8) and kind ~= 10 then return "unsupported" end
     if status == 1 then
       local half = payment < 0 and -((-payment) // 2) or payment // 2
       host.pay(half, "org.hackerelite.base:mail.payment.description")

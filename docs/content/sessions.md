@@ -70,7 +70,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v7` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v8` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -170,6 +170,28 @@ Player assignment. Only one assignment per number is valid. Earlier bodies
 have no such assignments. A completed objective uses the existing progress mask
 and no longer needs the type-0 record.
 [Native settlement](../evidence/ordinary-missions.md#special-assignment-settlement)
+
+### Campaign board offers
+
+`plot-scene-v8` inherits version 7 and adds the following hosts.
+
+| Host | Result |
+| --- | --- |
+| `offer_special(number, difficulty, payment, contact, employer_key, description_key, details_key, public_key, minimum, acceptance) -> nil` | List a type-0 mission dated at the current world time. The offer uses the same objective fields and ID counter as `assign_special`. The board inserts it before the first older offer, passing any equal dates encountered in the scan. Viewing rank is 0 through 65,535. Automatic acceptance uses the same range, or -1 for Contact only. The initial maximum payment equals the listed payment. |
+| `special_offer_link(number, address) -> nil` | Attach a known location to the numbered offer. |
+| `special_offer_code(number, address, login, code) -> nil` | Attach an access code for a known host. An empty login selects the standalone-password protocol. |
+
+An objective number can appear once across the board and Player assignments.
+The selected board and Contact rules move the full mission to the Player on
+acceptance, including its grants. Grants remain private to the offer until
+this transfer. Campaign reply rules can settle an accepted objective through
+the same host used for direct assignments. The default NPC dispatch rule skips
+these offers and NPC campaign assignment remains open.
+
+Body 105 retains type-0 offers and their terms and grants. Body 104 handles
+the transferred assignment. Reopening restores either owner without
+running the originating scene.
+[Native offer placement](../evidence/ordinary-missions.md#campaign-board-placement)
 
 ### Saved campaign observations
 
@@ -1094,7 +1116,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 104. Body 104 retains pending
+conversion accepts bodies 1 through 105. Body 105 retains
+[campaign board offers](#campaign-board-offers). Body 104 retains pending
 [special assignments](#special-assignments). Body 103 retains the latest
 tracer address. Body 102 retains known campaign infection attempt totals.
 [Body 101](#saved-revelation-observations) retains

@@ -86,11 +86,13 @@ def fixtures(root, base):
         end}'''
         (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure))
 
-    for name, failure in [('special-campaign', ''), ('special-campaign-error', 'error("incoming-private-marker")')]:
+    for name, failure in [('special-campaign', ''), ('special-campaign-error', 'error("incoming-private-marker")'),
+                          ('special-board', '')]:
+        board = name == 'special-board'
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v7', 'plot-reply-v4']
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v8' if board else 'plot-scene-v7', 'plot-reply-v4']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         scene['script'] = 'scripts/scene.lua'
@@ -101,24 +103,38 @@ def fixtures(root, base):
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'employer': 'Field Office', 'objective': 'Report a station survey', 'receipt': 'Station survey payment',
+            'public': 'Survey recovery wanted',
             'briefing': {'format': 'icu-mf1', 'text': 'Send the survey to {contact}.', 'arguments': {'contact': 'string'}}}})
-        (folder / scene['script']).write_text('''return {run=function(date, act, scene)
+        direct = '''return {run=function(date, act, scene)
             assert(act == 7 and scene == 1 and host.special_completed(31) == 0)
             host.assign_special(31, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
                 "org.example.flow:objective", "org.example.flow:briefing")
             return nil
-        end}''')
-        (folder / reply['script']).write_text('''return {handle=function(date, recipient, body)
+        end}'''
+        offered = '''return {run=function(date, act, scene)
+            assert(act == 7 and scene == 2 and host.special_completed(29) == 0)
+            for number=29,30 do
+                host.offer_special(number, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
+                    "org.example.flow:objective", "org.example.flow:briefing", "org.example.flow:public",
+                    2, number == 29 and 3 or -1)
+            end
+            host.special_offer_link(29, "10.20.30.41")
+            host.special_offer_code(29, "10.20.30.41", "review", "board-code")
+            return nil
+        end}'''
+        (folder / scene['script']).write_text(offered if board else direct)
+        settlement = '''return {handle=function(date, recipient, body)
             if recipient ~= "internal@Arunmor.net" then return false end
-            assert(not host.complete_special(30, true, "org.example.flow:receipt"))
+            assert(not host.complete_special(28, true, "org.example.flow:receipt"))
             if body == "Station survey" then
-                local first = host.special_completed(31) == 0
-                assert(host.complete_special(31, true, "org.example.flow:receipt") == first)
-                assert(host.special_completed(31) == 1)
+                local first = host.special_completed(OBJECTIVE) == 0
+                assert(host.complete_special(OBJECTIVE, true, "org.example.flow:receipt") == first)
+                assert(host.special_completed(OBJECTIVE) == 1)
                 FAIL
             end
             return true
-        end}'''.replace('FAIL', failure))
+        end}'''
+        (folder / reply['script']).write_text(settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure))
 
 
 if __name__ == '__main__':

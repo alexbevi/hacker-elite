@@ -615,7 +615,7 @@ void SessionState::validate(const ContentSet &content) const {
         incoming(mailbox.incomingMail, actorFacts(MailboxActor{mailbox.company})->name);
     ids.clear();
     std::set<std::uint32_t> specialMissions;
-    const auto missionFields = [&](const SessionMission &mission, bool assigned = false) {
+    const auto missionFields = [&](const SessionMission &mission, bool allowsSpecial = false) {
         require(mission.id &&
                 (mission.type == 0 || mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 5 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 10 || mission.type == 20) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second &&
@@ -643,7 +643,7 @@ void SessionState::validate(const ContentSet &content) const {
         if (mission.allDeletionCategory)
             require(mission.type == 2 && mission.data == "ALL" && text(*mission.allDeletionCategory, 63));
         if (mission.type == 0) {
-            require(assigned && missionBoard && mission.specialMission && *mission.specialMission < 32 &&
+            require(allowsSpecial && missionBoard && mission.specialMission && *mission.specialMission < 32 &&
                     specialMissions.insert(*mission.specialMission).second && !mission.contact.empty() &&
                     mission.data.empty() && mission.displayFile.empty());
         } else if (mission.type == 4) {
@@ -755,7 +755,7 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &offer : missionBoard->offers) {
             require(offer.date && offer.minimumRating >= 0 && offer.minimumRating <= 65535 &&
                     offer.acceptRating >= -1 && offer.acceptRating <= 65535 && !claims.contains(offer.mission.id));
-            missionFields(offer.mission);
+            missionFields(offer.mission, true);
             display(offer.publicDetails);
         }
         for (const auto id : ids) require(id < missionBoard->nextMissionId);

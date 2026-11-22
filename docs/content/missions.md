@@ -4,8 +4,9 @@
 
 Selected campaign scenes and replies can issue and settle direct Player
 [special assignments](sessions.md#special-assignments). Their type-0 records
-use the shared mission ID counter. Campaign board offers, NPC assignments and
-special-assignment abandonment remain open.
+use the shared mission ID counter. Selected scenes can also list these
+objectives for Accept or Contact. NPC assignments and special-assignment
+abandonment remain open. [Campaign board offers](sessions.md#campaign-board-offers)
 
 ## Initial ordinary mission generation
 

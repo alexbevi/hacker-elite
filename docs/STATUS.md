@@ -142,9 +142,12 @@ and [test-selection policy](TESTING.md).
   create or reuse a file server, place versioned programs and send access
   grants. [Selected special assignments](content/sessions.md#special-assignments)
   use saved objective numbers. Selected scenes and replies can settle one
-  with its payment, two rating changes and completion bit. Campaign board
-  offers, NPC assignments, built-in objectives, program handoffs, replies,
-  outbreak and recovery responses, and endings remain open.
+  with its payment, two rating changes and completion bit. Selected scenes
+  can list offers with deferred grants. Accept and Contact transfer the
+  saved mission into the Player's assignments. NPC assignments, abandonment,
+  built-in objectives, program handoffs, replies, outbreak and recovery
+  responses, and endings remain open.
+  [Campaign board offers](content/sessions.md#campaign-board-offers)
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

@@ -3200,6 +3200,24 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     bad["state"]["mission_board"]["next_mission_id"] = state.missionBoard->nextMissionId + 1;
     bad["state"]["missions"].push_back(std::move(duplicate));
     rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+
+    const auto offered = SessionMissionOffer{mission, state.date, mission.description, 2, 3};
+    state.missions.erase(state.missions.begin());
+    state.missionBoard->offers.push_back(offered);
+    const auto listed = encodeSessionRecord(state, content);
+    const auto listedBody = Json::parse(listed.begin() + 8, listed.end() - 4);
+    require(listedBody["version"] == 105 && listedBody["state"]["mission_board"]["offers"][0]["mission"]["special_mission"] == 0 &&
+                decodeSessionRecord(listed, state.profile, content).sameWorld(state),
+            "A saved campaign offer lost its objective");
+    bad = listedBody;
+    bad["version"] = 104;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    bad = listedBody;
+    auto assigned = bad["state"]["mission_board"]["offers"][0]["mission"];
+    assigned["id"] = state.missionBoard->nextMissionId;
+    bad["state"]["mission_board"]["next_mission_id"] = state.missionBoard->nextMissionId + 1;
+    bad["state"]["missions"].push_back(std::move(assigned));
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

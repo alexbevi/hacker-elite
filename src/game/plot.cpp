@@ -113,7 +113,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
-                                  requirements.contains("plot-scene-v7"));
+                                  requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8"));
 }
 namespace {
 struct PlotHosts {
@@ -129,6 +129,7 @@ struct PlotHosts {
     float launchVersion = 0.0f;
     const CompanyWorldSource *deliverySource = nullptr;
     bool specialAssignments = false;
+    bool specialOffers = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -152,6 +153,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(!text.key.empty() && text.key.size() <= 255 &&
                 formatSessionText(content, "en", text).size() <= limit, "Invalid plot display text");
         return text;
+    };
+    const auto grantAddress = [&](const ScriptValue &value) -> const std::string & {
+        const auto &address = std::get<std::string>(value);
+        require(candidate.findHost(address), "Plot grant requires a known host");
+        return address;
+    };
+    const auto grantCode = [&](std::span<const ScriptValue> args) -> SessionCode {
+        const auto &login = std::get<std::string>(args[1]);
+        const auto &secret = std::get<std::string>(args[2]);
+        require(login.find('\'') == login.npos && secret.find('\'') == secret.npos,
+                "Plot grant code fields must fit the access-code protocol");
+        return {grantAddress(args[0]), login.empty() ? passwordAccessCode(secret) : userIdAccessCode(login, secret)};
     };
     std::vector<ScriptHostFunction> hosts{
         {"random", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -185,6 +198,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return mission.specialMission == number;
             });
         };
+        const auto findOffer = [&](std::uint32_t number) {
+            return std::ranges::find_if(candidate.missionBoard->offers, [number](const auto &offer) {
+                return offer.mission.specialMission == number;
+            });
+        };
         const auto finished = [&](std::uint32_t number) {
             return (std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) & (std::uint32_t{1} << number)) != 0;
         };
@@ -192,16 +210,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto number = specialNumber(args[0]);
             return candidate.progress ? std::int64_t(finished(number)) : std::int64_t(-1);
         }});
-        hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
-                [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
+        const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](auto args) {
             const auto number = specialNumber(args[0]);
             const auto difficulty = integer(args[1]);
             const auto &contact = std::get<std::string>(args[3]);
             require(candidate.progress && !finished(number) && candidate.missionBoard &&
-                        candidate.missionBoard->nextMissionId <= UINT32_MAX && candidate.missions.size() < 256 &&
-                        findSpecial(number) == candidate.missions.end() && difficulty >= 0 && difficulty <= 65535 &&
+                        candidate.missionBoard->nextMissionId <= UINT32_MAX &&
+                        findSpecial(number) == candidate.missions.end() && findOffer(number) == candidate.missionBoard->offers.end() &&
+                        difficulty >= 0 && difficulty <= 65535 &&
                         !contact.empty() && contact.size() <= 127,
-                    "Cannot issue this special assignment");
+                    "Cannot issue this special objective");
             SessionMission mission;
             mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
             mission.specialMission = number;
@@ -211,9 +229,49 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             mission.employer = sceneText(args[4], 127);
             mission.description = sceneText(args[5], 127);
             mission.details = sceneText(args[6], 16383, {{"contact", contact}});
-            candidate.missions.push_back(std::move(mission));
+            return mission;
+        };
+        hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                [&, newSpecial](auto args) -> ScriptValue {
+            require(candidate.missions.size() < 256, "Special assignment list is full");
+            candidate.missions.push_back(newSpecial(args));
             return {};
         }});
+        if (capabilities.specialOffers) {
+            hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
+                    Nil, [&, newSpecial](auto args) -> ScriptValue {
+                const auto minimum = integer(args[8]);
+                const auto acceptance = integer(args[9]);
+                require(candidate.missionBoard && candidate.missionBoard->offers.size() < 256 &&
+                            minimum >= 0 && minimum <= 65535 && acceptance >= -1 && acceptance <= 65535,
+                        "Invalid special offer capacity or ranks");
+                auto mission = newSpecial(args);
+                mission.contactTerms = SessionMissionContact{mission.payment, {}, {}, {}};
+                auto &offers = candidate.missionBoard->offers;
+                const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
+                offers.insert(position, {std::move(mission), candidate.date, sceneText(args[7], 16383), minimum, acceptance});
+                return {};
+            }});
+            const auto offeredSpecial = [&, specialNumber, findOffer](const ScriptValue &value) -> SessionMission & {
+                const auto number = specialNumber(value);
+                require(candidate.missionBoard.has_value(), "Special offer requires a mission board");
+                const auto offer = findOffer(number);
+                require(offer != candidate.missionBoard->offers.end(), "Unknown special offer");
+                return offer->mission;
+            };
+            hosts.push_back({"special_offer_link", {Integer, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
+                auto &links = offeredSpecial(args[0]).links;
+                require(links.size() < 256, "Special offer link list is full");
+                links.push_back(grantAddress(args[1]));
+                return {};
+            }});
+            hosts.push_back({"special_offer_code", {Integer, String, String, String}, Nil, [&, offeredSpecial](auto args) -> ScriptValue {
+                auto &codes = offeredSpecial(args[0]).codes;
+                require(codes.size() < 256, "Special offer code list is full");
+                codes.push_back(grantCode(args.subspan(1)));
+                return {};
+            }});
+        }
         hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
                 [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
             const auto number = specialNumber(args[0]);
@@ -493,11 +551,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(position <= notices.size(), "Unknown plot notice");
         return notices[position - 1];
     };
-    const auto grantAddress = [&](const ScriptValue &value) -> const std::string & {
-        const auto &address = std::get<std::string>(value);
-        require(candidate.findHost(address), "Plot notice grant requires a known host");
-        return address;
-    };
     if (capabilities.notices) {
         hosts.push_back({"notice", {Integer, String, String, String, String}, Integer, [&](auto a) -> ScriptValue {
             active();
@@ -519,11 +572,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"notice_code", {Integer, String, String, String}, Nil, [&](auto a) -> ScriptValue {
             auto &codes = notice(a[0]).grants.codes;
             require(codes.size() < 256, "Plot notice code list is full");
-            const auto &login = std::get<std::string>(a[2]);
-            const auto &secret = std::get<std::string>(a[3]);
-            require(login.find('\'') == login.npos && secret.find('\'') == secret.npos,
-                    "Plot notice code fields must fit the access-code protocol");
-            codes.push_back({grantAddress(a[1]), login.empty() ? passwordAccessCode(secret) : userIdAccessCode(login, secret)});
+            codes.push_back(grantCode(a.subspan(1)));
             return {};
         }});
     }
@@ -605,7 +654,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool special = selected.requirements.contains("plot-scene-v7");
+    const bool offers = selected.requirements.contains("plot-scene-v8");
+    const bool special = offers || selected.requirements.contains("plot-scene-v7");
     const bool delivery = special || selected.requirements.contains("plot-scene-v6");
     const bool infections = delivery || selected.requirements.contains("plot-scene-v5");
     const bool roles = infections || selected.requirements.contains("plot-scene-v4");
@@ -618,7 +668,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
-                    .deliverySource = delivery ? &source : nullptr, .specialAssignments = special},
+                    .deliverySource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

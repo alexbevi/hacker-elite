@@ -438,7 +438,9 @@ SessionMissionBoard boardValue(const Json &value, unsigned version) {
     require(next.is_number_unsigned() && next >= 1 && next <= std::uint64_t(UINT32_MAX) + 1);
     return {next.get<std::uint64_t>(), array(value.at("offers"), [version](const Json &item) {
         fields(item, {"mission", "date", "public_details", "minimum_rating", "accept_rating"});
-        return SessionMissionOffer{missionValue(item.at("mission"), version), unsigned32(item.at("date")),
+        auto mission = missionValue(item.at("mission"), version);
+        require(!mission.specialMission || version >= 105);
+        return SessionMissionOffer{std::move(mission), unsigned32(item.at("date")),
                                    text(item.at("public_details"), version), signed32(item.at("minimum_rating")),
                                    signed32(item.at("accept_rating"))};
     })};
@@ -1707,6 +1709,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.plotInfectionAttempts) version = 102;
         if (value.plotTracerAddress) version = 103;
         if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.specialMission.has_value(); })) version = 104;
+        if (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+                [](const auto &offer) { return offer.mission.specialMission.has_value(); })) version = 105;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1729,7 +1733,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 104))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 105))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

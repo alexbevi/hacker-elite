@@ -3083,9 +3083,27 @@ variant `default`, at revision `1792877132011:57ded7a6:3`.
 Standalone settlement uses a unique saved objective number so localized
 descriptions can change. It accepts explicit numbers 0 through 31 and lets
 the selected rule specify the Neuromancer direction. Direct Player assignment
-and settlement are available to selected scenes and replies. Board offers,
-NPC assignment and the built-in campaign predicates remain open.
+and settlement are available to selected scenes and replies. NPC assignment
+and the built-in campaign predicates remain open.
 [Host and save contract](../content/sessions.md#special-assignments)
+
+<a id="campaign-board-placement"></a>
+The board branch goes through `CompanyUplink::CreateMission` at
+`0x08103920`. It stamps the current date for a mission with the year-1000
+creation sentinel. It scans from the head and inserts at the first strictly
+older date, or appends when there is none. `BBSScreenInterface::AcceptClick`
+at `0x0808b7f0` checks the automatic-accept rank and transfers the same
+mission through `Agent::GiveMission` at `0x08101cf0`. The latter publishes
+its links and access codes after assignment and any advance. This read used
+the same pinned Linux program and revision as special-assignment settlement.
+The selected scene factory stamps the current world date and uses that
+placement order. The existing board and Contact paths own Player admission.
+[Authoring and storage contract](../content/sessions.md#campaign-board-offers)
+
+`NotificationEvent::GiveMissionToNPC` at `0x0816bcf0` excludes type 0 from
+both NPC selection paths. The inspected Act 4 scene calls and
+`Run_Act5Scene2` give the mission to the Player. NPC campaign actions need
+their own evidence from the scenes that produce them.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,
