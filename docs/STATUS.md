@@ -331,8 +331,11 @@ and [test-selection policy](TESTING.md).
   save. Further account-change payments earn Professional and the live
   board produces new framing, account-change and remove-user jobs. A fresh
   process checks the saved Professional record and displays the rank.
-  Progression beyond Professional, startup parity, remaining LAN behavior
-  and built-in campaign outcomes remain open.
+  More paid transfers earn Elite in that world. Its scheduler generates
+  earlier-rank work again, along with framing, account-change, shutdown
+  and remove-user offers. The next process checks the saved Elite record
+  and Status. Progression beyond Elite, startup parity, remaining LAN
+  behavior and built-in campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
   default/custom active-catch, bank-transfer, confirmation-mail and saved daily
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)

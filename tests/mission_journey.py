@@ -435,11 +435,22 @@ if __name__ == '__main__':
     resume_paid = '--resume-paid' in sys.argv
     resume_knowledgeable = '--resume-knowledgeable' in sys.argv
     resume_uberskilled = '--resume-uberskilled' in sys.argv
+    resume_career = '--resume-career' in sys.argv
     inspect_only = '--inspect-only' in sys.argv
-    assert sum((resume_paid, resume_knowledgeable, resume_uberskilled, inspect_only)) <= 1, 'Choose one checkpoint mode'
-    resume_rank = resume_knowledgeable or resume_uberskilled
-    assert not resume_rank or career, 'Rank checkpoints require --career'
-    reuse = resume_paid or resume_rank or inspect_only
+    assert sum((resume_paid, resume_knowledgeable, resume_uberskilled, resume_career, inspect_only)) <= 1, 'Choose one checkpoint mode'
+    career_phases = {'paid': 600, 'experienced': 720, 'knowledgeable': 330, 'uberskilled': 450,
+                     'professional': 700, 'elite': 90}
+    resume_stage = None
+    if resume_career:
+        index = sys.argv.index('--resume-career') + 1
+        assert index < len(sys.argv), 'Supply a career checkpoint name'
+        resume_stage = sys.argv[index]
+    elif resume_knowledgeable:
+        resume_stage = 'knowledgeable'
+    elif resume_uberskilled:
+        resume_stage = 'uberskilled'
+    assert resume_stage is None or (career and resume_stage in career_phases), 'Invalid career checkpoint'
+    reuse = resume_paid or resume_stage is not None or inspect_only
     assert not reuse or (fixture and financial), 'Continuation requires a retained financial fixture'
     if fixture:
         fixture = str(Path(fixture).resolve())
@@ -472,8 +483,8 @@ if __name__ == '__main__':
             scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            resume_career = career and (resume_paid or resume_rank)
-            if not inspect_only and not resume_career:
+            continuing_career = career and (resume_paid or resume_stage is not None)
+            if not inspect_only and not continuing_career:
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
                                         timeout=1000 if financial or any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
                 print(result.stdout, end='', flush=True)
@@ -481,7 +492,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             if '--initialized' in sys.argv and scenario.endswith('custom'):
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
-            if not resume_career:
+            if not continuing_career:
                 before = snapshots(root / (scenario + '-profiles'))
                 result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
                                         timeout=300 if financial or any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
@@ -489,11 +500,8 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
             if career:
-                phases = [('uberskilled', 450), ('professional', 90)]
-                if not resume_uberskilled:
-                    phases.insert(0, ('knowledgeable', 330))
-                if not resume_rank:
-                    phases = [('paid', 600), ('experienced', 720)] + phases
+                first = list(career_phases).index(resume_stage or 'paid')
+                phases = list(career_phases.items())[first:]
                 for mode, timeout in phases:
                     checkpoint = root / f'{scenario}-{mode}-profiles'
                     before_checkpoint = snapshots(checkpoint)

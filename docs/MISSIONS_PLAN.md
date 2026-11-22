@@ -11,7 +11,7 @@ and [financial missions](evidence/financial-missions.md).
   actions, objectives, replies, outbreak and recovery responses, and endings.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
-- Continue beyond Professional and check the later offer mix in a live
+- Continue beyond Elite and check the remaining ranks in a live
   career. The [earned career journey](testing/recipes.md#career-progression)
   reaches Knowledgeable in the same world through paid jobs, including a
   generated shutdown and account change. It follows the priority investigation
@@ -20,7 +20,8 @@ and [financial missions](evidence/financial-missions.md).
   remove-user offers. Further paid account changes earn Uber-Skilled. The
   board opens a new framing brief and retains the offer across reopening.
   More paid transfers earn Professional, whose live board generates fresh
-  framing, account-change and remove-user jobs.
+  framing, account-change and remove-user jobs. The reopened career earns
+  Elite and verifies that the final offer mix also brings back earlier-rank work.
 - Verify the full native opening RNG draw sequence and finish the remaining
   notification outcomes. The [synthetic startup check](evidence/session-start-date.md#checks-and-limits)
   covers warm-up, the nine opening notification deadlines and insertion order,

@@ -4131,6 +4131,52 @@ void reopenProfessionalCareer(Tour &t, const fs::path &home, const std::string &
     t.until([&] { return t.button("status_uplinkrating")->caption.find("Professional") != std::string::npos; },
             "Status did not show the saved Professional rank");
     std::cout << "Reopened the earned Professional career\n";
+    t.click("hud_status");
+    earnCareerRankWithTransfers(t, 11, 16);
+    auto &live = *t.session.state();
+    require(live.uplinkRating == 11 && live.mail->uplinkScore >= 300, "Paid transfers did not earn Elite");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Elite") != std::string::npos; },
+            "Status did not show the earned Elite rank");
+    t.click("hud_status");
+    const auto firstOffer = live.missionBoard->nextMissionId;
+    const std::set<std::uint32_t> ordinaryKinds{1, 2, 3, 4, 5, 7, 8, 10};
+    std::set<std::uint32_t> observed;
+    live.speed = 4;
+    t.until([&] {
+        require(live.uplinkRating == 11, "The career changed rank during the Elite offer check");
+        for (const auto &entry : live.missionBoard->offers) {
+            const auto &mission = entry.mission;
+            if (mission.id < firstOffer || mission.type == 6) continue;
+            require(ordinaryKinds.contains(mission.type), "Elite generated an offer outside its native offer mix");
+            observed.insert(mission.type);
+        }
+        return !observed.empty() && *observed.begin() <= 4 && observed.contains(5) && observed.contains(7) &&
+            observed.contains(8) && observed.contains(10);
+    }, "The Elite board missed a recurring family", 4000);
+    live.speed = 1;
+    const auto checkpoint = home.parent_path() / "financial-career-default-elite-profiles";
+    fs::copy(home, checkpoint, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    t.desktop.storeState();
+    t.session.save(SessionStorage(checkpoint), *t.shared.content);
+    std::ofstream out(checkpoint / "career.json");
+    out << Json{{"record_sha256", recordHash(live, *t.shared.content)}, {"score", live.mail->uplinkScore}};
+    out.close();
+    require(!out.fail(), "Cannot save the Elite career checkpoint");
+    std::cout << "Earned Elite and checked its live offer mix" << std::endl;
+}
+
+void reopenEliteCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
+    const auto &state = *t.session.state();
+    Json expected;
+    std::ifstream(home / "career.json") >> expected;
+    require(restoredHash == expected.at("record_sha256").get<std::string>() && state.uplinkRating == 11 &&
+                state.mail->uplinkScore == expected.at("score") && state.missions.empty(),
+            "Reopening changed the Elite rank or world");
+    t.click("hud_status");
+    t.until([&] { return t.button("status_uplinkrating")->caption.find("Elite") != std::string::npos; },
+            "Status did not show the saved Elite rank");
+    std::cout << "Reopened the earned Elite career\n";
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,
@@ -4583,7 +4629,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool knowledgeable = mode == "knowledgeable";
     const bool uberSkilled = mode == "uberskilled";
     const bool professional = mode == "professional";
-    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional;
+    const bool elite = mode == "elite";
+    const bool rankCheckpoint = experienced || knowledgeable || uberSkilled || professional || elite;
     const bool continuingCareer = career && (paidOnly || rankCheckpoint);
     require(!paidOnly || financial, "Paid checkpoint mode requires the financial journey");
     require(career || !rankCheckpoint, "Rank checkpoint mode requires the career journey");
@@ -4690,6 +4737,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (knowledgeable) { reopenKnowledgeableCareer(t, home, restoredHash); return; }
     if (uberSkilled) { reopenUberSkilledCareer(t, home, restoredHash); return; }
     if (professional) { reopenProfessionalCareer(t, home, restoredHash); return; }
+    if (elite) { reopenEliteCareer(t, home, restoredHash); return; }
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
     if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"),career);return;}
@@ -4861,7 +4909,7 @@ int main(int argc, char **argv) {
         if(std::string_view(argv[5]).starts_with("all-theft-")||std::string_view(argv[5]).starts_with("all-deletion-")) {allFileJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if (mode != "journey" && mode != "restart" && mode != "reselected" && mode != "paid" &&
             mode != "experienced" && mode != "knowledgeable" && mode != "uberskilled" &&
-            mode != "professional") return 2;
+            mode != "professional" && mode != "elite") return 2;
         run(argv[1], argv[2], argv[3], argv[4], argv[5], mode, argc == 9 ? argv[7] : "macos",
             argc == 9 ? fs::path(argv[8]) : fs::path{});
         return 0;
