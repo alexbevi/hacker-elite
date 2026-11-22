@@ -2371,8 +2371,13 @@ empty `data/lans/*.txt` listings through the macOS resource mount. The
 retail application's decoded LAN list was empty. Ghidra's `/macOS/Uplink`
 program and the retail Mach-O both have SHA-256
 `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
-The macOS check covers the mounted resources. The constructor analysis
-above uses the pinned Linux program.
+In saved revision `1792887617858:2b0e7620:3`, the loader at `0x1000f95b0`
+dispatches the same 13 tags and has no File Server branch. The node
+constructor at `0x1000e74a0` has 15 direct calls. The 13 authored and
+generated factories write kinds 1, 2, 4, 5 and 8 through 16 at node offset
+`+0x08`. The remaining calls come from the serialized-object factory at
+`0x10000af10` and the typed insertion function at `0x100103ad0`, which
+has no direct caller in the inspected program.
 
 `CreateUplinkObject` `0x080572b0` can allocate a generic
 `LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind
