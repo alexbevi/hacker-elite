@@ -10,6 +10,8 @@ input, audio and interactive acceptance checks are tracked in
 [development status](docs/STATUS.md), alongside future game features. This is
 still a partial reimplementation, not a complete Uplink replacement.
 
+See [Enhancements](ENHANCEMENTS.md) for intentional changes from the original game.
+
 ## Build
 
 Requirements: CMake 3.28+, a C++20 compiler (GCC 12+, Clang/AppleClang 15+ or
