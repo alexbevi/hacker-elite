@@ -206,6 +206,8 @@ maps terminal hints, tuning and receiver discovery.
 map the authored node, password-to-Logs route and pursuit trigger.
 [LAN File Server slot](docs/evidence/ordinary-missions.md#lan-file-server-slot)
 records the kind-7 table entry, constructor inventory and retail resource scope.
+[Mounted LAN startup](docs/evidence/ordinary-missions.md#mounted-lan-definitions)
+maps authored modem placement and dial-up locations in node order.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)

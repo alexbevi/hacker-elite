@@ -2195,16 +2195,20 @@ signed integers for security and three assignments. The factory's returned
 slot receives the assignments at `+0x24`, `+0x28` and `+0x2c`. The printed
 label is consumed without acting as the slot. A modem can also supply a
 phone-number remainder. The modem constructor `0x08127150` first draws a valid
-map position. It uses a declared number that begins with `0` or draws ten
-digits. The credential constructors use the easy pool for security 1, a word
-for 2 and a complex password for other values, then `LanCluster::AddLanSystem`
-`0x081264d0` draws the node's discovery threshold and sets the router's
-visibility to 2. Link rows carry two slots and a binary32 X/Y anchor for
+map position. It uses a declared number beginning with `0` or draws ten digits.
+It inserts the unlisted location into the world's address tree through
+`World::CreateVLocation(VLocation*)` `0x08170aa0` before building the modem
+screens and adding the cluster node. When the next modem calls
+`GenerateValidMapPos` `0x08155fd0`, the previous alias is in the position
+check's location array. The credential constructors use the easy pool for
+security 1, a word for 2 and a complex password for other values.
+`LanCluster::AddLanSystem` `0x081264d0` then draws the node's discovery threshold
+and sets the router's visibility to 2. Link rows carry two slots and a binary32 X/Y anchor for
 each endpoint. `VerifyLanLink` checks the values before `AddLanLink`
 `0x08126020` stores them and draws the link's discovery threshold. Subnet
 rows add the allowed slot to the named node before `LanCluster::Merge`
 `0x08125c80`. `LanComputer::AddLanLink` `0x08118a30` draws the threshold again
-during merge. The modem alias enters the location list after merge. The
+during merge, which also remaps the existing alias to its merged modem node. The
 slot-based `HideData` `0x08126830` passes the note to `0x08126660`. It appends a
 blank line and the note when the node's secondary screen index at `+0x20`
 resolves to a MessageScreen. Router (`0x08126f00`), hub (`0x08126de0`) and
@@ -2249,7 +2253,9 @@ and explicit provider selection. The fixture also enters an untunable receiver
 over a wired link and checks that `(159, 10)` does not match `160.0` on the
 transmitter. The save keeps the node and note with the frequency absent. The
 desktop journeys cover router, hub, lock and receiver status, plus direct and
-password-gated modem entry. Full startup RNG draw parity remains open.
+password-gated modem entry. The startup check also places multiple authored
+modems on a constrained map and verifies that later aliases avoid the earlier
+positions. Full startup RNG draw parity remains open.
 The standalone displays the router, hub, lock, receiver and modem status
 bodies immediately, including any note.
 

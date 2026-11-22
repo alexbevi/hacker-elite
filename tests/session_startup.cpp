@@ -17,6 +17,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -769,6 +770,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(company != companies.end() && company->size == 24 && company->growth == 11 && company->alignment == -20,
                 "Authored LAN company dimensions did not truncate the three ordered extended results");
         fs::remove(precisionFile);
+        const auto modemsFile = authoredFile.parent_path() / "modems.txt";
+        constexpr auto modemsAddress = "111.402.77.11";
+        constexpr int modemCount = 16;
+        {
+            std::ofstream definition(modemsFile);
+            definition << "NAME Switchyard Router\nCOMPANY Switchyard Laboratory\nIP " << modemsAddress
+                       << "\nXPOS 22\nYPOS 19\n0 ROUTER 7 30 1 -1 -1 -1\n";
+            for (int slot = 1; slot <= modemCount; ++slot)
+                definition << slot << " MODEM 7 20 1 -1 -1 -1 0555-1000" << 100 + slot << '\n';
+            definition << ".\n.\n.\n.\n";
+            require(bool(definition), "Could not write the authored modem fixture");
+        }
+        Resources modems;
+        modems.load(root, ResourceVariant::MacOS);
+        const CompanyWorldSource modemsSource{
+            [] {
+                // The small land area makes this seed revisit an earlier modem's neighborhood.
+                Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4)};
+                for (int y = 140; y < 164; ++y)
+                    for (int x = 300; x < 324; ++x)
+                        mask.rgba[(y * mask.width + x) * 4] = 255;
+                return mask;
+            },
+            [&](std::string_view key) { return modems.read(key); }};
+        const auto modemWorld = prepareAuthoredLans(*shared->content, precisionWorld, modemsSource, modems.reader());
+        std::vector<WorldPoint> modemPositions;
+        for (int slot = 1; slot <= modemCount; ++slot) {
+            const auto number = "0555-1000" + std::to_string(100 + slot);
+            const auto *dial = modemWorld.findHost(number);
+            require(dial && dial->lanDialUp == LanDialUp{modemsAddress, std::uint32_t(slot)},
+                    "Authored dial-up location lost its modem slot");
+            require(std::ranges::none_of(modemPositions, [&](const auto &position) {
+                return std::abs(position.x - dial->location.x) <= 1 && std::abs(position.y - dial->location.y) <= 1;
+            }), "Authored modem placement ignored an earlier dial-up location");
+            modemPositions.push_back(dial->location);
+        }
+        fs::remove(modemsFile);
         auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
                                           reopened.reader());
         GameSession resumed;

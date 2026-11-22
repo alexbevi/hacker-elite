@@ -800,6 +800,9 @@ their extended results. The authored type-0x40 computer stays out of the kind-8
 mission target pool. Its files, logs, security and LAN node credentials belong
 to the first saved world. Restore uses that world without visiting the sources.
 
+The default provider stages each modem's unlisted dial-up location as it builds
+the node. Subsequent modem placements check those locations for occupancy.
+
 The provider reads zero-based node slots through `authored_node_count()`,
 `authored_node_text(slot, field)` and `authored_node_value(slot, field)`. The
 text fields are `kind` and `phone`. The integer fields are `x`, `y`, `security`,

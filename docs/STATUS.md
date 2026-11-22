@@ -32,8 +32,9 @@ and [test-selection policy](TESTING.md).
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the
   company and supported authored network after the initial offer attempts and
   ordinary company officials. The first save retains its coordinates, anchors,
-  modem number, subnet references, radio frequencies and notes on eligible
-  status pages. Untunable receivers retain their wired routes and status notes.
+  modem numbers, subnet references, radio frequencies and notes on eligible
+  status pages. Later modem placements check earlier dial-up positions.
+  Untunable receivers retain their wired routes and status notes.
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
   displays saved deletion reports after default and replacement recent-hack

@@ -807,22 +807,22 @@ local function authored_lan(company, address, name, x, y)
         if strength == 2 then return words[host.random(1, #words)] end
         return complex_password(words)
     end
-    local node_count, dial_ups = host.authored_node_count(), {}
+    local node_count = host.authored_node_count()
     local guards
     local value = host.authored_node_value
     for id = 0, node_count - 1 do
         local kind = authored_kinds[host.authored_node_text(id, "kind")]
         local strength = value(id, "security")
         local secret = ""
+        local dial, px, py
         if kind == "modem" then
-            local px, py = map_position()
-            local dial = host.authored_node_text(id, "phone")
+            px, py = map_position()
+            dial = host.authored_node_text(id, "phone")
             if #dial < 3 or dial:sub(1, 1) ~= "0" then
                 local digits = {}
                 for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
                 dial = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
             end
-            dial_ups[#dial_ups + 1] = {id, dial, px, py}
         end
         if kind == "terminal" or kind == "modem" or kind == "log-server" then
             secret = password(strength)
@@ -837,6 +837,7 @@ local function authored_lan(company, address, name, x, y)
         local visibility = kind == "router" and 2 or 0
         host.lan_node(address, kind, value(id, "x"), value(id, "y"), visibility, host.random(0, 1023), strength,
             kind == "authentication" and "" or secret)
+        if dial then host.lan_dial_up(address, id, dial, px, py) end
         local first, second, third = value(id, "first"), value(id, "second"), value(id, "third")
         if kind == "lock" then
             host.lan_lock_state(address, id, first == 1, second == 1)
@@ -855,7 +856,6 @@ local function authored_lan(company, address, name, x, y)
     local link_count = host.authored_link_count()
     for _ = 1, link_count do host.random(0, 1023) end
     for index = 0, link_count - 1 do host.authored_link(address, index, host.random(0, 1023)) end
-    for _, dial in ipairs(dial_ups) do host.lan_dial_up(address, table.unpack(dial)) end
     host.authored_annotations(address)
     background_files(address, company, 4.0)
     background_logs(address)
