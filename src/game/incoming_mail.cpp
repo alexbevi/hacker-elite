@@ -20,7 +20,7 @@ const std::string &authoredValue(const SessionText &text) {
     if (text.behavior == mailRuleTarget && text.key == authoredMailKey && text.references.empty() &&
         text.arguments.size() == 1 && value != text.arguments.end())
         if (const auto *literal = std::get_if<std::string>(&value->second)) return *literal;
-    throw std::runtime_error("Incoming Player mail requires captured text");
+    throw std::runtime_error("Incoming Player mail requires a captured body");
 }
 }
 IncomingMailRule::IncomingMailRule(const ContentSet &content, ScriptCancellation cancellation)
@@ -103,7 +103,7 @@ SessionDraft capturedPlayerSubmission(const SessionMessage &message) {
     if (message.to == "internal@ARC.net" || message.to == "internal@Arunmor.net")
         throw std::runtime_error("Incoming campaign mail is unsupported");
     // Grants belong to delivery. A restored inbox head cannot issue them again.
-    SessionDraft draft{message.to, authoredValue(message.subject), authoredValue(message.body), {}};
+    SessionDraft draft{message.to, {}, authoredValue(message.body), {}};
     draft.validate();
     return draft;
 }

@@ -381,7 +381,7 @@ new notices require canonical actors. The whole mail/world candidate publishes
 atomically. No missed-update replay or separate notice timer is introduced.
 
 Opening accepts supported inbox messages with known mixed order and leaves them
-queued. A saved ordinary PLAYER head with literal Subject and Body uses the
+queued. A saved ordinary PLAYER head with a literal Body uses the
 [recipient settlement rule](mail.md#saved-player-replies). Campaign
 replies, Player inbox heads without that capture and ambiguous mixed history
 still reject live opening. Inspection and resaving preserve those records.

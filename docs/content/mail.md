@@ -856,8 +856,8 @@ the UI handoff and completes T10b4's local automated acceptance.
 
 A canonical NPC inbox may contain a saved message from raw sender PLAYER. For
 ordinary recipients, the next eligible head uses the selected world.mail
-recipient evaluator. C++ reads Subject and Body directly from their saved
-mail.authored arguments. The saved inbox contains no attached Data or claim
+recipient evaluator. C++ reads the literal Body from the saved mail.authored
+argument. Ordinary settlement ignores the Subject. The saved inbox contains no attached Data or claim
 snapshot, so the evaluator receives no attachment and reads the current
 assignments' English descriptions once for that delivery. The selected rule
 decides which literal body claims match and applies the ordinary family outcome.
@@ -867,8 +867,8 @@ successful private candidate includes the reply, any settlement effects and
 removal of the captured head by its local ID. A failed dispatch leaves the head
 pending and publishes none of its effects. Links and codes on a saved inbox head
 are delivery metadata. Settlement uses the separately saved grant owners.
-Campaign recipients and Player messages without literal Subject and Body remain
-outside this path.
+Campaign recipients and Player messages without a literal Body remain outside
+this path.
 
 ### Composer Send
 

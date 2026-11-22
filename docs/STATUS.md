@@ -289,7 +289,7 @@ and [test-selection policy](TESTING.md).
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).
-- Saved ordinary PLAYER replies with literal Subject and Body now use
+- Saved ordinary PLAYER replies with a literal Body now use
   [mission settlement](content/mail.md#saved-player-replies). Campaign replies,
   live NPC inbox grant delivery and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending

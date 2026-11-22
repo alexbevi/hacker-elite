@@ -145,7 +145,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     auto &capturedHead = (*captured.findIncomingMail(mailbox))->messages.front();
     capturedHead.sender = "PLAYER";
     capturedHead.from = authoredMailText(capturedHead.sender);
-    capturedHead.subject = authoredMailText("File deletion report");
+    capturedHead.subject = notice().subject;
     capturedHead.body = authoredMailText("Deletion completed.\n" + description);
     capturedHead.links = {Test::companyPublic};
     capturedHead.codes = {{Test::companyPublic, "captured-mail-code"}};
