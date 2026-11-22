@@ -122,7 +122,15 @@ scene's gameplay remains open.
 
 `World::Update` calls `UpdateBTree` `0x08058860` for each tree in order.
 `UpdateBTree` converts the current tree into a value array before invoking
-virtual `Update` on its entries. `Company::Update` `0x081026f0` and
+virtual `Update` at vtable offset `0x14`. The first call takes the location
+tree at `World+0x360`. Both `World::CreateVLocation` overloads
+(`0x08170aa0`, `0x08170e20`) insert there. The ordinary, phone and modem
+generators insert `VLocation` or `VLocationSpecial` objects. Slots
+`0x081d571c` and `0x081d56dc` for those classes both point to
+`UplinkObject::Update` `0x0805a2a0`, which returns immediately. That
+location sweep consumes no RNG.
+
+`Company::Update` `0x081026f0` and
 `CompanyUplink::Update` `0x08103310` return immediately. Company growth comes
 from the scheduled type-1 update. The post-scheduler `PlotGenerator::Update`
 `0x08143f50` also returns immediately.
