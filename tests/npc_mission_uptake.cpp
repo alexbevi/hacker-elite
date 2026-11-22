@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "npc_trace_fixture.h"
+#include "game/computer_activity.h"
 #include "game/game_session.h"
 #include "game/mission_generation.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/session_creation.h"
+#include "game/session_security.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
 #include "content/sha256.h"
@@ -32,12 +34,18 @@ std::string hash(const SessionState &state,const ContentSet &content) {
 const SessionNpcPerson &queue(const SessionState &state,PersonId id) {
     return *std::ranges::find(state.npcWorld->people,id,&SessionNpcPerson::person);
 }
-void quiet(SessionState &state,std::uint32_t dispatchDate) {
+void quiet(const ContentSet &content,SessionState &state,std::uint32_t dispatchDate) {
     state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
     state.loanInterestNext=state.date+100000;
     for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
         state.worldSchedule->insert(kind,*state.loanInterestNext);
     state.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,dispatchDate);
+    state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
+    for(auto &event:state.worldSchedule->events)
+        if(event.kind!=WorldEventKind::NpcMissionDispatch)event.date=*state.loanInterestNext;
+    std::ranges::sort(state.worldSchedule->events,{},[](const auto &event) {
+        return std::pair{event.date,event.sequence};
+    });
 }
 struct Fixture {
     const ContentSet &content;fs::path home;OnboardingProfile profile;
@@ -92,11 +100,11 @@ struct Fixture {
         }
         if(!options.empty)state.missionBoard->offers.push_back({offered,state.date,offered.details,0,-1});
         for(auto &host:state.hosts)if(host.address==Test::npcTraceTarget||host.address==Test::companyPublic)host.display=0;
-        state.generation=0;quiet(state,state.date+100000);
+        state.generation=0;quiet(content,state,state.date+100000);
         SessionStorage storage(home);storage.save(state,content);
         auto opening=prepareSession(storage,content,profile,{},cancellation,nullptr,reader);game.publish(opening,content);
         auto &live=*game.state();live.randomSeed=12345;live.bootComplete=true;live.speed=1;
-        notified=live.date-1;quiet(live,notified);live.worldNextUpdate=0;live.validate(content);
+        notified=live.date-1;quiet(content,live,notified);live.worldNextUpdate=0;live.validate(content);
     }
 };
 CompanyWorldSource source(const Resources::Reader &reader) {
@@ -106,9 +114,13 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     Fixture f(content,reader,home,options);auto &state=*f.game.state();const auto original=hash(state,content);
     const auto population=state.population->people.size();const auto *person=&state.population->people[0];
     const auto *npc=&state.npcWorld->people[0];const auto *computer=&state.companyWorld->computers[0];const auto *host=&state.hosts[0];
-    SessionRandom random(12345);std::optional<PersonCreation> born;
+    // The live scheduler runs the computer activity sweep before dispatching uptake.
+    auto beforeUptake = state;
+    const auto world = source(reader);
+    applyComputerActivity(content, beforeUptake, {}, &world);
+    SessionRandom random(beforeUptake.randomSeed);std::optional<PersonCreation> born;
     if(options.factory) {
-        auto detached=state;detached.worldSchedule.reset();born=preparePersonCreation(content,detached,source(reader),PersonKind::Agent);
+        beforeUptake.worldSchedule.reset();born=preparePersonCreation(content,beforeUptake,world,PersonKind::Agent);
         random=SessionRandom(born->state.randomSeed);f.investigator=born->person;
     } else if(!options.custom)random.draw(0,0);
     std::optional<std::int32_t> advance;
@@ -186,8 +198,8 @@ void failures(const ContentSet &content,const Resources::Reader &reader,const fs
     Fixture f(content,reader,home,options);const auto before=hash(*f.game.state(),content);
     bool rejected=false;try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
         require(std::string_view(error.what()).find("npc-uptake-private")==std::string_view::npos,"Provider payload escaped uptake failure");rejected=true;
-        require(std::string_view(error.what()).find(content.behavior(target).provider)!=std::string_view::npos,
-            "Uptake failure lost the actual failing child provider");
+        if(std::string_view(error.what()).find(content.behavior(target).provider)==std::string_view::npos)
+            throw std::runtime_error(home.filename().string()+": uptake failure lost the child provider: "+error.what());
     }
     require(rejected&&hash(*f.game.state(),content)==before,"Failed uptake published birth, queue, grants, money, RNG or schedule");
 }

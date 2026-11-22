@@ -321,10 +321,18 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
         require(!state.worldSchedule&&state.population&&state.npcWorld&&state.actorWorld&&state.companyWorld&&state.missionBoard&&notificationDate);
         NpcMissionDispatchCandidate result{state,schedule,{}};auto &after=result.state;auto &observed=result.observation;
         stage = "investigator-selection";
-        prepareNpcInvestigator(content, after, source, observed, cancellation);
+        provider = content.behavior(target).provider;
+        try {
+            prepareNpcInvestigator(content, after, source, observed, cancellation);
+        } catch (...) {
+            if (!observed.factory.empty()) {
+                stage = "investigator-factory";
+                provider = std::move(observed.factory);
+            }
+            throw;
+        }
         observed.offers = after.missionBoard->offers.size();
         NpcMissionDispatchRule rule(content, cancellation);
-        provider = observed.provider;
         const auto *person=after.findPerson(observed.investigator);require(person&&person->ratings.uplink);
         std::vector<NpcMissionOffer> offers;
         for(const auto &offer:after.missionBoard->offers)offers.push_back({offer.mission.id,offer.date,offer.mission.type,
