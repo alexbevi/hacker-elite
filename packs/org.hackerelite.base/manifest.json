@@ -66,6 +66,7 @@
     "lan-radio-v1",
     "security-reset-v3",
     "recent-hacks-v1",
+    "computer-activity-v1",
     "membership-fee-v1",
     "company-stock-v1",
     "company-growth-v1",
@@ -1373,6 +1374,14 @@
         "collect": {"function": "collect", "arguments": ["integer"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.computer-activity": {
+      "script": "scripts/computer_activity.lua",
+      "exports": {
+        "update": {"function": "update", "arguments": ["integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
     },
     "world.recent-hacks": {
       "script": "scripts/recent_hacks.lua",

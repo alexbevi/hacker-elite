@@ -108,8 +108,9 @@ and [test-selection policy](TESTING.md).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
   company sizes, prices and growth rates through the saved scheduler.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
-  runs supported scheduled updates and both starter gates before the first
-  save. The [welcome message and test mission](content/sessions.md#opening-delivery)
+  runs [background computer activity](content/world.md#opening-computer-activity)
+  before mail and due events. Both starter gates run before the first save.
+  The [welcome message and test mission](content/sessions.md#opening-delivery)
   use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) truncates its
   company dimensions from the extended draws. [Plot-company startup](content/world.md#plot-company-startup)

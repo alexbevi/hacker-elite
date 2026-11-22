@@ -57,6 +57,29 @@ def fixtures(root, base):
     (date_pack / "scripts/flow.lua").write_text(
         "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
     )
+    for name in ("activity-custom", "activity-error"):
+        pack = root / "boot-fixtures" / name
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example." + name
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["requires"].append("computer-activity-v1")
+        activity = copy.deepcopy(model["behaviors"]["world.computer-activity"])
+        activity["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"activity": activity}
+        manifest["replacements"] = {"org.hackerelite.base:world.computer-activity": "activity"}
+        write_json(pack / "manifest.json", manifest)
+        completion = 'error("late activity error")' if name == "activity-error" else "return nil"
+        (pack / activity["script"]).write_text('''return {update=function(computers, locations)
+    for index = 1, computers do
+        if host.running(index) and host.has_files(index) then
+            host.random(0, 999)
+            if host.add_file(index, "custom-ambient", 3) then
+                host.add_log(index, math.min(3, locations), "org.hackerelite.base:access-log.file-access")
+                ''' + completion + '''
+            end
+        end
+    end
+end}''')
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

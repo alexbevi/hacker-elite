@@ -17,6 +17,7 @@
 #include "game/caught_legal.h"
 #include "game/company_world.h"
 #include "game/company_stock.h"
+#include "game/computer_activity.h"
 #include "game/game_date.h"
 #include "game/game_date_text.h"
 #include "game/session_creation.h"
@@ -751,6 +752,7 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
         if (next == state.worldNextUpdate) return;
         state.worldNextUpdate = next;
+        applyComputerActivity(*_content, state, _cancellation);
         if (hasRecipientMail(state)) state = prepareRecipients(state).state;
         std::vector<SecurityBreachObservation> breaches;
         (void)prepareEvents(state, breaches, {}, DispatchPhase::Opening);

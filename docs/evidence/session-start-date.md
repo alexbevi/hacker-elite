@@ -132,9 +132,11 @@ the converted location index, including locations without computers. It
 appends one current-date, single-space-owner file-access log at the bank's
 extent. Visible and original history are paired. `BankComputer::Update`
 `0x08108f20` and `LanComputer::Update` `0x081188e0` delegate to `Computer::Update`.
-This ambient work and the separate infection effects remain open. The latter
-can start two transmissions, shut down the source, clear files and logs,
-notify the plot owner and disconnect a Player connected to the source.
+The [selected opening sweep](../content/world.md#opening-computer-activity)
+supports the ambient file and log branches with a standalone generated filename.
+Live ambient work and infection effects remain open. The infection branch can
+start two transmissions, shut down the source, clear files and logs, notify the
+plot owner and disconnect a Player connected to the source.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::Update` skips the Player inbox and processes at most one head per

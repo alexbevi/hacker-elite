@@ -8,6 +8,7 @@
 #include "game/session_creation.h"
 #include "game/game_date.h"
 #include "game/company_world.h"
+#include "game/computer_activity.h"
 #include "game/plot.h"
 #include "game/initialized_computers.h"
 #include "game/high_security.h"
@@ -53,6 +54,61 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
+void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing) {
+    constexpr auto active = "20.0.0.2", empty = "10.0.0.2", offline = "90.0.0.2", relay = "15.0.0.2";
+    const auto fixture = [&](std::size_t capacity) {
+        SessionState state;
+        state.date = 100;
+        state.randomSeed = 2846070;
+        state.companyWorld.emplace();
+        const auto add = [&](const char *address, const char *name, FileBank files, bool running) {
+            state.hosts.push_back({address, {}, {}, {}, 0, true, std::move(files)});
+            auto &computer = state.companyWorld->computers.emplace_back();
+            computer.address = address;
+            computer.name = name;
+            computer.running = running;
+            computer.logs.emplace();
+        };
+        FileBank files(capacity);
+        require(files.insert({"fixture-data", 1, 1}).has_value(), "Cannot prepare background file fixture");
+        add(active, "Middle", std::move(files), true);
+        add(offline, "Zulu", FileBank(6), false);
+        add(empty, "Alpha", FileBank(6), true);
+        state.hosts.push_back({relay, {}, {}, {}, 0, false, {}});
+        return state;
+    };
+    const auto paired = [&](const SessionState &state) {
+        const auto &logs = state.findComputer(active)->logs->entries();
+        const AccessLog observed{100, relay, " ", 1, 0, {"Accessed File", {}, {}}};
+        return logs == std::vector<AccessLogPair>{{observed, observed}};
+    };
+    for (const auto capacity : {1u, 20u}) {
+        auto state = fixture(capacity);
+        const auto silent = *state.findComputer(offline);
+        applyComputerActivity(content, state);
+        const auto &bank = *state.findHost(active)->files;
+        require(state.randomSeed == 2339045863u && paired(state) && *state.findComputer(offline) == silent &&
+                    state.findHost(empty)->files->entries().empty() && state.findComputer(empty)->logs->entries().empty(),
+                "Default computer activity changed the running/empty draw order or chose the wrong log source");
+        require(bank.memory().size() == capacity && bank.entries().size() == (capacity == 1 ? 1u : 2u) &&
+                    bank.nextId() == (capacity == 1 ? 2u : 3u), "Ambient file tried to grow or consumed an unused file ID");
+        if (capacity > 1)
+            require(bank.at(1) && bank.at(1)->data == FileData{"background-data-90484", 1, 7} && bank.memoryIndex(1) == 1,
+                    "Ambient file did not use its chosen metadata and first free placement");
+    }
+    auto state = fixture(20);
+    const auto before = state;
+    bool rejected = false;
+    try { applyComputerActivity(failing, state); }
+    catch (const ScriptError &) { rejected = true; }
+    require(rejected && state.sameWorld(before), "A late activity failure published a file, log or RNG draw");
+    applyComputerActivity(custom, state);
+    SessionRandom customRandom(before.randomSeed);
+    (void)customRandom.draw(0, 999);
+    const auto *file = state.findHost(active)->files->at(1);
+    require(file && file->data == FileData{"custom-ambient", 1, 3} && paired(state) &&
+                state.randomSeed == customRandom.state(), "Selected activity lost its custom file, log or RNG draw");
+}
 void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
     const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
@@ -306,6 +362,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData();
+        const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
+        const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
+        verifyComputerActivity(*shared->content, activity, failedActivity);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
@@ -548,7 +607,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
 #ifndef _WIN32
     {
-        auto shared = sharedData();
+        auto shared = sharedData("activity-custom");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "WriteRetry");
         require(shared->onboarding->complete(*frontend.onboardingProfile()).succeeded(),
@@ -571,6 +630,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
                     deliveredStarter(*frontend.session()),
                 "Save retry regenerated the world, reread the absent mask or duplicated delivery");
+        const auto activitySave = shared->sessions->load(frontend.session()->profile, *shared->content);
+        require(activitySave && std::ranges::any_of(activitySave->state.hosts, [](const SessionHost &host) {
+            return host.files && std::ranges::any_of(host.files->entries(), [](const auto &file) {
+                return file && file->data.title == "custom-ambient";
+            });
+        }), "Selected ambient activity did not reach the first saved world");
         for (const auto &[name, bytes] : checkpoint)
             require(Detail::readFile(root / "active" / name, 4 * 1024 * 1024) == bytes,
                     "Session publication rewrote its connected checkpoint");
