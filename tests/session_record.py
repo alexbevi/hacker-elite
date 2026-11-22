@@ -1200,6 +1200,25 @@ class SessionRecord(unittest.TestCase):
         del state["plot_revelation_version"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_campaign_phase_requires_body_111(self):
+        body = account_change_body(self.body)
+        body["version"] = 111
+        state = body["state"]
+        state["plot_revelation_version"] = 0.25
+        for act, scene in ((0, 0), (7, 4)):
+            state["plot_phase"] = {"act": act, "scene": scene}
+            self.restore(body=body)
+        body["version"] = 110
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 111
+        for invalid in (None, {"act": 0, "scene": 1}, {"act": 1, "scene": 0},
+                        {"act": -1, "scene": 2}, {"act": 1}):
+            state["plot_phase"] = invalid
+            self.restore(body=body, error="invalid-fields")
+        state["plot_phase"] = {"act": 7, "scene": 4}
+        del state["plot_revelation_version"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_campaign_faction_requires_body_110(self):
         body = account_change_body(self.body)
         body["version"] = 110

@@ -128,6 +128,8 @@ map Player message delivery to an automatic first-fit gateway copy and the mail 
 map Revelation and Faith to separate saved facts.
 [Campaign faction](docs/evidence/ordinary-missions.md#campaign-faction)
 maps reply-driven side selection to one saved field shared with scenes.
+[Current campaign phase](docs/evidence/ordinary-missions.md#campaign-phase)
+maps the dispatcher and reply phase transitions to saved act and scene.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)

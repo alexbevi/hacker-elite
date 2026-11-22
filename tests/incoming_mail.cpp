@@ -112,6 +112,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         const auto event = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
         require(event != world.worldSchedule->events.end() && event->date == scheduledDate && event->plot == PlotScene{2, 1},
                 "Campaign reply did not queue a runnable follow-up");
+        require(world.plotPhase == PlotScene{7, 3}, "Scheduling a successor replaced the current campaign phase");
     } else {
         const auto &pending = world.worldSchedule->pendingPlot;
         require(pending && pending->date == scheduledDate && pending->act == 2 && pending->scene == 1,
@@ -135,7 +136,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.mail->pending.size() == 1 && restored.mail->pending.front().draft.attachment == program &&
                     restored.missions.back().specialMission == 27 && restored.account == before.account &&
                     restored.progress == before.progress &&
-                    restored.plotFaithVersion == 0.25f && !restored.plotFaction &&
+                    restored.plotFaithVersion == 0.25f && !restored.plotFaction && restored.plotPhase == PlotScene{7, 3} &&
                     formatSessionText(selected, "en", restored.messages.back().subject) == "Executable required",
                 "A non-executable attachment settled the assignment or lost the next submission");
     }
@@ -152,6 +153,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.account.balance == before.account.balance + 175 &&
                     restored.account.logs.size() == before.account.logs.size() + 1 &&
                     restored.progress->specialMissions == (1 << 27) && restored.plotFaction == PlotFaction::Arunmor &&
+                    restored.plotPhase == PlotScene{7, 4} &&
                     restored.plotFaithVersion == program.version && restored.plotRevelationVersion == before.plotRevelationVersion &&
                     restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     restored.mail->neuromancerScore == before.mail->neuromancerScore + 3,
@@ -186,11 +188,12 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         auto followUp = running.prepareWorldUpdate();
         running.commitSecurity(followUp);
         const FileData toolkit{"Survey Toolkit", 2, 1, 0, 0, 1.25f, 24};
-        require(world.messages.back().sender == "Survey Dispatch" && world.messages.back().attachment == toolkit &&
+        require(world.plotPhase == PlotScene{2, 1} &&
+                    world.messages.back().sender == "Survey Dispatch" && world.messages.back().attachment == toolkit &&
                     std::ranges::any_of(world.gateway.files.entries(), [&](const auto &file) {
                         return file && file->data == toolkit;
                     }),
-                "The saved faction did not reach the selected follow-up scene");
+                "The follow-up scene lost its phase, saved faction or program delivery");
     }
 }
 void campaignSpecials(const ContentSet &selected, const ContentSet &failing,

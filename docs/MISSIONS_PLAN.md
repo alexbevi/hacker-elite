@@ -120,8 +120,9 @@ execute an NPC connection and add a file to an Agent's personal computer.
 can carry an executable and copy it into available gateway memory on delivery.
 The reader keeps the attachment title after reopen, including when placement
 failed. A selected reply can save the [campaign faction](content/sessions.md#campaign-faction)
-for later scenes and replies. Recover the current act and scene used by
-built-in replies separately from the pending scene queue. The remaining
+for later scenes and replies. [The current phase](content/sessions.md#current-campaign-phase)
+updates at scene dispatch or by selected reply and survives reopen alongside
+the pending queue. The remaining
 campaign NPC actions, built-in objective checks, program and mail handoffs,
 replies, outbreak and recovery responses, and endings remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)

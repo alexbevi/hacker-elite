@@ -559,6 +559,7 @@ struct SessionState {
     std::optional<float> plotRevelationVersion{};
     std::optional<float> plotFaithVersion{};
     std::optional<PlotFaction> plotFaction{};
+    std::optional<PlotScene> plotPhase{};
     std::map<std::string, PersonId, std::less<>> plotAgents;
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;

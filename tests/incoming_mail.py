@@ -64,9 +64,9 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         attachment = name.startswith('attachment-')
-        manifest['requires'].append('plot-reply-v8' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
+        manifest['requires'].append('plot-reply-v9' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
         if attachment:
-            manifest['requires'] += ['messageformat-v1', 'plot-scene-v17']
+            manifest['requires'] += ['messageformat-v1', 'plot-scene-v18']
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': rule}
@@ -78,7 +78,8 @@ def fixtures(root, base):
             manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
             (folder / scene['script']).write_text("""return {run=function(date, act, scene)
                 assert(act == 2 and scene == 1 and host.campaign_faction() == "arunmor")
-                assert(host.set_campaign_faction == nil)
+                assert(host.campaign_act() == act and host.campaign_scene() == scene)
+                assert(host.set_campaign_faction == nil and host.set_campaign_phase == nil)
                 local mail = host.notice(0, "Survey Dispatch", "org.example.flow:sender",
                     "org.example.flow:subject", "org.example.flow:body")
                 host.notice_attach_program(mail, "Survey Toolkit", 1, 1.25, 24)
@@ -112,6 +113,9 @@ def fixtures(root, base):
         program = '''if body == "Captured {weather}" then
                 assert(not host.attachment_present() and host.campaign_faction() == "unknown")
                 assert(host.campaign_program_version("faith") == -1)
+                assert(host.campaign_act() == -1 and host.campaign_scene() == -1)
+                host.set_campaign_phase(7, 3)
+                assert(host.campaign_act() == 7 and host.campaign_scene() == 3)
                 host.set_campaign_program_version("faith", 0.25)
                 host.assign_special(27, 3, 175, recipient, "org.example.flow:sender",
                     "org.example.flow:objective", "org.example.flow:briefing")
@@ -123,6 +127,8 @@ def fixtures(root, base):
                 return true
             else
                 assert(host.campaign_program_version("faith") == 0.25 and host.campaign_faction() == "unknown")
+                assert(host.campaign_act() == 7 and host.campaign_scene() == 3)
+                host.set_campaign_phase(7, 4)
                 host.set_campaign_faction("arunmor")
                 host.set_campaign_program_version("faith", host.attachment_version())
                 assert(host.complete_special(27, false, "org.example.flow:receipt"))

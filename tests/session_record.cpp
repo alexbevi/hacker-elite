@@ -1547,7 +1547,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
     const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
     require(plotBody["version"] == 95 && !reopenedPlot.plotFaithVersion && !reopenedPlot.plotFaction &&
-                reopenedPlot.sameWorld(plot) &&
+                !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
     auto forgedPlot = plotBody;
@@ -1572,6 +1572,16 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         require(body["version"] == 110 && body["state"]["plot_faction"] == static_cast<std::int32_t>(side) &&
                     reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
                 "Campaign faction or schedule changed on record round trip");
+    }
+    for (const auto phase : {PlotScene{0, 0}, PlotScene{7, 4}}) {
+        auto active = plot;
+        active.plotPhase = phase;
+        const auto bytes = encodeSessionRecord(active, content);
+        const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+        const auto reloaded = decodeSessionRecord(bytes, state.profile, content);
+        require(body["version"] == 111 && body["state"]["plot_phase"] == Json{{"act", phase.act}, {"scene", phase.scene}} &&
+                    reloaded.sameWorld(active) && encodeSessionRecord(reloaded, content) == bytes,
+                "Campaign phase or scheduled scene changed on record round trip");
     }
     forgedPlot = plotBody;
     forgedPlot["version"] = 94;

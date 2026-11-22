@@ -3270,6 +3270,30 @@ Standalone initializes the field with the campaign and gives selected
 replies authority to choose a side. A saved side can drive a later scene's
 mail and program handoff. [Faction hosts and save field](../content/sessions.md#campaign-faction)
 
+<a id="campaign-phase"></a>
+The constructors at `0x081515d0` and `0x08151790` zero the current act and
+scene at `PlotGenerator+4` and `+8`. `Initialise` at `0x081514f0` calls
+`Run_Act1Scene1` directly. That function at `0x0814d4c0` sets the initial
+program version and schedules Act 1 scene 2. Both counters are still zero.
+
+`RunPlotSceneEvent::Run` at `0x0816dc00` reads the event's act and scene
+and passes them to `PlotGenerator::Run_Scene` at `0x081503d0`. The
+dispatcher writes the current pair before branching to the scene. Save at
+`0x08144340` and Load at `0x081446f0` store both four-byte values on the
+plot generator.
+
+`PlayerContactsARC` at `0x08151e90` reads the current pair and, after
+assigning the mission in Act 2 scene 1, sets the pair to 2 and 2 before
+scheduling 2 and 3. The success branches in `PlayerContactsARUNMOR` at
+`0x08151950` and `IsMissionComplete_MaidenFlight` at `0x0814f860`
+set the current pair to 2 and 4 while scheduling 3 and 1. Later replies
+check the current act or scene while processing the next message.
+
+These reads used the pinned Linux program at revision
+`1792877132011:57ded7a6:3`. Standalone records the pair before scene
+dispatch and gives selected replies a separate phase update.
+[Phase hosts and save field](../content/sessions.md#current-campaign-phase)
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

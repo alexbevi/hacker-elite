@@ -886,7 +886,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v8`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v9`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -949,6 +949,8 @@ Version 7 can compare a submitted version with the
 [saved campaign program version](sessions.md#campaign-program-versions)
 and record an accepted upgrade on the same candidate. Version 8 can read
 and set the [campaign faction](sessions.md#campaign-faction) during delivery.
+Version 9 can read and advance the [current act and scene](sessions.md#current-campaign-phase)
+with the reply's other effects.
 
 ### Incoming campaign programs
 

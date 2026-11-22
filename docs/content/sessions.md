@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v17` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v18` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -333,6 +333,28 @@ submission. A rejected candidate leaves the saved faction and submission
 intact. A later scene can use the result when it chooses its own effects.
 The shipped faction-selection and follow-up rules remain open.
 [Native faction evidence](../evidence/ordinary-missions.md#campaign-faction)
+
+### Current campaign phase
+
+Body 111 stores `plot_phase` as an object with unsigned 32-bit `act` and
+`scene`. A new campaign initializes both to zero. Older saves leave both
+unknown until a scene dispatches or a reply sets them. The scheduler
+retains upcoming events separately, including the opening Act 1 scene 2.
+
+Before invoking a scheduled scene, the dispatcher copies the event's act
+and scene into the private world. Its phase and effects publish together.
+`plot-scene-v18` and `plot-reply-v9` inherit their previous contracts and add
+`campaign_act() -> integer` and `campaign_scene() -> integer`. Each returns
+-1 for unknown history. A scene sees its own act and scene through these
+queries from the start of its callback.
+
+Replies also get `set_campaign_phase(act, scene) -> nil`. Both inputs must
+be positive uint32 IDs in an initialized campaign. The reply owns the phase
+conditions and transition. The new pair is immediately visible to that
+callback. `schedule_scene` queues a future event without changing the current
+pair. A failed callback or rejected publication leaves the phase, queue and
+other effects intact.
+[Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
 
 ### Saved campaign observations
 
@@ -1257,7 +1279,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 110. Body 110 retains the
+conversion accepts bodies 1 through 111. Body 111 retains the
+[current campaign phase](#current-campaign-phase). Body 110 retains the
 [campaign faction](#campaign-faction). Body 109 retains
 [Player mail attachments](mail.md#incoming-campaign-programs). Body 108 retains the
 [Faith version](#campaign-program-versions). Bodies 106 and 107 retain

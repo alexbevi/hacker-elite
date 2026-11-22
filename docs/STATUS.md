@@ -133,7 +133,9 @@ and [test-selection policy](TESTING.md).
   from the saved submission and compare it with a
   [saved campaign version](content/sessions.md#campaign-program-versions).
   A selected reply can choose the [saved faction](content/sessions.md#campaign-faction)
-  that later scenes and replies read. The offline sweep calls a selected campaign
+  that later scenes and replies read. [Current act and scene](content/sessions.md#current-campaign-phase)
+  update at dispatch or through a selected reply and survive reopening.
+  The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
   Internal Services births. The sweep clears its banks and runs a selected
