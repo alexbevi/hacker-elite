@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
 #include "game/actor_history.h"
+#include "game/access_codes.h"
 #include "game/mail_rule.h"
 #include <array>
 #include <algorithm>
@@ -21,6 +22,20 @@ const std::string &authoredValue(const SessionText &text) {
         text.arguments.size() == 1 && value != text.arguments.end())
         if (const auto *literal = std::get_if<std::string>(&value->second)) return *literal;
     throw std::runtime_error("Incoming Player mail requires a captured body");
+}
+
+void importGrants(SessionState &state, std::vector<std::string> &links, std::vector<SessionCode> &codes,
+                  const MailGrants &grants) {
+    for (const auto &address : grants.links) {
+        const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+        if (host == state.hosts.end()) throw std::runtime_error("Mail link requires a known host");
+        if (std::ranges::find(links, address) == links.end()) {
+            if (links.size() == 256) throw std::runtime_error("Mail recipient link bank is full");
+            links.insert(links.begin(), address);
+        }
+        if (!host->display) host->display = 1;
+    }
+    for (const auto &code : grants.codes) (void)rememberAccessCode(codes, code);
 }
 }
 IncomingMailRule::IncomingMailRule(const ContentSet &content, ScriptCancellation cancellation)
@@ -61,23 +76,26 @@ std::string incomingMailKind(const SessionState &state, const SessionActorRefere
     return "mailbox";
 }
 SessionState prepareActorNotice(const ContentSet &content, const SessionState &state,
-    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation) {
+    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation, MailGrants grants) {
     stopped(cancellation); state.validate(content);
     auto after = state;
-    appendActorNotice(after, recipient, std::move(notice));
+    appendActorNotice(after, recipient, std::move(notice), std::move(grants));
     after.validate(content);
     stopped(cancellation);
     return after;
 }
-void appendActorNotice(SessionState &after, const SessionActorReference &recipient, MailResponse notice) {
+void appendActorNotice(SessionState &after, const SessionActorReference &recipient,
+                       MailResponse notice, MailGrants grants) {
     if (notice.sender.empty() || notice.sender == "PLAYER")
         throw std::runtime_error("Notice delivery requires a non-Player sender");
     if (std::holds_alternative<PlayerActor>(recipient)) {
         if (!after.mail) throw std::runtime_error("Player notice delivery requires initialized mail");
         if (after.messages.size() == 256 || after.mail->nextMessageId == UINT32_MAX)
             throw std::runtime_error("Player inbox is full or its identities are exhausted");
+        importGrants(after, after.links, after.codes, grants);
         after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", std::move(notice.from),
-            std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
+            std::move(notice.subject), std::move(notice.body), std::move(grants.links), std::move(grants.codes),
+            std::move(notice.sender)});
         return;
     }
     const auto facts = after.actorFacts(recipient);
@@ -93,8 +111,16 @@ void appendActorNotice(SessionState &after, const SessionActorReference &recipie
         // A captured empty inbox proves every existing submission precedes this notice.
         queued.afterIncoming = 0;
     }
+    if (const auto *person = std::get_if<PersonActor>(&recipient);
+        person && after.findPerson(person->person)->agent && (!grants.links.empty() || !grants.codes.empty())) {
+        if (!after.npcWorld) throw std::runtime_error("Notice grants require known Agent history");
+        const auto agent = std::ranges::find(after.npcWorld->people, person->person, &SessionNpcPerson::person);
+        if (agent == after.npcWorld->people.end()) throw std::runtime_error("Notice grants require a known Agent");
+        importGrants(after, agent->links, agent->codes, grants);
+    }
     inbox.messages.push_back({inbox.nextMessageId++, after.date, std::string(facts->name),
-        std::move(notice.from), std::move(notice.subject), std::move(notice.body), {}, {}, std::move(notice.sender)});
+        std::move(notice.from), std::move(notice.subject), std::move(notice.body), std::move(grants.links),
+        std::move(grants.codes), std::move(notice.sender)});
 }
 SessionText authoredMailText(std::string value) {
     return {std::string(mailRuleTarget), std::string(authoredMailKey), {{"value", std::move(value)}}};

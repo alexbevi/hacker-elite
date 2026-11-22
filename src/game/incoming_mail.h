@@ -18,9 +18,11 @@ private:
     ScriptCancellation _cancellation;
 };
 SessionState prepareActorNotice(const ContentSet &content, const SessionState &state,
-    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation = {});
+    const SessionActorReference &recipient, MailResponse notice, ScriptCancellation cancellation = {},
+    MailGrants grants = {});
 // Append to a private candidate. The caller validates and publishes the complete batch.
-void appendActorNotice(SessionState &candidate, const SessionActorReference &recipient, MailResponse notice);
+void appendActorNotice(SessionState &candidate, const SessionActorReference &recipient,
+                       MailResponse notice, MailGrants grants = {});
 SessionText authoredMailText(std::string value);
 SessionDraft capturedPlayerSubmission(const SessionMessage &message);
 void validateIncomingMailGameplay(const SessionState &state);

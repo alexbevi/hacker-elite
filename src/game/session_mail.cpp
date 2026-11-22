@@ -328,9 +328,10 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         throw;
     }
 }
-SessionState SessionMail::prepareNotice(const SessionState &state, const SessionActorReference &recipient, MailResponse notice) {
+SessionState SessionMail::prepareNotice(const SessionState &state, const SessionActorReference &recipient,
+                                        MailResponse notice, MailGrants grants) {
     if (!_rule.checkActive()) throw std::runtime_error("Notice delivery is inactive");
-    return prepareActorNotice(*_content, state, recipient, std::move(notice), _cancellation);
+    return prepareActorNotice(*_content, state, recipient, std::move(notice), _cancellation, std::move(grants));
 }
 SessionState SessionMail::prepareGatewayEscape(const SessionState &state, MailRatingDelta delta) {
     state.validate(*_content);

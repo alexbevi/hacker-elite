@@ -346,12 +346,22 @@ Errors/cancellation/limits reject without fallback or partial publication.
 prepareActorNotice accepts a resolved actor and a MailResponse containing raw
 sender and catalog recipes for From/Subject/Body. SessionMail::prepareNotice
 delegates after checking its parent lifetime. C++ requires a known inbox, stamps
-its local ID/current date/canonical raw To, and appends in a private world
-candidate. Player delivery uses its existing message vector/counter and raw
-PLAYER recipient, without changing NPC queues. The type exposes no Data, links
-or codes. Unknown recipients/history, Player senders, capacity/counter exhaustion
-and invalid text reject before publication. Agent link/code import and Player
-submissions use separate paths.
+its local ID, current date and canonical raw To, and appends in a private
+world candidate. Player delivery uses its existing message vector and counter.
+
+A producer can supply a MailGrants value with ordered links and codes. The
+message retains both collections. Player and known Agents import them at
+delivery into their own grant banks. Each new link is prepended in delivery
+order. The corresponding location is revealed even when the recipient already
+has the link. Codes use the existing owner's exact-duplicate and same-key
+replacement rules. Ordinary people and company mailboxes retain the payload
+in their inbox only. A save or a later head consumption leaves the grant banks
+as captured. The C++ notice path carries links and codes. Player submissions
+own attached Data and claims.
+
+Unknown recipients or Agent grant history, Player senders, invalid text and
+grants, or exhausted capacities reject the private candidate. A notice without
+grants can still reach a known inbox when Agent grant history is unknown.
 
 Player submissions keep their owned Data and captured claims in
 SessionMailState::pending. Body 43 adds required nullable after_incoming to each
@@ -386,8 +396,9 @@ queued. A saved ordinary PLAYER head with a literal Body uses the
 replies, Player inbox heads without that capture and ambiguous mixed history
 still reject live opening. Inspection and resaving preserve those records.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
-interleaved order, rollback, saved Player settlement and reopening.
-Private caught/rating candidates now compose this delivery. Saved type-6 callers now publish supported caught effects and
+interleaved order, delivery-time grants, rollback, saved Player settlement and
+reopening. Private caught/rating candidates compose this delivery. Saved type-6
+callers publish supported caught effects and
 queue removal. Checked uptake now publishes selected assignment, grants and
 scheduling. ALL-file, bank-transfer and shutdown attempts also execute through
 this owner.

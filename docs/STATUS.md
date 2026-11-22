@@ -289,9 +289,11 @@ and [test-selection policy](TESTING.md).
   [selected balance change](content/financial-world.md#selected-player-balance-changes)
   for current-account changes.
   See the [account contract](content/financial-world.md#player-account-storage).
-- Saved ordinary PLAYER replies with a literal Body now use
-  [mission settlement](content/mail.md#saved-player-replies). Campaign replies,
-  live NPC inbox grant delivery and unknown mixed inbox order remain open.
+- [Notice delivery](content/npc.md#selected-incoming-notices-and-update-order)
+  imports supplied links and codes into the recipient Agent or Player at arrival.
+  Saved ordinary PLAYER replies with a literal Body use
+  [mission settlement](content/mail.md#saved-player-replies). Campaign replies
+  and unknown mixed inbox order remain open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.

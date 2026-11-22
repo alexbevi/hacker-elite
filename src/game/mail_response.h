@@ -10,6 +10,10 @@ struct MailResponse {
     std::string sender;
     MailText from, subject, body;
 };
+struct MailGrants {
+    std::vector<std::string> links;
+    std::vector<SessionCode> codes;
+};
 // Callbacks borrow their owner until the VM closes. responses/occupied are read
 // only after active succeeds, so a retained VM cannot access an idle candidate.
 struct MailReplyContext {

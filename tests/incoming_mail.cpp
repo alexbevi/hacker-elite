@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/incoming_mail.h"
+#include "game/access_codes.h"
 #include "game/session_mail.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -102,6 +103,46 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(playerNotice.messages.size() == known.messages.size() + 1 && playerNotice.population == known.population &&
             playerNotice.actorWorld == known.actorWorld && playerNotice.messages.back().to == "PLAYER",
             "Player notice delivery changed an NPC owner or lost its canonical recipient");
+    const SessionCode oldCode{Test::companyPublic, userIdAccessCode("operator", "old-fixture")};
+    const SessionCode newCode{Test::companyPublic, userIdAccessCode("operator", "new-fixture")};
+    const SessionCode secondCode{Test::companyPublic, userIdAccessCode("reader", "reader-fixture")};
+    const MailGrants grants{{Test::companyPublic, Test::companyInternal}, {newCode, secondCode}};
+    auto grantSource = known;
+    grantSource.npcWorld = SessionNpcWorld{0, {{7, 0, {Test::companyPublic}, {oldCode}, {}},
+                                              {9, 0, {}, {}, {}}}};
+    std::ranges::find(grantSource.hosts, Test::companyPublic, &SessionHost::address)->display = 0;
+    std::ranges::find(grantSource.hosts, Test::companyInternal, &SessionHost::address)->display = 0;
+    rejects([&] { mail.prepareNotice(known, agent, notice(), grants); });
+    const auto arrival = mail.prepareNotice(grantSource, agent, notice(), grants);
+    const auto &received = (*arrival.findIncomingMail(agent))->messages.front();
+    require(received.links == grants.links && received.codes == grants.codes &&
+            arrival.npcWorld->people[0].links == std::vector<std::string>{Test::companyInternal, Test::companyPublic} &&
+            arrival.npcWorld->people[0].codes == grants.codes && arrival.links == grantSource.links &&
+            arrival.codes == grantSource.codes && arrival.findHost(Test::companyPublic)->display == 1 &&
+            arrival.findHost(Test::companyInternal)->display == 1,
+            "Agent arrival lost ordered links, same-key code replacement or recipient ownership");
+    const auto repeated = mail.prepareNotice(arrival, agent, notice(), grants);
+    require(repeated.npcWorld == arrival.npcWorld && (*repeated.findIncomingMail(agent))->messages.size() == 2,
+            "Another notice with identical grants duplicated owned links or codes");
+    for (const auto &actor : {mailbox, SessionActorReference(PersonActor{9})}) {
+        const auto ordinary = mail.prepareNotice(grantSource, actor, notice(), grants);
+        const auto &message = (*ordinary.findIncomingMail(actor))->messages.front();
+        require(message.links == grants.links && message.codes == grants.codes &&
+                ordinary.npcWorld == grantSource.npcWorld && ordinary.hosts == grantSource.hosts &&
+                ordinary.links == grantSource.links && ordinary.codes == grantSource.codes,
+                "An ordinary inbox imported or discarded its message grants");
+    }
+    const auto delivered = mail.prepareNotice(grantSource, PlayerActor{}, notice(), grants);
+    require(delivered.links[0] == Test::companyInternal && delivered.links[1] == Test::companyPublic &&
+            std::ranges::equal(std::span(delivered.codes).last(grants.codes.size()), grants.codes) &&
+            delivered.messages.back().links == grants.links && delivered.messages.back().codes == grants.codes &&
+            delivered.npcWorld == grantSource.npcWorld, "Player arrival lost or shared its grants");
+    auto invalid = grants;
+    invalid.codes.back().address = "missing";
+    const auto savedGrantSource = encodeSessionRecord(grantSource, content);
+    rejects([&] { mail.prepareNotice(grantSource, agent, notice(), invalid); });
+    require(encodeSessionRecord(grantSource, content) == savedGrantSource,
+            "Failed grant delivery changed its source inbox or grant banks");
     rejects([&] { mail.prepareNotice(known, PersonActor{999}, notice()); });
     auto player = notice(); player.sender = "PLAYER";
     rejects([&] { mail.prepareNotice(known, mailbox, player); });
@@ -138,6 +179,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot create opening checkpoint");
     SessionStorage storage(root / "opening");
     auto captured = mixed;
+    captured.npcWorld = grantSource.npcWorld;
+    captured.hosts = grantSource.hosts;
+    captured = mail.prepareNotice(captured, agent, notice(), grants);
     Test::useCompanyMission(captured);
     auto &mission = captured.missions.front();
     mission.type = 2;
@@ -172,8 +216,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     captured.generation = 0;
     storage.save(captured, content);
     auto opening = prepareSession(storage, content, profile, {});
-    require(opening.state()->actorWorld == captured.actorWorld && opening.state()->mail->pending == captured.mail->pending,
-            "Normal opening consumed a saved inbox head or rebound pending order");
+    require(opening.state()->actorWorld == captured.actorWorld && opening.state()->mail->pending == captured.mail->pending &&
+            opening.state()->npcWorld == captured.npcWorld && *opening.state()->findIncomingMail(agent) ==
+                *captured.findIncomingMail(agent),
+            "Normal opening consumed a saved inbox head, rebound pending order or replayed grants");
 
     const auto ignorePlayer = selected("ignore-player");
     auto customOpening = prepareSession(storage, ignorePlayer, profile, {});
@@ -194,6 +240,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             accepted.completedMissions() == 1 && accepted.state().missions.empty() &&
             accepted.state().account.balance == live.state()->account.balance + 101 &&
             accepted.state().links == captured.links && accepted.state().codes == captured.codes &&
+            accepted.state().npcWorld == captured.npcWorld && (*accepted.state().findIncomingMail(agent))->messages.empty() &&
             (*accepted.state().findIncomingMail(mailbox))->messages.size() == 1 &&
             accepted.state().mail->pending == captured.mail->pending,
             "Prepared world update lost the incoming claim or published it early");
@@ -221,8 +268,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     require((*continued.state()->findIncomingMail(mailbox))->messages.empty() &&
             (*continued.state()->findIncomingMail(mailbox))->nextMessageId == 3,
             "Saved live notice continuation lost its head or counter");
-    require(continued.state()->missions.empty() && continued.state()->account.balance == captured.account.balance + 101,
-            "Reload repeated the incoming mission reward or restored the assignment");
+    require(continued.state()->missions.empty() && continued.state()->account.balance == captured.account.balance + 101 &&
+            continued.state()->npcWorld == captured.npcWorld, "Reload repeated a mission reward or replayed Agent grants");
     std::cout << "Selected notice delivery, saved Player claims, mixed queue order, rollback and restart passed\n";
 }
 }

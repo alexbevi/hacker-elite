@@ -467,8 +467,18 @@ pending owner. Body 43 captures each submission's preceding notice ID to preserv
 one combined recipient order without reconstructing it from dates. This is a
 standalone adaptation. Native messages occupy one Person list. Unknown mixed
 history still rejects live opening. [Saved ordinary Player replies](../content/mail.md#saved-player-replies)
-use the selected recipient rule. Notice delivery leaves attachments and grant
-import to their own paths. The
+use the selected recipient rule.
+
+Agent::GiveMessage at 0x081019e0 calls Person::GiveMessage before copying the
+message link list and code tree. Agent::GiveLink at 0x08100cf0 prepends an
+absent link and reveals its location even when the link already exists.
+Agent::GiveCode at 0x08101540 keeps an exact duplicate and replaces an existing
+code with the same address and parsed login key. Player::GiveMessage at
+0x081661d0 uses the Agent path before its separate Data handling. Read-only
+checks used the Linux program at revision 1792877132011:57ded7a6:3.
+
+The [notice delivery contract](../content/npc.md#selected-incoming-notices-and-update-order)
+copies grants into the corresponding saved owner at arrival. The
 [caught response owner](../content/security.md#caught-warning-and-code-change-candidates)
 now composes canonical notice delivery with its other accepted effects.
 [The incoming-mail contract](../content/npc.md#non-player-incoming-mail-storage)
