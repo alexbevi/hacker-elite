@@ -1062,7 +1062,8 @@ callback succeeds the reset clears the infection version and date, then
 acknowledges the file bank's deletion flag. It skips the ordinary destruction report. The sweep
 publishes callback effects, RNG, schedule and computer changes together.
 Unknown infection history or a missing provider rejects the sweep.
-The base campaign still needs its built-in disinfection outcomes.
+The default version 1 callback permits recovery of tracked infections and
+leaves the campaign's story response to a selected provider.
 
 `plot-recovery-v2` also runs after a timed [running shutdown](world.md#computer-activity).
 The export signature stays the same. The host `running_shutdown()` returns
@@ -1656,14 +1657,14 @@ authorized computer and checks that the file is still executable. The queue
 owns the callback until it fires or the console closes.
 
 A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
-`plot-program-v1`, `plot-program-v2` or `plot-program-v3` rule. Each exports
+`plot-program-v1` through `plot-program-v4` rule. Each exports
 `execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
 It receives the stored title and version of the current file. Trace values
 are 0 for idle, 1 for active and 2 for reached. The rule can use `random`,
 `news` and `schedule_scene` under the shared campaign contract. News, the world
 RNG and queued scenes publish through the checked console transaction. Script
-errors discard those effects. Versions 2 and 3 dispatch when the saved
-schedule is known. Both have these hosts scoped to the executing computer.
+errors discard those effects. Versions 2 through 4 dispatch when the saved
+schedule is known and have these hosts scoped to the executing computer.
 
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
 - `disinfect() -> nil` requires a running computer with a positive version. It
@@ -1680,6 +1681,30 @@ computer consumes that draw. Unknown version history skips the operation.
 Version 3 adds `record_tracer() -> nil`. The shipped rule invokes it for
 `revelationtracer`. It replaces the saved address with the running computer's
 address in the console transaction. A selected version 3 campaign reply can
-use that address after save and reopen. Program delivery, infection launch,
-and the built-in campaign replies and recovery response remain open.
+use that address after save and reopen.
+
+Version 4 adds the following launch hosts when the global campaign version
+is known.
+
+- `infection_systems()` and `infection_running_systems()` return the target's
+  total and enabled system counts.
+- `infection_attempts()` returns the known attempt total or `-1` for an
+  absent observation.
+- `launch_infection(succeeded, immediate)` accepts one attempt on a running,
+  known-clean computer. It increments a known count even when the launch is
+  resisted. Success captures the executable version and the current date.
+  Immediate success stops the computer and clears both banks before the
+  optional outbreak callback.
+- `infection_news(headline, details)` adds one type-6 report for the attempted
+  launch, with the target address as `data1`. Details use named `computer`
+  and `company` arguments.
+
+The default uses those hosts for `revelation`. Full trace and active trace
+with every system enabled resist it. A version at or below 1.0 takes a
+successfully infected computer offline immediately and reports the attempt
+even when resisted. Higher versions leave the computer running for the timed
+sweep. Either attempted outcome prepares a disconnect after the program effects.
+Desktop preflights the disconnected screen before publishing the world change,
+including disconnect logs and any lost logins. Program delivery and the
+built-in campaign replies and recovery response remain open.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)

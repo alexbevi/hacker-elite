@@ -2810,8 +2810,8 @@ void Desktop::installConnectionFailure() {
     _gateway = std::move(_nextGateway);
     replacement.commit();
 }
-void Desktop::installDisconnection(std::optional<WorldUpdateId> security) {
-    if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !security) ||
+void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
+    if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !publishRemote) ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
     auto removed = remoteRegistrations();
@@ -2821,7 +2821,7 @@ void Desktop::installDisconnection(std::optional<WorldUpdateId> security) {
     registerGateway(*_nextGateway);
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
-        if (security) {
+        if (publishRemote) {
             replacement.attach(_map->registrations());
             _mapView->draw(*_map);
         } else {
@@ -2830,13 +2830,13 @@ void Desktop::installDisconnection(std::optional<WorldUpdateId> security) {
         }
     }
     // Destination controls and all fallible preparation precede model/header publication.
-    if (security) acceptWorldUpdate(*security);
+    if (publishRemote) publishRemote();
     else _session->commitConnection(*_nextDisconnect->change);
     _header->publishLocation(std::move(_nextDisconnect->location));
     _map->clearDisconnectCaption();
     if (_expandedActive) {
         _expanded->clearStatus();
-        if (security) {
+        if (publishRemote) {
             _map->setAnimation(animation);
             _expandedActive = false;
         }
@@ -2844,6 +2844,21 @@ void Desktop::installDisconnection(std::optional<WorldUpdateId> security) {
     clearRemote();
     _gateway = std::move(_nextGateway);
     replacement.commit();
+}
+void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
+    try {
+        const auto &after = change.state();
+        auto notifications = prepareWorldPresentation(after);
+        prepareDisconnect(&after, change.lostLogins());
+        installDisconnection([&] { _session->commitConsole(change); });
+        if (notifications) _notifications->publishChange(*notifications);
+    } catch (const std::exception &error) {
+        record("desktop.console", error.what());
+        _consoleFailure = true;
+    }
+    _nextDisconnect.reset();
+    _nextGateway.reset();
+    _effect = Effect::None;
 }
 void Desktop::updateGateway(std::uint32_t now) {
     if (!_gateway || !_gateway->reveal || _navigationFailed)
@@ -3045,7 +3060,8 @@ void Desktop::consume(std::uint32_t now) {
     }
     if (_console) {
         if (auto error=_console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
-        if (auto action=_console->takeRequest())
+        if (auto change = _console->takeDisconnection()) publishConsoleDisconnection(*change);
+        else if (auto action=_console->takeRequest())
             request(*action==ConsoleNavigation::Menu ? "console" : "map",*action==ConsoleNavigation::Menu ? "menu" : "disconnect",now);
     }
     if (_logs) {
@@ -3564,7 +3580,7 @@ void Desktop::serviceSecurity() {
                 stage = "disconnect-presentation";
                 prepareDisconnect(after, change.lostLogins());
                 stage = "disconnect-publication";
-                installDisconnection(id);
+                installDisconnection([&] { acceptWorldUpdate(id); });
             } else {
                 stage = "world-publication";
                 const auto publish = [&] { acceptWorldUpdate(id); };

@@ -112,8 +112,8 @@ initial Revelation version and scheduler deadline to saved session data.
 [Campaign infection attempts](docs/evidence/ordinary-missions.md#campaign-infection-attempts)
 cover clean-target resistance, the saved counter and the selected outbreak callback.
 [Console program entry](docs/evidence/ordinary-missions.md#console-program-entry)
-maps the delayed executable, version-dependent disinfection and saved tracer
-address to selected campaign rules.
+maps the delayed executable, infection launch and disconnection,
+version-dependent disinfection and saved tracer address to selected campaign rules.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
 maps the first scene's password, Files and Mail settings pages to the shared controllers.
 

@@ -30,6 +30,10 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
 enum class PlotTrace { Idle, Tracing, Traced };
 void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
-bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                    const FileData &program, PlotTrace trace, ScriptCancellation cancellation = {});
+struct PlotProgramResult {
+    bool ran = false;
+    bool disconnect = false;
+};
+PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
+                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation = {});
 }

@@ -122,10 +122,12 @@ struct PlotHosts {
     SessionComputer *programComputer = nullptr;
     bool recordTracer = false;
     bool readTracer = false;
+    float launchVersion = 0.0f;
 };
 struct PlotRun {
     ScriptValue result;
     PlotEffects effects;
+    bool launched = false;
 };
 void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation);
@@ -139,8 +141,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Plot operation cancelled");
         require(invoking, "Plot hosts require an active callback");
     };
-    const auto sceneText = [&](const ScriptValue &key, std::size_t limit) {
-        SessionText text{std::string(behavior), std::get<std::string>(key), {}};
+    const auto sceneText = [&](const ScriptValue &key, std::size_t limit, MessageArguments arguments = {}) {
+        SessionText text{std::string(behavior), std::get<std::string>(key), std::move(arguments)};
         require(!text.key.empty() && text.key.size() <= 255 &&
                 formatSessionText(content, "en", text).size() <= limit, "Invalid plot display text");
         return text;
@@ -163,6 +165,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }}};
     PlotEffects effects;
+    bool launched = false;
+    bool launchReported = false;
     if (capabilities.recovery) {
         hosts.push_back({"running_shutdown", {}, Boolean, [&](auto) -> ScriptValue {
             active();
@@ -181,6 +185,49 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }
     }
     if (auto *target = capabilities.programComputer) {
+        if (capabilities.launchVersion > 0.0f) {
+            hosts.push_back({"infection_systems", {}, Integer, [&, target](auto) -> ScriptValue {
+                active();
+                return std::int64_t(target->security.systems.size());
+            }});
+            hosts.push_back({"infection_running_systems", {}, Integer, [&, target](auto) -> ScriptValue {
+                active();
+                return std::int64_t(std::ranges::count(target->security.systems, true, &SecuritySystemState::enabled));
+            }});
+            hosts.push_back({"infection_attempts", {}, Integer, [&](auto) -> ScriptValue {
+                active();
+                return candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : std::int64_t(-1);
+            }});
+            hosts.push_back({"launch_infection", {Boolean, Boolean}, Nil, [&, target](auto args) -> ScriptValue {
+                active();
+                require(candidate.plotRevelationVersion && target->running && target->revelationVersion == 0.0f && !launched,
+                        "Console infection launch requires a running, known clean computer");
+                launched = true;
+                if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
+                if (!std::get<bool>(args[0])) return {};
+                recordInfection(candidate, *target, capabilities.launchVersion);
+                if (std::get<bool>(args[1])) {
+                    auto host = std::ranges::find(candidate.hosts, target->address, &SessionHost::address);
+                    require(host != candidate.hosts.end() && host->files && target->logs,
+                            "Immediate infection shutdown requires captured banks");
+                    target->running = false;
+                    host->files->format();
+                    target->logs.emplace();
+                }
+                observeInfection(content, candidate, &schedule, target->address, random, cancellation);
+                effects.computersChanged = true;
+                return {};
+            }});
+            hosts.push_back({"infection_news", {String, String}, Nil, [&, target](auto args) -> ScriptValue {
+                active();
+                require(launched && !launchReported && candidate.news && candidate.news->size() < 4096,
+                        "Infection news requires one launch and available news history");
+                launchReported = true;
+                candidate.news->insert(candidate.news->begin(), {candidate.date, 6, target->address, {},
+                    sceneText(args[0], 127), sceneText(args[1], 16383, {{"company", target->company}, {"computer", target->name}})});
+                return {};
+            }});
+        }
         if (capabilities.recordTracer) {
             hosts.push_back({"record_tracer", {}, Nil, [&, target](auto) -> ScriptValue {
                 active();
@@ -380,7 +427,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants));
     }
     candidate.randomSeed = random.state();
-    return {std::move(result), effects};
+    return {std::move(result), effects, launched};
 }
 void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation) {
@@ -407,14 +454,15 @@ void PlotEffects::merge(const PlotEffects &other) {
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
 }
-bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                    const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
-    if (!content.providers().contains(programTarget)) return false;
+PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
+                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
+    if (!content.providers().contains(programTarget)) return {};
     const auto selected = content.behavior(programTarget);
-    const bool tracer = selected.requirements.contains("plot-program-v3");
+    const bool launch = selected.requirements.contains("plot-program-v4");
+    const bool tracer = launch || selected.requirements.contains("plot-program-v3");
     const bool supportsCleanup = tracer || selected.requirements.contains("plot-program-v2");
-    if (!supportsCleanup && !selected.requirements.contains("plot-program-v1")) return false;
-    if (supportsCleanup && !candidate.worldSchedule) return false;
+    if (!supportsCleanup && !selected.requirements.contains("plot-program-v1")) return {};
+    if (supportsCleanup && !candidate.worldSchedule) return {};
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(candidate.worldSchedule && !selected.declaration.stateSchema &&
@@ -432,10 +480,12 @@ bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::str
         require(found != computers.end(), "Program computer is unavailable");
         target = &*found;
     }
-    (void)runPlot(content, programTarget, "execute", candidate, schedule, args,
-                  {.programComputer = target, .recordTracer = tracer}, std::move(cancellation));
+    const auto result = runPlot(content, programTarget, "execute", candidate, schedule, args,
+                                {.programComputer = target, .recordTracer = tracer,
+                                 .launchVersion = launch && candidate.plotRevelationVersion ? program.version : 0.0f},
+                                std::move(cancellation));
     selectPlotSceneDispatch(content, schedule);
-    return true;
+    return {true, result.launched};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, ScriptCancellation cancellation) {

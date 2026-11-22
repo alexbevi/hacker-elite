@@ -83,6 +83,23 @@ end}''')
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
         bad['dependencies'] = {'org.hackerelite.base': model['version']}
         write_json(root / 'bad-console/manifest.json', bad)
+        disconnect_body = 'desktop.gateway.disconnected.remote.body'
+        bad, _ = translation_fixture(root / 'bad-disconnect', namespace='org.hackerelite.base', locale='en',
+                                     messages={disconnect_body: message('')}, replaces=[disconnect_body])
+        bad['dependencies'] = {'org.hackerelite.base': model['version']}
+        write_json(root / 'bad-disconnect/manifest.json', bad)
+        for name, outcome in [('launch-custom', 'host.launch_infection(false, true); return nil'),
+                              ('launch-error', 'host.launch_infection(true, true); error("late launch failure")')]:
+            folder = root / name
+            launch = gameplay_pack(folder)
+            launch['requires'].append('plot-program-v4')
+            launch['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
+            declaration['script'] = 'scripts/flow.lua'
+            launch['behaviors'] = {'launch': declaration}
+            launch['replacements'] = {'org.hackerelite.base:world.plot-program': 'launch'}
+            write_json(folder / 'manifest.json', launch)
+            (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         result = subprocess.run([str(binary), str(data), str(base), str(root), str(font)], capture_output=True, text=True, timeout=220)
         assert result.returncode == 0, result.stderr
         assert not result.stderr, result.stderr

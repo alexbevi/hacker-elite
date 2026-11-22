@@ -60,6 +60,7 @@
 #include "app/news_page.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
+#include <functional>
 #include <span>
 
 namespace HackerElite {
@@ -231,7 +232,8 @@ private:
     void installGateways(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
-    void installDisconnection(std::optional<WorldUpdateId> security = {});
+    void installDisconnection(const std::function<void()> &publishRemote = {});
+    void publishConsoleDisconnection(SessionConsoleChange &change);
     void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);

@@ -20,6 +20,7 @@ public:
     void draw();
     bool animating() const;
     std::optional<ConsoleNavigation> takeRequest();
+    std::optional<SessionConsoleChange> takeDisconnection();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;
 private:

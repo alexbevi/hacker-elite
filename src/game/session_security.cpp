@@ -1324,6 +1324,34 @@ void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
     if (change._lanNavigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) resetLanPath();
     change._change.reset();
 }
+std::vector<std::string> GameSession::preparePlayerDisconnect(SessionSecurityChange::Data &data,
+                                                              SessionState &candidate, SecurityState current) {
+    const auto &owner = data.owner;
+    if (candidate.route.size() < 2) throw std::logic_error("Player disconnect requires a captured route");
+    const auto address = candidate.computerAddressAt(candidate.route.back());
+    const auto *beforeComputer = data.before->findComputer(address);
+    const auto *computer = candidate.findComputer(address);
+    const auto accepted = owner->_computers.find(address);
+    if (bool(beforeComputer) != bool(computer) || accepted == owner->_computers.end())
+        throw std::runtime_error("Player disconnect target is unavailable");
+    const auto description = beforeComputer ? owner->prepareDescription(*beforeComputer,*computer) : accepted->second;
+    if (!description) throw std::runtime_error("Player disconnect security is unavailable");
+    current.nextUpdate = candidate.worldNextUpdate;
+    data.accounts = securityAccounts(candidate);
+    const SecurityContext context{*description,data.accounts,candidate.date,{}};
+    data.prepareLogs(candidate,AccessLogEvent::Disconnect,{.tracing=current.tracing,
+        .traced=current.tracing && std::size_t(current.cursor)==candidate.route.size()-1});
+    const auto stopped = owner->_rule.evaluate(SecurityEvent::Disconnect,context,current,SessionRandom(candidate.randomSeed));
+    candidate.randomSeed = stopped.random.state();
+    candidate.worldNextUpdate = stopped.state.nextUpdate;
+    // Exposed-route selection uses the cursor from before EndAttack.
+    auto lost = owner->prepareReset(candidate,current.cursor,data.accounts,&data.breaches);
+    candidate.route = {"127.0.0.1"}; candidate.connected = false;
+    candidate.validate(*owner->_content);
+    data.outcome = SecurityCaughtOutcome::Disconnect;
+    data.connection.reset();
+    return lost;
+}
 SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !security() || !permitsRemote(RemoteOperation::OpenConsole) ||
         !_authentication->checkActive() || !_security->_console.checkActive() ||
@@ -1348,6 +1376,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
     data->world = true; data->console = true;
     auto outcome = ConsoleOutcome::Opened;
+    std::optional<std::vector<std::string>> lost;
     if (request.action == ConsoleAction::Enter) data->prepareLogs(AccessLogEvent::Console);
     else if (request.action == ConsoleAction::Run) {
         outcome = ConsoleOutcome::Declined;
@@ -1357,8 +1386,13 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
             auto trace = PlotTrace::Idle;
             if (progress.tracing)
                 trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
-            if (runPlotProgram(*_security->_content, *data->after, address, file->data, trace, cancellation))
-                outcome = ConsoleOutcome::Applied;
+            const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data, trace, cancellation);
+            if (program.ran) outcome = ConsoleOutcome::Applied;
+            if (program.disconnect) {
+                data->terminalTrace = data->connection->snapshot;
+                lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);
+                outcome = ConsoleOutcome::Disconnected;
+            }
         }
     } else {
         auto result = _security->_console.prepare(
@@ -1372,7 +1406,8 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     }
     data->after->validate(*_security->_content);
     auto change = std::make_unique<SessionSecurityChange>(SessionSecurityChange(std::move(data)));
-    prepareComputerPublication(*change, std::move(cancellation), false);
+    prepareComputerPublication(*change, std::move(cancellation), lost.has_value());
+    if (lost) change->_data->computers->lostLogins = std::move(*lost);
     if (!currentSecurity(*change)) throw std::runtime_error("Console preparation became stale or cancelled");
     return SessionConsoleChange(std::move(change), outcome);
 }
@@ -1681,37 +1716,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     SessionSecurity::EventEffects scheduled;
     bool activityStopped = false;
     std::optional<std::vector<std::string>> lost;
-    const auto disconnect = [&](SessionState &candidate, SecurityState current) {
-        if (candidate.route.size() < 2) throw std::logic_error("Player disconnect requires a captured route");
-        const auto address = candidate.computerAddressAt(candidate.route.back());
-        const auto *beforeComputer = data->before->findComputer(address);
-        const auto *computer = candidate.findComputer(address);
-        const auto accepted = owner->_computers.find(address);
-        if (bool(beforeComputer) != bool(computer) || accepted == owner->_computers.end())
-            throw std::runtime_error("Player disconnect target is unavailable");
-        const auto description = beforeComputer ? owner->prepareDescription(*beforeComputer,*computer) : accepted->second;
-        if (!description) throw std::runtime_error("Player disconnect security is unavailable");
-        current.nextUpdate = candidate.worldNextUpdate;
-        data->accounts = securityAccounts(candidate);
-        const SecurityContext context{*description,data->accounts,candidate.date,{}};
-        data->prepareLogs(candidate,AccessLogEvent::Disconnect,{.tracing=current.tracing,
-            .traced=current.tracing && std::size_t(current.cursor)==candidate.route.size()-1});
-        const auto stopped = owner->_rule.evaluate(SecurityEvent::Disconnect,context,current,SessionRandom(candidate.randomSeed));
-        candidate.randomSeed = stopped.random.state();
-        candidate.worldNextUpdate = stopped.state.nextUpdate;
-        // Exposed-route selection uses the cursor from before EndAttack.
-        lost = owner->prepareReset(candidate,current.cursor,data->accounts,&data->breaches);
-        candidate.route = {"127.0.0.1"}; candidate.connected = false;
-        candidate.validate(*owner->_content);
-        data->outcome = SecurityCaughtOutcome::Disconnect;
-        data->connection.reset();
-    };
     const CaughtPlayerDisconnect disconnectPlayer = [&](SessionState &candidate) {
         if (candidate.worldSchedule ||
             (candidate.connected && (!data->connection || data->connection->route != candidate.route)))
             throw std::logic_error("Passive disconnect requires captured Player security");
         data->terminalTrace = data->connection ? data->connection->snapshot : SessionSecuritySnapshot{};
-        disconnect(candidate,data->terminalTrace->progress);
+        lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
         data->passiveDisconnect = true;
     };
     const auto recipients = [&] {
@@ -1729,7 +1739,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 snapshot();
                 candidate.worldNextUpdate = nextUpdate;
                 data->terminalTrace = data->connection->snapshot;
-                disconnect(candidate, data->terminalTrace->progress);
+                lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
             };
             const auto trace = [&] {
                 if (!data->connection || !data->connection->snapshot.progress.tracing) return PlotTrace::Idle;
@@ -1885,7 +1895,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                                     after.findPerson(lan.investigator)->name);
         data->world = true;
         data->terminalTrace = owner->_connection->snapshot;
-        disconnect(after, previous);
+        lost = preparePlayerDisconnect(*data, after, previous);
         after.worldNextUpdate = owner->_rule.idle(after.date, after.worldNextUpdate);
         recipients();
         return finish();
@@ -1902,7 +1912,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->after->randomSeed = result.random.state();
         data->after->worldNextUpdate = result.state.nextUpdate;
-        const CaughtPlayerDisconnect activeDisconnect = [&](SessionState &candidate) { disconnect(candidate,result.state); };
+        const CaughtPlayerDisconnect activeDisconnect = [&](SessionState &candidate) {
+            lost = preparePlayerDisconnect(*data, candidate, result.state);
+        };
         const SecurityResetSource resetSource = [read = owner->_resources](std::string_view key) { return read.read(key); };
         const auto &content = *owner->_content;
         const auto *facts = data->after->findComputer(target->address);

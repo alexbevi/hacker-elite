@@ -57,6 +57,7 @@ struct ConsolePage::State {
     bool systemFilesDeleted = false, started = false, failed = false;
     std::optional<std::uint32_t> deadline;
     std::optional<ConsoleNavigation> request;
+    std::optional<SessionConsoleChange> disconnection;
     std::optional<std::string> error;
     std::vector<std::string> route;
     AgentRegistration registration;
@@ -91,7 +92,7 @@ struct ConsolePage::State {
             session->remoteAccessEpoch() == access && identity && *identity == principal &&
             std::ranges::all_of(controls.registrations(),[&](const auto &b){return buttons->contains(b);});
     }
-    bool interactive() const { return started && !failed && !request && current() && !messages->visible(); }
+    bool interactive() const { return started && !failed && !request && !disconnection && current() && !messages->visible(); }
     void failure(const std::exception &why) {
         if (!failed) error = why.what();
         failed = true; queue.clear(); reveal.cancel(); deadline.reset();
@@ -277,6 +278,7 @@ struct ConsolePage::State {
         case Kind::Execute: {
             auto change = session->prepareConsole({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
             if (change.outcome() == ConsoleOutcome::Applied) session->commitConsole(change);
+            else if (change.outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(change));
             break;
         }
         }
@@ -350,6 +352,11 @@ void ConsolePage::update(std::uint32_t now) {
 void ConsolePage::draw() { if (_state->current()) _state->render(); }
 bool ConsolePage::animating() const { const auto &s=*_state; return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline || s.input->animating()); }
 std::optional<ConsoleNavigation> ConsolePage::takeRequest() { return std::exchange(_state->request,{}); }
+std::optional<SessionConsoleChange> ConsolePage::takeDisconnection() {
+    auto change = std::move(_state->disconnection);
+    _state->disconnection.reset();
+    return change;
+}
 std::optional<std::string> ConsolePage::takeError() { return std::exchange(_state->error,{}); }
 std::vector<std::shared_ptr<Button>> ConsolePage::registrations() const { return _state->controls.registrations(); }
 } // namespace HackerElite

@@ -3009,6 +3009,23 @@ Revelation branch it reads the file version at `+0x54` and calls `RunRevelation`
 and uses original launch captions. The selected program rule gets the live
 file and trace facts on this checked world candidate.
 
+For a clean target, `RunRevelation` `0x0814e470` computes exposure 1 when
+all systems run, 2 when some run and 3 when none run and at least one exists.
+An active trace subtracts one. A completed trace sets it to zero. The wrapper
+increments `+0x24c` before calling `0x0814d5d0`. Positive exposure calls
+`Computer::InfectWithRevelation` `0x08109d00` and then records the address in
+`Infected`. At version 1.0 or below, the computer mutation stops the host,
+formats the file bank and empties logs before the address is recorded.
+`NewsRevelationUsed` `0x08145370` supplies type 6, target address and empty
+second metadata for the low-version attempt even when resisted. It chooses the
+headline group using the signed attempt counter and the details using exposure.
+The wrapper then disconnects and resets the matching Player route.
+
+The default launch rule uses those outcomes and original catalog text.
+The checked console candidate stages the report and infection before using the
+shared disconnect publisher. Desktop preflights the destination screen.
+The default offline recovery clears a tracked infection on the later sweep.
+
 `PlotGenerator::RunFaith` `0x0814e030` reads the computer's version at `+0xb8`.
 A nonzero version at or below the file's version jumps directly to
 `Computer::DisinfectRevelation` `0x08109d90`. The other branch subtracts the

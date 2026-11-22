@@ -4,10 +4,12 @@
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/access_codes.h"
+#include "game/plot.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -72,6 +74,7 @@ struct Fixture {
                     require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
                 require(bank.insert({"Faith", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the cleanup fixture program");
                 require(bank.insert({"RevelationTracer", 2, 2}).has_value(), "Cannot add the tracer fixture program");
+                require(bank.insert({"Revelation", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the infection fixture program");
             }
             return state;
         };
@@ -368,10 +371,59 @@ void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }
     }
 }
+void launchChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "console infection rules";
+    constexpr std::array reportDetails{".blocked", ".protected", ".partial", ".unprotected"};
+    Fixture f(root, data, base, font, "program-infection", {.programs = true});
+    const auto &original = *f.game.state();
+    for (const auto trace : {PlotTrace::Idle, PlotTrace::Tracing, PlotTrace::Traced}) {
+        for (const std::size_t enabled : {0, 1, 2}) {
+            for (const auto version : {0.5f, 1.0f, 1.5f}) {
+                auto candidate = original;
+                constexpr auto address = Test::companyInternal;
+                auto &computers = candidate.companyWorld->computers;
+                auto &target = *std::ranges::find(computers, address, &SessionComputer::address);
+                for (std::size_t i = 0; i < target.security.systems.size(); ++i) target.security.systems[i].enabled = i < enabled;
+                candidate.plotInfectionAttempts = 0;
+                const auto file = FileData{"Revelation", 2, 2, 0, 0, version};
+                const auto before = candidate;
+                const auto result = runPlotProgram(*f.shared->content, candidate, address, file, trace);
+                const int exposure = trace == PlotTrace::Traced ? 0 : int(3 - enabled) - (trace == PlotTrace::Tracing ? 1 : 0);
+                const bool infected = exposure > 0;
+                const bool stopped = infected && version <= 1;
+                const auto &files = *candidate.findHost(address)->files;
+                require(result.ran && result.disconnect && candidate.plotInfectionAttempts == 1 &&
+                            target.revelationVersion == (infected ? version : 0) &&
+                            target.revelationDate == (infected ? std::optional{candidate.date} : std::nullopt) &&
+                            target.running == !stopped && candidate.randomSeed == before.randomSeed &&
+                            (infected ? candidate.plotInfections == std::optional{std::vector<std::string>{address}} : !candidate.plotInfections),
+                        "Launch changed the wrong infection, attempt or RNG state");
+                require(stopped ? files.formatted() && files.entries().empty() && target.logs->entries().empty()
+                                : files == *before.findHost(address)->files && target.logs == before.findComputer(address)->logs,
+                        "Launch cleared the wrong banks");
+                if (version <= 1) {
+                    require(candidate.news->size() == 1, "Immediate launch omitted its report");
+                    const auto &report = candidate.news->front();
+                    require(report.type == 6 && report.data1 == address && report.details &&
+                                std::get<SessionText>(report.headline).key.ends_with(".first") &&
+                                std::get<SessionText>(*report.details).key.ends_with(reportDetails[std::size_t(exposure)]),
+                            "Immediate launch published the wrong report metadata");
+                } else require(candidate.news->empty(), "Timed infection produced an immediate report");
+                if (infected) {
+                    const auto accepted = candidate;
+                    require(!runPlotProgram(*f.shared->content, candidate, address, file, trace).disconnect && candidate.sameWorld(accepted),
+                            "Already infected computer acquired a second launch attempt");
+                }
+            }
+        }
+    }
+}
 void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
     const auto custom=options.custom;
     phase=options.test?"Uplink Test Desktop":options.bad?"rollback Desktop":custom?"selected Desktop":"default Desktop";
-    Fixture f(root,data,base,font,options.test?"desktop-test":options.bad?"desktop-bad":custom?"desktop-custom":"desktop",options);
+    const auto name = options.programs ? (options.extraPack.empty() ? "desktop-launch" : "desktop-launch-bad")
+                                      : options.test ? "desktop-test" : options.bad ? "desktop-bad" : custom ? "desktop-custom" : "desktop";
+    Fixture f(root,data,base,font,name,options);
     const auto address=options.test?f.game.state()->initializedWorld->roles.at(InitializedComputerRole::UplinkTest):std::string(Test::companyInternal);
     const auto *account=f.game.state()->findComputer(address)->records.first("Name","admin");
     require(account&&account->field("Password"),"Console account unavailable");const auto password=*account->field("Password");
@@ -411,6 +463,40 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
         click(consoleId);frames(10);command("disconnect",20);
         require(!f.game.state()->connected&&!desktop.buttons().get("console_typehere"),"Uplink Test console did not disconnect");return;
     }
+    if (options.programs) {
+        phase = "desktop infection launch";
+        auto &state = *f.game.state();
+        state.plotInfectionAttempts = 0;
+        command("cd usr", 10);
+        const auto before = state;
+        if (!options.extraPack.empty()) {
+            bool rejected = false;
+            try { command("run revelation", 40); }
+            catch (const std::runtime_error &) { rejected = true; }
+            require(rejected && state.sameWorld(before) && desktop.buttons().get("console_typehere"),
+                    "Disconnected-page failure published an infection or retired the live console");
+            return;
+        }
+        command("run revelation", 40);
+        const auto *computer = state.findComputer(address);
+        require(!state.connected && !desktop.buttons().get("console_typehere") && !computer->running &&
+                    computer->revelationVersion == 0.5f && computer->revelationDate == state.date && f.files().formatted() &&
+                    state.plotInfections == std::optional{std::vector{address}} && state.plotInfectionAttempts == 1 &&
+                    state.news->size() == 1 && computer->logs->entries().size() == 1 &&
+                    computer->logs->entries().front().visible &&
+                    computer->logs->entries().front().visible->type == 3,
+                "Console infection and disconnect did not publish the same candidate");
+        f.game.save(*f.shared->sessions, *f.shared->content);
+        const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+        require(saved && saved->state.sameWorld(state), "Saved launch changed on reopen");
+        auto recovery = f.game.prepareSecurityReset();
+        f.game.commitSecurity(recovery);
+        computer = state.findComputer(address);
+        require(computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
+                    !f.files().formatted() && state.plotInfections->empty() && state.news->size() == 1,
+                "Default offline recovery failed to clear the launched infection");
+        return;
+    }
     command("cd usr",10);command("delete",30);
     require(f.files().formatted()!=custom,"Desktop ignored selected USR decision");
     command("cd sys",10);command("delete",100);command("exit",10);
@@ -434,6 +520,40 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
     OnboardingProfile profile;require(f.shared->onboarding->load("Agent",profile).succeeded(),"Saved profile missing");
     const auto saved=f.shared->sessions->load(profile,*f.shared->content);require(saved&&saved->state.sameWorld(*f.game.state()),"Console journey save/reload changed world facts");
 }
+void selectedLaunchChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "selected console infection";
+    for (const std::string_view pack : {"launch-custom", "launch-error"}) {
+        Fixture f(root, data, base, font, std::string(pack), {.programs = true, .extraPack = pack});
+        f.connect();
+        auto &state = *f.game.state();
+        state.plotInfectionAttempts = 10;
+        const auto before = state;
+        constexpr ConsoleRequest request{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "revelation"};
+        if (pack == "launch-error") {
+            bool rejected = false;
+            try { (void)f.game.prepareConsole(request); }
+            catch (const ScriptError &) { rejected = true; }
+            require(rejected && state.sameWorld(before), "Late launch failure published staged infection or disconnect");
+            continue;
+        }
+        auto stale = f.game.prepareConsole(request);
+        state.plotInfectionAttempts = 20;
+        const auto changed = state;
+        bool rejected = false;
+        try { f.game.commitConsole(stale); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && state.sameWorld(changed), "Stale launch overwrote a newer attempt count or connection");
+        state.plotInfectionAttempts = before.plotInfectionAttempts;
+        auto command = f.game.prepareConsole(request);
+        require(command.outcome() == ConsoleOutcome::Disconnected && state.sameWorld(before),
+                "Selected launch published before the disconnect candidate was accepted");
+        f.game.commitConsole(command);
+        require(!state.connected && state.plotInfectionAttempts == 11 && !state.plotInfections && state.news->empty() &&
+                    state.findComputer(Test::companyInternal)->revelationVersion == 0.0f &&
+                    f.files() == *before.findHost(Test::companyInternal)->files,
+                "Selected resistance acquired a built-in infection, news or file change");
+    }
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc,wchar_t **argv) {
@@ -450,10 +570,14 @@ int main(int argc,char **argv) {
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
+        launchChecks(argv[3],argv[1],argv[2],argv[4]);
+        selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.test=true});
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.programs=true});
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.programs=true,.extraPack="bad-disconnect"});
         std::cout<<"Native console rows, timing, cancellation, selected effects, Desktop navigation, news and saves passed\n";return 0;
     }catch(const std::exception &why){std::cerr<<phase<<": "<<why.what()<<'\n';return 1;}
 }

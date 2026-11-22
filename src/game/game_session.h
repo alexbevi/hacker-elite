@@ -312,6 +312,10 @@ public:
     SessionConsoleChange(SessionConsoleChange &&) noexcept = default;
     SessionConsoleChange(const SessionConsoleChange &) = delete;
     ConsoleOutcome outcome() const { return _outcome; }
+    const std::vector<std::string> &lostLogins() const {
+        if (!_change) throw std::logic_error("Consumed console preparation");
+        return _change->lostLogins();
+    }
     const SessionState &state() const {
         if (!_change) throw std::logic_error("Consumed console preparation");
         return _change->state();
@@ -799,6 +803,8 @@ private:
     std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);
     SessionSecurityChange prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation);
     void prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset);
+    std::vector<std::string> preparePlayerDisconnect(SessionSecurityChange::Data &data,
+                                                     SessionState &candidate, SecurityState current);
     enum class SecurityPreparation { SecurityOnly, WorldSnapshot, WorldUpdate };
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {},
                                          SecurityPreparation preparation = SecurityPreparation::SecurityOnly,

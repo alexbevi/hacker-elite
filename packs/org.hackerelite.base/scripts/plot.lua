@@ -1,6 +1,28 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function execute(date, address, title, version)
+local launch_details = { "blocked", "protected", "partial", "unprotected" }
+
+local function launch(version, trace)
+    if not host.launch_infection or host.infection_version() ~= 0 then return end
+    local running, systems = host.infection_running_systems(), host.infection_systems()
+    local exposure = 1
+    if running ~= systems then exposure = running == 0 and 3 or 2 end
+    if trace == 2 then exposure = 0
+    elseif trace == 1 then exposure = exposure - 1 end
+    host.launch_infection(exposure > 0, version <= 1)
+    if version <= 1 then
+        local attempts = host.infection_attempts()
+        local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
+        host.infection_news("org.hackerelite.base:plot.launch.headline." .. order,
+            "org.hackerelite.base:plot.launch.details." .. launch_details[exposure + 1])
+    end
+end
+
+local function execute(date, address, title, version, trace)
     local executable = string.lower(title)
+    if executable == "revelation" then
+        launch(version, trace)
+        return nil
+    end
     if executable == "revelationtracer" then
         host.record_tracer()
         return nil
@@ -25,7 +47,7 @@ return {
     end,
     run=function() error("No plot scene rule selected") end,
     handle=function() return false end,
-    recover=function() error("No plot recovery rule selected") end,
+    recover=function() return nil end,
     observe=function() return nil end,
     execute=execute
 }
