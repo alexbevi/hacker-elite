@@ -578,6 +578,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
                                                 Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
                                                 WorldUpdateExecution::Background);
+            if (!_opening->state()->speed)
+                desktop->prepareRestoredPause();
             bindTerminalPublication(*desktop);
             desktop->draw();
         } else {

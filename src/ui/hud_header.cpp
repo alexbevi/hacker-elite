@@ -89,6 +89,25 @@ struct HudHeader::State {
         if (auto button = buttons->get("hud_location"))
             button->caption = location->text;
     }
+    bool showPause(const std::weak_ptr<State> &weak, std::uint32_t at) {
+        const auto title = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.title");
+        const auto body = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.body");
+        const auto resume = [weak] {
+            if (auto state = weak.lock())
+                state->act(Action::Resume, weak);
+        };
+        if (stopped() || !messages->show(title, body, at, resume))
+            return false;
+        const auto control = buttons->get("msgbox_title");
+        ownedDialog = control;
+        try {
+            control->on(PointerAction::Up, [resume](Button &) { resume(); });
+        } catch (...) {
+            closeOwned();
+            throw;
+        }
+        return true;
+    }
     void act(Action action, const std::weak_ptr<State> &weak, unsigned value = 1) {
         if (stopped() || failed)
             return;
@@ -112,23 +131,8 @@ struct HudHeader::State {
             if (action == Action::Resume) {
                 closeOwned();
                 value = 1;
-            } else if (value == 0) {
-                auto title = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.title");
-                auto body = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.body");
-                auto resume = [weak] {
-                    if (auto state = weak.lock())
-                        state->act(Action::Resume,weak);
-                };
-                if (stopped() || !messages->show(title,body,now,resume))
-                    return;
-                ownedDialog = buttons->get("msgbox_title");
-                try {
-                    buttons->get("msgbox_title")->on(PointerAction::Up,[resume](Button &) { resume(); });
-                } catch (...) {
-                    closeOwned();
-                    throw;
-                }
-            }
+            } else if (value == 0 && !showPause(weak, now))
+                return;
             setSpeed(value);
             speed = value;
         } catch (const std::exception &failure) {
@@ -207,6 +211,7 @@ void HudHeader::cancel() {
         _state->buttons->remove(control);
 }
 void HudHeader::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+void HudHeader::showPause(std::uint32_t now) { _state->showPause(_state, now); }
 void HudHeader::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (!_state->stopped()) {
         _state->now = now;

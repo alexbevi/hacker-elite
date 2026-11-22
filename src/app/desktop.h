@@ -77,6 +77,7 @@ public:
     ~Desktop();
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
+    void prepareRestoredPause();
     // After checked session publication. Scalar-only; no Lua or allocation.
     void start(std::uint32_t now) noexcept;
     void event(const SDL_Event &event, std::uint32_t now);
@@ -335,7 +336,6 @@ private:
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;
-    std::optional<RemoteText> _dialPausePrompt;
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
     std::optional<LinkRequest> _linkRequest;
@@ -403,7 +403,7 @@ private:
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
     std::unique_ptr<LinksView> _linksView;
-    RemoteTextPainter _remoteText;
+    RemoteTextPainter _gatewayPainter;
     TextRenderer _gatewayLegacy;
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;

@@ -30,6 +30,7 @@ public:
 
 private:
     friend class Desktop;
+    void showPause(std::uint32_t now);
     struct LocationPresentation {
         RemoteText label;
         std::string address, caption;

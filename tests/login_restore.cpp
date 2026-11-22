@@ -371,9 +371,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
                         frontend.desktop()->buttons().get("text2 0 0")->caption == "Welcome back to your Gateway",
                     "Restoration skipped the native login acknowledgement or repeated Started");
+            require(frontend.desktop()->messages().visible() &&
+                        frontend.desktop()->buttons().get("msgbox_title")->caption == "Message",
+                    "Paused restore did not show the shared pause modal");
             frontend.update(20000);
+            require(frontend.desktop()->messages().text() == "Uplink is paused\nClick Close to continue",
+                    "Restored pause modal did not reveal the standard text");
             require(frontend.session()->date == saved.date && !frontend.animating(),
                     "Restored paused speed advanced time or failed to finish UI motion");
+            desktopClick(frontend, "msgbox_close", 20000);
+            require(frontend.session()->speed == 1 && !frontend.desktop()->messages().visible(),
+                    "Closing the restored pause modal did not resume at Normal speed");
             desktopClick(frontend, "okbutton 0 0 127.0.0.1", 20001);
             require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
                         !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
@@ -398,7 +406,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Restored logoff lost supported state");
                 const auto after = snapshot(root / "active");
                 proceed(frontend, "Booted", 20005);
-                require(frontend.desktop() &&
+                require(frontend.desktop() && !frontend.desktop()->messages().visible() &&
                             encodeSessionRecord(*frontend.session(), *shared->content) ==
                                 encodeSessionRecord(expected, *shared->content) &&
                             snapshot(root / "active") == after,
