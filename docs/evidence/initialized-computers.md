@@ -209,6 +209,39 @@ Actor preparation places Government and the four later fixed mailboxes
 before Player, preserving their captured site addresses.
 [Standalone contract](../content/world.md#fixed-services-during-session-opening)
 
+#### Remaining fixed-site screens
+
+`MessageScreen::MessageScreen` `0x08110c60` initializes its next page to
+−1 and its message and button fields to null. The following constructors
+each supply a single message without setting a button caption or next page:
+
+| Site | Constructor | Initial page |
+| --- | --- | --- |
+| OCP | `0x0815b950` | Monitoring notice with public directives and a classified entry. First appended page. |
+| Steve Jackson Games | `0x0815b650` | Seizure notice with a connection-logging warning. First appended page. |
+| Uplink credits | `0x0815ee60` | Development credits with team names and production statistics. Explicit page 0. |
+
+The Steve Jackson Games constructor supplies the warning through the caption.
+It installs no special log callback. Connection logging remains a separate
+runtime contract.
+
+`WorldGenerator::GenerateProtoVision` `0x0815bc50` appends the fixed
+password challenge at page 0. Acceptance opens page 1 at security 1.
+Its menu leads to generic screen type `0x23` at page 2 and an Introversion
+address hint at page 3. The hint acknowledgement returns to page 1.
+Page 4 uses generic type `0x24`. `RemoteInterface::RunScreen` `0x080ae120`
+dispatches those generic types to separate game controllers. Their
+interactions remain to be recovered.
+
+`WorldGenerator::GenerateIntroversion` `0x0815ae30` installs a welcome at
+page 0, a captured difficulty-30 password challenge at page 1 and
+the authorized project menu at page 2. The six topic rows, in order,
+open pages 3, 4, 5, 6, 8 and 7 at security levels through 10. Each
+topic page acknowledges back to page 2. The world location is unlisted.
+
+These constructor and dispatcher reads used Linux x86 revision
+`1792877132011:57ded7a6:3`.
+
 #### Stock market browsing
 
 `WorldGenerator::GenerateStockMarket` `0x0815c020` creates a welcome at

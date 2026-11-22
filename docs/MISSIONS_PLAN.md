@@ -77,7 +77,9 @@ state and belongs with the storyline effects.
 Finish the remaining fixed-site screens and services, then dynamic assets and
 plot-company setup. [Startup](content/world.md#fixed-services-during-session-opening)
 already creates Protovision, OCP, Steve Jackson Games, Introversion and Uplink
-credits. The ordered opening places InterNIC and Uplink's sites at their
+credits. Their [native entry screens](evidence/initialized-computers.md#remaining-fixed-site-screens)
+establish the static notices and password-gated menus. The ordered opening
+places InterNIC and Uplink's sites at their
 constructors before the associated password, account or bank draws.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
