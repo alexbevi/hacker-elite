@@ -310,7 +310,10 @@ live scheduler until an NPC takes that exact investigation from the board.
 The attempt consumes the assignment, clears suspicion from the visible and
 original bank connection log, and issues no warning, fine or legal event for
 the Player. The career then displays another live account-change offer. The
-driver checks the bytes and modification times of all input checkpoints.
+same world assigns two NPC ALL jobs. The theft writes paired connection
+evidence and preserves the source files. The deletion formats a populated
+file bank. The driver checks the bytes and modification times of all input
+checkpoints.
 
 Keep the synthetic career with `HE_MISSION_FIXTURE`. Use `--career
 --resume-paid` with the same directory to start at the paid shutdown save.

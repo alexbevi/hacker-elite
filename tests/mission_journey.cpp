@@ -3779,6 +3779,77 @@ void reopenPaidCareer(Tour &t, const fs::path &home, const std::string &restored
     std::cout << "Experienced career completed its generated account-change job and received payment\n";
 }
 
+struct CareerNpcAssignment {
+    PersonId investigator;
+    SessionMission mission;
+};
+
+CareerNpcAssignment awaitCareerNpcAssignment(Tour &t, std::uint32_t kind, std::string_view data = {}) {
+    const auto &state = *t.session.state();
+    std::optional<CareerNpcAssignment> assignment;
+    t.until([&] {
+        for (const auto &person : state.npcWorld->people) {
+            if (person.missions.empty()) continue;
+            const auto &mission = person.missions.front();
+            if (mission.type == kind && (data.empty() || mission.data == data)) {
+                assignment = CareerNpcAssignment{person.person, mission};
+                return true;
+            }
+        }
+        return false;
+    }, "The recurring dispatcher did not assign the expected NPC job");
+    const auto &name = state.findPerson(assignment->investigator)->name;
+    require(std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
+        return event.kind == WorldEventKind::NpcMissionAttempt && event.agent == name && event.date > state.date;
+    }), "The recurring NPC assignment has no attempt scheduled");
+    return *assignment;
+}
+
+void awaitCareerNpcExecution(Tour &t, const CareerNpcAssignment &assignment) {
+    const auto &state = *t.session.state();
+    t.until([&] {
+        const auto person = std::ranges::find(state.npcWorld->people, assignment.investigator, &SessionNpcPerson::person);
+        return std::ranges::find(person->missions, assignment.mission.id, &SessionMission::id) == person->missions.end();
+    }, "The scheduled attempt did not consume the recurring NPC job");
+}
+
+bool hasCareerNpcConnection(const SessionState &state, PersonId investigator, std::string_view address, std::uint32_t since) {
+    const auto *computer = state.findComputer(address);
+    const auto &name = state.findPerson(investigator)->name;
+    return computer && computer->logs && std::ranges::any_of(computer->logs->entries(), [&](const auto &pair) {
+        return pair.original && pair.visible == pair.original && pair.original->type == 2 &&
+               pair.original->owner == name && pair.original->date >= since;
+    });
+}
+
+void followCareerNpcFiles(Tour &t) {
+    const auto &state = *t.session.state();
+    const auto bank = [&](const SessionMission &mission) -> const FileBank & {
+        const auto *host = state.findHost(mission.target);
+        require(host && host->files, "The NPC file assignment has no target bank");
+        return *host->files;
+    };
+    const auto hasFiles = [](const FileBank &files) {
+        return std::ranges::any_of(files.entries(), [](const auto &file) { return file.has_value(); });
+    };
+
+    const auto theft = awaitCareerNpcAssignment(t, 1, "ALL");
+    const auto original = bank(theft.mission);
+    const auto assigned = state.date;
+    require(hasFiles(original), "The NPC theft did not start with any target files");
+    awaitCareerNpcExecution(t, theft);
+    require(bank(theft.mission) == original &&
+                hasCareerNpcConnection(state, theft.investigator, theft.mission.target, assigned),
+            "NPC ALL theft failed to connect or changed the target file bank");
+
+    const auto deletion = awaitCareerNpcAssignment(t, 2, "ALL");
+    require(hasFiles(bank(deletion.mission)), "The NPC deletion did not start with any target files");
+    awaitCareerNpcExecution(t, deletion);
+    const auto &formatted = bank(deletion.mission);
+    require(formatted.formatted() && !hasFiles(formatted), "NPC ALL deletion did not format the target file bank");
+    std::cout << "Recurring NPC ALL theft kept its target files and ALL deletion formatted its target bank\n";
+}
+
 void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &restoredHash) {
     auto &state = *t.session.state();
     require(state.uplinkRating == 7, "Reopening lost the earned Experienced rank");
@@ -3839,6 +3910,9 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     state.speed = 1;
     t.showOffer(awaitCareerOffer(t, 7));
     std::cout << "Experienced career reopened its transfer receipt and showed another live account-change offer\n";
+    t.disconnect();
+    state.speed = 4;
+    followCareerNpcFiles(t);
 }
 
 void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,

@@ -317,7 +317,9 @@ and [test-selection policy](TESTING.md).
   investigation. A fresh process reopens the receipt and follows that
   investigation from the board to the NPC's attempt. The trace exhausts the
   route and clears suspicion from both copies of the bank's connection log.
-  The career then shows another live account-change offer.
+  The career then shows another live account-change offer. NPC ALL theft
+  connects while preserving its target files, and ALL deletion formats a
+  populated target bank.
   Later career progression, startup parity, remaining LAN behavior and built-in
   campaign outcomes remain open.
 - [Earned fine payment](evidence/fines.md#earned-primary-account-payment) now has
