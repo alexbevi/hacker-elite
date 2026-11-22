@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_command.h"
 #include "game/session_creation.h"
+#include "game/session_random.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <iostream>
@@ -191,6 +192,73 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         return profile;
     };
     const auto home = root / "active";
+    for (const auto variant : {"scene", "scene-error"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        const auto sceneHome = root / (std::string(variant) + "-profile");
+        const auto sceneProfile = checkpoint(selected, sceneHome);
+        const SessionStorage sceneStorage(sceneHome);
+        const auto createScene = [&](ScriptCancellation cancellation) {
+            return createSession(selected, sceneProfile, mask, SessionRandom(12345), std::move(cancellation));
+        };
+        GameSession running;
+        auto initialScene = prepareSession(sceneStorage, selected, sceneProfile, createScene);
+        running.publish(initialScene, selected);
+        auto &captured = *running.state();
+        captured.plotRevelationVersion = 0.1f;
+        captured.worldSchedule.emplace();
+        captured.worldSchedule->missionDueEnabled = false;
+        captured.worldSchedule->retainPlotScene(captured.date + 10, 1, 2);
+        captured.worldSchedule->insert(WorldEventKind::OfferExpiry, captured.date + 10);
+        captured.worldSchedule->insert(WorldEventKind::LoanInterest, *captured.loanInterestNext);
+        captured.worldSchedule->insert(WorldEventKind::SecurityReset, captured.date + 1000);
+        running.save(sceneStorage, selected);
+        auto sceneOpening = prepareSession(sceneStorage, selected, sceneProfile, {});
+        running.publish(sceneOpening, selected);
+        auto &state = *running.state();
+        state.bootComplete = true;
+        state.speed = 4;
+        const auto deadline = state.date + 10;
+        require(state.worldSchedule->events[0].plot == PlotScene{1, 2} &&
+                    state.worldSchedule->events[0].sequence == 1 && state.worldSchedule->events[1].sequence == 2,
+                "Scene activation lost the original tie order or sequence");
+        running.updateClock(151);
+        require(state.date == deadline + 2 && state.worldSchedule->events[0].date == deadline + 1 &&
+                    state.worldSchedule->events[1].date == deadline,
+                "Fast clock did not shift the real scene head");
+        running.save(sceneStorage, selected);
+        const auto savedFiles = snapshot(sceneHome);
+        auto resumed = prepareSession(sceneStorage, selected, sceneProfile, {});
+        require(resumed.state()->sameWorld(state) && snapshot(sceneHome) == savedFiles,
+                "The scene or aliased clock head changed during restore");
+        auto deferred = prepareSession(sceneStorage, content, sceneProfile, {});
+        require(deferred.state()->worldSchedule->pendingPlot == PlotSceneEvent{deadline + 1, 1, 1, 2} &&
+                    deferred.state()->worldSchedule->events.front().kind == WorldEventKind::OfferExpiry &&
+                    snapshot(sceneHome) == savedFiles,
+                "Changing the selection lost the preserved scene or blocked ordinary events");
+        running.publish(resumed, selected);
+        const auto beforeScene = *running.state();
+        if (std::string_view(variant) == "scene-error") {
+            rejects([&] { (void)running.prepareWorldUpdate(); });
+            require(running.state()->sameWorld(beforeScene) && snapshot(sceneHome) == savedFiles,
+                    "A failed scene published news, RNG or successor state");
+            continue;
+        }
+        auto change = running.prepareWorldUpdate();
+        require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
+        running.commitSecurity(change);
+        const auto &after = *running.state();
+        SessionRandom random(beforeScene.randomSeed);
+        for (int i = 0; i < 2; ++i) random.draw(0, 9);
+        require(after.randomSeed == random.state() && after.news->size() == 2 &&
+                    formatSessionText(selected, "en", std::get<SessionText>(after.news->at(0).headline)) == "Weather service returns" &&
+                    formatSessionText(selected, "en", std::get<SessionText>(after.news->at(1).headline)) == "Station opens" &&
+                    after.worldSchedule->events.front().plot == PlotScene{2, 2} &&
+                    after.worldSchedule->events.front().date == after.date + 600,
+                "Scene queue lost its checked second pass, news or future successor");
+        running.save(sceneStorage, selected);
+        auto successor = prepareSession(sceneStorage, selected, sceneProfile, {});
+        require(successor.state()->sameWorld(after), "Closing and reopening replayed a completed scene");
+    }
     const auto profile = checkpoint(content, home);
     const SessionStorage storage(home);
     unsigned creations = 0;

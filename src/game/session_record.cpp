@@ -1215,6 +1215,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
             event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
+        if (event.plot) item["plot"] = {{"act", event.plot->act}, {"scene", event.plot->scene}};
         events.push_back(std::move(item));
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -1239,9 +1240,11 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool legal = arrest || shooting;
             const bool robbery = kind == "bank-robbery";
             const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
+            const bool plot = kind == "plot-scene";
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
-                version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr);
+                version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
+                version >= 98 && plot ? "plot" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
@@ -1250,7 +1253,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
-                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth})
+                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
@@ -1260,7 +1263,13 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     (*parsed != WorldEventKind::CompanyGrowth || version >= 84) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
-                    (!hardware || version >= 64) && item.at("sequence").is_number_unsigned());
+                    (!hardware || version >= 64) && (!plot || version >= 98) && item.at("sequence").is_number_unsigned());
+            std::optional<PlotScene> scene;
+            if (plot) {
+                const auto &payload = item.at("plot");
+                fields(payload, {"act", "scene"});
+                scene = PlotScene{unsigned32(payload.at("act")), unsigned32(payload.at("scene"))};
+            }
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
@@ -1268,8 +1277,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
-                hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt};
-        }, version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
+                hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt, scene};
+        }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     if (version >= 95 && value.contains("pending_plot")) {
         const auto &pending = value.at("pending_plot");
@@ -1277,6 +1286,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
         require(pending.at("sequence").is_number_unsigned());
         result.pendingPlot = PlotSceneEvent{unsigned32(pending.at("date")), pending.at("sequence").get<std::uint64_t>(),
                                           unsigned32(pending.at("act")), unsigned32(pending.at("scene"))};
+        require(version >= 98 || (result.pendingPlot->act == 1 && result.pendingPlot->scene == 2));
     }
     result.validate();
     return result;
@@ -1649,6 +1659,12 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     return account.holder.has_value();
                 });
             })) version = 97;
+        if (value.worldSchedule) {
+            const auto &schedule = *value.worldSchedule;
+            if ((schedule.pendingPlot && (schedule.pendingPlot->act != 1 || schedule.pendingPlot->scene != 2)) ||
+                std::ranges::find(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind) != schedule.events.end())
+                version = 98;
+        }
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1671,7 +1687,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 97))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 98))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

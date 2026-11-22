@@ -12,7 +12,7 @@ namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, MembershipFee, CompanyGrowth };
+                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -45,6 +45,10 @@ struct HardwareOrder {
     void validate() const;
     bool operator==(const HardwareOrder &) const = default;
 };
+struct PlotScene {
+    std::uint32_t act, scene;
+    bool operator==(const PlotScene &) const = default;
+};
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
@@ -54,6 +58,7 @@ struct WorldEvent {
     std::optional<PersonLegalEventData> legal{};
     std::optional<BankRobberyEventData> robbery{};
     std::optional<HardwareOrder> hardware{};
+    std::optional<PlotScene> plot{};
     bool operator==(const WorldEvent &) const = default;
 };
 struct PlotSceneEvent {
@@ -77,11 +82,14 @@ struct WorldSchedule {
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
+    void insertPlotScene(std::uint32_t date, PlotScene scene);
+    void setPlotSceneRunnable(bool runnable);
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;
 private:
     void insert(WorldEvent event);
+    void place(WorldEvent event);
 };
 // Invocation-local handles for owned terminal events and independent warnings.
 // The borrowed schedule must outlive this builder.

@@ -5,4 +5,7 @@
 namespace HackerElite {
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
+void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
+void runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
+                  PlotScene scene, ScriptCancellation cancellation = {});
 }

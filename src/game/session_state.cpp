@@ -302,11 +302,12 @@ void SessionState::validate(const ContentSet &content) const {
     require(!plotRevelationVersion || (std::isfinite(*plotRevelationVersion) && *plotRevelationVersion >= 0));
     if (worldSchedule) {
         worldSchedule->validate();
-        require(!worldSchedule->pendingPlot || (plotRevelationVersion && worldSchedule->pendingPlot->act == 1 &&
-                                                worldSchedule->pendingPlot->scene == 2));
+        require(!worldSchedule->pendingPlot || plotRevelationVersion.has_value());
         unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
-            if (event.kind == WorldEventKind::LoanInterest) {
+            if (event.kind == WorldEventKind::PlotScene) {
+                require(plotRevelationVersion.has_value());
+            } else if (event.kind == WorldEventKind::LoanInterest) {
                 require(loanInterestNext == event.date);
                 ++interest;
             } else if (event.kind == WorldEventKind::MissionGeneration) {

@@ -76,8 +76,10 @@ the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
 initial global Revelation version and Act 1 scene 2 deadline. The
 [personal-computer layout](content/authentication.md#plot-personal-computer)
 supports the scene's password, Files and Mail settings pages. Dispatch the
-scene with its news, agent selection and computer changes, then recover the
-following scenes and their effects.
+scene with its news, agent selection and computer changes through the
+[selected scene scheduler](content/sessions.md#opening-campaign-state), then
+recover the following scenes and their effects. The dispatcher can run a
+selected scene rule and retain the shipped deadline until its handler exists.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

@@ -52,6 +52,32 @@ def fixtures(root):
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
+    scene = '''return {run=function(date, act, scene)
+        host.random(0, 9)
+        if act == 1 and scene == 2 then
+            host.news(1, "org.example.scene:first", "org.example.scene:details")
+            host.schedule_scene(date - 1, 2, 1)
+        elseif act == 2 and scene == 1 then
+            host.news(1, "org.example.scene:second", "org.example.scene:details")
+            host.schedule_scene(date + 600, 2, 2)
+        else error("unexpected fixture scene") end
+        FINISH
+    end}'''
+    for name, finish in [('scene', 'return nil'), ('scene-error', 'error("scene-private-failure")')]:
+        pack = root / name
+        manifest = gameplay_pack(pack)
+        manifest['id'] = 'org.example.scene'
+        manifest['dependencies'] = {'org.hackerelite.base': '0.1.0'}
+        manifest['requires'].append('plot-scene-v1')
+        manifest['behaviors'] = {'scene': {'script': 'scripts/flow.lua', 'state_schema': None,
+            'exports': {'run': {'function': 'run', 'arguments': ['integer'] * 3, 'result': 'nil'}}}}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+        write_json(pack / 'manifest.json', manifest)
+        write_json(pack / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'first': 'Station opens', 'second': 'Weather service returns',
+            'details': 'The island observatory resumed public reports.'}})
+        (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
+
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
@@ -66,6 +92,7 @@ if __name__ == "__main__":
             check=False,
         )
         assert "clock-private-key" not in result.stdout + result.stderr
+        assert "scene-private-failure" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)

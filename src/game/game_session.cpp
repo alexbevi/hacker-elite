@@ -227,6 +227,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     if (newPlot) *state = prepareOpeningPlot(content, *state, cancellation);
+    selectPlotSceneDispatch(content, *state->worldSchedule);
     disconnect(*state);
     if (registeredRank) {
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");

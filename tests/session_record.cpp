@@ -1561,6 +1561,20 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     forgedPlot = plotBody;
     forgedPlot["state"]["world_schedule"]["pending_plot"]["scene"] = 3;
     reject(forgedPlot);
+    auto runnable = plot;
+    runnable.worldSchedule->setPlotSceneRunnable(true);
+    const auto runnableBytes = encodeSessionRecord(runnable, content);
+    const auto runnableBody = Json::parse(runnableBytes.begin() + 8, runnableBytes.end() - 4);
+    require(runnableBody["version"] == 98 && decodeSessionRecord(runnableBytes, state.profile, content).sameWorld(runnable),
+            "Runnable plot event was not retained in its original queue position");
+    forgedPlot = runnableBody;
+    forgedPlot["version"] = 97;
+    reject(forgedPlot);
+    forgedPlot = runnableBody;
+    auto &forgedEvents = forgedPlot["state"]["world_schedule"]["events"];
+    for (auto &event : forgedEvents)
+        if (event["kind"] == "plot-scene") event["plot"]["act"] = 0;
+    reject(forgedPlot);
     ++*state.loanInterestNext;
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }

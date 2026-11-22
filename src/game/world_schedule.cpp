@@ -9,11 +9,11 @@
 namespace HackerElite {
 namespace {
 constexpr std::size_t maxOtherEvents = 256;
-constexpr std::size_t reservedSlots = 3;
+constexpr std::size_t reservedSlots = 4;
 
 bool usesReservedSlot(WorldEventKind kind) {
     return kind == WorldEventKind::RecentHackCheck || kind == WorldEventKind::MembershipFee ||
-        kind == WorldEventKind::CompanyGrowth;
+        kind == WorldEventKind::CompanyGrowth || kind == WorldEventKind::PlotScene;
 }
 
 void require(bool value) {
@@ -29,9 +29,13 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
+    require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
     require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
             event.hardware.has_value());
     switch (event.kind) {
+    case WorldEventKind::PlotScene:
+        require(!event.agent && !event.seizure && !event.legal && event.plot->act && event.plot->scene);
+        break;
     case WorldEventKind::HardwareWarning:
     case WorldEventKind::HardwareInstall:
         require(!event.agent && !event.seizure && !event.legal);
@@ -86,6 +90,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
     case WorldEventKind::CompanyGrowth: return "company-growth";
+    case WorldEventKind::PlotScene: return "plot-scene";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
@@ -136,10 +141,33 @@ void WorldSchedule::insertHardware(WorldEventKind kind, std::uint32_t date, Hard
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && !pendingPlot && nextSequence && nextSequence != UINT64_MAX);
+    require(std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) == events.end());
     pendingPlot = PlotSceneEvent{date, nextSequence++, act, scene};
+}
+void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
+    require(!pendingPlot);
+    insert(WorldEvent{.kind = WorldEventKind::PlotScene, .date = date, .sequence = nextSequence, .plot = scene});
+}
+void WorldSchedule::setPlotSceneRunnable(bool runnable) {
+    if (runnable) {
+        if (!pendingPlot) return;
+        const auto &scene = *pendingPlot;
+        place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
+                         .plot = PlotScene{scene.act, scene.scene}});
+        pendingPlot.reset();
+    } else {
+        const auto scene = std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind);
+        if (scene == events.end()) return;
+        pendingPlot = PlotSceneEvent{scene->date, scene->sequence, scene->plot->act, scene->plot->scene};
+        events.erase(scene);
+    }
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && nextSequence && nextSequence != UINT64_MAX);
+    place(std::move(event));
+    ++nextSequence;
+}
+void WorldSchedule::place(WorldEvent event) {
     // Older saves may use every ordinary slot before a calendar event is seeded.
     if (usesReservedSlot(event.kind)) {
         require(events.size() < maxOtherEvents + reservedSlots &&
@@ -162,7 +190,6 @@ void WorldSchedule::insert(WorldEvent event) {
         const auto position = std::lower_bound(head + 1, events.end(), *head, eventPrecedes);
         std::rotate(head, head + 1, position);
     }
-    ++nextSequence;
 }
 std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     const auto end = std::ranges::find_if(events, [&](const auto &event) { return event.date >= now; });
@@ -182,6 +209,7 @@ void WorldSchedule::validate() const {
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
         validateEvent(event);
+        require(!pendingPlot || event.kind != WorldEventKind::PlotScene);
         if (usesReservedSlot(event.kind)) require(reserved.insert(event.kind).second);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {

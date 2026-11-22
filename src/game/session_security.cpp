@@ -2,6 +2,7 @@
 #include "game/session_security.h"
 #include "game/session_start_date.h"
 #include "game/player_financial.h"
+#include "game/plot.h"
 #include "scripts/program.h"
 #include "debug/log.h"
 #include "game/game_session.h"
@@ -627,7 +628,9 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         for (const auto &event : due) {
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
-                if (event.kind == WorldEventKind::NpcMissionDispatch) {
+                if (event.kind == WorldEventKind::PlotScene) {
+                    runPlotScene(*_content, after, schedule, *event.plot, _cancellation);
+                } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                     auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
                     after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
                     dispatched.observation.eventSequence=event.sequence;dispatched.observation.scheduledDate=event.date;

@@ -68,9 +68,23 @@ Body 95 stores `plot_revelation_version` independently of each computer's
 infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
-pending scene stays outside the runnable event list until its handler is
-implemented, so an overdue deadline cannot stall the clock or consume other
-due events. [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+base pack keeps the pending scene outside the runnable event list. A selected
+`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` promotes
+the saved scene into the ordinary scheduler, preserving its date and sequence.
+Reopening without a scene provider returns that event to the retained slot.
+Body 98 stores runnable `plot-scene` events and can retain later positive
+act/scene IDs in `pending_plot`. Bodies 95 through 97 retain the opening
+Act 1 scene 2 shape. [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+
+The selected stateless `run(date, act, scene) -> nil` receives the current
+world date and the scheduled IDs. It runs in the scheduler's strictly due
+prefix with ordinary insertion order, the same fast-clock head shift and at
+most two passes per tick. `random(minimum, maximum)` uses the session stream.
+`news(type, headline_key, details_key)` prepends a dated story using qualified
+catalog keys. `schedule_scene(date, act, scene)` inserts one successor with
+positive uint32 fields. The event removal, news, RNG and successor publish
+together. A callback failure leaves the live world and saved slot intact.
+The shipped Act 1 scene still needs its gameplay handler.
 
 ## Implemented M9a3 session creation
 
@@ -976,7 +990,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 97. Body 97 retains the entered holder of
+conversion accepts bodies 1 through 98. [Body 98](#opening-campaign-state)
+retains runnable plot events. Body 97 retains the entered holder of
 a [Player bank account](financial-world.md#player-account-storage).
 The `protovision` and `introversion`
 roles require bodies 94 and 93 respectively, with captured standalone password

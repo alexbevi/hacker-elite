@@ -108,6 +108,15 @@ check, a date-only provider leaves the initial queue intact for inspection in
 the first save. The test compares all nine types, deadlines and insertion IDs,
 then checks the separately retained campaign scene's later insertion ID.
 
+The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
+`0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`
+ordering. A synthetic scene provider checks an equal-date ordinary event, the
+fast clock shifting the scene head, an already due successor on pass two, and
+restore before and after execution. A failing provider checks rollback after
+requesting news, RNG and a successor. The Internal Services news reader shows
+the scheduled headline and article from a selected provider. The original
+scene's gameplay remains open.
+
 `World::Update` calls `UpdateBTree` `0x08058860` for each tree in order.
 `UpdateBTree` converts the current tree into a value array before invoking
 virtual `Update` on its entries. `Company::Update` `0x081026f0` and

@@ -3026,6 +3026,13 @@
         "host_calls": 65536
       }
     },
+    "world.plot-scene": {
+      "script": "scripts/plot.lua",
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer", "integer", "integer"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "world.lan": {
       "script": "scripts/company_world.lua",
       "exports": {

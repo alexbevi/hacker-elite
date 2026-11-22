@@ -241,7 +241,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             auto &world = *session.state();
             auto &news = *world.news;
             const auto beforeCount = news.size();
-            news.insert(news.begin(), {world.date, 0, "", "", "New report", "New article text"});
+            if (test == "news-custom") {
+                world.plotRevelationVersion = 0.1f;
+                world.worldSchedule->insertPlotScene(world.date - 1, {2, 1});
+            } else news.insert(news.begin(), {world.date, 0, "", "", "New report", "New article text"});
             auto &events = world.worldSchedule->events;
             std::ranges::find(events, WorldEventKind::OfferExpiry, &WorldEvent::kind)->date = world.date - 1;
             std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -255,6 +258,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("news_item_0")->caption == "New report" && body->caption == previousArticle &&
                         snapshot() == withNewReport && diskSnapshot(home) == disk,
                     "A newly published report displaced the open article or rewrote the save");
+            if (test == "news-custom") {
+                click("news_item_0");
+                require(body->caption == "New article text", "The reader lost the scheduled scene's article");
+            }
             click("news_older");
             require(button("news_item_2")->caption == (test == "news-custom" ? "Archive report 6" : ""),
                     "The reader did not reflect the archived news after housekeeping");

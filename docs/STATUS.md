@@ -120,8 +120,9 @@ and [test-selection policy](TESTING.md).
   [public bulletin](content/authentication.md#andromeda-bulletin). [Campaign opening](content/sessions.md#opening-campaign-state)
   stores the global Revelation version and the first scene's deadline and
   queue identity. A saved [plot personal computer](content/authentication.md#plot-personal-computer)
-  opens its password field, Files and Mail settings. Remaining object updates
-  and live plot dispatch are open.
+  opens its password field, Files and Mail settings. Selected scene rules can
+  publish news and a successor through the live scheduler. The built-in scene
+  handler and remaining campaign object updates are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC

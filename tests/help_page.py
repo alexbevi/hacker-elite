@@ -82,7 +82,7 @@ def variants(root, base):
 
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)
-    manifest["requires"] += ["recent-hacks-v1", "mission-expiry-v1", "world-housekeeping-v1"]
+    manifest["requires"] += ["recent-hacks-v1", "mission-expiry-v1", "world-housekeeping-v1", "plot-scene-v1"]
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
     behavior["script"] = "scripts/flow.lua"
@@ -96,6 +96,19 @@ def variants(root, base):
     (folder / "scripts/expiry.lua").write_text(source.replace(
         "host.expire_news(now - 43200 * 60, true)", "host.expire_news(now - 90 * 86400, true)"
     ))
+    scene = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.plot-scene"])
+    scene["script"] = "scripts/scene.lua"
+    manifest["behaviors"]["scene"] = scene
+    manifest["replacements"]["org.hackerelite.base:world.plot-scene"] = "scene"
+    (folder / "scripts/scene.lua").write_text('''return {run=function(date, act, scene)
+        assert(act == 2 and scene == 1)
+        host.news(1, "org.example.flow:scene-headline", "org.example.flow:scene-details")
+        return nil
+    end}''')
+    catalog = folder / "locales/en.json"
+    messages = json.loads(catalog.read_text())
+    messages["messages"].update({"scene-headline": "New report", "scene-details": "New article text"})
+    write_json(catalog, messages)
     write_json(folder / "manifest.json", manifest)
     rule = (base / "scripts/recent_hacks.lua").read_text()
     (folder / "scripts/flow.lua").write_text(rule.replace(
