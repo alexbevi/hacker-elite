@@ -78,16 +78,23 @@ if __name__ == "__main__":
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         manifest["requires"] += ["authored-lan-opening-v1", "company-world-v1", "company-stock-v1",
                                   "company-mainframe-creation-v1", "company-lan-creation-v1",
-                                  "company-access-terminal-v1", "computer-revelation-v1"]
+                                  "company-access-terminal-v1", "computer-revelation-v1", "plot-companies-v1"]
         declaration = copy.deepcopy(model["behaviors"]["world.authored-lan"])
         declaration["script"] = "scripts/import.lua"
-        manifest["behaviors"] = {"import": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.authored-lan": "import"}
+        plot = copy.deepcopy(model["behaviors"]["world.plot-companies"])
+        plot["script"] = declaration["script"]
+        manifest["behaviors"] = {"import": declaration, "plot": plot}
+        manifest["replacements"] = {"org.hackerelite.base:world.authored-lan": "import",
+                                    "org.hackerelite.base:world.plot-companies": "plot"}
         write_json(pack / "manifest.json", manifest)
         source = (Path(base) / "scripts/company_world.lua").read_text()
         native = 'host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)'
         assert source.count(native) == 1
-        (pack / declaration["script"]).write_text(source.replace(native, native.replace("0x40, 5", "0x40, 6")))
+        arc = 'plot_company("ARC", 2, 50, -100, 8, 600)'
+        assert source.count(arc) == 1
+        (pack / declaration["script"]).write_text(
+            source.replace(native, native.replace("0x40, 5", "0x40, 6")).replace(arc, arc.replace("-100", "-99"))
+        )
         result = subprocess.run(
             [
                 contract,

@@ -138,7 +138,8 @@
     "access-logs-console-v1",
     "central-mainframe-v1",
     "lan-factory-v1",
-    "authored-lan-opening-v1"
+    "authored-lan-opening-v1",
+    "plot-companies-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -2980,6 +2981,18 @@
           ],
           "result": "nil"
         }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
+      }
+    },
+    "world.plot-companies": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "initialize": {"function": "plot_companies", "arguments": [], "result": "nil"}
       },
       "state_schema": null,
       "limits": {

@@ -65,13 +65,18 @@ local function company_dimensions()
     return size, growth, alignment
 end
 
-local function build_company(company, size, growth, alignment, passwords)
+local function public_access(company)
     local public, px, py = location()
     local public_speed = truncate(normal(-1.0, -0x1.99999ap-4))
     host.computer(public, company .. " Public Access Server", company,
         prefix .. "computer.public", prefix .. "company.name", px, py, true, 1, true,
         1, public_speed, 0, 0, true, true)
     host.revelation_version(public, 0.0)
+    return public
+end
+
+local function build_company(company, size, growth, alignment, passwords)
+    local public = public_access(company)
     local function register()
         host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
     end
@@ -101,6 +106,50 @@ local function build_company(company, size, growth, alignment, passwords)
     host.create_lan(company)
     for _ = 1, size // 20 do access_terminal(company) end
     host.initialize_stock(company)
+end
+
+local function plot_officer()
+    local eligible = {}
+    for slot = 1, host.person_count() do
+        if host.person_targetable(slot) and host.person_status(slot) == 0 then
+            eligible[#eligible + 1] = slot
+        end
+    end
+    if #eligible == 0 then return host.create_person() end
+    return host.person_name(eligible[host.random(1, #eligible)])
+end
+
+local function plot_company(company, kind, size, alignment, terminals, cypher)
+    host.company(company, "", "", kind, size, 10, alignment, false)
+    local public = public_access(company)
+    local internal = host.create_internal_services(company)
+    local mainframe = host.create_mainframe(company)
+    local lan = host.create_lan(company)
+    local function officers(retire)
+        host.set_officer(company, "director", plot_officer(), retire)
+        host.set_officer(company, "administrator", plot_officer(), retire)
+    end
+    if cypher then
+        host.mainframe_cypher(mainframe, cypher, 10)
+        officers(true)
+    end
+    for _, address in ipairs({public, internal, mainframe, lan}) do host.retire_computer(address) end
+    for _ = 1, terminals do access_terminal(company) end
+    if not cypher then officers(false) end
+    host.attach_mailbox(company, public, "internal@" .. company .. ".net")
+    host.initialize_stock(company)
+end
+
+local function plot_companies()
+    host.world()
+    plot_company("ARC", 2, 50, -100, 8, 600)
+    local address, x, y = location()
+    host.computer(address, "Andromeda Access Terminal", "ARC", prefix .. "population.identity",
+        prefix .. "company.name", x, y, true, 1, false, 0, 20, 1, 0, true, true)
+    host.revelation_version(address, 0.0)
+    plot_company("Arunmor", 2, 50, 0, 8, 600)
+    plot_company("Darwin Research Associates", 4, 20, 0, 3)
+    return nil
 end
 
 local function initialize()
@@ -815,4 +864,4 @@ local function authored_lan(company, address, name, x, y)
 end
 
 return {lan_computer=lan_computer, central_mainframe=central_mainframe, initialize=initialize, file_server=file_server,
-    internal_services=internal_services, public_bank=public_bank, authored_lan=authored_lan}
+    internal_services=internal_services, public_bank=public_bank, authored_lan=authored_lan, plot_companies=plot_companies}

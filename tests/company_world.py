@@ -49,6 +49,11 @@ return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-stock-vectors.json", root / "stock.json")
         original = (example / "scripts/companies.lua").read_text()
         default = (base / "scripts/company_world.lua").read_text()
+        # These fixtures remove individual calls from the ordinary initializer.
+        before_plot, plot_and_opening = default.split("local function plot_officer()", 1)
+        opening = "local function initialize()"
+        _, after_plot = plot_and_opening.split(opening, 1)
+        default = (before_plot + opening + after_plot).replace(", plot_companies=plot_companies", "")
         mainframe = 'host.create_mainframe(company)'
         lan = 'host.create_lan(company)'
         terminal = 'for _ = 1, size // 20 do access_terminal(company) end'

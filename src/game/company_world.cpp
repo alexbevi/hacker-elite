@@ -7,6 +7,7 @@
 #include "game/actor_ratings.h"
 #include "game/actor_connections.h"
 #include "game/world_population.h"
+#include "game/world_name_index.h"
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
 #include "game/criminal_record.h"
@@ -25,6 +26,7 @@
 namespace HackerElite {
 namespace {
 constexpr auto authoredLanTarget = "org.hackerelite.base:world.authored-lan";
+constexpr auto plotCompaniesTarget = "org.hackerelite.base:world.plot-companies";
 void require(bool value, const char *reason) {
     if (!value) throw std::runtime_error(reason);
 }
@@ -50,7 +52,7 @@ std::int32_t recordUplinkRating(const SessionPerson &person) {
 }
 enum class PopulationDomain { Companies, People, OpeningCompanies, OpeningPeople, SocialSecurity, Criminal,
                               Financial, FinancialRecord, PersonFactory, FileServer, InternalServices,
-                              CentralMainframe, PublicBank, Lan, AuthoredLan };
+                              CentralMainframe, PublicBank, Lan, AuthoredLan, PlotCompanies };
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
@@ -61,6 +63,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool publicBank = domain == PopulationDomain::PublicBank;
     const bool lan = domain == PopulationDomain::Lan;
     const bool authored = domain == PopulationDomain::AuthoredLan;
+    const bool plot = domain == PopulationDomain::PlotCompanies;
     const bool computerFactory = fileServer || internal || mainframe || publicBank || lan;
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) {
@@ -73,7 +76,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const bool factory = domain == PopulationDomain::PersonFactory;
     const bool openingPeople = domain == PopulationDomain::OpeningPeople;
     const bool people = domain == PopulationDomain::People || openingPeople || factory;
-    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies || authored;
+    const bool companies = domain == PopulationDomain::Companies || domain == PopulationDomain::OpeningCompanies || authored || plot;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
     const bool financialRecord = domain == PopulationDomain::FinancialRecord;
@@ -95,6 +98,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         case PopulationDomain::PublicBank: return false;
         case PopulationDomain::Lan: return false;
         case PopulationDomain::AuthoredLan: return false;
+        case PopulationDomain::PlotCompanies: return false;
         }
         return false;
     };
@@ -116,7 +120,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     [&](const auto &person) { return person.person == *financialPerson; }),
                 "Financial records require one uncaptured person in a known financial world");
     }
-    const auto target = authored ? authoredLanTarget : lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
+    const auto target = plot ? plotCompaniesTarget : authored ? authoredLanTarget : lan ? lanFactoryTarget : publicBank ? publicBankFactoryTarget : mainframe ? centralMainframeFactoryTarget : internal ? internalServicesFactoryTarget : fileServer ? fileServerFactoryTarget : companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         factory ? personFactoryTarget : financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
@@ -139,6 +143,10 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 !selected.declaration.stateSchema && selected.declaration.exports.size() == 1 &&
                 matches("create", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}),
                 "Invalid authored LAN provider or opening state");
+    else if (plot) require(state.actorWorld && state.population && state.npcWorld &&
+                selected.requirements.contains("plot-companies-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && matches("initialize", {}),
+                "Invalid plot-company provider or opening state");
     else if (computerFactory) require(selected.requirements.contains(lan ? "lan-factory-v1" : publicBank ? "public-bank-v1" : mainframe ? "central-mainframe-v1" : internal ? "internal-services-v1" : "file-server-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1 && matches("create", {ScriptKind::String}, ScriptKind::String),
                 "Computer creation requires its factory feature and stateless create(string) -> string");
@@ -211,6 +219,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     const auto writing = [&] {
         active();
         require(declared, "Company world must be declared before its objects");
+    };
+    const auto previousCompanies = world.companies.size();
+    const auto newbornCompany = [&](std::string_view name) -> SessionCompany & {
+        writing();
+        const auto newborn = std::span(world.companies).subspan(previousCompanies);
+        const auto found = std::ranges::find(newborn, name, &SessionCompany::name);
+        require(found != newborn.end(), "Operation requires a newly declared company");
+        return *found;
     };
     const auto computer = [&](const ScriptValue &address) -> SessionComputer & {
         writing();
@@ -305,7 +321,10 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing(); require(world.companies.size() < 256, "Company-world company limit exceeded");
                 require(!factory || string(a[1]).empty(), "Person creation cannot create mailbox actors");
-                require(!companies || (!string(a[1]).empty() && !string(a[2]).empty()), "Company-world services must be declared");
+                if (plot) require(string(a[1]).empty() && string(a[2]).empty() && !std::get<bool>(a[7]),
+                                  "Plot-company services must be attached after birth");
+                else require(!companies || (!string(a[1]).empty() && !string(a[2]).empty()),
+                             "Company-world services must be declared");
                 if (authored) require(world.companies.size() == state.companyWorld->companies.size() &&
                                       string(a[0]) == definition->company && !std::get<bool>(a[7]),
                                       "An authored LAN requires its own untargetable mailbox company");
@@ -334,11 +353,15 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 else require(candidate.hosts.size() < maxWorldHosts && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
                 require(!computerFactory || (created.empty() && string(a[2]) == serverCompany),
                         "Computer creation is limited to one captured-company computer");
+                if (plot) (void)newbornCompany(string(a[2]));
                 const auto text = [&](const ScriptValue &id, const ScriptValue &value) {
                     return SessionText{std::string(target), string(id), {{companies || computerFactory ? "company" : "value", string(value)}}};
                 };
                 created.emplace(string(a[0]));
-                if (!reserved) candidate.hosts.push_back({string(a[0]), text(a[3], companies || computerFactory ? a[2] : a[1]), text(a[4], a[2]),
+                const auto title = plot && string(a[3]) == "org.hackerelite.base:world.population.identity"
+                    ? SessionText{std::string(target), string(a[3]), {{"value", string(a[1])}}}
+                    : text(a[3], companies || computerFactory ? a[2] : a[1]);
+                if (!reserved) candidate.hosts.push_back({string(a[0]), title, text(a[4], a[2]),
                     {integer(a[5], 0, 593), integer(a[6], 0, 314)}, static_cast<std::uint32_t>(integer(a[8], 0, 2)),
                     std::get<bool>(a[7]), {}, {}, std::get<bool>(a[9])});
                 world.computers.push_back({string(a[0]), string(a[1]), string(a[2]),
@@ -367,7 +390,6 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
-    const auto previousCompanies = world.companies.size();
     const auto requireCompanyBirthPhase = [&] {
         writing();
         require(!openingPeople || !openingRecordsDeclared,
@@ -381,27 +403,24 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 const auto declaredCompanies = std::span(world.companies).subspan(previousCompanies);
                 require(std::ranges::find(declaredCompanies, company, &SessionCompany::name) != declaredCompanies.end() &&
                             requested.emplace(company).second, "Company factory requires one request per newly declared company");
-                const CompanyWorldSource cachedSource{[&] { return map(); }, [&](std::string_view key) {
-                    const auto &bytes = readResource(key);
-                    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
-                }};
                 try {
                     candidate.randomSeed = random.state();
-                    auto result = create(content, candidate, company, cachedSource, cancellation);
+                    auto result = create(content, candidate, company, openingSource, cancellation);
                     candidate = std::move(result.state);
                     random = SessionRandom(candidate.randomSeed);
+                    if (plot && !result.address.empty()) created.insert(result.address);
                     return std::move(result.address);
                 } catch (const ScriptError &error) { childFailure = error.reason; throw; }
             }});
     };
-    if (authored || (openingPeople && selected.requirements.contains("internal-services-v1")))
+    if (plot || authored || (openingPeople && selected.requirements.contains("internal-services-v1")))
         bindCompanyFactory("create_internal_services", prepareInternalServices);
     if (companies || domain == PopulationDomain::Financial || openingPeople) {
-        if (selected.requirements.contains("company-mainframe-creation-v1"))
+        if (plot || selected.requirements.contains("company-mainframe-creation-v1"))
             bindCompanyFactory("create_mainframe", prepareCentralMainframe);
-        if (selected.requirements.contains("company-lan-creation-v1"))
+        if (plot || selected.requirements.contains("company-lan-creation-v1"))
             bindCompanyFactory("create_lan", prepareLanComputer);
-        if (selected.requirements.contains("company-stock-v1")) {
+        if (plot || selected.requirements.contains("company-stock-v1")) {
             declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
                 [&, initialized = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                     requireCompanyBirthPhase();
@@ -415,7 +434,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     return {};
                 }});
         }
-        if (!openingPeople && selected.requirements.contains("company-access-terminal-v1")) {
+        if (plot || (!openingPeople && selected.requirements.contains("company-access-terminal-v1"))) {
             declarations.push_back({"access_terminal", {ScriptKind::String}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
                     auto &machine = computer(a[0]);
@@ -426,6 +445,103 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     return {};
                 }});
         }
+    }
+    std::vector<std::size_t> plotPeople;
+    if (plot) {
+        const auto personAt = [&](const ScriptValue &slot) -> const SessionActorReference & {
+            active();
+            const auto index = integer(slot, 1, static_cast<std::int32_t>(plotPeople.size())) - 1;
+            return candidate.actorWorld->order[plotPeople[index]];
+        };
+        const auto targetable = [&](const SessionActorReference &actor) {
+            if (const auto *person = std::get_if<PersonActor>(&actor)) return candidate.findPerson(person->person)->targetable;
+            if (const auto *mailbox = std::get_if<MailboxActor>(&actor)) {
+                const auto company = std::ranges::find(world.companies, mailbox->company, &SessionCompany::name);
+                return company->mailboxTargetable;
+            }
+            return false;
+        };
+        declarations.push_back({"person_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+            active();
+            const auto &order = candidate.actorWorld->order;
+            if (plotPeople.size() != order.size()) plotPeople = namePreorder(order.size(), [&](std::size_t index) {
+                return candidate.actorFacts(order[index])->name;
+            });
+            return std::int64_t(plotPeople.size());
+        }});
+        declarations.push_back({"person_name", {ScriptKind::Integer}, ScriptKind::String, [&, personAt](auto a) -> ScriptValue {
+            return std::string(candidate.actorFacts(personAt(a[0]))->name);
+        }});
+        declarations.push_back({"person_targetable", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [personAt, targetable](auto a) -> ScriptValue { return targetable(personAt(a[0])); }});
+        declarations.push_back({"person_status", {ScriptKind::Integer}, ScriptKind::Integer, [&, personAt](auto a) -> ScriptValue {
+            const auto status = candidate.actorFacts(personAt(a[0]))->status;
+            require(status.has_value(), "Plot officer status is unavailable");
+            return std::int64_t(*status);
+        }});
+        declarations.push_back({"create_person", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+            writing();
+            try {
+                candidate.randomSeed = random.state();
+                auto result = preparePersonCreation(content, candidate, openingSource, PersonKind::Ordinary, cancellation);
+                candidate = std::move(result.state);
+                random = SessionRandom(candidate.randomSeed);
+                return candidate.findPerson(result.person)->name;
+            } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+        }});
+        declarations.push_back({"set_officer", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Boolean},
+            ScriptKind::Nil, [&, targetable](auto a) -> ScriptValue {
+                auto &company = newbornCompany(string(a[0]));
+                const auto actor = candidate.findActor(string(a[2]));
+                require(actor && targetable(*actor) && candidate.actorFacts(*actor)->status == 0,
+                        "Plot officer must be a targetable person with status zero");
+                const auto &role = string(a[1]);
+                require(role == "director" || role == "administrator", "Unknown plot officer role");
+                auto &officer = role == "director" ? company.managingDirector : company.administrator;
+                require(!officer, "Plot officer was already assigned");
+                officer = string(a[2]);
+                if (std::get<bool>(a[3])) {
+                    if (const auto *person = std::get_if<PersonActor>(&*actor)) candidate.findPerson(person->person)->targetable = false;
+                    else if (const auto *mailbox = std::get_if<MailboxActor>(&*actor)) {
+                        const auto owner = std::ranges::find(world.companies, mailbox->company, &SessionCompany::name);
+                        owner->mailboxTargetable = false;
+                    }
+                }
+                return {};
+            }});
+        declarations.push_back({"retire_computer", {ScriptKind::String}, ScriptKind::Nil, [&](auto a) -> ScriptValue {
+            auto &value = computer(a[0]);
+            host(value.address).targetable = false;
+            return {};
+        }});
+        declarations.push_back({"mainframe_cypher", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+            ScriptKind::Nil, [&](auto a) -> ScriptValue {
+            auto &value = computer(a[0]);
+            require(value.security.type == 4 && value.highSecurity && !value.cypherDifficulty,
+                    "Plot cypher requires a new high-security mainframe without a cypher");
+            value.cypherDifficulty = integer(a[1], 0);
+            value.highSecurity->push_back({SecurityChallengeKind::Cypher, integer(a[2], 0)});
+            return {};
+        }});
+        declarations.push_back({"attach_mailbox", {ScriptKind::String, ScriptKind::String, ScriptKind::String},
+            ScriptKind::Nil, [&](auto a) -> ScriptValue {
+                auto &company = newbornCompany(string(a[0]));
+                const auto &publicServer = computer(a[1]);
+                require(company.mailbox.empty() && !string(a[2]).empty() && publicServer.company == company.name &&
+                            publicServer.security.type == 1, "Plot mailbox requires its new public server");
+                company.publicHost = publicServer.address;
+                company.mailbox = string(a[2]);
+                auto &actors = *candidate.actorWorld;
+                actors.order.push_back(MailboxActor{company.name});
+                actors.mailboxes.push_back({company.name, company.publicHost, {},
+                    createRatings({ActorRatingKind::Mailbox}), SessionIncomingMail{}});
+                auto &mailbox = actors.mailboxes.back();
+                try {
+                    mailbox.connection = createActorConnection(content, candidate, ActorConnectionKind::Mailbox,
+                        mailbox.localHost, cancellation);
+                } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                return {};
+            }});
     }
     if (financialRecord) std::erase_if(declarations, [](const auto &host) {
         return host.name != "world" && host.name != "resource" && host.name != "random" && host.name != "random31";
@@ -1345,6 +1461,9 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         math.end();
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
+        if (plot) for (const auto &company : std::span(world.companies).subspan(previousCompanies))
+            require(company.administrator && company.managingDirector && !company.mailbox.empty() && !company.publicHost.empty(),
+                    "Plot company is missing officers or its public service");
         require(!naming || namesCaptured, "Population initializer omitted naming pools");
         require(!openingPeople || companiesOpened, "Opening initializer omitted ordinary companies");
         require(openingRecordsComplete(), "Opening initializer omitted record databases or person records");
@@ -1371,7 +1490,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         stopped();
         return {std::move(candidate), std::move(serverAddress)};
     } catch (const ScriptError &error) {
-        const auto context = authored ? "Authored LAN creation" : lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
+        const auto context = plot ? "Plot-company creation" : authored ? "Authored LAN creation" : lan ? "LAN creation" : publicBank ? "Public bank creation" : mainframe ? "Central-mainframe creation" : internal ? "Internal-services creation" : fileServer ? "File server creation" : factory ? "Person creation" : financial ? "Financial world generation" :
             criminal ? "Criminal world generation" : !companies ? "Population generation" : "Company world generation";
         throw ScriptError(childFailure.value_or(error.reason), std::string(context) + " failed: " + selected.provider);
     } catch (...) {
@@ -1449,6 +1568,10 @@ SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &
 SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::Companies, content, state, source, std::move(cancellation)).state;
+}
+SessionState preparePlotCompanies(const ContentSet &content, const SessionState &state,
+                                  const CompanyWorldSource &source, ScriptCancellation cancellation) {
+    return prepareGeneratedWorld(PopulationDomain::PlotCompanies, content, state, source, std::move(cancellation)).state;
 }
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation) {

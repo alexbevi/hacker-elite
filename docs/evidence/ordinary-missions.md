@@ -63,7 +63,7 @@ Linux x86 program at revision `1792877132011:57ded7a6:3`.
 | Initializer | Address | World changes |
 | --- | --- | --- |
 | ARC | `0x08150dc0` | Register type 2, size 50, growth 10, alignment -100. Create public, internal, mainframe and LAN computers in that order. Attach the 600-difficulty cypher as mainframe page 7, returning to page 0. Select the boss, mark that person untargetable, then select and mark the administrator. Mark the four computers untargetable, generate eight untargetable access terminals, create the company mailbox at the public computer, then call `Grow(0)`. |
-| Andromeda | `0x08151140` | Generate one location and register an untargetable ordinary computer owned by ARC with trace speed 20 and trace action 1. Its public welcome leads to a menu with three message pages, each returning to that menu. There is no separate Andromeda company birth in this function. |
+| Andromeda | `0x08151140` | Generate one location and register an untargetable ordinary computer owned by ARC with trace speed 20 and trace action 1. `NameGenerator::GenerateAccessTerminalName` `0x0813f960` supplies the raw name `Andromeda Access Terminal`. Its public welcome leads to a menu with three message pages, each returning to that menu. There is no separate Andromeda company birth in this function. |
 | Arunmor | `0x08150a30` | Same computer order, cypher, actor changes, eight terminals and mailbox as ARC. Type 2, size 50, growth 10, alignment 0. |
 | Darwin Research Associates | `0x08150750` | Register type 4, size 20, growth 10, alignment 0. Create and mark the four computers untargetable in the same order, then generate three untargetable access terminals. Select boss and administrator after the terminals. Both remain eligible for later targeting. Create the mailbox and call `Grow(0)`. The initializer adds no cypher page. |
 
@@ -72,6 +72,12 @@ tree on every call, retains targetable people with status zero, and creates
 a person if the cohort is empty. ARC and Arunmor retire their selected boss
 before the next cohort is built. Darwin makes both selections from the same
 eligibility conditions.
+
+The [selected plot-company initializer](../content/world.md#plot-company-startup)
+runs after the mounted LANs. It maps the mainframe page-7 registration to a
+third challenge in the shared high-security controller and retains the 600
+difficulty. Andromeda's birth is saved as a named computer with the ARC
+affiliation. Its navigation and messages still need a C++ page controller.
 
 The initializer then calls `Run_Act1Scene1` `0x0814d4c0`. It sets the binary32
 value at plot offset `+0x250` to 0.2 and schedules act 1 scene 2 for midnight
@@ -2695,9 +2701,9 @@ The default `world.companies` invokes selected `world.central-mainframe` after
 Internal Services and company registration. Selected `world.lan` observes
 that mainframe and the resulting RNG before the next company's draws.
 [Financial initialization](financial-missions.md#selected-financial-preparation)
-uses the same factories for bank companies. Plot-company construction is open,
-and the standalone host order affects later draws. The opening keeps the kind-8
-target mask at 4.
+uses the same factories for bank companies. [Plot-company startup](#plot-company-opening)
+calls both factories after mounted LANs. The opening keeps the kind-8 target
+mask at 4.
 [`company-world-contract`](../../tests/company_world.py) compares the shared
 host order and RNG with explicit factory calls. It also checks replacements,
 LAN decline, late child rollback and restore.

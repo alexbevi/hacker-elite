@@ -213,8 +213,10 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         *state = prepareInitialMissionOffers(content, *state, cancellation, worldSource ? worldSource : &generationSource);
     }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-    if (origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted())
+    if (origin == SessionOrigin::Created && newMailboxes && runtimeResources.mounted()) {
         *state = prepareAuthoredLans(content, *state, *worldSource, runtimeResources, cancellation);
+        *state = preparePlotCompanies(content, *state, *worldSource, cancellation);
+    }
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);

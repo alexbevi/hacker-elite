@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
 #ifndef _WIN32
 #include <csignal>
@@ -51,6 +52,61 @@ Files snapshot(const fs::path &root) {
 }
 
 constexpr auto authoredAddress = "111.402.77.9";
+void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool beforeWarmUp) {
+    const auto &world = *state.companyWorld;
+    const auto authored = std::ranges::find(world.computers, authoredAddress, &SessionComputer::address);
+    require(authored != world.computers.end(), "Plot startup fixture lost its authored LAN");
+    auto machine = std::next(authored);
+    const auto verifyCompany = [&](const char *name, int type, int size, int alignment, int terminals, bool retiresOfficers) {
+        const auto company = std::ranges::find(world.companies, name, &SessionCompany::name);
+        require(company != world.companies.end() && company->type == type && company->alignment == alignment &&
+                    (!beforeWarmUp || (company->size == size && company->growth == 10)) && company->stock &&
+                    company->stock->prices[company->stock->month] > 0 && !company->mailboxTargetable &&
+                    company->mailbox == std::string("internal@") + name + ".net" &&
+                    company->administrator && company->managingDirector,
+                "Plot startup omitted the company facts, officers, mailbox or first stock quote");
+        for (const auto *officer : {&*company->managingDirector, &*company->administrator}) {
+            const auto actor = state.findActor(*officer);
+            require(actor && std::holds_alternative<PersonActor>(*actor) &&
+                        state.findPerson(std::get<PersonActor>(*actor).person)->targetable != retiresOfficers,
+                    "Plot startup changed officer eligibility");
+        }
+        require(!retiresOfficers || company->managingDirector != company->administrator,
+                "Plot startup selected the same retired person twice");
+        const auto mailbox = state.actorFacts(MailboxActor{name});
+        require(mailbox && mailbox->localHost == company->publicHost,
+                "Plot mailbox was detached from its public access server");
+        require(machine != world.computers.end() && machine->address == company->publicHost,
+                "Plot company did not create its public server first");
+        for (const int kind : {1, 2, 4, 0x40}) {
+            require(machine != world.computers.end() && machine->company == name && machine->security.type == kind &&
+                        state.findHost(machine->address)->targetable == false,
+                    "Plot company computer order or targetability changed");
+            if (kind == 4) {
+                const auto expected = retiresOfficers ? std::optional<std::int32_t>{600} : std::nullopt;
+                require(machine->cypherDifficulty == expected && machine->highSecurity &&
+                            machine->highSecurity->size() == (retiresOfficers ? 3 : 2) &&
+                            (!retiresOfficers || machine->highSecurity->back().kind == SecurityChallengeKind::Cypher),
+                        "Plot mainframe did not preserve its cypher admission");
+            }
+            ++machine;
+        }
+        for (int i = 0; i < terminals; ++i, ++machine) {
+            require(machine != world.computers.end() && machine->company == name &&
+                        machine->layout == ComputerLayout::AccessTerminal && state.findHost(machine->address)->targetable == false,
+                    "Plot startup omitted a company access terminal");
+        }
+    };
+    verifyCompany("ARC", 2, 50, arcAlignment, 8, true);
+    require(machine != world.computers.end() && machine->name == "Andromeda Access Terminal" &&
+                machine->company == "ARC" && machine->security.type == 0 && machine->security.speed == 20 &&
+                machine->security.action == 1 && state.findHost(machine->address)->targetable == false,
+            "Andromeda did not open as an untargetable computer between ARC and Arunmor");
+    ++machine;
+    verifyCompany("Arunmor", 2, 50, 0, 8, true);
+    verifyCompany("Darwin Research Associates", 4, 20, 0, 3, false);
+}
+
 void verifyAuthoredLan(const SessionState &state, int speed) {
     const auto &world = *state.companyWorld;
     const auto company = std::ranges::find(world.companies, "Copper Lab", &SessionCompany::name);
@@ -301,13 +357,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto &world = *state.companyWorld;
         require(std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
-                }) == 40 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 43 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.security.type == 4 && computer.highSecurity.has_value();
-                }) == 39 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 42 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::AccessTerminal;
                 }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         verifyAuthoredLan(state, 5);
+        verifyPlotCompanies(state, -100, false);
         fs::remove(authoredFile);
         Resources reopened;
         reopened.load(root, ResourceVariant::MacOS);
@@ -338,6 +395,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession resumed;
         resumed.publish(savedOpening, *shared->content);
         verifyAuthoredLan(*resumed.state(), 5);
+        verifyPlotCompanies(*resumed.state(), -100, false);
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);
         require(connection.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused normal dialling");
@@ -405,6 +463,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.boot() && frontend.session() && frontend.session()->generation == 1,
                 "Explicit startup retry did not publish a complete session");
         verifyAuthoredLan(*frontend.session(), 6);
+        verifyPlotCompanies(*frontend.session(), -99, true);
         fs::remove(authoredFile);
         leave(frontend, 100003);
         removeAgent("MaskRetry");

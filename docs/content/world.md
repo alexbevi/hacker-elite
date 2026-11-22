@@ -277,8 +277,8 @@ company name retain separate addresses and logs. The default chooses `data/compa
 `data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
 keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. Internal banks begin empty for
-later mission placement. Plot-company births remain open. Their omitted draws
-affect the subsequent [opening warm-up](sessions.md#session-starting-date-and-world-warm-up).
+later mission placement. [Plot-company births](#plot-company-startup) use the
+same mainframe and LAN factories after mounted LAN startup.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
@@ -729,6 +729,38 @@ main server. It includes the retail sample's node kinds, plus isolation bridges,
 log servers, fax printers, session key servers and radio nodes. If the selected
 provider fails, startup discards its candidate.
 [Native format and order](../evidence/ordinary-missions.md#mounted-lan-definitions)
+
+### Plot-company startup
+
+After mounted LAN startup, a new world activates
+`org.hackerelite.base:world.plot-companies` with `plot-companies-v1`, API 1 and
+`behaviors-v1`. Its stateless `initialize() -> nil` appends to the opening
+candidate before warm-up. A restored world uses its saved companies, people,
+computers, mailboxes and stocks without running the initializer.
+
+The provider calls `world()` and declares each new company with empty mailbox
+and public host fields. It can place computers and terminals, call the selected
+Internal Services, mainframe and LAN factories by company name, and initialize
+the stock of its new companies. `retire_computer(address)` clears targetability
+on a computer placed by this invocation. `mainframe_cypher(address, difficulty, security)`
+appends a cypher to a new mainframe's captured admission list.
+
+`person_count()`, `person_name(slot)`, `person_targetable(slot)` and
+`person_status(slot)` expose the actor name tree in one-based preorder. The
+provider chooses an eligible name or calls `create_person()` for a new ordinary
+person. It calls `set_officer(company, role, name, retire)` with `director` or
+`administrator` and an eligible status-zero person. Retirement immediately
+changes the next eligibility check. `attach_mailbox(company, public, name)`
+stages the untargetable actor at the new company's type-1 public server.
+Selected factories, actor preparation and RNG stay on the private candidate.
+
+The default creates ARC, Andromeda's ARC-affiliated terminal, Arunmor and
+Darwin Research Associates in that order. ARC and Arunmor add a
+600-difficulty cypher and retire both officers. Darwin draws officers after
+its terminals and leaves the officers eligible. The first save retains these
+facts through the existing company, computer and actor fields. Andromeda's
+story pages and campaign dispatch remain open.
+[Native constructors](../evidence/ordinary-missions.md#plot-company-opening)
 
 ### Selected LAN creation
 

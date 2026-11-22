@@ -51,4 +51,6 @@ ComputerCreation preparePublicBank(const ContentSet &content, const SessionState
 SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &state,
                                  const CompanyWorldSource &source, const Resources::Reader &resources,
                                  ScriptCancellation cancellation = {});
+SessionState preparePlotCompanies(const ContentSet &content, const SessionState &state,
+                                  const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 } // namespace HackerElite

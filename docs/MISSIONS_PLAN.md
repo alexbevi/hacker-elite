@@ -61,9 +61,9 @@ also generate a mainframe and LAN before their public bank. The [default opening
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)
 prepares each person's social, criminal, academic and financial records
 before the next birth.
-[Plot-company opening](evidence/ordinary-missions.md#plot-company-opening)
-requires the ordered ARC, Andromeda, Arunmor and Darwin computer and actor
-changes before scheduled story progression.
+[Plot-company opening](content/world.md#plot-company-startup) now stages ARC,
+Andromeda's terminal, Arunmor and Darwin before warm-up. Add Andromeda's story
+pages and recover the remaining campaign scenes and their effects.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
@@ -74,8 +74,7 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish plot-company setup after mounted LAN startup. The
-[Protovision game server](content/authentication.md#protovision-game-server)
+The [Protovision game server](content/authentication.md#protovision-game-server)
 opens its password gate, hints, briefing and exercise. The first Close
 records its special mission and news, then disconnects. Introversion's
 [notebook](content/authentication.md#introversion-notebook) opens from its
@@ -103,7 +102,7 @@ and [type-7 membership fee](content/financial-world.md#monthly-membership-fee)
 run through the shared scheduler alongside [type-1 company growth](content/world.md#monthly-company-growth).
 [Type-8 housekeeping](content/missions.md#type-8-housekeeping) ages computer
 logs, saved news and available offers in the same scheduled update.
-Government, ordinary and bank company births
+Government, ordinary, bank and plot company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
 Remaining opening work includes computer/person update branches and plot
 dispatch. [Player registration](content/sessions.md#opening-player-registration)

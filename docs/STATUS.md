@@ -111,8 +111,10 @@ and [test-selection policy](TESTING.md).
   save. The [welcome message and test mission](content/sessions.md#opening-delivery)
   use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) truncates its
-  company dimensions from the extended draws. Plot-company births and the
-  remaining object and plot updates are open.
+  company dimensions from the extended draws. [Plot-company startup](content/world.md#plot-company-startup)
+  follows mounted LANs, saving the computers, officer selections, mailboxes
+  and stock quotes. Andromeda's story pages, remaining object updates and
+  plot dispatch are open.
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
   and Uplink credits, with captured security and company mailboxes. InterNIC
