@@ -449,8 +449,18 @@ requires an unassigned type-0 computer with a saved password challenge. A
 layout, high-security parent, record database or financial bank disqualifies
 the site. An empty result leaves the role absent. Recovery leaves the saved
 challenge and listing alone. The [notebook](authentication.md#introversion-notebook)
-opens through the saved link and shared password controller. Protovision entry
-remains open.
+opens through the saved link and shared password controller.
+
+The Protovision birth stores its fixed challenge and `protovision` role
+without changing the constructor's RNG order. On restore, the selected
+stateless `world.protovision.recover() -> nil` can call
+`recognize_site(address, name, company, password, difficulty)` once. The
+query recognizes an existing unassigned type-0 computer with the exact raw
+identity and no other layout, high-security parent, database or bank. A match
+supplies the role and fills a missing challenge. A challenge already saved on
+that computer takes precedence. Recovery publishes on the private candidate
+and does not write storage. The [game-server entry](authentication.md#protovision-game-server)
+uses the captured challenge directly.
 
 [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)

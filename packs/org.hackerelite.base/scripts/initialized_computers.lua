@@ -89,6 +89,8 @@ end
 
 local market, market_name = "456.789.159.459", "International Stock Market System"
 local studio_ip, studio = "128.128.128.128", "Introversion Software"
+local game_ip, game_name, game_owner = "284.345.42.283", "Protovision Game Server", "Protovision"
+local game_password, game_difficulty = "joshua", -1
 local notices = {
     ["ocp-notice"] = {address = "265.125.767.1", name = "OCP remote monitoring system", owner = "OCP"},
     ["sjgames-notice"] = {address = "849.23.459.24", name = "Steve Jackson Games Server", owner = "Steve Jackson Games"},
@@ -104,10 +106,10 @@ local function early_fixed_sites()
     host.account(market, "guest", "guest", 10)
     host.role("stock-market", market)
 
-    local game, game_name = "284.345.42.283", "Protovision Game Server"
-    fixed_location(game, game_name, "Protovision", true)
-    fixed_computer(game, game_name, "Protovision", 30, 9, 0)
-    host.password_challenge(game, "joshua", -1)
+    fixed_location(game_ip, game_name, game_owner, true)
+    fixed_computer(game_ip, game_name, game_owner, 30, 9, 0)
+    host.password_challenge(game_ip, game_password, game_difficulty)
+    host.role("protovision", game_ip)
 
     local function company_site(address, name, owner, listed, size, growth, alignment)
         fixed_location(address, name, owner, listed)
@@ -225,7 +227,12 @@ end
 local function recover_introversion()
     return host.existing_site(studio_ip, studio, studio) and studio_ip or ""
 end
+local function recover_protovision()
+    host.recognize_site(game_ip, game_name, game_owner, game_password, game_difficulty)
+    return nil
+end
 
 return {initialize=initialize, administration_cypher=function() return 300 end, recover_market=recover_market,
     recover_notice=recover_notice, recover_introversion=recover_introversion,
+    recover_protovision=recover_protovision,
     password_challenges=password_challenges, register=register}

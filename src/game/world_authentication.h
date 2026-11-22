@@ -24,7 +24,8 @@ enum class RemoteOperation {
     ReadBankStatement,
     BrowseStocks,
     TradeStocks,
-    BrowseProjectNotes
+    BrowseProjectNotes,
+    BrowseGames
 };
 std::string_view remoteOperationName(RemoteOperation operation);
 struct RemotePrincipal {

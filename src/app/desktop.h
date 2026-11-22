@@ -203,7 +203,8 @@ private:
     void installRemoteLinks();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
-    void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr);
+    void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr,
+                               Connection *connection = nullptr);
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
@@ -305,7 +306,7 @@ private:
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
     std::optional<SessionStockRegistration> _nextStockRegistration;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
-    std::optional<PublicServicePage::ProjectAccess> _nextProjectAccess;
+    std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<std::string> _passwordAttempt;
     std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;

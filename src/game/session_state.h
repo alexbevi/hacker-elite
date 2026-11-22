@@ -146,12 +146,15 @@ struct LanTopology {
     bool operator==(const LanTopology &) const = default;
 };
 enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket,
-                                     OcpNotice, SjGamesNotice, UplinkCredits, Introversion };
+                                     OcpNotice, SjGamesNotice, UplinkCredits, Introversion, Protovision };
 inline constexpr std::array fixedNoticeRoles{InitializedComputerRole::OcpNotice, InitializedComputerRole::SjGamesNotice,
                                               InitializedComputerRole::UplinkCredits};
 constexpr bool isFixedNoticeRole(InitializedComputerRole role) {
     return role == InitializedComputerRole::OcpNotice || role == InitializedComputerRole::SjGamesNotice ||
         role == InitializedComputerRole::UplinkCredits;
+}
+constexpr bool isScopedPasswordRole(std::optional<InitializedComputerRole> role) {
+    return role == InitializedComputerRole::Introversion || role == InitializedComputerRole::Protovision;
 }
 struct SessionComputer {
     std::string address, name, company;

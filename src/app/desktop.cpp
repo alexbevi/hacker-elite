@@ -235,7 +235,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
         _messageOwner = MessageOwner::Public;
     else if (source == "bank")
         _messageOwner = MessageOwner::Bank;
-    else if (source == "public-service")
+    else if (source == "public-service" || source == "public-topic")
         _messageOwner = MessageOwner::PublicService;
     struct Call {
         Desktop &owner;
@@ -268,7 +268,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
-            owner._nextProjectAccess.reset();
+            owner._nextTopicAccess.reset();
             owner._nextCompanyPhone.reset();
             owner._passwordAttempt.reset();
         }
@@ -507,7 +507,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                   kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
                                   kind == "stock-market" ? "stock-market-welcome" :
                                   kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ||
-                                  kind == "fixed-notice" || kind == "introversion" ? kind : "about");
+                                  kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ? kind : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -518,15 +518,15 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "public-service") {
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
-        if (action == "menu" && _service->kind() == PublicServiceKind::Introversion && _service->isProjectTopic()) {
+        if (action == "menu" && _service->isTopic()) {
             const auto *principal = _session->remotePrincipal();
-            if (!principal) throw std::logic_error("Project return requires its authenticated connection");
-            _nextProjectAccess = PublicServicePage::ProjectAccess{*principal,
-                _session->permitsRemote(RemoteOperation::BrowseProjectNotes), {}};
+            if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
+            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+                _session->permitsRemote(PublicServicePage::topicOperation(_service->kind())), {}};
             _effect = Effect::PublicService;
         } else if (action=="menu" && _service->kind() != PublicServiceKind::LanRouter &&
             _service->kind() != PublicServiceKind::AccessTerminal && _service->kind() != PublicServiceKind::FixedNotice &&
-            _service->kind() != PublicServiceKind::Introversion &&
+            PublicServicePage::topics(_service->kind()).empty() &&
             (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
         else if (action=="browse" && _service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration())
             _effect=Effect::RemoteLinks;
@@ -580,15 +580,16 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
                                                                      : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
-    } else if (source == "introversion") {
-        const auto &topics = PublicServicePage::projectTopics;
+    } else if (source == "public-topic") {
+        if (!_service || _service->isWelcome() || _service->isTopic())
+            throw std::logic_error("Topic requires its current menu");
+        const auto topics = PublicServicePage::topics(_service->kind());
         const auto topic = std::ranges::find(topics, action);
         const auto *principal = _session->remotePrincipal();
-        if (!_service || _service->kind() != PublicServiceKind::Introversion || _service->isWelcome() ||
-            _service->isProjectTopic() || topic == topics.end() || !principal ||
-            !_session->permitsRemote(RemoteOperation::BrowseProjectNotes))
-            throw std::logic_error("Project topic requires its authorized menu");
-        _nextProjectAccess = PublicServicePage::ProjectAccess{*principal, true, *topic};
+        if (topic == topics.end() || !principal ||
+            !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
+            throw std::logic_error("Topic requires its authorized menu");
+        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, std::string(*topic)};
         _effect = Effect::PublicService;
     } else if (source == "lan-view") {
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
@@ -615,15 +616,16 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
             throw std::logic_error("Password publication requires its current field");
         if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
+            const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
             if (_session->lanPasswordNode()) {
                 _nextAuthentication.emplace(std::move(*authentication));
                 _effect = _session->atLanLogServer() ? Effect::Logs : Effect::LanNodeStatus;
             } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
-            } else if (destination() == "introversion") {
-                _nextProjectAccess = PublicServicePage::ProjectAccess{authentication->principal(),
-                    _session->permitsRemote(*authentication, RemoteOperation::BrowseProjectNotes), {}};
+            } else if (kind && !PublicServicePage::topics(*kind).empty()) {
+                _nextTopicAccess = PublicServicePage::TopicAccess{authentication->principal(),
+                    _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
                 _nextAuthentication.emplace(std::move(*authentication));
                 _effect = Effect::PublicService;
             } else {
@@ -1336,7 +1338,8 @@ std::string Desktop::destination(std::string_view address) const {
         return *kind==PublicServiceKind::InterNic?"internic":*kind==PublicServiceKind::Company?"company-public":
                *kind==PublicServiceKind::LanRouter?"lan-router":*kind==PublicServiceKind::AccessTerminal?"access-terminal":
                *kind==PublicServiceKind::FixedNotice?"fixed-notice":
-               *kind==PublicServiceKind::Introversion?"introversion":"bank-public";
+               *kind==PublicServiceKind::Introversion?"introversion":
+               *kind==PublicServiceKind::Protovision?"protovision":"bank-public";
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
@@ -1389,6 +1392,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "access-terminal" && page != "access-terminal") ||
         (kind == "fixed-notice" && page != "fixed-notice") ||
         (kind == "introversion" && page != "introversion") ||
+        (kind == "protovision" && page != "protovision") ||
         (kind == "stock-market" && page != "stock-market-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
@@ -1531,15 +1535,15 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
             .recordsPermitted=destination()=="bank-public" && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
-void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset) {
+void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset, Connection *connection) {
     const bool protectedChild = _highSecurity && _highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication());
-    const bool lanPassword = (lanReset || _session->lanPasswordNode()) &&
+    const bool lanPassword = !connection && (lanReset || _session->lanPasswordNode()) &&
         ((_service && _service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
     const bool standalone = _service &&
         ((_service->kind() == PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
          (_service->kind() == PublicServiceKind::Introversion && _service->isWelcome()));
-    if (!live() || (!protectedChild && !lanPassword && !standalone))
+    if (!live() || (connection && lanReset) || (!connection && !protectedChild && !lanPassword && !standalone))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
     auto removed=lanPassword && _service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -1548,11 +1552,16 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    const auto &snapshot = lanReset ? lanReset->state() : *_session->state();
-    const auto entry = lanReset ? PasswordScreenPage::Entry::LanReset : PasswordScreenPage::Entry::Current;
+    const auto &snapshot = connection ? connection->candidate : lanReset ? lanReset->state() : *_session->state();
+    const auto entry = connection ? PasswordScreenPage::Entry::Direct :
+        lanReset ? PasswordScreenPage::Entry::LanReset : PasswordScreenPage::Entry::Current;
     auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,entry);
     next->draw();
-    if (lanReset) {
+    if (connection) {
+        _session->commitConnection(connection->change);
+        _header->publishLocation(std::move(connection->location));
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
+    } else if (lanReset) {
         if (!_staged || !_messages.show(_staged->first, _staged->second, now))
             throw std::logic_error("LAN reset requires its confirmation dialog");
         _session->commitHighSecurity(*lanReset);
@@ -1571,7 +1580,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     if (!live() ||
         (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_stockRegistration &&
          !(_links && _links->source()==Links::Source::Directory) &&
-         (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextProjectAccess)) &&
+         (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
@@ -1584,7 +1593,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
     auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,
         connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,
-        connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess,_nextProjectAccess);
+        connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess,_nextTopicAccess);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2507,6 +2516,10 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
+        if (_nextPublic == "protovision") {
+            installPasswordScreen(now, nullptr, _nextConnection.get());
+            return;
+        }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu" || _nextPublic=="company-welcome" ||
             _nextPublic=="lan-router" || _nextPublic=="access-terminal" || _nextPublic=="fixed-notice" ||
             _nextPublic=="stock-market-welcome" || _nextPublic=="introversion") {
@@ -2838,8 +2851,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_service) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
         if (auto request = _service->takeRequest()) {
-            if (*request == PublicServiceRequest::ProjectTopic)
-                this->request("introversion", std::string(_service->requestedProjectTopic()), now);
+            if (*request == PublicServiceRequest::Topic)
+                this->request("public-topic", std::string(_service->requestedTopic()), now);
             else this->request("public-service",
                           *request == PublicServiceRequest::About    ? "about"
                           : *request == PublicServiceRequest::Menu     ? "menu"
@@ -3253,7 +3266,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_computer && (_computer->isUserId() || _computer->isWelcome()) && enter && !_messages.visible()) {
         _computer->event(event,now); consume(now); serviceErrors(now); return;
     }
-    if (_service && (_service->isWelcome() || _service->isProjectTopic()) && enter && !_messages.visible()) {
+    if (_service && (_service->isWelcome() || _service->isTopic()) && enter && !_messages.visible()) {
         if (_session->state()->speed) {_service->event(event,now);consume(now);serviceErrors(now);}
         return;
     }

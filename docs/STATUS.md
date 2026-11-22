@@ -127,8 +127,10 @@ and [test-selection policy](TESTING.md).
   positions in the save. OCP, Steve Jackson Games and Uplink credits open their
   [static notices](content/authentication.md#fixed-site-notices) from saved or
   recovered roles. The [Introversion notebook](content/authentication.md#introversion-notebook)
-  opens through IP Lookup and its saved password challenge. Protovision entry
-  and games remain open.
+  opens through IP Lookup and its saved password challenge. The
+  [Protovision game server](content/authentication.md#protovision-game-server)
+  opens its standalone password gate, briefing and hints. Its interactive
+  simulation and campaign completion remain open.
   Scheduled kind-8 generation can publish a same-name mainframe at a distinct
   address while the earlier machine is offline. The assignment and successor
   survive reopening. [Native name-index mapping](evidence/ordinary-missions.md#same-name-mainframe-fallback).

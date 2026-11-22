@@ -74,9 +74,11 @@ state and belongs with the storyline effects.
 
 ## Native fidelity gates
 
-Finish Protovision's password gate, menu and game routes, then dynamic assets
-and plot-company setup. Its [native entry screens](evidence/initialized-computers.md#remaining-fixed-site-screens)
-identify the password challenge and the two game controllers. Introversion's
+Finish Protovision's interactive simulation, dynamic assets and plot-company
+setup. The [game server](content/authentication.md#protovision-game-server)
+opens its password gate, hints and briefing. The [native simulation close](evidence/initialized-computers.md#remaining-fixed-site-screens)
+publishes special-mission completion and news on the first Close, then
+disconnects. Introversion's
 [notebook](content/authentication.md#introversion-notebook) opens from its
 unlisted address. OCP, Steve Jackson Games and Uplink credits open their
 [static notices](content/authentication.md#fixed-site-notices).

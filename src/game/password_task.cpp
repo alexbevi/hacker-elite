@@ -250,13 +250,13 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         if (!computer || !passwordScreenChallenge()) return false;
         const bool lanPassword = lanPasswordNode() != nullptr;
         const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
-        const bool introversion = role == InitializedComputerRole::Introversion;
-        if (introversion && highSecurityRequired()) return false;
-        if (introversion || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || atLanAuthentication()) {
+        const bool scopedStandalone = isScopedPasswordRole(role);
+        if (scopedStandalone && highSecurityRequired()) return false;
+        if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || atLanAuthentication()) {
             const auto *requirements = highSecurityRequirements(*_state);
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
-                (!introversion && !lanPassword && (!requirements ||
+                (!scopedStandalone && !lanPassword && (!requirements ||
                  std::ranges::none_of(*requirements,[](const auto &v){return v.kind==SecurityChallengeKind::Password;})))) return false;
         } else if (target->child || highSecurityRequired() || role != InitializedComputerRole::InterNic) return false;
     }

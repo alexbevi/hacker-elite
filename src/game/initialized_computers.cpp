@@ -688,4 +688,45 @@ void recoverIntroversionRole(const ContentSet &content, SessionState &candidate,
         throw ScriptError(error.reason, "Introversion recovery failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Introversion recovery failed: " + selected.provider); }
 }
+void recoverProtovisionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    constexpr auto role = InitializedComputerRole::Protovision;
+    if (!candidate.initializedWorld || !candidate.companyWorld || candidate.initializedWorld->roles.contains(role)) return;
+    using enum ScriptKind;
+    constexpr auto target = "org.hackerelite.base:world.protovision";
+    const auto selected = content.behavior(target);
+    const auto recover = selected.declaration.exports.find("recover");
+    require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&
+            recover->second.arguments.empty() && recover->second.result == Nil,
+            "Protovision recovery requires a stateless site query");
+    using Site = std::pair<std::string, SessionPasswordChallenge>;
+    std::optional<Site> site;
+    bool invoked = false;
+    bool recognized = false;
+    try {
+        auto rule = content.activate(target, {{"recognize_site", {String, String, String, String, Integer}, Nil,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                require(invoked && !recognized, "Protovision permits one site recognition during recovery");
+                recognized = true;
+                const auto &address = string(args[0]);
+                const auto *computer = unassignedTypeZeroSite(candidate, address);
+                if (computer && !computer->layout && !computer->highSecurity &&
+                    computer->name == string(args[1]) && computer->company == string(args[2])) {
+                    const auto &code = string(args[3]);
+                    require(code.size() <= 63, "Protovision challenge exceeds the supported length");
+                    site.emplace(address, SessionPasswordChallenge{code, integer(args[4])});
+                }
+                return {};
+            }}}, cancellation);
+        invoked = true;
+        rule->invoke("recover", {}, cancellation);
+        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Protovision recovery cancelled");
+        if (!site) return;
+        auto computer = std::ranges::find(candidate.companyWorld->computers, site->first, &SessionComputer::address);
+        require(computer != candidate.companyWorld->computers.end(), "Recovered game server is missing");
+        candidate.initializedWorld->roles.emplace(role, std::move(site->first));
+        if (!computer->passwordChallenge) computer->passwordChallenge.emplace(std::move(site->second));
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Protovision recovery failed: " + selected.provider);
+    } catch (...) { throw std::runtime_error("Protovision recovery failed: " + selected.provider); }
+}
 } // namespace HackerElite

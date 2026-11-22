@@ -946,8 +946,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 93. The `introversion` role requires body
-93 and a captured standalone password challenge. Notice roles `ocp-notice`,
+conversion accepts bodies 1 through 94. The `protovision` and `introversion`
+roles require bodies 94 and 93 respectively, with captured standalone password
+challenges. Notice roles `ocp-notice`,
 `sjgames-notice` and `uplink-credits` require body 92. An older body can
 [recover them during session opening](world.md#fixed-services-during-session-opening).
 Stock holdings require body 91.

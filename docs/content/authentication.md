@@ -455,8 +455,8 @@ A custom provider may select another condition, identity or level. Secret and
 signed-difficulty edits invalidate captured authority just like account edits.
 
 `GameSession::preparePasswordAuthentication` uses the canonical initialized
-role for standalone InterNIC and Introversion challenges. Introversion requires
-the live password field proof. Protected passwords use their own bank or LAN
+role for standalone InterNIC, Introversion and Protovision challenges. The two
+fixed sites require live password field proof. Protected passwords use their own bank or LAN
 child proof and retain the access scope of that child. The connection and
 captured challenge must still be current when the rule runs.
 
@@ -755,6 +755,21 @@ level 10 by default. The six rows follow the recovered order. A denied result
 leaves the rows disabled. Each enabled row opens an original English note and
 returns to the menu by click or Return. The page and grant retire on disconnect.
 See the [native entry mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
+
+### Protovision game server
+
+Dialling the saved `protovision` role opens a standalone password field. The
+default opening assigns the fixed challenge at difficulty −1. Password Breaker
+can bind to the field but the default rule makes no cracking progress. Manual
+acceptance publishes the password log with the game-server menu. The selected
+authentication rule permits `games.browse` through security level 1 by default.
+
+The first row opens the briefing with a five-second caption reveal. The second
+shows the clue about the unlisted Introversion site without displaying its
+address. Both pages return to the same menu by click or Return. The briefing
+reports the interactive simulation as unavailable. The native simulation and
+its first-close campaign completion remain open. [Native entry and close
+mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
 ### Stock market quotes
 

@@ -34,6 +34,7 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
         if (role==InitializedComputerRole::InterNic) return PublicServiceKind::InterNic;
         if (role==InitializedComputerRole::StockMarket) return PublicServiceKind::StockMarket;
         if (role==InitializedComputerRole::Introversion) return PublicServiceKind::Introversion;
+        if (role==InitializedComputerRole::Protovision) return PublicServiceKind::Protovision;
         if (role && isFixedNoticeRole(*role)) return PublicServiceKind::FixedNotice;
         if (role == InitializedComputerRole::PlayerBank)
             return PublicServiceKind::Bank;
@@ -54,6 +55,18 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
             return PublicServiceKind::Company;
     }
     return {};
+}
+std::span<const std::string_view> PublicServicePage::topics(PublicServiceKind kind) {
+    static constexpr std::array<std::string_view, 6> studio{"overview", "review", "field-teams", "network", "multiplayer", "other"};
+    static constexpr std::array<std::string_view, 2> games{"briefing", "hints"};
+    if (kind == PublicServiceKind::Introversion) return studio;
+    if (kind == PublicServiceKind::Protovision) return games;
+    return {};
+}
+RemoteOperation PublicServicePage::topicOperation(PublicServiceKind kind) {
+    if (kind == PublicServiceKind::Introversion) return RemoteOperation::BrowseProjectNotes;
+    if (kind == PublicServiceKind::Protovision) return RemoteOperation::BrowseGames;
+    throw std::logic_error("Service has no topics");
 }
 struct PublicServicePage::State {
     struct Source final : HighSecurityPresentation {
@@ -153,7 +166,7 @@ struct PublicServicePage::State {
     bool administration = false, passwordAvailable = false, bankAdministration = false;
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
-    std::optional<ProjectAccess> project;
+    std::optional<TopicAccess> topicAccess;
     std::optional<LanView> lan;
     std::optional<RemoteText> lanUpgrade;
     std::string company,server;
@@ -168,7 +181,7 @@ struct PublicServicePage::State {
     std::optional<std::string> error;
     State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
           const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a,
-          std::optional<ProjectAccess> details)
+          std::optional<TopicAccess> details)
         : shared(s),session(game),renderer(r),buttons(b),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
@@ -185,13 +198,15 @@ struct PublicServicePage::State {
         if(administration && !administrationAccess)
             throw std::logic_error("Public administration requires prepared access");
         const auto *computer=snapshot.computerAt(route.back());
-        if (kind == PublicServiceKind::FixedNotice || kind == PublicServiceKind::Introversion) reference = false;
-        project = std::move(details);
-        if (kind == PublicServiceKind::Introversion &&
-            (entry == Entry::Administration || project.has_value() == welcome ||
-             (projectTopic() && (!project->topicsPermitted ||
-               std::ranges::find(projectTopics, project->topic) == projectTopics.end()))))
-            throw std::logic_error("Introversion requires its authorized notebook page");
+        const auto siteTopics = topics(kind);
+        if (kind == PublicServiceKind::FixedNotice || !siteTopics.empty()) reference = false;
+        topicAccess = std::move(details);
+        if (!siteTopics.empty() &&
+            (entry == Entry::Administration || topicAccess.has_value() == welcome ||
+             (kind == PublicServiceKind::Protovision && welcome) ||
+             (topicPage() && (!topicAccess->topicsPermitted ||
+               std::ranges::find(siteTopics, topicAccess->topic) == siteTopics.end()))))
+            throw std::logic_error("Site requires its authorized menu or topic");
         passwordAvailable=kind==PublicServiceKind::InterNic && roles && computer && computer->passwordChallenge &&
             !computer->highSecurity && roles->role(computer->address)==InitializedComputerRole::InterNic;
         if (kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter) {
@@ -221,23 +236,23 @@ struct PublicServicePage::State {
                (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
                state->route == route &&
                state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
-        if (!administration && !project) return true;
+        if (!administration && !topicAccess) return true;
         const auto *principal=session.remotePrincipal();
-        return principal && *principal == (project ? project->principal : administrationAccess->principal);
+        return principal && *principal == (topicAccess ? topicAccess->principal : administrationAccess->principal);
     }
     bool live() const { return started && !failed && registered() && current(); }
     bool staticNotice() const {
         return kind == PublicServiceKind::AccessTerminal || kind == PublicServiceKind::FixedNotice;
     }
-    bool projectTopic() const { return project && !project->topic.empty(); }
-    bool messagePage() const { return welcome || projectTopic(); }
+    bool topicPage() const { return topicAccess && !topicAccess->topic.empty(); }
+    bool messagePage() const { return welcome || topicPage(); }
     PublicServiceRequest messageAction() const {
         if (kind == PublicServiceKind::Company) return PublicServiceRequest::About;
         if (kind == PublicServiceKind::Introversion && welcome) return PublicServiceRequest::Password;
         return PublicServiceRequest::Menu;
     }
     CatalogSelection lookup(std::string_view key) const {
-        if (kind == PublicServiceKind::FixedNotice || kind == PublicServiceKind::Introversion) {
+        if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {
             const auto role = roles->role(route.back()).value();
             return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service." +
                 std::string(initializedComputerRoleName(role)) + "." + std::string(key));
@@ -305,32 +320,36 @@ struct PublicServicePage::State {
             if (lan) presentLan(snapshot);
             return;
         }
-        const auto topicKey = projectTopic() ? "topic." + std::string(project->topic) : std::string{};
+        const auto topicKey = topicPage() ? "topic." + std::string(topicAccess->topic) : std::string{};
         label(messagePage()?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
-        const auto subtitle = projectTopic() ? topicKey + ".title" : welcome ? "welcome.subtitle" :
+        const auto subtitle = topicPage() ? topicKey + ".title" : welcome ? "welcome.subtitle" :
             administration ? "admin.subtitle" : "menu.subtitle";
         label(messagePage()?"messagescreen_subtitle":"menuscreen_subtitle",
             prepare(subtitle,RemoteTextStyle::Subtitle,{80,80,350,20}));
         if (messagePage()) {
-            body=lookup(projectTopic()?topicKey+".body":"welcome.body");
+            body=lookup(topicPage()?topicKey+".body":"welcome.body");
             (void)prepareRemoteText(shared.data,shared.assets->fonts,body,RemoteTextStyle::Body,{50,120,400,245},reference);
             auto empty=body;empty.message.text.clear();
             label("messagescreen_message",prepareRemoteText(shared.data,shared.assets->fonts,empty,RemoteTextStyle::Body,{50,120,400,245},reference));
-            reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,2000);
+            const auto duration = topicPage() && kind == PublicServiceKind::Protovision && topicAccess->topic == "briefing"
+                ? 5000 : 2000;
+            reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,duration);
             if (staticNotice()) return;
-            const auto key = projectTopic() ? "topic.back" : "welcome.ok";
-            const auto bounds = kind == PublicServiceKind::Introversion ? SDL_Rect{288, 365, 134, 27} : SDL_Rect{300,370,40,20};
+            const auto key = topicPage() ? "topic.back" : "welcome.ok";
+            const auto bounds = !topics(kind).empty() ? SDL_Rect{288, 365, 134, 27} : SDL_Rect{300,370,40,20};
             auto button=label("messagescreen_click 1 "+route.back(),prepare(key,RemoteTextStyle::Button,bounds));
             button->tooltip=lookup(key).message.text;buttons.validateTooltip(button->tooltip);
             action(button,messageAction());return;
         }
-        if (project) {
-            for (std::size_t i = 0; i < projectTopics.size(); ++i) {
-                const auto topic = projectTopics[i];
-                const auto style = project->topicsPermitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption;
-                auto row = label("introversion_topic " + std::string(topic), prepare(
+        if (topicAccess) {
+            auto role = initializedComputerRoleName(*roles->role(route.back()));
+            const auto siteTopics = topics(kind);
+            for (std::size_t i = 0; i < siteTopics.size(); ++i) {
+                const auto topic = siteTopics[i];
+                const auto style = topicAccess->topicsPermitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption;
+                auto row = label(std::string(role) + "_topic " + std::string(topic), prepare(
                     "topic." + std::string(topic) + ".title", style, {-310, 121 + 36 * int(i), 345, 27}));
-                if (project->topicsPermitted) action(row, PublicServiceRequest::ProjectTopic, topic);
+                if (topicAccess->topicsPermitted) action(row, PublicServiceRequest::Topic, topic);
                 rows.push_back(std::move(row));
             }
             return;
@@ -964,8 +983,8 @@ struct PublicServicePage::State {
 };
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<ProjectAccess> project)
-    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(project))) {
+    std::optional<TopicAccess> topicAccess)
+    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess))) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
@@ -1054,7 +1073,7 @@ void PublicServicePage::update(std::uint32_t now) {
             const auto position=[&](int origin,int distance) {
                 return elapsed>=duration?origin+distance:origin+static_cast<int>(static_cast<double>(elapsed)*static_cast<float>(double(distance)/duration));
             };
-            if (s.project)
+            if (s.topicAccess)
                 s.rows[i]->bounds.x=position(-310,380);
             else {
                 s.icons[i]->bounds={position(-350,450),position(120+30*int(i),10),16,16};
@@ -1073,8 +1092,8 @@ bool PublicServicePage::animating() const {
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
 }
-bool PublicServicePage::isProjectTopic() const { return _state->projectTopic(); }
-std::string_view PublicServicePage::requestedProjectTopic() const { return _state->requestedTopic; }
+bool PublicServicePage::isTopic() const { return _state->topicPage(); }
+std::string_view PublicServicePage::requestedTopic() const { return _state->requestedTopic; }
 void PublicServicePage::showMessage(const CatalogSelection &title,const CatalogSelection &body,std::uint32_t now) {
     if(!_state->live())throw std::logic_error("Public service message requires its current page");
     _state->controls.showError(title,body,now);
@@ -1132,7 +1151,7 @@ void PublicServicePage::draw() {
         if (s.staticNotice()) return;
         const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
         s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
-    } else if (s.project) {
+    } else if (s.topicAccess) {
         for (std::size_t i = 0; i < s.rows.size(); ++i) {
             const auto &row = s.rows[i];
             if (row->bounds.x < 0) continue;

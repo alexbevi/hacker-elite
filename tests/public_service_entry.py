@@ -231,8 +231,8 @@ end }
         assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Notice recovery wrote storage'
 
 
-def introversion_entry(command, root, base):
-    folder = root / 'introversion-restricted'
+def topical_service_entry(command, root, base, site, operation, secret):
+    folder = root / (site + '-restricted')
     model = json.loads((base / 'manifest.json').read_text())
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
@@ -246,19 +246,19 @@ def introversion_entry(command, root, base):
     marker = '        local threshold\n'
     assert source.count(marker) == 1
     (folder / 'scripts/access.lua').write_text(source.replace(marker,
-        '        if operation == "project.read" then return false end\n' + marker))
+        f'        if operation == "{operation}" then return false end\n' + marker))
 
     def run(mode):
         result = subprocess.run([*command, mode], cwd=root, capture_output=True, text=True, timeout=90)
-        assert 'studio-fixture-key' not in result.stdout + result.stderr
+        assert secret not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
 
-    for mode in ('introversion', 'introversion-restricted'):
+    for mode in (site, site + '-restricted'):
         run(mode)
         saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
                  for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
         run(mode + '-restore')
-        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Studio recovery wrote storage'
+        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, f'{site} recovery wrote storage'
 
 
 if __name__ == '__main__':
@@ -268,9 +268,14 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
-        if '--introversion' in sys.argv:
-            introversion_entry(command, root, base)
-            sys.exit(0)
+        topical_services = (
+            ('introversion', 'project.read', 'studio-fixture-key'),
+            ('protovision', 'games.browse', 'game-fixture-key'),
+        )
+        for site, operation, secret in topical_services:
+            if '--' + site in sys.argv:
+                topical_service_entry(command, root, base, site, operation, secret)
+                sys.exit(0)
         if '--stock-market' in sys.argv:
             folder = root / 'stock-restricted'
             manifest = gameplay_pack(folder)
@@ -350,7 +355,8 @@ end }
             sys.exit(0)
         if '--retail' not in sys.argv:
             fixed_notice_entry(command, root, base)
-            introversion_entry(command, root, base)
+            for site, operation, secret in topical_services:
+                topical_service_entry(command, root, base, site, operation, secret)
         retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
         result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
             cwd=root, capture_output=True, text=True, timeout=180)

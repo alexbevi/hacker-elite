@@ -235,8 +235,26 @@ password challenge at page 0. Acceptance opens page 1 at security 1.
 Its menu leads to generic screen type `0x23` at page 2 and an Introversion
 address hint at page 3. The hint acknowledgement returns to page 1.
 Page 4 uses generic type `0x24`. `RemoteInterface::RunScreen` `0x080ae120`
-dispatches those generic types to separate game controllers. Their
-interactions remain to be recovered.
+dispatches those generic types to separate game controllers.
+
+| Function | Observed behavior |
+| --- | --- |
+| `ProtovisionScreenInterface::Create(ComputerScreen *)` `0x080aa180` | Reveals the page 2 briefing over 5,000 ms, then `NuclearWarStart` `0x080aa150` reveals the launcher caption over 1,000 ms. The launcher callback at `0x080aa550` resolves the same location's computer and opens page 4. |
+| `ProtovisionScreenInterface::ReturnKeyPressed` `0x080aa600` | Uses the generic screen's configured next page, which is 1. |
+| `NuclearWarScreenInterface::Create(ComputerScreen *)` `0x080a7e50` | Presents a separate full-window map with eight selectable markers. `ClickLocation` `0x080a8520` queues a visual event and plays its cue. Return at `0x080a7c30` does not close it. |
+| `NuclearWarScreenInterface::CloseClick` `0x080a8390` | Queries special mission 11. When incomplete, sets bit `0x800` at World `+0x2d4` and publishes one Uplink news article. It then disconnects and resets the Player connection and runs the local page. Later closes skip the bit change and article. |
+
+`PlotGenerator::PlayerCompletedSpecialMission` `0x08143f20` reads that bit
+from its own `+0x270` field at World `+0x64`. `CompanyUplink::CreateNews`
+`0x08103730` stamps an unset article date with the current world date and
+prepends the article. The map marker callback appends to the screen's own
+presentation list. It does not mark the special mission complete.
+
+The [standalone game server](../content/authentication.md#protovision-game-server)
+routes the saved difficulty −1 challenge through the shared password
+controller. The selected authentication rule owns the two menu rows'
+threshold. The briefing and hint use original English captions. The map
+exercise and its close-time world changes are still open.
 
 `WorldGenerator::GenerateIntroversion` `0x0815ae30` installs a welcome at
 page 0, a captured difficulty-30 password challenge at page 1 and

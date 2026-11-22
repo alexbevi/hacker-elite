@@ -266,6 +266,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         legacyStudio.initializedWorld->roles.erase(InitializedComputerRole::Introversion);
         recoverIntroversionRole(*shared->content, legacyStudio);
         require(legacyStudio.sameWorld(written->state), "Legacy studio recovery changed captured world facts");
+        constexpr auto protovision = "284.345.42.283";
+        const auto *games = state.findComputer(protovision);
+        require(games && games->passwordChallenge == SessionPasswordChallenge{"joshua", -1} &&
+                    state.initializedWorld->role(protovision) == InitializedComputerRole::Protovision,
+                "First save omitted the game server or changed its fixed challenge");
+        auto legacyGames = written->state;
+        legacyGames.initializedWorld->roles.erase(InitializedComputerRole::Protovision);
+        std::ranges::find(legacyGames.companyWorld->computers, protovision,
+                          &SessionComputer::address)->passwordChallenge.reset();
+        recoverProtovisionRole(*shared->content, legacyGames);
+        require(legacyGames.sameWorld(written->state), "Game server recovery changed captured world facts");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
         require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&

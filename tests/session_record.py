@@ -1128,6 +1128,19 @@ class SessionRecord(unittest.TestCase):
         studio.pop("password_challenge")
         self.restore(body=body, error="invalid-fields")
 
+    def test_protovision_role_requires_body_94_and_retains_signed_difficulty(self):
+        body = world_capacity_body(self.body, 4)
+        games = body["state"]["company_world"]["computers"][-1]
+        body["state"]["initialized_world"]["roles"]["protovision"] = games["address"]
+        games["password_challenge"] = {"password": "captured-game", "difficulty": -1}
+        body["version"] = 94
+        self.restore(body=body)
+        body["version"] = 93
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 94
+        games["security"]["type"] = 2
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]
