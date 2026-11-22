@@ -946,8 +946,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 89. The captured `stock-market` computer
-role requires body 89. An untunable radio receiver requires
+conversion accepts bodies 1 through 90. Blank or duplicate stock market
+credentials require body 90. The captured `stock-market` computer role
+requires body 89. An untunable radio receiver requires
 body 88. Authored notes on routers, hubs, locks,
 modems or receivers require body 87. Terminal and fax notes use at least body
 86. Authored link anchors use at least body 85. A queue with

@@ -274,10 +274,11 @@ Later UserID login queries Name and Password together through
 `RecordBank::GetRecordFromNamePassword` `0x0811d7c0`. The equality terms
 in `GetRecords` `0x0811cfe0` compare the stored and queried strings with
 `strcmp`, including empty values. `GetRecord` `0x0811d590` returns the
-first exact match in bank order. The standalone account validator
-currently requires nonempty credentials and unique Names on type-0
-computers. Market registration needs to preserve those other computers'
-validation while representing the market's own record behavior.
+first exact match in bank order. Standalone
+[market registration](../content/authentication.md#stock-market-registration)
+uses the role-scoped canonical account bank for these cases. The standalone
+form supplies an original initial Name caption and clips the 32-byte limit
+at a UTF-8 boundary.
 
 #### Stock market administration and trading
 

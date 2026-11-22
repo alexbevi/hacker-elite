@@ -1062,6 +1062,25 @@ class SessionRecord(unittest.TestCase):
         target["security"]["type"] = 2
         self.restore(body=body, error="invalid-fields")
 
+    def test_blank_and_duplicate_stock_accounts_are_scoped_to_body_90(self):
+        body = world_capacity_body(self.body, 4)
+        target = body["state"]["company_world"]["computers"][-1]
+        target["security"]["type"] = 0
+        target["records"] = {"next_id": 4, "entries": [
+            {"id": 1, "fields": {"Name": "guest", "Password": "one", "Security": "10"}},
+            {"id": 2, "fields": {"Name": "guest", "Password": "", "Security": "3"}},
+            {"id": 3, "fields": {"Name": "", "Password": "", "Security": "3"}},
+        ]}
+        roles = body["state"]["initialized_world"]["roles"]
+        roles["stock-market"] = target["address"]
+        body["version"] = 90
+        self.restore(body=body)
+        body["version"] = 89
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 90
+        del roles["stock-market"]
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

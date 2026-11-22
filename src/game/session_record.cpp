@@ -1574,7 +1574,19 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 version = std::max(version, legacy ? 86U : 87U);
             }
         }
-        if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) version = 89;
+        if (value.initializedWorld) {
+            const auto market = value.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
+            if (market != value.initializedWorld->roles.end()) {
+                version = 89;
+                std::set<std::string, std::less<>> names;
+                for (const auto &account : value.findComputer(market->second)->accounts(InitializedComputerRole::StockMarket)) {
+                    if (account.name.empty() || account.password.empty() || !names.insert(account.name).second) {
+                        version = 90;
+                        break;
+                    }
+                }
+            }
+        }
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
@@ -1597,7 +1609,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 89))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 90))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
@@ -1608,8 +1620,13 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         if (profile.registration != expected.registration || profile.gateway != expected.gateway || profile.stage != expected.stage)
             fail(SessionRecordCode::AgentMismatch);
         supported(profile);
-        auto result = state(body.at("state"), std::move(profile), unsigned32(body.at("version")));
+        const auto version = unsigned32(body.at("version"));
+        auto result = state(body.at("state"), std::move(profile), version);
         result.validate(content);
+        if (version < 90 && result.initializedWorld) {
+            const auto market = result.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
+            if (market != result.initializedWorld->roles.end()) (void)result.findComputer(market->second)->accounts();
+        }
         return result;
     } catch (const SessionRecordError &) { throw; }
     catch (const std::exception &) { fail(); }

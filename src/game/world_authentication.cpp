@@ -137,7 +137,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                 computer.company.empty() || !text(computer.company, 63) || computer.security.type < 0 ||
                 computer.loginDifficulty < 0)
                 throw std::invalid_argument("Invalid authentication computer facts");
-            (void)computer.accounts();
+            (void)computer.accounts(initialized ? initialized->role(computer.address) : std::nullopt);
             computer.validateHighSecurity();
             if (computer.passwordChallenge && !text(computer.passwordChallenge->password, 63))
                 throw std::invalid_argument("Invalid password challenge facts");
@@ -191,7 +191,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                      [this](std::span<const ScriptValue> values) -> ScriptValue {
                          const auto &name = std::get<std::string>(values[0]);
                          const auto security = std::get<std::int64_t>(values[1]);
-                         if ((_phase != Phase::Authenticate && _phase != Phase::Cypher && _phase != Phase::Password) || _emitted || name.empty() || !text(name, 127) ||
+                         const bool market = _phase == Phase::Authenticate && _role == "stock-market";
+                         if ((_phase != Phase::Authenticate && _phase != Phase::Cypher && _phase != Phase::Password) ||
+                             _emitted || (name.empty() && !market) || !text(name, 127) ||
                              security < 0 || security > std::numeric_limits<std::int32_t>::max())
                              throw std::runtime_error("Invalid authentication outcome");
                          _pending = RemotePrincipal{name, static_cast<std::int32_t>(security)};
@@ -213,8 +215,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                          const auto &name = std::get<std::string>(values[0]), &code = std::get<std::string>(values[1]);
                          const auto security = std::get<std::int64_t>(values[2]),
                                     difficulty = std::get<std::int64_t>(values[3]);
-                         if (_phase != Phase::Credential || _emitted || name.empty() || !text(name, 127) ||
-                             code.empty() || !text(code, 63) || security < 0 || security > INT32_MAX ||
+                         if (_phase != Phase::Credential || _emitted || !text(name, 127) || !text(code, 63) ||
+                             ((name.empty() || code.empty()) && _role != "stock-market") ||
+                             security < 0 || security > INT32_MAX ||
                              difficulty < INT32_MIN || difficulty > INT32_MAX)
                              throw std::runtime_error("Invalid credential outcome");
                          _credential = RemoteCredential{name, code, static_cast<std::int32_t>(security),
@@ -297,13 +300,14 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
             const auto &before = _world->computers[i], &after = world->computers[i];
             // Captured banks were validated at construction or checked publication.
             // Bank reads also depend on Name-only rows and Account Number fields.
+            const auto role = initialized ? initialized->role(before.address) : std::nullopt;
             if (before.address != after.address || before.name != after.name || before.company != after.company ||
                 before.security != after.security || before.loginDifficulty != after.loginDifficulty ||
                 before.cypherDifficulty != after.cypherDifficulty || before.highSecurity != after.highSecurity ||
                 before.passwordChallenge != after.passwordChallenge || before.layout != after.layout ||
                 before.running != after.running || before.externallyOpen != after.externallyOpen ||
                 (before.records != after.records &&
-                 (before.security.type == 8 || before.accounts() != after.accounts()))) return false;
+                 (before.security.type == 8 || before.accounts(role) != after.accounts(role)))) return false;
         }
     } catch (...) { return false; }
     return true;
@@ -318,14 +322,15 @@ void WorldAuthentication::selectComputer(std::string_view address) {
     _computer = nullptr;
     _accounts.clear();
     _role = {};
-    if (_initialized) if (const auto role = _initialized->role(address)) _role = initializedComputerRoleName(*role);
+    const auto role = _initialized ? _initialized->role(address) : std::nullopt;
+    if (role) _role = initializedComputerRoleName(*role);
     if (_criminal && _criminal->host == address) _role = "criminal";
     if (!_world) return;
     const auto found = std::ranges::find(_world->computers, address, &SessionComputer::address);
     if (found != _world->computers.end()) {
         _computer = &*found;
         if (_computer->layout == ComputerLayout::FileServer) _role = "file-server";
-        _accounts = _computer->accounts();
+        _accounts = _computer->accounts(role);
     }
 }
 bool WorldAuthentication::checkActive() {
@@ -417,7 +422,8 @@ std::optional<RemoteCredential> WorldAuthentication::credential(std::string_view
 bool WorldAuthentication::permits(std::string_view address, const RemotePrincipal &principal,
                                   RemoteOperation operation, std::optional<LanNodeKind> lanSite) {
     const auto name = remoteOperationName(operation);
-    if (address.empty() || !text(address, 23) || principal.name.empty() || !text(principal.name, 127) ||
+    const bool market = _initialized && _initialized->role(address) == InitializedComputerRole::StockMarket;
+    if (address.empty() || !text(address, 23) || (principal.name.empty() && !market) || !text(principal.name, 127) ||
         principal.security < 0)
         throw std::invalid_argument("Invalid remote permission input");
     if (!checkActive()) throw std::runtime_error("Authentication policy is inactive");

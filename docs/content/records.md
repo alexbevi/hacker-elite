@@ -491,10 +491,12 @@ values must be UTF-8 without NUL. The session envelope still has a 4-MiB bound.
 These limits and stable IDs are adaptations, not recovered population rules.
 
 Existing account observations are a typed projection of records containing
-Password. Those records must also contain Name and Security. Name/password retain
-the preceding nonempty 127/63-byte bounds; Security must be canonical decimal
-text for a nonnegative int32. At most 256 such records may exist. TYPE-8 banks
-permit duplicate account Names; other computers require unique account names.
+Password. Those records must also contain Name and Security. Name and Password
+have 127-byte and 63-byte limits. Security is canonical decimal text for a
+nonnegative int32. At most 256 credential records may exist. TYPE-8 banks and
+[stock market computers](authentication.md#stock-market-registration) permit
+duplicate Names. The stock market also permits empty Name and Password fields.
+Other computers require nonempty credentials and unique Names.
 Other records may use the same Name without Password. Security
 alone does not make a record an account. Invalid account-shaped records reject
 session validation and authentication preparation. The frozen authentication

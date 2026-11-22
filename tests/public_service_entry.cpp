@@ -35,7 +35,7 @@ struct Fixture {
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank" ||
-            name=="stock-restricted" ||
+            name=="stock-restricted" || name=="stock-registration-custom" ||
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
@@ -249,7 +249,12 @@ struct Tour {
         SDL_Event event{};event.type=SDL_EVENT_TEXT_INPUT;event.text.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.text.text=text.c_str();
         desktop.event(event,++f.now);
     }
-    void home(){click("worldmap_connect");click("disconnectedscreen_click 0 127.0.0.1");wait(12);}
+    void home() {
+        click("worldmap_connect");
+        if (const auto error = desktop.takeError()) throw std::runtime_error(*error);
+        click("disconnectedscreen_click 0 127.0.0.1");
+        wait(12);
+    }
     void proxy(bool empty=false) {
         click("hud_software");wait(6);click("hud_swmenu 3");wait(6);
         std::string id;
@@ -818,7 +823,117 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
             "Market browsing mutated world facts or retained authority after disconnect");
     stockMarketAdministration(t, market, false);
 }
-enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted };
+void stockRegistrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+        const fs::path &base, const fs::path &font, bool custom, bool restore) {
+    const std::string fixture = custom ? "stock-registration-custom" : "stock-registration";
+    Fixture f(root, data, base, font, fixture, {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour t(renderer, f);
+    auto &session = f.session;
+    constexpr auto role = InitializedComputerRole::StockMarket;
+    const auto market = session.state()->initializedWorld->roles.at(role);
+    const auto accounts = [&] { return session.state()->findComputer(market)->accounts(role); };
+    const auto enter = [&](const char *field, std::string text) {
+        t.click(field);
+        t.key(SDLK_ESCAPE);
+        if (!text.empty()) t.text(text);
+    };
+    const RemotePrincipal expected{custom ? "Lua market user" : "guest", custom ? 6 : 3};
+    const std::string password = custom ? "selected-market-key" : "";
+    if (!restore) {
+        t.connect(market);
+        t.click("messagescreen_click 1 " + market);
+        t.wait(12);
+        const auto registerButton = "menuscreentext 1 2 " + market;
+        const auto old = accounts();
+        const auto codes = session.state()->codes;
+        t.click(registerButton);
+        t.click("stock_registration_cancel");
+        t.wait(12);
+        require(!session.remotePrincipal() && accounts() == old && session.state()->codes == codes &&
+                    t.button(registerButton)->caption == "Create an account",
+                "Cancel changed saved market facts");
+        t.click(registerButton);
+        enter("stock_registration_name", "guest");
+        const std::string prefix(32, 'p');
+        enter("stock_registration_password", prefix + "a");
+        enter("stock_registration_confirm", prefix + "b");
+        t.click("stock_registration_submit");
+        require(t.desktop.messages().visible() && !session.remotePrincipal() && accounts() == old &&
+                    session.state()->codes == codes,
+                "Market compared truncated passwords or published a declined account");
+        t.desktop.messages().close();
+
+        auto stale = session.prepareStockRegistration("discarded", "discarded", "discarded", *f.shared->content);
+        require(stale.has_value(), "Market did not prepare a stale-publication fixture");
+        t.home();
+        bool rejected = false;
+        try { session.commitStockRegistration(*stale, *f.shared->content); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && accounts() == old && session.state()->codes == codes,
+                "Disconnected market request changed account facts");
+
+        t.connect(market);
+        t.click("messagescreen_click 1 " + market);
+        t.wait(12);
+        // A map caller may have no remembered market link.
+        std::erase(session.state()->links, market);
+        t.click(registerButton);
+        enter("stock_registration_name", "guest");
+        t.click("stock_registration_submit");
+        require(session.remotePrincipal() && *session.remotePrincipal() == expected &&
+                    accounts().size() == old.size() + 1 &&
+                    accounts().back() == SessionComputerAccount{expected.name, password, expected.security} &&
+                    session.state()->links.front() == market,
+                "Market registration did not publish the record, link and immediate grant together");
+        const auto code = "NAME:'" + expected.name + "', CODE:'" + password + "'";
+        require(session.state()->codes.back() == SessionCode{market, code} &&
+                    !t.desktop.buttons().get("stock_registration_password"),
+                "Market registration lost the code or retained the password form");
+        t.click("stock_registration_continue");
+        t.wait(12);
+        require(t.button("menuscreentext 0 7 " + market)->caption == "Browse quotes",
+                "Registration confirmation did not open the signed-in menu");
+        t.home();
+        if (!custom) {
+            t.connect(market);
+            t.click("messagescreen_click 1 " + market);
+            t.wait(12);
+            t.click(registerButton);
+            enter("stock_registration_name", "");
+            t.click("stock_registration_submit");
+            require(session.remotePrincipal() && *session.remotePrincipal() == RemotePrincipal{"", 3} &&
+                        accounts().back() == SessionComputerAccount{"", "", 3},
+                    "Cleared market name did not produce the empty account and grant");
+            t.click("stock_registration_continue");
+            t.wait(12);
+            t.home();
+        }
+        f.session.save(*f.shared->sessions, *f.shared->content);
+        return;
+    }
+    const auto restored = accounts();
+    require(std::ranges::find(restored, SessionComputerAccount{expected.name, password, expected.security}) != restored.end() &&
+                !session.remotePrincipal(), "Restored market lost the account or retained the immediate grant");
+    marketSignIn(t, market);
+    enter("useridscreen_name", expected.name);
+    enter("useridscreen_code", password);
+    t.click("useridscreen_proceed");
+    t.wait(12);
+    require(session.remotePrincipal() && *session.remotePrincipal() == expected,
+            "Restored UserID did not match the saved Name and Password together");
+    t.home();
+    if (!custom) {
+        marketSignIn(t, market);
+        enter("useridscreen_name", "");
+        enter("useridscreen_code", "");
+        t.click("useridscreen_proceed");
+        t.wait(12);
+        require(session.remotePrincipal() && *session.remotePrincipal() == RemotePrincipal{"", 3},
+                "Market UserID could not reopen the saved empty Name and Password");
+        t.home();
+    }
+}
+enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration };
 void accessTerminalJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font, bool restore) {
     Fixture f(root, data, base, font, "access-terminal", {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
@@ -852,6 +967,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     if (journey == ServiceJourney::Router) { lanRouterJourney(*renderer, root, data, base, font, restore); return; }
     if (journey == ServiceJourney::StockMarket || journey == ServiceJourney::StockRestricted) {
         stockMarketJourney(*renderer, root, data, base, font, journey == ServiceJourney::StockRestricted);
+        return;
+    }
+    if (journey == ServiceJourney::Registration || journey == ServiceJourney::CustomRegistration) {
+        stockRegistrationJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomRegistration, restore);
         return;
     }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
@@ -988,12 +1107,16 @@ int main(int argc,char *argv[]) {
 #endif
     try{if(argc!=5 && argc!=6)return 2;
         const auto mode = argc == 6 ? fs::path(argv[5]) : fs::path{};
-        const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore";
+        const bool restore = mode == "restore" || mode == "lan-restore" || mode == "scan-restore" || mode == "probe-restore" ||
+                             mode == "stock-registration-restore" || mode == "stock-registration-custom-restore";
         const auto journey = mode == "lan" || mode == "lan-restore" ? ServiceJourney::Router :
                              mode == "scan" || mode == "scan-restore" ? ServiceJourney::Scan :
                              mode == "probe" || mode == "probe-restore" ? ServiceJourney::Probe :
                              mode == "stock-default" ? ServiceJourney::StockMarket :
-                             mode == "stock-restricted" ? ServiceJourney::StockRestricted : ServiceJourney::All;
+                             mode == "stock-restricted" ? ServiceJourney::StockRestricted :
+                             mode == "stock-registration" || mode == "stock-registration-restore" ? ServiceJourney::Registration :
+                             mode == "stock-registration-custom" || mode == "stock-registration-custom-restore" ?
+                                ServiceJourney::CustomRegistration : ServiceJourney::All;
         Debug::configure({journey == ServiceJourney::Scan || journey == ServiceJourney::Probe ? 1U : 3U, Debug::allComponents});
         run(argv[1],argv[2],argv[3],argv[4],!restore && journey == ServiceJourney::All ? mode : fs::path{},restore,journey);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}

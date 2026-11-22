@@ -195,17 +195,18 @@ std::optional<InitializedComputerRole> SessionInitializedWorld::role(std::string
     for (const auto &[role, reference] : roles) if (reference == address) return role;
     return {};
 }
-std::vector<SessionComputerAccount> SessionComputer::accounts() const {
+std::vector<SessionComputerAccount> SessionComputer::accounts(std::optional<InitializedComputerRole> role) const {
     records.validate();
     std::vector<SessionComputerAccount> result;
     std::set<std::string_view> names;
+    const bool market = role == InitializedComputerRole::StockMarket && security.type == 0;
     for (const auto &record : records.entries()) {
         const auto *password = record.field("Password");
         if (!password) continue;
         const auto *name = record.field("Name"), *security = record.field("Security");
-        require(name && !name->empty() && text(*name, 127) &&
-                (this->security.type == 8 || names.emplace(*name).second) &&
-                !password->empty() && text(*password, 63) && security && result.size() < 256);
+        require(name && (market || !name->empty()) && text(*name, 127) &&
+                (market || this->security.type == 8 || names.emplace(*name).second) &&
+                (market || !password->empty()) && text(*password, 63) && security && result.size() < 256);
         std::int32_t level = -1;
         const auto parsed = std::from_chars(security->data(), security->data() + security->size(), level);
         require(parsed.ec == std::errc{} && parsed.ptr == security->data() + security->size() && level >= 0 &&
@@ -465,7 +466,7 @@ void SessionState::validate(const ContentSet &content) const {
             if (computer.logs) computer.logs->validate();
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
-            (void)computer.accounts();
+            (void)computer.accounts(initializedWorld ? initializedWorld->role(computer.address) : std::nullopt);
         }
         for (const auto &company : companyWorld->companies) {
             if (company.publicHost.empty()) continue;

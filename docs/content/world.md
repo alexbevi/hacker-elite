@@ -426,8 +426,9 @@ consumes no RNG. It creates no locations, accounts or prices. The
 [save contract](sessions.md#saves-and-compatibility) records the role.
 [Stock market quote pages](authentication.md#stock-market-quotes) read
 the captured prices. The [administration menu](authentication.md#stock-market-administration)
-reads the market computer's access logs. Registration, holdings, trading
-and other dedicated fixed-site screens remain open.
+reads the market computer's access logs. [Registration](authentication.md#stock-market-registration)
+adds accounts to the market computer's record bank and remembers their
+codes. Holdings, trading and other dedicated fixed-site screens remain open.
 [Native mapping](../evidence/initialized-computers.md#remaining-fixed-site-births)
 [Opening check](../../tests/financial_opening.py)
 

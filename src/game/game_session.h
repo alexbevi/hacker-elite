@@ -269,6 +269,22 @@ private:
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
+class SessionStockRegistration {
+public:
+    SessionStockRegistration(SessionStockRegistration &&) noexcept = default;
+    SessionStockRegistration(const SessionStockRegistration &) = delete;
+
+private:
+    friend class GameSession;
+    SessionStockRegistration(SessionAuthentication grant, std::unique_ptr<SessionState> before,
+                             std::unique_ptr<SessionState> after, ScriptCancellation cancellation)
+        : _grant(std::move(grant)), _before(std::move(before)), _after(std::move(after)),
+          _authority(_after->companyWorld), _cancellation(std::move(cancellation)) {}
+    SessionAuthentication _grant;
+    std::unique_ptr<SessionState> _before, _after;
+    std::optional<SessionCompanyWorld> _authority;
+    ScriptCancellation _cancellation;
+};
 // Owns a private console candidate until the view has preflighted its output.
 class SessionConsoleChange {
 public:
@@ -538,6 +554,10 @@ public:
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);
+    std::optional<SessionStockRegistration> prepareStockRegistration(std::string_view name,
+        std::string_view password, std::string_view confirmation, const ContentSet &content,
+        ScriptCancellation cancellation = {});
+    void commitStockRegistration(SessionStockRegistration &change, const ContentSet &content);
     // Navigation supplies the actual previous child, independently of the
     // retained identity's origin. No child means initial entry/reconnection.
     SessionHighSecurityChange prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,

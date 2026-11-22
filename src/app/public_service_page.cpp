@@ -300,11 +300,11 @@ struct PublicServicePage::State {
         }
         controls.add("menuscreeninterface",{0,0,0,0});
         const bool stockMarket = kind == PublicServiceKind::StockMarket;
-        const unsigned count=administration?(kind==PublicServiceKind::Bank?3:2):stockMarket?1:kind==PublicServiceKind::InterNic?2:4;
+        const unsigned count=administration?(kind==PublicServiceKind::Bank?3:2):stockMarket||kind==PublicServiceKind::InterNic?2:4;
         for (unsigned i=0;i<count;++i) {
             const bool bankAdmin=administration && kind==PublicServiceKind::Bank;
-            const auto next=administration?(bankAdmin?std::array{17,18,0}[i]:std::array{5,1}[i]):stockMarket?4:kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
-            const auto key=administration?std::string("admin.")+(bankAdmin?std::array{"accounts","logs","exit"}[i]:std::array{"logs","exit"}[i]):std::string("menu.")+(stockMarket?"login":kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
+            const auto next=administration?(bankAdmin?std::array{17,18,0}[i]:std::array{5,1}[i]):stockMarket?std::array{4,2}[i]:kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
+            const auto key=administration?std::string("admin.")+(bankAdmin?std::array{"accounts","logs","exit"}[i]:std::array{"logs","exit"}[i]):std::string("menu.")+(stockMarket?std::array{"login","register"}[i]:kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
                 std::array{"about","create","manage","admin"}[i]);
             const bool logs=administration && i==(bankAdmin?1U:0U);
             const bool records=bankAdmin && i==0;
@@ -314,7 +314,7 @@ struct PublicServicePage::State {
             auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
             const auto intent = administration ? (logs?PublicServiceRequest::Logs:records?PublicServiceRequest::Records:PublicServiceRequest::Menu)
-                                  : stockMarket ? PublicServiceRequest::StockLogin
+                                  : stockMarket ? (i == 0 ? PublicServiceRequest::StockLogin : PublicServiceRequest::StockRegister)
                                   : kind == PublicServiceKind::InterNic && i == 0 ? PublicServiceRequest::Browse
                                   : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
                                   : passwordAvailable && i==1 ? PublicServiceRequest::Password

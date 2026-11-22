@@ -42,9 +42,10 @@ void validate(std::span<const SecurityResetComputer> computers, bool allowUnknow
         if (c.deletion) require(c.deletion->date && text(c.deletion->company,63));
         if (c.revelationVersion) require(std::isfinite(*c.revelationVersion) && *c.revelationVersion >= 0 && *c.revelationVersion <= 1000);
         std::set<RecordId> ids; std::set<std::string_view> accounts;
+        const bool market = c.type == 0 && c.role == "stock-market";
         for (const auto &a : c.accounts)
-            require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) &&
-                    (c.type == 8 || accounts.emplace(a.name).second));
+            require(a.id && ids.emplace(a.id).second && (market || !a.name.empty()) && text(a.name,127) &&
+                    (market || c.type == 8 || accounts.emplace(a.name).second));
     }
 }
 } // namespace

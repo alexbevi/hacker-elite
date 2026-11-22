@@ -141,6 +141,7 @@ struct LanTopology {
     void validate() const;
     bool operator==(const LanTopology &) const = default;
 };
+enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket };
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};
@@ -163,7 +164,7 @@ struct SessionComputer {
     std::optional<LanTopology> lanTopology{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
-    std::vector<SessionComputerAccount> accounts() const;
+    std::vector<SessionComputerAccount> accounts(std::optional<InitializedComputerRole> role = {}) const;
     void addAccount(SessionComputerAccount account);
     bool operator==(const SessionComputer &) const = default;
 };
@@ -174,7 +175,6 @@ struct SessionCompanyWorld {
     std::vector<SessionComputer> computers;
     bool operator==(const SessionCompanyWorld &) const = default;
 };
-enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank, StockMarket };
 std::string_view initializedComputerRoleName(InitializedComputerRole role);
 std::optional<InitializedComputerRole> initializedComputerRole(std::string_view name);
 struct SessionInitializedWorld {

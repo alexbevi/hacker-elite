@@ -228,12 +228,36 @@ if __name__ == '__main__':
                 'operation == "logs.read") then return false end\n' + marker))
             (folder / 'scripts/recovery.lua').write_text(
                 'return {recover_market = function() return "10.20.30.51" end}\n')
-            for mode in ['stock-default', 'stock-restricted']:
+            folder = root / 'stock-registration-custom'
+            manifest = gameplay_pack(folder)
+            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            registration = copy.deepcopy(model['behaviors']['world.stock-market-registration'])
+            registration['script'] = 'scripts/registration.lua'
+            manifest['behaviors'] = {'registration': registration}
+            manifest['replacements'] = {'org.hackerelite.base:world.stock-market-registration': 'registration'}
+            write_json(folder / 'manifest.json', manifest)
+            (folder / 'scripts/registration.lua').write_text('''
+return { register = function(name, password, confirmation)
+    if password ~= confirmation then return false end
+    host.accept("Lua market user", "selected-market-key", 6)
+    return true
+end }
+''')
+            def run_market(mode):
                 result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), mode],
                     cwd=root, capture_output=True, text=True, timeout=90)
-                assert 'fixture-market-code' not in result.stdout + result.stderr
+                assert all(secret not in result.stdout + result.stderr
+                           for secret in ['fixture-market-code', 'selected-market-key'])
                 assert result.returncode == 0, result.stderr
-            print('Stock quotes, administration, and replacement market recovery and access denial passed')
+            for mode in ['stock-default', 'stock-restricted']:
+                run_market(mode)
+            for mode in ['stock-registration', 'stock-registration-custom']:
+                run_market(mode)
+                saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                         for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
+                run_market(mode + '-restore')
+                assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Market restore wrote storage'
+            print('Stock quote, administration, and default and replacement registration journeys passed')
             sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'

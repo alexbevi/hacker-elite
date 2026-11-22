@@ -41,7 +41,8 @@ deny() -> nil
 grant is available during authenticate, cypher or password. deny is available during
 authenticate, credential, cypher or password. Neither is available during module load,
 permits or connection.
-Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
+Names are UTF-8 with at most 127 bytes and no NUL. Stock market UserID
+grants accept an empty Name. Other grants require a nonempty Name. Security is an
 integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
 bytes, with addresses at most 23 bytes. These are engine bounds. Default account authentication
 preserves native input truncation to 127/63 bytes and semicolon-to-period
@@ -50,7 +51,8 @@ level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Ordinary canonical accounts
 use their stored passwords/security and the computer's login difficulty.
 The canonical query finds the first record matching both sanitized Name and
-Password in bank order. TYPE-8 credential names may repeat; ordinary computers
+Password in bank order. TYPE-8 and stock market credential names may repeat.
+Stock market credentials also accept empty Name and Password. Ordinary computers
 retain unique names. The granted principal retains the bounded entered name,
 including semicolons. Default provider limits allow 1,024 host calls so the
 joint query can scan all 256 credential rows, including duplicate names.
@@ -749,7 +751,7 @@ year. Back returns to the same filtered page. The connection and principal
 scope the page.
 Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
-Registration, holdings and trades remain open.
+Holdings and trades remain open.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
 [Desktop check](../../tests/public_service_entry.py).
 
@@ -765,6 +767,35 @@ returns to the signed-in market menu. The market operator menu offers
 Logs and Back.
 [Native route](../evidence/initialized-computers.md#stock-market-administration-and-trading)
 [Default and replacement checks](../../tests/public_service_entry.py).
+
+### Stock market registration
+
+The public market menu offers an editable Name and two password fields.
+Cancel returns to the public menu. The stock market's selected
+`org.hackerelite.base:world.stock-market-registration` behavior has no
+state schema. Its `register(name, password, confirmation: string) -> boolean`
+export accepts three UTF-8 strings with no NUL and at most 65,536 bytes each.
+The following hosts are available during `register`:
+
+| Host | Contract |
+| --- | --- |
+| `utf8_prefix(value: string, bytes: integer) -> string` | Return a prefix ending on a UTF-8 boundary within the requested byte count. |
+| `accept(name: string, password: string, security: integer) -> nil` | Stage one credential and matching grant. Each string is at most 32 bytes and security is in 0..INT32_MAX. |
+
+A true result requires one accepted account. A false result leaves the
+form open with its fields intact. The default compares the full passwords
+before taking the 32-byte prefixes and emits security 3 on a match.
+Both empty fields and duplicate Names are valid market records. The
+initial editable name uses the English catalog's "New market user" value.
+
+GameSession validates the current public connection and prepares the record
+append, remembered market link and associated access code on a candidate.
+Desktop preflights the confirmation page before the transaction publishes
+the record, link, code and immediate grant. Continue opens the authenticated
+menu. The save stores the canonical credentials, link and code. Reopening
+requires UserID sign-in.
+[Native registration](../evidence/initialized-computers.md#stock-market-registration)
+[Desktop registration check](../../tests/public_service_entry.py).
 
 ### Bank customer UserID difficulty
 
