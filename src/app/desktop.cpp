@@ -97,8 +97,9 @@ struct Desktop::PublicPage {
     }
 };
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
-                 const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock)
-    : _renderer(&renderer), _shared(&shared), _session(&session), _worldUpdates(session), _now(now),
+                 const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock,
+                 WorldUpdateExecution worldExecution)
+    : _renderer(&renderer), _shared(&shared), _session(&session), _worldUpdates(session, worldExecution), _now(now),
       _taskClock(std::move(taskClock)),
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
@@ -3494,11 +3495,10 @@ void Desktop::acceptWorldUpdate(WorldUpdateId id) {
 }
 
 void Desktop::serviceSecurity() {
-    if (!_session->state()->speed) return;
     const char *stage = "evaluation";
     std::optional<WorldUpdateId> proposal;
     try {
-        proposal = _worldUpdates.propose(_now);
+        proposal = _worldUpdates.advance(_now);
         if (!proposal)
             return;
         const auto id = *proposal;
@@ -3651,7 +3651,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() &&
-           (_session->state()->speed || _cpu->animating() ||
+           (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
             std::ranges::any_of(_fileTools, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_voiceAnalysers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_ipLookups, [](const auto &view) { return view->animating(); }) ||

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstring>
 #include <map>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 
@@ -29,6 +30,7 @@ struct ResourceArchive::Impl {
     std::string label;
     std::vector<std::uint8_t> bytes;
     mz_zip_archive zip{};
+    std::mutex readMutex;
     std::map<std::string, Entry, std::less<>> entries;
 
     ~Impl() {
@@ -119,6 +121,8 @@ std::vector<std::uint8_t> ResourceArchive::read(std::string_view name) const {
     const auto entry = state.entries.find(Detail::normalizeResourceName(name, state.label));
     if (entry == state.entries.end())
         state.fail("Member not found: " + std::string(name));
+    // Miniz records errors in the archive even when reading immutable bytes.
+    const std::lock_guard lock(state.readMutex);
     mz_zip_archive_file_stat stat{};
     if (!mz_zip_reader_file_stat(&state.zip, entry->second.index, &stat))
         state.zipError("Invalid member metadata");

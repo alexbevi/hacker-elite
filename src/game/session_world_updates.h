@@ -11,17 +11,24 @@ struct WorldUpdateId {
 };
 
 enum class WorldUpdateDecision { Accept, Reject };
+enum class WorldUpdateExecution { Inline, Background };
 
 // Owns a single world proposal for the session. All operations are serialized
 // by the caller. No caller can publish the underlying command directly.
 class SessionWorldUpdates {
 public:
-    explicit SessionWorldUpdates(GameSession &session) : _session(session) {}
+    explicit SessionWorldUpdates(GameSession &session, WorldUpdateExecution execution = WorldUpdateExecution::Inline);
+    ~SessionWorldUpdates();
     SessionWorldUpdates(const SessionWorldUpdates &) = delete;
     SessionWorldUpdates &operator=(const SessionWorldUpdates &) = delete;
 
     // Paused updates have no proposal.
     std::optional<WorldUpdateId> propose(std::uint32_t now);
+    // Poll a pending worker job or start a tick. The SDL owner keeps rendering
+    // and processing input while a detached tick holds the simulation clock.
+    std::optional<WorldUpdateId> advance(std::uint32_t now);
+    bool backgroundPending() const;
+    bool holdingClock() const;
     // Borrowed on the owner thread until the proposal is answered or retired.
     const SessionSecurityChange &preview(WorldUpdateId id) const;
     // A stale or duplicate reply has no effect, including on a newer proposal.
@@ -35,7 +42,10 @@ private:
     };
     bool current(WorldUpdateId id) const;
     std::optional<Pending> take(WorldUpdateId id);
+    struct Worker;
     GameSession &_session;
+    WorldUpdateExecution _execution;
+    std::unique_ptr<Worker> _worker;
     std::optional<Pending> _pending;
 };
 } // namespace HackerElite

@@ -575,7 +575,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-failed";
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
-                                                Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
+                                                Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
+                                                WorldUpdateExecution::Background);
             bindTerminalPublication(*desktop);
             desktop->draw();
         } else {
@@ -703,7 +704,8 @@ void Frontend::enterDesktop(std::uint32_t now) {
             _completion.emplace(_session.prepareCompletion(*_shared->content));
         if (!_pendingDesktop)
             _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now,
-                Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
+                Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
+                WorldUpdateExecution::Background);
         bindTerminalPublication(*_pendingDesktop);
         _pendingDesktop->draw();
         finishAutosave();
@@ -1006,7 +1008,10 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
-    try { _session.updateClock(now); }
+    try {
+        if (!_desktop || !_desktop->worldClockHeld())
+            _session.updateClock(now);
+    }
     catch (const std::exception &why) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());

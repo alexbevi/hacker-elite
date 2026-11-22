@@ -402,12 +402,17 @@ void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot
             target,progress.cursor,steps,computers ? computers->lostLogins.size() : 0,inputs.date);
     }
 }
-SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
-                                 Resources::Reader resources)
+SessionSecurity::SessionSecurity(const ContentSet &content, ScriptCancellation cancellation,
+                                 Resources::Reader resources, std::string bank,
+                                 std::optional<SessionInitializedWorld> initialized)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
       _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation), _console(content, _cancellation),
-      _resources(std::move(resources)), _bank(state.account.bank), _initializedWorld(state.initializedWorld) {
+      _resources(std::move(resources)), _bank(std::move(bank)), _initializedWorld(std::move(initialized)) {}
+SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
+                                 Resources::Reader resources)
+    : SessionSecurity(content, std::move(cancellation), std::move(resources), state.account.bank,
+                      state.initializedWorld) {
     for (const auto &host : state.hosts) {
         if (host.lanDialUp) continue;
         const auto *facts = state.findComputer(host.address);
@@ -755,6 +760,77 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
     if (state.obituary) throw std::runtime_error("Opening world reached a terminal state");
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+struct DetachedWorldUpdate::Data {
+    std::unique_ptr<SessionState> state;
+    const ContentSet &content;
+    Resources::Reader resources;
+    std::map<std::string, std::optional<SecurityComputer>, std::less<>> descriptions;
+    std::uint64_t revision, epoch, access;
+};
+
+DetachedWorldUpdate::DetachedWorldUpdate(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+DetachedWorldUpdate::DetachedWorldUpdate(DetachedWorldUpdate &&) noexcept = default;
+DetachedWorldUpdate::~DetachedWorldUpdate() = default;
+
+std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &session) {
+    const auto *state = session.state();
+    const auto &security = session._security;
+    if (!state || !state->bootComplete || state->obituary || state->connected || state->speed != 3 ||
+        state->date <= state->worldNextUpdate || !security || security->_connection ||
+        security->_bank != state->account.bank || !session._authentication ||
+        !session._authentication->checkActive() || !security->_rule.checkActive())
+        return {};
+    const bool due = state->worldSchedule && !state->worldSchedule->events.empty() &&
+                     state->date > state->worldSchedule->events.front().date;
+    if (!due && !hasRecipientMail(*state))
+        return {};
+    const auto &content = *security->_content;
+    // Replacement providers can observe retained VM locals and failure state.
+    if (!std::ranges::all_of(content.providers(), [](const auto &entry) {
+            return entry.first == entry.second && entry.first.starts_with("org.hackerelite.base:");
+        }) || !security->_generation.checkActive() || !security->_interest.checkActive() ||
+        !security->_expiry.checkActive() || !security->_mail.active())
+        return {};
+    return DetachedWorldUpdate(std::make_unique<Data>(Data{
+        std::make_unique<SessionState>(*state), content, security->_resources, security->_computers,
+        session._revision, security->_epoch, session._accessEpoch}));
+}
+
+SessionSecurityChange DetachedWorldUpdate::evaluate(std::uint32_t now, ScriptCancellation cancellation) && {
+    auto input = std::move(_data);
+    if (!input)
+        throw std::logic_error("World evaluation capture is consumed");
+    GameSession detached;
+    detached._state = std::move(input->state);
+    const auto &state = *detached._state;
+    detached._security = std::shared_ptr<SessionSecurity>(new SessionSecurity(
+        input->content, cancellation, std::move(input->resources), state.account.bank, state.initializedWorld));
+    detached._security->_computers = std::move(input->descriptions);
+    detached._authentication = std::make_unique<WorldAuthentication>(input->content, std::move(cancellation),
+        state.companyWorld ? &*state.companyWorld : nullptr, state.initializedWorld ? &*state.initializedWorld : nullptr,
+        state.criminal ? &*state.criminal : nullptr);
+    auto result = detached.prepareLiveWorldUpdate(now);
+    auto &data = *result._data;
+    data.session = nullptr;
+    data.owner.reset();
+    data.revision = input->revision;
+    data.epoch = input->epoch;
+    data.access = input->access;
+    return result;
+}
+
+bool DetachedWorldUpdate::reattach(GameSession &session, SessionSecurityChange &change) {
+    const auto *state = session.state();
+    auto &data = *change._data;
+    if (!state || state->speed != 3 || state->connected || !session._security || data.session || data.owner ||
+        data.revision != session._revision || data.epoch != session._security->_epoch ||
+        data.access != session._accessEpoch)
+        return false;
+    data.session = &session;
+    data.owner = session._security;
+    return session.currentSecurity(change);
+}
+
 void SessionSecurity::connectionChanged() noexcept {
     _connection.reset();
     if (_epoch != UINT64_MAX) ++_epoch;

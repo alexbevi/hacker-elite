@@ -5,6 +5,7 @@
 #include <chrono>
 #include <fstream>
 #include <functional>
+#include <future>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -99,7 +100,13 @@ int main(int argc, char *argv[]) {
             resources.load(fs::relative(nine), ResourceVariant::WindowsLinux);
             mounted = resources.reader();
             copy = mounted;
-            expectBytes(mounted.read("DATA\\POOL.TXT"), "native-pool");
+            auto backgroundRead = std::async(std::launch::async, [copy] {
+                for (int i = 0; i < 32; ++i)
+                    expectBytes(copy.read("data/pool.txt"), "native-pool");
+            });
+            for (int i = 0; i < 32; ++i)
+                expectBytes(mounted.read("DATA\\POOL.TXT"), "native-pool");
+            backgroundRead.get();
             retained = resources.read("state");
             fs::current_path(fixture.root);
             expectBytes(resources.read("STATE"), "first");

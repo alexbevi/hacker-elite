@@ -35,6 +35,7 @@ class PreparedSessionCommand {
                                         const ContentSet &content);
 
   private:
+    friend class SessionWorldUpdates;
     friend PreparedSessionCommand prepareSessionCommand(GameSession &, SessionCommand);
     struct SpeedChange { unsigned before, after; };
     struct DraftChange { SessionDraft before, after; };

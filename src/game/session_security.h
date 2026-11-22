@@ -17,6 +17,7 @@
 
 namespace HackerElite {
 class GameSession;
+class DetachedWorldUpdate;
 SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
                                  ScriptCancellation cancellation = {});
 enum class SecurityCaughtOutcome { None, Disconnect };
@@ -42,6 +43,9 @@ class SessionSecurity {
   private:
     friend class GameSession;
     friend class SessionSecurityChange;
+    friend class DetachedWorldUpdate;
+    SessionSecurity(const ContentSet &content, ScriptCancellation cancellation, Resources::Reader resources,
+                    std::string bank, std::optional<SessionInitializedWorld> initialized);
     void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
     MailDispatch prepareRecipients(const SessionState &state);
@@ -105,8 +109,26 @@ class SessionSecurityChange {
 
   private:
     friend class GameSession;
+    friend class DetachedWorldUpdate;
     struct Data;
     explicit SessionSecurityChange(std::unique_ptr<Data> data);
+    std::unique_ptr<Data> _data;
+};
+// A disconnected, bundled-rule world tick can be evaluated with private Lua
+// instances. Capture and reattach run on the live owner's thread.
+class DetachedWorldUpdate {
+public:
+    static std::optional<DetachedWorldUpdate> capture(GameSession &session);
+    DetachedWorldUpdate(DetachedWorldUpdate &&) noexcept;
+    ~DetachedWorldUpdate();
+    DetachedWorldUpdate(const DetachedWorldUpdate &) = delete;
+    DetachedWorldUpdate &operator=(const DetachedWorldUpdate &) = delete;
+    SessionSecurityChange evaluate(std::uint32_t now, ScriptCancellation cancellation) &&;
+    static bool reattach(GameSession &session, SessionSecurityChange &change);
+
+private:
+    struct Data;
+    explicit DetachedWorldUpdate(std::unique_ptr<Data> data);
     std::unique_ptr<Data> _data;
 };
 } // namespace HackerElite

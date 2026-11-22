@@ -54,7 +54,14 @@ with a session revision and sequence. Desktop borrows its preview for
 presentation and answers with acceptance or rejection. A duplicate or stale
 reply leaves the accepted session and any newer proposal intact. Terminal
 acceptance uses the same proposal identity and saves before publication.
-Evaluation, the borrowed preview and the reply currently share the SDL thread.
+The SDL owner prepares views and consumes replies. A single worker evaluates
+due ticks at Very Fast while disconnected with bundled gameplay providers.
+Each job captures the accepted world and security descriptions. The worker
+uses private rule instances and returns a prepared result that requires
+the original revision, security and access epochs, and current world facts
+before presentation. Mounted readers serialize extraction within each archive
+because miniz mutates its error state during reads. The clock holds its current date while the job is pending.
+Connected, idle and replacement-provider ticks use their live rule owners.
 
 Desktop publishes [HUD state](src/game/session_hud_state.h) for the header and
 notifications. The header receives the date, speed and visible location. It

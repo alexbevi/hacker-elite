@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_world_updates.h"
 #include "game/game_session.h"
+#include "debug/log.h"
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <future>
+#include <mutex>
+#include <thread>
 #include <utility>
 
 namespace HackerElite {
@@ -18,12 +24,129 @@ std::uint64_t nextSequence() {
 }
 } // namespace
 
+struct SessionWorldUpdates::Worker {
+    using Job = std::packaged_task<SessionSecurityChange()>;
+    using Clock = std::chrono::steady_clock;
+
+    // These fields are used only by the SDL owner.
+    std::future<SessionSecurityChange> result;
+    std::shared_ptr<std::atomic_bool> cancellation;
+    WorldUpdateId id{};
+    Clock::time_point started;
+
+    // Only the queued job is shared with the worker.
+    std::mutex mutex;
+    std::condition_variable_any wake;
+    std::optional<Job> queued;
+    std::jthread thread;
+
+    Worker() : thread([this](std::stop_token stop) { run(stop); }) {}
+    ~Worker() {
+        cancel();
+        thread.request_stop();
+    }
+
+    void cancel() {
+        if (cancellation)
+            cancellation->store(true);
+    }
+
+    void start(WorldUpdateId ticket, DetachedWorldUpdate work, std::uint32_t now) {
+        auto token = std::make_shared<std::atomic_bool>(false);
+        Job job([work = std::move(work), now, token]() mutable {
+            return std::move(work).evaluate(now, token);
+        });
+        result = job.get_future();
+        cancellation = std::move(token);
+        id = ticket;
+        started = Clock::now();
+        {
+            std::lock_guard lock(mutex);
+            queued.emplace(std::move(job));
+        }
+        wake.notify_one();
+    }
+
+    bool ready() const {
+        return result.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    }
+
+    void run(std::stop_token stop) {
+        for (;;) {
+            std::unique_lock lock(mutex);
+            wake.wait(lock, stop, [this] { return queued.has_value(); });
+            if (stop.stop_requested())
+                return;
+            auto job = std::move(*queued);
+            queued.reset();
+            lock.unlock();
+            job();
+        }
+    }
+};
+
+SessionWorldUpdates::SessionWorldUpdates(GameSession &session, WorldUpdateExecution execution)
+    : _session(session), _execution(execution) {}
+SessionWorldUpdates::~SessionWorldUpdates() = default;
+
+bool SessionWorldUpdates::backgroundPending() const {
+    return _worker && _worker->result.valid();
+}
+
+bool SessionWorldUpdates::holdingClock() const {
+    const auto *state = _session.state();
+    return backgroundPending() && current(_worker->id) && state->speed == 3 && !state->connected;
+}
+
+std::optional<WorldUpdateId> SessionWorldUpdates::advance(std::uint32_t now) {
+    if (backgroundPending()) {
+        const bool held = holdingClock();
+        if (!held)
+            _worker->cancel();
+        if (!_worker->ready())
+            return held ? std::nullopt : propose(now);
+
+        const auto id = _worker->id;
+        if (held && !_worker->cancellation->load()) {
+            try {
+                auto change = _worker->result.get();
+                if (DetachedWorldUpdate::reattach(_session, change)) {
+                    if (_pending)
+                        throw std::logic_error("A worker result conflicts with an unanswered world update");
+                    _pending.emplace(Pending{id, PreparedSessionCommand(_session, std::move(change))});
+                    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+                        Worker::Clock::now() - _worker->started).count();
+                    HE_DEBUG(2, Debug::Component::World, "World worker proposal ready sequence=%llu elapsed-us=%lld",
+                             static_cast<unsigned long long>(id.sequence), static_cast<long long>(elapsed));
+                    return id;
+                }
+            } catch (...) {
+                // Report the failure through the ordinary world-update owner.
+                // Subsequent ticks use its retained provider instances.
+                _execution = WorldUpdateExecution::Inline;
+                throw;
+            }
+            return {};
+        }
+        _worker->result = {};
+    }
+    if (_execution == WorldUpdateExecution::Background) {
+        if (auto work = DetachedWorldUpdate::capture(_session)) {
+            if (!_worker)
+                _worker = std::make_unique<Worker>();
+            _worker->start({_session.revision(), nextSequence()}, std::move(*work), now);
+            return {};
+        }
+    }
+    return propose(now);
+}
+
 bool SessionWorldUpdates::current(WorldUpdateId id) const {
     return _session.state() && id.revision == _session.revision();
 }
 
 std::optional<WorldUpdateId> SessionWorldUpdates::propose(std::uint32_t now) {
-    if (_pending && current(_pending->id))
+    if (holdingClock() || (_pending && current(_pending->id)))
         throw std::logic_error("A world update is already awaiting a reply");
     _pending.reset();
 

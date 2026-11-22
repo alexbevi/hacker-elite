@@ -782,6 +782,7 @@ private:
     bool validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
+    friend class DetachedWorldUpdate;
     bool currentSecurity(const SessionSecurityChange &change) const;
     void validateSecurityPublication(const SessionSecurityChange &change);
     void publishSecurity(SessionSecurityChange &change) noexcept;

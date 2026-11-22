@@ -689,6 +689,54 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                 "A reply to a retired session published a world update");
     }
     {
+        Fixture f(root, data, base, font, example, "worker");
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored, {},
+                        WorldUpdateExecution::Background);
+        open(desktop, renderer);
+        state.speed = 3;
+        f.enqueue();
+        const auto accepted = f.encoded();
+        SessionWorldUpdates serial(f.session);
+        const auto inlineTick = serial.propose(1001);
+        require(inlineTick.has_value(), "Inline baseline did not prepare a tick");
+        const auto expected = serial.preview(*inlineTick).state();
+
+        SessionWorldUpdates cancelled(f.session, WorldUpdateExecution::Background);
+        require(!cancelled.advance(1001) && cancelled.holdingClock(), "Worker did not capture the due tick");
+        state.speed = 0;
+        const auto paused = f.encoded();
+        const auto cancelDeadline = SDL_GetTicks() + 10000;
+        do {
+            require(!cancelled.advance(1002), "A pause accepted the worker result");
+            SDL_Delay(1);
+        } while (cancelled.backgroundPending() && SDL_GetTicks() < cancelDeadline);
+        require(!cancelled.backgroundPending() && !cancelled.holdingClock() && f.encoded() == paused,
+                "A paused worker changed the session or kept its job");
+        state.speed = 3;
+
+        desktop.update(1003);
+        require(desktop.worldClockHeld() && f.encoded() == accepted, "Worker submission changed the accepted world");
+        click(desktop, renderer, "hud_finance", 1004);
+        require(desktop.buttons().get("finance_balance") && f.encoded() == accepted,
+                "Desktop could not process navigation while the world proposal was pending");
+        desktop.draw();
+        check(SDL_RenderPresent(&renderer));
+        desktop.takeSoundCommands();
+        const auto deadline = SDL_GetTicks() + 10000;
+        std::uint32_t now = 1005;
+        while (desktop.worldClockHeld() && SDL_GetTicks() < deadline) {
+            SDL_Delay(1);
+            desktop.update(now++);
+        }
+        require(!desktop.worldClockHeld() && state.sameWorld(expected),
+                "Worker publication diverged from inline world evaluation");
+        completed(f, desktop, false);
+
+        f.session.reset();
+        require(!desktop.worldClockHeld(), "Retiring the session held its clock");
+    }
+    {
         Fixture f(root, data, base, font, example, "default");
         Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
         open(desktop, renderer);

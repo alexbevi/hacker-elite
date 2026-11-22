@@ -71,7 +71,8 @@ public:
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
-            std::uint32_t now, Entry entry = Entry::Booted, TaskClock taskClock = {});
+            std::uint32_t now, Entry entry = Entry::Booted, TaskClock taskClock = {},
+            WorldUpdateExecution worldExecution = WorldUpdateExecution::Inline);
     ~Desktop();
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
@@ -82,6 +83,7 @@ public:
     void update(std::uint32_t now);
     void draw();
     bool animating() const;
+    bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
     bool takeLogoffRequest();
     void storeState();
     using TerminalAcceptance = std::function<SessionPublication()>;
