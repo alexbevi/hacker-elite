@@ -623,6 +623,10 @@ void SessionState::validate(const ContentSet &content) const {
     for (const auto &message : messages) {
         require(ids.emplace(message.id).second);
         messageFields(message);
+        if (message.attachment) {
+            require(message.to == "PLAYER");
+            message.attachment->validate();
+        }
     }
     const auto incoming = [&](const std::optional<SessionIncomingMail> &inbox, std::string_view owner) {
         if (!inbox) return;
@@ -631,7 +635,7 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &message : inbox->messages) {
             messageFields(message);
             require(message.id < inbox->nextMessageId && localIds.emplace(message.id).second &&
-                    message.to == owner && !message.sender.empty());
+                    message.to == owner && !message.sender.empty() && !message.attachment);
         }
     };
     if (population) for (const auto &person : population->people) incoming(person.incomingMail, person.name);

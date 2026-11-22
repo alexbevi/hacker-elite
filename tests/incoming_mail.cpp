@@ -287,6 +287,64 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
                 game.state()->mail->pending.empty(), "A duplicate special report paid a second time");
 }
+void campaignNotice(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
+    const FileData fitting{"Survey Analyzer", 2, 2, 0, 0, 1.25f, 24};
+    const FileData oversized{"Survey Archive", 2, 65536, 0, 0, 2.0f, 25};
+    auto input = seed;
+    input.generation = 0;
+    input.plotRevelationVersion = 0.25f;
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the campaign mail checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, selected);
+    GameSession game;
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    game.publish(opening, selected);
+    auto &state = *game.state();
+    state.bootComplete = true;
+    state.worldNextUpdate = state.date - 1;
+    state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
+    const auto failing = state;
+    rejects([&] { (void)game.prepareWorldUpdate(); });
+    require(state.sameWorld(failing), "A failed scene delivered a notice or installed a program");
+    const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(due != state.worldSchedule->events.end(), "Failed scene lost its deadline");
+    due->plot->scene = 1;
+    auto inbox = state.messages;
+    const auto nextMessageId = state.mail->nextMessageId;
+    while (state.messages.size() < 255) {
+        auto filler = state.messages.front();
+        filler.id = state.mail->nextMessageId++;
+        state.messages.push_back(std::move(filler));
+    }
+    const auto almostFull = state;
+    rejects([&] { (void)game.prepareWorldUpdate(); });
+    require(state.sameWorld(almostFull), "An inbox rejection published the first attachment or consumed the scene");
+    state.messages.swap(inbox);
+    state.mail->nextMessageId = nextMessageId;
+    const auto before = state;
+    auto expected = before.gateway.files;
+    const auto file = expected.insert(fitting);
+    require(file && !expected.insert(oversized), "Campaign mail fixture needs space for only the small attachment");
+    auto delivery = game.prepareWorldUpdate();
+    auto stale = game.prepareWorldUpdate();
+    require(state.sameWorld(before), "Campaign mail or its program published before commit");
+    game.commitSecurity(delivery);
+    rejects([&] { game.commitSecurity(stale); });
+    require(state.messages.size() == before.messages.size() + 2 &&
+                state.messages[before.messages.size()].attachment == fitting &&
+                state.messages.back().attachment == oversized &&
+                state.gateway.files == expected && state.gateway.memory == before.gateway.memory,
+            "Campaign mail lost its attached program or altered gateway placement");
+    game.save(storage, selected);
+    auto reopened = prepareSession(storage, selected, input.profile, {});
+    require(reopened.state()->sameWorld(state) && reopened.state()->gateway.files.find(*file),
+            "Campaign mail lost the attachment or reissued the file on reopen");
+}
 void campaignBoard(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "internal@Arunmor.net";
     const SessionCode code{Test::companyInternal, userIdAccessCode("review", "board-code")};
@@ -737,6 +795,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,
                     root / "campaign-attachment", ReplyEvidence::Attachment);
     campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
+    campaignNotice(selected("campaign-notice"), known, root / "campaign-notice-save");
     campaignBoard(selected("special-board"), known, root / "campaign-board");
     std::cout << "Notice delivery, saved Player claims, named mission mail, rollback and restart passed\n";
 }

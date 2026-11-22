@@ -207,6 +207,32 @@ def fixtures(root, base):
         (folder / reply['script']).write_text(('' if board else delivery) +
             settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure).replace('VERIFY', verify))
 
+    folder = root / 'campaign-notice'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'] += ['messageformat-v1', 'plot-scene-v16']
+    scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+    scene['script'] = 'scripts/scene.lua'
+    manifest['behaviors'] = {'scene': scene}
+    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    write_json(folder / 'manifest.json', manifest)
+    write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+        'sender': 'Field Office', 'subject': 'Survey tools', 'body': 'Use these tools for the next survey.'}})
+    (folder / scene['script']).write_text("""return {run=function(date, act, scene)
+        assert(act == 7)
+        local function notice()
+            return host.notice(0, "Field Office", "org.example.flow:sender",
+                "org.example.flow:subject", "org.example.flow:body")
+        end
+        local fitting = notice()
+        host.notice_attach_program(fitting, "Superseded", 1, 1.0, 0)
+        host.notice_attach_program(fitting, "Survey Analyzer", 2, 1.25, 24)
+        local oversized = notice()
+        host.notice_attach_program(oversized, "Survey Archive", 65536, 2.0, 25)
+        if scene == 2 then error("incoming-private-marker") end
+        return nil
+    end}""")
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])

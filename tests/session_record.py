@@ -1200,6 +1200,25 @@ class SessionRecord(unittest.TestCase):
         del state["plot_revelation_version"]
         self.restore(body=body, error="invalid-fields")
 
+    def test_player_mail_attachments_require_body_109(self):
+        body = account_change_body(self.body)
+        body["version"] = 109
+        message = body["state"]["messages"][0]
+        self.assertEqual(message["to"], "PLAYER")
+        attachment = dict(title="Survey Analyzer", type=2, size=2, encrypted=0,
+                          compressed=0, version=1.25, software_type=24)
+        message["attachment"] = attachment
+        self.restore(body=body)
+        body["version"] = 108
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 109
+        for invalid in (None, dict(attachment, size=-1), dict(attachment, version=0.2)):
+            message["attachment"] = invalid
+            self.restore(body=body, error="invalid-fields")
+        message["attachment"] = attachment
+        message["to"] = "Research office"
+        self.restore(body=body, error="invalid-fields")
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

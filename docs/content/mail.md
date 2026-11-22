@@ -940,14 +940,36 @@ file. The `handle` export keeps its three arguments.
 
 The last three queries require a present attachment. The reply reads the
 owned file snapshot admitted at Send, including after save and reopen.
-A captured inbox head has an absent attachment under the existing inbox
-format. The rule chooses its own acceptance and retries. A failed callback
-retains the queued attachment and discards the other prepared effects.
+The inbox-head path supplies an empty attachment to the selected reply. The
+rule chooses its acceptance and retries. A failed callback retains the queued
+attachment and discards the other prepared effects.
 [Native attachment checks](../evidence/ordinary-missions.md#campaign-program-submissions)
 
 Version 7 can compare a submitted version with the
 [saved campaign program version](sessions.md#campaign-program-versions)
 and record an accepted upgrade on the same candidate.
+
+### Incoming campaign programs
+
+`plot-scene-v16` inherits version 15 and adds
+`notice_attach_program(handle, title, size, version, software_type) -> nil`.
+It replaces any previous attachment on the staged Player notice with a type-2
+executable. Size must be positive and fit the file-bank limit. Version uses
+the binary32 file representation. The title and software type follow the
+gateway file contract. Unknown handles, other recipients and invalid data
+reject the scene.
+
+After the scene returns, each Player notice retains its attachment and
+attempts one copy into the first available range in gateway memory. A full
+or fragmented bank keeps the mail and skips the copy. The inbox row, any
+file copy and the scheduler update publish together. The reader lists the
+attached file's title from its inbox snapshot under `desktop.mail.attachment`.
+
+Body 109 adds the optional `attachment` field to Player inbox rows, using
+the same file value as a draft attachment. Reopening restores the inbox and
+gateway bank as saved. The selected scene chooses the program and delivery
+date. The shipped scene handler remains open.
+[Native delivery evidence](../evidence/ordinary-missions.md#campaign-notice-attachments)
 
 ### Composer Send
 

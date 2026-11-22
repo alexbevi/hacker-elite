@@ -3601,10 +3601,15 @@ void Desktop::serviceSecurity() {
             } else {
                 stage = "world-publication";
                 const auto publish = [&] { acceptWorldUpdate(id); };
-                if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
-                else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
-                else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
-                else publish();
+                const auto remote = [&] {
+                    if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
+                    else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
+                    else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
+                    else publish();
+                };
+                if (change.dispatchesWorld() && _memory && _session->state()->gateway.files != after->gateway.files)
+                    _memory->publishWorld(*after, remote);
+                else remote();
             }
             if (notifications) _notifications->publishChange(*notifications);
             _sounds.publish();

@@ -71,7 +71,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps the pending scene outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v15` promotes the saved scene into the ordinary scheduler,
+`plot-scene-v16` promotes the saved scene into the ordinary scheduler,
 preserving its date and sequence.
 Reopening without a scene provider returns that event to the retained slot.
 Body 98 stores runnable `plot-scene` events and can retain later positive
@@ -1237,7 +1237,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 108. Body 108 retains the
+conversion accepts bodies 1 through 109. Body 109 retains
+[Player mail attachments](mail.md#incoming-campaign-programs). Body 108 retains the
 [Faith version](#campaign-program-versions). Bodies 106 and 107 retain
 [personal computer mail](#personal-computer-mail), including sent rows in body 107. Body 105 retains
 [campaign board offers](#campaign-board-offers). Body 104 retains pending

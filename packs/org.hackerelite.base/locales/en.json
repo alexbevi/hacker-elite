@@ -980,6 +980,13 @@
         "value": "string"
       }
     },
+    "desktop.mail.attachment": {
+      "format": "icu-mf1",
+      "text": "\n\nAttached file: {value}",
+      "arguments": {
+        "value": "string"
+      }
+    },
     "desktop.mail.code.host": {
       "format": "icu-mf1",
       "text": "[{value}]\n",

@@ -188,6 +188,8 @@ struct MailReader::State {
             for (const auto *code : ordered)
                 text += format("code.host", hostName(code->address)) + format("code.value", code->value);
         }
+        if (snapshot.attachment)
+            text += format("attachment", snapshot.attachment->title);
         bodyText = catalog("body", {{"value", text}});
     }
     void activate(std::string_view name) {

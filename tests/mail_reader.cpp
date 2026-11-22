@@ -117,6 +117,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.messages[0].date = 3720;
         model.messages[0].links = {model.account.bank, "127.0.0.1"};
         model.messages[0].codes = {{model.account.bank, "secret-b"}, {"127.0.0.1", "secret-a"}};
+        model.messages[0].attachment = FileData{"Survey {Analyzer}", 2, 2, 0, 0, 1.25f, 24};
         model.validate(*shared->content);
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
@@ -138,8 +139,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto localName = formatSessionText(*shared->content, "en", model.findHost("127.0.0.1")->name);
         require(body.find("\n\nLinks included : \n") != body.npos && body.find("- " + localName + "\n") != body.npos &&
                     body.find("[" + localName + "]\n- secret-a\n") != body.npos &&
-                    body.find("secret-a") < body.find("secret-b"),
-                "Mail links/codes lost source order, framing or address sorting");
+                    body.find("secret-a") < body.find("secret-b") &&
+                    body.ends_with("\n\nAttached file: Survey {Analyzer}"),
+                "Mail links, codes or attachment caption changed");
         const auto buttonPixels = [&](std::string_view selected, Rgb expected, std::string_view capture) {
             desktop.draw();
             const SDL_Rect area{728, 703, 289, 15};

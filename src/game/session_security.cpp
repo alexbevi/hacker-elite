@@ -2086,10 +2086,9 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);
         _state->gateway.modem = d.after->gateway.modem;
-        if (_state->gateway.memory != d.after->gateway.memory) {
-            _state->gateway.memory = d.after->gateway.memory;
+        _state->gateway.memory = d.after->gateway.memory;
+        if (_state->gateway.files != d.after->gateway.files)
             swap(_state->gateway.files, d.after->gateway.files);
-        }
         _state->speed = d.after->speed;
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);

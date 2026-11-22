@@ -3206,6 +3206,26 @@ the recipient submission. Its hosts expose presence, title, type and
 version to the selected rule. The built-in branches remain open.
 [Attachment query contract](../content/mail.md#attached-programs)
 
+<a id="campaign-notice-attachments"></a>
+`PlotGenerator::Run_Act5Scene2` at `0x0814d700` constructs executable Data
+and attaches it to a Player message before sending it. `Message::AttachData`
+at `0x08162ec0` replaces its owned copy. `Message::Send` at `0x08163620`
+sets the date, resolves the recipient and calls its message delivery method.
+
+`Player::GiveMessage` at `0x081661d0` queues the message through
+`Agent::GiveMessage`, then copies a present attachment into the Player
+gateway's DataBank. `DataBank::PutData(Data*)` at `0x08112540` stores the
+file only if `FindValidPlacement` at `0x08111b80` succeeds. It checks
+each position in order from zero. Player delivery ignores the boolean result.
+`EmailInterface::Create` at `0x08065af0` reads the attachment title from the
+message when assembling the body.
+
+These reads used the pinned Linux `/Linux/uplink.bin.x86` at revision
+`1792877132011:57ded7a6:3`. Standalone uses the same delivery ordering
+with an authored program, a separate saved file value and the existing
+gateway placement mechanism. The selected scene owns when and what to send.
+[Selected notice and save contract](../content/mail.md#incoming-campaign-programs)
+
 <a id="campaign-program-versions"></a>
 `GetVersion_Revelation` at `0x08143f00` and `GetVersion_Faith` at
 `0x08143ef0` read binary32 values at `PlotGenerator+0x250` and

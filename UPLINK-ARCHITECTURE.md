@@ -122,6 +122,8 @@ maps payment, both rating changes and the completion bit to selected campaign ru
 map received claims to the captured File Server bank.
 [Campaign program submissions](docs/evidence/ordinary-missions.md#campaign-program-submissions)
 map the native file checks to the queued attachment snapshot.
+[Campaign notice attachments](docs/evidence/ordinary-missions.md#campaign-notice-attachments)
+map Player message delivery to an automatic first-fit gateway copy and the mail reader.
 [Campaign program versions](docs/evidence/ordinary-missions.md#campaign-program-versions)
 map Revelation and Faith to separate saved facts.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)

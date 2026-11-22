@@ -122,7 +122,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
                                   requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
                                   requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
-                                  requirements.contains("plot-scene-v15"));
+                                  requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16"));
 }
 namespace {
 struct PlotHosts {
@@ -148,6 +148,7 @@ struct PlotHosts {
     bool inspectDelivery = false;
     const std::optional<FileData> *replyAttachment = nullptr;
     bool campaignVersions = false;
+    bool noticePrograms = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -766,6 +767,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         SessionActorReference recipient;
         MailResponse message;
         MailGrants grants;
+        std::optional<FileData> attachment;
     };
     std::vector<Notice> notices;
     const auto notice = [&](const ScriptValue &value) -> Notice & {
@@ -779,7 +781,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 "Invalid plot notice sender or capacity");
         SessionActorReference recipient = PlayerActor{};
         if (std::get<std::int64_t>(receiver) != 0) recipient = PersonActor{agent(receiver).id};
-        notices.push_back({std::move(recipient), std::move(message), {}});
+        notices.push_back({std::move(recipient), std::move(message), {}, {}});
         return static_cast<std::int64_t>(notices.size());
     };
     if (capabilities.notices) {
@@ -799,6 +801,21 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                                                           found->subject, found->body});
                 found->status = MailStatus::Sent;
                 return staged;
+            }});
+        }
+        if (capabilities.noticePrograms) {
+            hosts.push_back({"notice_attach_program", {Integer, String, Integer, Number, Integer}, Nil,
+                    [&](auto a) -> ScriptValue {
+                auto &delivery = notice(a[0]);
+                require(std::holds_alternative<PlayerActor>(delivery.recipient), "Plot attachments require a Player notice");
+                const auto size = integer(a[2]);
+                const auto version = std::get<double>(a[3]);
+                require(size > 0 && std::isfinite(version) && version > 0 && version <= 1000,
+                        "Invalid notice program size or version");
+                FileData program{std::get<std::string>(a[1]), 2, size, 0, 0, static_cast<float>(version), integer(a[4])};
+                program.validate();
+                delivery.attachment = std::move(program);
+                return {};
             }});
         }
         hosts.push_back({"notice_link", {Integer, String}, Nil, [&](auto a) -> ScriptValue {
@@ -824,7 +841,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (std::holds_alternative<PlayerActor>(delivery.recipient)) effects.playerGrants = true;
             else effects.agentGrants = true;
         }
-        appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants));
+        appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants),
+                          std::move(delivery.attachment));
     }
     candidate.randomSeed = random.state();
     return {std::move(result), effects, launched};
@@ -897,7 +915,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool versions = selected.requirements.contains("plot-scene-v15");
+    const bool noticePrograms = selected.requirements.contains("plot-scene-v16");
+    const bool versions = noticePrograms || selected.requirements.contains("plot-scene-v15");
     const bool specialExpiry = versions || selected.requirements.contains("plot-scene-v14");
     const bool mailDelivery = specialExpiry || selected.requirements.contains("plot-scene-v13");
     const bool actions = mailDelivery || selected.requirements.contains("plot-scene-v12");
@@ -920,7 +939,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
-                    .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions},
+                    .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
+                    .noticePrograms = noticePrograms},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

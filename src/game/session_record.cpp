@@ -865,15 +865,20 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         }, version >= 53 ? maxWorldHosts : 256)};
 }
 Json messageJson(const SessionMessage &message) {
-    return {{"id", message.id}, {"date", message.date}, {"to", message.to}, {"sender", message.sender},
-            {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
-            {"links", message.links}, {"codes", codesJson(message.codes)}};
+    Json value{{"id", message.id}, {"date", message.date}, {"to", message.to}, {"sender", message.sender},
+               {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
+               {"links", message.links}, {"codes", codesJson(message.codes)}};
+    if (message.attachment) value["attachment"] = fileJson(*message.attachment);
+    return value;
 }
 SessionMessage messageValue(const Json &item, unsigned version) {
-    fields(item, {"id", "date", "to", "from", "subject", "body", "links", "codes"}, version >= 7 ? "sender" : nullptr);
+    const bool attached = version >= 109 && item.contains("attachment");
+    fields(item, {"id", "date", "to", "from", "subject", "body", "links", "codes"}, version >= 7 ? "sender" : nullptr,
+           attached ? "attachment" : nullptr);
     return {unsigned32(item.at("id")), unsigned32(item.at("date")), string(item.at("to")),
         text(item.at("from"), version), text(item.at("subject"), version), text(item.at("body"), version),
-        strings(item.at("links")), codes(item.at("codes"), version), version >= 7 ? string(item.at("sender")) : std::string{}};
+        strings(item.at("links")), codes(item.at("codes"), version), version >= 7 ? string(item.at("sender")) : std::string{},
+        attached ? std::optional(fileData(item.at("attachment"))) : std::nullopt};
 }
 Json incomingMailJson(const std::optional<SessionIncomingMail> &incoming) {
     if (!incoming) return nullptr;
@@ -1746,6 +1751,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.status == SessionPersonalMail::Status::Sent; }))
             version = 107;
         if (value.plotFaithVersion) version = 108;
+        if (std::ranges::any_of(value.messages, [](const auto &message) { return message.attachment.has_value(); }))
+            version = 109;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1768,7 +1775,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 108))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 109))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

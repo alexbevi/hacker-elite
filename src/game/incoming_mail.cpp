@@ -85,7 +85,7 @@ SessionState prepareActorNotice(const ContentSet &content, const SessionState &s
     return after;
 }
 void appendActorNotice(SessionState &after, const SessionActorReference &recipient,
-                       MailResponse notice, MailGrants grants) {
+                       MailResponse notice, MailGrants grants, std::optional<FileData> attachment) {
     if (notice.sender.empty() || notice.sender == "PLAYER")
         throw std::runtime_error("Notice delivery requires a non-Player sender");
     if (std::holds_alternative<PlayerActor>(recipient)) {
@@ -95,9 +95,12 @@ void appendActorNotice(SessionState &after, const SessionActorReference &recipie
         importGrants(after, after.links, after.codes, grants);
         after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", std::move(notice.from),
             std::move(notice.subject), std::move(notice.body), std::move(grants.links), std::move(grants.codes),
-            std::move(notice.sender)});
+            std::move(notice.sender), std::move(attachment)});
+        if (const auto &file = after.messages.back().attachment)
+            (void)after.gateway.files.insert(*file);
         return;
     }
+    if (attachment) throw std::runtime_error("Notice attachments require a Player recipient");
     const auto facts = after.actorFacts(recipient);
     auto *owner = after.findIncomingMail(recipient);
     if (!facts || !owner || !*owner)

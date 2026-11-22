@@ -116,8 +116,12 @@ company appointments and append paired computer logs. They can queue
 deliver a pending row with grants, and skip a saved cancellation or prior delivery.
 [Selected Agent actions](content/sessions.md#campaign-agent-actions) can
 execute an NPC connection and add a file to an Agent's personal computer.
-Recover the remaining campaign NPC actions. The built-in objective checks, program and mail
-handoffs, replies, outbreak and recovery responses, and endings remain open.
+[Selected campaign notices](content/mail.md#incoming-campaign-programs)
+can carry an executable and copy it into available gateway memory on delivery.
+The reader keeps the attachment title after reopen, including when placement
+failed. Recover the remaining campaign NPC actions. Built-in objective checks,
+program and mail handoffs, replies, outbreak and recovery responses, and endings
+remain open.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates

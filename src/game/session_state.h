@@ -211,6 +211,7 @@ struct SessionMessage {
     std::vector<SessionCode> codes;
     // Empty means the original display-only message did not retain this fact.
     std::string sender{};
+    std::optional<FileData> attachment{};
     bool operator==(const SessionMessage &) const = default;
 };
 struct SessionIncomingMail {
