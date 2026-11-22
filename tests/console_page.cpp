@@ -18,7 +18,10 @@ namespace fs=std::filesystem;
 using Json=nlohmann::json;
 std::string phase;
 void require(bool value,std::string_view reason) { if(!value)throw std::runtime_error(phase+": "+std::string(reason)); }
-struct FixtureOptions { bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false; };
+struct FixtureOptions {
+    bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false;
+    std::string_view recoveryPack{};
+};
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession game;
@@ -29,6 +32,7 @@ struct Fixture {
         fs::create_directory(home);
         std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
         if(options.custom||options.bad)args.insert(args.end(),{"--pack",(root/(options.bad?"bad-console":"selected")).string()});
+        if (!options.recoveryPack.empty()) args.insert(args.end(), {"--pack", (root / options.recoveryPack).string()});
         std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         OnboardingProfile profile{{"Agent","console-owner"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
@@ -66,6 +70,7 @@ struct Fixture {
                 auto &bank = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
                 for (const auto name : {"Calibration Probe", "Broken Sensor"})
                     require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
+                require(bank.insert({"Faith", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the cleanup fixture program");
             }
             return state;
         };
@@ -255,6 +260,89 @@ void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
     require(cancelled.game.state()->sameWorld(beforeClose) && cancelled.game.state()->news->empty(),
             "Closing the console published an unexecuted program");
 }
+void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "console cleanup";
+    constexpr auto target = Test::companyInternal;
+    const auto seedFor = [](int expected) {
+        for (unsigned seed = 1; seed < 10000; ++seed) {
+            SessionRandom random(seed);
+            if (random.draw(0, 99) == expected) return seed;
+        }
+        throw std::runtime_error("Fixture could not find a matching cleanup draw");
+    };
+    const auto stage = [target](SessionState &state, std::optional<float> version, std::uint32_t seed) {
+        auto &computers = state.companyWorld->computers;
+        auto &computer = *std::ranges::find(computers, target, &SessionComputer::address);
+        computer.revelationVersion = version;
+        computer.revelationDate = version > 0.0f ? std::optional{state.date - 7} : std::nullopt;
+        state.plotInfections = version > 0.0f ? std::vector<std::string>{target} : std::vector<std::string>{};
+        state.plotInfectionAttempts = 9;
+        state.randomSeed = seed;
+    };
+    constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
+    {
+        Fixture f(root, data, base, font, "cleanup", {.programs = true});
+        f.connect();
+        auto &state = *f.game.state();
+        const auto check = [&](std::optional<float> version, std::optional<int> draw, bool cleaned, bool knownList = true) {
+            stage(state, version, draw ? seedFor(*draw) : 210);
+            if (!knownList) state.plotInfections.reset();
+            auto expected = state;
+            if (draw) {
+                SessionRandom random(state.randomSeed);
+                require(random.draw(0, 99) == *draw, "Cleanup fixture used the wrong random draw");
+                expected.randomSeed = random.state();
+            }
+            if (cleaned) {
+                auto &computer = *std::ranges::find(expected.companyWorld->computers, target, &SessionComputer::address);
+                computer.revelationVersion = 0.0f;
+                computer.revelationDate.reset();
+                if (expected.plotInfections) expected.plotInfections->clear();
+            }
+            auto change = f.game.prepareConsole(launch);
+            require(change.outcome() == ConsoleOutcome::Applied, "Default cleanup did not run");
+            f.game.commitConsole(change);
+            require(state.sameWorld(expected), "Cleanup changed the wrong fields, membership or RNG");
+        };
+        check(0.5f, {}, true);
+        check(1.125f, 68, true);
+        check(1.125f, 69, false);
+        check(3.0f, 33, true);
+        check(3.0f, 34, false);
+        check(0.0f, 99, false);
+        check({}, {}, false, false);
+        check(0.25f, {}, true, false);
+    }
+    for (const std::string_view name : {"cleanup-notice", "cleanup-error"}) {
+        Fixture f(root, data, base, font, std::string(name), {.programs = true, .recoveryPack = name});
+        f.connect();
+        auto &state = *f.game.state();
+        stage(state, 1.125f, seedFor(68));
+        const auto before = state;
+        if (name.ends_with("error")) {
+            bool rejected = false;
+            try { (void)f.game.prepareConsole(launch); }
+            catch (const ScriptError &) { rejected = true; }
+            require(rejected && state.sameWorld(before), "Late recovery error published cleanup, news or RNG");
+            continue;
+        }
+        auto change = f.game.prepareConsole(launch);
+        require(state.sameWorld(before), "Cleanup published before commit");
+        f.game.commitConsole(change);
+        SessionRandom expected(before.randomSeed);
+        expected.draw(0, 99);
+        const auto newsType = expected.draw(100, 999);
+        const auto *computer = state.findComputer(target);
+        require(state.randomSeed == expected.state() && state.news->size() == 1 && state.news->front().type == newsType &&
+                    state.worldSchedule->pendingPlot == PlotSceneEvent{state.date + 7, before.worldSchedule->nextSequence, 8, 2} &&
+                    computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
+                    state.plotInfections->empty() && state.plotInfectionAttempts == 9,
+                "Selected cleanup callback lost its phase, RNG, world or schedule effects");
+        f.game.save(*f.shared->sessions, *f.shared->content);
+        const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+        require(saved && saved->state.sameWorld(state), "Cleaned computer or recovery notice changed on reopen");
+    }
+}
 void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
     const auto custom=options.custom;
     phase=options.test?"Uplink Test Desktop":options.bad?"rollback Desktop":custom?"selected Desktop":"default Desktop";
@@ -335,6 +423,7 @@ int main(int argc,char **argv) {
         require(bool(renderer),"Renderer creation failed");Json native;std::ifstream(fs::path(argv[3])/"console-native.json")>>native;
         pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
+        cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.custom=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.bad=true});

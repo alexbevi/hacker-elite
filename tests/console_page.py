@@ -47,6 +47,25 @@ if __name__ == '__main__':
     host.schedule_scene(date + 10, 8, 1)
     return nil
 end}''')
+        for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-error', 'error("late cleanup error")')]:
+            folder = root / name
+            recovery = gameplay_pack(folder)
+            recovery['requires'].append('plot-recovery-v3')
+            recovery['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
+            declaration['script'] = 'scripts/flow.lua'
+            recovery['behaviors'] = {'recovery': declaration}
+            recovery['replacements'] = {'org.hackerelite.base:world.plot-recovery': 'recovery'}
+            write_json(folder / 'manifest.json', recovery)
+            write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+                'headline': 'Field station restored', 'details': 'The cleanup crew confirmed a clean system.'}})
+            (folder / declaration['script']).write_text('''return {recover=function(date, address, version, remaining)
+    assert(address == "10.20.30.41" and version == 1.125 and remaining == 0)
+    assert(host.recovery_phase() == "program" and not host.running_shutdown())
+    host.news(host.random(100, 999), "org.example.flow:headline", "org.example.flow:details")
+    host.schedule_scene(date + 7, 8, 2)
+    ''' + outcome + '''
+end}''')
         bad, _ = translation_fixture(root / 'bad-console', namespace='org.hackerelite.base', locale='en',
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
         bad['dependencies'] = {'org.hackerelite.base': model['version']}

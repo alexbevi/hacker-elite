@@ -1054,7 +1054,7 @@ computer must have a positive version and the saved
 [plot infection list](sessions.md#opening-campaign-state) must be known.
 The reset stages the running state and removes the address if present. It invokes
 the selected `org.hackerelite.base:world.plot-recovery` provider with
-`plot-recovery-v1` or `plot-recovery-v2` and the stateless export
+`plot-recovery-v1`, `plot-recovery-v2` or `plot-recovery-v3` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. After the
@@ -1070,6 +1070,12 @@ true at that point and false on the offline sweep. Both calls see the
 updated list count. The running callback precedes connection retirement
 and the rest of that computer's activity. A version 1 provider participates
 in the offline sweep.
+
+Version 3 keeps both earlier phases and also receives successful program
+disinfection. `recovery_phase()` returns `offline`, `shutdown` or `program`.
+`running_shutdown()` is true only for `shutdown`. Each callback receives the
+version from before cleanup and the list count after removal.
+[Console programs](#selected-console-programs)
 
 For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`
 in a fresh VM. It requires computer-destruction-news-v1, a null state_schema and:
@@ -1650,12 +1656,26 @@ authorized computer and checks that the file is still executable. The queue
 owns the callback until it fires or the console closes.
 
 A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
-`plot-program-v1` rule. The export is
+`plot-program-v1` or `plot-program-v2` rule. Both export
 `execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
 It receives the stored title and version of the current file. Trace values
 are 0 for idle, 1 for active and 2 for reached. The rule can use `random`,
 `news` and `schedule_scene` under the shared campaign contract. News, the world
 RNG and queued scenes publish through the checked console transaction. Script
-errors discard those effects. The shipped pack launches eligible files and
-has no campaign program rule. The individual story programs remain open.
+errors discard those effects. Version 2 dispatches when the saved schedule is
+known and adds two hosts scoped to the executing computer.
+
+- `infection_version() -> number` returns the captured version or `-1` if unknown.
+- `disinfect() -> nil` requires a running computer with a positive version. It
+  removes the address from the known infection list and calls a selected version
+  3 recovery rule when available. It then clears the version and infection date.
+  A missing list stays unknown. The attempt total, banks and connection are preserved.
+
+The default handles `faith` using the stored executable version. A captured
+positive infection at or below that version clears without a draw. Otherwise
+the rule draws from 0 through 99 and accepts values at or below
+`max(33, trunc((1 - (infection - executable) * 0.5) * 100))`. A known clean
+computer consumes that draw. Unknown version history skips the operation.
+Program delivery, the other individual program effects and the built-in
+campaign recovery response remain open.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)

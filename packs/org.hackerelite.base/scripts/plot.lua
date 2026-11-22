@@ -1,4 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local function execute(date, address, title, version)
+    if string.lower(title) ~= "faith" then return nil end
+    local infection = host.infection_version()
+    if infection < 0 then return nil end
+    if infection > 0 and infection <= version then
+        host.disinfect()
+        return nil
+    end
+    local cutoff = math.max(33, math.floor((1 - (infection - version) * 0.5) * 100))
+    if host.random(0, 99) <= cutoff and infection > 0 then host.disinfect() end
+    return nil
+end
 
 return {
     initialize=function()
@@ -10,5 +22,5 @@ return {
     handle=function() return false end,
     recover=function() error("No plot recovery rule selected") end,
     observe=function() return nil end,
-    execute=function() return nil end
+    execute=execute
 }

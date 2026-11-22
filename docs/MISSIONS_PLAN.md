@@ -97,7 +97,10 @@ connection before ordinary log activity. The saved attempt count includes
 resisted attempts on clean targets. Selected outbreak rules can publish news
 and schedule a follow-up scene after a new infection. [Console RUN](content/security.md#selected-console-programs)
 resolves saved executable files and invokes selected rules after the command
-delay. Built-in program effects, outbreak outcomes and endings remain open.
+delay. The default cleanup program clears tracked infections using the saved
+file version and can invoke a selected recovery callback. Program delivery,
+other program effects, built-in outbreak and recovery outcomes, and endings
+remain open.
 
 ## Native fidelity gates
 

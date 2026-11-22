@@ -3007,8 +3007,24 @@ resolves the first case-folded filename again and dispatches by name. On the
 Revelation branch it reads the file version at `+0x54` and calls `RunRevelation`
 `0x0814e470` with the computer address. Standalone rechecks type 2 at dispatch
 and uses original launch captions. The selected program rule gets the live
-file and trace facts on this checked world candidate. The built-in program
-effects remain open.
+file and trace facts on this checked world candidate.
+
+`PlotGenerator::RunFaith` `0x0814e030` reads the computer's version at `+0xb8`.
+A nonzero version at or below the file's version jumps directly to
+`Computer::DisinfectRevelation` `0x08109d90`. The other branch subtracts the
+file version, multiplies by binary32 `-0.5`, adds binary64 `1.0` and scales by
+binary32 `100.0`. Instructions at `0x0814e098` through `0x0814e0bf` select
+truncation toward zero for `FISTP`. The call to `RandomNumber(100)` succeeds
+on an inclusive comparison after clamping the cutoff to at least 33. This
+branch also draws for a clean computer. The disinfection call runs the plot
+notification before clearing the positive version.
+
+The default `world.plot-program` rule runs that decision. The host removes
+the tracked address and passes the prior version and the remaining count to
+an opted-in `plot-recovery-v3` provider, then clears the local version and
+date. The console check uses exact cutoffs, known and unknown history, a
+changed callback, a late callback failure and save/reopen. The built-in
+campaign notification and other program effects remain open.
 
 The console flag, deletion callbacks, LAN exception and queue timing are
 recovered above. Input,

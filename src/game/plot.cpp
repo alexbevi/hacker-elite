@@ -118,6 +118,8 @@ struct PlotHosts {
     bool roles;
     bool infections = false;
     std::optional<PlotRecoveryPhase> recovery{};
+    bool recoveryPhaseQuery = false;
+    SessionComputer *programComputer = nullptr;
 };
 struct PlotRun {
     ScriptValue result;
@@ -163,6 +165,41 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"running_shutdown", {}, Boolean, [&](auto) -> ScriptValue {
             active();
             return capabilities.recovery == PlotRecoveryPhase::RunningShutdown;
+        }});
+        if (capabilities.recoveryPhaseQuery) {
+            hosts.push_back({"recovery_phase", {}, String, [&](auto) -> ScriptValue {
+                active();
+                switch (*capabilities.recovery) {
+                case PlotRecoveryPhase::OfflineSweep: return std::string("offline");
+                case PlotRecoveryPhase::RunningShutdown: return std::string("shutdown");
+                case PlotRecoveryPhase::Program: return std::string("program");
+                }
+                throw std::logic_error("Unknown plot recovery phase");
+            }});
+        }
+    }
+    if (auto *target = capabilities.programComputer) {
+        hosts.push_back({"infection_version", {}, Number, [&, target](auto) -> ScriptValue {
+            active();
+            return double(target->revelationVersion.value_or(-1));
+        }});
+        hosts.push_back({"disinfect", {}, Nil, [&, target](auto) -> ScriptValue {
+            active();
+            require(target->running && target->revelationVersion > 0.0f, "Program disinfection requires a running, infected computer");
+            if (candidate.plotInfections) {
+                std::erase(*candidate.plotInfections, target->address);
+                if (content.providers().contains(recoveryTarget) &&
+                    content.behavior(recoveryTarget).requirements.contains("plot-recovery-v3")) {
+                    candidate.randomSeed = random.state();
+                    runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
+                                    PlotRecoveryPhase::Program, cancellation);
+                    random = SessionRandom(candidate.randomSeed);
+                }
+            }
+            target->revelationVersion = 0.0f;
+            target->revelationDate.reset();
+            effects.computersChanged = true;
+            return {};
         }});
     }
     if (capabilities.infections) {
@@ -358,7 +395,9 @@ bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::str
                     const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
     if (!content.providers().contains(programTarget)) return false;
     const auto selected = content.behavior(programTarget);
-    if (!selected.requirements.contains("plot-program-v1")) return false;
+    const bool supportsCleanup = selected.requirements.contains("plot-program-v2");
+    if (!supportsCleanup && !selected.requirements.contains("plot-program-v1")) return false;
+    if (supportsCleanup && !candidate.worldSchedule) return false;
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(candidate.worldSchedule && !selected.declaration.stateSchema &&
@@ -368,7 +407,15 @@ bool runPlotProgram(const ContentSet &content, SessionState &candidate, std::str
     auto &schedule = *candidate.worldSchedule;
     const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(address),
         program.title, double(program.version), std::int64_t(trace)};
-    (void)runPlot(content, programTarget, "execute", candidate, schedule, args, {}, std::move(cancellation));
+    SessionComputer *target = nullptr;
+    if (supportsCleanup) {
+        require(candidate.companyWorld.has_value(), "Program execution requires a computer world");
+        auto &computers = candidate.companyWorld->computers;
+        const auto found = std::ranges::find(computers, address, &SessionComputer::address);
+        require(found != computers.end(), "Program computer is unavailable");
+        target = &*found;
+    }
+    (void)runPlot(content, programTarget, "execute", candidate, schedule, args, {.programComputer = target}, std::move(cancellation));
     selectPlotSceneDispatch(content, schedule);
     return true;
 }
@@ -423,8 +470,9 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     }
 }
 bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
-    return content.providers().contains(recoveryTarget) &&
-        content.behavior(recoveryTarget).requirements.contains("plot-recovery-v2");
+    if (!content.providers().contains(recoveryTarget)) return false;
+    const auto selected = content.behavior(recoveryTarget);
+    return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3");
 }
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
@@ -432,8 +480,11 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool versionTwo = selected.requirements.contains("plot-recovery-v2");
-    require((versionTwo || (phase == PlotRecoveryPhase::OfflineSweep && selected.requirements.contains("plot-recovery-v1"))) &&
+    const bool phaseQuery = selected.requirements.contains("plot-recovery-v3");
+    const bool phaseHost = phaseQuery || selected.requirements.contains("plot-recovery-v2");
+    const bool supported = phaseQuery || (phase == PlotRecoveryPhase::RunningShutdown && phaseHost) ||
+        (phase == PlotRecoveryPhase::OfflineSweep && (phaseHost || selected.requirements.contains("plot-recovery-v1")));
+    require(supported &&
             !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("recover") &&
             exports.at("recover").arguments == std::vector{Integer, String, Number, Integer} &&
@@ -442,7 +493,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
         std::int64_t(candidate.plotInfections->size())};
     try {
         (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
-                      {.recovery = versionTwo ? std::optional(phase) : std::nullopt}, std::move(cancellation));
+                      {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery},
+                      std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot recovery failed: " + selected.provider);
