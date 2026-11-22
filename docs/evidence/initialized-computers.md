@@ -252,7 +252,17 @@ calls `ScriptLibrary::Script12` `0x08061e00`. A password mismatch reports an
 error before any mutation. On equality the script truncates the Name and
 password to 32 bytes each, then adds a record with those fields and security
 3 to the current computer. `RecordBank::AddRecord` `0x0811c480` passes it
-directly to the list without a Name lookup.
+directly to the list without a Name lookup. `Record::AddField` `0x0811c9d0`
+copies empty strings as field values.
+
+`DialogScreenInterface::Create` `0x08097a80` puts the configured captions
+in the editable buttons. The Name button starts with a prompt as its
+value and the password buttons start empty. Making a button editable
+leaves its caption unchanged. `ScriptButtonClick` `0x08098820` dispatches
+the submit script without checking for empty fields. Submitting the
+untouched form stores the Name prompt and an empty password. Clearing
+the Name also reaches the script, which takes matching passwords as its
+acceptance condition.
 
 `Computer::GenerateAccessCode` `0x08109bd0` serializes the credentials in a
 128-byte buffer. `Agent::GiveLink` `0x08100cf0` prepends the market address
@@ -260,7 +270,14 @@ when missing. `Agent::GiveCode` `0x08101540` keeps an identical code and
 replaces an existing code at that address when the parsed account Name
 matches. The script then grants security 3 to the entered Name and opens
 confirmation page 3. Its acknowledgement leads to authenticated menu 5.
-The dialog's handling of untouched or empty fields needs a separate check.
+Later UserID login queries Name and Password together through
+`RecordBank::GetRecordFromNamePassword` `0x0811d7c0`. The equality terms
+in `GetRecords` `0x0811cfe0` compare the stored and queried strings with
+`strcmp`, including empty values. `GetRecord` `0x0811d590` returns the
+first exact match in bank order. The standalone account validator
+currently requires nonempty credentials and unique Names on type-0
+computers. Market registration needs to preserve those other computers'
+validation while representing the market's own record behavior.
 
 #### Stock market administration and trading
 
