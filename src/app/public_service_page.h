@@ -10,12 +10,17 @@ enum class PublicServiceKind { InterNic, Bank, Company, LanRouter, AccessTermina
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
 enum class PublicServiceRequest { Menu, Browse, About, Manage, Password, Logs, Records, Unavailable, Administration, LanAuthenticate, LanNodePassword, LanResume,
                                   LanEnableLocks, LanDisableLocks, LanEnableBridge, LanDisableBridge, StockLogin, StockRegister, BankOpen,
-                                  Topic, OpenSimulation, CloseSimulation };
+                                  Topic, OpenSimulation, CloseSimulation, ViewPersonalMail, CancelPersonalMail, BackToPersonalMail };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu, Administration };
     struct AdministrationAccess { RemotePrincipal principal; bool logsPermitted = false, recordsPermitted = false; };
-    struct TopicAccess { std::optional<RemotePrincipal> principal; bool topicsPermitted; std::string topic; };
+    struct TopicAccess {
+        std::optional<RemotePrincipal> principal;
+        bool topicsPermitted;
+        std::string topic;
+        std::optional<std::uint32_t> personalMessage{};
+    };
     static std::span<const std::string_view> topics(PublicServiceKind kind);
     static RemoteOperation topicOperation(PublicServiceKind kind);
     // Shared services, renderer and stable session outlive this embedded page.
@@ -36,9 +41,11 @@ public:
     bool isWelcome() const;
     bool isAdministration() const;
     bool isTopic() const;
+    bool isPersonalMail() const;
     bool isSimulation() const;
     bool canLaunchSimulation() const;
     std::string_view requestedTopic() const;
+    std::optional<std::uint32_t> requestedPersonalMessage() const;
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);

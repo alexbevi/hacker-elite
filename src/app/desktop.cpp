@@ -271,6 +271,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
+            owner._nextPersonalMailCancel.reset();
             owner._nextCompanyPhone.reset();
             owner._passwordAttempt.reset();
         }
@@ -532,6 +533,17 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect = Effect::PublicService;
         } else if (action == "close-simulation" && _service->isSimulation()) {
             prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
+        } else if (action == "personal-mail-view" || action == "personal-mail-cancel" || action == "personal-mail-back") {
+            const auto *principal = _session->remotePrincipal();
+            if (!_service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
+                throw std::logic_error("Personal mail action requires the current Mail settings page");
+            const auto message = _service->requestedPersonalMessage();
+            if (action != "personal-mail-back" && !message) throw std::logic_error("Personal mail action requires a message");
+            if (action == "personal-mail-cancel")
+                _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
+            _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
+                action == "personal-mail-view" ? message : std::nullopt};
+            _effect = Effect::PublicService;
         } else if (action == "menu" && _service->kind() == PublicServiceKind::Andromeda &&
                    (_service->isWelcome() || _service->isTopic())) {
             _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
@@ -1658,8 +1670,9 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,
+    const auto &snapshot = connection ? connection->candidate : _nextHighSecurity ? _nextHighSecurity->state() :
+        _nextPersonalMailCancel ? _nextPersonalMailCancel->state() : *_session->state();
+    auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,
         connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess,_nextTopicAccess);
     next->draw();
     if (connection) {
@@ -1672,6 +1685,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
             throw std::runtime_error("Password source retired during destination preparation");
         _session->commitAuthentication(*_nextAuthentication);
     } else if(_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
+    if (_nextPersonalMailCancel) _session->commitPersonalMailCancel(*_nextPersonalMailCancel);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
 }
@@ -2961,6 +2975,9 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::LanEnableBridge ? "lan-enable-bridge"
                           : *request == PublicServiceRequest::LanDisableBridge ? "lan-disable-bridge"
                           : *request == PublicServiceRequest::OpenSimulation ? "open-simulation"
+                          : *request == PublicServiceRequest::ViewPersonalMail ? "personal-mail-view"
+                          : *request == PublicServiceRequest::CancelPersonalMail ? "personal-mail-cancel"
+                          : *request == PublicServiceRequest::BackToPersonalMail ? "personal-mail-back"
                           : *request == PublicServiceRequest::CloseSimulation ? "close-simulation" : "unavailable",
                           now);
         }

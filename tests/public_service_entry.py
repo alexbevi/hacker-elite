@@ -33,7 +33,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v10', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v11', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -49,11 +49,17 @@ def prepare(root, base):
                                  'scene-body': 'The next weather report is ready at the field station.',
                                  'reply-subject': 'Forecast archived', 'reply-body': 'The observatory filed your report.',
                                  'log-calibration': 'Calibrated rain gauge.',
-                                 'log-antenna': 'Checked antenna ballast.'})
+                                 'log-antenna': 'Checked antenna ballast.',
+                                 'weather-subject': 'Weather dispatch', 'weather-body': 'The noon readings are ready.',
+                                 'maintenance-subject': 'Maintenance note',
+                                 'maintenance-body': 'The relay tested clear.\n' * 20 + 'Replace the spare antenna.\n' * 20})
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
         if scene == 3 then
+            assert(host.personal_mail_state("10.20.30.54", 10) == "pending")
+            assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")
+            assert(host.personal_mail_state("10.20.30.55", 20) == "absent")
             host.append_scene_log("10.20.30.54", "unknown", " ", "org.example.flow:log-antenna")
             return nil
         end
@@ -73,6 +79,11 @@ def prepare(root, base):
         assert(address == "10.20.30.54")
         assert(host.protect_agent_home(2, "spare-fixture-code", 25, 8) == "10.20.30.55")
         assert(host.location_count() >= 2 and host.location_address(1) == "127.0.0.1")
+        host.queue_personal_mail(address, 10, "dispatch@fixture.test",
+            "org.example.flow:weather-subject", "org.example.flow:weather-body")
+        host.queue_personal_mail(address, 20, "archive@fixture.test",
+            "org.example.flow:maintenance-subject", "org.example.flow:maintenance-body")
+        assert(host.personal_mail_state(address, 20) == "pending")
         host.append_scene_log(address, "unknown", "unknown", "org.example.flow:log-calibration")
         host.append_scene_log(address, host.location_address(1), " ", "org.example.flow:log-antenna")
         for _, recipient in ipairs({0, 2}) do
@@ -380,8 +391,9 @@ def read_only_service_entry(command, root, site):
     if site == 'plot-personal':
         body = max((json.loads(p.read_bytes()[8:-4]) for p in files.glob('Agent.state[01]')),
                    key=lambda record: record['state']['generation'])
-        assert body['version'] == 99 and any(computer.get('layout') == 'plot-personal'
+        assert body['version'] == 106 and any(computer.get('layout') == 'plot-personal'
                                              for computer in body['state']['company_world']['computers'])
+        assert [(row['id'], row['cancelled']) for row in body['state']['personal_mail']] == [(10, False), (20, True)]
         assert body['state']['plot_agents'] == [{'role': 'relief-observer', 'person': 1},
                                                 {'role': 'station-manager', 'person': 2}]
     run(site + '-restore')

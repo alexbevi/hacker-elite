@@ -219,6 +219,15 @@ struct SessionIncomingMail {
     std::vector<SessionMessage> messages;
     bool operator==(const SessionIncomingMail &) const = default;
 };
+struct SessionPersonalMail {
+    static constexpr std::size_t maxPendingPerComputer = 4, maxMessages = 256;
+    std::string computer;
+    std::uint32_t id;
+    std::string recipient;
+    SessionText subject, body;
+    bool cancelled = false;
+    bool operator==(const SessionPersonalMail &) const = default;
+};
 using PersonId = std::uint32_t;
 inline constexpr std::size_t maxPlotRoles = 256;
 bool validPlotRole(std::string_view role);
@@ -546,6 +555,7 @@ struct SessionState {
     std::optional<std::vector<std::string>> plotInfections;
     std::optional<std::uint32_t> plotInfectionAttempts;
     std::optional<std::string> plotTracerAddress;
+    std::vector<SessionPersonalMail> personalMail;
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

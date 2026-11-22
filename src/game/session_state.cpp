@@ -26,7 +26,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.plotRevelationVersion, s.plotAgents, s.plotInfections, s.plotInfectionAttempts,
-                        s.plotTracerAddress, s.news);
+                        s.plotTracerAddress, s.personalMail, s.news);
     };
     return facts(*this) == facts(other);
 }
@@ -361,10 +361,24 @@ void SessionState::validate(const ContentSet &content) const {
         require(interest == 1 && generation <= 1 && expiry <= 1 && securityReset <= 1 && npcDispatch <= 1);
         require(missionDue == (worldSchedule->missionDueEnabled.value_or(false) ? 1u : 0u));
     }
-    const auto display = [&](const SessionText &value) {
+    const auto display = [&](const SessionText &value, std::optional<std::size_t> limit = {}) {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
-        (void)formatSessionText(content, "en", value);
+        const auto rendered = formatSessionText(content, "en", value);
+        if (limit) require(text(rendered, *limit));
     };
+    require(personalMail.size() <= SessionPersonalMail::maxMessages);
+    std::map<std::string_view, std::size_t> pendingPersonalMail;
+    std::set<std::pair<std::string_view, std::uint32_t>> personalMailKeys;
+    for (const auto &message : personalMail) {
+        const auto *computer = findComputer(message.computer);
+        require(computer && computer->layout == ComputerLayout::PlotPersonal && message.id &&
+                personalMailKeys.emplace(message.computer, message.id).second &&
+                !message.recipient.empty() && text(message.recipient, 127));
+        if (!message.cancelled)
+            require(++pendingPersonalMail[message.computer] <= SessionPersonalMail::maxPendingPerComputer);
+        display(message.subject, 127);
+        display(message.body, 4096);
+    }
     if (worldSchedule) for (const auto &event : worldSchedule->events) {
         if (event.seizure) display(event.seizure->reason);
         if (event.legal) display(event.legal->reason);

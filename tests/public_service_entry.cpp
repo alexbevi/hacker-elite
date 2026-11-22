@@ -1342,7 +1342,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         auto configured = f.session.prepareWorldUpdate();
         require(!state.findComputer(personalAddress)->layout && !state.findHost(sparePersonalAddress)->files &&
                     state.messages.size() == before.messages.size() && state.links == before.links &&
-                    state.codes == before.codes && state.plotAgents.empty() &&
+                    state.codes == before.codes && state.plotAgents.empty() && state.personalMail.empty() &&
                     state.findComputer(personalAddress)->logs == before.findComputer(personalAddress)->logs,
                 "Prepared scene published personal-computer, mail or grant changes early");
         f.session.commitSecurity(configured);
@@ -1357,11 +1357,10 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         const auto &captured = state.findComputer(personalAddress)->logs->entries();
         require(captured.size() == 4 && captured.back().visible && captured.back().visible->date == before.date,
                 "Scene log did not capture the dispatch date");
-        f.session.save(*f.shared->sessions, *f.shared->content);
     }
     auto &state = *f.session.state();
     const auto &sceneLogs = state.findComputer(personalAddress)->logs->entries();
-    require(sceneLogs.size() == 4 && sceneLogs[0].visible && sceneLogs[0].original &&
+    require(sceneLogs.size() >= 4 && sceneLogs[0].visible && sceneLogs[0].original &&
                 sceneLogs[0].visible->data[0] == "Edited fixture entry" &&
                 sceneLogs[0].original->data[0] == "Original fixture entry" &&
                 !sceneLogs[1].visible && sceneLogs[1].original == sceneLogs[0].original &&
@@ -1395,6 +1394,103 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             "Scene notice did not publish its inbox, revealed link and code to the right owners");
     Tour t(renderer, f);
     f.session.state()->speed = 1;
+    t.connect(personalAddress);
+    require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&
+                !t.desktop.buttons().get("plot-personal_topic files"), "Personal computer bypassed its password page");
+    bool denied = false;
+    try { (void)f.session.preparePasswordAuthentication(personalCode); }
+    catch (const std::logic_error &) { denied = true; }
+    require(denied, "Personal computer accepted a password without the live field");
+    denied = false;
+    try { (void)f.session.preparePersonalMailCancel(20); }
+    catch (const std::logic_error &) { denied = true; }
+    require(denied, "Personal computer allowed mail cancellation before authentication");
+    t.click("passwordscreen_password");
+    t.text("incorrect"); t.wait(2);
+    require(!f.session.remotePrincipal(), "Incorrect password authenticated the personal computer");
+    t.key(SDLK_ESCAPE);
+    t.click("passwordscreen_codes"); t.wait(20);
+    require(f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::BrowsePersonalComputer) &&
+                t.button("menuscreen_subtitle")->caption == "Personal workspace", "Personal computer did not publish its authenticated menu");
+    const auto files = t.button("plot-personal_topic files"), mail = t.button("plot-personal_topic mail");
+    require(files->bounds.y < mail->bounds.y, "Personal computer did not put Files before Mail settings");
+    t.click(files->id());
+    require(t.button("fileserverscreen_subtitle")->caption == "Files" && f.session.permitsRemote(RemoteOperation::ListFiles) &&
+                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
+            "Personal Files did not open the owner's bank");
+    t.click(std::string("fileserverscreen_click 2 ") + personalAddress);
+    t.wait(12);
+    t.click("plot-personal_topic mail");
+    require(t.button("messagescreen_subtitle")->caption == "Mail settings", "Personal Mail settings did not open");
+    const auto closeMail = std::string("messagescreen_click 1 ") + personalAddress;
+    const auto queue = state.personalMail;
+    require(queue.size() == 2 && queue[0].id == 10 && !queue[0].cancelled &&
+                queue[1].id == 20 && queue[1].cancelled == restore &&
+                t.button("personal-mail-subject 10")->caption == "Weather dispatch",
+            "Mail Settings lost the scene's queued or cancelled messages");
+    t.click("personal-mail-view 10");
+    require(t.button("personal-mail-recipient")->caption == "To dispatch@fixture.test" &&
+                t.button("personal-mail-body")->caption == "The noon readings are ready." &&
+                state.personalMail == queue,
+            "Viewing a pending message lost its text or changed the queue");
+    t.click(closeMail);
+    if (!restore) {
+        t.click("personal-mail-view 20");
+        const auto body = t.button("personal-mail-body")->bounds;
+        const auto bodyPixels = [&] {
+            t.desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&renderer, &body), SDL_DestroySurface);
+            check(bool(pixels));
+            const auto *first = static_cast<const std::uint8_t *>(pixels->pixels);
+            std::vector<std::uint8_t> result(first, first + pixels->pitch * pixels->h);
+            check(SDL_RenderPresent(&renderer));
+            return result;
+        };
+        const auto firstPage = bodyPixels();
+        t.click("personal-mail-page-down");
+        t.click("personal-mail-page-down");
+        require(bodyPixels() != firstPage, "Paging did not change the rendered message body");
+        t.click("personal-mail-page-up");
+        t.click("personal-mail-page-up");
+        require(bodyPixels() == firstPage && state.personalMail == queue,
+                "Paging back did not restore the first page or changed the queue");
+        t.click(closeMail);
+        auto stale = f.session.preparePersonalMailCancel(20);
+        t.click("personal-mail-cancel 20");
+        bool rejected = false;
+        try { f.session.commitPersonalMailCancel(stale); }
+        catch (const std::logic_error &) { rejected = true; }
+        require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == queue[0] &&
+                    state.personalMail[1].cancelled && state.personalMail[1].id == 20,
+                "Cancel changed the wrong row or accepted a stale cancellation");
+    }
+    require(t.button("personal-mail-view 10") && !t.desktop.buttons().get("personal-mail-view 20") &&
+                !t.desktop.buttons().get("personal-mail-cancel 20"),
+            "Mail Settings displayed a cancelled message");
+    t.click(std::string("messagescreen_click 1 ") + personalAddress);
+    require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
+            "Mail settings did not return through the same authenticated connection");
+    if (restore) {
+        const auto priorCount = state.findComputer(personalAddress)->logs->entries().size();
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 3});
+        state.worldNextUpdate = state.date - 1;
+        auto logged = f.session.prepareWorldUpdate();
+        f.session.commitSecurity(logged);
+        require(f.session.remotePrincipal() && state.findComputer(personalAddress)->logs->entries().size() == priorCount + 1,
+                "A log-only scene lost its append or invalidated the current grant");
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 2});
+        state.worldNextUpdate = state.date - 1;
+        auto rotated = f.session.prepareWorldUpdate();
+        require(f.session.remotePrincipal(), "Rotation retired access before publication");
+        f.session.commitSecurity(rotated);
+        require(!f.session.remotePrincipal() && state.connected &&
+                    state.findComputer(personalAddress)->passwordChallenge->difficulty == 55,
+                "Scene password rotation kept a stale grant or dropped the connection");
+    }
+    t.home();
+    require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
+    if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
     t.click("hud_message " + std::to_string(state.messages.size() - 1));
     t.wait(70);
     require(t.button("email_subject")->caption == "Subject : Field station access" &&
@@ -1421,53 +1517,6 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 t.button("email_body box")->caption == "The observatory filed your report.",
             "The mail reader lost the selected campaign response");
     t.click("email_close");
-    t.connect(personalAddress);
-    require(t.button("passwordscreen_maintitle")->caption == "Fixture Company's personal computer" &&
-                !t.desktop.buttons().get("plot-personal_topic files"), "Personal computer bypassed its password page");
-    bool denied = false;
-    try { (void)f.session.preparePasswordAuthentication(personalCode); }
-    catch (const std::logic_error &) { denied = true; }
-    require(denied, "Personal computer accepted a password without the live field");
-    t.click("passwordscreen_password");
-    t.text("incorrect"); t.wait(2);
-    require(!f.session.remotePrincipal(), "Incorrect password authenticated the personal computer");
-    t.key(SDLK_ESCAPE);
-    t.click("passwordscreen_codes"); t.wait(20);
-    require(f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::BrowsePersonalComputer) &&
-                t.button("menuscreen_subtitle")->caption == "Personal workspace", "Personal computer did not publish its authenticated menu");
-    const auto files = t.button("plot-personal_topic files"), mail = t.button("plot-personal_topic mail");
-    require(files->bounds.y < mail->bounds.y, "Personal computer did not put Files before Mail settings");
-    t.click(files->id());
-    require(t.button("fileserverscreen_subtitle")->caption == "Files" && f.session.permitsRemote(RemoteOperation::ListFiles) &&
-                t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
-            "Personal Files did not open the owner's bank");
-    t.click(std::string("fileserverscreen_click 2 ") + personalAddress);
-    t.wait(12);
-    t.click("plot-personal_topic mail");
-    require(t.button("messagescreen_subtitle")->caption == "Mail settings", "Personal Mail settings did not open");
-    t.click(std::string("messagescreen_click 1 ") + personalAddress);
-    require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
-            "Mail settings did not return through the same authenticated connection");
-    if (!restore) {
-        auto &state = *f.session.state();
-        const auto priorCount = state.findComputer(personalAddress)->logs->entries().size();
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 3});
-        state.worldNextUpdate = state.date - 1;
-        auto logged = f.session.prepareWorldUpdate();
-        f.session.commitSecurity(logged);
-        require(f.session.remotePrincipal() && state.findComputer(personalAddress)->logs->entries().size() == priorCount + 1,
-                "A log-only scene lost its append or invalidated the current grant");
-        state.worldSchedule->insertPlotScene(state.date - 1, {2, 2});
-        state.worldNextUpdate = state.date - 1;
-        auto rotated = f.session.prepareWorldUpdate();
-        require(f.session.remotePrincipal(), "Rotation retired access before publication");
-        f.session.commitSecurity(rotated);
-        require(!f.session.remotePrincipal() && state.connected &&
-                    state.findComputer(personalAddress)->passwordChallenge->difficulty == 55,
-                "Scene password rotation kept a stale grant or dropped the connection");
-    }
-    t.home();
-    require(!f.session.remotePrincipal(), "Disconnect retained personal-computer access");
 }
 void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {

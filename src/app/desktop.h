@@ -317,6 +317,7 @@ private:
     AccountRegistrationPage::Service _registrationService = AccountRegistrationPage::Service::StockMarket;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
+    std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
     std::optional<std::string> _passwordAttempt;
     std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;

@@ -127,7 +127,9 @@ maps scene status changes and their company administrator consequences.
 [Campaign computer logs](docs/evidence/ordinary-missions.md#campaign-computer-logs)
 maps scene appends to paired computer log banks.
 The [plot personal computer](docs/content/authentication.md#plot-personal-computer)
-maps the first scene's password, Files and Mail settings pages to the shared controllers.
+maps the password, Files and Mail Settings pages to the shared controllers.
+[Campaign personal mail](docs/evidence/ordinary-missions.md#campaign-personal-mail)
+maps the View and Cancel callbacks to saved, per-message outcomes.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

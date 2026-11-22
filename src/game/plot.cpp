@@ -115,7 +115,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
-                                  requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10"));
+                                  requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
+                                  requirements.contains("plot-scene-v11"));
 }
 namespace {
 struct PlotHosts {
@@ -134,6 +135,7 @@ struct PlotHosts {
     bool specialOffers = false;
     bool agentStatusChanges = false;
     bool computerLogs = false;
+    bool personalMail = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -190,6 +192,34 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.personalMail) {
+        const auto findMail = [&](std::string_view address, std::uint32_t id) {
+            return std::ranges::find_if(candidate.personalMail, [&](const auto &message) {
+                return message.computer == address && message.id == id;
+            });
+        };
+        hosts.push_back({"queue_personal_mail", {String, Integer, String, String, String}, Nil,
+                [&, findMail](auto args) -> ScriptValue {
+            active();
+            const auto &address = std::get<std::string>(args[0]);
+            const auto id = positive(args[1]);
+            const auto *computer = candidate.findComputer(address);
+            const auto &recipient = std::get<std::string>(args[2]);
+            require(computer && computer->layout == ComputerLayout::PlotPersonal && !recipient.empty() &&
+                        recipient.size() <= 127 && findMail(address, id) == candidate.personalMail.end() &&
+                        candidate.personalMail.size() < SessionPersonalMail::maxMessages,
+                    "Cannot queue personal computer mail");
+            candidate.personalMail.push_back({address, id, recipient, sceneText(args[3], 127), sceneText(args[4], 4096)});
+            return {};
+        }});
+        hosts.push_back({"personal_mail_state", {String, Integer}, String,
+                [&, findMail](auto args) -> ScriptValue {
+            active();
+            const auto found = findMail(std::get<std::string>(args[0]), positive(args[1]));
+            if (found == candidate.personalMail.end()) return std::string("absent");
+            return std::string(found->cancelled ? "cancelled" : "pending");
+        }});
+    }
     std::vector<std::size_t> locationOrder;
     if (capabilities.computerLogs) {
         hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {
@@ -700,7 +730,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(sceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool logs = selected.requirements.contains("plot-scene-v10");
+    const bool mail = selected.requirements.contains("plot-scene-v11");
+    const bool logs = mail || selected.requirements.contains("plot-scene-v10");
     const bool status = logs || selected.requirements.contains("plot-scene-v9");
     const bool offers = status || selected.requirements.contains("plot-scene-v8");
     const bool special = offers || selected.requirements.contains("plot-scene-v7");
@@ -717,7 +748,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     return runPlot(content, sceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
-                    .agentStatusChanges = status, .computerLogs = logs},
+                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

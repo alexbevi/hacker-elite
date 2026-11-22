@@ -91,6 +91,43 @@ GameSession::PublicationScope GameSession::publicationScope(PublicationAccess ac
             std::move(cancellation)};
 }
 
+struct SessionPersonalMailCancel::Data {
+    GameSession::PublicationScope scope;
+    std::vector<SessionPersonalMail> before;
+    SessionState after;
+};
+SessionPersonalMailCancel::SessionPersonalMailCancel(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+SessionPersonalMailCancel::SessionPersonalMailCancel(SessionPersonalMailCancel &&) noexcept = default;
+SessionPersonalMailCancel::~SessionPersonalMailCancel() = default;
+const SessionState &SessionPersonalMailCancel::state() const {
+    if (!_data) throw std::logic_error("Personal mail cancellation was consumed");
+    return _data->after;
+}
+SessionPersonalMailCancel GameSession::preparePersonalMailCancel(std::uint32_t id) {
+    if (!_state || !_state->bootComplete || !_state->connected || !_security || !remotePrincipal() ||
+        !permitsRemote(RemoteOperation::BrowsePersonalComputer))
+        throw std::logic_error("Personal mail requires current computer access");
+    const auto *computer = _state->computerAt(_state->route.back());
+    if (!computer || computer->layout != ComputerLayout::PlotPersonal)
+        throw std::logic_error("Personal mail requires a personal computer");
+    auto after = *_state;
+    const auto message = std::ranges::find_if(after.personalMail, [&](const auto &entry) {
+        return entry.computer == computer->address && entry.id == id && !entry.cancelled;
+    });
+    if (message == after.personalMail.end()) throw std::logic_error("Personal mail is no longer pending");
+    message->cancelled = true;
+    const auto scope = publicationScope(PublicationAccess::Connection, _security->_cancellation);
+    return SessionPersonalMailCancel(std::make_unique<SessionPersonalMailCancel::Data>(
+        SessionPersonalMailCancel::Data{scope, _state->personalMail, std::move(after)}));
+}
+void GameSession::commitPersonalMailCancel(SessionPersonalMailCancel &change) {
+    if (!change._data || !change._data->scope.matches(*this) || !remotePrincipal() ||
+        !permitsRemote(RemoteOperation::BrowsePersonalComputer) || change._data->before != _state->personalMail)
+        throw std::logic_error("Personal mail cancellation is stale");
+    _state->personalMail.swap(change._data->after.personalMail);
+    change._data.reset();
+}
+
 GameSession::~GameSession() { reset(); }
 void GameSession::reset() {
     interruptMissionContact();

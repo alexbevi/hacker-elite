@@ -2079,6 +2079,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->plotInfections.swap(d.after->plotInfections);
         _state->plotInfectionAttempts = d.after->plotInfectionAttempts;
         _state->plotTracerAddress.swap(d.after->plotTracerAddress);
+        _state->personalMail.swap(d.after->personalMail);
         _state->gateway.proximity = d.after->gateway.proximity;
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);

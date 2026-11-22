@@ -147,7 +147,9 @@ and [test-selection policy](TESTING.md).
   saved mission into the Player's assignments. Confirmed Abandon retires an
   assigned special mission via the shared failure rule. Selected scenes can
   update an Agent's saved status, replace affected company administrators and
-  append paired computer logs.
+  append paired computer logs. Scenes can queue
+  [personal computer mail](content/sessions.md#personal-computer-mail)
+  and read the cancellation saved from Mail Settings.
   Remaining campaign NPC actions,
   built-in objectives, program handoffs, replies, outbreak and recovery
   responses, and endings remain open.

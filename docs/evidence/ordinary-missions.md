@@ -127,8 +127,7 @@ Linux program at revision `1792877132011:57ded7a6:3`.
 
 Selected scenes can request the status change through the existing
 administrator-replacement owner. The selected scene owns the eligibility
-and order. The original run's surrounding mail-page and story effects remain
-open.
+and order. The built-in scene still needs its story and mail delivery sequence.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
 
 <a id="campaign-computer-logs"></a>
@@ -147,6 +146,22 @@ used the pinned Linux program at revision `1792877132011:57ded7a6:3`.
 The selected scene chooses the target, source, owner and detail. Standalone
 uses the saved location index and the shared paired log bank.
 [Selected log hosts](../content/sessions.md#campaign-computer-logs)
+
+<a id="campaign-personal-mail"></a>
+In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
+`Run_Act1Scene5` at `0x0814bfd0` installs two pending outgoing messages on
+the Agent's personal computer. The two View callbacks, `Script62` at
+`0x0805ca90` and `Script63` at `0x0805ca10`, change the displayed caption
+through `EclRegisterCaptionChange`. The Cancel callbacks remove the three
+controls for the corresponding row. `Script60` at `0x0805e5b0` removes
+its row. `Script61` at `0x0805e680` also calls
+`PlotGenerator::PlayerCancelsMail` at `0x08143ee0`, which sets byte
+`PlotGenerator+0x18d` to one.
+
+Standalone stores cancellation by scene-authored row ID. Selected scenes
+read the ID that matters for their own rules. C++ owns the authenticated
+list, message viewer and checked cancellation.
+[Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
 both names with `SaveDynamicString` using a size of `0x80`.

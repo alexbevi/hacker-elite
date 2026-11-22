@@ -1141,6 +1141,34 @@ class SessionRecord(unittest.TestCase):
         games["security"]["type"] = 2
         self.restore(body=body, error="invalid-fields")
 
+    def test_personal_mail_requires_body_106_and_unique_personal_computer_ids(self):
+        body = world_capacity_body(self.body, 5)
+        state = body["state"]
+        computer = state["company_world"]["computers"][-1]
+        computer.update(layout="plot-personal", password_challenge={"password": "fixture-key", "difficulty": 30})
+        computer["security"]["type"] = 16
+        host = next(host for host in state["hosts"] if host["address"] == computer["address"])
+        host["files"] = copy.deepcopy(state["gateway"]["files"])
+        message = state["messages"][0]
+        queue = [dict(computer=computer["address"], id=1, recipient="dispatch@fixture.test",
+                      subject=message["subject"], body=message["body"], cancelled=False)]
+        body["version"] = 106
+        state["personal_mail"] = queue
+        self.restore(body=body)
+        body["version"] = 105
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 106
+
+        queue.append(dict(queue[0], cancelled=True))
+        self.restore(body=body, error="invalid-fields")
+        queue[1]["id"] = 2
+        for change in ({"cancelled": 1}, {"id": 0}, {"computer": "127.0.0.1"}):
+            original = queue[1]
+            queue[1] = dict(original, **change)
+            self.restore(body=body, error="invalid-fields")
+            queue[1] = original
+        self.restore(body=body)
+
     def test_lan_scan_parameters_require_body_66_and_bounded_thresholds(self):
         body = world_capacity_body(self.body, 4)
         target = body["state"]["company_world"]["computers"][-1]

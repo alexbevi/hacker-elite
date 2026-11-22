@@ -143,6 +143,17 @@ private:
     std::uint64_t _revision;
 };
 class GameSession;
+class SessionPersonalMailCancel {
+public:
+    SessionPersonalMailCancel(SessionPersonalMailCancel &&) noexcept;
+    ~SessionPersonalMailCancel();
+    const SessionState &state() const;
+private:
+    friend class GameSession;
+    struct Data;
+    explicit SessionPersonalMailCancel(std::unique_ptr<Data> data);
+    std::unique_ptr<Data> _data;
+};
 // C++ preflight owns a complete record snapshot; only the three academic fields
 // are published. The session outlives this move-only value.
 class SessionAcademicEdit {
@@ -561,6 +572,8 @@ public:
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
                                               const ContentSet &content);
     SessionConnectionChange prepareProtovisionClose(const ContentSet &content);
+    SessionPersonalMailCancel preparePersonalMailCancel(std::uint32_t id);
+    void commitPersonalMailCancel(SessionPersonalMailCancel &change);
     // Trusted Finance callback after route reset. Resolve the retained Player
     // account's Name/Security without a password or an extra Login event.
     SessionConnectionChange prepareBankConnection(const FinancialAccountReference &account, const ContentSet &content);
@@ -718,6 +731,7 @@ public:
                               ScriptCancellation cancellation = {});
 private:
     friend class SessionMailSend;
+    friend class SessionPersonalMailCancel;
     enum class PublicationAccess { Session, Connection };
     struct PublicationScope {
         const GameSession *owner;
