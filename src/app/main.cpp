@@ -93,7 +93,7 @@ int runApp(int argc, char *argv[]) {
     }
 
     std::unique_ptr<HackerElite::CatalogLoginData> login;
-    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first);
+    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first, true);
     const SdlLifetime sdl;
     if (loginMode && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
         return fail("Set IME composition rendering");
@@ -116,12 +116,6 @@ int runApp(int argc, char *argv[]) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set game canvas");
         HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
-        if (login->profiles && !login->preferences) {
-            std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
-            if (!directory) return fail("Select preferences directory");
-            const std::string_view encoded(directory.get());
-            login->preferences.emplace(std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
-        }
         frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
             static_cast<std::uint32_t>(SDL_GetTicks()));
     }

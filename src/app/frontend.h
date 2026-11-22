@@ -3,6 +3,7 @@
 #pragma once
 
 #include "app/login_screen.h"
+#include "app/options_screen.h"
 #include "audio/menu_music.h"
 #include "audio/click_sound.h"
 #include "audio/effect_playback.h"
@@ -48,6 +49,7 @@ public:
     const MenuMusic &menuMusic() const { return _music; }
     const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
+    OptionsScreen *options() const { return _options.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
     PublicServerMenu *publicMenu() const { return _menu.get(); }
@@ -68,6 +70,8 @@ private:
     void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
     void applyAudioPreferences(const AudioPreferences &settings);
+    void enterOptions(std::uint32_t now);
+    void consumeOptions(std::uint32_t now);
     void persistPreference(StartupTransition transition);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
@@ -108,6 +112,7 @@ private:
     ClickSound _click;
     EffectPlayback _sounds;
     AudioPreferences _audioPreferences;
+    OptionsPreferences _optionsPreferences;
     bool _audioPreferencesReady = false;
     bool _musicRequest = true;
     GameSession _session;
@@ -138,6 +143,7 @@ private:
     std::unique_ptr<GatewayBoot> _boot;
     std::unique_ptr<GatewayBootView> _bootView;
     std::unique_ptr<LoginScreen> _login;
+    std::unique_ptr<OptionsScreen> _options;
     std::unique_ptr<RegistrationScreen> _registration;
     std::unique_ptr<NearestGateway> _gateway;
     std::unique_ptr<NearestGatewayView> _gatewayView;

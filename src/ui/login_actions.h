@@ -28,8 +28,6 @@ public:
     std::optional<LoginRequest> takeRequest();
     // Validation diagnostics stay out of automatic logs/UI.
     std::optional<LoginActionError> takeError();
-    // Temporary Options feedback. Load/New User use their frontend consumers.
-    void reportUnavailable(const LoginRequest &request, std::uint32_t now);
     void cancel();
 
 private:

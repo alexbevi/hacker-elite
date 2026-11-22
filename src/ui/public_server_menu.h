@@ -30,7 +30,7 @@ public:
     PublicServerMenu(const PublicServerMenu &) = delete;
     PublicServerMenu &operator=(const PublicServerMenu &) = delete;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, bool animateButtons = true);
     void cancel();
     bool animating() const;
     bool takeReturnRequest();

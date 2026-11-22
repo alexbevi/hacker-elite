@@ -28,6 +28,7 @@ struct CatalogLoginData {
     std::optional<Preferences> preferences{};
 };
 
-std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first);
+std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first,
+                                                  bool useDefaultPreferences = false);
 
 } // namespace HackerElite

@@ -16,7 +16,7 @@ struct LoginActions::State {
     IcuData data;
     ButtonManager *buttons;
     MessageBox *messages;
-    CatalogSelection failureTitle, failureBody, unavailableTitle, unavailableBody;
+    CatalogSelection failureTitle, failureBody;
     std::array<bool, 3> failed{};
     std::optional<LoginRequest> pending;
     std::optional<LoginActionError> error;
@@ -26,9 +26,7 @@ struct LoginActions::State {
           ButtonManager &buttons, MessageBox &messages)
         : data(data), buttons(&buttons), messages(&messages),
           failureTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.title")),
-          failureBody(catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.body")),
-          unavailableTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.action.unavailable.title")),
-          unavailableBody(catalogs.lookup(locale, "org.hackerelite.base:ui.action.options-unavailable.body")) {}
+          failureBody(catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.body")) {}
 
     void activate(std::size_t index) {
         if (cancelled || failed[index]) return;
@@ -69,13 +67,5 @@ void LoginActions::cancel() {
 }
 std::optional<LoginRequest> LoginActions::takeRequest() { return std::exchange(_state->pending, {}); }
 std::optional<LoginActionError> LoginActions::takeError() { return std::exchange(_state->error, {}); }
-void LoginActions::reportUnavailable(const LoginRequest &request, std::uint32_t now) {
-    if (_state->cancelled) return;
-    if (request.destination == LoginDestination::Options) {
-        _state->messages->showError(_state->unavailableTitle, _state->unavailableBody, now); return;
-    }
-    if (request.destination == LoginDestination::Load) throw std::invalid_argument("Load requests require the profile loading consumer");
-    throw std::invalid_argument("New User requests require frontend screen replacement");
-}
 
 } // namespace HackerElite

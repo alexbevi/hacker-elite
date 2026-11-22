@@ -99,7 +99,13 @@ void Frontend::chooseStartup(std::uint32_t now) {
     try {
         if (_shared->preferences)
             settings = _shared->preferences->values();
-    } catch (const PreferenceError &) {
+        if (settings.options.resolution != _optionsPreferences.resolution) {
+            const auto [width, height] = windowResolutions[settings.options.resolution];
+            if (!SDL_SetWindowSize(_window, width, height))
+                throw std::runtime_error(SDL_GetError());
+        }
+        _optionsPreferences = settings.options;
+    } catch (const std::exception &) {
         _failed = true;
         _startupNotice = true;
         std::fputs("Hacker Elite: Application settings read failed; explicit retry required\n", stderr);
@@ -136,7 +142,8 @@ void Frontend::chooseStartup(std::uint32_t now) {
 }
 void Frontend::applyAudioPreferences(const AudioPreferences &settings) {
     settings.validate();
-    _audio.setEffectGain(settings.muted ? 0.f : settings.effectsVolume / float(maxAudioVolume));
+    _audio.setEffectGain(settings.muted || !_optionsPreferences.soundEnabled ? 0.f :
+                         settings.effectsVolume / float(maxAudioVolume));
     _audio.setMusicGain(settings.muted || !settings.musicEnabled ? 0.f : settings.musicVolume / float(maxAudioVolume));
     if (settings.musicEnabled != _audioPreferences.musicEnabled)
         _music.setEnabled(settings.musicEnabled);
@@ -152,6 +159,56 @@ PreferenceWrite Frontend::setAudioPreferences(const AudioPreferences &settings) 
     applyAudioPreferences(settings);
     serviceMusic();
     return result;
+}
+void Frontend::enterOptions(std::uint32_t now) {
+    try {
+        _options = std::make_unique<OptionsScreen>(*_renderer, *_shared,
+            PreferenceValues{{}, _audioPreferences, _optionsPreferences});
+    } catch (const std::exception &error) {
+        HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
+        _login->controls.messages.showError(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:options.open-failed"), now);
+    }
+}
+void Frontend::consumeOptions(std::uint32_t now) {
+    const auto request = _options->takeRequest();
+    if (!request) return;
+    if (*request == OptionsScreen::Request::Cancel) {
+        _options.reset();
+        return;
+    }
+    const auto settings = _options->values();
+    int previousWidth = 0, previousHeight = 0;
+    bool resized = false, saved = false;
+    try {
+        if (!_shared->preferences)
+            throw std::runtime_error("Application preferences directory is unavailable");
+        if (settings.options.resolution != _optionsPreferences.resolution) {
+            if (!SDL_GetWindowSize(_window, &previousWidth, &previousHeight))
+                throw std::runtime_error(SDL_GetError());
+            const auto [width, height] = windowResolutions[settings.options.resolution];
+            if (!SDL_SetWindowSize(_window, width, height))
+                throw std::runtime_error(SDL_GetError());
+            resized = true;
+        }
+        const auto result = _shared->preferences->setOptions(settings.options, settings.audio);
+        saved = true;
+        if (result.cleanup)
+            std::fputs("Hacker Elite: Options saved; staging cleanup needs attention\n", stderr);
+        _optionsPreferences = settings.options;
+        applyAudioPreferences(settings.audio);
+        serviceMusic();
+        _options.reset();
+    } catch (const std::exception &error) {
+        if (resized && !saved && !SDL_SetWindowSize(_window, previousWidth, previousHeight))
+            HE_DEBUG(1, Debug::Component::Graphics, "Could not restore the previous window size: %s", SDL_GetError());
+        HE_DEBUG(1, Debug::Component::Ui, "Options could not apply: %s", error.what());
+        _options->messages.showError(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, saved ? "org.hackerelite.base:options.audio-failed" :
+                "org.hackerelite.base:options.apply-failed"), now);
+    }
 }
 void Frontend::persistPreference(StartupTransition transition) {
     if (!_shared->preferences)
@@ -318,6 +375,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
     }
 }
 ButtonManager &Frontend::activeButtons() {
+    if (_options) return _options->buttons;
     if (_disavowed) return _disavowed->buttons;
     if (_obituary) return _obituary->buttons;
     if (_desktop) return _desktop->buttons();
@@ -334,6 +392,7 @@ ButtonManager &Frontend::activeButtons() {
     throw std::logic_error("Frontend has no active screen");
 }
 MessageBox &Frontend::activeMessages() {
+    if (_options) return _options->messages;
     if (_disavowed) return _disavowed->messages;
     if (_obituary) return _obituary->messages;
     if (_desktop) return _desktop->messages();
@@ -578,6 +637,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
                                                 Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
                                                 WorldUpdateExecution::Background);
+            desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
             if (!_opening->state()->speed)
                 desktop->prepareRestoredPause();
             bindTerminalPublication(*desktop);
@@ -709,6 +769,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
             _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now,
                 Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); },
                 WorldUpdateExecution::Background);
+        _pendingDesktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
         bindTerminalPublication(*_pendingDesktop);
         _pendingDesktop->draw();
         finishAutosave();
@@ -945,6 +1006,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
         if (!_close && _audioPreferencesReady) _click.play();
     });
+    if (_options) {
+        _options->event(event);
+        consumeOptions(now);
+        return;
+    }
     if (_disavowed) {
         _disavowed->event(event,now);
         if (_disavowed->takeReturnRequest()) enterLogin(now);
@@ -1000,7 +1066,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
             }
             _login->loading.load(request->username, now);
         }
-        else _login->actions.reportUnavailable(*request, now);
+        else enterOptions(now);
     }
     if (_login->loading.takeError()) {
         _failed = true; std::fputs("Hacker Elite: Load feedback failed\n", stderr);
@@ -1036,13 +1102,14 @@ void Frontend::update(std::uint32_t now) {
         consumeDesktop(now);
     }
     else if (_boot) {_boot->update(now);consumeBoot(now);}
+    else if (_options) _options->update(now);
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
     else if(_gateway){_gateway->update(now);consumeGateway(now);}
     else if(_explanation){_explanation->update(now);consumeExplanation(now);}
     else if(_registration){_registration->update(now);consumeRegistration(now);}
     else if(_membership){_membership->update(now);consumeMembership(now);}
-    else if(_menu){_menu->update(now);consumeMenu(now);}
+    else if(_menu){_menu->update(now, _optionsPreferences.buttonAnimation);consumeMenu(now);}
     else if(_about){_about->update(now);consumeAbout(now);}
     else {
         _loading->update(now);
@@ -1065,6 +1132,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_explanation) _explanationView->draw(*_explanation);
     else if (_gateway) _gatewayView->draw(*_gateway);
     else if (_registration) _registration->draw(unixSeconds);
+    else if (_options) _options->draw();
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
     else if (_about) _aboutView->draw(*_about);
@@ -1080,6 +1148,7 @@ bool Frontend::animating() const {
     if (_explanation) return _explanation->animating();
     if (_gateway) return _gateway->animating();
     if (_registration) return _registration->animating();
+    if (_options) return _options->messages.animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();
     if (_about) return _about->animating();

@@ -110,6 +110,87 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         const auto directory = config(), path = directory / "preferences.json";
         Preferences prefs(directory);
         prefs.setFirstTime(false);
+        const auto before = Detail::readFile(path, 4096);
+        const auto checkSize = [&](int width, int height) {
+            check(SDL_SyncWindow(window.get()));
+            int actualWidth = 0, actualHeight = 0;
+            check(SDL_GetWindowSize(window.get(), &actualWidth, &actualHeight));
+            require(actualWidth == width && actualHeight == height, "Options did not apply the window size");
+        };
+        const auto click = [&](Frontend &front, ButtonManager &buttons, const char *id) {
+            const auto button = buttons.get(id);
+            require(bool(button), "Missing Options control");
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(window.get());
+            event.button.button = SDL_BUTTON_LEFT;
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + button->bounds.w / 2.f,
+                button->bounds.y + button->bounds.h / 2.f, &event.button.x, &event.button.y));
+            front.event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+        };
+        {
+            Tap tap;
+            auto shared = sharedData(directory);
+            Frontend front(*window, *renderer, *shared, 0);
+            auto *login = front.login();
+            click(front, login->controls.buttons, "options");
+            require(front.options(), "Login Options did not open");
+            click(front, front.options()->buttons, "options.music-enabled");
+            click(front, front.options()->buttons, "options.cancel");
+            require(!front.options() && front.login() == login && front.menuMusic().selection() &&
+                        Detail::readFile(path, 4096) == before, "Cancel published a setting or replaced Login");
+
+            click(front, login->controls.buttons, "options_text");
+            for (const auto id : {"options.resolution.next", "options.font-size.next", "options.button-animation",
+                                  "options.music-enabled", "options.sound-enabled"})
+                click(front, front.options()->buttons, id);
+            front.draw(0);
+            check(SDL_RenderPresent(renderer.get()));
+            fs::rename(path, directory / "parked");
+            fs::create_directory(path);
+            click(front, front.options()->buttons, "options.apply");
+            require(front.options() && front.options()->messages.visible() && front.menuMusic().selection(),
+                    "Failed Options write published playback changes or closed the editor");
+            checkSize(1024, 768);
+            fs::remove(path);
+            fs::rename(directory / "parked", path);
+            click(front, front.options()->buttons, "msgbox_close");
+            click(front, front.options()->buttons, "options.apply");
+            const auto saved = prefs.values();
+            require(!front.options() && front.login() == login && !front.menuMusic().selection() && saved.firstTime == false &&
+                        saved.options == OptionsPreferences{2, 2, false, false} && !saved.audio.musicEnabled &&
+                        saved.audio.effectsVolume == 192 && !saved.audio.muted, "Apply did not publish all five settings");
+            checkSize(1280, 720);
+            check(SDL_SetAudioPostmixCallback(front.audioOutput().deviceId(), Tap::observe, &tap));
+            front.audioOutput().loadEffect("tone", shared->resources->read("sounds/tone.wav"));
+            require(front.audioOutput().playEffect("tone").has_value(), "Could not queue the effect for the mute check");
+            tap.expect(front.audioOutput(), 0);
+            require(shared->assets->fonts.get(FontRole::Small).metrics().points == 7,
+                    "Apply invalidated the current font set");
+        }
+        check(SDL_SetWindowSize(window.get(), 1024, 768));
+        {
+            auto shared = sharedData(directory);
+            Frontend restarted(*window, *renderer, *shared, 0);
+            require(shared->assets->fonts.get(FontRole::Small).metrics().points == 8 &&
+                        !restarted.menuMusic().selection(), "Restart discarded the font or audio settings");
+            checkSize(1280, 720);
+            click(restarted, restarted.login()->controls.buttons, "options");
+            require(restarted.options() && !restarted.options()->values().options.buttonAnimation,
+                    "Restart discarded the button animation setting");
+            restarted.draw(0);
+            check(SDL_RenderPresent(renderer.get()));
+        }
+        check(SDL_SetWindowSize(window.get(), 1024, 768));
+        auto audio = prefs.values().audio;
+        audio.effectsVolume = 64;
+        prefs.setAudio(audio);
+        require(prefs.values().options == OptionsPreferences{2, 2, false, false}, "Audio-only write erased Options");
+    }
+    {
+        const auto directory = config(), path = directory / "preferences.json";
+        Preferences prefs(directory);
+        prefs.setFirstTime(false);
         const auto legacy = Detail::readFile(path, 4096);
         Tap tap;
         auto shared = sharedData(directory);

@@ -29,8 +29,9 @@ Theme loadTheme(const Resources &resources) {
 
 } // namespace
 
-LoginAssets::LoginAssets(const Resources &resources, const std::vector<std::vector<std::uint8_t>> &fallbacks)
-    : theme(loadTheme(resources)), fonts(resources.read("fonts/dungeon.ttf"), fallbacks) {
+LoginAssets::LoginAssets(const Resources &resources, const std::vector<std::vector<std::uint8_t>> &fallbacks,
+                         int fontPointAdjustment)
+    : theme(loadTheme(resources)), fonts(resources.read("fonts/dungeon.ttf"), fallbacks, fontPointAdjustment) {
     constexpr const char *names[] = {
         "graphics/mainmenu/uplinklogo.tif", "graphics/mainmenu/newgame.tif",
         "graphics/mainmenu/loadgame.tif", "graphics/mainmenu/options.tif",

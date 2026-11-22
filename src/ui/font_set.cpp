@@ -7,7 +7,8 @@
 
 namespace HackerElite {
 
-FontSet::FontSet(const std::vector<std::uint8_t> &bytes, const std::vector<std::vector<std::uint8_t>> &fallbacks) {
+FontSet::FontSet(const std::vector<std::uint8_t> &bytes, const std::vector<std::vector<std::uint8_t>> &fallbacks,
+                 int pointAdjustment) {
     if (fallbacks.size() > 15 || bytes.size() > Detail::maxResourceBytes)
         throw std::invalid_argument("Font set requires at most 16 faces and 64 MiB of source bytes");
     auto total = bytes.size();
@@ -18,9 +19,11 @@ FontSet::FontSet(const std::vector<std::uint8_t> &bytes, const std::vector<std::
     }
     std::vector<std::vector<std::uint8_t>> files{bytes};
     files.insert(files.end(), fallbacks.begin(), fallbacks.end());
-    constexpr unsigned points[] = {7, 8, 12};
+    if (pointAdjustment < -1 || pointAdjustment > 1)
+        throw std::invalid_argument("Unsupported font point adjustment");
+    constexpr int points[] = {7, 8, 12};
     for (std::size_t i = 0; i < _fonts.size(); ++i)
-        _fonts[i] = std::make_unique<FontCascade>(files, points[i]);
+        _fonts[i] = std::make_unique<FontCascade>(files, points[i] + pointAdjustment);
 }
 
 const Font &FontSet::get(FontRole role) const {

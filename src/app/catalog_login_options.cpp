@@ -10,7 +10,7 @@ std::filesystem::path path(std::string_view value) { return std::filesystem::pat
 
 } // namespace
 
-std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first) {
+std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool useDefaultPreferences) {
     std::string locale = "en";
     bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
@@ -49,6 +49,17 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     }
     if (preferences && !active) throw std::invalid_argument("--preferences requires --profiles");
     if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
+    if (useDefaultPreferences && active && !preferences) {
+        std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
+        if (!directory) throw std::runtime_error("Select preferences directory: " + std::string(SDL_GetError()));
+        preferences.emplace(path(directory.get()));
+    }
+    OptionsPreferences options;
+    try {
+        if (preferences) options = preferences->values().options;
+    } catch (const PreferenceError &) {
+        // Frontend needs the default fonts to show the startup error and offer Retry.
+    }
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
     std::optional<OnboardingProfiles> onboarding;
@@ -67,7 +78,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     auto resources = std::make_unique<Resources>();
     const auto variant = std::string_view(argv[first + 1]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux;
     resources->load(path(argv[first + 2]), variant);
-    auto assets = std::make_unique<LoginAssets>(*resources, fallbacks);
+    auto assets = std::make_unique<LoginAssets>(*resources, fallbacks, fontPointAdjustments[options.fontSize]);
     assets->loadPointerImages(*resources);
     return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
 }

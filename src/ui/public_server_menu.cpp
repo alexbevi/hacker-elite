@@ -139,12 +139,12 @@ void PublicServerMenu::event(SDL_Renderer &renderer,const SDL_Event &event,std::
     if(_state->stopped())return;
     buttons.event(renderer,event);
 }
-void PublicServerMenu::update(std::uint32_t now) {
+void PublicServerMenu::update(std::uint32_t now, bool animateButtons) {
     auto &state=*_state;if(state.stopped())return;
     if(state.page)for(int i=0;i<2;++i) {
         auto &row=state.page->rows[i];const auto elapsed=now-row.start;
-        if(!row.moving || elapsed>=0x80000000U)continue;
-        const bool done=elapsed>=row.duration;
+        if(!row.moving || (animateButtons && elapsed>=0x80000000U))continue;
+        const bool done=!animateButtons || elapsed>=row.duration;
         const auto position=[&](int origin,float rate,int target){return done?target:origin+static_cast<int>(static_cast<double>(elapsed)*rate);};
         if(auto icon=buttons.get(iconId(i)))icon->bounds={position(-350,row.iconRateX,100),position(120+30*i,row.iconRateY,130+30*i),16,16};
         if(auto text=buttons.get(textId(i)))text->bounds={position(-300,row.textRateX,140),position(115+30*i,row.textRateY,125+30*i),300,32};

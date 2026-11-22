@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config/preferences.h"
 #include "content/json_detail.h"
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <fstream>
@@ -23,7 +24,7 @@ fs::path directory(const fs::path &path) {
 }
 struct Snapshot {
     PreferenceValues values;
-    bool explicitAudio = false;
+    bool explicitAudio = false, explicitOptions = false;
     std::vector<std::uint8_t> bytes;
     fs::file_time_type modified{};
     bool operator==(const Snapshot &) const = default;
@@ -77,8 +78,11 @@ Snapshot read(const fs::path &path) {
         if (value.at("format") == "hacker-elite.preferences.v1") {
             if (value.size() != 2 || !first.is_boolean())
                 fail(PreferenceCode::Invalid);
-        } else if (value.at("format") == "hacker-elite.preferences.v2") {
-            if (value.size() != 3 || !value.contains("audio") || (!first.is_null() && !first.is_boolean()))
+        } else if (value.at("format") == "hacker-elite.preferences.v2" ||
+                   value.at("format") == "hacker-elite.preferences.v3") {
+            const bool hasOptions = value.at("format") == "hacker-elite.preferences.v3";
+            if (value.size() != (hasOptions ? 4u : 3u) || !value.contains("audio") ||
+                (!first.is_null() && !first.is_boolean()))
                 fail(PreferenceCode::Invalid);
             const auto &audio = value.at("audio");
             if (!audio.is_object() || audio.size() != 4 || !audio.contains("music_volume") ||
@@ -93,6 +97,22 @@ Snapshot read(const fs::path &path) {
             result.values.audio = {volume(audio.at("music_volume")), volume(audio.at("effects_volume")),
                                    audio.at("muted").get<bool>(), audio.at("music_enabled").get<bool>()};
             result.explicitAudio = true;
+            if (hasOptions) {
+                const auto &options = value.at("options");
+                if (!options.is_object() || options.size() != 5 || !options.at("window_width").is_number_unsigned() ||
+                    !options.at("window_height").is_number_unsigned() || !options.at("font_size").is_number_unsigned() ||
+                    options.at("font_size") >= fontPointAdjustments.size() ||
+                    !options.at("button_animation").is_boolean() || !options.at("sound_enabled").is_boolean())
+                    fail(PreferenceCode::Invalid);
+                const auto resolution = std::ranges::find_if(windowResolutions, [&](WindowResolution preset) {
+                    return options.at("window_width") == preset.width && options.at("window_height") == preset.height;
+                });
+                if (resolution == windowResolutions.end()) fail(PreferenceCode::Invalid);
+                result.values.options = {static_cast<unsigned>(resolution - windowResolutions.begin()),
+                    options.at("font_size").get<unsigned>(),
+                    options.at("button_animation").get<bool>(), options.at("sound_enabled").get<bool>()};
+                result.explicitOptions = true;
+            }
         } else {
             fail(PreferenceCode::Invalid);
         }
@@ -176,6 +196,10 @@ void AudioPreferences::validate() const {
     if (musicVolume < 0 || musicVolume > maxAudioVolume || effectsVolume < 0 || effectsVolume > maxAudioVolume)
         throw std::invalid_argument("Audio volumes must be 0..256");
 }
+void OptionsPreferences::validate() const {
+    if (resolution >= windowResolutions.size() || fontSize >= fontPointAdjustments.size())
+        throw std::invalid_argument("Unknown window resolution or font size preset");
+}
 PreferenceValues Preferences::values() const {
     try {
         return read(directory(_directory) / "preferences.json").values;
@@ -189,27 +213,43 @@ PreferenceWrite Preferences::setAudio(const AudioPreferences &value) const {
     value.validate();
     return update({}, value);
 }
-PreferenceWrite Preferences::update(std::optional<bool> firstTime, std::optional<AudioPreferences> audio) const {
+PreferenceWrite Preferences::setOptions(const OptionsPreferences &options, const AudioPreferences &audio) const {
+    options.validate();
+    audio.validate();
+    return update({}, audio, options);
+}
+PreferenceWrite Preferences::update(std::optional<bool> firstTime, std::optional<AudioPreferences> audio,
+                                    std::optional<OptionsPreferences> options) const {
     Staging staging;
     try {
         const auto root = directory(_directory), path = root / "preferences.json";
         const auto previous = read(path);
         if ((!firstTime || previous.values.firstTime == firstTime) &&
-            (!audio || (previous.explicitAudio && previous.values.audio == *audio)))
+            (!audio || (previous.explicitAudio && previous.values.audio == *audio)) &&
+            (!options || (previous.explicitOptions && previous.values.options == *options)))
             return {false, {}};
         auto next = previous.values;
         if (firstTime)
             next.firstTime = firstTime;
         if (audio)
             next.audio = *audio;
+        if (options)
+            next.options = *options;
         const bool includeAudio = previous.explicitAudio || audio.has_value();
-        Json value{{"format", includeAudio ? "hacker-elite.preferences.v2" : "hacker-elite.preferences.v1"},
+        const bool includeOptions = previous.explicitOptions || options.has_value();
+        Json value{{"format", includeOptions ? "hacker-elite.preferences.v3" : includeAudio ?
+                       "hacker-elite.preferences.v2" : "hacker-elite.preferences.v1"},
                    {"game_firsttime", next.firstTime ? Json(*next.firstTime) : Json(nullptr)}};
         if (includeAudio)
             value["audio"] = {{"music_volume", next.audio.musicVolume},
                               {"effects_volume", next.audio.effectsVolume},
                               {"muted", next.audio.muted},
                               {"music_enabled", next.audio.musicEnabled}};
+        if (includeOptions) {
+            const auto [width, height] = windowResolutions[next.options.resolution];
+            value["options"] = {{"window_width", width}, {"window_height", height}, {"font_size", next.options.fontSize},
+                                {"button_animation", next.options.buttonAnimation}, {"sound_enabled", next.options.soundEnabled}};
+        }
         const auto text = value.dump() + "\n";
         const auto temporary = staging.write(root, text);
         if (read(path) != previous)

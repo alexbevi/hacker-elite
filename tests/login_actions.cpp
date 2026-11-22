@@ -109,33 +109,19 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         while (SDL_PollEvent(&queued)) if (queued.type == SDL_EVENT_KEY_DOWN) { input.event(queued); delivered = true; }
         require(delivered, "Queued Return did not reach the input owner");
     };
-    actions.reportUnavailable({LoginDestination::Options, ""}, 0);
+    controls.messages.show(defaults.catalogs().lookup("en", "org.hackerelite.base:hud.pause.title"),
+                           defaults.catalogs().lookup("en", "org.hackerelite.base:hud.pause.body"), 0);
     enter(); auto empty = actions.takeRequest();
     require(empty && empty->destination == LoginDestination::Load && empty->username.empty() && controls.messages.visible(),
             "Return was blocked by a message box or rejected empty Name");
     require(input.replace("userid_name", "Agent"), "Could not replace Name");
     enter(); auto request = actions.takeRequest();
     require(request && request->username == "Agent", "Return changed the Name snapshot");
-    controls.messages.close();
-    rejects([&] { actions.reportUnavailable(*request, 0); }, "profile loading consumer");
-    actions.reportUnavailable({LoginDestination::Options, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
-    controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-    require(controls.messages.text() == "Options are not implemented yet.", "Missing destination was reported as successful navigation");
     CatalogLoginPreview view(*renderer, assets, scene); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
     view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); messages.draw(controls.messages); check(SDL_RenderPresent(renderer.get()));
     controls.messages.close();
-    // Authored temporary feedback must also fit the localized rendering path.
-    const CatalogLogin fallbackScene(data, defaults.catalogs(), "fr", assets.fonts);
-    LoginControls localized(data, assets.fonts, defaults.catalogs(), "fr", fallbackScene);
-    LoginActions fallbackActions(data, defaults.catalogs(), "fr", localized.buttons, localized.messages);
-    CatalogLoginPreview fallbackView(*renderer, assets, fallbackScene);
-    for (const auto destination : {LoginDestination::Options}) {
-        fallbackActions.reportUnavailable({destination, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
-        localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-        fallbackView.draw(&localized.buttons); messages.draw(localized.messages); check(SDL_RenderPresent(renderer.get())); localized.messages.close();
-    }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ navigation, owned Name, validation, Return, cancellation and unavailable feedback passed\n";
+    std::cout << "C++ navigation, owned Name, validation, Return and cancellation passed\n";
 }
 }
 int main(int argc, char *argv[]) {

@@ -952,6 +952,8 @@ presentation mechanisms. Decoder tests do not establish audible quality.
 
 Normal startup uses the saved first-time preference and agent roster. Tutorial
 launches belong to the in-game Gateway Setup and Software controls.
+The [Login Options screen](docs/evidence/audio-settings.md#options-screen)
+stages window, font, button motion and audio choices in application preferences.
 
 The application opens the real Frontend or an asset-free smoke window. Asset,
 legacy-text, Unicode and static-login command-line previews are retired.

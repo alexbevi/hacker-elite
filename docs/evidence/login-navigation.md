@@ -71,11 +71,7 @@ bindings intact. Cancel/destruction makes retained callbacks inert; an old owner
 never removes newer bindings. Content, controls and message boxes outlive it.
 Return still reaches Proceed while a message box is visible.
 
-Missing destinations use authored base catalog entries
-`ui.action.unavailable.title`, `ui.action.load-unavailable.body`,
-`ui.action.new-user-unavailable.body` and `ui.action.options-unavailable.body`.
-They contain no entered values or native wording. This temporary consumer must
-be replaced as real destinations migrate. It does not disable the provider.
+Frontend consumes Options requests through the [standalone Options screen](audio-settings.md#options-screen).
 Runtime failure uses `ui.action.failed.title`/`.body`; automatic logs report only
 the selected provider because a script's diagnostic can echo Name. The owned
 technical detail is available to an explicit caller through `takeError`, once.

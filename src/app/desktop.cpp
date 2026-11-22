@@ -54,11 +54,11 @@ struct Desktop::PublicPage {
     const std::vector<std::shared_ptr<Button>> &registrations() const {
         return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
     }
-    void update(std::uint32_t now) {
+    void update(std::uint32_t now, bool animateButtons) {
         if (about)
             about->update(now);
         else if (menu)
-            menu->update(now);
+            menu->update(now, animateButtons);
         else
             membership->update(now);
     }
@@ -3416,13 +3416,13 @@ void Desktop::update(std::uint32_t now) {
     _now = now;
     serviceSecurity();
     if (!live()) return;
-    _toolbar->update(now);
+    _toolbar->update(now, _buttonAnimations);
     const auto &published = *_session->state();
     _header->update(now, sessionHudHeader(published));
     std::optional<HudNotificationState> notifications;
     if (published.speed && !sameHudNotifications(_notifications->published(), published))
         notifications.emplace(sessionHudNotifications(published));
-    _notifications->update(now, published.speed != 0, std::move(notifications));
+    _notifications->update(now, published.speed != 0, std::move(notifications), _buttonAnimations);
     if (_expandedActive)
         _expanded->update(now);
     else if (!_layout)
@@ -3446,7 +3446,7 @@ void Desktop::update(std::uint32_t now) {
     if (_links && _session->state()->speed)
         _links->update(now);
     if (_public)
-        _public->update(now);
+        _public->update(now, _buttonAnimations);
     if (_bank)
         _bank->update(now);
     if (_computer)

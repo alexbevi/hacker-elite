@@ -155,6 +155,7 @@ Target IDs use the prefix `org.hackerelite.base:`. Use the
 
 | Controller | Owner | Focused checks | Contract |
 | --- | --- | --- | --- |
+| Login Options | [OptionsScreen](../src/app/options_screen.cpp), [Frontend](../src/app/frontend.cpp), [Preferences](../src/config/preferences.cpp) | [Apply, Cancel and restart](../tests/audio_preferences.cpp) | [Options screen](evidence/audio-settings.md#options-screen) |
 | InterNIC directory | [Links](../src/ui/links.cpp), [link discovery](../src/game/link_discovery.h), [Desktop](../src/app/desktop.cpp) | [directory/contact](../tests/company_contact.py), [public entry](../tests/public_service_entry.py), [gateway Links](../tests/links.py) | [Directory contract](content/authentication.md#internic-directory) |
 | Plot personal computer | [PasswordScreenPage](../src/app/password_screen_page.cpp), [PublicServicePage](../src/app/public_service_page.cpp), [FileServerPage](../src/app/file_server_page.cpp) | [Public service entry](../tests/public_service_entry.py) | [Contract](content/authentication.md#plot-personal-computer) |
 | Andromeda bulletin | [PublicServicePage](../src/app/public_service_page.cpp), [Desktop](../src/app/desktop.cpp) | [Public service entry](../tests/public_service_entry.py) | [Contract](content/authentication.md#andromeda-bulletin) |

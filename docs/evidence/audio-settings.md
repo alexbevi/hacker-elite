@@ -3,7 +3,7 @@
 Application preferences now store independent music/effects volumes, global mute
 and music enable. Frontend applies them before its first music request, including
 an explicit login startup override. The installed preferences probe can inspect
-or change them without retail assets. Options UI remains unsupported.
+or change them without retail assets. Login provides an [Options screen](#options-screen).
 
 ## Evidence and defaults
 
@@ -78,7 +78,7 @@ current playback/settings intact; an explicit repeated call can retry. Invalid
 volumes reject before publication, and accepted close rejects further changes.
 A device/provider failure after successful preference publication remains a
 checked runtime error; settings and audio hardware are not one transaction.
-There is no live file watch or Options UI in this slice.
+Preference files are read at startup and at checked write boundaries.
 
 Effects use sampleGain * effectsVolume/256. Music uses trackGain * musicVolume/256.
 Global mute makes both masters zero while voices and music continue advancing.
@@ -95,6 +95,27 @@ resolved gameplay SHA-256 remain unchanged:
 `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
 Only engine-owned preference storage and a catalog caption evolve. No Lua host,
 provider state, gameplay rule or new string ID is added.
+
+## Options screen
+
+The Login Options action opens one page with choices for window size and font
+size and separate toggles for button animation, music and sound. Apply saves
+the whole selection through the existing preference transaction. Cancel and
+Escape return to the same Login screen. A failed write keeps the editor open
+and restores any window size changed by that attempt.
+
+Resolution presets resize the window. The renderer keeps its 1024×768 logical
+canvas and letterboxes it. Font presets use the standard point sizes or shift
+each font role by one point. The new fonts load on restart because the active
+screens borrow the current font set. Button animation controls HUD toolbar
+and notification movement and public-server menu button movement. Sound
+disable silences the effects master independently of music and global mute.
+
+V3 retains the v2 audio block and adds an `options` object with `window_width`,
+`window_height`, `font_size`, `button_animation` and `sound_enabled`. Font values
+0, 1 and 2 select Small, Standard and Large. V1 and v2 supply the defaults
+1024×768, Standard, and both toggles enabled. Unrelated preference writes
+preserve saved options.
 
 ## Checks and limits
 

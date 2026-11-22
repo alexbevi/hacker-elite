@@ -13,7 +13,7 @@ enum class FontRole { Small, Medium, Large };
 class FontSet {
 public:
     explicit FontSet(const std::vector<std::uint8_t> &bytes,
-                     const std::vector<std::vector<std::uint8_t>> &fallbacks = {});
+                     const std::vector<std::vector<std::uint8_t>> &fallbacks = {}, int pointAdjustment = 0);
     FontSet(const FontSet &) = delete;
     FontSet &operator=(const FontSet &) = delete;
     // Immutable startup set; references last until destruction. No live reload.

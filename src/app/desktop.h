@@ -86,6 +86,7 @@ public:
     void draw();
     bool animating() const;
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
+    void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
     void storeState();
     using TerminalAcceptance = std::function<SessionPublication()>;
@@ -278,6 +279,7 @@ private:
     const CatalogLoginData *_shared;
     GameSession *_session;
     SessionWorldUpdates _worldUpdates;
+    bool _buttonAnimations = true;
     TerminalPublication _terminalPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
