@@ -274,8 +274,38 @@ The Linux and standalone paths draw month then day. [Social Security record
 evidence](social-security.md#database-and-population)
 
 The record generator then processes social, criminal, academic and
-financial records before the next birth. Comparison of the remaining
-record draws and warm-up callbacks is open.
+financial records before the next birth. Comparison of those record draws
+is open.
+
+#### Comparing the first warm-up sweep
+
+The macOS 1.6.9 capture at seed 123456 bracketed the first
+`World::Update` at `0x10014be20` and read each notification type on entry
+to its dispatcher at `0x1001438f0`. The instrumented run reproduced the
+earlier controlled RNG trace byte for byte. The standalone probe used
+the same retail data and seed with the portable RNG. Both runs entered
+the sweep one second after midnight and dispatched notifications in the
+order 1, 2, 3, 4, 6, 8 and 9 after the computer and person updates.
+
+| First sweep phase | macOS draws | Standalone draws |
+| --- | ---: | ---: |
+| Computer activity | 516 | 519 |
+| Person updates | 0 | 0 |
+| Type 1, company growth | 3,954 | 3,970 |
+| Type 2, mission generation | 284 | 75 |
+| Type 6, NPC uptake | 1 | 1 |
+| Types 3, 4, 8 and 9 combined | 0 | 0 |
+
+The runs reached warm-up with different generated worlds and RNG states.
+These totals locate the draw differences by callback. Comparing the
+draws and outcomes within each callback still requires equivalent inputs.
+
+Across the 30 standalone ticks, the mission-generation callback ran once
+on the first tick and twice on each later tick. An independent count from
+the recorded tick dates matched all 59 attempts using the pinned Linux
+scheduler's two-pass limit and the type-2 callback's 43,200-second advance
+from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
+on each of its 31 ticks.
 
 ### Opening notifications and object updates
 

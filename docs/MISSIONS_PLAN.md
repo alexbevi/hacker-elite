@@ -17,7 +17,10 @@ and [financial missions](evidence/financial-missions.md).
   scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
-  checks person and Agent construction at their own boundaries. Finish the remaining
+  checks person and Agent construction at their own boundaries. The [first sweep
+  comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
+  identifies which callbacks consume draws and checks the Linux mission cadence
+  across standalone warm-up. Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
