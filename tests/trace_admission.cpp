@@ -154,7 +154,8 @@ void vectors(const ContentSet &content, const fs::path &root) {
                 require(MissionBoardRule(content).admit(0,*found).outcome==
                     (hacker=="PLAYER"?MissionAdmissionOutcome::Denied:MissionAdmissionOutcome::InsufficientRating),"Trace admission did not use captured hacker before rank");
                 require(MissionContactRule(content).eligible(0,found->minimumRating,{},6,hacker)==
-                    (hacker=="PLAYER"?MissionContactOutcome::Denied:MissionContactOutcome::Unsupported),"Trace Contact did not use captured hacker");
+                    (hacker=="PLAYER"?MissionContactOutcome::Denied:MissionContactOutcome::InsufficientRating),
+                    "Trace Contact did not check the captured hacker before rank");
             }
             actual={{"outcome",int(generated->result.outcome)},{"mission",generated->result.mission},{"reported",generated->result.reported},
                 {"seed",after.randomSeed},{"recent",counters(after)},{"next",after.missionBoard->nextMissionId},
