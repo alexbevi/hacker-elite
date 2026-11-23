@@ -8,6 +8,7 @@
 #include "resources/gateway_definitions.h"
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include "debug/log.h"
 
 namespace HackerElite {
@@ -20,11 +21,16 @@ void checkCancellation(const ScriptCancellation &cancellation) {
     if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Hardware market cancelled");
 }
 ScriptValue invoke(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> args,
-                   const ScriptCancellation &cancellation, bool &running, std::vector<ScriptHostFunction> hosts) {
+                   const ScriptCancellation &cancellation, bool &running, std::vector<ScriptHostFunction> hosts,
+                   std::vector<ScriptHostFunction> securityHosts = {}) {
     checkCancellation(cancellation);
     const auto selected = content.behavior(hardwareMarketTarget);
-    require(selected.requirements.contains("hardware-market-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 3);
+    const bool security = selected.requirements.contains("hardware-market-v2");
+    require((security || selected.requirements.contains("hardware-market-v1")) &&
+            !selected.declaration.stateSchema && selected.declaration.exports.size() == 3);
+    if (security)
+        hosts.insert(hosts.end(), std::make_move_iterator(securityHosts.begin()),
+                     std::make_move_iterator(securityHosts.end()));
     const auto exportIs = [&](std::string_view name, std::vector<Kind> arguments, Kind result) {
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments &&
@@ -48,7 +54,7 @@ std::uint32_t natural(const ScriptValue &value) {
     return static_cast<std::uint32_t>(n);
 }
 struct Capacity {
-    std::size_t cpus, memory;
+    std::size_t cpus, memory, security;
     int bandwidth;
 };
 Capacity capacity(const Resources::Reader &resources, std::string_view name) {
@@ -60,7 +66,11 @@ Capacity capacity(const Resources::Reader &resources, std::string_view name) {
     if (!definition || definition->cpus.empty() || definition->cpus.size() > 32 ||
         definition->memory.size() > FileBank::maxCapacity / 8 || definition->bandwidth < 0)
         throw std::runtime_error("Current gateway has no usable hardware limits");
-    return {definition->cpus.size(), definition->memory.size() * 8, definition->bandwidth};
+    return {definition->cpus.size(), definition->memory.size() * 8, definition->security.size(),
+            definition->bandwidth};
+}
+bool hasSecuritySlot(const SessionGateway &gateway, const Capacity &limits) {
+    return gateway.security.size() < limits.security && gateway.security.size() < 256;
 }
 SessionText marketText(std::string_view key) {
     return {std::string(hardwareMarketTarget), "org.hackerelite.base:hardware.market." + std::string(key), {}};
@@ -108,13 +118,26 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
             return {};
         }}
     };
+    const std::vector<ScriptHostFunction> securityHosts{
+        {"has_security_slot", {}, Kind::Boolean, [&](auto) -> ScriptValue {
+            require(running);
+            return hasSecuritySlot(candidate.gateway, limits);
+        }},
+        {"has_driver_space", {}, Kind::Boolean, [&](auto) -> ScriptValue {
+            require(running);
+            return std::ranges::find(candidate.gateway.files.memory(), -1) != candidate.gateway.files.memory().end();
+        }}
+    };
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
         std::int64_t(order.price), std::int64_t(balance), std::int64_t(candidate.gateway.memory),
         std::int64_t(limits.memory), std::int64_t(limits.bandwidth), std::int64_t(candidate.date)};
-    const auto outcome = std::get<std::string>(invoke(content, "order", args, cancellation, running, std::move(hosts)));
+    const auto outcome = std::get<std::string>(invoke(content, "order", args, cancellation, running,
+        std::move(hosts), securityHosts));
     require((outcome == "ordered") == dates.has_value());
     if (outcome == "credits") return HardwarePurchaseOutcome::Credits;
     if (outcome == "capacity") return HardwarePurchaseOutcome::Capacity;
+    if (outcome == "security-slot") return HardwarePurchaseOutcome::SecuritySlot;
+    if (outcome == "driver-space") return HardwarePurchaseOutcome::DriverSpace;
     if (outcome == "denied") return HardwarePurchaseOutcome::Denied;
     require(dates.has_value());
     candidate = preparePlayerBalanceChange(content, candidate, -order.price, marketText("charge"), cancellation);
@@ -155,7 +178,12 @@ void deliverHardware(const ContentSet &content, SessionState &candidate, const W
     const std::array<ScriptValue, 8> args{std::string(hardwareKindName(order.kind)), std::int64_t(order.amount),
         std::int64_t(candidate.gateway.cpus.size()), std::int64_t(limits.cpus), std::int64_t(candidate.gateway.memory),
         std::int64_t(limits.memory), warning, std::int64_t(candidate.gateway.proximity.value_or(0))};
-    (void)invoke(content, "deliver", args, cancellation, running, std::move(hosts));
+    (void)invoke(content, "deliver", args, cancellation, running, std::move(hosts), {
+        {"has_security_slot", {}, Kind::Boolean, [&](auto) -> ScriptValue {
+            require(running && !warning);
+            return hasSecuritySlot(candidate.gateway, limits);
+        }}
+    });
     require(delivery.has_value());
     const auto &[action, index, proximity] = *delivery;
     auto &gateway = candidate.gateway;
@@ -174,13 +202,19 @@ void deliverHardware(const ContentSet &content, SessionState &candidate, const W
     } else if (action == "modem") {
         require(order.kind == HardwareKind::Modem);
         gateway.modem = order.amount;
-    } else if (action == "refund") {
-        candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
-    } else {
+    } else if (action == "security") {
+        require(order.kind == HardwareKind::Security && hasSecuritySlot(gateway, limits));
+        const bool destruct = static_cast<GatewaySecurityDevice>(order.amount) == GatewaySecurityDevice::SelfDestruct;
+        gateway.security.emplace_back(destruct ? "Gateway Self Destruct" : "Gateway Motion Sensor");
+        gateway.files.insert({destruct ? "Gateway_Nuke" : "Motion_Sensor", 2, 1, 0, 0, 1.f, 2});
+    } else if (action != "refund") {
         require(warning);
     }
     if (gateway.proximity) gateway.proximity = proximity;
-    const std::string_view notice = warning ? "warning" : action == "refund" ? "refunded" : "installed";
+    if (action == "refund")
+        candidate = preparePlayerBalanceChange(content, candidate, order.price, marketText("refund"), cancellation);
+    const std::string_view notice = warning ? "warning" : action != "refund" ? "installed" :
+        order.kind == HardwareKind::Security ? "security-refunded" : "refunded";
     auto body = marketText(std::string(notice) + ".body");
     auto item = marketText(hardwareKindName(order.kind));
     item.arguments.emplace("amount", std::int64_t(order.amount));

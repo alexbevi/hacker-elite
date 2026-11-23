@@ -27,9 +27,10 @@ def fixture(root, base):
         "Authored hardware limits\n"
         "numgateways 1\n"
         "Gateway ALPHA       \n"
-        "3000 1 4 0 0 2 200 140 Hardware fixture\n"
+        "3000 1 4 0 2 2 200 140 Hardware fixture\n"
         "cpu 1 2\n"
         "mem 1 2 1 2 1 2 1 2\n"
+        "sec 1 2 3 4\n"
         "modem 1 2\n"
         "power 1 2\n"
     )
@@ -45,7 +46,7 @@ def fixture(root, base):
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
-    manifest["requires"].append("hardware-market-v1")
+    manifest["requires"].append("hardware-market-v2")
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {"market": base_manifest["behaviors"]["hardware.market"]}

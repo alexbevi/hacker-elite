@@ -80,12 +80,34 @@ Market. The scroll rail stays visible for short lists. The details panel
 reveals the selected model and its authored description over two seconds and
 shows order feedback. CPU and modem models without a dedicated description
 get category text. Exit Market and Escape share the return path.
-Security opens an availability notice because the order contract covers
-processors, memory and modems. An order stores a category, quantity and paid
-price in two scheduled events. Delivery uses the active rule and current
-gateway limits.
-Earlier unknown proximity stays unknown. Gateway exchange and the two security
-devices have separate effects, including driver placement, and remain open.
+An order stores a category, value and paid price in two scheduled events.
+Delivery uses the active rule and current gateway limits. Earlier unknown
+proximity stays unknown. Full gateway exchange remains open.
+
+## Security devices
+
+At revision `1792877132011:57ded7a6:3`, the last two records in the hardware
+table at `0x08190578` are type 5. The order is Gateway Self Destruct (20,000
+credits), then Gateway Motion Sensor (10,000 credits). Both use version 1.
+The software sales list does not sell their drivers.
+
+`HWSalesScreenInterface::AcceptClick` checks balance, then a free security
+slot and 1 Gq for the driver. `Gateway::GetNumSecurity` (`0x08113da0`) counts
+type-5 upgrades, including repeat purchases. `InstallHardwareEvent::Run`
+rechecks security slots and refunds a device that no longer fits.
+`Gateway::GiveHardware` (`0x08113ca0`) appends the installed device name.
+The installer attempts to place `Gateway_Nuke` or `Motion_Sensor` in the
+gateway data bank as executable type 2, Drivers category 2, size 1, version
+1.0, with zero encryption and compression. It ignores the return from
+`DataBank::PutData(Data*)` (`0x08112540`), which can fail when no placement
+remains. The device then stays installed and receives the completion mail.
+The warning and completion keep the same schedule and proximity adjustment
+as the other categories.
+
+Hacker Elite uses the existing installed security list and file bank.
+The market rule owns the checks and outcomes through
+`hardware-market-v2`. Body 117 retains the distinct model and paid price
+in the scheduled order. The Drivers menu lists the installed file.
 
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
 the authenticated selector's grid, three bitmap states and passive captions,

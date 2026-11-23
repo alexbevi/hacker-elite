@@ -35,7 +35,8 @@ struct BankRobberyEventData {
     std::uint32_t attemptDate;
     bool operator==(const BankRobberyEventData &) const = default;
 };
-enum class HardwareKind { Cpu, Memory, Modem };
+enum class HardwareKind { Cpu, Memory, Modem, Security };
+enum class GatewaySecurityDevice : std::uint32_t { SelfDestruct = 1, MotionSensor = 2 };
 std::string_view hardwareKindName(HardwareKind kind);
 HardwareKind parseHardwareKind(std::string_view name);
 struct HardwareOrder {

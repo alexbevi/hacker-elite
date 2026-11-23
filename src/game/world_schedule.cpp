@@ -115,16 +115,20 @@ std::string_view hardwareKindName(HardwareKind kind) {
     case HardwareKind::Cpu: return "cpu";
     case HardwareKind::Memory: return "memory";
     case HardwareKind::Modem: return "modem";
+    case HardwareKind::Security: return "security";
     }
     return {};
 }
 HardwareKind parseHardwareKind(std::string_view name) {
-    for (const auto kind : {HardwareKind::Cpu, HardwareKind::Memory, HardwareKind::Modem})
+    for (const auto kind : {HardwareKind::Cpu, HardwareKind::Memory, HardwareKind::Modem, HardwareKind::Security})
         if (hardwareKindName(kind) == name) return kind;
     throw std::runtime_error("Unknown hardware category");
 }
 void HardwareOrder::validate() const {
     require(!hardwareKindName(kind).empty() && amount > 0 && amount <= 65536 && price >= 0);
+    if (kind == HardwareKind::Security)
+        require(amount == static_cast<std::uint32_t>(GatewaySecurityDevice::SelfDestruct) ||
+                amount == static_cast<std::uint32_t>(GatewaySecurityDevice::MotionSensor));
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     insert(WorldEvent{kind, date, nextSequence, std::move(agent)});

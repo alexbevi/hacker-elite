@@ -29,14 +29,14 @@ constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
 
 struct Category {
     std::string_view id;
-    std::optional<HardwareKind> kind;
+    HardwareKind kind;
     SDL_Rect icon;
 };
 constexpr std::array categories{
     Category{"cpu", HardwareKind::Cpu, {80, 180, 32, 32}},
     Category{"memory", HardwareKind::Memory, {280, 180, 32, 32}},
     Category{"modem", HardwareKind::Modem, {80, 230, 32, 32}},
-    Category{"security", std::nullopt, {280, 230, 32, 32}},
+    Category{"security", HardwareKind::Security, {280, 230, 32, 32}},
 };
 constexpr SDL_Rect selectorBackBounds{280, 320, 32, 32};
 
@@ -46,6 +46,8 @@ std::string_view outcomeKey(HardwarePurchaseOutcome outcome) {
     case HardwarePurchaseOutcome::Credits: return "ui.credits";
     case HardwarePurchaseOutcome::Capacity: return "ui.capacity";
     case HardwarePurchaseOutcome::Denied: return "ui.denied";
+    case HardwarePurchaseOutcome::SecuritySlot: return "ui.security.slot";
+    case HardwarePurchaseOutcome::DriverSpace: return "ui.security.driver-space";
     }
     throw std::logic_error("Unknown hardware order result");
 }
@@ -296,12 +298,8 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
         onClick(*sales.up, [](State &state) { state.scroll(-1); });
         onClick(*sales.down, [](State &state) { state.scroll(1); });
         sales.detailsControl = next.controls.add("hardware_market_details", detailsBounds);
-        if (!category.kind) {
-            showDetails(sales, caption("ui.security.unavailable"));
-            return;
-        }
         for (const auto &offer : hardwareOffers(*shared.content))
-            if (offer.kind == *category.kind) sales.offers.push_back(offer);
+            if (offer.kind == category.kind) sales.offers.push_back(offer);
         if (sales.offers.empty()) {
             showDetails(sales, caption("ui.empty"));
             return;

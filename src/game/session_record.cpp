@@ -1239,9 +1239,11 @@ BankRobberyEventData robberyValue(const Json &value) {
 Json hardwareJson(const HardwareOrder &order) {
     return {{"category", hardwareKindName(order.kind)}, {"amount", order.amount}, {"price", order.price}};
 }
-HardwareOrder hardwareValue(const Json &value) {
+HardwareOrder hardwareValue(const Json &value, unsigned version) {
     fields(value, {"category", "amount", "price"});
-    return {parseHardwareKind(string(value.at("category"))), unsigned32(value.at("amount")), signed32(value.at("price"))};
+    const auto kind = parseHardwareKind(string(value.at("category")));
+    require(kind != HardwareKind::Security || version >= 117);
+    return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
@@ -1322,7 +1324,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
-                hardware ? std::optional(hardwareValue(item.at("hardware"))) : std::nullopt, scene};
+                hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     const auto pendingValue = [](const Json &pending) {
@@ -1834,6 +1836,9 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
                 return computer.lanTopology && computer.lanTopology->hasParallelOrLoopbackLinks();
             })) version = 116;
+        if (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+                return event.hardware && event.hardware->kind == HardwareKind::Security;
+            })) version = 117;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1856,7 +1861,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 116))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 117))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -67,7 +67,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         session.publish(opening, content);
     };
     std::vector<WorldEvent> pending;
-    auto expected = 10000;
+    auto expected = initial.account.balance;
     std::uint32_t date = 0;
     const auto warningDelay = custom ? 60u : 48600u;
     const auto installDelay = custom ? 90u : 50400u;
@@ -218,10 +218,24 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                 "Leaving the hardware icon for blank space did not clear the tooltip");
         const auto start = encodeSessionRecord(state, content);
         click("hardware_market_category_security");
-        require(desktop.buttons().get("hardware_market_back") && !desktop.buttons().get("hardware_market_order") &&
-                    !desktop.buttons().get("hardware_market_category_security"),
-                "Security did not open a separate, unavailable category");
-        advance(1);
+        require(desktop.buttons().get("hardware_market_back") && desktop.buttons().get("hardware_market_order") &&
+                    !desktop.buttons().get("hardware_market_category_security") &&
+                    desktop.buttons().get("hardware_market_security_1")->caption == "Gateway Self Destruct  20000c" &&
+                    desktop.buttons().get("hardware_market_security_2")->caption == "Gateway Motion Sensor  10000c",
+                "Security did not open its two offers in native order");
+        click("hardware_market_security_2");
+        advance(2000);
+        require(desktop.buttons().get("hardware_market_details")->caption.starts_with("Gateway Motion Sensor\n\n"),
+                "The selected device did not reveal its description");
+        if (!custom) {
+            while (state.gateway.files.insert({"Memory filler", 1, 1})) {}
+            const auto full = encodeSessionRecord(state, content);
+            click("hardware_market_order");
+            require(encodeSessionRecord(state, content) == full &&
+                        desktop.buttons().get("hardware_market_details")->caption.starts_with("Free at least 1Gq"),
+                    "A security order with no room for the driver changed the world");
+            state.gateway.files = bank;
+        }
         click("hardware_market_back");
         selector();
 
@@ -350,6 +364,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             click("hardware_market_back");
             selector();
         };
+        if (!custom) state.account.balance = expected = 50000;
         const auto oldCpus = state.gateway.cpus;
         order("cpu", "hardware_market_cpu_60", custom ? 777 : 1000);
         if (!custom) {
@@ -366,6 +381,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     "Stale order replaced a competing purchase");
             order("memory", "hardware_market_memory_8", 3000);
             order("modem", "hardware_market_modem_2", 2000);
+            order("security", "hardware_market_security_2", 10000);
+            order("security", "hardware_market_security_1", 20000);
+            order("security", "hardware_market_security_2", 10000);
             const auto before = encodeSessionRecord(state, content);
             click("hardware_market_category_cpu");
             click("hardware_market_cpu_200");
@@ -438,10 +456,18 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                     state.gateway.proximity == 0 && state.messages.size() == mailCount + count,
                 "Delivery did not replace the CPU, retire events and restore proximity");
         if (!custom) {
+            require(state.gateway.security == std::vector<std::string>{"Gateway Motion Sensor", "Gateway Self Destruct"} &&
+                        std::ranges::any_of(state.gateway.files.entries(), [](const auto &entry) {
+                            return entry && entry->data == FileData{"Motion_Sensor", 2, 1, 0, 0, 1.f, 2};
+                        }) && std::ranges::any_of(state.gateway.files.entries(), [](const auto &entry) {
+                            return entry && entry->data == FileData{"Gateway_Nuke", 2, 1, 0, 0, 1.f, 2};
+                        }) && state.messages.back().subject.key.ends_with("security-refunded.subject"),
+                    "Contending security orders did not install both devices and refund the third");
             require(state.gateway.memory == 32 && state.gateway.files.memory().size() == 32 && state.gateway.modem == 2 &&
-                        state.gateway.files.find(*file) && state.gateway.files.nextId() == bank.nextId() &&
-                        std::ranges::equal(bank.memory(), state.gateway.files.memory() | std::views::take(bank.memory().size())) &&
-                        state.account.balance == expected + 3000 &&
+                        state.gateway.files.find(*file) && state.gateway.files.nextId() == bank.nextId() + 2 &&
+                        std::ranges::equal(bank.memory(), state.gateway.files.memory() | std::views::take(bank.memory().size()),
+                            [](int previous, int current) { return previous == -1 || previous == current; }) &&
+                        state.account.balance == expected + 13000 &&
                         state.messages[mailCount + 2].subject.key.ends_with("refunded.subject"),
                     "Memory race/refund, file identity or modem delivery changed");
         } else {

@@ -156,13 +156,12 @@ column. The selector loads normal, hover and pressed icons from the mounted
 an icon shows its tooltip in the shared bottom bar. Clicking an icon opens
 its category or returns to Internal Services. Each supported category opens a
 market with Name and Cost headers under the HUD and up to twelve visible
-offers. The details panel sits below the list with Place order and All
-categories to its right. The right-hand arrow rail stays visible. Its arrows move one row at a time and retain the
+offers. The details panel sits below the list with Purchase and Exit Market to its
+right. The right-hand arrow rail stays visible. Its arrows move one row at a time and retain the
 selected offer. Each market opens with no initial selection. The current
 Player balance dims unaffordable offers. Selecting any offer reveals its
 localized details over two seconds. The purchase action checks the current
-order terms and shows its outcome in the details panel. Security displays an
-availability notice. Back or Escape returns from a category to the selector,
+order terms and shows its outcome in the details panel. Back or Escape returns from a category to the selector,
 or from the selector to Internal Services. C++ prepares each replacement view and retires the old
 controls after preparation succeeds. It prepares feedback and the resulting
 notifications before publishing an authorized order. Session revision, access
@@ -171,8 +170,8 @@ unauthorized candidates cannot charge or queue work.
 
 ### Selected hardware market
 
-`org.hackerelite.base:hardware.market` is a stateless `hardware-market-v1`
-behavior. It runs through `ContentSet::activate` for the base and replacements.
+`org.hackerelite.base:hardware.market` is a stateless `hardware-market-v2`
+behavior. It keeps the version 1 exports and arguments. It runs through `ContentSet::activate` for the base and replacements.
 Invocations accept these arguments in order.
 
 | Export | Arguments | Result |
@@ -213,7 +212,19 @@ displayed `item` and a string `model` derived from the numeric offer amount.
 The `ui.details.memory` key takes the displayed `item` and integer `amount`.
 Base remains 0.1.0. See [native evidence](../evidence/hardware-market.md).
 
-Security-device installation and full gateway exchange remain open.
+Version 2 adds the `security` category. Amounts 1 and 2 identify the Self
+Destruct device and Motion Sensor. In `order`, `has_security_slot()` and
+`has_driver_space()` observe the installed count against the current gateway
+definition and the presence of a free 1 Gq slot. The default returns
+`security-slot` or `driver-space` after checking credit. Delivery can call
+`has_security_slot()` during installation and use `complete("security", 0,
+proximity)` to install. The default refunds the captured price when the
+slot has been taken. If driver space ran out after ordering, the device
+still installs and the driver is absent. Warning and completion use the
+same queue and proximity rules. Legacy version 1 providers keep their
+original hosts. Body 117 carries pending security orders.
+
+Full gateway exchange remains open.
 
 ## Gateway catalogue recovery
 

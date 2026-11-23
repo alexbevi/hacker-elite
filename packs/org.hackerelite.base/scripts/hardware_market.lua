@@ -9,6 +9,8 @@ local function catalogue()
     for _, item in ipairs({{1, 1000}, {2, 2000}, {4, 4000}, {6, 6000}, {8, 8000}, {10, 10000}}) do
         host.offer("modem", item[1], item[2])
     end
+    host.offer("security", 1, 20000)
+    host.offer("security", 2, 10000)
     return nil
 end
 
@@ -19,6 +21,14 @@ local function order(category, amount, price, balance, memory, memory_limit, ban
     if (category == "memory" and memory + amount > memory_limit) or
        (category == "modem" and amount > bandwidth) then
         return "capacity"
+    end
+    if category == "security" then
+        if not host.has_security_slot() then
+            return "security-slot"
+        end
+        if not host.has_driver_space() then
+            return "driver-space"
+        end
     end
     host.schedule(date + 810 * 60, date + 840 * 60)
     return "ordered"
@@ -45,7 +55,8 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
             end
         end
         host.complete("cpu", slot, proximity)
-    elseif category == "memory" and memory + amount > memory_limit then
+    elseif (category == "memory" and memory + amount > memory_limit) or
+           (category == "security" and not host.has_security_slot()) then
         host.complete("refund", 0, proximity)
     else
         host.complete(category, 0, proximity)

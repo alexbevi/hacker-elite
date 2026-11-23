@@ -24,8 +24,9 @@ and [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- Internal Services orders CPUs, memory and modems. Installation and refunds can
-  continue from a saved order. Security-device drivers and gateway exchange
+- Internal Services orders CPUs, memory, modems and security devices. Installation
+  and refunds continue from a saved order. Security installations add a driver
+  to gateway memory when space permits. Driver execution and gateway exchange
   remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
 - The Connection Analysis HUD upgrade opens live security inspection. Bypass
   tasks and targeting remain open. [Analyser evidence](evidence/software-market.md#connection-analysis-hud).
