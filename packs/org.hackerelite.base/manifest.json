@@ -155,7 +155,8 @@
     "plot-opening-v1",
     "agent-directory-launch-v1",
     "plot-scene-v34",
-    "plot-site-visit-v1",
+    "plot-site-visit-v2",
+    "campaign-state-v1",
     "plot-scene-admission-v1",
     "plot-reply-v14"
   ],

@@ -18,6 +18,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -43,6 +44,21 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                                     const CompanyWorldSource *source, ScriptCancellation cancellation);
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
+}
+void appendCampaignStateHosts(std::vector<ScriptHostFunction> &hosts, CampaignState &state,
+                              const ResolvedBehavior &selected, std::function<void()> active) {
+    if (!selected.requirements.contains("campaign-state-v1")) return;
+    const auto owner = selected.provider.substr(0, selected.provider.find(':'));
+    using enum ScriptKind;
+    hosts.push_back({"campaign_state_get", {String, Integer}, Integer, [&state, owner, active](auto args) -> ScriptValue {
+        active();
+        return state.get(owner, std::get<std::string>(args[0])).value_or(std::get<std::int64_t>(args[1]));
+    }});
+    hosts.push_back({"campaign_state_set", {String, Integer}, Nil, [&state, owner, active](auto args) -> ScriptValue {
+        active();
+        state.set(owner, std::get<std::string>(args[0]), std::get<std::int64_t>(args[1]));
+        return {};
+    }});
 }
 std::int32_t integer(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value);
@@ -75,7 +91,7 @@ void shutdownInfectedComputer(SessionState &candidate, SessionComputer &computer
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
-                !state.plotSiteVisited && !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
+                !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -137,20 +153,34 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
 }
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
                          ScriptCancellation cancellation) {
-    if (candidate.plotSiteVisited || !candidate.plotRevelationVersion || !content.providers().contains(visitTarget)) return;
+    if (!candidate.plotRevelationVersion || !content.providers().contains(visitTarget)) return;
     const auto *computer = candidate.findComputer(destination);
     if (!computer) return;
     const auto selected = content.behavior(visitTarget);
+    const bool ownsState = selected.requirements.contains("plot-site-visit-v2");
+    if (!ownsState && candidate.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0)) return;
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-site-visit-v1") && !selected.declaration.stateSchema &&
+    require((ownsState ? selected.requirements.contains("campaign-state-v1") :
+                         selected.requirements.contains("plot-site-visit-v1")) && !selected.declaration.stateSchema &&
                 exports.size() == 1 && exports.contains("visits") &&
                 exports.at("visits").arguments == std::vector{String} && exports.at("visits").result == Boolean,
             "Plot site visits require stateless visits(company) -> boolean");
     try {
-        auto rule = content.activate(visitTarget, {}, cancellation);
+        auto staged = candidate.campaignState;
+        bool invoking = false;
+        std::vector<ScriptHostFunction> hosts;
+        if (ownsState)
+            appendCampaignStateHosts(hosts, staged, selected, [&] {
+                require(invoking, "Campaign state requires an active callback");
+            });
+        auto rule = content.activate(visitTarget, std::move(hosts), cancellation);
         const std::array<ScriptValue, 1> args{computer->company};
-        candidate.plotSiteVisited = std::get<bool>(rule->invoke("visits", args, cancellation));
+        invoking = true;
+        if (std::get<bool>(rule->invoke("visits", args, cancellation))) {
+            if (!ownsState) staged.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
+            candidate.campaignState = std::move(staged);
+        }
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot site visit failed: " + selected.provider);
     }
@@ -1299,7 +1329,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
             hosts.push_back({"campaign_site_visited", {}, Boolean, [&](auto) -> ScriptValue {
                 active();
-                return candidate.plotSiteVisited;
+                return candidate.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0) != 0;
             }});
             hosts.push_back({"gateway_has_file", {String}, Boolean, [&](auto args) -> ScriptValue {
                 active();
@@ -1438,6 +1468,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         auto bindings = math->bindings();
         hosts.insert(hosts.end(), std::make_move_iterator(bindings.begin()), std::make_move_iterator(bindings.end()));
     }
+    if (behavior == plotSceneTarget || behavior == replyTarget)
+        appendCampaignStateHosts(hosts, candidate.campaignState, content.behavior(behavior), active);
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
     invoking = true;
     if (math) math->begin();

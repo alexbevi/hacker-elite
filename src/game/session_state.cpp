@@ -26,7 +26,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.plotRevelationVersion, s.plotFaithVersion, s.plotFaction, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
-                        s.plotSiteVisited, s.plotVersionsPublished, s.plotAgents,
+                        s.campaignState, s.plotVersionsPublished, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -37,6 +37,28 @@ bool validPlotRole(std::string_view role) {
         return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') ||
             (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
     });
+}
+std::optional<std::int64_t> CampaignState::get(std::string_view owner, std::string_view key) const {
+    if (!validPlotRole(key)) throw std::invalid_argument("Invalid campaign state key");
+    const auto found = _owners.find(owner);
+    if (found == _owners.end()) return {};
+    const auto entry = found->second.find(key);
+    if (entry == found->second.end()) return {};
+    return entry->second;
+}
+void CampaignState::set(std::string_view owner, std::string_view key, std::int64_t value) {
+    if (!validContentPackId(owner) || !validPlotRole(key))
+        throw std::invalid_argument("Invalid campaign state owner or key");
+    auto found = _owners.find(owner);
+    if (found == _owners.end()) {
+        if (_owners.size() == maxOwners) throw std::length_error("Too many campaign state owners");
+        _owners.emplace(std::string(owner), Values{{std::string(key), value}});
+        return;
+    }
+    auto &values = found->second;
+    if (values.size() == maxValuesPerOwner && !values.contains(key))
+        throw std::length_error("Too many campaign state values");
+    values.insert_or_assign(std::string(key), value);
 }
 std::string_view personalMailStatusName(SessionPersonalMail::Status status) {
     switch (status) {
@@ -342,7 +364,7 @@ void SessionState::validate(const ContentSet &content) const {
                                           *plotFaction == PlotFaction::Arunmor));
     if (plotPhase)
         require(plotRevelationVersion && (plotPhase->act == 0) == (plotPhase->scene == 0));
-    require((!plotSiteVisited && !plotVersionsPublished) || plotRevelationVersion.has_value());
+    require(!plotVersionsPublished || plotRevelationVersion.has_value());
     require(!plotRecoveryGate || plotRevelationVersion.has_value());
     if (plotVictory) {
         require(plotRevelationVersion.has_value());

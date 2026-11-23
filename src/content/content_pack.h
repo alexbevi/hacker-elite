@@ -15,6 +15,8 @@
 
 namespace HackerElite {
 
+bool validContentPackId(std::string_view id);
+
 struct PackIdentity {
     std::string id, version, title;
     std::string defaultLocale; // Empty without owned catalogs.

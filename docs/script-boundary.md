@@ -41,9 +41,10 @@ replacement rule. See the [market contract](content/software.md#software-market-
   manifest/features, runtime contract, consumers, installation and meaningful
   default/custom checks. Preserve C++ timing, cancellation, text and lifetime
   contracts; do not build a second UI scripting language.
-- Canonical world state persists through the session record. Current providers
-  have null state schemas; VM locals, closures, handles and Lua heaps are
-  transient. Non-null required provider schemas reject as UnsupportedState.
+- Canonical world state persists through the session record. Campaign behaviors
+  can share [bounded state owned by their pack](content/sessions.md#pack-owned-campaign-state).
+  Current providers have null VM state schemas. Lua locals, closures, handles
+  and heaps are transient. Non-null required provider schemas reject as UnsupportedState.
   Add bounded schema-aware export/import if a new rule actually needs durable
   provider state; do not disguise it as transient state to bypass persistence.
 - Saves retain gameplay identity for diagnostics and bind live rules from the

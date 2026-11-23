@@ -529,6 +529,24 @@ struct SessionCampaignVictory {
     bool operator==(const SessionCampaignVictory &) const = default;
 };
 
+class CampaignState {
+public:
+    using Values = std::map<std::string, std::int64_t, std::less<>>;
+    static constexpr std::size_t maxOwners = 32;
+    static constexpr std::size_t maxValuesPerOwner = 64;
+
+    std::optional<std::int64_t> get(std::string_view owner, std::string_view key) const;
+    void set(std::string_view owner, std::string_view key, std::int64_t value);
+    const auto &owners() const { return _owners; }
+    bool operator==(const CampaignState &) const = default;
+
+private:
+    std::map<std::string, Values, std::less<>> _owners;
+};
+
+inline constexpr std::string_view baseCampaignOwner = "org.hackerelite.base";
+inline constexpr std::string_view campaignSiteVisitedKey = "site-visited";
+
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -582,7 +600,7 @@ struct SessionState {
     std::optional<float> plotFaithVersion{};
     std::optional<PlotFaction> plotFaction{};
     std::optional<PlotScene> plotPhase{};
-    bool plotSiteVisited = false;
+    CampaignState campaignState;
     bool plotVersionsPublished = false;
     std::optional<SessionCampaignVictory> plotVictory{};
     std::optional<bool> plotRecoveryGate{};

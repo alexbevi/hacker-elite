@@ -562,19 +562,36 @@ pair. A failed callback or rejected publication leaves the phase, queue and
 other effects intact.
 [Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
 
+### Pack-owned campaign state
+
+`campaign-state-v1` adds `campaign_state_get(key, default) -> integer` and
+`campaign_state_set(key, value) -> nil` to selected scene, reply and site-visit
+callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
+keys and meanings, and behaviors in the same pack share values. Keys contain
+1–64 ASCII letters, digits, periods, underscores or hyphens. Each session can
+retain 32 namespaces with up to 64 signed 64-bit integer values each. A missing
+key returns the caller's default. Zero is a stored value.
+
+C++ saves the namespaces in body 124 and applies host writes to the same
+private transaction as the rest of the callback. A failed transaction leaves
+saved values intact. Returning false from a site visit or from a version 14
+reply discards its writes. An inactive pack's values remain in the save and
+become available when that pack is selected again. Lua VM locals remain
+transient.
+
 ### Campaign site visits
 
-`plot-site-visit-v1` selects `org.hackerelite.base:world.plot-site-visit`.
-Its host-free `visits(company) -> boolean` receives the admitted Player
-connection's destination company. The base rule checks the raw name `ARC`.
-The connection candidate activates the selected provider through
-`ContentSet::activate`. The visit publishes only on connection commit,
-before authentication. Once recorded, the flag stays set for the session.
+`plot-site-visit-v2` selects `org.hackerelite.base:world.plot-site-visit` and
+requires `campaign-state-v1`. `visits(company) -> boolean` receives the
+admitted Player connection's destination company. Lua writes the facts it
+needs and returns true to publish on connection commit, before authentication.
+The base rule records `site-visited = 1` once, when the raw company is `ARC`.
+Act 2 scene 1 reads that key when the Player lacks the manifest and the warning
+was uncancelled.
 
-Body 121 stores a recorded visit as `plot_site_visited`. Older records start
-without a recorded visit. Only the saved flag or a newly committed visit can
-set the value. Act 2 scene 1 reads it when the Player lacks the manifest and
-the warning was uncancelled.
+Version 1 visit providers have no hosts. Their true result records the base pack's
+visit key for compatibility. Bodies 121 through 123 migrate a true
+`plot_site_visited` flag to that same key. An absent flag leaves the key absent.
 [Native visit and branch](../evidence/ordinary-missions.md#act-2-inquiry-transition)
 
 ### Closing the inquiry home
@@ -1661,7 +1678,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 123. Body 123 retains the [program version
+conversion accepts bodies 1 through 124. Body 124 retains [pack-owned campaign
+state](#pack-owned-campaign-state). Body 123 retains the [program version
 report unlock](#publishing-the-program-version-report). Body 122 retains the
 [closed campaign site notice](#closing-the-inquiry-home). Body 121 retains the [campaign site
 visit](#campaign-site-visits). Body 120 supports [campaign queues

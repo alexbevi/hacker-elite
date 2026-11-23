@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v14', 'messageformat-v1'))
+    manifest['requires'].extend(('plot-reply-v14', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -68,15 +68,20 @@ def fixtures(root, base):
     (folder / reply['script']).write_text("""return {handle=function(date, recipient, body)
         if recipient ~= "dispatch@survey.net" then return false end
         if body == "Request a survey" and not host.special_assigned(17) then
+            assert(host.campaign_state_get("site-visited", -1) == -1)
+            host.campaign_state_set("site-visited", 73)
             host.assign_special(17, 5, 271, recipient, "org.example.flow:employer",
                 "org.example.flow:objective", "org.example.flow:brief")
             host.schedule_scene(date + 600, 30, 1)
             return true
         end
         if body == "Verified survey" then
+            assert(host.campaign_state_get("site-visited", 0) == 73)
+            host.campaign_state_set("site-visited", -4)
             return host.complete_special_award(17, 413, 0, 0, "org.example.flow:receipt")
         end
         host.schedule_scene(date + 900, 30, 2)
+        host.campaign_state_set("site-visited", 99)
         host.random(1, 100)
         if body == "Hold this request" then host.defer_reply() end
         return false

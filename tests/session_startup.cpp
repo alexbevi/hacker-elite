@@ -452,6 +452,9 @@ void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t f
             "Startup lost the Act 1 scene 2 date or insertion identity");
 }
 
+bool recordedCampaignVisit(const SessionState &state) {
+    return state.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0) != 0;
+}
 void verifyPlotSiteVisit(const fs::path &root, const ContentSet &content, const OnboardingProfile &profile,
                         const Resources::Reader &reader, std::string_view qualifyingCompany) {
     const auto path = root / ("plot-site-visit-" + std::string(qualifyingCompany));
@@ -462,7 +465,7 @@ void verifyPlotSiteVisit(const fs::path &root, const ContentSet &content, const 
     game.publish(opening, content);
     auto &world = *game.state();
     world.bootComplete = true;
-    require(!world.plotSiteVisited, "An older record inferred a campaign visit");
+    require(!recordedCampaignVisit(world), "An older record inferred a campaign visit");
 
     const auto &computers = world.companyWorld->computers;
     const auto mainframe = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
@@ -476,28 +479,28 @@ void verifyPlotSiteVisit(const fs::path &root, const ContentSet &content, const 
     const auto &qualifying = qualifyingCompany == "ARC" ? arc : uplink;
 
     auto outside = game.prepareConnection({"127.0.0.1", ignored}, true, content);
-    require(outside.connected() && outside.state() && !outside.state()->plotSiteVisited,
+    require(outside.connected() && outside.state() && !recordedCampaignVisit(*outside.state()),
             "An unrelated connection staged a campaign visit");
     game.commitConnection(outside);
-    require(!world.plotSiteVisited, "An unrelated connection recorded a campaign visit");
+    require(!recordedCampaignVisit(world), "An unrelated connection recorded a campaign visit");
 
     auto denied = game.prepareConnection({"127.0.0.1", privateArc}, true, content);
-    require(denied.outcome() == ConnectionOutcome::Private && denied.state() && !denied.state()->plotSiteVisited,
+    require(denied.outcome() == ConnectionOutcome::Private && denied.state() && !recordedCampaignVisit(*denied.state()),
             "A refused direct dial to the ARC mainframe staged a visit");
     auto inside = game.prepareConnection({"127.0.0.1", qualifying}, true, content);
     require(inside.connected(), "The startup fixture could not dial the qualifying public endpoint");
-    require(inside.state() && inside.state()->plotSiteVisited && !world.plotSiteVisited,
+    require(inside.state() && recordedCampaignVisit(*inside.state()) && !recordedCampaignVisit(world),
             "The qualifying dial did not stage the visit on its private candidate");
     game.commitConnection(inside);
-    require(world.plotSiteVisited && world.connected && world.route.back() == qualifying && !game.remotePrincipal(),
+    require(recordedCampaignVisit(world) && world.connected && world.route.back() == qualifying && !game.remotePrincipal(),
             "The qualifying visit required authentication or was lost on connection commit");
 
     auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
     game.commitConnection(disconnect);
-    require(world.plotSiteVisited && !world.connected, "Disconnect erased the saved campaign visit");
+    require(recordedCampaignVisit(world) && !world.connected, "Disconnect erased the saved campaign visit");
     game.save(storage, content);
     const auto restored = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
-    require(restored.state()->sameWorld(world) && restored.state()->plotSiteVisited,
+    require(restored.state()->sameWorld(world) && recordedCampaignVisit(*restored.state()),
             "A reopened session lost the recorded campaign visit");
 }
 
@@ -1013,7 +1016,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     const FileData manifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
     for (const std::string_view branch : {"", "visit", "cancelled", "manifest"}) {
         auto candidate = world;
-        candidate.plotSiteVisited = !branch.empty();
+        candidate.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, branch.empty() ? 0 : 1);
         if (branch == "cancelled" || branch == "manifest")
             candidate.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
         if (branch == "manifest") {

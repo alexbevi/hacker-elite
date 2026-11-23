@@ -2372,8 +2372,9 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
         }
     }
-    if (d.event == SecurityEvent::Connect && d.after)
-        _state->plotSiteVisited |= d.after->plotSiteVisited;
+    static_assert(std::is_nothrow_swappable_v<CampaignState>);
+    if (d.after && (d.world || d.event == SecurityEvent::Connect))
+        std::swap(_state->campaignState, d.after->campaignState);
     if (d.actorChanges || d.generated) appendOwners(_state->hosts, d.after->hosts);
     if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",

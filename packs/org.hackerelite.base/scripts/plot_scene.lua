@@ -157,7 +157,7 @@ local function close_inquiry(date)
         branch = "manifest"
     elseif warning == "cancelled" then
         branch, subject_agent = "cancelled", lead
-    elseif host.campaign_site_visited() then
+    elseif host.campaign_state_get("site-visited", 0) ~= 0 then
         branch = "visit"
     end
     if branch then
@@ -335,7 +335,9 @@ local function run(date, act, scene)
 end
 
 local function visits(company)
-    return company == "ARC"
+    if company ~= "ARC" or host.campaign_state_get("site-visited", 0) ~= 0 then return false end
+    host.campaign_state_set("site-visited", 1)
+    return true
 end
 
 return {admits=admits, run=run, visits=visits}

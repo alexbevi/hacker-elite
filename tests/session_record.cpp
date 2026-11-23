@@ -3125,6 +3125,31 @@ void accountLogRecords(SessionState state, const ContentSet &content) {
     rejects([&]{decodeSessionRecord(wireFrame(full),state.profile,content);},SessionRecordCode::InvalidFields);
 }
 
+void campaignStateRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    state.plotRevelationVersion = 0.2f;
+    const auto original = encodeSessionRecord(state, content);
+    auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
+    legacy["version"] = 121;
+    legacy["state"]["plot_site_visited"] = true;
+    auto migrated = decodeSessionRecord(wireFrame(legacy), state.profile, content);
+    require(migrated.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
+            "The legacy ARC site visit did not migrate to the base campaign namespace");
+
+    migrated.campaignState.set("org.example.story", "clue", INT64_MIN);
+    migrated.campaignState.set("org.example.other", "clue", INT64_MAX);
+    const auto bytes = encodeSessionRecord(migrated, content);
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    require(body["version"] == 124 && !body["state"].contains("plot_site_visited") &&
+                decodeSessionRecord(bytes, state.profile, content).sameWorld(migrated),
+            "Campaign state did not round trip with the legacy flag retired");
+    auto malformed = body;
+    malformed["state"]["campaign_state"]["org.example.story"]["clue"] = UINT64_MAX;
+    rejects([&] { decodeSessionRecord(wireFrame(malformed), state.profile, content); }, SessionRecordCode::InvalidFields);
+    malformed = body;
+    malformed["state"]["campaign_state"]["org..bad"]["clue"] = 1;
+    rejects([&] { decodeSessionRecord(wireFrame(malformed), state.profile, content); }, SessionRecordCode::InvalidFields);
+}
 void revelationRecords(SessionState state, const ContentSet &content) {
     Test::addCompanyWorld(state);
     Test::useCompanyMission(state);
@@ -3338,6 +3363,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     wireRejections(state, content);
     companyWorldRecords(state, content);
     revelationRecords(state, content);
+    campaignStateRecords(state, content);
     populationRecords(state, content);
     socialSecurityRecords(state, content);
     initializedWorldRecords(state, content);

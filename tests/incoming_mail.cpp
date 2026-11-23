@@ -36,6 +36,7 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     input.companyWorld->companies.front().mailbox = contact;
     input.plotRevelationVersion = 0.1f;
     input.progress = SessionProgress{};
+    input.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
     input.bootComplete = true;
     fs::create_directory(home);
     auto checkpoint = input.profile;
@@ -66,7 +67,8 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     send("Ordinary request");
     update();
     require(world.mail->pending.empty() && world.missions == before.missions &&
-                world.worldSchedule == before.worldSchedule && world.randomSeed == before.randomSeed,
+                world.worldSchedule == before.worldSchedule && world.randomSeed == before.randomSeed &&
+                world.campaignState == before.campaignState,
             "A campaign reply that passed to ordinary mail leaked its prepared effects");
 
     send("Request a survey");
@@ -93,14 +95,17 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     update();
     require(resumed.mail->pending.empty() && resumed.missions == before.missions &&
                 resumed.account.balance == assigned.account.balance + 413 &&
-                (resumed.progress->specialMissions & (1 << 17)) != 0,
+                (resumed.progress->specialMissions & (1 << 17)) != 0 &&
+                resumed.campaignState.get("org.example.flow", "site-visited") == -4 &&
+                resumed.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
             "A verified report did not settle with the reward chosen by the pack");
     const auto completed = resumed;
     send("Hold this request");
     const auto held = resumed.mail->pending;
     update();
     require(resumed.mail->pending == held && resumed.missions == completed.missions &&
-                resumed.worldSchedule == completed.worldSchedule && resumed.randomSeed == completed.randomSeed,
+                resumed.worldSchedule == completed.worldSchedule && resumed.randomSeed == completed.randomSeed &&
+                resumed.campaignState == completed.campaignState,
             "A deferred reply consumed its submission or published prepared effects");
     game.save(storage, selected);
     const auto saved = prepareSession(storage, selected, input.profile, {});
