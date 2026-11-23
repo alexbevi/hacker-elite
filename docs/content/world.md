@@ -279,8 +279,10 @@ keeps the second, retains the recovered token-pool/normal-number/security rules,
 and emits one admin record per internal host. During full warm-up
 preparation, the default also calls `create_internal_services(company)` after
 public access and before the mainframe. The selected factory seeds files and
-logs before the administrator password. Independent or date-only company
-preparation starts with empty Internal Services file banks.
+logs before the administrator password. Ordinary wordlist draws for Internal
+Services, the mainframe, the LAN and the selected public-bank factory sample
+the allocated extent in 100-slot blocks and retry vacant slots. Independent
+or date-only company preparation starts with empty Internal Services file banks.
 [Plot-company births](#plot-company-startup) use the same mainframe and LAN
 factories after mounted LAN startup.
 The [evidence](../evidence/ordinary-missions.md#selected-company-population)

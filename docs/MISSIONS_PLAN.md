@@ -172,8 +172,10 @@ unlisted address. OCP, Steve Jackson Games and Uplink credits open their
 The opening places InterNIC and Uplink's sites during their constructors,
 before the associated password, account or bank draws. The [fixed-service
 password rule](evidence/password-administration.md#fixed-service-challenge-draw-order)
-retries draws that land on vacant wordlist slots. Other opening password
-factories still select directly from populated slots.
+and [company factories](evidence/password-administration.md#company-and-lan-password-draws)
+retry draws that land on vacant wordlist slots. The record constructors,
+legacy financial initializer and security-reset rules still need the same
+draw-order check.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 Valid parallel and loopback link rows retain both discovery draws. Authored

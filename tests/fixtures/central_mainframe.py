@@ -46,8 +46,8 @@ def expected(case, before):
     sources = [host['address'] for host in preorder(locations, 'address')]
     logs = [sources[draw(0, len(sources) - 1)] for _ in range(draw(0, 9))]
     passwords = case.get('words', ['violet', 'orange', 'cyan'] if case.get('provider') == 'words' else ['alpha', 'beta', 'gamma'])
-    assert len(passwords[draw(0, len(passwords) - 1)]) <= 8
-    password = list(passwords[draw(0, len(passwords) - 1)].encode())
+    assert len(random.password_word(passwords)) <= 8
+    password = list(random.password_word(passwords).encode())
     password += [0] * (8 - len(password))
     for _ in range(draw(0, 4)):
         slot = draw(0, 7)

@@ -41,7 +41,7 @@ def fixtures(root,base,case):
     pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v17' if case.get('deletion') else 'mission-generation-v16',source)])
     if case.get('factory'):
         original=(base/'scripts/company_world.lua').read_text()
-        marker='    host.account(address, "admin", passwords[host.random(1, #passwords)], 1)\n    return address'
+        marker='    host.account(address, "admin", password_word(passwords), 1)\n    return address'
         assert original.count(marker)==1
         body=('return {internal_services=function(company) host.random(0,999);'
             'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"org.hackerelite.base:world.computer.internal",'

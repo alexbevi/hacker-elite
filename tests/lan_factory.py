@@ -120,8 +120,8 @@ def expected(case, before):
     easy = ["god", "admin", "password", "love", "secure"]
     words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
-        draw(0, len(words) - 1)
-        password = bytearray(words[draw(0, len(words) - 1)].ljust(8, b"\0"))
+        assert len(random.password_word(words)) <= 8
+        password = bytearray(random.password_word(words).ljust(8, b"\0"))
         for _ in range(draw(0, 4)):
             index = draw(0, 7)
             password[index] = 97 + draw(0, 25)
@@ -130,7 +130,7 @@ def expected(case, before):
         if strength == 1:
             return easy[draw(0, 4)]
         if strength == 2:
-            return words[draw(0, len(words) - 1)].decode()
+            return random.password_word(words).decode()
         return complex_password()
     if level >= 3:
         grid, edges, output = UPPER_LAYOUTS[choice]
@@ -387,12 +387,12 @@ if __name__ == "__main__":
         root = Path(directory)
         write_packs(root, base)
         cases = [dict(seed=seed) for seed in range(1, 121)]
-        level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in range(1, 97)]
+        level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in [*range(1, 97), 132]]
         cases.extend(level_one)
         level_two = [5, 16, 6, 11, 3, 8, 13, 27, 2, 10, 23, 31, 1, 4, 9, 28,
-                     32, 40, 35, 43, 37, 45, 38, 46, 33, 34, 39, 44, 49, 68, 36, 42]
+                     32, 40, 35, 43, 37, 45, 38, 46, 33, 34, 39, 44, 49, 68, 36, 42, 55, 75]
         cases.extend(dict(seed=seed, size=20 if i % 2 == 0 else 29) for i, seed in enumerate(level_two))
-        upper = [3, 5, 6, 24, 2, 4, 7, 1, 32, 38, 35, 37, 33, 44, 50, 34]
+        upper = [3, 5, 6, 24, 2, 4, 7, 1, 32, 38, 35, 37, 33, 44, 50, 34, 9, 14, 25, 41, 42]
         for size in (30, 40):
             for index, seed in enumerate(upper):
                 company_size = size if index % 2 == 0 else size + (9 if size == 30 else 1)

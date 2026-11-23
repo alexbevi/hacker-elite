@@ -75,11 +75,11 @@ def fixtures(root, base):
     assert password in source
     bank_name = 'company .. " International Bank"'
     assert bank_name in source
-    # Handoff2 is born first. Give it a name between Handoff1 and later births
-    # so preorder differs from both declaration order and alphabetical order.
+    # Give the first bank (Handoff4) a name between Handoff3 and later banks
+    # so preorder differs from declaration and alphabetical order.
     (names / public_bank['script']).write_text(source.replace(password,
         'host.password_challenge(address, "Fixture-" .. complex_password(tokens("data/wordlist.txt", false)), 300)')
-        .replace(bank_name, '"~Fixture " .. (({Handoff2="Y ", Handoff1="Z "})[company:sub(1, 8)] or "A ") .. company', 1))
+        .replace(bank_name, '"~Fixture " .. (({Handoff4="Y ", Handoff3="Z "})[company:sub(1, 8)] or "A ") .. company', 1))
     background_file = 'host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)'
     assert background_file in source
     (names / internal_services['script']).write_text(source.replace(background_file,
@@ -160,7 +160,18 @@ return nil end}''')
             manifest['replacements']['org.hackerelite.base:world.companies'] = 'companies'
             (folder / companies['script']).write_text(source_path.read_text())
         if name == 'empty':
-            manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'computer-revelation-v1']
+            manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'computer-revelation-v1',
+                                     'mission-generation-v17']
+            # Initial offers can create banks independently of the financial initializer.
+            generation = copy.deepcopy(model['behaviors']['missions.generate'])
+            mission_source = (base / generation['script']).read_text()
+            generation['script'] = 'scripts/mission-generation.lua'
+            manifest['behaviors']['generation'] = generation
+            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            initialize = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
+            assert mission_source.count(initialize) == 1
+            (folder / generation['script']).write_text(
+                mission_source.replace(initialize, 'initialize=function() return nil end'))
             computers = copy.deepcopy(model['behaviors']['world.initialized-computers'])
             initialized = (base / computers['script']).read_text()
             computers['script'] = 'scripts/initialized.lua'

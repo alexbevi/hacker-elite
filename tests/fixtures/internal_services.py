@@ -22,6 +22,13 @@ def extended(value):
 
 
 class ConstructorRandom(Random):
+    def password_word(self, words):
+        capacity = 100 * ((len(words) + 99) // 100)
+        while True:
+            slot = self.draw(0, capacity - 1)
+            if slot < len(words):
+                return words[slot]
+
     def normal(self, mean, variation):
         mean, variation, total = F(mean), F(variation), F(0)
         for _ in range(12):
@@ -73,6 +80,6 @@ def expected(case, before):
     sources = [host['address'] for host in preorder(locations, 'address')]
     logs = [sources[draw(0,len(sources)-1)] for _ in range(draw(0,9))]
     passwords = ['violet','orange','cyan'] if case.get('provider')=='words' else ['alpha','beta','gamma']
-    password = passwords[draw(0,2)]
+    password = random.password_word(passwords)
     return dict(address=address,x=x,y=y,speed=speed,systems=systems,action=action,difficulty=difficulty,
         capacity=capacity,memory=memory,files=files,logs=logs,password=password,seed=random.state)

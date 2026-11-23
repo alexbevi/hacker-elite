@@ -68,6 +68,20 @@ The opening check verifies the factory's password and parent before
 registration. A later challenge preparation receives the same RNG and
 has no password resource to read. [Financial opening](../content/financial-world.md#financial-session-opening).
 
+### Company and LAN password draws
+
+In the same Linux x86 program, `GenerateInternalServicesMachine` `0x08159230`
+calls the simple word selector. `GenerateCentralMainframe` `0x081587f0`,
+`GeneratePublicBankServer` `0x08157500`, `GenerateLAN` `0x0812d5c0` and
+`LoadLAN` `0x0812da90` call the complex generator. The terminal, modem and
+authentication constructors select the easy, simple or complex generator
+according to the node's security. The selected company factories share the
+100-slot wordlist retry rule for the simple and complex paths.
+
+The company vector compares successive births and their final RNG. The
+Internal Services, mainframe and LAN constructor checks also compare
+credentials and RNG with an independent model of the vacant-slot draws.
+
 ## Password screen mechanism
 
 PasswordScreen::PasswordScreen at 0x08111180 initializes next page -1, difficulty

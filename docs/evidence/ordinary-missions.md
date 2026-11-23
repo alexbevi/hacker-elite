@@ -2616,9 +2616,10 @@ All three write the lock index to the authentication node's first slot at
 offset 0x24. `GenerateLock` `0x08126c30` sets the primary field to 1. Both
 nodes use scan difficulty 2. `GenerateAuthentication` `0x081284f0` calls
 `NameGenerator::GeneratePassword` `0x0813fd80` before drawing its node threshold.
-It draws from the native password array, retrying invalid indices. The standalone
-draws from its dense token pool. The choice-4 terminal draws an easy password
-before its difficulty-1 node threshold. `GenerateLANCluster` `0x0812d2f0` places
+It draws from the native password array, retrying invalid indices. The
+standalone [company factories](password-administration.md#company-and-lan-password-draws)
+preserve the allocated extent and retry vacant slots. The choice-4 terminal
+draws an easy password before its difficulty-1 node threshold. `GenerateLANCluster` `0x0812d2f0` places
 the router 70 left and 100 above the hub and the main server 70 right and 120
 below the lock. The shared rotation, merge, files and logs follow choice 0.
 

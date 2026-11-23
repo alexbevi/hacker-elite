@@ -79,8 +79,9 @@ def bank_birth(random, before):
             break
     address = '.'.join(str(value) for value in reversed([random.draw(0, 999) for _ in range(4)]))
     previous = random.draw(0, 999998)
-    random.draw(0, 2)
-    word = list(['alpha', 'beta', 'gamma'][random.draw(0, 2)].ljust(8, '\0'))
+    words = ['alpha', 'beta', 'gamma']
+    random.password_word(words)
+    word = list(random.password_word(words).ljust(8, '\0'))
     for _ in range(random.draw(0, 4)):
         word[random.draw(0, 7)] = chr(97 + random.draw(0, 25))
     return address, previous, ''.join(word).split('\0')[0]

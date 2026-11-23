@@ -19,6 +19,13 @@ local function tokens(path, remove_last)
     return result
 end
 
+local function password_word(words)
+    local capacity = ((#words + 99) // 100) * 100
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #words
+    return words[slot]
+end
+
 local function normal(mean, variation)
     local sum, last = 0.0
     local scale = number(0x1p-31)
@@ -99,7 +106,7 @@ local function build_company(company, kind, size, growth, alignment, passwords)
         end
         local capacity = truncate(normal(100.0, 40.0))
         host.bank(internal, capacity)
-        host.account(internal, "admin", passwords[host.random(1, #passwords)], 1)
+        host.account(internal, "admin", password_word(passwords), 1)
         register()
     end
     host.create_mainframe(company)
@@ -237,12 +244,12 @@ local function internal_services(company)
     background_files(address, company, 6.0)
     background_logs(address)
     local passwords = tokens("data/wordlist.txt", false)
-    host.account(address, "admin", passwords[host.random(1, #passwords)], 1)
+    host.account(address, "admin", password_word(passwords), 1)
     return address
 end
 local function complex_password(passwords)
-    if #passwords[host.random(1, #passwords)] > 8 then error("Discarded password exceeds native capacity") end
-    local word, buffer = passwords[host.random(1, #passwords)], {}
+    if #password_word(passwords) > 8 then error("Discarded password exceeds native capacity") end
+    local word, buffer = password_word(passwords), {}
     for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
     for _ = 1, host.random(0, 4) do
         local index = host.random(1, 8)
@@ -346,7 +353,7 @@ local function lan_computer(company)
         return passwords[host.random(1, #passwords)]
     end
     local function regular_password()
-        return words[host.random(1, #words)]
+        return password_word(words)
     end
     local function password_for_strength(strength)
         if strength == 1 then return easy_password() end
@@ -814,7 +821,7 @@ local function authored_lan(company, address, name, x, y)
     local easy = {"god", "admin", "password", "love", "secure"}
     local function password(strength)
         if strength == 1 then return easy[host.random(1, #easy)] end
-        if strength == 2 then return words[host.random(1, #words)] end
+        if strength == 2 then return password_word(words) end
         return complex_password(words)
     end
     local node_count = host.authored_node_count()
