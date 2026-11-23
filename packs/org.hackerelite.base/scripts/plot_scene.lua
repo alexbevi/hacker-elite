@@ -4,7 +4,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
-        (act == 2 and (scene == 1 or scene == 2)) or (scene == 1 and (act == 12 or act == 13))
+        (act == 2 and (scene == 1 or scene == 2)) or (scene == 1 and (act == 3 or act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -184,6 +184,19 @@ local function launch_arunmor_infection(date)
     host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
 end
 
+local function report_arunmor_incident(date)
+    host.set_campaign_phase(3, 1)
+    host.expire_special(5)
+    local incident = "org.hackerelite.base:plot.arunmor-incident."
+    if host.campaign_faction() == "arunmor" then
+        host.notice(0, "internal@ARC.net", inquiry .. "arc-sender", incident .. "warning-subject", incident .. "warning-body")
+        host.news(0, incident .. "response-headline", incident .. "response-details")
+    else
+        host.news(0, incident .. "headline", incident .. "details")
+    end
+    host.schedule_scene(date + 86400 + 3600 * host.random(0, 11), 3, 2)
+end
+
 local function delivery_company()
     local pool, eligible = {}, false
     for position = 1, host.company_count() do
@@ -251,6 +264,10 @@ local function run(date, act, scene)
     end
     if act == 2 and scene == 2 then
         launch_arunmor_infection(date)
+        return nil
+    end
+    if act == 3 then
+        report_arunmor_incident(date)
         return nil
     end
     if act == 13 then

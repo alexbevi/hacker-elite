@@ -129,7 +129,7 @@ def fixtures(root, base):
                 "org.example.flow:subject", "org.example.flow:body")
             host.notice_link(mail, "10.20.30.41")
             host.notice_code(mail, "10.20.30.41", "station", "report-pass")
-            if body == "Captured {weather}" then host.schedule_scene(date + 10000, 2, 1) end
+            if body == "Captured {weather}" then host.schedule_scene(date + 10000, FOLLOWUP) end
             FAIL
             return true
         end}'''
@@ -156,7 +156,9 @@ def fixtures(root, base):
                 host.set_campaign_program_version("faith", host.attachment_version())
                 assert(host.complete_special(27, false, "org.example.flow:receipt"))
             end''' if attachment else ''
-        (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure).replace('PROGRAM', program))
+        followup = '2, 1' if attachment else '32, 1'
+        (folder / 'scripts/flow.lua').write_text(source.replace('TRACER', query).replace('FAIL', failure)
+            .replace('PROGRAM', program).replace('FOLLOWUP', followup))
 
     for name, failure in [('special-campaign', ''), ('special-campaign-error', 'error("incoming-private-marker")'),
                           ('special-board', '')]:

@@ -139,7 +139,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v33` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, the directory assignment (12, 1),
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scene 1, the directory assignment (12, 1),
 and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -283,6 +283,13 @@ The selected scene chooses the deadline through `schedule_scene` and uses
 the ordinary scheduler's strictly due dispatch. A rejected scene keeps the
 assignment and deadline. Saves already retain the pending scene and mission
 list, so expiry needs no new record fields.
+
+Act 3 scene 1 expires the Player's objective 5, if assigned, before
+publishing a type-0 bulletin. The Arunmor-aligned branch also sends a
+warning from ARC and uses a different bulletin. Both branches schedule
+Act 3 scene 2 at the current date plus a day and one drawn hour from 0
+through 11. The startup check covers all three factions, the preserved
+rewards and completion flags, and reopening after publication.
 [Native scheduled expiry](../evidence/ordinary-missions.md#scheduled-campaign-expiry)
 
 ### Campaign board offers

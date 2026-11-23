@@ -572,6 +572,76 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyAct3Opening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                       const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {3, 1});
+    const auto originalAssignments = world.missions;
+    SessionMission expiring;
+    expiring.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
+    expiring.specialMission = 5;
+    expiring.contact = "internal@ARC.net";
+    expiring.employer = {std::string(plotSceneTarget), "org.hackerelite.base:plot.inquiry.arc-sender", {}};
+    expiring.description = {std::string(plotSceneTarget), "org.hackerelite.base:plot.directory.assignment", {}};
+    expiring.details = {std::string(plotSceneTarget), "org.hackerelite.base:plot.directory.briefing",
+        {{"address", "127.0.0.1"}, {"contact", expiring.contact}}};
+    world.missions.push_back(expiring);
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{2, 2} && campaignEvent(world, {3, 1}) == deadline && world.missions.back() == expiring,
+            "Act 3 expired the assignment on its equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto checkEffects = [&](const SessionState &candidate, bool arunmor) {
+        require(candidate.plotPhase == PlotScene{3, 1} && candidate.missions == originalAssignments &&
+                    candidate.news->size() == world.news->size() + 1 && candidate.progress == world.progress &&
+                    candidate.account == world.account && candidate.links == world.links && candidate.codes == world.codes &&
+                    candidate.messages.size() == world.messages.size() + (arunmor ? 1 : 0),
+                "Act 3 changed rewards or failed to publish expiry, bulletin and conditional mail");
+        const auto &story = candidate.news->front();
+        const std::string_view expected = arunmor ? "org.hackerelite.base:plot.arunmor-incident.response-headline" :
+            "org.hackerelite.base:plot.arunmor-incident.headline";
+        require(story.type == 0 && story.date == candidate.date && std::get<SessionText>(story.headline).key == expected,
+                "Act 3 published the wrong faction bulletin");
+        if (arunmor) {
+            const auto &message = candidate.messages.back();
+            require(message.sender == "internal@ARC.net" &&
+                        message.subject.key == "org.hackerelite.base:plot.arunmor-incident.warning-subject",
+                    "The Arunmor-aligned Player did not receive ARC's warning");
+        }
+    };
+    const auto sequence = world.worldSchedule->nextSequence;
+    SessionRandom random(world.randomSeed);
+    const auto successor = world.date + 86400 + 3600 * random.draw(0, 11);
+    for (const auto faction : {PlotFaction::Unaligned, PlotFaction::Arc, PlotFaction::Arunmor}) {
+        auto candidate = world;
+        candidate.plotFaction = faction;
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto effects = runPlotScene(content, candidate, schedule, {3, 1}, {});
+        checkEffects(candidate, faction == PlotFaction::Arunmor);
+        require(effects.expiredSpecialAssignments == std::vector{expiring.id} && candidate.randomSeed == random.state() &&
+                    schedule.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 2}},
+                "Act 3 did not expire only objective 5 and save its one-draw successor");
+    }
+    const auto before = world;
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The Act 3 expiry or news published before commit");
+    game.commitSecurity(staged);
+    const auto &next = world.worldSchedule->pendingPlots;
+    require(world.plotPhase == PlotScene{3, 1} && world.missions == originalAssignments &&
+                world.news->size() == before.news->size() + 1 && world.messages.size() == before.messages.size() &&
+                next.size() == 1 && next.front().act == 3 && next.front().scene == 2,
+            "The reopened Act 3 scene did not publish assignment expiry, news and the saved successor");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "Act 3 assignment expiry, news or schedule changed on reopen");
+}
+
 void verifyAct2Launch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                       const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -632,8 +702,9 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     SessionRandom random(world.randomSeed);
     const auto successor = world.date + 3600 * random.draw(0, 11);
     const auto checkDeadline = [&](const SessionState &candidate, const WorldSchedule &queue) {
+        const auto next = std::ranges::find(queue.events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot);
         require(candidate.plotFaithVersion == 0.2f && candidate.randomSeed == random.state() &&
-                    queue.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 1}},
+                    queue.pendingPlots.empty() && next != queue.events.end() && next->date == successor && next->sequence == sequence,
                 "The launch did not initialize Faith and use one Act 3 deadline draw");
     };
     auto second = world;
@@ -690,16 +761,17 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     require(world.sameWorld(liveBefore), "The Arunmor launch published before commit");
     game.commitSecurity(update);
     checkInfection(world, "first");
-    const auto &next = world.worldSchedule->pendingPlots;
     require(world.connected && world.route == route && world.plotPhase == PlotScene{2, 2} && world.plotFaithVersion == 0.2f &&
                 world.plotInfectionAttempts == 1 && world.news->size() == liveBefore.news->size() + 1 &&
-                next.size() == 1 && next.front().act == 3 && next.front().scene == 1,
+                world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {3, 1}).date >= world.date,
             "The live launch did not preserve the connection and save Act 3 scene 1");
     auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
     game.commitConnection(disconnect);
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The Arunmor shutdown, report or Act 3 deadline changed on reopen");
+    game.publish(reopened, content);
+    verifyAct3Opening(game, content, storage, reader);
 }
 
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,

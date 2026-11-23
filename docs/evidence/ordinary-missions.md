@@ -346,7 +346,25 @@ at `0x08146510`. That routine removes a matching Player assignment by
 its special mission description. Faction +1 sends an ARC notice before
 publishing the corresponding bulletin. The other branch publishes its
 own bulletin. Both schedule Act 3 scene 2 at the current date plus one day
-and one `RandomNumber(12)` hour.
+and one `RandomNumber(12)` hour. The [standalone scene](../content/sessions.md#scheduled-campaign-expiry)
+uses the numeric objective and original bulletin and mail text.
+
+### Act 3 services update
+
+In Linux revision `1792877132011:57ded7a6:8`, `Run_Act3Scene2` at `0x0814b140`
+publishes two stories before updating the Uplink Internal Services menu.
+It gets screen 1, inserts an option at index 5 with target 3 and access
+level 10, then
+installs generic screen type `0x19` at slot 3 with a return to screen 1.
+The option and subtitle refer to Revelation and Faith. It schedules Act 3
+scene 3 two days and one `RandomNumber(12)` hour later.
+
+`RemoteInterface::RunScreen` at `0x080ae120` maps type `0x19` to
+`FaithScreenInterface`. Its `Create` at `0x08099680` renders Faith first,
+then Revelation, reading both live plot versions and formatting each to one
+decimal place. `CloseClick` at `0x08099c50` returns through the generic
+screen's next-page field. Escape at `0x08099cf0` calls the same close path.
+The standalone page and its menu entry remain open.
 
 ### Company and computer facts
 
