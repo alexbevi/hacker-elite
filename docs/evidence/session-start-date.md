@@ -528,6 +528,46 @@ The comparison verifies branch selection and whether the attempt reached
 offer insertion. Matching specific employers, targets, files and payment
 terms requires bringing the same world and draws to each factory.
 
+#### Comparing the starter gates during warm-up
+
+The macOS hour, minute, theft and deletion draws return to
+`0x100010d55`, `0x100010d7d`, `0x100010d95` and `0x100010da8`.
+The theft handler at `0x10012f060` runs before the deletion gate is drawn.
+Both it and the deletion handler at `0x10012f3f0` redraw the employer and
+low-security target if they share an owner. They call their single-file
+constructor and set the resulting offer's viewing rank to 2.
+
+The seed-123456 macOS trace has 31 pairs of starter gates. Every successful
+gate reaches the constructor's pre-insertion backdate draws. Standalone
+ran 30 pairs. An independent replay of its calendar draws from the
+captured RNG states matched each gate, the date sent to its constructor
+and the RNG used for the following gate. Every resulting standalone
+offer kept its current-date stamp, viewing rank 2 and generated target
+file. Both runs retried targets that failed the low-security filter.
+Every completed employer and low-security target pair had distinct owners.
+
+| Starter result | macOS | Standalone |
+| --- | ---: | ---: |
+| Theft offers | 8 | 8 |
+| Deletion offers | 6 | 4 |
+| Constructor draws after the gates | 2,491 | 900 |
+| Shuffle draws within the constructors | 1,792 | 300 |
+
+The macOS shuffle at `0x1000e0d30` places live Data in a temporary sparse
+array. Its allocator at `0x1000e1770` starts at 64 slots, and the shuffle
+draws two slot indices per allocated slot while swapping occupied slots.
+Every captured starter used 64 pairs. The Linux shuffle at `0x08112720`
+uses a temporary array that grows by one per entry. Standalone followed
+the Linux loop in all 12 captured offers. The destination banks held 1–18
+live entries after insertion, and the shuffle drew exactly twice that
+entry count in each case. Revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:8`.
+
+The final macOS gates returned 1 and 0. The deletion constructor used
+174 draws through the end of the New Game trace. The final standalone
+gates both returned 4. Both final iterations evaluated the deletion
+gate before the date test ended warm-up.
+
 #### Comparing background computer activity during warm-up
 
 The seed-123456 macOS trace contains 31 computer sweeps before the

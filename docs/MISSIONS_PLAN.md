@@ -28,6 +28,8 @@ and [financial missions](evidence/financial-missions.md).
   identifies which callbacks consume draws and checks the Linux mission cadence
   across standalone warm-up. The [generation comparison](evidence/session-start-date.md#comparing-scheduled-mission-generation-during-warm-up)
   counts family and subtype selections and resulting offers for both runs.
+  The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
+  checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference and replays the captured draw
   sequence on controlled company histories. The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
