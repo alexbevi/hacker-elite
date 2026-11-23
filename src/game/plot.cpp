@@ -18,12 +18,14 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <ranges>
 #include <variant>
 
 namespace HackerElite {
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
+constexpr std::string_view admissionTarget = "org.hackerelite.base:world.plot-scene-admission";
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
@@ -137,19 +139,40 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     }
     const auto &requirements = content.behavior(plotSceneTarget).requirements;
     const bool runnable = requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
-                                  requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
-                                  requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
-                                  requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
-                                  requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
-                                  requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
-                                  requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
-                                  requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
-                                  requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
-                                  requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
-                                  requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
-                                  requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
-                                  requirements.contains("plot-scene-v25");
-    schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
+        requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
+        requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
+        requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
+        requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
+        requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
+        requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
+        requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
+        requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
+        requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
+        requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
+        requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
+        requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26");
+    if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
+        schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
+        return;
+    }
+    const auto selected = content.behavior(admissionTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-scene-admission-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("admits") &&
+            exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
+            "Plot scene admission requires stateless admits(act, scene) -> boolean");
+    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot.has_value(); })) return;
+    auto policy = content.activate(admissionTarget);
+    std::map<std::pair<std::uint32_t, std::uint32_t>, bool> admitted;
+    schedule.selectPlotScenes([&](PlotScene scene) {
+        const auto [position, inserted] = admitted.try_emplace({scene.act, scene.scene}, false);
+        if (inserted) {
+            const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
+            position->second = std::get<bool>(policy->invoke("admits", args));
+        }
+        return position->second;
+    });
 }
 namespace {
 struct PlotHosts {
@@ -192,6 +215,7 @@ struct PlotHosts {
     bool randomPersonStatus = false;
     bool readSpecialAssignment = false;
     bool specialAward = false;
+    bool specialDelivery = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -431,7 +455,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     return offer.mission.specialMission == number;
                 });
             };
-            const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](auto args) {
+            const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](
+                    std::span<const ScriptValue> args, MessageArguments employerArgs = {}, MessageArguments briefArgs = {}) {
                 const auto number = specialNumber(args[0]);
                 const auto difficulty = integer(args[1]);
                 const auto &contact = std::get<std::string>(args[3]);
@@ -447,9 +472,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 mission.difficulty = static_cast<std::uint32_t>(difficulty);
                 mission.payment = integer(args[2]);
                 mission.contact = contact;
-                mission.employer = sceneText(args[4], 127);
+                mission.employer = sceneText(args[4], 127, std::move(employerArgs));
                 mission.description = sceneText(args[5], 127);
-                mission.details = sceneText(args[6], 16383, {{"contact", contact}});
+                briefArgs.emplace("contact", contact);
+                mission.details = sceneText(args[6], 16383, std::move(briefArgs));
                 return mission;
             };
             hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
@@ -458,6 +484,34 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 candidate.missions.push_back(newSpecial(args));
                 return {};
             }});
+            if (capabilities.specialDelivery) {
+                hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
+                        String, String, String, String}, Nil, [&, newSpecial](auto args) -> ScriptValue {
+                    const auto &address = grantAddress(args[7]);
+                    const auto *computer = candidate.findComputer(address);
+                    const auto &login = std::get<std::string>(args[8]);
+                    const auto &password = std::get<std::string>(args[9]);
+                    const auto *account = computer ? computer->records.first("Name", login) : nullptr;
+                    require(computer && computer->layout == ComputerLayout::FileServer && account &&
+                            account->field("Password") && *account->field("Password") == password,
+                            "Special delivery requires the issued File Server account");
+                    require(candidate.missions.size() < 256, "Special assignment list is full");
+
+                    auto mission = newSpecial(args, {{"company", computer->company}}, {{"address", address}});
+                    mission.links.push_back(address);
+                    mission.codes.push_back(grantCode(args.subspan(7)));
+                    if (std::ranges::find(candidate.links, address) == candidate.links.end()) {
+                        require(candidate.links.size() < 256, "Player link bank is full");
+                        candidate.links.insert(candidate.links.begin(), address);
+                    }
+                    auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+                    if (!host->display) host->display = 1;
+                    (void)candidate.rememberCode(mission.codes.front());
+                    candidate.missions.push_back(std::move(mission));
+                    effects.playerGrants = true;
+                    return {};
+                }});
+            }
             if (capabilities.specialExpiry) {
                 hosts.push_back({"expire_special", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
                     const auto assignment = findSpecial(specialNumber(args[0]));
@@ -665,6 +719,37 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
         hosts.push_back({"attachment_version", {}, Number, [attachedFile](auto) -> ScriptValue {
             return double(attachedFile().version);
+        }});
+    }
+    if (capabilities.specialDelivery) {
+        const auto companyAt = [&](const ScriptValue &value) -> const SessionCompany & {
+            active();
+            const auto slot = positive(value);
+            require(candidate.companyWorld && slot <= candidate.companyWorld->companies.size(), "Unknown scene company index");
+            return candidate.companyWorld->companies[slot - 1];
+        };
+        hosts.push_back({"company_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return std::int64_t(candidate.companyWorld ? candidate.companyWorld->companies.size() : 0);
+        }});
+        hosts.push_back({"company_index", {Integer}, Integer, [&, companyAt, order = std::vector<std::size_t>()](auto args) mutable -> ScriptValue {
+            (void)companyAt(args[0]);
+            const auto &companies = candidate.companyWorld->companies;
+            if (order.size() != companies.size())
+                order = namePreorder(companies.size(), [&](auto i) { return companies[i].name; });
+            return std::int64_t(order[positive(args[0]) - 1] + 1);
+        }});
+        hosts.push_back({"company_name", {Integer}, String, [companyAt](auto args) -> ScriptValue {
+            return companyAt(args[0]).name;
+        }});
+        hosts.push_back({"company_type", {Integer}, Integer, [companyAt](auto args) -> ScriptValue {
+            return std::int64_t(companyAt(args[0]).type);
+        }});
+        hosts.push_back({"delivery_wordlist", {}, String, [&](auto) -> ScriptValue {
+            active();
+            require(capabilities.sceneSource && capabilities.sceneSource->read, "Delivery password data is unavailable");
+            const auto bytes = capabilities.sceneSource->read("data/wordlist.txt");
+            return std::string(bytes.begin(), bytes.end());
         }});
     }
     if (capabilities.sceneSource) {
@@ -1166,7 +1251,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool readSpecialAssignment = selected.requirements.contains("plot-scene-v25");
+    const bool specialDelivery = selected.requirements.contains("plot-scene-v26");
+    const bool readSpecialAssignment = specialDelivery || selected.requirements.contains("plot-scene-v25");
     const bool randomPersonStatus = readSpecialAssignment || selected.requirements.contains("plot-scene-v24");
     const bool sceneInfectionTarget = randomPersonStatus || selected.requirements.contains("plot-scene-v23");
     const bool sceneInfectionLaunch = sceneInfectionTarget || selected.requirements.contains("plot-scene-v22");
@@ -1195,18 +1281,23 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
             exports.at("run").arguments == std::vector{Integer, Integer, Integer} && exports.at("run").result == Nil,
             "Plot scene requires stateless run(date, act, scene) -> nil");
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::int64_t(scene.act), std::int64_t(scene.scene)};
-    candidate.plotPhase = scene;
-    return runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
+    if (!specialDelivery) candidate.plotPhase = scene;
+    const auto nextSequence = schedule.nextSequence;
+    auto result = runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
-                    .endCampaign = endCampaign, .recordVictory = recordVictory,
+                    .setPhase = specialDelivery, .endCampaign = endCampaign, .recordVictory = recordVictory,
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
-                    .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment},
-                   std::move(cancellation)).effects;
+                    .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
+                    .specialDelivery = specialDelivery},
+                   std::move(cancellation));
+    if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
+        selectPlotSceneDispatch(content, schedule);
+    return result.effects;
 }
 bool hasPlotReply(const ContentSet &content) {
     if (!content.providers().contains(replyTarget)) return false;

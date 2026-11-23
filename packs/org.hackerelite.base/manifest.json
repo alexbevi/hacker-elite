@@ -153,7 +153,9 @@
     "authored-main-server-security-v1",
     "plot-companies-v1",
     "plot-opening-v1",
-    "agent-directory-launch-v1"
+    "agent-directory-launch-v1",
+    "plot-scene-v26",
+    "plot-scene-admission-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -3103,12 +3105,24 @@
       },
       "state_schema": null
     },
+    "world.plot-scene-admission": {
+      "script": "scripts/plot_scene.lua",
+      "exports": {
+        "admits": {"function": "admits", "arguments": ["integer", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
     "world.plot-scene": {
-      "script": "scripts/plot.lua",
+      "script": "scripts/plot_scene.lua",
       "exports": {
         "run": {"function": "run", "arguments": ["integer", "integer", "integer"], "result": "nil"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 16384
+      }
     },
     "world.plot-reply": {
       "script": "scripts/plot.lua",

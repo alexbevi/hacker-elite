@@ -3,7 +3,9 @@
 #include "financial_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
+#include "game/access_codes.h"
 #include "game/company_world.h"
+#include "game/plot.h"
 #include "game/log_trace.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -1114,6 +1116,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     Tour t(f, renderer);
     auto &game = f.session;
     const auto &state = *game.state();
+    if (f.name == "agent-directory" && !restore)
+        game.state()->worldSchedule->retainPlotScene(state.date + 3, 1, 2);
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;
@@ -1127,21 +1131,25 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Failed directory launch published a view, task, or scheduled callback");
         return;
     }
+    const auto due = date + 7 * 86400;
+    const PlotScene directory{12, 1};
     if (restore) {
-        const auto count = std::ranges::count_if(before.pendingPlots, [=](const auto &entry) {
-            return entry.date == date + 7 * 86400 && entry.act == 12 && entry.scene == 1;
+        const auto count = std::ranges::count_if(before.events, [&](const auto &event) {
+            return event.date == due && event.plot == directory;
         });
-        require(count == 2, "Two distinct directory deadlines did not survive reopening");
+        require(count == 2 && before.pendingPlots.size() == 1 && before.pendingPlots.front().act == 1,
+                "Runnable directory deadlines or the retained scene did not survive reopening");
     }
     const bool custom = f.name == "agent-directory-custom";
     const auto verifyLaunch = [&](std::uint64_t sequence) {
-        const PlotSceneEvent expected{date + (custom ? 9u : 7u * 86400), sequence,
-                                      custom ? 30u : 12u, custom ? 2u : 1u};
-        require(state.worldSchedule->nextSequence == sequence + 1 &&
-                    std::ranges::find(state.worldSchedule->pendingPlots, expected) !=
-                        state.worldSchedule->pendingPlots.end() &&
-                    state.randomSeed == random,
-                "Directory launch did not retain the selected deadline and shared insertion identity");
+        const auto &queue = *state.worldSchedule;
+        const bool scheduled = custom
+            ? std::ranges::find(queue.pendingPlots, PlotSceneEvent{date + 9, sequence, 30, 2}) != queue.pendingPlots.end()
+            : std::ranges::any_of(queue.events, [&](const auto &event) {
+                return event.date == due && event.sequence == sequence && event.plot == directory;
+            });
+        require(queue.nextSequence == sequence + 1 && scheduled && state.randomSeed == random,
+                "Directory launch lost the selected deadline or shared insertion identity");
     };
     const auto handle = t.launch(agentDirectoryProgram, 10);
     if (f.name == "agent-directory-legacy")
@@ -1180,10 +1188,81 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         game.save(*f.shared->sessions, *f.shared->content);
     }
     if (restore) {
+        auto &world = *game.state();
+        auto &schedule = *world.worldSchedule;
+        for (auto &event : schedule.events) {
+            if (!event.plot) event.date = due + 86400;
+            if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        }
+        std::ranges::sort(schedule.events, {}, [](const WorldEvent &event) {
+            return std::pair{event.date, event.sequence};
+        });
+        world.date = due;
+        world.worldNextUpdate = due - 1;
+        const auto directoryAssignment = [](const SessionMission &mission) { return mission.specialMission == 10; };
+        const auto objectiveCount = [&] { return std::ranges::count_if(world.missions, directoryAssignment); };
+        require(!objectiveCount(), "Directory assignment arrived before dispatch");
+        auto exact = game.prepareWorldUpdate();
+        game.commitSecurity(exact);
+        require(!objectiveCount(), "Directory assignment arrived at an equal-date tick");
+        world.date = due + 1;
+        world.worldNextUpdate = due;
+        const auto missionId = world.missionBoard->nextMissionId;
+        const auto phase = world.plotPhase;
+        auto update = game.prepareWorldUpdate();
+        require(!objectiveCount(), "Directory assignment published while preparing the candidate");
+        game.commitSecurity(update);
+        require(objectiveCount() == 1 && world.missionBoard->nextMissionId == missionId + 1 &&
+                    world.plotPhase == phase && world.worldSchedule->pendingPlots == before.pendingPlots &&
+                    std::ranges::none_of(world.worldSchedule->events, [&](const auto &event) { return event.plot == directory; }),
+                "Due directory callbacks changed the campaign phase, consumed the retained scene, or assigned twice");
+        const auto &mission = *std::ranges::find_if(world.missions, directoryAssignment);
+        require(mission.difficulty == 0 && mission.payment == 10 && mission.links.size() == 1 &&
+                    mission.codes.size() == 1 && mission.codes.front().address == mission.links.front() &&
+                    std::ranges::find(world.links, mission.links.front()) != world.links.end() &&
+                    std::ranges::find(world.codes, mission.codes.front()) != world.codes.end(),
+                "Directory assignment failed to publish its destination and access grant");
+        const auto deliveryAddress = mission.links.front();
+        const auto *server = world.findComputer(deliveryAddress);
+        const auto *bank = world.findHost(deliveryAddress);
+        const auto credentials = parseAccessCode(mission.codes.front().value);
+        const auto *account = server && credentials ? server->records.first("Name", credentials->key) : nullptr;
+        require(server && server->layout == ComputerLayout::FileServer && bank && bank->files &&
+                    bank->files->memory().size() == 100 && bank->files->entries().empty() &&
+                    account && account->field("Password") && *account->field("Password") == credentials->code &&
+                    account->field("Security") && *account->field("Security") == "3" &&
+                    credentials->key.starts_with("temp") && credentials->key.size() == 8,
+                "Directory delivery credentials or bank do not match the assignment");
+        require(formatSessionText(*f.shared->content, "en", mission.details).find(deliveryAddress) != std::string::npos,
+                "Directory briefing omitted the destination");
+        auto duplicate = world;
+        auto duplicateSchedule = *duplicate.worldSchedule;
+        const CompanyWorldSource unused{};
+        (void)runPlotScene(*f.shared->content, duplicate, duplicateSchedule, directory, unused);
+        require(duplicate.sameWorld(world) && duplicateSchedule == *world.worldSchedule,
+                "An assigned directory objective drew RNG or regenerated the server");
+        game.save(*f.shared->sessions, *f.shared->content);
+        const auto assigned = prepareSession(*f.shared->sessions, *f.shared->content, world.profile, {}, {}, nullptr,
+                                             f.shared->resources->reader());
+        require(assigned.state()->missions == world.missions && assigned.state()->links == world.links &&
+                    assigned.state()->codes == world.codes && assigned.state()->worldSchedule == world.worldSchedule,
+                "Reopening lost the assignment, its grants or the retained scene");
+
         game.state()->progress->specialMissions |= 1 << 10;
+        const std::string login(credentials->key);
         const auto completed = *state.worldSchedule;
-        (void)t.launch(agentDirectoryProgram, 10);
+        const auto reopened = t.launch(agentDirectoryProgram, 10);
         require(*state.worldSchedule == completed, "A completed directory objective queued another callback");
+        t.click("agent_directory_close " + std::to_string(reopened.instance));
+        t.frame();
+        t.dial("useridscreen_code 0", deliveryAddress);
+        t.click("useridscreen_code 0");
+        t.frames(20);
+        t.click("useridscreen_proceed");
+        t.frames(20);
+        require(game.remotePrincipal() && game.remotePrincipal()->name == login &&
+                    game.permitsRemote(RemoteOperation::ListFiles),
+                "The saved Player grant did not open the delivery server through UserID");
     }
 }
 

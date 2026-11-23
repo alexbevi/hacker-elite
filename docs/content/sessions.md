@@ -89,11 +89,9 @@ Body 95 stores `plot_revelation_version` independently of each computer's
 infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
-base pack keeps pending scenes outside the runnable event list. A selected
-`org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v25` promotes saved scenes into the ordinary scheduler,
-preserving each date and sequence. Reopening without a scene provider
-retains those deadlines outside the runnable queue.
+base selection retains the opening Act 1 scene 2 until its handler exists.
+A compatible replacement `org.hackerelite.base:world.plot-scene` can admit
+that scene on reopen with its original date and insertion sequence.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
 
 #### Campaign scene queue
@@ -106,6 +104,15 @@ by date and insertion sequence. Body 120 can store retained and runnable
 scenes in the same schedule. Selecting which scenes can run preserves their
 dates and insertion IDs. Runnable and retained scenes share one reserved slot.
 Each additional scene counts toward ordinary event capacity.
+
+With `plot-scene-admission-v1`, the selected scene provider uses
+`org.hackerelite.base:world.plot-scene-admission` to call the stateless,
+host-free `admits(act, scene) -> boolean`. It is queried on reopening and
+when selected rules schedule scenes. False retains that deadline outside the
+runnable list, even after it becomes overdue. A provider with
+`plot-scene-v1` through `plot-scene-v26` that omits the admission feature
+continues to admit every queued scene. The default policy admits the
+directory notification (12, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -213,6 +220,19 @@ bits have separate owners. A scene can check this result and
 The query sees assignments made earlier in the same scene and uses the same
 saved objective number after reopening. Runtime v396 adds the host.
 [Native assignment guard](../evidence/session-start-date.md#opening-notifications-and-object-updates)
+
+`plot-scene-v26` inherits version 25. It exposes the company count, one-based
+tree preorder indices, raw company names and type values. `delivery_wordlist()`
+reads the mounted password data. The selected rule owns employer and
+password draws. The new
+`assign_special_delivery(number, difficulty, payment, contact, employer_key, description_key, details_key, address, login, password)`
+records the issued File Server account and grants its link and code to the
+Player. The employer catalog key receives `company`. The briefing receives
+`address` and `contact`. The assignment and grants publish with the scheduled
+event and are restored from the existing mission fields. Version 26 changes
+the current campaign phase only when its rule calls `set_campaign_phase`,
+so a side assignment can leave the phase unchanged. Earlier providers keep
+their existing dispatch behavior. Runtime v399 records the host changes.
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
 Player assignment. Only one assignment per number is valid. Earlier bodies

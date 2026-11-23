@@ -99,6 +99,8 @@
     "remote.console.run.not-executable": "This file is not executable.",
     "remote.console.run.start": {"format": "icu-mf1", "text": "Launching {name}.", "arguments": {"name": "string"}},
     "remote.console.run.started": "Program started.",
+    "plot.directory.assignment": "Directory file delivery",
+    "plot.directory.briefing": {"format": "icu-mf1", "text": "Copy readable directory fragments to the file bank at {address}. The reader executable can be included. Use the access code saved for this server. Correspondence goes to {contact}.", "arguments": {"address": "string", "contact": "string"}},
     "plot.launch.headline.first": "First report of the infection program",
     "plot.launch.headline.second": "Second report of the infection program",
     "plot.launch.headline.later": "Another infection attempt reported",

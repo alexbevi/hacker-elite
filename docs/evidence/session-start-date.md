@@ -869,8 +869,9 @@ trace speed 0 and trace action 1. The callback then draws a password and
 draws four characters with bound 26. The generated login places the fourth draw first and the
 first draw last. Its account uses security 3. The mission gets that
 server's link and access code and attaches directly through
-`Agent::GiveMission`. The native payment fields are both 10. Settlement
-calculates the delivery award separately.
+`Agent::GiveMission` at `0x08101cf0`, which appends the mission and imports
+its grants. `SetPayment` at `0x081040e0` sets the current and maximum payment
+to 10. Settlement calculates the delivery award separately.
 The [selected assignment query](../content/sessions.md#special-assignments)
 uses the saved objective number in place of the raw title. The scheduled scene
 test reopens with the first assignment and a pending repeat, then checks that
@@ -890,8 +891,9 @@ can draw and apply one person change at a time through the selected investigator
 and administrator rules. The synthetic scheduled-scene check exercises
 two selections, an Agent birth on the second, failure rollback and reopening.
 The [directory launch rule](../content/tasks.md#agent-directory-launch-rule)
-now captures the type-12 deadline as a retained scene. Built-in dispatch
-of types 12 and 13 remains open.
+captures the type-12 deadline as scene (12, 1). The selected scene rule
+publishes the mission and grants without advancing the main campaign phase.
+Type-13 dispatch remains open.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`

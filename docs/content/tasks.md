@@ -237,9 +237,11 @@ The default queues scene (12, 1) seven game days after each new launch
 while objective 10 is incomplete. It consumes no random draws. The scene
 pair identifies native notification type 12 in the standalone queue.
 Multiple launches retain separate insertion IDs, including at the same
-game date. The base scene provider retains those deadlines until a runnable
-provider is selected. The built-in delivery assignment and completion
-callback remain open.
+game date. The default scene rule dispatches once the deadline is strictly due.
+It adds the assignment to the Player's mission list and grants the delivery
+server's link and login. Later callbacks skip the assignment before drawing
+an employer if it is already active or complete. Award and follow-up
+dispatch remain open.
 [Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
 ## LAN Scan

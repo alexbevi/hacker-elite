@@ -3513,18 +3513,25 @@ launch, disclosure, close and reconstruction from the saved files. The
 creates the Internal Services bank before warm-up. The startup check verifies
 the executable, nine fragments and absent part 4 in a new world and after
 reopening. The [selected launch rule](../content/tasks.md#agent-directory-launch-rule)
-uses a retained scene for the seven-day deadline. The Desktop check covers
+uses a campaign scene for the seven-day deadline. The Desktop check covers
 the initial launch, equal-date insertion order, reopening, the completed
 objective gate, and rollback when a replacement fails after scheduling.
-The built-in delivery callback remains open.
+The due callback issues a destination and temporary account. The acceptance
+check also covers dispatch after reopening, equal-date callbacks, a deferred
+opening scene, saved assignment grants and signing in to the issued File
+Server through UserID. Settlement remains open.
 
 #### Campaign variable delivery awards
 
 The special delivery branch of `MissionGenerator::IsMissionComplete_Special`
 at `0x0812f940` checks objective 10 on the pinned Linux program at saved
-revision `1792877132011:57ded7a6:8`. It counts the first unencrypted file for
-each numbered fragment 0 through 9 and sums their sizes. A zero sum leaves
-the assignment active, with a distinct response when the unencrypted reader
+revision `1792877132011:57ded7a6:8`. The recipient's `Person::Update`
+at `0x08163a20` compares the incoming message's recipient with the assignment
+contact and checks the body for the assignment description before dispatching
+completion. The special checker resolves the File Server by the address
+captured on the assignment. It counts the first unencrypted file for each
+numbered fragment 0 through 9 and sums their sizes. A zero sum leaves the
+assignment active, with a distinct response when the unencrypted reader
 program is present.
 
 The positive branch at `0x0812fbef..0x0812fc85` converts the sum to a
