@@ -2012,8 +2012,8 @@ The same Linux x86 reference and saved revision establish the connected view:
 | `LanComputerSystem::Save` / `LanComputerLink::Save` | `0x08118410` / `0x08117dc0` | Native saves include each node’s visibility and coordinates and each link’s visibility and endpoint indices. |
 
 The standalone adapter stores the captured unprotected router/hub graph in body 65
-and stages navigation in the connection-bound `PublicServicePage`. The first
-router is displayed as known during the dial. [LAN Scan](#lan-scan-discovery)
+and stages navigation in the connection-bound `PublicServicePage`. Committing
+the dial records the entry node's visibility at level 2. [LAN Scan](#lan-scan-discovery)
 can publish node visibility in captures with scan parameters. LAN View is presented
 inside the connected router page and uses original catalog text. Internal hops
 keep the same external connection and publish no duplicate dial evidence. The
@@ -2468,6 +2468,10 @@ separately. The challenge uses the supplied security class's password source.
 and resolves it through `VLocation::GetComputer` for the physical log bank.
 Relay logs retain the next location's address. `LanMonitor::BeginAttack`
 `0x0811a070` initializes the staged path at the class-9 location's stored node.
+It calls `LanComputerSystem::IncreaseVisibility` `0x08117c20` with level 2.
+That function raises the node's field at offset `0x10`, which
+`LanComputerSystem::Save` `0x08118410` writes. Those reads used saved revision
+`1792877132011:57ded7a6:8`.
 `RemoteInterface::RunNewLocation` `0x080aed20` opens its stored screen and checks
 running and same-company access against the owning computer.
 `LanInterface::ConnectClick` `0x08076590` instead opens the selected node's
@@ -2486,7 +2490,8 @@ the modem's remembered code. [Generated modem layouts](#generated-lan-modem)
 use the same location and password contracts.
 `lan-modem-contract` exercises direct Links and map entry, offline/private
 admission, both password screens through the shared computer, physical logs,
-and a saved reopen. A trace fixture covers resolving a dial-up source.
+and saved modem visibility after reopening. A trace fixture covers resolving
+a dial-up source.
 
 #### LAN terminal entry
 

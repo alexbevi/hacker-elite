@@ -167,7 +167,8 @@ struct Fixture {
             if (modem()) {
                 target.externallyOpen = name != "lan-modem-private";
                 target.running = name != "lan-modem-offline";
-                target.lanTopology->nodes.push_back({24, LanNodeKind::Modem, 300, 0, 2, {},
+                const unsigned visibility = name == "lan-modem-internal" ? 2 : 0;
+                target.lanTopology->nodes.push_back({24, LanNodeKind::Modem, 300, 0, visibility, {},
                     SessionPasswordChallenge{"fixture-modem-password", 200}});
                 target.lanTopology->nodes.back().authoredNote = modemNote;
                 target.lanTopology->links.push_back({7, 24, 3});
@@ -877,15 +878,20 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     require(alias.lanDialUp == LanDialUp{f.address, 24} && !alias.files &&
             game.state()->computerAt(modemNumber) == physical() && !game.state()->findComputer(modemNumber),
             "Dial-up number acquired a separate computer or file bank");
+    require(physical()->lanTopology->find(24)->visibility == (restore || f.name == "lan-modem-internal" ? 2 : 0),
+            "Modem visibility did not match the saved fixture");
     if (f.name == "lan-modem-offline" || f.name == "lan-modem-private") {
         const auto before = f.record();
-        const auto pending = game.prepareConnection({"127.0.0.1", modemNumber}, true, *f.shared->content);
+        auto pending = game.prepareConnection({"127.0.0.1", modemNumber}, true, *f.shared->content);
         require(pending.outcome() == (f.name.ends_with("offline") ? ConnectionOutcome::Offline : ConnectionOutcome::Private) &&
                 f.record() == before && !pending.connected(), "Alias bypassed owning computer admission");
+        game.commitConnection(pending);
+        require(physical()->lanTopology->find(24)->visibility == 0, "Rejected dial revealed its modem");
         if (f.name.ends_with("private")) {
             auto allowed = game.prepareConnection({"127.0.0.1", Test::companyPublic, modemNumber}, true, *f.shared->content);
             require(allowed.outcome() == ConnectionOutcome::Allowed && allowed.connected(),
                     "Same-company route did not admit protected dial-up");
+            require(physical()->lanTopology->find(24)->visibility == 0, "Connection preparation revealed its modem");
         }
         return;
     }
@@ -909,6 +915,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
                 t.button("messagescreen_message")->caption.ends_with(modemNote) &&
                 !t.desktop.buttons().get("passwordscreen_password") && bool(t.desktop.buttons().get("hud_lanview")) == hud,
                 "Dial-up entry did not select the modem status as Guest");
+        require(game.currentLanNode()->visibility == 2, "Successful dial did not reveal its modem");
         const auto &log = physical()->logs->entries().back();
         require(log.visible && log.visible == log.original && log.visible->type == 2,
                 "Dial-up connection did not write a paired physical log");

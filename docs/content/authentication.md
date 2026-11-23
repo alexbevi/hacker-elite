@@ -1000,7 +1000,8 @@ covers the external entry point.
 
 With a captured topology and the `HUD_LANView` upgrade,
 the connected router page offers LAN View. It opens at the active node. The
-first router in slot order is the ordinary dialling entry. Additional routers
+first router in slot order is the ordinary dialling entry. A successful dial
+sets the entry node's saved visibility to level 2. Additional routers
 can be reached through discovered links and have their own status notes.
 Unknown nodes are visible at level 1 and can be selected for navigation at
 level 2. A known node extends the staged path
@@ -1135,8 +1136,9 @@ A captured modem number is a distinct unlisted location. Its saved
 `lan_dial_up` records the owning computer and modem node. Normal Links or map
 dialling preserves the number in the route. The selected connection rule sees
 the actual location addresses and the owning computers' company and admission
-facts. A successful dial starts at the modem with Guest authority and opens
-its company-titled status even without the LAN View upgrade.
+facts. A successful dial starts at the modem with Guest authority, saves it
+as identified and opens its company-titled status even without the LAN View
+upgrade.
 
 LAN View uses the modem as the entry node on that connection. Reaching a modem
 through a staged path, or resetting an alternate connection to its modem,

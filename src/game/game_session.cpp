@@ -455,6 +455,11 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     revokeAuthentication();
     resetLanTraversal();
     _lanConnectionEpoch = connectedLan() ? _accessEpoch : 0;
+    if (const auto *entry = lanEntryNode(); entry && entry->visibility < 2) {
+        const auto address = _state->computerAddressAt(_state->route.back());
+        auto &computer = *std::ranges::find(_state->companyWorld->computers, address, &SessionComputer::address);
+        computer.lanTopology->find(entry->id)->visibility = 2;
+    }
     if (change._bank) {
         auto &login = *change._bank;
         auto accepted = SessionAuthentication(this, _revision, _accessEpoch, std::move(login.registration),

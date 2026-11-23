@@ -231,7 +231,7 @@ def lan_router_entry(command, root):
         assert bool(router.get('lan_topology')) == has_topology
         if has_topology:
             assert [node['id'] for node in router['lan_topology']['nodes']] == [3, 7, 17, 20, 31, 49]
-            assert router['lan_topology']['nodes'][0]['visibility'] == 0
+            assert router['lan_topology']['nodes'][0]['visibility'] == 2
             anchors = [edge.get('anchors') for edge in router['lan_topology']['links']]
             if name == 'lan-anchors':
                 assert wire['version'] == 85
