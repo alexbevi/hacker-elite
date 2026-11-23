@@ -958,7 +958,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(modemsFile);
         const auto dualFile = authoredFile.parent_path() / "dual.txt";
         constexpr auto dualAddress = "111.402.77.12";
-        const auto writeHarbour = [&](bool parallelLink) {
+        const auto writeHarbour = [&](bool parallelLink, std::string_view subnets = {}) {
             std::ofstream definition(dualFile);
             definition << "NAME Harbour Servers\nCOMPANY Harbour Workshop\nIP " << dualAddress
                        << "\nXPOS 22\nYPOS 19\n"
@@ -973,8 +973,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           "LINK 99 0 0 0 0 0 1\n";
             if (parallelLink) definition << "LINK 2 0 0.25 0 1 0.75 4\n";
             definition << "LINK 0 0.25 0 0 0.75 0 2\n"
-                          "LINK 0 1 1 5 0 0 0\n.\n.\n"
-                          "DATA 5 Harbour secondary router.\n.\n";
+                          "LINK 0 1 1 5 0 0 0\n.\n"
+                       << subnets << ".\nDATA 5 Harbour secondary router.\n.\n";
             require(bool(definition), "Could not write the Harbour LAN");
         };
         writeHarbour(false);
@@ -1005,6 +1005,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::copy(root / "active", dualProfiles, fs::copy_options::recursive);
         verifyHarbourLan(SessionStorage(dualProfiles), *shared->content, std::move(dualWorld), dualAddress);
         fs::remove_all(dualProfiles);
+        writeHarbour(true, "VALIDSUBNET 1 99\n");
+        const auto malformedWorld = prepareAuthoredLans(*shared->content, precisionWorld, dualSource, dual.reader());
+        require(!malformedWorld.findHost(dualAddress) &&
+                    malformedWorld.companyWorld->companies.size() == precisionWorld.companyWorld->companies.size() &&
+                    malformedWorld.randomSeed == precisionWorld.randomSeed,
+                "A LAN with a missing allowed subnet node affected startup");
         fs::remove(dualFile);
         auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
                                           reopened.reader());

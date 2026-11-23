@@ -1684,6 +1684,9 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state,
                 return slot != -1 && (!validSlot(slot) || definition.nodes[slot].kind != "LOCK");
             });
         })) return false;
+    if (std::ranges::any_of(definition.subnets, [&](const auto &subnet) {
+            return validSlot(subnet.slot) && !validSlot(subnet.allowed);
+        })) return false;
     const auto validEndpoint = [&](const LanDefinitionLink::Endpoint &point) {
         return validSlot(point.slot) && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
     };

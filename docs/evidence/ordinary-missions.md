@@ -2282,7 +2282,11 @@ and sets the router's visibility to 2. Link rows carry two slots and a binary32 
 each endpoint. `VerifyLanLink` checks the values before `AddLanLink`
 `0x08126020` stores them and draws the link's discovery threshold. Subnet
 rows add the allowed slot to the named node before `LanCluster::Merge`
-`0x08125c80`. `LanComputer::AddLanLink` `0x08118a30` draws the threshold again
+`0x08125c80`. The loader ignores a missing owner slot. Merge remaps each
+stored allowed slot, assuming that it exists in the cluster.
+`LanMonitor::IsAccessable` `0x08119ad0` requires a matching spoof ID when
+the allowed list is nonempty. `LanComputer::AddLanLink` `0x08118a30` draws
+the threshold again
 during merge, which also remaps the existing alias to its merged modem node. The
 slot-based `HideData` `0x08126830` passes the note to `0x08126660`. It appends a
 blank line and the note when the node's secondary screen index at `+0x20`
@@ -2330,7 +2334,9 @@ transmitter. The save keeps the node and note with the frequency absent. The
 desktop journeys cover router, hub, lock and receiver status, plus direct and
 password-gated modem entry. The startup check also places multiple authored
 modems on a constrained map and verifies that later aliases avoid the earlier
-positions. Full startup RNG draw parity remains open.
+positions. It checks that a subnet row with a valid node and a missing allowed
+slot causes the standalone to skip the member before creating its company or
+consuming RNG. Full startup RNG draw parity remains open.
 The standalone displays the router, hub, lock, receiver and modem status
 bodies immediately, including any note.
 

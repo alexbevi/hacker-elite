@@ -39,7 +39,8 @@ and [test-selection policy](TESTING.md).
   ordinary company officials. The first save retains its router order, coordinates,
   anchors, declared or generated modem numbers, subnet references,
   radio frequencies, parallel and loopback links, and notes on eligible status
-  pages. Later modem placements check earlier dial-up positions.
+  pages. Startup skips a LAN definition whose subnet guard refers to a missing
+  allowed node. Later modem placements check earlier dial-up positions.
   Untunable receivers retain their wired routes and status notes. Internal
   Services, mainframe and LAN constructors draw
   [background log sources](content/world.md#generated-computer-log-sources) in
