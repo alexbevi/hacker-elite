@@ -3519,7 +3519,8 @@ objective gate, and rollback when a replacement fails after scheduling.
 The due callback issues a destination and temporary account. The acceptance
 check also covers dispatch after reopening, equal-date callbacks, a deferred
 opening scene, saved assignment grants and signing in to the issued File
-Server through UserID. Settlement remains open.
+Server through UserID. The same journey reports the delivery through the
+employer mailbox after copying files to that server.
 
 #### Campaign variable delivery awards
 
@@ -3551,8 +3552,14 @@ return. This branch applies no Uplink rating change. The branch sets bit
 
 The [selected award host](../content/mail.md#variable-awards-for-delivery-replies)
 allows a reply to compute its own payment from the delivery bank and supply
-independent rating deltas. The submitted files, payment and follow-up in the
-incoming-mail check are synthetic. The built-in objective handler is open.
+independent rating deltas. The [default directory rule](../content/mail.md#directory-delivery-claims)
+now settles objective 10 through the same owners. Its filename parser ignores a
+fragment when integer conversion fails. The native branch uses the parsed
+integer without checking the conversion result. The directory check covers a
+malformed title, an encrypted first copy, a readable duplicate and a
+reader-only retry. It checks 33,700 credits without the reader and 46,200
+with it after reopening the pending report. The scheduled notification's
+effects remain open.
 
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant

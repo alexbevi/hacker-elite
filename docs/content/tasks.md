@@ -240,8 +240,9 @@ Multiple launches retain separate insertion IDs, including at the same
 game date. The default scene rule dispatches once the deadline is strictly due.
 It adds the assignment to the Player's mission list and grants the delivery
 server's link and login. Later callbacks skip the assignment before drawing
-an employer if it is already active or complete. Award and follow-up
-dispatch remain open.
+an employer if it is already active or complete. [Delivery settlement](mail.md#directory-delivery-claims)
+runs when the Player sends the employer a matching claim. Follow-up
+dispatch remains open.
 [Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
 ## LAN Scan

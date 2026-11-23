@@ -25,6 +25,7 @@ bool isBuiltInPlotRecipient(std::string_view mailbox);
 struct PlotReply {
     bool handled;
     PlotEffects effects;
+    bool retain = false;
 };
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        const SessionDraft &draft, ScriptCancellation cancellation = {});

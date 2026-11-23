@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v12`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v13`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -899,8 +899,9 @@ or an empty string for an absent observation. Version 4 adds the
 checks the claim and chooses the objective and Neuromancer direction.
 Removal of the processed head publishes with those effects. A callback failure
 retains the captured head and rolls back the private world. The base selection
-retains its built-in campaign recipients' heads until a reply provider is available. Other
-recipients continue on the same update.
+retains unhandled heads for its reserved campaign recipients. Other
+recipients continue on the same update. The ordinary default mail rule
+leaves type-0 objective settlement to the selected campaign reply.
 
 #### Delivery-bank evidence
 
@@ -1002,6 +1003,29 @@ with the consumed mail head. A callback error retains all of them as they were
 before the attempt. The older `complete_special` operation uses the saved
 assignment terms. Runtime v397 adds the new host without save fields.
 [Native variable award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+
+#### Directory delivery claims
+
+`plot-reply-v13` adds `special_delivery_claim(number) -> string`. The reply
+runs when the Player writes to the contact for a saved special assignment.
+The host returns the assignment's single granted address if the objective
+is active and the literal body contains the captured assignment description.
+Older submissions without captured wording use the saved assignment's
+English description. An unmatched claim returns an empty string.
+Unhandled ARC and Arunmor heads stay queued. Earlier reply providers
+keep their existing routing behavior.
+
+The default rule checks objective 10 at the bank captured on the assignment.
+It reads the first unencrypted file for each numbered fragment and recognizes
+the unencrypted reader separately. A bank with no readable fragment gets a
+retry. The reader alone gets its own retry. The rule uses the runtime's
+extended arithmetic for the two native truncations, credits the account, and
+applies a −200 Neuromancer delta with zero Uplink change. It leaves the files
+in place. Settlement removes the assignment, sets its completion bit, replies
+to the Player and schedules scene (13, 1) seven days later. The base scene
+provider retains that deadline until its handler exists. Runtime v400 adds
+the claim query and the extended arithmetic bindings to v13 replies.
+[Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs
 

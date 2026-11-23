@@ -13,6 +13,7 @@
 #include "game/session_random.h"
 #include "game/world_limits.h"
 #include "game/world_name_index.h"
+#include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -175,6 +176,10 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
     });
 }
 namespace {
+struct PlotDeliveryClaim {
+    const SessionDraft &draft;
+    std::string_view recipient;
+};
 struct PlotHosts {
     bool personalComputers;
     bool notices;
@@ -216,6 +221,7 @@ struct PlotHosts {
     bool readSpecialAssignment = false;
     bool specialAward = false;
     bool specialDelivery = false;
+    std::optional<PlotDeliveryClaim> deliveryClaim{};
 };
 struct PlotRun {
     ScriptValue result;
@@ -605,6 +611,19 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             settleSpecial(*assignment, {assignment->payment, difficulty, moralScore}, args[2]);
             return true;
         }});
+        if (const auto *claim = capabilities.deliveryClaim ? &*capabilities.deliveryClaim : nullptr) {
+            hosts.push_back({"special_delivery_claim", {Integer}, String,
+                    [&, claim, pendingSpecial](auto args) -> ScriptValue {
+                const auto *assignment = pendingSpecial(args[0]);
+                if (!assignment || assignment->contact != claim->recipient || assignment->links.size() != 1)
+                    return std::string{};
+                const auto wording = std::ranges::find(claim->draft.claims, assignment->id, &MissionClaim::mission);
+                const auto description = wording != claim->draft.claims.end() ? wording->description :
+                    formatSessionText(content, "en", assignment->description);
+                return !description.empty() && claim->draft.body.find(description) != std::string::npos
+                    ? assignment->links.front() : std::string{};
+            }});
+        }
         if (capabilities.specialAward) {
             hosts.push_back({"complete_special_award", {Integer, Integer, Integer, Integer, String}, Boolean,
                     [pendingSpecial, settleSpecial](auto args) -> ScriptValue {
@@ -1167,8 +1186,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
     }
+    std::optional<ScriptExtendedMath> math;
+    if (capabilities.deliveryClaim) {
+        math.emplace();
+        auto bindings = math->bindings();
+        hosts.insert(hosts.end(), std::make_move_iterator(bindings.begin()), std::make_move_iterator(bindings.end()));
+    }
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
     invoking = true;
+    if (math) math->begin();
     auto result = instance->invoke(operation, arguments, cancellation);
     active();
     for (auto &delivery : notices) {
@@ -1307,7 +1333,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6") ||
         requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
-        requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12");
+        requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
+        requirements.contains("plot-reply-v13");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1318,7 +1345,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool specialAward = selected.requirements.contains("plot-reply-v12");
+    const bool scopedDelivery = selected.requirements.contains("plot-reply-v13");
+    const bool specialAward = scopedDelivery || selected.requirements.contains("plot-reply-v12");
     const bool inspectDisruption = specialAward || selected.requirements.contains("plot-reply-v11");
     const bool inspectInfection = inspectDisruption || selected.requirements.contains("plot-reply-v10");
     const bool phase = inspectInfection || selected.requirements.contains("plot-reply-v9");
@@ -1333,8 +1361,14 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
+    const bool retainOnDecline = scopedDelivery && isBuiltInPlotRecipient(recipient);
+    if (scopedDelivery && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
+            return mission.specialMission && mission.contact == recipient;
+        }))
+        return {false, {}, retainOnDecline};
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), draft.body};
     auto &schedule = *candidate.worldSchedule;
+    auto before = retainOnDecline ? std::optional(candidate) : std::nullopt;
     try {
         if (readAttachment && draft.attachment) draft.attachment->validate();
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
@@ -1343,10 +1377,17 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
                                      .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection,
-                                     .inspectDisruption = inspectDisruption, .specialAward = specialAward},
+                                     .inspectDisruption = inspectDisruption, .specialAward = specialAward,
+                                     .deliveryClaim = scopedDelivery ? std::optional(PlotDeliveryClaim{draft, recipient}) :
+                                         std::nullopt},
                                     std::move(cancellation));
+        const auto handled = std::get<bool>(result.result);
+        if (!handled && before) {
+            candidate = std::move(*before);
+            return {false, {}, true};
+        }
         selectPlotSceneDispatch(content, schedule);
-        return {std::get<bool>(result.result), result.effects};
+        return {handled, result.effects};
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot reply failed: " + selected.provider);
     } catch (...) {

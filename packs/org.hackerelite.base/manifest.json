@@ -155,7 +155,8 @@
     "plot-opening-v1",
     "agent-directory-launch-v1",
     "plot-scene-v26",
-    "plot-scene-admission-v1"
+    "plot-scene-admission-v1",
+    "plot-reply-v13"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -3125,11 +3126,16 @@
       }
     },
     "world.plot-reply": {
-      "script": "scripts/plot.lua",
+      "script": "scripts/plot_delivery_reply.lua",
       "exports": {
         "handle": {"function": "handle", "arguments": ["integer", "string", "string"], "result": "boolean"}
       },
-      "state_schema": null
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 500000,
+        "host_calls": 2048
+      }
     },
     "world.plot-recovery": {
       "script": "scripts/plot.lua",

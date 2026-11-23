@@ -28,8 +28,9 @@ and [test-selection policy](TESTING.md).
   software and reads saved data fragments. New worlds supply the reader and
   nine parts in Internal Services. New launches retain the seven-day
   deadline while the objective is incomplete. The callback issues the
-  assignment and access to the delivery server. Settlement and follow-up
-  remain open.
+  assignment and access to the delivery server. The employer checks the
+  saved delivery bank and credits a valid [claim](content/mail.md#directory-delivery-claims).
+  Follow-up dispatch remains open.
 
 - Internal Services orders CPUs, memory, modems and security devices. Installation
   and refunds continue from a saved order. Security installations add a driver

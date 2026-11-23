@@ -7,6 +7,7 @@
 #include "game/company_world.h"
 #include "game/plot.h"
 #include "game/log_trace.h"
+#include "game/file_copier.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <cstdlib>
@@ -1248,13 +1249,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     assigned.state()->codes == world.codes && assigned.state()->worldSchedule == world.worldSchedule,
                 "Reopening lost the assignment, its grants or the retained scene");
 
-        game.state()->progress->specialMissions |= 1 << 10;
-        const std::string login(credentials->key);
-        const auto completed = *state.worldSchedule;
-        const auto reopened = t.launch(agentDirectoryProgram, 10);
-        require(*state.worldSchedule == completed, "A completed directory objective queued another callback");
-        t.click("agent_directory_close " + std::to_string(reopened.instance));
-        t.frame();
+        const std::string login(credentials->key), contact = mission.contact;
+        const auto claim = formatSessionText(*f.shared->content, "en", mission.description);
         t.dial("useridscreen_code 0", deliveryAddress);
         t.click("useridscreen_code 0");
         t.frames(20);
@@ -1263,6 +1259,118 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(game.remotePrincipal() && game.remotePrincipal()->name == login &&
                     game.permitsRemote(RemoteOperation::ListFiles),
                 "The saved Player grant did not open the delivery server through UserID");
+        const auto queueReport = [&](GameSession &session, std::string_view title) {
+            auto report = session.prepareMailSend({contact, "Delivery report", std::string(title), {}}, "en");
+            require(report.outcome() == MailAdmission::Queued, "Directory report did not reach the employer mailbox");
+            session.commitMailSend(report);
+        };
+        const auto dispatchReport = [&](std::string_view title) {
+            queueReport(game, title);
+            world.worldNextUpdate = world.date - 1;
+            auto dispatch = game.prepareWorldUpdate();
+            game.commitSecurity(dispatch);
+        };
+        const auto balance = world.account.balance;
+        const auto messageCount = world.messages.size();
+        dispatchReport("Unrelated note");
+        require(world.mail->pending.empty() && world.messages.size() == messageCount && objectiveCount() == 1,
+                "A message without the assignment name was handled as a directory claim");
+        dispatchReport(claim);
+        require(world.account.balance == balance && objectiveCount() == 1 &&
+                    world.messages.back().body.key == "org.hackerelite.base:plot.directory.no-data",
+                "An empty delivery paid or failed to send its retry");
+
+        auto &gateway = world.gateway.files;
+        if (std::ranges::none_of(gateway.entries(), [](const auto &entry) {
+                return entry && entry->data.title == "File_Copier";
+            }))
+            require(gateway.insert({"File_Copier", 2, 2, 0, 0, 1, 1}).has_value(), "Cannot install delivery File Copier");
+        const auto copier = t.launch("File_Copier", 1);
+        const auto upload = [&](FileData file) {
+            const auto slot = world.gateway.files.findPlacement(file);
+            require(slot.has_value(), "No room for a delivery file at the gateway");
+            const auto id = world.gateway.files.insert(file, *slot);
+            require(id.has_value() && game.fileCopier(copier)->phase == FileCopierPhase::Source,
+                    "Cannot stage the next upload source");
+            auto source = game.prepareGatewayFileTarget({*id, *slot});
+            game.commitFileTarget(source);
+            world.speed = 1;
+            for (unsigned tick = 0; tick < 500 && game.fileCopier(copier)->phase != FileCopierPhase::Destination; ++tick)
+                t.frame();
+            world.speed = 0;
+            require(game.fileCopier(copier)->phase == FileCopierPhase::Destination, "Directory upload did not become ready");
+            const auto *remote = world.findHost(deliveryAddress);
+            const auto space = remote->files->findPlacement(file);
+            require(space.has_value(), "The assigned File Server has no room for the upload");
+            auto destination = game.prepareRemoteFileTarget(FileSelection{{}, *space});
+            game.commitFileTarget(destination);
+            require(world.findHost(deliveryAddress)->files->atMemory(*space)->data == file,
+                    "File Copier did not publish the delivered file");
+            world.speed = 1;
+            t.frames(3);
+            world.speed = 0;
+            require(world.gateway.files.erase(*id), "Cannot clear the test gateway upload source");
+        };
+        upload({agentDirectoryProgram, 2, 2, 0, 0, 1, 10});
+        dispatchReport(claim);
+        require(world.account.balance == balance && objectiveCount() == 1 &&
+                    world.messages.back().body.key == "org.hackerelite.base:plot.directory.reader-only",
+                "A reader-only delivery paid or used the wrong retry");
+        upload({"Uplink_Agent_Data 0.dat", 1, 3, 7, 0, 1, 0});
+        upload({"Uplink_Agent_Data invalid.dat", 1, 3, 0, 0, 1, 0});
+        for (const auto part : {0, 1, 2, 3, 5, 6, 7, 8, 9})
+            upload({"Uplink_Agent_Data " + std::to_string(part) + ".dat", 1, 5, 0, 0, 1, 0});
+        upload({"Uplink_Agent_Data 0.dat", 1, 6, 0, 0, 1, 0});
+        const auto deliveredFiles = *world.findHost(deliveryAddress)->files;
+
+        queueReport(game, claim);
+        game.save(*f.shared->sessions, *f.shared->content);
+        auto pending = prepareSession(*f.shared->sessions, *f.shared->content, world.profile, {}, {}, nullptr,
+                                      f.shared->resources->reader());
+        GameSession settling;
+        settling.publish(pending, *f.shared->content);
+        auto &saved = *settling.state();
+        saved.worldNextUpdate = saved.date - 1;
+        const auto unpaid = saved;
+        auto fragmentsOnly = unpaid;
+        auto &comparisonBank = *std::ranges::find(fragmentsOnly.hosts, deliveryAddress, &SessionHost::address)->files;
+        const auto readerEntry = std::ranges::find_if(comparisonBank.entries(), [](const auto &entry) {
+            return entry && entry->data.title == agentDirectoryProgram;
+        });
+        require(readerEntry != comparisonBank.entries().end() && comparisonBank.erase((*readerEntry)->id),
+                "Cannot isolate the no-reader award");
+        const auto &pendingDraft = unpaid.mail->pending.front().draft;
+        require(runPlotReply(*f.shared->content, fragmentsOnly, contact, pendingDraft).handled &&
+                    fragmentsOnly.account.balance == unpaid.account.balance + 33700 &&
+                    fragmentsOnly.messages.back().body.key == "org.hackerelite.base:plot.directory.paid-without-reader",
+                "Nine fragments without the reader did not earn the standalone data award");
+
+        auto payment = settling.prepareWorldUpdate();
+        require(saved.sameWorld(unpaid), "Directory payment published during preparation");
+        settling.commitSecurity(payment);
+        require(saved.account.balance == unpaid.account.balance + 46200 &&
+                    saved.account.logs.size() == unpaid.account.logs.size() + 1 &&
+                    saved.mail->uplinkScore == unpaid.mail->uplinkScore &&
+                    saved.mail->neuromancerScore == unpaid.mail->neuromancerScore - 200 &&
+                    saved.progress->specialMissions == (unpaid.progress->specialMissions | (1 << 10)) &&
+                    std::ranges::none_of(saved.missions, directoryAssignment) && saved.mail->pending.empty() &&
+                    saved.messages.back().body.key == "org.hackerelite.base:plot.directory.paid-with-reader" &&
+                    *saved.findHost(deliveryAddress)->files == deliveredFiles,
+                "Directory claim lost its selective award, ratings, recording, or delivered files");
+        const PlotSceneEvent followUp{saved.date + 7 * 86400, unpaid.worldSchedule->nextSequence, 13, 1};
+        require(std::ranges::find(saved.worldSchedule->pendingPlots, followUp) != saved.worldSchedule->pendingPlots.end(),
+                "Successful delivery failed to retain its seven-day follow-up");
+        settling.save(*f.shared->sessions, *f.shared->content);
+        const auto completed = prepareSession(*f.shared->sessions, *f.shared->content, saved.profile, {}, {}, nullptr,
+                                              f.shared->resources->reader());
+        require(completed.state()->sameWorld(saved), "Settled directory claim or follow-up changed on reopen");
+        queueReport(settling, claim);
+        saved.worldNextUpdate = saved.date - 1;
+        const auto paidBalance = saved.account.balance;
+        auto repeatReport = settling.prepareWorldUpdate();
+        settling.commitSecurity(repeatReport);
+        require(saved.account.balance == paidBalance && saved.worldSchedule->nextSequence == followUp.sequence + 1,
+                "A repeat directory report paid again or queued another follow-up");
     }
 }
 

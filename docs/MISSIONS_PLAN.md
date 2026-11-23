@@ -220,8 +220,9 @@ executable and displays the decrypted groups. New worlds stock the
 Internal Services file bank with the reader and nine encrypted parts.
 The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
 the seven-day deadline across saves. The default dispatch now issues the
-delivery assignment, server and access grant. Completion and follow-up
-remain open. The
+delivery assignment, server and access grant. [Delivery settlement](content/mail.md#directory-delivery-claims)
+checks the saved bank when the employer receives a matching claim. It saves
+the award, rating change and seven-day follow-up. Follow-up dispatch remains open. The
 [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
