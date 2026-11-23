@@ -195,8 +195,32 @@ retired scopes, hidden task reveal and separate-process disconnected restore
 without storage writes. Its optional --capture and --retail paths inspect the
 standalone renderer with local retail assets on macOS. Purchased Decypher work,
 physical input, audible output and native executable parity are outside this
-check. Record/log/security operations show explicit unavailable feedback; normal
-criminal opening now prepares canonical roles through the [opening contract](criminal-records.md#normal-session-opening).
+check. Normal criminal opening prepares canonical roles through the
+[opening contract](criminal-records.md#normal-session-opening).
+
+## Remote Security settings
+
+In the same Linux retail x86 ELF, `SecurityScreenInterface::ScreenID`
+(0x080af6d0) returns 17. `WorldGenerator::GenerateGlobalCriminalDatabase`
+(0x0815e470) routes its level-1 Security menu entry to page 9 of that type.
+It creates a proxy and monitor with level 1 at 0x0815e54d and 0x0815e56d.
+`WorldGenerator::GenerateInternalServicesMachine` (0x08159230) puts a level-1
+Security entry on the company Admin menu and uses screen type 17 on page 5.
+
+`SecurityScreenInterface::Create` (0x080afd60) puts each device's type, level
+and status in separate fields. At 0x080aff31 it reads the level from device
+offset +0x08 and passes it to `snprintf` with the `level %d` string at
+0x081a0b05. The native Close callback returns to the source menu. Native
+`StatusClick` (0x080b03f0) also performs mutations.
+
+Hacker Elite's [RemoteComputerPage](../../src/app/remote_computer.cpp) uses
+the current grant epoch and the existing selected `host.admin` permission
+to display a read-only snapshot of names, levels and states from the session's
+security description. Closing returns to the originating menu. The
+`remote.security.*` catalog supplies the captions. Device toggling remains
+open. The [criminal](../../tests/criminal_entry.cpp) and
+[company](../../tests/ordinary_target.cpp) fixtures check the actual menu
+controls and read-only publication.
 
 ## Decypher work and screen lifetime
 

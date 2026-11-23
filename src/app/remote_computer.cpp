@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_computer.h"
+#include "app/security_system_text.h"
 #include "game/access_codes.h"
 #include <algorithm>
 #include <ctime>
@@ -135,7 +136,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::uint32_t now, startedAt;
     bool started = false, failed = false, reference;
     RemoteComputerKind kind;
-    bool welcome, administration, campaignVersions, showVersions;
+    bool welcome, administration, campaignVersions, security, showVersions;
     std::optional<std::uint64_t> accessEpoch;
     std::string company;
     std::optional<RemoteMenuAccess> access;
@@ -162,8 +163,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
           campaignVersions(entry == Entry::CampaignVersions),
+          security(entry == Entry::Security),
           showVersions(kind == RemoteComputerKind::Uplink && !administration && snapshot.plotVersionsPublished),
-          accessEpoch(administration ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
+          accessEpoch(administration || security ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
             (kind == RemoteComputerKind::LanMainServer && !access) ||
@@ -171,6 +173,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (administration && !access)
             throw std::logic_error("Administration requires its authenticated computer");
+        if (security && (!access || (kind != RemoteComputerKind::CompanyInternal && kind != RemoteComputerKind::Criminal) ||
+                         !game.permitsRemote(RemoteOperation::AdministerHost)))
+            throw std::logic_error("Security settings require current administrator access");
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (campaignVersions && (!showVersions || !access || !access->permitted.back()))
@@ -464,6 +469,53 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 ++index;
             }
     }
+    void securitySettings() {
+        constexpr std::string_view securityPrefix = "org.hackerelite.base:remote.security.";
+        const auto &catalogs = shared->content->catalogs();
+        const auto read = [&](std::string_view key) {
+            return catalogs.lookup(shared->locale, std::string(securityPrefix) + std::string(key));
+        };
+        const auto show = [&](std::string id, const CatalogSelection &value, SDL_Rect bounds,
+                              RemoteTextStyle style = RemoteTextStyle::ClippedText) {
+            return label(std::move(id), prepareRemoteText(shared->data, shared->assets->fonts,
+                value, style, bounds, reference));
+        };
+        const auto *computer = session->securityComputer();
+        if (!computer)
+            throw std::logic_error("Current remote computer has no security description");
+        label("securityscreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 400, 25}));
+        show("securityscreen_subtitle", read("subtitle"), {80, 80, 400, 20}, RemoteTextStyle::Subtitle);
+        if (computer->systems.empty())
+            show("securityscreen_none", read("none"), {80, 125, 400, 20});
+        constexpr int rowsPerColumn = 22;
+        constexpr int firstY = 124;
+        constexpr int rowHeight = 25;
+        const int count = static_cast<int>(computer->systems.size());
+        const bool compact = count > rowsPerColumn;
+        const int nameWidth = compact ? 80 : 144;
+        const int levelWidth = compact ? 61 : 90;
+        const int statusWidth = compact ? 66 : 110;
+        for (int i = 0; i < count; ++i) {
+            const auto &system = computer->systems[static_cast<std::size_t>(i)];
+            const auto row = " " + std::to_string(i);
+            const int x = 80 + i / rowsPerColumn * 210;
+            const int y = firstY + i % rowsPerColumn * rowHeight;
+            show("securityscreen_systemtitle" + row,
+                 catalogs.lookup(shared->locale, securitySystemNameId(system.type)), {x, y, nameWidth, rowHeight});
+            show("securityscreen_systemlevel" + row, catalogs.format(shared->locale,
+                 std::string(securityPrefix) + "level", {{"level", std::int64_t(system.level)}}),
+                 {x + nameWidth, y, levelWidth, rowHeight});
+            show("securityscreen_systemstatus" + row,
+                 read(system.bypassed ? "bypassed" : system.enabled ? "enabled" : "disabled"),
+                 {x + nameWidth + levelWidth, y, statusWidth, rowHeight});
+        }
+        const int closeY = std::max(259, firstY + std::min(count, rowsPerColumn) * rowHeight + 12);
+        auto close = show("securityscreen_close", read("close"), {330, closeY, 112, 20}, RemoteTextStyle::Button);
+        action(close, [weak = self](Button &) {
+            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
+                s->mainMenuRequest = true;
+        });
+    }
     void menu() {
         label("menuscreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
         label("menuscreen_subtitle", siteText(administration ? "admin.subtitle" : "menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
@@ -533,6 +585,7 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     if (_state->campaignVersions) _state->versions(snapshot);
+    else if (_state->security) _state->securitySettings();
     else if (_state->welcome) _state->opening();
     else if (_state->access) _state->menu();
     else _state->userId();
@@ -546,12 +599,13 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->campaignVersions; }
+bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->campaignVersions && !_state->security; }
 bool RemoteComputerPage::isCampaignVersions() const { return _state->campaignVersions; }
+bool RemoteComputerPage::isSecurity() const { return _state->security; }
 bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
     _state->now = now;
     if (_state->live() && _state->input) return _state->input->event(event);
-    if (_state->campaignVersions && _state->live() && !_state->controls.messages().visible() &&
+    if ((_state->campaignVersions || _state->security) && _state->live() && !_state->controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer))) {
         _state->mainMenuRequest = true;
@@ -651,12 +705,13 @@ void RemoteComputerPage::draw() {
         SDL_Rect previous;
         ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
     } restore{s.renderer, clipped, previous};
-    if (s.welcome || s.campaignVersions) {
+    if (s.welcome || s.campaignVersions || s.security) {
         for (const auto &part : s.text) {
             if (part.style == RemoteTextStyle::Button) {
                 check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
                 s.backgrounds.button(part.bounds,
-                                     s.buttons->state(s.buttons->get(s.campaignVersions ? "campaign-versions-close" :
+                                     s.buttons->state(s.buttons->get(s.security ? "securityscreen_close" :
+                                         s.campaignVersions ? "campaign-versions-close" :
                                          "messagescreen_click 1 " + s.route.back())));
             }
             s.painter.draw(part);

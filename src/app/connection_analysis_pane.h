@@ -4,6 +4,7 @@
 #include "game/world_security.h"
 #include "ui/button_background.h"
 #include "ui/remote_text.h"
+#include "ui/image_texture.h"
 
 namespace HackerElite {
 class GameSession;
@@ -21,7 +22,7 @@ public:
     void draw();
     bool takeCloseRequest();
     std::span<const std::shared_ptr<Button>> registrations() const { return _controls; }
-    bool scanning() const;
+    bool animating() const { return !_target.empty(); }
 
 private:
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const;
@@ -34,6 +35,9 @@ private:
     ButtonManager &_buttons;
     ButtonBackgrounds _backgrounds;
     RemoteTextPainter _painter;
+    using IconStates = std::array<std::unique_ptr<ImageTexture>, 3>;
+    std::array<IconStates, 4> _icons;
+    std::unique_ptr<ImageTexture> _unknown;
     Rgb _routeInk;
     std::array<std::shared_ptr<Button>, 7> _controls;
     RemoteText _gateway;
@@ -43,6 +47,7 @@ private:
     std::string _target;
     std::size_t _count = 0;
     std::uint32_t _refreshAt = 0;
+    std::uint32_t _now = 0;
     int _monitored = -1;
     bool _available = false;
     bool _revealed = false;

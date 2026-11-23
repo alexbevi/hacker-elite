@@ -185,7 +185,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 Test::addCompanyWorld(s);
                 auto &c = s.companyWorld->computers[1];
                 c.name = custom ? "Lua Criminal Store" : "Global Criminal Database";
-                c.security = {0, 10, 9, {{1, 1, true}, {4, 1, true}}};
+                c.security = {0, 10, 9, {{1, name == "empty" ? 3 : 1, true}, {4, name == "empty" ? 7 : 1, true}}};
                 c.loginDifficulty = 180;
                 c.cypherDifficulty = 180;
                 c.records = Test::accountRecords(
@@ -254,6 +254,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(session.remotePrincipal() && session.remotePrincipal()->security == 1 &&
                         session.state()->highSecurityHacks == 1 && desktop->buttons().get("menuscreen_maintitle"),
                     "Empty custom parent cannot publish its selected final outcome");
+            t.advance(1200);
+            const auto security = std::string("menuscreentext 2 9 ") + Test::companyInternal;
+            const auto before = *session.state();
+            const auto epoch = session.remoteAccessEpoch();
+            t.click(security);
+            require(t.button("securityscreen_systemtitle 0")->caption == "Proxy" &&
+                        t.button("securityscreen_systemlevel 0")->caption == "level 3" &&
+                        t.button("securityscreen_systemtitle 1")->caption == "Monitor" &&
+                        t.button("securityscreen_systemlevel 1")->caption == "level 7" &&
+                        session.state()->sameWorld(before) && session.remoteAccessEpoch() == epoch,
+                    "Criminal Security opened with the wrong rows or changed world/authority");
+            t.capture(root / "security-settings.bmp");
+            t.click("securityscreen_close");
+            require(desktop->buttons().get(security) && !desktop->buttons().get("securityscreen_close"),
+                    "Criminal Security did not return to its parent menu");
             continue;
         }
         require(t.button("highsecurity_systemtitle 0")->caption == "UserID / password verification" &&
@@ -345,6 +360,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(session.remotePrincipal() && session.remotePrincipal()->security == (custom ? 2 : 4) &&
                     session.state()->highSecurityHacks == 1,
                 "Final Proceed lost selected aggregate/count");
+        t.click(std::string("menuscreentext 2 9 ") + Test::companyInternal);
+        require(!desktop->buttons().get("securityscreen_close") && !desktop->messages().visible(),
+                "Criminal Security opened without administrator access");
         const auto logs = std::string("menuscreentext 1 6 ") + Test::companyInternal;
         t.click(logs);
         require(!desktop->messages().visible() && bool(desktop->buttons().get("logscreen_close")) == custom,

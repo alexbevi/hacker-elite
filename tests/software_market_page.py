@@ -121,6 +121,17 @@ if __name__ == "__main__":
         variants(root, base)
         if not retail:
             fixtures(root, base)
+            analyser = root / "graphics/analyser"
+            analyser.mkdir(exist_ok=True)
+            for name, size, blue in [
+                ("localhost", 40, 150), ("remotehost", 40, 180), ("unknown", 32, 110),
+                ("secure", 32, 230), ("nonsecure", 32, 75),
+            ]:
+                suffixes = ("",) if name == "unknown" else ("", "_h", "_c")
+                for suffix in suffixes:
+                    (analyser / f"{name}{suffix}.tif").write_bytes(
+                        tiff(size, size, 3, bytes([30, 60, blue]) * size * size)
+                    )
             for name, width, height in [
                 ("userid", 220, 120),
                 ("proceed", 80, 15),

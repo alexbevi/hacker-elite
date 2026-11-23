@@ -194,32 +194,48 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         firewall->bounds.y == monitorBadge->bounds.y && remote.y > monitorBadge->bounds.y &&
                         proxy->bounds.x < firewall->bounds.x && firewall->bounds.x < monitorBadge->bounds.x,
                     "Analyser did not place ordered security badges between the endpoints");
-            const auto badgeCenterBlue = [&](const Button &badge) {
+            const auto blueAt = [&](int x, int y) {
                 desktop.draw();
-                const SDL_Rect center{badge.bounds.x + 43, badge.bounds.y + 15, 1, 1};
+                const SDL_Rect point{x, y, 1, 1};
                 auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-                    SDL_RenderReadPixels(renderer.get(), &center), SDL_DestroySurface);
+                    SDL_RenderReadPixels(renderer.get(), &point), SDL_DestroySurface);
                 check(bool(pixels));
                 Uint8 r, g, b, a;
                 check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &a));
                 return b;
             };
+            const auto centerBlue = [&](const Button &control) {
+                const auto &bounds = control.bounds;
+                return blueAt(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2);
+            };
+            require(gateway.w == 40 && remote.w == 40 && proxy->bounds.w == 32 &&
+                        (!retail.empty() || (centerBlue(*button("analysis_gateway")) == 150 &&
+                                             centerBlue(*button("analysis_remote")) == 180)),
+                    "Analyser did not draw the mounted endpoint images at their decoded size");
             advance(3000);
-            const auto scanningBlue = badgeCenterBlue(*monitorBadge);
+            const auto scanningBlue = centerBlue(*monitorBadge);
             require(proxy->caption == "Scanning..." && proxy->tooltip.empty(),
                     "Analyser revealed security before the whole-second threshold");
             advance(1000);
-            const auto activeBlue = badgeCenterBlue(*monitorBadge);
+            const auto activeBlue = centerBlue(*monitorBadge);
             require(proxy->caption == "Proxy" && proxy->tooltip == "Proxy / Active" &&
                         firewall->caption == "Firewall" && monitorBadge->caption == "Monitor" &&
-                        monitorBadge->tooltip == "Monitor / Active" && activeBlue > scanningBlue,
+                        monitorBadge->tooltip == "Monitor / Active" &&
+                        (retail.empty() ? activeBlue == 230 && scanningBlue == 110 : activeBlue != scanningBlue),
                     "Analyser did not reveal the current security systems in target order");
             const std::array<std::size_t, 1> monitor{2};
             auto change = session.prepareSystemDisable({monitor});
             session.commitSecurity(change);
             advance(4000);
-            require(monitorBadge->tooltip == "Monitor / Disabled" && badgeCenterBlue(*monitorBadge) < activeBlue,
+            const auto inactiveBlue = centerBlue(*monitorBadge);
+            require(monitorBadge->tooltip == "Monitor / Disabled" &&
+                        (retail.empty() ? inactiveBlue == 75 : inactiveBlue != activeBlue),
                     "Analyser refresh did not redraw the disabled system");
+            const int routeX = (proxy->bounds.x + proxy->bounds.w + firewall->bounds.x) / 2;
+            const int routeY = proxy->bounds.y + proxy->bounds.h / 2;
+            const auto routeBlue = blueAt(routeX, routeY);
+            advance(280);
+            require(routeBlue != blueAt(routeX, routeY), "Analyser route did not animate between devices");
             click("hud_analyser");
             require(!desktop.buttons().get("analysis_close"), "Toolbar toggle did not close the pane");
             click("hud_analyser");

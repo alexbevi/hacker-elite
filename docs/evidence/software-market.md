@@ -135,19 +135,26 @@ toolbar follow-up, with no unsaved edits.
 | `SecuritySystem::GetName` 0x0811f660, `AnalyserInterface::ConnectionDraw` 0x08064b80 | The table at 0x081b1548 maps types 0–4 to unknown, proxy, firewall, encrypter and monitor. Enabled, unbypassed systems use the secure icon. The background uses the theme panel gradient and border. A moving white stippled line joins the endpoints and a red stippled outline marks the currently monitored system. |
 | `AnalyserInterface::SystemClick` 0x08065010, `TaskManager::SetProgramTarget` 0x080dbce0 | A system icon passes the current computer's Security object and the stable ordinal to the selected task. The analyser itself makes no security changes. |
 
-Standalone Desktop restores the toolbar control from the canonical saved
-upgrade or prepares it alongside a successful purchase. Hacker Elite's signal-bar
-artwork has normal, hover and pressed textures drawn by the shared toolbar
-path. The bordered diagram uses original endpoint and status symbols on a
-stationary dotted path. Standalone uses a shorter panel and evenly spaces
-the security symbols between the endpoints. Status tooltips pair the system
-name with its state. The pane reads the session's selected security
-description and monitor snapshot.
-It uses the SDL presentation clock for each whole-second scan boundary and
-keeps its view state transient. The panel is read-only pending bypass task
-execution and targeting support. The
-[software market fixture](../../tests/software_market_page.cpp) exercises
-purchase, panel replacement, scan reveal, disconnect and saved ownership.
+The Linux disassembly assigns the 40×40 `analyser/localhost.tif` and
+`remotehost.tif` images with their `_h` and `_c` states. The 32×32 devices
+start with `unknown.tif` and use `secure.tif` and `nonsecure.tif` state
+sets after the scan. At 0x08063a1d the update branches on the enabled and
+bypassed bytes. At 0x08063aa0 it calls `SecuritySystem::GetName` for the
+caption. Numeric levels belong to the
+[remote Security page](criminal-authentication.md#remote-security-settings).
+
+[ConnectionAnalysisPane](../../src/app/connection_analysis_pane.cpp) prepares
+these images from the mounted graphics archive. The standalone panel uses a
+292×386 frame, evenly spaced devices, an alternating final caption and an
+animated white route with a red outline for the monitored device. State
+tooltips pair names with active, disabled or bypassed status. The pane reads
+the selected security description and monitor snapshot and uses the SDL
+presentation clock for the whole-second scan boundary. The toolbar retains
+Hacker Elite's signal-bar art. Bypass targeting remains open.
+
+The [software market fixture](../../tests/software_market_page.cpp) checks
+purchase, pane replacement, scan reveal, decoded image pixels, disconnect
+and saved ownership.
 
 ## Payment and saved bank log
 

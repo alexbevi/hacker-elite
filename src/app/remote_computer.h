@@ -33,7 +33,7 @@ struct RemoteMenuAccess {
 };
 class RemoteComputerPage {
   public:
-    enum class Entry { UserId, Welcome, Administration, CampaignVersions };
+    enum class Entry { UserId, Welcome, Administration, CampaignVersions, Security };
     // Shared services, renderer and stable session outlive this embedded page.
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -48,6 +48,7 @@ class RemoteComputerPage {
     bool isAdministration() const;
     bool isMainMenu() const;
     bool isCampaignVersions() const;
+    bool isSecurity() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw();

@@ -144,6 +144,7 @@ private:
         Gateways,
         RemoteMenu,
         CampaignVersions,
+        RemoteSecurity,
         Administration,
         Files,
         Logs,

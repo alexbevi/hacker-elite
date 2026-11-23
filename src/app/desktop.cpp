@@ -750,10 +750,13 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
                 _effect=Effect::Remote;
             }
-        } else if (action == "main-menu" && (_computer->isAdministration() || _computer->isCampaignVersions())) {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
-        } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
+        } else if (action == "main-menu" &&
+                   (_computer->isAdministration() || _computer->isCampaignVersions() || _computer->isSecurity())) {
+            const bool returnToAdmin = _computer->isSecurity() && destination() == "company-internal";
+            _nextRemoteAccess = remoteMenuAccess(returnToAdmin ? RemoteComputerPage::Entry::Administration :
+                                                                 RemoteComputerPage::Entry::UserId);
+            _effect = returnToAdmin ? Effect::Administration : Effect::RemoteMenu;
+        } else if (action == "page" && !_computer->isUserId() && !_computer->isSecurity() && _remoteOperation) {
             const auto prefix = (destination()=="mainframe" || _session->atLanMainServer()) ? "remote.mainframe." : destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
                                 destination() == "social-security" ? "remote.social-security." :
                                 destination() == "company-internal" ? "remote.company." :
@@ -789,6 +792,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      (destination() == "company-internal" || destination() == "stock-market") && !_computer->isAdministration()) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
                 _effect = Effect::Administration;
+            } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
+                       (destination() == "criminal" || (destination() == "company-internal" && _computer->isAdministration()))) {
+                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Security);
+                _effect = Effect::RemoteSecurity;
             } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
                        destination() == "internal-services" && !_computer->isAdministration()) {
                 _effect = Effect::AdministrationCypher;
@@ -2686,6 +2693,10 @@ void Desktop::installEffect(std::uint32_t now) {
         installComputer(now, nullptr, RemoteComputerPage::Entry::CampaignVersions);
         return;
     }
+    if (_effect == Effect::RemoteSecurity) {
+        installComputer(now, nullptr, RemoteComputerPage::Entry::Security);
+        return;
+    }
     if (_effect == Effect::Administration) {
         installComputer(now, nullptr, RemoteComputerPage::Entry::Administration);
         return;
@@ -3753,7 +3764,7 @@ bool Desktop::animating() const {
             std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
-            (_software && _software->animating()) || (_analysis && _analysis->scanning()) || _toolbar->animating() || _notifications->animating() ||
+            (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||

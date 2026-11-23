@@ -71,7 +71,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             auto state = createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
             state.population.emplace();
             state.financial.emplace();
-            return state;
+            return prepareCompanyWorld(*shared->content, state, source, token);
         }, {}, &source, shared->resources->reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -270,19 +270,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 continue;
             }
             click("menuscreentext 1 5 " + std::string(target));
-            require(desktop->messages().visible() && desktop->buttons().get(logs->id()) == logs,
-                "Unimplemented Security claimed a successful page or left its menu");
-            click("msgbox_close");
-            click(logs->id());
+            require(!desktop->messages().visible() && !desktop->buttons().contains(logs) &&
+                        button("securityscreen_systemtitle 0")->caption == "Monitor" &&
+                        button("securityscreen_systemlevel 0")->caption == "level 1" &&
+                        button("securityscreen_systemstatus 0")->caption == "Enabled" &&
+                        encodeSessionRecord(*session.state(), *shared->content) == before &&
+                        *session.remotePrincipal() == principal,
+                    "Security did not show the canonical monitor level or changed authority/world");
+            const auto level = button("securityscreen_systemlevel 0");
+            click("securityscreen_close");
+            advance(1000);
+            const auto returnedLogs = button(logs->id());
+            require(!desktop->buttons().contains(level) && returnedLogs != logs &&
+                        button("menuscreen_subtitle")->caption == "Admin menu",
+                    "Security did not return to the administrative menu");
+            click(returnedLogs->id());
             if (scenario == "admin-logs-denied" || scenario == "admin-bad-logs") {
-                require(desktop->buttons().get(logs->id()) == logs &&
+                require(desktop->buttons().get(logs->id()) == returnedLogs &&
                     desktop->messages().visible() == (scenario == "admin-bad-logs") &&
                     encodeSessionRecord(*session.state(), *shared->content) == before,
                     "Denied/failed Logs entry replaced administration or changed evidence");
                 continue;
             }
             require(button("logscreen_maintitle")->caption == "Example {Labs}" &&
-                button("logscreen_subtitle")->caption == "Access Logs" && !desktop->buttons().contains(logs),
+                button("logscreen_subtitle")->caption == "Access Logs" && !desktop->buttons().contains(returnedLogs),
                 "Company Logs used the computer name or retained admin callbacks");
             if (scenario == "admin-deletion") {
                 const auto original = *session.state()->findComputer(target)->logs;

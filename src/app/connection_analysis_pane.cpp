@@ -1,31 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/connection_analysis_pane.h"
+#include "app/security_system_text.h"
 #include "game/game_session.h"
 #include "ui/message_box.h"
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect panel{724, 192, 292, 310};
+constexpr SDL_Rect panel{724, 192, 292, 386};
 constexpr SDL_Rect heading{731, 199, 278, 20};
-constexpr SDL_Rect gateway{772, 233, 234, 24};
-constexpr SDL_Rect remote{732, 425, 220, 24};
-constexpr SDL_Rect notice{732, 348, 276, 22};
-constexpr SDL_Rect gatewayIcon{740, 227, 30, 30};
-constexpr SDL_Rect remoteIcon{961, 418, 30, 30};
+constexpr SDL_Rect gateway{796, 235, 210, 24};
+constexpr SDL_Rect remote{735, 457, 211, 30};
+constexpr SDL_Rect notice{735, 385, 269, 22};
+constexpr SDL_Rect gatewayIcon{746, 227, 40, 40};
+constexpr SDL_Rect remoteIcon{954, 452, 40, 40};
 constexpr int systemLimit = 3;
-constexpr int routeY = 318;
+constexpr int routeY = 345;
 constexpr SDL_Rect hiddenBounds{-1, -1, 0, 0};
-constexpr std::array bounds{panel, heading, gateway, remote, hiddenBounds, hiddenBounds, hiddenBounds};
+constexpr std::array bounds{panel, heading, gatewayIcon, remoteIcon, hiddenBounds, hiddenBounds, hiddenBounds};
 constexpr std::array ids{"localint_background", "analysis_close", "analysis_gateway", "analysis_remote",
                          "analysis_system 0", "analysis_system 1", "analysis_system 2"};
-constexpr std::array types{"unknown", "proxy", "firewall", "encrypter", "monitor"};
 
-int systemX(std::size_t index, std::size_t count) {
-    constexpr int spacing = 90;
-    return panel.x + panel.w / 2 + (int(index) * 2 - (int(count) - 1)) * spacing / 2;
+SDL_Rect systemIcon(std::size_t index, std::size_t count) {
+    constexpr int spacing = 82;
+    const int center = panel.x + panel.w / 2 + (int(index) * 2 - (int(count) - 1)) * spacing / 2;
+    return {center - 16, routeY - 16, 32, 32};
 }
+
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -36,21 +39,17 @@ void stroke(SDL_Renderer &renderer, Rgb color) {
 SDL_FRect frame(SDL_Rect bounds) {
     return {float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
 }
-void endpoint(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, SDL_Rect icon, Rgb ink) {
-    backgrounds.button(icon, ButtonState::Normal);
-    stroke(renderer, ink);
-    const float x = icon.x, y = icon.y;
-    const SDL_FRect display{x + 7, y + 7, 16, 11};
-    check(SDL_RenderRect(&renderer, &display));
-    check(SDL_RenderLine(&renderer, x + 11, y + 21, x + 18, y + 21));
-}
-void dottedLine(SDL_Renderer &renderer, int x1, int y1, int x2, int y2) {
-    if (x1 == x2) {
-        for (int y = y1; y < y2; y += 6)
-            check(SDL_RenderLine(&renderer, float(x1), float(y), float(x1), float(y + 2)));
-    } else {
-        for (int x = x1; x < x2; x += 6)
-            check(SDL_RenderLine(&renderer, float(x), float(y1), float(x + 2), float(y1)));
+void dashedLine(SDL_Renderer &renderer, SDL_Point a, SDL_Point b, unsigned phase) {
+    constexpr int period = 8;
+    const int dx = (b.x > a.x) - (b.x < a.x);
+    const int dy = (b.y > a.y) - (b.y < a.y);
+    const int length = std::max(std::abs(b.x - a.x), std::abs(b.y - a.y));
+    for (int i = -int(phase % period); i < length; i += period) {
+        const int start = std::max(0, i), end = std::min(length, i + 3);
+        if (end <= start)
+            continue;
+        check(SDL_RenderLine(&renderer, float(a.x + start * dx), float(a.y + start * dy),
+                             float(a.x + end * dx), float(a.y + end * dy)));
     }
 }
 }
@@ -62,6 +61,20 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
       _painter(renderer, shared.assets->fonts, shared.assets->theme),
       _routeInk(shared.assets->theme.color("PanelBorder").rgb()), _gateway(text("gateway", gateway)),
       _closeLabel(text("title", heading)) {
+    if (!shared.resources)
+        throw std::logic_error("Connection Analysis requires its graphics resources");
+    const auto load = [&](std::string_view name, std::string_view suffix) {
+        const auto path = "graphics/analyser/" + std::string(name) + std::string(suffix) + ".tif";
+        return std::make_unique<ImageTexture>(renderer, decodeTiff(shared.resources->read(path), path));
+    };
+    constexpr std::array names{"localhost", "remotehost", "secure", "nonsecure"};
+    constexpr std::array suffixes{"", "_h", "_c"};
+    for (std::size_t i = 0; i < names.size(); ++i)
+        for (std::size_t state = 0; state < suffixes.size(); ++state)
+            _icons[i][state] = load(names[i], suffixes[state]);
+    _unknown = load("unknown", "");
+
+    ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     for (std::size_t i = 0; i < ids.size(); ++i)
         _controls[i] = buttons.add(ids[i], bounds[i]);
     _controls[1]->caption = _closeLabel.text;
@@ -74,6 +87,7 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
     });
     _controls[2]->caption = _gateway.text;
     update(session, now);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 ConnectionAnalysisPane::~ConnectionAnalysisPane() {
     for (const auto &control : _controls)
@@ -99,22 +113,24 @@ void ConnectionAnalysisPane::publish(std::string_view target, std::string_view n
     else if (available && systems.empty())
         next[1] = text("no-systems", notice);
     for (std::size_t i = 0; i < systems.size(); ++i) {
-        const int x = systemX(i, systems.size());
-        const SDL_Rect label{x - 43, routeY + 23, 86, 18};
-        badgeRegions[i] = {x - 43, routeY - 15, 86, 56};
+        const auto icon = systemIcon(i, systems.size());
+        const bool above = systems.size() > 1 && i + 1 == systems.size();
+        const SDL_Rect label{icon.x - 26, above ? icon.y - 22 : icon.y + icon.h + 6, 84, 18};
+        badgeRegions[i] = icon;
         if (!revealed) {
             next[i + 1] = text("scanning", label);
             continue;
         }
         const auto &system = systems[i];
-        const auto type = system.type >= 0 && std::size_t(system.type) < types.size()
-            ? types[system.type] : types.front();
-        next[i + 1] = text(type, label);
+        const auto systemName = _shared.content->catalogs().lookup(_shared.locale, securitySystemNameId(system.type));
+        next[i + 1] = prepareRemoteText(_shared.data, _shared.assets->fonts, systemName,
+            RemoteTextStyle::ClippedText, label, !_shared.localized && _shared.locale == "en");
         const auto status = system.bypassed ? "bypassed" : system.enabled ? "active" : "disabled";
         tips[i] = catalog(status, {{"system", next[i + 1].text}}).message.text;
         _buttons.validateTooltip(tips[i]);
     }
     _controls[3]->caption = next[0].text;
+    _controls[3]->bounds = target.empty() ? hiddenBounds : remoteIcon;
     for (std::size_t i = 0; i < badgeRegions.size(); ++i) {
         auto &control = _controls[i + 4];
         control->caption = next[i + 1].text;
@@ -130,6 +146,7 @@ void ConnectionAnalysisPane::publish(std::string_view target, std::string_view n
     _initialized = true;
 }
 void ConnectionAnalysisPane::update(GameSession &session, std::uint32_t now) {
+    _now = now;
     const auto &state = *session.state();
     const auto target = state.connected && !state.route.empty() ? std::string_view(state.route.back()) : std::string_view{};
     const auto *security = target.empty() ? nullptr : session.securityComputer();
@@ -155,7 +172,6 @@ void ConnectionAnalysisPane::update(GameSession &session, std::uint32_t now) {
     }
     _refreshAt = now + 4000 - now % 1000;
 }
-bool ConnectionAnalysisPane::scanning() const { return _available && _count && !_revealed; }
 bool ConnectionAnalysisPane::takeCloseRequest() { return std::exchange(_close, false); }
 void ConnectionAnalysisPane::draw() {
     _backgrounds.panel(panel);
@@ -165,37 +181,36 @@ void ConnectionAnalysisPane::draw() {
     _backgrounds.button(heading, _buttons.state(_controls[1]));
     _painter.draw(_closeLabel);
     _painter.draw(_gateway);
-    endpoint(_renderer, _backgrounds, gatewayIcon, _routeInk);
+    const auto image = [&](std::size_t group, std::size_t control, SDL_Rect bounds, ImageDrawMode mode) {
+        _icons[group][static_cast<std::size_t>(_buttons.state(_controls[control]))]->draw(bounds.x, bounds.y, mode);
+    };
+    const auto phase = _now / 70;
+    image(0, 2, gatewayIcon, ImageDrawMode::Opaque);
     if (!_target.empty()) {
-        endpoint(_renderer, _backgrounds, remoteIcon, _routeInk);
-        stroke(_renderer, {164, 196, 247});
+        image(1, 3, remoteIcon, ImageDrawMode::Opaque);
+        stroke(_renderer, {224, 235, 255});
         const int from = gatewayIcon.x + gatewayIcon.w / 2;
         const int to = remoteIcon.x + remoteIcon.w / 2;
-        dottedLine(_renderer, from, gatewayIcon.y + gatewayIcon.h, from, routeY);
-        dottedLine(_renderer, from, routeY, to, routeY);
-        dottedLine(_renderer, to, routeY, to, remoteIcon.y);
+        const int start = gatewayIcon.y + gatewayIcon.h;
+        dashedLine(_renderer, {from, start}, {from, routeY}, phase);
+        dashedLine(_renderer, {from, routeY}, {to, routeY}, phase + unsigned(routeY - start));
+        dashedLine(_renderer, {to, routeY}, {to, remoteIcon.y}, phase + unsigned(routeY - start + to - from));
     }
     for (std::size_t i = 0; i < _count; ++i) {
-        const int x = systemX(i, _count);
-        const SDL_Rect icon{x - 14, routeY - 14, 28, 28};
-        _backgrounds.panel(icon);
+        const auto icon = systemIcon(i, _count);
         const auto &system = _systems[i];
-        const bool active = _revealed && system.enabled && !system.bypassed;
-        const Rgb ink = active ? Rgb{131, 203, 255} : Rgb{147, 158, 187};
-        stroke(_renderer, ink);
-        const SDL_FPoint diamond[]{{float(x), routeY - 8}, {float(x + 8), routeY}, {float(x), routeY + 8},
-                                   {float(x - 8), routeY}, {float(x), routeY - 8}};
-        check(SDL_RenderLines(&_renderer, diamond, std::size(diamond)));
-        if (active) {
-            const SDL_FRect core{float(x - 2), routeY - 2, 5, 5};
-            check(SDL_RenderFillRect(&_renderer, &core));
-        } else if (_revealed) {
-            check(SDL_RenderLine(&_renderer, float(x - 4), routeY + 4, float(x + 4), routeY - 4));
-        }
+        if (!_revealed)
+            _unknown->draw(icon.x, icon.y, ImageDrawMode::Blend);
+        else
+            image(system.enabled && !system.bypassed ? 2 : 3, i + 4, icon, ImageDrawMode::Blend);
         if (int(i) == _monitored) {
-            stroke(_renderer, {233, 115, 82});
-            const auto outline = frame(icon);
-            check(SDL_RenderRect(&_renderer, &outline));
+            stroke(_renderer, {255, 44, 44});
+            const SDL_Point topLeft{icon.x - 5, icon.y - 5}, topRight{icon.x + icon.w + 5, icon.y - 5};
+            const SDL_Point bottomLeft{topLeft.x, icon.y + icon.h + 5}, bottomRight{topRight.x, bottomLeft.y};
+            dashedLine(_renderer, topLeft, topRight, phase);
+            dashedLine(_renderer, topRight, bottomRight, phase);
+            dashedLine(_renderer, bottomRight, bottomLeft, phase);
+            dashedLine(_renderer, bottomLeft, topLeft, phase);
         }
     }
     for (const auto &detail : _details)
