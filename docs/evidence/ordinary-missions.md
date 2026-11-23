@@ -2220,8 +2220,12 @@ dispatch. The [standalone pursuit](../content/authentication.md#lan-administrato
 uses this order on connected LAN ticks with the selected v11 security rule.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
 (kind 16). The [kind-7 File Server entry path](#lan-file-server-slot)
-remains unresolved. The HUD uses a one-shot alert cue
-and a node outline. The [investigation contract](../content/missions.md#lan-catch-investigation)
+remains unresolved. The HUD uses a one-shot alert cue and a node outline.
+`LanBackgroundDraw` `0x08076ee0` draws status text for states 1, 2 and 3
+and leaves the line empty in state 0. LAN View uses original captions for
+the corresponding alert, following and caught phases. Its journey checks
+the caption on initial opening, pursuit restart and reopening after arrival.
+The [investigation contract](../content/missions.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic
 session RNG vector, staged path changes, a selected delay replacement, a failed

@@ -796,7 +796,10 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frame();
     require(progress.phase == LanPursuitPhase::Dormant && !game.security()->progress.tracing,
             "Entering a router woke the LAN administrator");
-    t.click("hud_lanview"); t.click("lansystem 7"); t.click("lan_connect");
+    t.click("hud_lanview");
+    const auto status = t.button("lan_pursuit_status");
+    require(status->bounds.w == 0 && status->caption.empty(), "Dormant LAN showed a pursuit warning");
+    t.click("lansystem 7"); t.click("lan_connect");
     t.frame();
     require(progress.phase == LanPursuitPhase::Dormant && !game.security()->progress.tracing,
             "Entering a hub woke the LAN administrator");
@@ -822,7 +825,10 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     else require(progress.delay >= 5000 && progress.delay <= 15000 && progress.delay % 1000 == 0,
                  "Default pursuit did not use integral native seconds");
 
-    admittedTick(progress.delay - 1);
+    require(status->bounds.w == 0, "Closed LAN View exposed its pursuit warning");
+    t.click("hud_lanview");
+    require(status->bounds.w > 0 && status->caption == "Administrator on alert", "LAN View omitted the alert phase");
+    admittedTick(progress.armedAt + progress.delay - f.now - 1);
     require(progress.phase == LanPursuitPhase::Alert, "LAN administrator entered before its deadline");
     if (!custom) {
         const auto seed = game.state()->randomSeed;
@@ -836,8 +842,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     admittedTick(progress.delay);
     require(progress.administrator == 7, "Administrator skipped the intervening hub");
 
-    t.click("hud_lanview");
     t.desktop.draw();
+    require(status->caption == "Administrator tracing your route", "LAN View did not show the advancing pursuit");
     const auto hub = t.button("lansystem 7")->bounds;
     std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
         SDL_DestroySurface);
@@ -846,8 +852,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             r == 225 && g == 75 && b == 59, "LAN View did not mark the administrator at the hub");
     t.click("lan_back"); t.click("lan_back");
     admittedTick(progress.armedAt + progress.delay - f.now);
-    require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15,
-            "Retracting the staged path did not restart pursuit");
+    require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15 &&
+            status->caption == "Administrator on alert", "Retracting the staged path did not restart pursuit");
     t.click("lansystem 7"); t.click("lansystem 15"); t.click("lan_title");
     admittedTick(progress.armedAt + progress.delay - f.now);
     admittedTick(progress.delay);
@@ -857,6 +863,10 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     admittedTick(1);
     require(progress.phase == LanPursuitPhase::Caught && investigator().missions.size() == 1,
             "Arrival committed catch effects before the catch tick");
+    t.click("hud_lanview");
+    require(status->bounds.w > 0 && status->caption == "Administrator reached your node",
+            "Reopening LAN View missed the caught phase");
+    t.click("lan_title");
 
     if (monitorCatch) {
         auto stop = game.prepareSecurity(SecurityEvent::EndTrace);

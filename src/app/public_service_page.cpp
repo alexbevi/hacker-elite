@@ -128,6 +128,8 @@ struct PublicServicePage::State {
         std::vector<NodeControl> nodes;
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
         RemoteText guardedSubtitle{};
+        RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
+        std::shared_ptr<Button> pursuitLabel;
         std::optional<RemoteText> mainServerOk, logServerOk;
         std::shared_ptr<Button> overlay, previewLabel, mainServerGate, logServerGate, modemGate, terminalGate;
         struct NodeStatusPage {
@@ -678,6 +680,23 @@ struct PublicServicePage::State {
     bool lockControlsAvailable() const {
         return started && atAuthentication() && session.canOperateLanLocks();
     }
+    const RemoteText *lanPursuitStatus() const {
+        if (!lan->open) return nullptr;
+        switch (session.lanPursuit().phase) {
+        case LanPursuitPhase::Dormant: return nullptr;
+        case LanPursuitPhase::Alert: return &lan->pursuitAlert;
+        case LanPursuitPhase::Following: return &lan->pursuitFollowing;
+        case LanPursuitPhase::Caught: return &lan->pursuitCaught;
+        }
+        return nullptr;
+    }
+    void syncLanPursuitLabel() {
+        auto &label = *lan->pursuitLabel;
+        const auto *status = lanPursuitStatus();
+        label.bounds = status ? status->bounds : SDL_Rect{-100, -100, 0, 0};
+        if (status) label.caption = status->text;
+        else label.caption.clear();
+    }
     void setLanControls() {
         constexpr SDL_Rect hidden{-100, -100, 0, 0};
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
@@ -715,6 +734,7 @@ struct PublicServicePage::State {
                 ? lan->logServerOk->bounds : hidden;
         lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
+        syncLanPursuitLabel();
         lan->previewLabel->bounds = hidden;
         lan->previewLabel->caption.clear();
         const auto &bridge = lan->topology.find(lan->inspected)->isolationBridge;
@@ -741,6 +761,7 @@ struct PublicServicePage::State {
     }
     void refreshLan() {
         if (!lan) return;
+        syncLanPursuitLabel();
         const auto *computer = session.state()->computerAt(route.back());
         if (!computer || !computer->lanTopology) return;
         if (computer->lanTopology->links.size() == lan->topology.links.size()) {
@@ -1087,6 +1108,11 @@ struct PublicServicePage::State {
         });
         constexpr SDL_Rect previewBounds{54, 370, 403, 19};
         lan->previewLabel = controls.add("lan_node_preview", previewBounds);
+        constexpr SDL_Rect pursuitBounds{54, 107, 403, 18};
+        lan->pursuitAlert = prepare("view.pursuit-alert", RemoteTextStyle::Button, pursuitBounds);
+        lan->pursuitFollowing = prepare("view.pursuit-following", RemoteTextStyle::Button, pursuitBounds);
+        lan->pursuitCaught = prepare("view.pursuit-caught", RemoteTextStyle::Button, pursuitBounds);
+        lan->pursuitLabel = controls.add("lan_pursuit_status", pursuitBounds);
         const auto command = [&](const char *id, const char *key, SDL_Rect bounds, auto operation) {
             auto caption = prepare(key, RemoteTextStyle::Button, bounds);
             auto button = controls.add(id, bounds);
@@ -1182,6 +1208,11 @@ struct PublicServicePage::State {
         constexpr SDL_Rect panel{48, 75, 415, 354};
         check(SDL_SetRenderClipRect(&renderer, &panel));
         backgrounds.panel(panel);
+        if (const auto *status = lanPursuitStatus()) {
+            check(SDL_SetRenderClipRect(&renderer, &status->bounds));
+            painter.draw(*status);
+            check(SDL_SetRenderClipRect(&renderer, &panel));
+        }
         const auto &nodes = lan->nodes;
         for (const auto &link : lan->topology.links) {
             if (link.visibility == 0) continue;
