@@ -71,7 +71,8 @@ each start with a generated mainframe and LAN. Larger companies also generate
 creates the local gateway, Government's servers and LAN, and its first stock
 quotes before the record databases. InterNIC and the Player bank capture their
 password challenges at birth. Supported fixed services precede ordinary
-companies.
+companies. Full opening builds the fixed game site's owning company between
+its location reservation and its computer. [Opening order](content/world.md#fixed-services-during-session-opening)
 [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
 also generate a mainframe and LAN before their public bank. The [default opening](content/financial-world.md#financial-session-opening)
 stages these companies before people and agents. Its [record sequence](content/records.md#new-session-record-opening)

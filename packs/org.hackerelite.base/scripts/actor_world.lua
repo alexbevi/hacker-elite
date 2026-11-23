@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local fixed = {
     {"Government", false},
+    {"Protovision", false},
     {"OCP", "OCP remote monitoring system"},
     {"Steve Jackson Games", "Steve Jackson Games Server"},
     {"Introversion Software", "Introversion Software"},

@@ -34,6 +34,7 @@
     "bank-loan-interest-v3",
     "debug-log-v1",
     "company-world-v1",
+    "company-factory-v1",
     "company-mainframe-creation-v1",
     "company-lan-creation-v1",
     "company-access-terminal-v1",
@@ -904,6 +905,22 @@
       "limits": {
         "heap_bytes": 8388608,
         "instructions": 1000000,
+        "host_calls": 65536
+      }
+    },
+    "world.company-factory": {
+      "script": "scripts/company_world.lua",
+      "exports": {
+        "create": {
+          "function": "create_company",
+          "arguments": ["string", "integer", "integer", "integer", "integer"],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 3000000,
         "host_calls": 65536
       }
     },

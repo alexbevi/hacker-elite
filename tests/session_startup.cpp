@@ -708,6 +708,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(games && games->passwordChallenge == SessionPasswordChallenge{"joshua", -1} &&
                     state.initializedWorld->role(protovision) == InitializedComputerRole::Protovision,
                 "First save omitted the game server or changed its fixed challenge");
+        const auto &fixedCompanies = state.companyWorld->companies;
+        const auto gameCompany = std::ranges::find(fixedCompanies, games->company, &SessionCompany::name);
+        require(gameCompany != fixedCompanies.end() && gameCompany->type == 2 && gameCompany->stock &&
+                    !gameCompany->mailboxTargetable && state.findComputer(gameCompany->publicHost),
+                "First save omitted the fixed site's owning company or public service");
+        const auto &actors = state.actorWorld->order;
+        const auto mailbox = std::ranges::find(actors, SessionActorReference{MailboxActor{games->company}});
+        require(mailbox != actors.end() && mailbox != actors.begin() &&
+                    std::get_if<MailboxActor>(&*std::prev(mailbox)) &&
+                    std::get<MailboxActor>(*std::prev(mailbox)).company == "Government" &&
+                    state.actorFacts(*mailbox)->localHost == gameCompany->publicHost,
+                "First save misplaced the fixed-site company mailbox");
         auto legacyGames = written->state;
         legacyGames.initializedWorld->roles.erase(InitializedComputerRole::Protovision);
         std::ranges::find(legacyGames.companyWorld->computers, protovision,
@@ -737,9 +749,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto &world = *state.companyWorld;
         require(std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::LanRouter && computer.lanTopology.has_value();
-                }) == 43 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 44 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.security.type == 4 && computer.highSecurity.has_value();
-                }) == 42 && std::ranges::count_if(world.computers, [](const auto &computer) {
+                }) == 43 && std::ranges::count_if(world.computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::AccessTerminal;
                 }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");

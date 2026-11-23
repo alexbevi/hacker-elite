@@ -59,6 +59,8 @@ establishes this opening order:
    subsequent dispatch.
 2. `WorldGenerator::GenerateAll` `0x08162650` generates the specific world,
    the Player and the random world, then loads dynamic assets.
+   The [fixed-site phase](initialized-computers.md#remaining-fixed-site-births)
+   constructs the fixed game site's company and services before its computer.
    `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
    companies, 50 people and 30 agents before 20 rank-weighted mission
    attempts and ordinary boss/administrator selection. Full standalone opening

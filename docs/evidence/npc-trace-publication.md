@@ -240,7 +240,7 @@ in the current standalone population vector.
 | Qualified function | Address | Observed creation |
 | --- | --- | --- |
 | WorldGenerator::GenerateAll | `0x08162650` | GenerateSpecifics, GeneratePlayer, GenerateRandomWorld, then LoadDynamics. |
-| WorldGenerator::GenerateSpecifics | `0x081625e0` | Creates fixed companies/services, with OCP, SJGames, Introversion and Uplink in that order, before GeneratePlayer. |
+| WorldGenerator::GenerateSpecifics | `0x081625e0` | Creates fixed companies/services, with Government, Protovision, OCP, SJGames, Introversion and Uplink in that order, before GeneratePlayer. |
 | World::CreatePerson(char*, char*) | `0x08170be0` | Construct a Person, insert it into the people tree under the supplied name, and set both local and remote host to the supplied address. |
 | World::CreatePerson(Person*) | `0x081709e0` | Person-pointer insertion used by GeneratePlayer, GeneratePerson and GenerateAgent. |
 | WorldGenerator::GenerateIntroversion | `0x0815ae30` | Creates `internal@Introversion Software.net` as a Person and marks it untargetable. |
@@ -278,8 +278,9 @@ Selected [world.actors preparation](../content/npc.md#selected-actor-preparation
 now owns the covered insertion order, host mapping and explicit missing-status
 policy in actor_world.lua. C++ owns immutable identity capture, checked reference
 and field writes, coverage and save validation. Opening invokes it after NPC
-status preparation. Generic company/public-host choices and the four fixed
-mailboxes preserve the recovered creation relation for the supported cohort.
+status preparation. The fixed order includes the [Protovision mailbox](initialized-computers.md#remaining-fixed-site-births)
+when full opening builds its company. The recovered order and public-host
+choices apply to the supported cohort.
 Missing fixed servers/roles retain unknown hosts. Plot-specific companies,
 complete retail world generation and warm-up remain outside this bounded mapping.
 For legacy worlds, the provider's reconstructed order and zero status are declared

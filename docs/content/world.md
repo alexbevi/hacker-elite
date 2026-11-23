@@ -523,9 +523,12 @@ and its level-zero LAN, then initializes its stock history. The database births
 follow, then InterNIC, the stock market, Protovision, OCP, Steve Jackson Games
 and Introversion. Uplink's public, internal, test and credits sites follow
 before its bank. OCP, Steve Jackson Games and Introversion have stocks and
-untargetable mailboxes at their own sites. Protovision carries a raw company
-label on its untargetable type-0 computer, without adding a company to the
-stock and mission-employer indexes. Each fixed location is drawn at its own
+untargetable mailboxes at their own sites. Full warm-up preparation reserves
+Protovision's fixed location, builds its owning company and ordinary services,
+then installs the untargetable type-0 site computer. The company's mailbox uses
+its public server, and actor preparation places it after Government and before
+OCP. Date-only preparation keeps the single fixed site and raw affiliation.
+Each fixed location is drawn at its own
 constructor. For the bank, the position precedes the reversed four address
 draws, cursor and administrative password. Legacy preparation retains its
 captured locations and bootstrap links. The market birth declares the
@@ -541,6 +544,19 @@ reads the market computer's access logs. [Registration](authentication.md#stock-
 adds accounts to the market computer's record bank and remembers their
 codes. [Holdings and trade](authentication.md#stock-market-holdings-and-trades)
 use the saved company shares and current quote.
+
+With `company-factory-v1`, the selected initialized-computer rule can call
+`create_site_company(name: string, type, size, growth, alignment: integer)`
+during the full warm-up services phase. The host calls the selected
+`org.hackerelite.base:world.company-factory` behavior, whose stateless `create`
+export takes the same arguments and returns nil. The factory admits one
+company with the requested name and a new public service. Its declared
+computers belong to that company. The default shares the ordinary company
+constructor for public access, Internal Services, mainframe, LAN, access
+terminals and stock. It publishes through the opening candidate and resumes
+the fixed-site rule with its updated RNG. Runtime v386 adds this operation.
+The ordinary officer phase fills the company's director and administrator.
+[Native constructor and draw order](../evidence/initialized-computers.md#remaining-fixed-site-births)
 
 The opening assigns `ocp-notice`, `sjgames-notice` and `uplink-credits` when
 it creates their computers. On restore, the selected stateless

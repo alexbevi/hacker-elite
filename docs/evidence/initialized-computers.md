@@ -184,7 +184,7 @@ The default location is listed. The Introversion constructor clears that flag.
 | Constructor | Address | Birth facts |
 | --- | --- | --- |
 | Stock market | `0x0815c020` | Government, type 0, speed 20/action 9, Proxy and Monitor level 1. UserID difficulty 120. Draw one simple admin password, then add the level-10 guest account. |
-| Protovision | `0x0815bc50` | Type 0, speed 30/action 9. Raw affiliation with no company registration. Fixed password with difficulty -1. |
+| Protovision | `0x0815bc50` | Reserve the site location, then create the owning company and its ordinary services. Install the type-0 site computer with speed 30/action 9 and a fixed password at difficulty -1. |
 | OCP | `0x0815b950` | Type-2 company size 20, growth 10, alignment -30. Initialize stock before adding its type-0 computer, then register an untargetable mailbox at that computer. |
 | Steve Jackson Games | `0x0815b650` | Same construction sequence as OCP, with size 3, growth 1 and alignment 0. |
 | Introversion | `0x0815ae30` | Same company and mailbox sequence, with size 10, growth 50 and alignment 0. The computer draws a complex password at difficulty 30. |
@@ -199,14 +199,28 @@ then four `RandomNumber(1000)` values in reverse displayed order.
 `BankComputer::BankComputer` `0x081096f0` draws the cursor with
 `RandomNumber(999999)` before the separate administration password.
 
+In Linux x86 revision `1792877132011:57ded7a6:3`, `GenerateProtoVision`
+calls `GenerateCompany` `0x0815a770` with type 2, size 20, growth 10 and
+alignment 0. The site location is already in the placement index. The
+ordinary constructor builds the public server, Internal Services, mainframe,
+LAN and one access terminal, creates an untargetable mailbox at public
+access and calls `Grow(0)`. The fixed-site constructor sets a temporary
+director, then appends the site computer. `GenerateRandomWorld`
+`0x0815abb0` later selects the director and administrator through its
+ordinary officer loop. Full standalone opening calls the same selected
+company services as its ordinary company births, then fills both officers
+in the ordinary phase. The [opening check](../../tests/financial_opening.cpp)
+verifies location reservation, computer order, stock and provider selection.
+
 The selected opening leaves those five locations out of bootstrap and places
 them with these draws during services. It uses the portable generator and
 redraws a generated address that matches an existing host. Native
 `World::CreateVLocation` `0x08170aa0` inserts the generated address without an
 explicit retry. The fixture checks constructor-relative draws from one seed,
 including a water rejection.
-Actor preparation places Government and the four later fixed mailboxes
-before Player, preserving their captured site addresses.
+Actor preparation places Government and the later fixed mailboxes before
+Player, preserving their captured addresses. In full opening, Protovision's
+mailbox follows Government and precedes OCP.
 [Standalone contract](../content/world.md#fixed-services-during-session-opening)
 
 #### Remaining fixed-site screens

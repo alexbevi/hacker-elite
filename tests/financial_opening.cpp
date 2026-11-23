@@ -93,6 +93,27 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
             "Opening reserved a Player account or delivered registration before creating the bank");
     auto before = prepareOpeningWorld(openingContent, seed.state, source, WorldOpeningMode::Warmup);
+    constexpr auto siteAddress = "284.345.42.283";
+    const auto &world = *before.companyWorld;
+    const auto companion = std::ranges::find(world.companies, "Protovision", &SessionCompany::name);
+    require(companion != world.companies.end() && companion->type == 2 && companion->size == 20 &&
+                companion->growth == 10 && companion->alignment == 6 && companion->stock &&
+                companion->stock->prices[companion->stock->month] > 0 && !companion->mailboxTargetable,
+            "Warm-up opening skipped the selected fixed-site company factory");
+    const auto market = std::ranges::find(world.computers, "456.789.159.459", &SessionComputer::address);
+    const auto site = std::ranges::find(world.computers, siteAddress, &SessionComputer::address);
+    require(market != world.computers.end() && site != world.computers.end() && site - market == 6 &&
+                companion->publicHost == std::next(market)->address && std::prev(site)->layout == ComputerLayout::AccessTerminal,
+            "Fixed-site services did not precede the site's computer");
+    const auto services = std::span(std::next(market), site);
+    const std::array serviceTypes{1, 2, 4, 0x40, 0};
+    require(std::ranges::equal(services, serviceTypes, {}, [](const auto &computer) { return computer.security.type; }),
+            "Fixed-site company omitted a service or changed their order");
+    const auto reserved = std::ranges::find(before.hosts, siteAddress, &SessionHost::address);
+    require(reserved != before.hosts.end() && std::ranges::all_of(services, [&](const auto &computer) {
+                return computer.company == companion->name &&
+                    std::ranges::find(before.hosts, computer.address, &SessionHost::address) > reserved;
+            }), "Fixed site did not reserve its location before drawing the company services");
     unsigned bankCompanies = 0;
     for (const auto &company : before.companyWorld->companies) {
         if (company.type != 3) continue;

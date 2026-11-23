@@ -107,6 +107,7 @@ local function early_fixed_sites()
     host.role("stock-market", market)
 
     fixed_location(game_ip, game_name, game_owner, true)
+    if host.create_site_company then host.create_site_company(game_owner, 2, 20, 10, 0) end
     fixed_computer(game_ip, game_name, game_owner, 30, 9, 0)
     host.password_challenge(game_ip, game_password, game_difficulty)
     host.role("protovision", game_ip)

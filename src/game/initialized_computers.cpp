@@ -82,8 +82,8 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
     stopped(); state.validate(content);
     if (!phase && state.initializedWorld) return state;
     const auto selected = selectedInitializer(content);
-    const bool orderedLocations = state.pendingPlayerBank && state.account.bank.empty() &&
-        phase == FixedComputerOpeningPhase::Services;
+    const bool services = phase && *phase != FixedComputerOpeningPhase::Gateway;
+    const bool orderedLocations = state.pendingPlayerBank && state.account.bank.empty() && services;
     if (phase) {
         require(selected.requirements.contains(std::string(fixedGatewayOpeningFeature)) &&
                     state.generation == 0 && !state.bootComplete && state.companyWorld,
@@ -105,7 +105,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
     bool invoking = false;
     std::set<std::string> created;
     std::set<std::string> fixedLocations;
-    std::optional<ScriptFailure> stockFailure;
+    std::optional<ScriptFailure> childFailure;
     std::map<std::string, std::string> resources;
     const auto active = [&] { stopped(); require(invoking, "Initialized-computer hosts require initialize"); };
     const auto world = [&]() -> SessionCompanyWorld & {
@@ -204,7 +204,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             return std::string(*phase == FixedComputerOpeningPhase::Gateway ? "gateway" : "services");
         }});
     }
-    if (phase == FixedComputerOpeningPhase::Services) {
+    if (services) {
         hosts.push_back({"password_challenge", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer},
             ScriptKind::Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
                 auto &value = computer(args[0]);
@@ -252,6 +252,24 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                 addLocation(coordinate(args), string(args[2]), caption(4), caption(5), std::get<bool>(args[6]));
                 return {};
             }});
+        if (phase == FixedComputerOpeningPhase::WarmupServices && selected.requirements.contains(companyFactoryFeature)) {
+            hosts.push_back({"create_site_company", {String, Integer, Integer, Integer, Integer}, Nil,
+                [&](auto args) -> ScriptValue {
+                    active();
+                    const CompanyBirth birth{string(args[0]), integer(args[1], 0), integer(args[2], 0),
+                                            integer(args[3]), integer(args[4])};
+                    const CompanyWorldSource companySource{[map] { return *map; }, [&](std::string_view key) {
+                        const auto &bytes = resource(source, ScriptValue(std::string(key)), resources);
+                        return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+                    }};
+                    candidate.randomSeed = random.state();
+                    try {
+                        candidate = prepareCompanyBirth(content, candidate, birth, companySource, cancellation);
+                        random = SessionRandom(candidate.randomSeed);
+                    } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+                    return {};
+                }});
+        }
         if (orderedLocations) {
             hosts.push_back({"service_location", {Integer, Integer, String, String, String}, Nil,
                 [&, coordinate, addLocation](auto args) -> ScriptValue {
@@ -290,7 +308,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                 try {
                     growCompanyStock(content, *company, candidate.date, 0, random, cancellation);
                 } catch (const ScriptError &error) {
-                    stockFailure = error.reason;
+                    childFailure = error.reason;
                     throw;
                 }
                 return {};
@@ -336,7 +354,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                 "Fixed location is missing its computer");
         candidate.validate(content); stopped(); return candidate;
     } catch (const ScriptError &error) {
-        throw ScriptError(stockFailure.value_or(error.reason), "Initialized-computer preparation failed: " + selected.provider);
+        throw ScriptError(childFailure.value_or(error.reason), "Initialized-computer preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
 }
 } // namespace
@@ -350,7 +368,7 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
 SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
                                          const CompanyWorldSource &source, FixedComputerOpeningPhase phase,
                                          ScriptCancellation cancellation) {
-    if (phase == FixedComputerOpeningPhase::Services &&
+    if (phase != FixedComputerOpeningPhase::Gateway &&
         content.behavior(initializedComputersTarget).requirements.contains(fixedSitesFeature)) {
         require(bool(source.mask), "Fixed opening sites require a map source");
         const auto map = source.mask();

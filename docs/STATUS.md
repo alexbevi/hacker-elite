@@ -205,7 +205,9 @@ and [test-selection policy](TESTING.md).
   [Campaign computer logs](content/sessions.md#campaign-computer-logs)
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
-  and Uplink credits, with captured security and company mailboxes. InterNIC
+  and Uplink credits, with captured security and company mailboxes. Full
+  opening builds the game site's owning company and its five services before
+  the site computer. InterNIC
   and the Uplink sites draw their positions during their constructors. The bank
   draws its address, account cursor and password after its position. The stock
   market role is saved at birth and can be recovered for older worlds with the

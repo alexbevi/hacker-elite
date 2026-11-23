@@ -75,10 +75,10 @@ local function public_access(company)
     return public
 end
 
-local function build_company(company, size, growth, alignment, passwords)
+local function build_company(company, kind, size, growth, alignment, passwords)
     local public = public_access(company)
     local function register()
-        host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
+        host.company(company, "internal@" .. company .. ".net", public, kind, size, growth, alignment, false)
     end
     if host.create_internal_services then
         register()
@@ -106,6 +106,13 @@ local function build_company(company, size, growth, alignment, passwords)
     host.create_lan(company)
     for _ = 1, size // 20 do access_terminal(company) end
     host.initialize_stock(company)
+end
+
+local function create_company(name, kind, size, growth, alignment)
+    host.world()
+    local passwords = tokens("data/wordlist.txt", false)
+    build_company(name, kind, size, growth, alignment, passwords)
+    return nil
 end
 
 local function plot_officer()
@@ -169,7 +176,7 @@ local function initialize()
         name()
         local company = name()
         local size, growth, alignment = company_dimensions()
-        build_company(company, size, growth, alignment, passwords)
+        build_company(company, 2, size, growth, alignment, passwords)
     end
     if host.capture_company_naming_pools then
         host.capture_company_naming_pools(table.concat(a, "\n"), table.concat(b, "\n"))
@@ -795,7 +802,7 @@ local function authored_lan(company, address, name, x, y)
     local growth = truncate(normal(10.0, 20.0))
     local alignment = truncate(normal(0.0, 50.0))
     local words = tokens("data/wordlist.txt", false)
-    build_company(company, size, growth, alignment, words)
+    build_company(company, 2, size, growth, alignment, words)
     host.authored_officials()
     local identity = "org.hackerelite.base:world.population.identity"
     host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)
@@ -867,4 +874,5 @@ local function authored_lan(company, address, name, x, y)
 end
 
 return {lan_computer=lan_computer, central_mainframe=central_mainframe, initialize=initialize, file_server=file_server,
-    internal_services=internal_services, public_bank=public_bank, authored_lan=authored_lan, plot_companies=plot_companies}
+    internal_services=internal_services, public_bank=public_bank, authored_lan=authored_lan, plot_companies=plot_companies,
+    create_company=create_company}

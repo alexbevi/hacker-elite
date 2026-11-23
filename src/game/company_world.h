@@ -7,6 +7,7 @@
 
 namespace HackerElite {
 inline constexpr std::string_view companyWorldTarget = "org.hackerelite.base:world.companies";
+inline constexpr auto companyFactoryFeature = "company-factory-v1";
 inline constexpr std::string_view fileServerFactoryTarget = "org.hackerelite.base:world.file-server";
 inline constexpr std::string_view centralMainframeFactoryTarget = "org.hackerelite.base:world.central-mainframe";
 inline constexpr std::string_view internalServicesFactoryTarget = "org.hackerelite.base:world.internal-services";
@@ -22,6 +23,12 @@ struct CompanyWorldSource {
 // empty world, never activate generation or read its source again.
 SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &state,
                                 const CompanyWorldSource &source, ScriptCancellation cancellation = {});
+struct CompanyBirth {
+    std::string_view name;
+    std::int32_t type, size, growth, alignment;
+};
+SessionState prepareCompanyBirth(const ContentSet &content, const SessionState &state, const CompanyBirth &birth,
+                                 const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 struct ComputerCreation {
     SessionState state;
     std::string address;
