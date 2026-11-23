@@ -155,10 +155,12 @@ and [test-selection policy](TESTING.md).
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [population
   comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
-  checks constructor order separately. The [first sweep
+  checks constructor order and [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
+  at their own boundaries. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   records draw totals by callback and verifies the Linux mission cadence
-  across standalone warm-up. Record draws and callback outcomes remain open.
+  across standalone warm-up. Replay of later record branches and callback
+  outcomes remains open.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

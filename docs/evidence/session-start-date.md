@@ -273,9 +273,33 @@ At the start of record generation, macOS draws birth day then month.
 The Linux and standalone paths draw month then day. [Social Security record
 evidence](social-security.md#database-and-population)
 
-The record generator then processes social, criminal, academic and
-financial records before the next birth. Comparison of those record draws
-is open.
+#### Comparing the records after each birth
+
+The macOS record generator at `0x10012b2f0` calls Social Security
+(`0x10012b350`), criminal (`0x10012b5b0`), academic (`0x10012bca0`),
+and financial (`0x10012cbe0`) in that order. The capture and standalone
+probe covered the first 50 people and 30 Agents at seed 123456. Every
+Social Security record used five draws. Both builds then drew with bound
+100 for the criminal gate. Financial generation started with a selection
+from seven eligible banks in both samples. Standalone instrumentation at
+each provider boundary verified the order and the academic ability draw
+for every birth. Its logged draw requests matched the earlier warm-up
+probe's requests through the complete opening.
+
+| Record | First person, macOS | First person, standalone | First Agent, macOS | First Agent, standalone |
+| --- | ---: | ---: | ---: | ---: |
+| Social Security | 5 | 5 | 5 | 5 |
+| Criminal | 1 | 26 | 1 | 1 |
+| Academic | 39 | 54 | 15 | 80 |
+| Financial | 57 | 61 | 112 | 158 |
+
+The first standalone person entered the criminal gate and made two
+conviction attempts, at 12 raw draws each. The first macOS person and
+both first Agents took the one-draw path. Academic choices, bank accounts
+and generated transaction histories depend on the sampled person and
+world. The comparison establishes the record order and sampled draw
+paths. The later academic and financial branches still need replay with
+equivalent inputs.
 
 #### Comparing the first warm-up sweep
 
