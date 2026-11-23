@@ -121,7 +121,7 @@ std::string_view remoteOperationName(RemoteOperation operation) {
                                "gateway.exchange", "rankings.read", "help.read",         "host.admin",
                                "files.list",       "logs.read",     "console.open", "records.read", "links.list",
                                "bank.account.read", "bank.account.manage", "bank.statement.read", "stocks.browse", "stocks.trade",
-                               "project.read", "games.browse", "personal.browse"};
+                               "project.read", "games.browse", "personal.browse", "campaign.versions.read"};
     const auto index = static_cast<unsigned>(operation);
     if (index >= names.size()) throw std::invalid_argument("Unknown remote operation");
     return names[index];

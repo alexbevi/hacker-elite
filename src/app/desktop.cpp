@@ -743,14 +743,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation : remoteComputerOperations(
-                         *connectedRemoteComputerKind(*_session, *_session->state())))
+                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);
                 _nextAuthentication.emplace(std::move(*authentication));
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
                 _effect=Effect::Remote;
             }
-        } else if (action == "main-menu" && _computer->isAdministration()) {
+        } else if (action == "main-menu" && (_computer->isAdministration() || _computer->isCampaignVersions())) {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
@@ -774,7 +774,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::News;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadHelp && destination() == "internal-services")
                 _effect = Effect::Help;
-            else if (permitted && *_remoteOperation == RemoteOperation::ExchangeGateway &&
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadCampaignVersions &&
+                     _computer->isMainMenu() && destination() == "internal-services" &&
+                     _session->state()->plotVersionsPublished) {
+                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::CampaignVersions);
+                _effect = Effect::CampaignVersions;
+            } else if (permitted && *_remoteOperation == RemoteOperation::ExchangeGateway &&
                      destination() == "internal-services")
                 _effect = Effect::Gateways;
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
@@ -836,7 +841,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
-                for (const auto operation:remoteComputerOperations(*connectedRemoteComputerKind(*_session, *_session->state())))
+                for (const auto operation : remoteComputerOperations(
+                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
             }
@@ -927,7 +933,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (const auto *principal=_session->remotePrincipal()) {
             RemoteMenuAccess access{*principal,{}};
             for (const auto operation:remoteComputerOperations(
-                     *connectedRemoteComputerKind(*_session, *_session->state())))
+                     *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
         }
@@ -1696,14 +1702,15 @@ void Desktop::installRemoteLinks() {
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;clearRemote();_links=std::move(next);_linksView=std::move(view);_links->start();replacement.commit();
 }
-RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
+RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot) {
     const auto *principal = _session->remotePrincipal();
-    const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
+    const auto &state = snapshot ? *snapshot : *_session->state();
+    const auto kind = connectedRemoteComputerKind(*_session, state);
     if (!principal || !kind)
         throw std::logic_error("Remote menu requires its current authenticated computer");
     RemoteMenuAccess access{*principal, {}};
     const auto operations = entry == RemoteComputerPage::Entry::Administration
-        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
+        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind, state.plotVersionsPublished);
     for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
     return access;
 }
@@ -2675,6 +2682,10 @@ void Desktop::installEffect(std::uint32_t now) {
         installComputer(now);
         return;
     }
+    if (_effect == Effect::CampaignVersions) {
+        installComputer(now, nullptr, RemoteComputerPage::Entry::CampaignVersions);
+        return;
+    }
     if (_effect == Effect::Administration) {
         installComputer(now, nullptr, RemoteComputerPage::Entry::Administration);
         return;
@@ -3596,6 +3607,18 @@ void Desktop::serviceSecurity() {
                         clearRemote();
                         _service = std::move(notice);
                         _service->start();
+                        replacement.commit();
+                    } else if (change.dispatchesWorld() && after->plotVersionsPublished &&
+                               !_session->state()->plotVersionsPublished && _computer && _computer->isMainMenu() &&
+                               destination() == "internal-services" && _session->remotePrincipal()) {
+                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,
+                            *_session, *after, _now, remoteMenuAccess(RemoteComputerPage::Entry::UserId, after));
+                        menu->draw();
+                        publish();
+                        clearRemote();
+                        _computer = std::move(menu);
+                        _computer->start();
                         replacement.commit();
                     } else if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);

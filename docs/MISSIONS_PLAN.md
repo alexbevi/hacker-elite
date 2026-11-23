@@ -168,10 +168,11 @@ Act 2 scene 1 closes the lead's home, checks the manifest, cancellation and
 visit for ARC mail, and saves the next deadline. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
 counts the unsigned-player launch at Arunmor, sets Faith 0.2 and schedules
 the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
-expires objective 5, publishes the faction bulletin and retains scene 2.
-Finish [Act 3 scene 2](evidence/ordinary-missions.md#act-3-services-update)
-and the remaining campaign handlers, including the separate Act 2 scene 3
-mail triggered by the ARC assignment branch.
+expires objective 5 and publishes the faction bulletin. [Act 3 scene 2](content/sessions.md#publishing-the-program-version-report)
+adds two stories and opens the [program version report](content/services.md#campaign-program-version-report)
+at Uplink Internal Services. Finish Act 3 scene 3 and the later handlers,
+along with the separate Act 2 scene 3 mail triggered by the ARC assignment
+branch.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

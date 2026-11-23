@@ -572,6 +572,78 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyVersionReport(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                         const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {3, 2});
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(!world.plotVersionsPublished && campaignEvent(world, {3, 2}) == deadline,
+            "The report opened on its equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto before = world;
+    const auto checkNews = [&](const SessionState &candidate) {
+        const auto &news = *candidate.news;
+        const auto bulletin = [&](const SessionNews &story, std::string_view key) {
+            const auto *headline = std::get_if<SessionText>(&story.headline);
+            return story.type == 0 && story.date == world.date && headline && headline->key == key;
+        };
+        const auto published = std::ranges::find_if(news, [&](const auto &story) {
+            return bulletin(story, "org.hackerelite.base:plot.version-report.service-headline");
+        });
+        require(candidate.plotPhase == PlotScene{3, 2} && published != news.end() && std::next(published) != news.end() &&
+                    bulletin(*std::next(published), "org.hackerelite.base:plot.version-report.research-headline") &&
+                    candidate.plotFaithVersion == before.plotFaithVersion &&
+                    candidate.plotRevelationVersion == before.plotRevelationVersion,
+                "The version report did not publish both stories in order with the existing versions");
+    };
+    auto direct = [&](SessionState candidate, bool missingService) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        if (missingService) {
+            auto &computers = candidate.companyWorld->computers;
+            const auto site = std::ranges::find(computers, "Uplink Internal Services System", &SessionComputer::name);
+            require(site != computers.end(), "The canonical Uplink service is missing from the startup fixture");
+            site->name = "Unavailable Uplink site";
+        }
+        (void)runPlotScene(content, candidate, schedule, {3, 2}, {});
+        checkNews(candidate);
+        require(candidate.news->size() == before.news->size() + 2, "The version scene changed unrelated news");
+        if (missingService) {
+            require(!candidate.plotVersionsPublished && candidate.randomSeed == before.randomSeed &&
+                        schedule.nextSequence == sequence && schedule.pendingPlots.empty() &&
+                        candidate.messages.size() == before.messages.size() + 1 &&
+                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                    "An absent Uplink service did not preserve the stories and stop before unlocking or drawing");
+        } else {
+            SessionRandom random(before.randomSeed);
+            const auto successor = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+            require(candidate.plotVersionsPublished && candidate.randomSeed == random.state() &&
+                        schedule.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 3}},
+                    "The report did not unlock with its one-draw successor");
+        }
+    };
+    direct(before, true);
+    direct(before, false);
+
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The report or its stories published before commit");
+    game.commitSecurity(staged);
+    checkNews(world);
+    require(world.plotVersionsPublished && world.worldSchedule->pendingPlots.size() == 1 &&
+                world.worldSchedule->pendingPlots.front().act == 3 && world.worldSchedule->pendingPlots.front().scene == 3,
+            "Scheduled publication lost the version report or its successor");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The published report changed after save and reload");
+}
+
 void verifyAct3Opening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -624,22 +696,32 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
         (void)schedule.detachDue(candidate.date);
         const auto effects = runPlotScene(content, candidate, schedule, {3, 1}, {});
         checkEffects(candidate, faction == PlotFaction::Arunmor);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 2}}, &WorldEvent::plot);
         require(effects.expiredSpecialAssignments == std::vector{expiring.id} && candidate.randomSeed == random.state() &&
-                    schedule.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 2}},
+                    schedule.pendingPlots.empty() && next != schedule.events.end() &&
+                    next->date == successor && next->sequence == sequence,
                 "Act 3 did not expire only objective 5 and save its one-draw successor");
     }
     const auto before = world;
     auto staged = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The Act 3 expiry or news published before commit");
     game.commitSecurity(staged);
-    const auto &next = world.worldSchedule->pendingPlots;
-    require(world.plotPhase == PlotScene{3, 1} && world.missions == originalAssignments &&
-                world.news->size() == before.news->size() + 1 && world.messages.size() == before.messages.size() &&
-                next.size() == 1 && next.front().act == 3 && next.front().scene == 2,
-            "The reopened Act 3 scene did not publish assignment expiry, news and the saved successor");
+    const auto next = campaignEvent(world, {3, 2});
+    require(world.plotPhase == PlotScene{3, 1} && world.missions == originalAssignments,
+            "The reopened first scene of Act 3 did not expire objective 5");
+    require(std::ranges::any_of(*world.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == world.date && headline &&
+                    headline->key == "org.hackerelite.base:plot.arunmor-incident.headline";
+            }) && std::ranges::none_of(world.messages, [](const auto &message) {
+                    return message.subject.key == "org.hackerelite.base:plot.arunmor-incident.warning-subject";
+                }), "The reopened first scene of Act 3 did not publish the unaligned bulletin");
+    require(world.worldSchedule->pendingPlots.empty() && next.date > world.date,
+            "The reopened first scene of Act 3 did not leave exactly one runnable successor");
     game.save(storage, content);
     const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Act 3 assignment expiry, news or schedule changed on reopen");
+    verifyVersionReport(game, content, storage, reader);
 }
 
 void verifyAct2Launch(GameSession &game, const ContentSet &content, const SessionStorage &storage,

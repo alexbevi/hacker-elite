@@ -143,6 +143,7 @@ private:
         Help,
         Gateways,
         RemoteMenu,
+        CampaignVersions,
         Administration,
         Files,
         Logs,
@@ -192,7 +193,7 @@ private:
     void prepareAccountConnection();
     void installBank(std::uint32_t now);
     void installCustomerBank(std::uint32_t now);
-    RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry);
+    RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
     bool live() const;
     void dispatch(std::string_view source, std::string_view action, std::uint32_t now);

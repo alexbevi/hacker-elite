@@ -76,6 +76,19 @@ Unicode, denied access and return to the menu. It also checks default and
 replacement [news retention](missions.md#type-8-housekeeping) with the reader
 open, including when a new report replaces an expired one at the same count.
 
+## Campaign program version report
+
+[Act 3 scene 2](sessions.md#publishing-the-program-version-report) adds the
+report as the sixth item in the authenticated Uplink Internal Services menu.
+The selected `campaign.versions.read` permission defaults to security level 10.
+An open Internal Services main menu refreshes on publication.
+
+[RemoteComputerPage](../../src/app/remote_computer.cpp) reads the saved versions
+on each entry and shows Faith first, then Revelation, both to one decimal place.
+The caption reveals over two seconds. Close and Escape return to the same
+connection and principal. The `remote.internal.versions.*` entries provide the
+report's text. [Native page](../evidence/ordinary-missions.md#act-3-services-update)
+
 ## Internal Services Help
 
 T12a2a's [native evidence](../evidence/internal-services-help.md) and

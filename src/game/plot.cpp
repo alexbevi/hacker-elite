@@ -75,7 +75,7 @@ void shutdownInfectedComputer(SessionState &candidate, SessionComputer &computer
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
-                !state.plotSiteVisited && state.worldSchedule->pendingPlots.empty(),
+                !state.plotSiteVisited && !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -177,7 +177,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
-        requirements.contains("plot-scene-v33");
+        requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -255,6 +255,7 @@ struct PlotHosts {
     bool agentPersonalDelivery = false;
     bool closeAgentHome = false;
     bool sceneInfectionNews = false;
+    bool publishVersionReport = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -360,6 +361,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"campaign_scene", {}, Integer, [&](auto) -> ScriptValue {
             active();
             return candidate.plotPhase ? std::int64_t(candidate.plotPhase->scene) : -1;
+        }});
+    }
+    if (capabilities.publishVersionReport) {
+        hosts.push_back({"publish_version_report", {String}, Boolean, [&](auto args) -> ScriptValue {
+            active();
+            const auto &address = std::get<std::string>(args[0]);
+            if (!candidate.findComputer(address) || !candidate.isInternalServices(address)) return false;
+            require(candidate.plotRevelationVersion.has_value(), "Version report requires an initialized campaign");
+            candidate.plotVersionsPublished = true;
+            return true;
         }});
     }
     if (capabilities.setPhase) {
@@ -1472,7 +1483,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool sceneInfectionNews = selected.requirements.contains("plot-scene-v33");
+    const bool publishVersionReport = selected.requirements.contains("plot-scene-v34");
+    const bool sceneInfectionNews = publishVersionReport || selected.requirements.contains("plot-scene-v33");
     const bool closeAgentHome = sceneInfectionNews || selected.requirements.contains("plot-scene-v32");
     const bool agentPersonalDelivery = closeAgentHome || selected.requirements.contains("plot-scene-v31");
     const bool agentPersonalAddress = agentPersonalDelivery || selected.requirements.contains("plot-scene-v30");
@@ -1524,7 +1536,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
-                    .sceneInfectionNews = sceneInfectionNews},
+                    .sceneInfectionNews = sceneInfectionNews, .publishVersionReport = publishVersionReport},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

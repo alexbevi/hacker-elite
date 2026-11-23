@@ -156,6 +156,10 @@
     "plot.arunmor-incident.warning-body": "ARC knows that you are working with Arunmor. We expect you to end that arrangement.",
     "plot.arunmor-incident.response-headline": "Arunmor responds to the network incident",
     "plot.arunmor-incident.response-details": "Arunmor says it is investigating the disruption and preparing a recovery procedure. Andromeda disputes Arunmor's account.",
+    "plot.version-report.research-headline": "Arunmor outlines its recovery research",
+    "plot.version-report.research-details": "Arunmor is developing a program called Faith to help affected networks recover from Revelation.",
+    "plot.version-report.service-headline": "Uplink opens a program version report",
+    "plot.version-report.service-details": "Agents can follow reports on Faith and Revelation through the Uplink Internal Services menu.",
     "plot.arunmor-incident.headline": "Arunmor reports a Revelation attack",
     "plot.arunmor-incident.details": "Arunmor reported an attack on its network. Investigators are checking whether Andromeda's Revelation program reached any other sites.",
     "remote.console.listing.sys": "Direcory listing of SYS:",
@@ -1353,6 +1357,21 @@
     "remote.internal.menu.hardware.tooltip": "Buy new Hardware",
     "remote.internal.menu.gateway.label": "Gateway upgrades",
     "remote.internal.menu.gateway.tooltip": "Exchange your gateway for a better model",
+    "remote.internal.menu.versions.label": "Campaign program versions",
+    "remote.internal.menu.versions.tooltip": "Check the reported versions of Faith and Revelation",
+    "remote.internal.versions.subtitle": "Program version report",
+    "remote.internal.versions.faith": "Faith",
+    "remote.internal.versions.revelation": "Revelation",
+    "remote.internal.versions.value": {
+      "format": "icu-mf1",
+      "text": "Version {version,number,::.0 rounding-mode-half-even group-off}",
+      "arguments": {
+        "version": "number"
+      }
+    },
+    "remote.internal.versions.unknown": "Unknown",
+    "remote.internal.versions.body": "This report lists the known versions of both programs. Check back after new releases.",
+    "remote.internal.versions.close": "Close",
     "remote.internal.menu.rankings.label": "Rankings",
     "remote.internal.menu.rankings.tooltip": "View the scores of the finest Uplink agents",
     "remote.internal.menu.help.label": "Help",

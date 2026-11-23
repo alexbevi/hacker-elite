@@ -119,6 +119,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             state.news->back().details = "Résumé du dernier rapport.";
             state.news->back().date = state.date - 40 * 86400;
         }
+        if (!newsMode && test == "default") {
+            state.plotFaithVersion = 0.2f;
+            state.plotRevelationVersion = 1.0f;
+            state.plotVersionsPublished = true;
+        }
         shared->sessions->save(state, *shared->content);
         GameSession session;
         const auto resources = newsMode ? shared->resources->reader() : Resources::Reader{};
@@ -271,6 +276,38 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(!desktop.buttons().get("news_details box") && desktop.buttons().get(menu->id()) &&
                         session.permitsRemote(RemoteOperation::ReadNews), "News did not return to the authenticated menu");
             continue;
+        }
+        const auto reportRow = "menuscreentext 8 3 128.185.0.8";
+        if (test == "default") {
+            require(session.remotePrincipal(), "Login did not grant the report principal");
+            const auto principal = *session.remotePrincipal();
+            require(session.permitsRemote(RemoteOperation::ReadCampaignVersions) &&
+                        button("menuscreentext 4 8 128.185.0.8")->bounds.y < button(reportRow)->bounds.y &&
+                        button(reportRow)->bounds.y < button("menuscreentext 5 12 128.185.0.8")->bounds.y,
+                    "The report is outside its fifth-index position in the authenticated menu");
+            click(reportRow);
+            const auto faith = button("campaign-versions-faith");
+            const auto revelation = button("campaign-versions-revelation");
+            require(faith->caption == "Version 0.2" && revelation->caption == "Version 1.0" &&
+                        faith->bounds.y < revelation->bounds.y && !desktop.buttons().get(reportRow) &&
+                        button("campaign-versions-message")->caption.empty(),
+                    "The report did not open with the current versions and a blank caption");
+            advance(2000);
+            require(!button("campaign-versions-message")->caption.empty(), "The report caption did not finish revealing");
+            click("campaign-versions-close");
+            advance(1000);
+            require(!desktop.buttons().contains(faith) && session.remotePrincipal() && *session.remotePrincipal() == principal,
+                    "Closing the report displaced the authenticated principal");
+            session.state()->plotFaithVersion = 0.4f;
+            click(reportRow);
+            require(button("campaign-versions-faith")->caption == "Version 0.4", "Reopening the report kept a stale version");
+            key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+            advance(1000);
+            require(desktop.buttons().get(reportRow) && !desktop.buttons().get("campaign-versions-close") &&
+                        session.remotePrincipal() && *session.remotePrincipal() == principal && !desktop.takeError(),
+                    "Escape did not return to the authenticated menu");
+        } else {
+            require(!desktop.buttons().get(reportRow), "The report appeared before its campaign unlock");
         }
         require(session.remotePrincipal() && (test == "denied" || session.permitsRemote(RemoteOperation::ReadHelp)),
                 "Login did not grant Help permission");

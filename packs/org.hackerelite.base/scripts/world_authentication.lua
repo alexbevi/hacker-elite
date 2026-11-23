@@ -14,7 +14,7 @@ local thresholds = {
     ["news.read"] = 10, ["missions.list"] = 10,
     ["software.purchase"] = 10, ["hardware.purchase"] = 10,
     ["gateway.exchange"] = 10, ["rankings.read"] = 10,
-    ["help.read"] = 10, ["host.admin"] = 1,
+    ["help.read"] = 10, ["campaign.versions.read"] = 10, ["host.admin"] = 1,
     ["files.list"] = 1, ["logs.read"] = 1,
 }
 local test_thresholds = { ["files.list"] = 10, ["logs.read"] = 10, ["console.open"] = 10 }

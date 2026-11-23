@@ -362,9 +362,12 @@ scene 3 two days and one `RandomNumber(12)` hour later.
 `RemoteInterface::RunScreen` at `0x080ae120` maps type `0x19` to
 `FaithScreenInterface`. Its `Create` at `0x08099680` renders Faith first,
 then Revelation, reading both live plot versions and formatting each to one
-decimal place. `CloseClick` at `0x08099c50` returns through the generic
-screen's next-page field. Escape at `0x08099cf0` calls the same close path.
-The standalone page and its menu entry remain open.
+decimal place. The explanatory text reveals over 2,000 milliseconds.
+`CloseClick` at `0x08099c50` returns through the generic screen's next-page
+field. Escape at `0x08099cf0` calls the same close path.
+The [standalone page](../content/services.md#campaign-program-version-report)
+uses original text and layout. If the named service is absent, the standalone
+scene keeps the published stories and sends a compatibility notice.
 
 ### Company and computer facts
 

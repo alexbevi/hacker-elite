@@ -137,10 +137,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v33` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v34` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scene 1, the directory assignment (12, 1),
-and its follow-up (13, 1).
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scenes 1 and 2, the
+directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -486,6 +486,21 @@ Body 108 adds `plot_faith_version`. Body 95 and later retain the existing
 leave Faith unknown. Reopening reads the captured values without calling
 the campaign initializer.
 [Native version fields](../evidence/ordinary-missions.md#campaign-program-versions)
+
+### Publishing the program version report
+
+`plot-scene-v34` inherits version 33 and adds `publish_version_report(address) -> boolean`.
+It returns false for an address outside the canonical Uplink Internal Services
+role. In an initialized campaign it stages the report unlock on that service.
+Body 123 retains the unlock. Earlier bodies restore the report closed.
+
+Act 3 scene 2 publishes the Arunmor research story before the story announcing
+the report. It resolves the Uplink service by its raw computer name and unlocks
+the report, then schedules scene 3 for two days and one drawn hour from 0 through
+11. An absent service leaves both stories and sends the compatibility notice.
+The event removal, stories, unlock and successor publish in the same world update.
+The [Internal Services page](services.md#campaign-program-version-report) displays
+the saved versions on entry. [Native scene](../evidence/ordinary-missions.md#act-3-services-update)
 
 ### Campaign faction
 
@@ -1628,8 +1643,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 122. Body 122 retains the [closed campaign
-site notice](#closing-the-inquiry-home). Body 121 retains the [campaign site
+conversion accepts bodies 1 through 123. Body 123 retains the [program version
+report unlock](#publishing-the-program-version-report). Body 122 retains the
+[closed campaign site notice](#closing-the-inquiry-home). Body 121 retains the [campaign site
 visit](#campaign-site-visits). Body 120 supports [campaign queues
 with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
 the selected gateway definition, capacity and value in a scheduled exchange or
