@@ -322,7 +322,7 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
         Fixture f(root, data, base, font, std::string(name), {.programs = true, .extraPack = name});
         auto &state = *f.game.state();
         state.progress = SessionProgress{};
-        state.plotFaction = PlotFaction::Arunmor;
+        state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         const auto originalMissions = state.missions;
         state.worldSchedule->insertPlotScene(state.date - 1, {8, 1});
         state.worldNextUpdate = state.date - 1;

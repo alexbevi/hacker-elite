@@ -208,12 +208,13 @@ if __name__ == '__main__':
         snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
         saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
                     key=lambda body: body['state']['generation'])
-        assert saved['version'] == 113 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
+        assert saved['version'] == 125 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
+        assert saved['state']['campaign_state']['org.hackerelite.base']['faction'] == 1
         assert saved['state']['plot_recovery_gate'] is True
         assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
         assert 'plot_victory' not in saved['state']
         completed = json.loads((root / 'plot-cleanup-completed.bin').read_bytes()[8:-4])
-        assert completed['version'] == 113 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
+        assert completed['version'] == 125 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
         assert [computer['revelation_date'] for computer in saved['state']['company_world']['computers']
                 if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
         run(root, 'plot-cleanup-restart')

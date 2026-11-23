@@ -100,20 +100,21 @@ void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, u
     if (mask & clearLogs) computer.logs.emplace();
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
+    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
                 !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-opening-v1") && !selected.declaration.stateSchema &&
+    const bool ownsState = selected.requirements.contains("plot-opening-v2");
+    require((ownsState || selected.requirements.contains("plot-opening-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("initialize") && exports.at("initialize").arguments.empty() &&
             exports.at("initialize").result == Nil, "Plot opening requires stateless initialize() -> nil");
     auto candidate = state;
     candidate.plotInfectionAttempts = 0;
     candidate.plotFaithVersion = 0.0f;
-    candidate.plotFaction = PlotFaction::Unaligned;
+    if (!ownsState) candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     candidate.plotPhase = PlotScene{0, 0};
     candidate.plotRecoveryGate = false;
     SessionRandom random(state.randomSeed);
@@ -124,7 +125,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         require(invoking, "Plot opening hosts require an active initializer");
     };
     try {
-        auto instance = content.activate(target, {
+        std::vector<ScriptHostFunction> hosts{
             {"random", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 active();
                 return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
@@ -150,7 +151,9 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                         "Plot deadline requires its initialized version and a valid date");
                 candidate.worldSchedule->retainPlotScene(static_cast<std::uint32_t>(date), 1, 2);
                 return {};
-            }}}, cancellation);
+            }}};
+        if (ownsState) appendCampaignStateHosts(hosts, candidate.campaignState, selected, active);
+        auto instance = content.activate(target, std::move(hosts), cancellation);
         invoking = true;
         (void)instance->invoke("initialize", {}, cancellation);
         active();
@@ -440,13 +443,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.readFaction) {
         hosts.push_back({"campaign_faction", {}, String, [&](auto) -> ScriptValue {
             active();
-            if (!candidate.plotFaction) return std::string("unknown");
-            switch (*candidate.plotFaction) {
-            case PlotFaction::Arc: return std::string("arc");
-            case PlotFaction::Unaligned: return std::string("unaligned");
-            case PlotFaction::Arunmor: return std::string("arunmor");
-            }
-            throw std::runtime_error("Unknown campaign faction");
+            const auto faction = candidate.campaignState.get(baseCampaignOwner, campaignFactionKey);
+            if (faction == -1) return std::string("arc");
+            if (faction == 0) return std::string("unaligned");
+            if (faction == 1) return std::string("arunmor");
+            return std::string("unknown");
         }});
     }
     if (capabilities.chooseFaction) {
@@ -455,7 +456,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto &faction = std::get<std::string>(args[0]);
             require(candidate.plotRevelationVersion && (faction == "arc" || faction == "arunmor"),
                     "Invalid campaign faction selection");
-            candidate.plotFaction = faction == "arc" ? PlotFaction::Arc : PlotFaction::Arunmor;
+            candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction == "arc" ? -1 : 1);
             return {};
         }});
     }

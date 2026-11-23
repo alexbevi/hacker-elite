@@ -460,7 +460,7 @@ void verifyAgentDirectoryBank(const SessionState &state) {
 
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
-                state.plotFaction == PlotFaction::Unaligned && state.plotPhase == PlotScene{0, 0} &&
+                state.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0 && state.plotPhase == PlotScene{0, 0} &&
                 state.plotRecoveryGate == false &&
                 state.worldSchedule && state.worldSchedule->pendingPlots.empty(),
             "Startup lost a campaign program version or runnable scene");
@@ -657,18 +657,19 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     const auto open = "org.hackerelite.base:plot.arunmor-findings.open-details";
     SessionRandom random(before.randomSeed);
     const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
-    for (const auto faction : {PlotFaction::Unaligned, PlotFaction::Arc, PlotFaction::Arunmor}) {
+    for (const auto faction : {0, -1, 1}) {
         auto candidate = before;
-        candidate.plotFaction = faction;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {3, 3}, {});
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 4}}, &WorldEvent::plot);
-        require(candidate.plotPhase == PlotScene{3, 3} && candidate.plotFaction == faction &&
+        require(candidate.plotPhase == PlotScene{3, 3} &&
+                    candidate.campaignState.get(baseCampaignOwner, campaignFactionKey) == faction &&
                     candidate.news->size() == before.news->size() + 1 &&
-                    bulletin(candidate.news->front(), faction == PlotFaction::Arunmor ? aligned : open) &&
+                    bulletin(candidate.news->front(), faction == 1 ? aligned : open) &&
                     candidate.messages == before.messages && candidate.missions == before.missions &&
                     candidate.missionBoard == before.missionBoard && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && next != schedule.events.end() &&
@@ -809,14 +810,14 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
     const auto sequence = world.worldSchedule->nextSequence;
     SessionRandom random(world.randomSeed);
     const auto successor = world.date + 86400 + 3600 * random.draw(0, 11);
-    for (const auto faction : {PlotFaction::Unaligned, PlotFaction::Arc, PlotFaction::Arunmor}) {
+    for (const auto faction : {0, -1, 1}) {
         auto candidate = world;
-        candidate.plotFaction = faction;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
         const auto effects = runPlotScene(content, candidate, schedule, {3, 1}, {});
-        checkEffects(candidate, faction == PlotFaction::Arunmor);
+        checkEffects(candidate, faction == 1);
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 2}}, &WorldEvent::plot);
         require(effects.expiredSpecialAssignments == std::vector{expiring.id} && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && next != schedule.events.end() &&
@@ -918,11 +919,12 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
             "The report did not use the incremented attempt count");
 
     auto historic = world;
-    historic.plotFaction.reset();
+    historic.campaignState = {};
     historic.plotInfectionAttempts.reset();
     checkDeadline(historic, run(historic));
     checkInfection(historic, "later");
-    require(!historic.plotFaction && !historic.plotInfectionAttempts, "The launch inferred history missing from an older save");
+    require(!historic.campaignState.get(baseCampaignOwner, campaignFactionKey) && !historic.plotInfectionAttempts,
+            "The launch inferred history missing from an older save");
 
     auto infected = world;
     auto existing = std::ranges::find(infected.companyWorld->computers, target, &SessionComputer::address);
@@ -935,9 +937,9 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
                 *infected.findComputer(target) == before && infected.findHost(target)->files == world.findHost(target)->files &&
                 infected.plotInfections == std::vector{target}, "A positive target was reported or changed by the launch");
 
-    for (const auto faction : {PlotFaction::Arc, PlotFaction::Arunmor}) {
+    for (const auto faction : {-1, 1}) {
         auto signedUp = world;
-        signedUp.plotFaction = faction;
+        signedUp.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         const auto queue = run(signedUp);
         require(signedUp.randomSeed == world.randomSeed && signedUp.plotInfectionAttempts == world.plotInfectionAttempts &&
                     signedUp.plotFaithVersion == world.plotFaithVersion && signedUp.news == world.news &&
@@ -2045,7 +2047,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto plotInput = state;
         plotInput.plotRevelationVersion.reset();
         plotInput.plotFaithVersion.reset();
-        plotInput.plotFaction.reset();
+        plotInput.campaignState = {};
         plotInput.plotPhase.reset();
         plotInput.plotRecoveryGate.reset();
         plotInput.plotInfectionAttempts.reset();
@@ -2201,7 +2203,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyAgentDirectoryBank(*resumed.state());
         require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
                     resumed.state()->plotFaithVersion == state.plotFaithVersion &&
-                    resumed.state()->plotFaction == state.plotFaction &&
+                    resumed.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) ==
+                        state.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                     resumed.state()->plotPhase == state.plotPhase &&
                     resumed.state()->plotRecoveryGate == state.plotRecoveryGate &&
                     campaignEvent(*resumed.state(), {1, 2}) == campaignEvent(state, {1, 2}),

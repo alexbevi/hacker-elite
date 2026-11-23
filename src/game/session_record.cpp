@@ -1441,7 +1441,6 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     if (state.plotRevelationVersion) result["plot_revelation_version"] = *state.plotRevelationVersion;
     if (state.plotFaithVersion) result["plot_faith_version"] = *state.plotFaithVersion;
-    if (state.plotFaction) result["plot_faction"] = static_cast<std::int32_t>(*state.plotFaction);
     if (state.plotPhase) result["plot_phase"] = {{"act", state.plotPhase->act}, {"scene", state.plotPhase->scene}};
     if (!state.campaignState.owners().empty()) result["campaign_state"] = state.campaignState.owners();
     if (state.plotVersionsPublished) result["plot_versions_published"] = true;
@@ -1496,7 +1495,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 103 && value.contains("plot_tracer_address") ? "plot_tracer_address" : nullptr,
             version >= 106 && value.contains("personal_mail") ? "personal_mail" : nullptr,
             version >= 108 && value.contains("plot_faith_version") ? "plot_faith_version" : nullptr,
-            version >= 110 && value.contains("plot_faction") ? "plot_faction" : nullptr,
+            version >= 110 && version < 125 && value.contains("plot_faction") ? "plot_faction" : nullptr,
             version >= 111 && value.contains("plot_phase") ? "plot_phase" : nullptr,
             version >= 112 && value.contains("plot_victory") ? "plot_victory" : nullptr,
             version >= 113 && value.contains("plot_recovery_gate") ? "plot_recovery_gate" : nullptr,
@@ -1525,8 +1524,6 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.plotRevelationVersion = binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max());
     if (version >= 108 && value.contains("plot_faith_version"))
         result.plotFaithVersion = binary32(value.at("plot_faith_version"), 0.0f, std::numeric_limits<float>::max());
-    if (version >= 110 && value.contains("plot_faction"))
-        result.plotFaction = static_cast<PlotFaction>(signed32(value.at("plot_faction")));
     if (version >= 111 && value.contains("plot_phase")) {
         const auto &phase = value.at("plot_phase");
         fields(phase, {"act", "scene"});
@@ -1546,11 +1543,20 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     if (version >= 124 && value.contains("campaign_state")) {
         const auto &owners = value.at("campaign_state");
-        require(owners.is_object() && !owners.empty() && owners.size() <= CampaignState::maxOwners);
+        const auto maxOwners = version == 124 ? 32u : CampaignState::maxOwners;
+        const auto maxValues = version == 124 ? 64u : CampaignState::maxValuesPerOwner;
+        require(owners.is_object() && !owners.empty() && owners.size() <= maxOwners);
         for (const auto &[owner, values] : owners.items()) {
-            require(values.is_object() && !values.empty() && values.size() <= CampaignState::maxValuesPerOwner);
+            require(values.is_object() && !values.empty() && values.size() <= maxValues);
             for (const auto &[key, value] : values.items()) result.campaignState.set(owner, key, signed64(value));
         }
+    }
+    if (version >= 110 && version < 125 && value.contains("plot_faction")) {
+        const auto faction = signed32(value.at("plot_faction"));
+        require(result.plotRevelationVersion && faction >= -1 && faction <= 1);
+        const auto scoped = result.campaignState.get(baseCampaignOwner, campaignFactionKey);
+        require(!scoped || *scoped == faction);
+        result.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
     }
     if (version >= 123 && value.contains("plot_versions_published"))
         result.plotVersionsPublished = boolean(value.at("plot_versions_published"));
@@ -1880,7 +1886,6 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.plotFaithVersion) version = 108;
         if (std::ranges::any_of(value.messages, [](const auto &message) { return message.attachment.has_value(); }))
             version = 109;
-        if (value.plotFaction) version = 110;
         if (value.plotPhase) version = 111;
         if (value.plotVictory) version = 112;
         if (value.plotRecoveryGate) version = 113;
@@ -1903,7 +1908,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
                 [](const auto &computer) { return computer.siteNotice.has_value(); })) version = 122;
         if (value.plotVersionsPublished) version = 123;
-        if (!value.campaignState.owners().empty()) version = 124;
+        if (!value.campaignState.owners().empty()) version = 125;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1926,7 +1931,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 124))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 125))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

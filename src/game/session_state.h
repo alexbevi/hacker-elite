@@ -521,7 +521,6 @@ struct SessionNews {
     std::optional<SessionNewsText> details{};
     bool operator==(const SessionNews &) const = default;
 };
-enum class PlotFaction : std::int32_t { Arc = -1, Unaligned = 0, Arunmor = 1 };
 struct SessionCampaignVictory {
     SessionText description;
     std::optional<std::string> code;
@@ -532,8 +531,8 @@ struct SessionCampaignVictory {
 class CampaignState {
 public:
     using Values = std::map<std::string, std::int64_t, std::less<>>;
-    static constexpr std::size_t maxOwners = 32;
-    static constexpr std::size_t maxValuesPerOwner = 64;
+    static constexpr std::size_t maxOwners = 33;
+    static constexpr std::size_t maxValuesPerOwner = 65;
 
     std::optional<std::int64_t> get(std::string_view owner, std::string_view key) const;
     void set(std::string_view owner, std::string_view key, std::int64_t value);
@@ -546,6 +545,7 @@ private:
 
 inline constexpr std::string_view baseCampaignOwner = "org.hackerelite.base";
 inline constexpr std::string_view campaignSiteVisitedKey = "site-visited";
+inline constexpr std::string_view campaignFactionKey = "faction";
 
 struct SessionState {
     OnboardingProfile profile;
@@ -598,7 +598,6 @@ struct SessionState {
     // Global plot version, separate from each computer's infection observation.
     std::optional<float> plotRevelationVersion{};
     std::optional<float> plotFaithVersion{};
-    std::optional<PlotFaction> plotFaction{};
     std::optional<PlotScene> plotPhase{};
     CampaignState campaignState;
     bool plotVersionsPublished = false;

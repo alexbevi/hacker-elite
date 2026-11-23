@@ -189,7 +189,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
                 world.messages.size() == before.messages.size() + 1 && world.messages.back().codes == std::vector{code} &&
                 world.links.front() == Test::companyInternal && std::ranges::find(world.codes, code) != world.codes.end() &&
                 world.randomSeed == before.randomSeed &&
-                world.plotTracerAddress == tracerAddress && !world.plotFaction,
+                world.plotTracerAddress == tracerAddress && !world.campaignState.get(baseCampaignOwner, campaignFactionKey),
             "Captured campaign reply lost its selected effects or bypassed recipient order");
     const auto scheduledDate = world.date + 10000;
     if (attachment) {
@@ -221,7 +221,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.mail->pending.size() == 1 && restored.mail->pending.front().draft.attachment == program &&
                     restored.missions.back().specialMission == 27 && restored.account == before.account &&
                     restored.progress == before.progress &&
-                    restored.plotFaithVersion == 0.25f && !restored.plotFaction && restored.plotPhase == PlotScene{7, 3} &&
+                    restored.plotFaithVersion == 0.25f && !restored.campaignState.get(baseCampaignOwner, campaignFactionKey) && restored.plotPhase == PlotScene{7, 3} &&
                     formatSessionText(selected, "en", restored.messages.back().subject) == "Executable required",
                 "A non-executable attachment settled the assignment or lost the next submission");
     }
@@ -237,7 +237,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     if (attachment)
         require(restored.account.balance == before.account.balance + 175 &&
                     restored.account.logs.size() == before.account.logs.size() + 1 &&
-                    restored.progress->specialMissions == (1 << 27) && restored.plotFaction == PlotFaction::Arunmor &&
+                    restored.progress->specialMissions == (1 << 27) && restored.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
                     restored.plotPhase == PlotScene{7, 4} &&
                     restored.plotFaithVersion == program.version && restored.plotRevelationVersion == before.plotRevelationVersion &&
                     restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
@@ -263,7 +263,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         auto replay = running.prepareWorldUpdate();
         running.commitSecurity(replay);
         require(running.state()->mail->pending.empty() && running.state()->plotFaithVersion == settled.plotFaithVersion &&
-                    running.state()->plotFaction == PlotFaction::Arunmor && running.state()->account == settled.account &&
+                    running.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 && running.state()->account == settled.account &&
                     running.state()->missions == settled.missions && running.state()->progress == settled.progress &&
                     formatSessionText(selected, "en", running.state()->messages.back().subject) == "Executable required",
                 "An unchanged program version repeated campaign settlement after reopen");

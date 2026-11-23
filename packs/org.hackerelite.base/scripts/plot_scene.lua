@@ -167,10 +167,15 @@ local function close_inquiry(date)
     host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 2, 2)
 end
 
+local arc, unaligned, arunmor = -1, 0, 1
+local function faction()
+    return host.campaign_state_get("faction", unaligned)
+end
+
 local function launch_arunmor_infection(date)
     host.set_campaign_phase(2, 2)
-    local faction = host.campaign_faction()
-    if faction == "arc" or faction == "arunmor" then return end
+    local alignment = faction()
+    if alignment == arc or alignment == arunmor then return end
     local target = host.campaign_computer_address("Arunmor Internal Services Machine")
     if target == "" then
         inquiry_unavailable()
@@ -191,7 +196,7 @@ local function report_arunmor_incident(date)
     host.set_campaign_phase(3, 1)
     host.expire_special(5)
     local incident = "org.hackerelite.base:plot.arunmor-incident."
-    if host.campaign_faction() == "arunmor" then
+    if faction() == arunmor then
         host.notice(0, "internal@ARC.net", inquiry .. "arc-sender", incident .. "warning-subject", incident .. "warning-body")
         host.news(0, incident .. "response-headline", incident .. "response-details")
     else
@@ -216,7 +221,7 @@ end
 local function report_arunmor_findings(date)
     host.set_campaign_phase(3, 3)
     local findings = "org.hackerelite.base:plot.arunmor-findings."
-    local details = host.campaign_faction() == "arunmor" and "aligned-details" or "open-details"
+    local details = faction() == arunmor and "aligned-details" or "open-details"
     host.news(0, findings .. "headline", findings .. details)
     host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 3, 4)
 end

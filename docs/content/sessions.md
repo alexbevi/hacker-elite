@@ -71,10 +71,12 @@ pack version 0.1.0 and the current save schema.
 
 After plot-company startup and initial notification scheduling, the new
 session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
-before warm-up. The behavior is stateless and requires `plot-opening-v1`,
-API 1 and `behaviors-v1`. The default stores the Revelation version
-as binary32 `0.2f`. A fresh campaign starts Faith at `0.0f`. The default
-schedules Act 1 scene 2 for 25 March 2010 at an hour
+before warm-up. The behavior is stateless and requires `plot-opening-v1`
+or `plot-opening-v2`, API 1 and `behaviors-v1`. Version 2 adds the scoped
+`campaign-state-v1` hosts. The default stores the Revelation version as
+binary32 `0.2f` and writes the opening alignment to its pack-owned state.
+A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
+for 25 March 2010 at an hour
 drawn from 0 through 11. The hour draw advances the same portable
 RNG used by the subsequent warm-up.
 
@@ -522,17 +524,22 @@ two days.
 
 ### Campaign faction
 
-The campaign starts unaligned. Body 110 stores `plot_faction` as -1 for ARC,
-0 for unaligned or 1 for Arunmor. Earlier saves leave the faction unknown.
-Restore keeps the captured value alongside the campaign versions and scene
-queue.
+The base Lua initializer stores `faction = 0` under `org.hackerelite.base`
+in [pack-owned campaign state](#pack-owned-campaign-state). Base scenes read
+that key and interpret -1 as ARC, 0 as unaligned and 1 as Arunmor. A
+replacement campaign can use its own state keys and faction values.
 
-`plot-scene-v17` and `plot-reply-v8` inherit the previous contracts and add
-`campaign_faction() -> string`. It returns `arc`, `unaligned`, `arunmor` or
-`unknown`. Replies also get `set_campaign_faction(faction) -> nil`, which
-accepts `arc` or `arunmor` in an initialized campaign. The chosen side
-is immediately visible to the callback. The reply rule owns the objective
-and phase checks and the conditions for selecting a side.
+Body 125 stores the faction with other pack-owned state. Readers migrate a
+captured `plot_faction` field from Bodies 110 through 124. An older save with no
+captured faction leaves the key absent. Runtime v415 adds pack-owned state to
+the opening rule and uses it for the default alignment.
+
+The v1 opening adapter seeds the base unaligned value for existing providers.
+The legacy `campaign_faction() -> string` host reads the same base key and
+returns `arc`, `unaligned`, `arunmor` or `unknown`. The compatible reply host
+`set_campaign_faction(faction) -> nil` accepts `arc` or `arunmor` in an
+initialized campaign and writes the base key immediately. The reply rule
+owns the objective and phase checks for selecting a side.
 
 The value publishes with the reply's other effects and the consumed
 submission. A rejected candidate leaves the saved faction and submission
@@ -565,14 +572,15 @@ other effects intact.
 ### Pack-owned campaign state
 
 `campaign-state-v1` adds `campaign_state_get(key, default) -> integer` and
-`campaign_state_set(key, value) -> nil` to selected scene, reply and site-visit
-callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
+`campaign_state_set(key, value) -> nil` to selected opening, scene, reply and
+site-visit callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
 keys and meanings, and behaviors in the same pack share values. Keys contain
 1–64 ASCII letters, digits, periods, underscores or hyphens. Each session can
-retain 32 namespaces with up to 64 signed 64-bit integer values each. A missing
-key returns the caller's default. Zero is a stored value.
+retain 33 namespaces with up to 65 signed 64-bit integer values each. This
+allows migration of the legacy faction when the previous limits are full.
+A missing key returns the caller's default. Zero is a stored value.
 
-C++ saves the namespaces in body 124 and applies host writes to the same
+C++ saves the namespaces in body 125 and applies host writes to the same
 private transaction as the rest of the callback. A failed transaction leaves
 saved values intact. Returning false from a site visit or from a version 14
 reply discards its writes. An inactive pack's values remain in the save and
@@ -1689,8 +1697,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 124. Body 124 retains [pack-owned campaign
-state](#pack-owned-campaign-state). Body 123 retains the [program version
+conversion accepts bodies 1 through 125. Body 125 stores faction in the
+expanded [pack-owned campaign state](#pack-owned-campaign-state) introduced
+by Body 124. Body 123 retains the [program version
 report unlock](#publishing-the-program-version-report). Body 122 retains the
 [closed campaign site notice](#closing-the-inquiry-home). Body 121 retains the [campaign site
 visit](#campaign-site-visits). Body 120 supports [campaign queues

@@ -240,7 +240,7 @@ and [test-selection policy](TESTING.md).
   independently. Selected replies can read an [attached program's metadata](content/mail.md#attached-programs)
   from the saved submission and compare it with a
   [saved campaign version](content/sessions.md#campaign-program-versions).
-  A selected reply can choose the [saved faction](content/sessions.md#campaign-faction)
+  A selected reply can choose the [pack-owned faction](content/sessions.md#campaign-faction)
   that later scenes and replies read. [Current act and scene](content/sessions.md#current-campaign-phase)
   update at dispatch or through a selected reply and survive reopening.
   A [selected ending scene](content/sessions.md#selected-campaign-endings)

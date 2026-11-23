@@ -1546,7 +1546,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto plotBytes = encodeSessionRecord(plot, content);
     const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
     const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
-    require(plotBody["version"] == 95 && !reopenedPlot.plotFaithVersion && !reopenedPlot.plotFaction &&
+    require(plotBody["version"] == 95 && !reopenedPlot.plotFaithVersion && !reopenedPlot.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                 !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
@@ -1617,15 +1617,23 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         forgedPlot["version"] = 107;
         reject(forgedPlot);
     }
-    for (const auto side : {PlotFaction::Arc, PlotFaction::Unaligned, PlotFaction::Arunmor}) {
+    for (const auto side : {-1, 0, 1}) {
         auto faction = plot;
-        faction.plotFaction = side;
+        faction.campaignState.set(baseCampaignOwner, campaignFactionKey, side);
         const auto bytes = encodeSessionRecord(faction, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         const auto reloaded = decodeSessionRecord(bytes, state.profile, content);
-        require(body["version"] == 110 && body["state"]["plot_faction"] == static_cast<std::int32_t>(side) &&
+        require(body["version"] == 125 && !body["state"].contains("plot_faction") &&
+                    body["state"]["campaign_state"]["org.hackerelite.base"]["faction"] == side &&
                     reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
-                "Campaign faction or schedule changed on record round trip");
+                "Pack-owned faction or schedule changed on record round trip");
+
+        auto legacyFaction = plotBody;
+        legacyFaction["version"] = 110;
+        legacyFaction["state"]["plot_faction"] = side;
+        const auto migrated = decodeSessionRecord(wireFrame(legacyFaction), state.profile, content);
+        require(encodeSessionRecord(migrated, content) == bytes,
+                "Body 110 faction migration changed the saved alignment or schedule");
     }
     for (const auto phase : {PlotScene{0, 0}, PlotScene{7, 4}}) {
         auto active = plot;
@@ -3140,9 +3148,37 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
     migrated.campaignState.set("org.example.other", "clue", INT64_MAX);
     const auto bytes = encodeSessionRecord(migrated, content);
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 124 && !body["state"].contains("plot_site_visited") &&
+    require(body["version"] == 125 && !body["state"].contains("plot_site_visited") &&
                 decodeSessionRecord(bytes, state.profile, content).sameWorld(migrated),
             "Campaign state did not round trip with the legacy flag retired");
+
+    auto full = body;
+    full["version"] = 124;
+    full["state"]["plot_faction"] = -1;
+    auto &owners = full["state"]["campaign_state"];
+    owners = Json::object();
+    for (unsigned index = 0; index < 32; ++index)
+        owners["org.example.story" + std::to_string(index)] = Json{{"clue", index}};
+    auto reorganized = decodeSessionRecord(wireFrame(full), state.profile, content);
+    require(reorganized.campaignState.owners().size() == 33 &&
+                reorganized.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                decodeSessionRecord(encodeSessionRecord(reorganized, content), state.profile, content).sameWorld(reorganized),
+            "Migrating a full campaign state lost an old namespace or faction");
+    require(reorganized.campaignState.get("org.example.story31", "clue") == 31,
+            "Faction migration replaced captured state from another pack");
+
+    owners = Json::object();
+    auto &baseValues = owners["org.hackerelite.base"];
+    for (unsigned index = 0; index < 64; ++index)
+        baseValues["clue-" + std::to_string(index)] = index;
+    reorganized = decodeSessionRecord(wireFrame(full), state.profile, content);
+    require(reorganized.campaignState.owners().at("org.hackerelite.base").size() == 65 &&
+                reorganized.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                decodeSessionRecord(encodeSessionRecord(reorganized, content), state.profile, content).sameWorld(reorganized),
+            "Migrating a full base namespace lost captured values");
+    full["version"] = 125;
+    rejects([&] { decodeSessionRecord(wireFrame(full), state.profile, content); }, SessionRecordCode::InvalidFields);
+
     auto malformed = body;
     malformed["state"]["campaign_state"]["org.example.story"]["clue"] = UINT64_MAX;
     rejects([&] { decodeSessionRecord(wireFrame(malformed), state.profile, content); }, SessionRecordCode::InvalidFields);

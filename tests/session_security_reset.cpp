@@ -473,7 +473,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
         state.plotRevelationVersion = 0.2f;
-        state.plotFaction = PlotFaction::Arunmor;
+        state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         state.progress = SessionProgress{};
         resetCalendar(state, state.date + 1000);
         state.worldSchedule->insertPlotScene(state.date - 1, {4, 1});
@@ -492,9 +492,9 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         state.worldNextUpdate = state.date - 1;
         if (name == "plot-cleanup") {
             for (const auto [armed, faction] : std::array{
-                     std::pair{false, PlotFaction::Arunmor}, std::pair{true, PlotFaction::Arc}}) {
+                     std::pair{false, 1}, std::pair{true, -1}}) {
                 state.plotRecoveryGate = armed;
-                state.plotFaction = faction;
+                state.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
                 const auto recovery = fixture.session.prepareWorldUpdate();
                 const auto &after = recovery.state();
                 require(after.plotInfections->empty() && !after.plotVictory && after.missions == state.missions &&
@@ -502,7 +502,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                         "Ineligible recovery awarded the objective");
             }
             state.plotRecoveryGate = true;
-            state.plotFaction = PlotFaction::Arunmor;
+            state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         }
         fixture.save();
         if (name == "plot-cleanup-failed") {
