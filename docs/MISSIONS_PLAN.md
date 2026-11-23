@@ -26,7 +26,9 @@ and [financial missions](evidence/financial-missions.md).
   that follow each birth. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   identifies which callbacks consume draws and checks the Linux mission cadence
-  across standalone warm-up. The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
+  across standalone warm-up. The [generation comparison](evidence/session-start-date.md#comparing-scheduled-mission-generation-during-warm-up)
+  counts family and subtype selections and resulting offers for both runs.
+  The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference and replays the captured draw
   sequence on controlled company histories. The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
   counts dispatches and handoffs across the full warm-up in each run. The

@@ -484,6 +484,50 @@ scheduler's two-pass limit and the type-2 callback's 43,200-second advance
 from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
 on each of its 31 ticks.
 
+#### Comparing scheduled mission generation during warm-up
+
+The macOS initializer at `0x100103f40` reads the rank weights from the table
+rows beginning at `0x100303ea0`. All 187 weights match the standalone
+default. At rank zero the weights are 30 for theft, 30 for deletion, 15
+for financial and 25 for records. The macOS probability draw at
+`0x10000a510` converts the raw integer to binary32 before scaling. Linux
+`Probability::GetValue` at `0x08055f30` loads the integer directly into x87,
+multiplies by 2⁻³¹ and 100, and truncates. Standalone uses that Linux
+arithmetic. At the rank-zero theft boundary, raw draw 644,245,094 maps
+to 30 in macOS and 29 under the Linux rule. The largest raw draw can
+round to 100 in macOS and take the kind-zero path. Revisions
+`1792887617858:2b0e7620:3` and `1792877132011:57ded7a6:8`.
+
+The macOS trace separates the 20 initial rank draws from the 31 scheduled
+ones at return address `0x10000a51f`. Each scheduled attempt reaches its
+family's consecutive backdate draws with bounds 96 and 60. That pair lies
+after the family's decline checks and leads to insertion at `0x1000d4020`.
+The family and subtype draws agree with those insertion paths across all
+31 callbacks. One of the 20 initial attempts declined before insertion.
+
+The standalone probe reproduced its previous draw trace, then compared
+each scheduled result with the rank and subtype calculated from its
+starting RNG state. It verified every produced offer's ID, family,
+subtype and current-date stamp. One single-file theft attempt declined.
+Both runs produced 19 initial offers. The table excludes the separate
+starter gates.
+
+| Scheduled mission family | macOS attempts / offers | Standalone attempts / offers |
+| --- | ---: | ---: |
+| Single-file theft | 4 / 4 | 9 / 8 |
+| ALL-file theft | 3 / 3 | 12 / 12 |
+| Single-file deletion | 4 / 4 | 9 / 9 |
+| ALL-file deletion | 5 / 5 | 10 / 10 |
+| Financial | 4 / 4 | 7 / 7 |
+| Academic records | 5 / 5 | 1 / 1 |
+| Social security records | 3 / 3 | 6 / 6 |
+| Criminal records | 3 / 3 | 5 / 5 |
+| Total | 31 / 31 | 59 / 58 |
+
+The comparison verifies branch selection and whether the attempt reached
+offer insertion. Matching specific employers, targets, files and payment
+terms requires bringing the same world and draws to each factory.
+
 #### Comparing background computer activity during warm-up
 
 The seed-123456 macOS trace contains 31 computer sweeps before the
