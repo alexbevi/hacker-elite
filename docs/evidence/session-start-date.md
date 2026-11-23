@@ -651,6 +651,16 @@ appends and their source ranks, including locations without computers.
 The probe matches branch inputs and draw consumption. Comparing the
 original target banks and source addresses requires matched worlds.
 
+The earlier standalone comparison used a missing Uplink Internal Services
+bank. After adding the [Agent Directory source](ordinary-missions.md#agent-directory-program-and-data),
+a seed-123456 replay retained the same pre-warm-up state and entered the
+first sweep after draw 53,354. That sweep consumed 520 draws instead of 519.
+The populated bank enables a file-activity check during the computer sweep.
+Both standalone runs had 30 sweeps. The new run finished registration at draw
+84,858 with 400 computers. The earlier run finished at draw 85,082 with 402.
+The older standalone callback counts in this evidence describe the
+pre-directory opening.
+
 #### Comparing NPC uptake during warm-up
 
 In macOS 1.6.9, type 6 at `0x100144310` calls the Agent selector at

@@ -88,9 +88,10 @@ host-free [message_sender](mail.md#raw-sender-facts) and [computer_name](mail.md
 manifests and implement initialize_files when moving from v2. No compatibility host or default
 fallback is provided for failed custom content.
 
-A new session runs its existing world/date/delivery phases, then initialize_files
-in a fresh VM. It must not depend on locals from initialize/deliver. This VM has
-only these hosts, with no general world-generation, credential, date or RNG hosts:
+The phased opening runs initialize_files after placing the fixed services and
+before warm-up. The simpler creation path runs it on the created candidate.
+File initialization uses a fresh VM. Its hosts can inspect and populate
+remote file banks.
 
 | Host | Contract |
 | --- | --- |
@@ -103,7 +104,10 @@ a host absent from an older custom world, without recreating a computer or
 rerunning world generation. The default bank has 20 units and three files in
 native order: Uplink test data, Random file and Sample program. Their exact
 metadata and automatic slots 0,6,9 are in [the evidence](../evidence/file-banks.md).
-A custom provider uses the same API to choose other definitions, a zero-capacity
+The default also creates a 100-unit Internal Services bank with the
+[Agent Directory](tasks.md#agent-directory) executable and parts 0–3 and 5–9
+in that order. It uses the same bank and file hosts and consumes no random
+draws during initialization. A custom provider uses the same API to choose other definitions, a zero-capacity
 empty bank or no bank at all. These are one-time world definitions, not a live
 file-manipulation or mission API.
 

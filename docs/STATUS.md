@@ -25,8 +25,8 @@ and [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Agent Directory](content/tasks.md#agent-directory) launches from installed
-  software and reads saved data fragments. The built-in source and delayed
-  mission trigger remain open.
+  software and reads saved data fragments. New worlds supply the reader and
+  nine parts in Internal Services. The delayed mission trigger remains open.
 
 - Internal Services orders CPUs, memory, modems and security devices. Installation
   and refunds continue from a saved order. Security installations add a driver

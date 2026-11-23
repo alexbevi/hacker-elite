@@ -216,7 +216,9 @@ occurs more than once. The view pages through the snapshot. Closing and
 relaunching picks up any newly copied or decrypted files. Ordinary saves
 retain the files and actor facts. The task and its page position are transient.
 
-The built-in source files and scheduled offer on launch remain open.
+The default Internal Services file bank supplies the reader and nine encrypted
+parts. File access uses the existing administrator permission. The scheduled
+offer on launch remains open.
 [Native program and source data](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
 ## LAN Scan

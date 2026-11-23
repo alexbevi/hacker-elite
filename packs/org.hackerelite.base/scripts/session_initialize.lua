@@ -59,6 +59,12 @@ return {
       host.remote_file(test, "Random file", 1, 3, 4, 1, 1.0, 0, -1)
       host.remote_file(test, "Sample program", 2, 2, 0, 0, 1.0, 0, -1)
     end
+    if host.has_host(internal) and host.remote_bank(internal, 100) then
+      host.remote_file(internal, "Uplink_Agent_List", 2, 2, 0, 0, 1.0, 10, -1)
+      for _, part in ipairs({0, 1, 2, 3, 5, 6, 7, 8, 9}) do
+        host.remote_file(internal, string.format("Uplink_Agent_Data %d.dat", part), 1, 5, 7, 0, 1.0, 0, -1)
+      end
+    end
     return nil
   end,
   message_sender = function(id, from, subject)

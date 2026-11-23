@@ -3508,8 +3508,11 @@ covers the objective and pending-assignment checks at callback time. The
 [standalone directory](../content/tasks.md#agent-directory) reads the saved
 fragments through a paged view. Its checked title parser requires the full
 canonical filename. `agent-directory-contract` checks normal software
-launch, disclosure, close and reconstruction from the saved files. The default
-source files and scheduled offer on launch remain open.
+launch, disclosure, close and reconstruction from the saved files. The
+[default file initializer](../content/files.md#remote-banks-and-one-time-file-initialization)
+creates the Internal Services bank before warm-up. The startup check verifies
+the executable, nine fragments and absent part 4 in a new world and after
+reopening. The scheduled offer on launch remains open.
 
 #### Campaign variable delivery awards
 

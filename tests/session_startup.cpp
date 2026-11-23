@@ -406,6 +406,27 @@ void verifyOpeningSchedule(const SessionState &state) {
     require(queue.pendingPlots.size() == 1 && queue.pendingPlots.front().sequence == 10 && queue.nextSequence == 11,
             "The opening campaign deadline overtook a notification identity");
 }
+void verifyAgentDirectoryBank(const SessionState &state) {
+    const auto &address = state.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
+    const auto *host = state.findHost(address);
+    const auto *bank = host && host->files ? &*host->files : nullptr;
+    require(bank && bank->memory().size() == 100 && bank->entries().size() >= 10,
+            "Internal Services lacks its initial directory bank");
+    const auto *executable = bank->at(0);
+    require(executable && executable->data == FileData{agentDirectoryProgram, 2, 2, 0, 0, 1, 10},
+            "Internal Services directory executable has the wrong metadata");
+    unsigned slot = 1;
+    for (const auto part : {0, 1, 2, 3, 5, 6, 7, 8, 9}) {
+        const auto *fragment = bank->at(slot++);
+        require(fragment && fragment->data ==
+                    FileData{"Uplink_Agent_Data " + std::to_string(part) + ".dat", 1, 5, 7, 0, 1, 0},
+                "Internal Services directory fragments have the wrong order, size or encryption");
+    }
+    require(std::ranges::none_of(bank->entries(), [](const auto &entry) {
+                return entry && entry->data.title == "Uplink_Agent_Data 4.dat";
+            }), "Internal Services furnished the skipped directory fragment");
+}
+
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
     require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
                 state.plotFaction == PlotFaction::Unaligned && state.plotPhase == PlotScene{0, 0} &&
@@ -952,6 +973,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         verifyAuthoredLan(state, 5);
         verifyPlotCompanies(state, -100, false);
+        verifyAgentDirectoryBank(state);
         const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
         verifyFirstSaveCampaignHandoff(root, base, shared->data, state, shared->resources->reader());
@@ -1111,6 +1133,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         resumed.publish(savedOpening, *shared->content);
         verifyAuthoredLan(*resumed.state(), 5);
         verifyPlotCompanies(*resumed.state(), -100, false);
+        verifyAgentDirectoryBank(*resumed.state());
         require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
                     resumed.state()->plotFaithVersion == state.plotFaithVersion &&
                     resumed.state()->plotFaction == state.plotFaction &&
