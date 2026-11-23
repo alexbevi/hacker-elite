@@ -2805,12 +2805,18 @@ previous identity alone. `LanMonitor::ResetAll` `0x08119420` and
 
 `LanMonitor::IsAccessable` `0x08119ad0` rejects a restricted node if the
 live spoofed index is absent from its list. That check applies to a new path
-extension and the link stage of LAN Probe. The provider
+extension and the link stage of LAN Probe. In revision
+`1792877132011:57ded7a6:8`, `LanInterface::SelectSystem` `0x08077fe0`
+also reads the sparse list at node offset 0x30 and marks every valid slot.
+`LanBackgroundDraw` `0x08076ee0` renders those markers at their saved
+positions. Standalone underlines allowed nodes and keeps the markers distinct
+from lock and controller outlines. The provider
 `tasks.lan-spoof` owns the duration and result. The session holds the transient
 identity and enforces the captured references. Body 73 stores the lists.
 `lan-factory-contract` checks all four rotations and the draw order for all
-seven choices. `lan-subnet-contract` checks an unmatched spoof, matched
-traversal and probing, reset and a replacement that refuses the spoof.
+seven choices. `lan-subnet-contract` checks the subnet preview, an unmatched
+spoof, matched traversal and probing, reset and a replacement that refuses
+the spoof.
 
 #### LAN Force
 

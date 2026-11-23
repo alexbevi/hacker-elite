@@ -10,6 +10,7 @@
 #include <cmath>
 #include <map>
 #include <ranges>
+#include <set>
 #include <utility>
 
 namespace HackerElite {
@@ -1104,9 +1105,12 @@ struct PublicServicePage::State {
         });
         command("lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
         command("lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
+        std::set<std::uint32_t> subnetSources;
+        for (const auto &node : lan->topology.nodes)
+            subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
         auto eligible = lan->topology.nodes | std::views::filter([&](const LanNode &node) {
             return lan->visibility(node) != 0 || node.scan.has_value() || node.receiverFrequency.has_value() ||
-                node.lock || node.authentication || node.isolationBridge ||
+                node.lock || node.authentication || node.isolationBridge || subnetSources.contains(node.id) ||
                 std::ranges::any_of(lan->topology.links, [&node](const LanLink &link) {
                     return link.probe && (link.from == node.id || link.to == node.id);
                 });
@@ -1132,7 +1136,11 @@ struct PublicServicePage::State {
                              node.kind == LanNodeKind::SessionKeyServer ? "view.session-key-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
-            auto preview = prepare(key, RemoteTextStyle::Button, previewBounds);
+            const auto previewValue = node.validSubnets.empty() ? lookup(key) :
+                shared.content->catalogs().format(shared.locale,
+                    "org.hackerelite.base:public-service.lan-router.view.subnet-preview", {{"kind", known.text}});
+            auto preview = prepareRemoteText(shared.data, shared.assets->fonts, previewValue,
+                                             RemoteTextStyle::Button, previewBounds, reference);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
             lanAction(button, [id = node.id](State &s) {
@@ -1239,7 +1247,8 @@ struct PublicServicePage::State {
             const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
             const auto *bridgeLabel = node.bridgeLabel(inspected.isolationBridge);
             const bool related = controller || guard || authLock == id || bridgeLabel;
-            if (!visibility && !related) continue;
+            const bool subnet = std::ranges::find(inspected.validSubnets, id) != inspected.validSubnets.end();
+            if (!visibility && !related && !subnet) continue;
             const auto bounds = node.known.bounds;
             check(SDL_SetRenderClipRect(&renderer, &bounds));
             if (visibility) {
@@ -1255,6 +1264,11 @@ struct PublicServicePage::State {
                 else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
                 const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
                 check(SDL_RenderRect(&renderer, &marker));
+            }
+            if (subnet) {
+                check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
+                const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
+                check(SDL_RenderFillRect(&renderer, &underline));
             }
             if (node.node->id == lan->inspected) {
                 check(SDL_SetRenderClipRect(&renderer, &node.preview.bounds));

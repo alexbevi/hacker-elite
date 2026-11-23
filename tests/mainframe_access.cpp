@@ -2160,6 +2160,27 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
     clickNode(hub);
     clickNode(guarded);
     require(game.lanPath().back() == hub, "Protected terminal accepted an unspoofed route");
+    require(t.button("lan_node_preview")->caption == "Terminal (allowed subnets are underlined)",
+            "The subnet preview did not explain the markers");
+    const auto checkSubnets = [&](bool marked) {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        require(bool(pixels), "Could not read subnet markers");
+        const auto hasUnderline = [&](unsigned id) {
+            const auto bounds = t.button("lansystem " + std::to_string(id))->bounds;
+            SDL_Color color{};
+            require(bounds.w > 0 && SDL_ReadSurfacePixel(pixels.get(), bounds.x + 6, bounds.y + bounds.h - 4,
+                &color.r, &color.g, &color.b, nullptr), "Could not read subnet marker pixel");
+            return color.r == 101 && color.g == 200 && color.b == 241;
+        };
+        for (const auto id : subnets)
+            require(hasUnderline(id) == marked, "Subnet marker did not follow the inspected terminal");
+        require(!hasUnderline(router), "Subnet preview marked the unrelated router");
+    };
+    checkSubnets(true);
+    clickNode(hub);
+    checkSubnets(false);
 
     const auto spoof = t.launch("LAN_Spoof", 6);
     if (f.name == "lan-generated-subnet-refused") {

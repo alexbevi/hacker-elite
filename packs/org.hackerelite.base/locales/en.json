@@ -2606,6 +2606,7 @@
     "public-service.lan-router.view.reset": "Reset",
     "public-service.lan-router.view.connect": "Connect",
     "public-service.lan-router.view.unknown": "Unknown",
+    "public-service.lan-router.view.subnet-preview": {"format": "icu-mf1", "text": "{kind} (allowed subnets are underlined)", "arguments": {"kind": "string"}},
     "public-service.lan-router.view.router": "Router",
     "public-service.lan-router.view.hub": "Hub",
     "public-service.lan-router.view.main-server": "Main Server",

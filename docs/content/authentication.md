@@ -1019,7 +1019,9 @@ scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-prob
 targets a visible node and can reveal its incident links. The view uses committed
 node and link visibility for the next selection. At a subnet-restricted node,
 a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
-Existing path prefixes remain available. Reset and disconnect clear the spoof.
+Inspecting the restricted node underlines its allowed subnets on the map,
+including at positions of undiscovered nodes. The markers leave discovery
+and traversal to the usual checks. Existing path prefixes remain available. Reset and disconnect clear the spoof.
 Saved authored link anchors place each end relative to its node rectangle. A
 fully discovered link joins the two anchors. A one-sided discovery shows only
 the marker at the known anchor. Links without authored anchors use the existing
