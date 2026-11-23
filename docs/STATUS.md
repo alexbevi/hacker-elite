@@ -89,7 +89,8 @@ and [test-selection policy](TESTING.md).
   show node status and retain authored fax clues across reload.
   [Captured dial-up entry](content/authentication.md#lan-dial-up-entry) uses the
   modem node and the owning computer's logs. LAN View and Reset use its
-  separate password challenge. [Captured terminals](content/authentication.md#captured-lan-terminals)
+  separate password challenge. Direct dialling and password acceptance reveal
+  the modem status and note over two seconds. [Captured terminals](content/authentication.md#captured-lan-terminals)
   open their own password field and return to a scoped success page.
   [Captured authentication servers and locks](content/authentication.md#captured-lan-authentication-servers-and-locks)
   gate staged traversal and probe discovery until the assigned lock is open.

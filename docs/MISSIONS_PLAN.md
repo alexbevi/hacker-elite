@@ -76,7 +76,8 @@ The bundled 1.31 Linux demo calls the same set of typed constructors.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes
 use generated numbers.
-Modems reached from LAN View use a separate password challenge.
+Modems reached from LAN View use a separate password challenge. Direct
+dialling and password acceptance reveal modem status over two seconds.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support
 their status page and node-local password. [Captured lock controls](content/authentication.md#captured-lan-authentication-servers-and-locks)
 use the authentication server's password and cypher, and independently retain

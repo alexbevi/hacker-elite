@@ -950,10 +950,15 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     if (!internal) {
         require(game.state()->route.back() == modemNumber && game.currentLanNode() && game.currentLanNode()->id == 24 &&
                 !game.lanPasswordNode() && !game.remoteIdentity() &&
-                t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos &&
-                t.button("messagescreen_message")->caption.ends_with(modemNote) &&
                 !t.desktop.buttons().get("passwordscreen_password") && bool(t.desktop.buttons().get("hud_lanview")) == hud,
                 "Dial-up entry did not select the modem status as Guest");
+        const auto caption = t.button("messagescreen_message");
+        require(!caption->caption.ends_with(modemNote), "Dial-up status appeared in full on entry");
+        t.frame(true, hud ? 899 : 1999);
+        require(!caption->caption.empty() && !caption->caption.ends_with(modemNote), "Dial-up status completed early");
+        t.frame(true, 1);
+        require(caption->caption.find(modemNumber) != std::string::npos && caption->caption.ends_with(modemNote),
+                "Dial-up status did not finish revealing its number and note");
         require(game.currentLanNode()->visibility == 2, "Successful dial did not reveal its modem");
         const auto &log = physical()->logs->entries().back();
         require(log.visible && log.visible == log.original && log.visible->type == 2,
@@ -990,9 +995,13 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         const auto *identity = game.remoteIdentity();
         require(identity && identity->name == "Admin" && identity->security == 1 &&
                 !game.lanPasswordNode() && !game.permitsRemote(RemoteOperation::ListFiles) &&
-                !t.desktop.buttons().contains(field) && t.button("messagescreen_message")->caption.find(modemNumber) != std::string::npos &&
-                t.button("messagescreen_message")->caption.ends_with(modemNote),
+                !t.desktop.buttons().contains(field),
                 "Accepted modem password did not open the status with scoped authority");
+        const auto caption = t.button("messagescreen_message");
+        require(!caption->caption.ends_with(modemNote), "Modem status appeared in full after authentication");
+        t.frame(true, 2000);
+        require(caption->caption.find(modemNumber) != std::string::npos && caption->caption.ends_with(modemNote),
+                "Accepted modem status did not finish revealing its number and note");
         const auto &entry = physical()->logs->entries().back();
         require(entry.visible && entry.original == entry.visible && entry.visible->data[0] == "Password authentication accepted",
                 "Modem challenge did not write to the physical access log");
@@ -1720,6 +1729,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.frames(10);
             require(!game.state()->connected, "Could not disconnect before dialling the note");
             t.dial("messagescreen_message", number);
+            t.frame(true, 1000);
             require(game.currentLanNode()->id == modem && game.state()->route.back() == number &&
                     !game.remoteIdentity() && t.button("messagescreen_message")->caption.find(number) != std::string::npos,
                     "Number from terminal note did not reach its modem");
@@ -1960,6 +1970,7 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
     Tour t(f, renderer);
     t.dial("messagescreen_message", number);
+    t.frame(true, 1000);
     require(game.lanEntryNode()->id == modem && game.currentLanNode()->id == modem && !game.lanPasswordNode() &&
             !game.remoteIdentity() && t.button("messagescreen_message")->caption.find(number) != std::string::npos,
             "Direct dial-up did not open the generated modem as a guest");
@@ -2022,6 +2033,7 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frames(4);
     require(game.remoteIdentity() && !game.remotePrincipal() && !game.lanPasswordNode(),
             "Reset did not accept a modem-scoped password");
+    t.frame(true, 2000);
     require(t.button("messagescreen_message")->caption.find(number) != std::string::npos,
             "Generated modem password did not return to its own status");
     const auto &accepted = physical()->logs->entries().back();

@@ -2494,6 +2494,9 @@ digits as a dial-up number. It adds kind `0x0b` with a difficulty-200
 PasswordScreen as its internal entry and a status MessageScreen as its password
 destination. The location stores that status screen and the modem node index
 separately. The challenge uses the supplied security class's password source.
+Both direct dialling and password acceptance open the same MessageScreen.
+Its body reveals over 2,000 ms through `MessageScreenInterface::Create`
+`0x080a5400`.
 
 `Connection::Connect` `0x08120520` retains the dialled location in the route
 and resolves it through `VLocation::GetComputer` for the physical log bank.
@@ -2521,8 +2524,9 @@ the modem's remembered code. [Generated modem layouts](#generated-lan-modem)
 use the same location and password contracts.
 `lan-modem-contract` exercises direct Links and map entry, offline/private
 admission, both password screens through the shared computer, physical logs,
-and saved modem visibility after reopening. A trace fixture covers resolving
-a dial-up source.
+and saved modem visibility after reopening. It checks the status reveal
+on direct dialling with and without LAN View and after the modem password.
+A trace fixture covers resolving a dial-up source.
 
 #### LAN terminal entry
 

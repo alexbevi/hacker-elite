@@ -1142,7 +1142,8 @@ dialling preserves the number in the route. The selected connection rule sees
 the actual location addresses and the owning computers' company and admission
 facts. A successful dial starts at the modem with Guest authority, saves it
 as identified and opens its company-titled status even without the LAN View
-upgrade.
+upgrade. The status body reveals the dial-up number and any authored note
+over two seconds.
 
 LAN View uses the modem as the entry node on that connection. Reaching a modem
 through a staged path, or resetting an alternate connection to its modem,
@@ -1150,8 +1151,9 @@ opens its separate difficulty-200 PasswordScreen. Reset preserves the dialled
 route and reopens LAN View. The modem password is distinct from the main
 server's challenge. Password Breaker binds to the current field and keys
 remembered modem codes by dial-up number. A match grants Admin/1 within the
-modem and writes the password acceptance log. Access to the main-server
-services still requires entering and finishing that server's parent.
+modem and writes the password acceptance log. The accepted modem status
+starts the same two-second reveal. Access to the main-server services still
+requires entering and finishing that server's parent.
 Moving nodes or disconnecting retires the modem's authority.
 
 Files, the security systems and log banks belong to the canonical computer.

@@ -145,7 +145,6 @@ struct PublicServicePage::State {
             LockCommands commands;
         };
         std::optional<BridgePage> bridge;
-        std::map<std::uint32_t, RemoteText> modems;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
@@ -542,7 +541,7 @@ struct PublicServicePage::State {
             }
             auto selection = dialUpEntry && !lan ? modemMessage(route.back()) : lookup("body");
             auto caption = lanStatus(selection, entry, bodyBounds);
-            if (!lan && !dialUpEntry) {
+            if (!lan) {
                 body = std::move(selection);
                 body.message.text = std::move(caption.text);
                 reveal = std::make_unique<CaptionReveal>(shared.data);
@@ -759,7 +758,8 @@ struct PublicServicePage::State {
         case LanNodeKind::IsolationBridge: return lan->bridge->body;
         case LanNodeKind::RadioTransmitter: return lan->transmitter->body;
         case LanNodeKind::Modem:
-            return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
+            if (modemPasswordPending()) return *lan->guarded;
+            [[fallthrough]];
         case LanNodeKind::MainServer:
         case LanNodeKind::LogServer:
         case LanNodeKind::Router:
@@ -777,7 +777,7 @@ struct PublicServicePage::State {
         return prepareRemoteText(shared.data, shared.assets->fonts, selection, style, bounds, reference);
     }
     const LanView::NodeStatusPage *nodeStatusPage() const {
-        if (!lan) return nullptr;
+        if (!lan || modemPasswordPending()) return nullptr;
         if (atAuthentication()) return &*lan->authentication;
         if (const auto status = lan->informationalNodes.find(lan->current); status != lan->informationalNodes.end())
             return &status->second;
@@ -917,9 +917,13 @@ struct PublicServicePage::State {
         for (const auto &location : snapshot.hosts) {
             if (!location.lanDialUp || location.lanDialUp->computer != snapshot.computerAddressAt(route.back())) continue;
             const auto id = location.lanDialUp->node;
-            lan->modems.emplace(id, lanStatus(modemMessage(location.address), lan->topology.find(id), text[2].bounds));
+            auto entry = modemMessage(location.address);
+            auto body = lanStatus(entry, lan->topology.find(id), text[2].bounds);
+            entry.message.text = body.text;
+            lan->informationalNodes.emplace(id,
+                LanView::NodeStatusPage{std::move(entry), {}, lan->guardedSubtitle, {}, std::move(body), {}});
         }
-        if (!lan->modems.empty()) {
+        if (!lan->informationalNodes.empty()) {
             lan->guarded = prepare("modem.guarded", RemoteTextStyle::Body, text[2].bounds);
             lan->openPassword = prepare("modem.open", RemoteTextStyle::Button, {296, 370, 96, 24});
             lan->modemGate = controls.add("lan_modem_password", lan->openPassword->bounds);
