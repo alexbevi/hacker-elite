@@ -15,19 +15,27 @@ from security_reset import WORDS
 def reference(kinds, seed, words=WORDS):
     state = seed
     pool = words.split()
+    capacity = ((len(pool) + 99) // 100) * 100
+
     def draw(low, high):
         nonlocal state
         state ^= state >> 13
         state ^= (state << 21) & 0xffffffff
         state ^= state >> 11
         return low + ((state * 0xDEADBF03) & 0xffffffff) % (high-low+1)
+    def password_word():
+        while True:
+            slot = draw(0, capacity - 1)
+            if slot < len(pool):
+                return pool[slot]
+
     passwords = []
     for kind in kinds:
         if kind == 'internic':
-            value = pool[draw(0,len(pool)-1)]
+            value = password_word()
         else:
-            assert len(pool[draw(0,len(pool)-1)]) <= 8
-            value = list(pool[draw(0,len(pool)-1)][:8])
+            assert len(password_word()) <= 8
+            value = list(password_word()[:8])
             value += [0]*(8-len(value))
             for _ in range(draw(0,4)):
                 index = draw(0,7)
@@ -113,6 +121,8 @@ def fixtures(root, base):
     (root/'unique-words.bin').write_bytes(unique)
     expected = reference(max_kinds+['bank']*251,12345,unique)
     write_json(root/'unique.json',{'after':expected['after'],'last':expected['passwords'][-1]})
+    expected = reference(max_kinds + ['bank'] * 251, 12345, b'a')
+    write_json(root/'one-word.json', {'after': expected['after'], 'last': expected['passwords'][-1]})
 
 
 if __name__ == '__main__':

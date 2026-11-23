@@ -170,7 +170,10 @@ records its special mission and news, then disconnects. Introversion's
 unlisted address. OCP, Steve Jackson Games and Uplink credits open their
 [static notices](content/authentication.md#fixed-site-notices).
 The opening places InterNIC and Uplink's sites during their constructors,
-before the associated password, account or bank draws.
+before the associated password, account or bank draws. The [fixed-service
+password rule](evidence/password-administration.md#fixed-service-challenge-draw-order)
+retries draws that land on vacant wordlist slots. Other opening password
+factories still select directly from populated slots.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 Valid parallel and loopback link rows retain both discovery draws. Authored

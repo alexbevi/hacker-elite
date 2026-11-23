@@ -24,14 +24,18 @@ not use GenerateComplexPassword's additional selection/mutation draws. The selec
 standalone initializer preserves this distinction; its preparation order is
 defined separately from native full-world generation.
 
-World constructors at 0x08171c30 and 0x081715f0 load data/wordlist.txt with
-fscanf("%s\n") and World::CreatePassword at 0x08170990. CreatePassword copies the
-word and appends it to the password DArray. They do not remove the final token.
-The supported dense pool needs no invalid-index retry. GenerateComplexPassword
-at 0x0813fe10 consumes a checked discarded word, a copied word truncated to eight
-bytes, R(5), then R(8)/R(26) index/letter pairs. Writes beyond an earlier NUL remain
-invisible. Overlong discarded-word/native assertion paths are explicitly rejected
-by the supported standalone rule rather than reproducing the assertion.
+World constructors at `0x08171c30` and `0x081715f0` load `data/wordlist.txt`
+with `fscanf("%s\n")` and retain the final word. They set the password array's
+growth step to 100. `World::CreatePassword` `0x08170990` copies each word into
+the first vacant slot via `DArray::PutData` `0x0804f420`. The array starts at
+size zero and grows only when full. `DArray::Size` `0x08050a00` returns the
+allocated extent, so `GeneratePassword` retries draws that land beyond the
+populated words.
+
+`GenerateComplexPassword` `0x0813fe10` checks and discards one selected word,
+copies another truncated to eight bytes, then draws R(5) and that many
+R(8)/R(26) index/letter pairs. Writes beyond an earlier NUL remain invisible.
+The standalone rule rejects a discarded word longer than eight bytes.
 
 ### Fixed-service challenge draw order
 
@@ -46,10 +50,11 @@ at `0x08157500` draws a separate `GenerateComplexPassword` value at
 `0x0813fe10` for the difficulty-300 administration child.
 
 The selected services phase captures those challenges in that order before
-ordinary companies. The initializer uses the existing missing-challenge
-rule's simple and complex password helpers. Independent vectors check the
-three draw positions, the selected replacement and known challenge
-preservation across encoding and reopening. [Ordered fixed sites](initialized-computers.md#remaining-fixed-site-births)
+ordinary companies. The fixed-service initializer and missing-challenge
+rule use the allocated extent and retry vacant slots for each word selection.
+Independent vectors check simple and complex credentials, later locations,
+the bank cursor and final RNG with a partial block, plus selected replacement
+and known challenge preservation across encoding and reopening. [Ordered fixed sites](initialized-computers.md#remaining-fixed-site-births)
 draw positions at each service before its local credentials.
 [Opening contract](../content/world.md#fixed-services-during-session-opening).
 
@@ -439,7 +444,9 @@ inferred from their presence. See the [storage contract](../content/records.md#p
 Selected initialized-computers-v3 password_challenges prepares only missing
 canonical InterNIC/player-bank/financial-bank challenges, with scoped kind/write,
 resource and RNG hosts. Default Lua uses the recovered simple/complex password
-paths and 70/300 difficulties. C++ requires exactly one write per authorized
+paths and 70/300 difficulties. The provider allows 65,536 host calls. The cohort
+check pairs 255 missing challenges with a one-word pool to cover repeated
+vacant-slot draws. C++ requires exactly one write per authorized
 missing target and validates the whole candidate before returning it. The phase
 runs after financial preparation when opening has its mounted source, in captured
 computer-vector order. That is a deliberate standalone new/legacy preparation

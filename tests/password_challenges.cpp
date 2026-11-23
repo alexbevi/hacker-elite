@@ -200,6 +200,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(uniqueResult.randomSeed==uniqueExpected.at("after").get<std::uint32_t>() &&
                 uniqueResult.companyWorld->computers.back().passwordChallenge->password==uniqueExpected.at("last").get<std::string>(),
             "Maximum unique password pool exceeded its admitted budget or changed draws");
+    stage = "one-word pool at maximum cohort";
+    const auto oneWordResult = preparePasswordChallenges(content, maximum, [](auto) {
+        return std::vector<std::uint8_t>{'a'};
+    });
+    const auto oneWordExpected = json(root/"one-word.json");
+    require(oneWordResult.randomSeed == oneWordExpected.at("after").get<std::uint32_t>() &&
+                oneWordResult.companyWorld->computers.back().passwordChallenge->password ==
+                    oneWordExpected.at("last").get<std::string>(),
+            "One-word pool exhausted the script budget or changed the retry sequence");
     stage = "opening and publication";
     const auto home=root/"saved"; fs::create_directory(home); OnboardingProfiles profiles(home);
     auto checkpoint=profile; checkpoint.stage=OnboardingProfile::Stage::GatewaySelected;

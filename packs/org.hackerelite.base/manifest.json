@@ -1531,7 +1531,7 @@
       "limits": {
         "heap_bytes": 1048576,
         "instructions": 2000000,
-        "host_calls": 4096
+        "host_calls": 65536
       },
       "state_schema": null
     },

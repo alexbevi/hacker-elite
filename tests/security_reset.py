@@ -22,10 +22,11 @@ def computer(index=0, **values):
     return result
 
 
-def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
+def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None, *, word_step=1):
     state = seed
     passwords, enabled, lost = [], [], []
     pool = words.split()
+    capacity = ((len(pool) + word_step - 1) // word_step) * word_step
 
     def draw(low, high):
         nonlocal state
@@ -34,12 +35,18 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
         state ^= state >> 11
         return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
+    def password_word():
+        while True:
+            slot = draw(0, capacity - 1)
+            if slot < len(pool):
+                return pool[slot]
+
     def password():
         if not pool or b'\0' in words:
             raise ValueError('pool')
-        if len(pool[draw(0, len(pool)-1)]) > 8:
+        if len(password_word()) > 8:
             raise ValueError('discarded')
-        value = list(pool[draw(0, len(pool)-1)][:8])
+        value = list(password_word()[:8])
         value += [0] * (8-len(value))
         for _ in range(draw(0, 4)):
             index = draw(0, 7)

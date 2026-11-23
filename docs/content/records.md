@@ -330,12 +330,11 @@ host calls reject; each invocation receives only its scoped domain hosts.
 Private script errors are suppressed at this owner. Limits are the selected
 manifest's existing bounded VM/instruction/host-call budgets.
 
-The base initializer allows 2,000,000 instructions, a 1 MiB heap and 4,096 host
-calls. Its byte-wise password-pool parser must admit resources up to the host's
-65,536-byte bound; the former 200,000-instruction limit rejected the valid retail
-24,919-byte pool. The larger bounded budget changes no rule, numeric/RNG order,
-host API or saved schema. Budget failure categories survive the sanitized C++
-boundary for startup feedback; arbitrary script error text remains private.
+The base initializer allows 2,000,000 instructions, a 1 MiB heap and 65,536
+host calls. The parser admits password resources up to 65,536 bytes. The host
+call budget covers vacant-slot retries when many challenges are missing.
+Startup feedback retains the VM's failure category and keeps script error
+text private.
 
 ```text
 has_world() -> boolean
@@ -457,9 +456,10 @@ known-fact return. Private payloads are suppressed; VM budget reasons survive.
 Default Lua processes cohort indices in order. InterNIC draws one pool word and
 uses difficulty 70. Banks use the existing complex-password draws and difficulty
 300. The pool retains its final token, parses ASCII whitespace and is read once
-per invocation. Empty/NUL pools and overlong native assertion cases reject.
-The existing worst-case check admits challenges on 255 non-gateway targets with
-a 65,536-byte resource. [Body 53](sessions.md#saved-world-capacity) raises the
+per invocation. Each word draw samples the allocated extent in blocks of 100
+and retries vacant slots. Empty or NUL-containing pools and discarded words
+longer than eight bytes fail. The checks prepare 255 challenges from a one-word
+pool and from a 65,536-byte resource. [Body 53](sessions.md#saved-world-capacity) raises the
 physical host/computer bound to 512; financial-bank collection limits are unchanged.
 This missing-fact preparation runs after financial world preparation. It
 skips challenges captured at birth. Existing known facts and RNG are

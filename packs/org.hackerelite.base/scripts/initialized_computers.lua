@@ -14,10 +14,16 @@ local function words()
     passwords = result
     return result
 end
-local function password()
+local function password_word()
     local pool = words()
-    if #pool[host.random(1, #pool)] > 8 then error("Discarded password exceeds native capacity") end
-    local value, buffer = pool[host.random(1, #pool)], {}
+    local capacity = ((#pool + 99) // 100) * 100
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #pool
+    return pool[slot]
+end
+local function password()
+    if #password_word() > 8 then error("Discarded password exceeds native capacity") end
+    local value, buffer = password_word(), {}
     for i = 1, 8 do buffer[i] = string.byte(value, i) or 0 end
     for _ = 1, host.random(0, 4) do
         local index = host.random(1, 8)
@@ -32,8 +38,7 @@ local function password()
 end
 local function challenge(kind)
     if kind == "internic" then
-        local pool = words()
-        return pool[host.random(1, #pool)], 70
+        return password_word(), 70
     elseif kind == "bank" then
         return password(), 300
     end
@@ -101,8 +106,7 @@ local function early_fixed_sites()
     fixed_location(market, market_name, "Government", true)
     fixed_computer(market, market_name, "Government", 20, 9, 120)
     for _, kind in ipairs({1, 4}) do host.system(market, kind, 1, true) end
-    local pool = words()
-    host.account(market, "admin", pool[host.random(1, #pool)], 1)
+    host.account(market, "admin", password_word(), 1)
     host.account(market, "guest", "guest", 10)
     host.role("stock-market", market)
 
