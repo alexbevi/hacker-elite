@@ -433,6 +433,37 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                 std::ranges::none_of(game.state()->worldSchedule->events, matchesFollowUp),
             "The award follow-up did not dispatch after reopening");
 }
+void campaignInfectionEffects(const ContentSet &selected, SessionState seed) {
+    seed.plotRevelationVersion = 0.25f;
+    auto &computers = seed.companyWorld->computers;
+    auto &target = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
+    target.revelationVersion = 0.0f;
+    target.logs.emplace();
+    target.logs->append({seed.date, "192.0.2.1", "Fixture", 1});
+    const auto oldLogs = *target.logs;
+    const auto oldFiles = *seed.findHost(Test::companyInternal)->files;
+    for (const auto mask : {0u, 1u, 2u, 4u}) {
+        auto candidate = seed;
+        WorldSchedule schedule;
+        const auto effects = runPlotScene(selected, candidate, schedule, {32, mask + 1}, {});
+        const auto &infected = *candidate.findComputer(Test::companyInternal);
+        const auto &files = *candidate.findHost(Test::companyInternal)->files;
+        require(infected.revelationVersion == 1.0f && infected.revelationDate == candidate.date &&
+                    candidate.plotInfections == std::vector<std::string>{Test::companyInternal} &&
+                    infected.running == (mask != 1) &&
+                    (mask == 2 ? files.formatted() && std::ranges::none_of(files.entries(), [](const auto &file) {
+                        return file.has_value();
+                    }) : files == oldFiles) &&
+                    (mask == 4 ? infected.logs->entries().empty() : *infected.logs == oldLogs) &&
+                    effects.computersChanged && effects.computerLogsChanged == (mask == 4),
+                "A Lua-selected infection effect modified an unselected computer property");
+    }
+    auto candidate = seed;
+    WorldSchedule schedule;
+    rejects([&] { (void)runPlotScene(selected, candidate, schedule, {32, 9}, {}); });
+    require(candidate.sameWorld(seed), "An unknown infection effect changed the candidate");
+}
+
 void campaignInfection(const ContentSet &selected, const ContentSet &failing,
                        const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "internal@Arunmor.net";
@@ -1186,6 +1217,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,
                     root / "campaign-attachment", ReplyEvidence::Attachment);
     campaignSpecials(selected("special-campaign"), selected("special-campaign-error"), known, root / "campaign-special");
+    campaignInfectionEffects(selected("infection-effects"), known);
     campaignInfection(selected("infection-objective"), selected("infection-objective-error"), known,
                       root / "campaign-infection-save");
     campaignNotice(selected("campaign-notice"), known, root / "campaign-notice-save");

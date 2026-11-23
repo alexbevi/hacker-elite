@@ -180,7 +180,9 @@ local function launch_arunmor_infection(date)
     local attempts = host.infection_attempts()
     local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
     local report = "org.hackerelite.base:plot.launch."
-    host.infect_computer_with_news(target, 1.0, true, report .. "headline." .. order, report .. "details.partial")
+    local stop_computer, format_files, clear_logs = 1, 2, 4
+    host.infect_computer_effects_with_news(target, 1.0, stop_computer | format_files | clear_logs,
+        report .. "headline." .. order, report .. "details.partial")
     host.set_campaign_program_version("faith", 0.2)
     host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
 end

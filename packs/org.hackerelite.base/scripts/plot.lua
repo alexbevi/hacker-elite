@@ -2,13 +2,15 @@
 local launch_details = { "blocked", "protected", "partial", "unprotected" }
 
 local function launch(version, trace)
-    if not host.launch_infection or host.infection_version() ~= 0 then return end
+    if not host.launch_infection_effects or host.infection_version() ~= 0 then return end
     local running, systems = host.infection_running_systems(), host.infection_systems()
     local exposure = 1
     if running ~= systems then exposure = running == 0 and 3 or 2 end
     if trace == 2 then exposure = 0
     elseif trace == 1 then exposure = exposure - 1 end
-    host.launch_infection(exposure > 0, version <= 1)
+    local stop_computer, format_files, clear_logs = 1, 2, 4
+    local effects = version <= 1 and (stop_computer | format_files | clear_logs) or 0
+    host.launch_infection_effects(exposure > 0, effects)
     if version <= 1 then
         local attempts = host.infection_attempts()
         local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"

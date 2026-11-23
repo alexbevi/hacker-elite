@@ -711,6 +711,17 @@ publishes a type-6 story with the target address and the `company` and
 `computer` detail arguments. The console uses the same bulletin publisher.
 Runtime v408 records the host additions.
 
+`campaign-infection-effects-v1` replaces those scene launch bindings with
+`infect_computer_effects(address, version, effects) -> boolean` and, for
+scene version 33 and newer,
+`infect_computer_effects_with_news(address, version, effects, headline_key, details_key) -> boolean`.
+Lua combines `1` to stop the computer, `2` to format the file bank, and `4`
+to clear the log bank. `0` starts an infection without those immediate
+changes. The engine validates the selected banks and applies the effects
+before the outbreak callback. The same effect mask applies to the
+[console launch](security.md#selected-console-programs). Runtime v412
+adds these bindings.
+
 Act 2 scene 2 counts one attempt and launches Revelation 1.0 at Arunmor
 Internal Services when the Player has no saved faction choice. An existing
 infection keeps its version and banks. A clean target is shut down with the

@@ -79,13 +79,24 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
     if (computer.revelationVersion == 0.0f) computer.revelationDate = candidate.date;
     computer.revelationVersion = version;
 }
-void shutdownInfectedComputer(SessionState &candidate, SessionComputer &computer) {
-    auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
-    require(host != candidate.hosts.end() && host->files && computer.logs,
-            "Immediate infection shutdown requires captured banks");
-    computer.running = false;
-    host->files->format();
-    computer.logs.emplace();
+constexpr unsigned stopComputer = 1, formatFiles = 2, clearLogs = 4;
+constexpr unsigned legacyInfectionEffects = stopComputer | formatFiles | clearLogs;
+unsigned infectionEffects(const ScriptValue &value) {
+    const auto mask = std::get<std::int64_t>(value);
+    require(mask >= 0 && mask <= legacyInfectionEffects, "Invalid infection effects");
+    return static_cast<unsigned>(mask);
+}
+void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask) {
+    FileBank *files = nullptr;
+    if (mask & formatFiles) {
+        auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
+        require(host != candidate.hosts.end() && host->files, "Formatting requires a captured file bank");
+        files = &*host->files;
+    }
+    if (mask & clearLogs) require(computer.logs.has_value(), "Clearing logs requires a captured log bank");
+    if (mask & stopComputer) computer.running = false;
+    if (files) files->format();
+    if (mask & clearLogs) computer.logs.emplace();
 }
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
@@ -285,6 +296,7 @@ struct PlotHosts {
     bool agentPersonalDelivery = false;
     bool closeAgentHome = false;
     bool sceneInfectionNews = false;
+    bool explicitInfectionEffects = false;
     bool publishVersionReport = false;
     bool *deferredReply = nullptr;
 };
@@ -993,19 +1005,29 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 active();
                 return std::int64_t(std::ranges::count(target->security.systems, true, &SecuritySystemState::enabled));
             }});
-            hosts.push_back({"launch_infection", {Boolean, Boolean}, Nil, [&, target](auto args) -> ScriptValue {
+            const auto launchInfection = [&, target](bool succeeded, unsigned mask) {
                 active();
                 require(candidate.plotRevelationVersion && target->running && target->revelationVersion == 0.0f && !launched,
                         "Console infection launch requires a running, known clean computer");
                 launched = true;
                 if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
-                if (!std::get<bool>(args[0])) return {};
+                if (!succeeded) return;
                 recordInfection(candidate, *target, capabilities.launchVersion);
-                if (std::get<bool>(args[1])) shutdownInfectedComputer(candidate, *target);
+                applyInfectionEffects(candidate, *target, mask);
                 observeInfection(content, candidate, &schedule, target->address, random, cancellation);
                 effects.computersChanged = true;
-                return {};
-            }});
+            };
+            if (capabilities.explicitInfectionEffects) {
+                hosts.push_back({"launch_infection_effects", {Boolean, Integer}, Nil, [launchInfection](auto args) -> ScriptValue {
+                    launchInfection(std::get<bool>(args[0]), infectionEffects(args[1]));
+                    return {};
+                }});
+            } else {
+                hosts.push_back({"launch_infection", {Boolean, Boolean}, Nil, [launchInfection](auto args) -> ScriptValue {
+                    launchInfection(std::get<bool>(args[0]), std::get<bool>(args[1]) ? legacyInfectionEffects : 0);
+                    return {};
+                }});
+            }
             hosts.push_back({"infection_news", {String, String}, Nil, [&, target](auto args) -> ScriptValue {
                 active();
                 require(launched && !launchReported, "Infection news requires one unreported launch");
@@ -1081,7 +1103,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
             return {};
         }});
-        const auto infectComputer = [&](auto args) -> const SessionComputer * {
+        const auto infectComputer = [&](auto args, unsigned mask) -> const SessionComputer * {
             active();
             const auto &address = std::get<std::string>(args[0]);
             const auto version = std::get<double>(args[1]);
@@ -1096,21 +1118,27 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     "Scene infection requires a computer with a known version");
             if (*target->revelationVersion > 0.0f) return nullptr;
             recordInfection(candidate, *target, stored);
-            if (std::get<bool>(args[2])) {
-                shutdownInfectedComputer(candidate, *target);
-                effects.computerLogsChanged = true;
-            }
+            applyInfectionEffects(candidate, *target, mask);
+            effects.computerLogsChanged |= (mask & clearLogs) != 0;
             observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return &*target;
         };
-        hosts.push_back({"infect_computer", {String, Number, Boolean}, Boolean, [infectComputer](auto args) -> ScriptValue {
-            return infectComputer(args) != nullptr;
+        const auto explicitEffects = capabilities.explicitInfectionEffects;
+        const auto effectsArgument = explicitEffects ? Integer : Boolean;
+        const auto mask = [explicitEffects](const ScriptValue &value) {
+            if (explicitEffects) return infectionEffects(value);
+            return std::get<bool>(value) ? legacyInfectionEffects : 0;
+        };
+        hosts.push_back({explicitEffects ? "infect_computer_effects" : "infect_computer",
+                {String, Number, effectsArgument}, Boolean, [infectComputer, mask](auto args) -> ScriptValue {
+            return infectComputer(args, mask(args[2])) != nullptr;
         }});
         if (capabilities.sceneInfectionNews) {
-            hosts.push_back({"infect_computer_with_news", {String, Number, Boolean, String, String}, Boolean,
-                    [&, infectComputer](auto args) -> ScriptValue {
-                const auto *target = infectComputer(args);
+            hosts.push_back({explicitEffects ? "infect_computer_effects_with_news" : "infect_computer_with_news",
+                    {String, Number, effectsArgument, String, String}, Boolean,
+                    [&, infectComputer, mask](auto args) -> ScriptValue {
+                const auto *target = infectComputer(args, mask(args[2]));
                 if (!target) return false;
                 appendInfectionNews(*target, args[3], args[4]);
                 return true;
@@ -1545,7 +1573,8 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
     }
     const auto result = runPlot(content, programTarget, "execute", candidate, schedule, args,
                                 {.programComputer = target, .recordTracer = tracer,
-                                 .launchVersion = launch && candidate.plotRevelationVersion ? program.version : 0.0f},
+                                 .launchVersion = launch && candidate.plotRevelationVersion ? program.version : 0.0f,
+                                 .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
                                 std::move(cancellation));
     selectPlotSceneDispatch(content, schedule);
     return {true, result.launched};
@@ -1608,7 +1637,9 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
-                    .sceneInfectionNews = sceneInfectionNews, .publishVersionReport = publishVersionReport},
+                    .sceneInfectionNews = sceneInfectionNews,
+                    .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
+                    .publishVersionReport = publishVersionReport},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

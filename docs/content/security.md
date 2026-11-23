@@ -1719,6 +1719,10 @@ is known.
   resisted. Success captures the executable version and the current date.
   Immediate success stops the computer and clears both banks before the
   optional outbreak callback.
+- With `campaign-infection-effects-v1`, `launch_infection_effects(succeeded,
+  effects)` replaces `launch_infection`. Lua combines `1` to stop the computer,
+  `2` to format its files, and `4` to clear its logs. A resisted attempt still
+  counts and applies none of the requested effects.
 - `infection_news(headline, details)` adds one type-6 report for the attempted
   launch, with the target address as `data1`. Details use named `computer`
   and `company` arguments.

@@ -87,6 +87,20 @@ def fixtures(root, base):
         return false
     end}""")
 
+    folder = root / 'infection-effects'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].extend(('plot-scene-v34', 'campaign-infection-effects-v1'))
+    scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
+    scene['script'] = 'scripts/effects.lua'
+    manifest['behaviors'] = {'scene': scene}
+    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / scene['script']).write_text("""return {run=function(date, act, scene)
+        assert(host.infect_computer_effects("10.20.30.41", 1.0, scene - 1))
+        return nil
+    end}""")
+
     for name in ('trace-mail-order', 'trace-mail-error'):
         folder = root / name
         manifest = gameplay_pack(folder)
