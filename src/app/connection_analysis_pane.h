@@ -24,6 +24,7 @@ public:
     bool scanning() const;
 
 private:
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const;
     RemoteText text(std::string_view key, SDL_Rect bounds, const MessageArguments &arguments = {}) const;
     void publish(std::string_view target, std::string_view name, std::span<const SecuritySystemState> systems,
                  bool available, bool revealed);

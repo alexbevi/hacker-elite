@@ -543,7 +543,7 @@
     "desktop.connection-analysis.close-tooltip": "Close Connection Analysis",
     "desktop.connection-analysis.gateway": "Your gateway",
     "desktop.connection-analysis.disconnected": "No remote connection",
-    "desktop.connection-analysis.scanning": "Scanning security system...",
+    "desktop.connection-analysis.scanning": "Scanning...",
     "desktop.connection-analysis.no-systems": "No security systems",
     "desktop.connection-analysis.unavailable": "Security details unavailable",
     "desktop.connection-analysis.unknown": "Unknown system",

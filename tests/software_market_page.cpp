@@ -185,27 +185,49 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("analysis_remote")->caption == "Remote: Fixture market" &&
                         !desktop.buttons().get("memory_title"),
                     "Analyser did not replace the local pane with the current target");
+            const auto proxy = button("analysis_system 0");
+            const auto firewall = button("analysis_system 1");
+            const auto monitorBadge = button("analysis_system 2");
+            const auto gateway = button("analysis_gateway")->bounds;
+            const auto remote = button("analysis_remote")->bounds;
+            require(gateway.y < proxy->bounds.y && proxy->bounds.y == firewall->bounds.y &&
+                        firewall->bounds.y == monitorBadge->bounds.y && remote.y > monitorBadge->bounds.y &&
+                        proxy->bounds.x < firewall->bounds.x && firewall->bounds.x < monitorBadge->bounds.x,
+                    "Analyser did not place ordered security badges between the endpoints");
+            const auto badgeCenterBlue = [&](const Button &badge) {
+                desktop.draw();
+                const SDL_Rect center{badge.bounds.x + 43, badge.bounds.y + 15, 1, 1};
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), &center), SDL_DestroySurface);
+                check(bool(pixels));
+                Uint8 r, g, b, a;
+                check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &a));
+                return b;
+            };
             advance(3000);
-            require(button("analysis_system 0")->caption == "Scanning security system...",
+            const auto scanningBlue = badgeCenterBlue(*monitorBadge);
+            require(proxy->caption == "Scanning..." && proxy->tooltip.empty(),
                     "Analyser revealed security before the whole-second threshold");
             advance(1000);
-            require(button("analysis_system 0")->caption == "Proxy / Active" &&
-                        button("analysis_system 1")->caption == "Firewall / Active" &&
-                        button("analysis_system 2")->caption == "Monitor / Active",
+            const auto activeBlue = badgeCenterBlue(*monitorBadge);
+            require(proxy->caption == "Proxy" && proxy->tooltip == "Proxy / Active" &&
+                        firewall->caption == "Firewall" && monitorBadge->caption == "Monitor" &&
+                        monitorBadge->tooltip == "Monitor / Active" && activeBlue > scanningBlue,
                     "Analyser did not reveal the current security systems in target order");
             const std::array<std::size_t, 1> monitor{2};
             auto change = session.prepareSystemDisable({monitor});
             session.commitSecurity(change);
             advance(4000);
-            require(button("analysis_system 2")->caption == "Monitor / Disabled",
-                    "Analyser refresh did not observe the committed security change");
+            require(monitorBadge->tooltip == "Monitor / Disabled" && badgeCenterBlue(*monitorBadge) < activeBlue,
+                    "Analyser refresh did not redraw the disabled system");
             click("hud_analyser");
             require(!desktop.buttons().get("analysis_close"), "Toolbar toggle did not close the pane");
             click("hud_analyser");
             click("worldmap_connect");
             advance(1);
             require(!session.state()->connected && button("analysis_remote")->caption == "No remote connection" &&
-                        button("analysis_system 0")->caption.empty(),
+                        button("analysis_system 0")->caption.empty() &&
+                        button("analysis_system 0")->tooltip.empty(),
                     "Disconnect left stale security labels in the pane");
             click("analysis_close");
             require(!desktop.buttons().get("analysis_close"), "Analyser title did not close the pane");
