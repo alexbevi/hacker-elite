@@ -2158,6 +2158,8 @@ field at offset 0x24 is 1. The server itself carries the references.
 `LanInterface::SelectSystem` `0x08077fe0` builds the guard markers from
 the clicked main server's slots after the nonzero visibility check. This
 also runs when visibility is 1 and the staged selection stays on another node.
+`LanBackgroundDraw` `0x08076ee0` checks that each marker refers to an
+existing slot and does not consult the lock's visibility.
 `LanGenerator::LoadLAN` `0x0812da90`
 dispatches each MAINSERVER row to `GenerateMainServer` `0x08127f30`.
 Each call creates its own Welcome and high-security screen chain and returns
@@ -2168,12 +2170,12 @@ remaps each node's guard references.
 The [standalone contract](../content/authentication.md#main-server-guard-locks)
 stores the three slots in body 76 and exposes them through the selected LAN
 factory. The route validator and the checked Probe host share the lock
-predicate. LAN View outlines identified guards. The existing authentication
+predicate. LAN View outlines guards at any discovery level. The existing authentication
 server or bridge controls each guard's lock state.
 
 `lan-main-server-guard-contract` exercises an authored topology. It checks the
-partial unlock, Probe, outlines before and after identification, ordered save
-fields and the main server's own entry gate. The session-record check rejects
+partial unlock, Probe, outlines for a discovered and a hidden guard, ordered
+save fields and the main server's own entry gate. The session-record check rejects
 malformed slots and references outside the LAN or to a different kind of node.
 The startup check imports a
 synthetic LAN with two main servers, reopens its save and verifies independent

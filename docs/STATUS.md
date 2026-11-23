@@ -64,8 +64,8 @@ and [test-selection policy](TESTING.md).
   open through normal dialling and retain their layout across saved restart.
   LAN View can stage and traverse captured unprotected hub paths. Inspecting
   a visible Unknown node shows its kind and preserves the staged selection.
-  Inspecting a visible main server marks its identified guards. Inspecting a
-  lock marks its authentication servers and isolation bridges. [LAN Scan](content/tasks.md#lan-scan)
+  Inspecting a visible main server marks its guards at any discovery level.
+  Inspecting a lock marks its authentication servers and isolation bridges. [LAN Scan](content/tasks.md#lan-scan)
   publishes saved node discoveries on captured topologies. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
   Authored link anchors persist and draw at the discovered endpoints after reopening.

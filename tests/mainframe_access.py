@@ -165,7 +165,7 @@ if __name__ == '__main__':
                     host.lan_node(address, "authentication", 0, 135, 2, 0, 1, "")
                     host.lan_node(address, "lock", 0, 270, 2, 0, 1, "")
                     host.lan_node(address, "authentication", 165, 135, 2, 0, 1, "")
-                    host.lan_node(address, "lock", 165, 270, 2, 0, 1, "")
+                    host.lan_node(address, "lock", 165, 270, 0, 0, 1, "")
                     host.lan_node(address, "terminal", 330, 270, 0, 0, 1, "lab-file")
                     host.lan_lock_state(address, 4, true, false)
                     host.lan_lock_state(address, 6, true, true)

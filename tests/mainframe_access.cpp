@@ -1254,6 +1254,13 @@ void disableGeneratedLanLock(Tour &t, unsigned lock) {
     require(!computer->lanTopology->find(lock)->lock->enabled, "Generated control did not disable its assigned lock");
     t.click("msgbox_close");
 }
+bool lanRelationshipMarker(SDL_Surface &pixels, int x, int y) {
+    SDL_Color color{};
+    require(SDL_ReadSurfacePixel(&pixels, x, y, &color.r, &color.g, &color.b, nullptr),
+            "Could not read LAN relationship marker pixel");
+    return color.r == 245 && color.g == 177 && color.b == 66;
+}
+
 void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -1301,15 +1308,14 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
         t.desktop.draw();
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
             SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
-        for (const auto guard : {firstLock, secondLock}) {
-            const auto bounds = t.button("lansystem " + std::to_string(guard))->bounds;
-            SDL_Color color{};
-            require(pixels && SDL_ReadSurfacePixel(pixels.get(), bounds.x, bounds.y + 10,
-                                                  &color.r, &color.g, &color.b, nullptr),
-                    "Could not read LAN guard marker pixel");
-            require((color.r == 245 && color.g == 177 && color.b == 66) == marked,
-                    "Guard marker did not follow the inspected node");
-        }
+        const auto first = t.button("lansystem " + std::to_string(firstLock))->bounds;
+        const auto secondX = t.button("lansystem " + std::to_string(secondAuth))->bounds.x;
+        require(pixels && lanRelationshipMarker(*pixels, first.x, first.y + 10) == marked &&
+                lanRelationshipMarker(*pixels, secondX, first.y + 10) == marked,
+                "Discovered and hidden guard markers did not follow the inspected node");
+        require(network().find(secondLock)->visibility == 0 &&
+                t.button("lansystem " + std::to_string(secondLock))->bounds.w == 0,
+                "Guard marker revealed a hidden lock to discovery or selection");
     };
     t.click("hud_lanview");
     node(hub);
@@ -1763,13 +1769,6 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
 }
 
-bool lanRelationshipMarker(SDL_Surface &pixels, int x, int y) {
-    SDL_Color color{};
-    require(SDL_ReadSurfacePixel(&pixels, x, y, &color.r, &color.g, &color.b, nullptr),
-            "Could not read LAN relationship marker pixel");
-    return color.r == 245 && color.g == 177 && color.b == 66;
-}
-
 void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto computer = [&] { return game.state()->findComputer(f.address); };
@@ -1791,12 +1790,13 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lansystem 7");
     t.click("lansystem 24");
     const auto controller = t.button("lansystem 25")->bounds;
+    const auto hiddenX = t.button("lansystem 3")->bounds.x;
     const auto checkControllers = [&](bool marked) {
         t.desktop.draw();
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
             SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
         require(pixels && lanRelationshipMarker(*pixels, controller.x, controller.y + 10) == marked &&
-                lanRelationshipMarker(*pixels, 61, controller.y + 10) == marked,
+                lanRelationshipMarker(*pixels, hiddenX, controller.y + 10) == marked,
                 "Lock inspection did not mark only its visible and hidden authentication servers");
         require(node(28)->visibility == 0 && t.button("lansystem 28")->bounds.w == 0 &&
                 game.lanPath().back() == 7 && game.currentLanNode()->id == 3,
