@@ -13,6 +13,7 @@ from extended_float import rounded
 from fixtures.central_mainframe import expected as expected_mainframe
 from gameplay_pack_fixture import gameplay_pack
 from lan_factory import expected as expected_lan
+from mission_generation import Random
 
 A = 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi'.split()
 B = ['Net', 'Systems', 'Labs']
@@ -20,16 +21,12 @@ WORDS = ['alpha', 'bravo', 'charlie']
 
 
 def reference(seed, initial, current, extra=False):
-    state = seed
+    random = Random(seed)
     e = lambda value: rounded(F(value), 64)
     f32 = lambda value: rounded(F(value), 24, -126)
 
     def draw(count):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return random.draw(0, count - 1)
 
     def normal(mean, variation):
         mean, variation, total = F(mean), F(variation), F(0)
@@ -66,7 +63,7 @@ def reference(seed, initial, current, extra=False):
         hosts.append(dict(address=address, x=x, y=y))
         return address, x, y
 
-    def password(): return WORDS[draw(len(WORDS))]
+    def password(): return random.password_word(WORDS)
 
     def complex_password():
         password()
@@ -92,18 +89,18 @@ def reference(seed, initial, current, extra=False):
         computers.append([internal, company + ' Internal Services Machine', company, x, y, 2, speed,
                           3 if size < 5 else 5 if size < 12 else 9, difficulty, systems, capacity,
                           [[1, {'Name': 'admin', 'Password': secret, 'Security': '1'}]]])
-        frame = expected_mainframe(dict(seed=state, size=size, company=company, words=WORDS), dict(hosts=hosts))
+        frame = expected_mainframe(dict(seed=random.state, size=size, company=company, words=WORDS), dict(hosts=hosts))
         hosts.append({key: frame[key] for key in ('address', 'x', 'y')})
-        state = frame['seed']
+        random.state = frame['seed']
         computers.append([frame['address'], company + ' Central Mainframe', company, frame['x'], frame['y'],
                           4, frame['speed'], 9, frame['difficulty'],
                           [[kind, level, True, False] for kind, level in frame['systems']], frame['capacity'],
                           [[1, {'Name': 'admin', 'Password': frame['password'], 'Security': '1'}]]])
-        lan = expected_lan(dict(size=size, words=WORDS), dict(random_state=state, hosts=hosts))
+        lan = expected_lan(dict(size=size, words=WORDS), dict(random_state=random.state, hosts=hosts))
         hosts.append({key: lan[key] for key in ('address', 'x', 'y')})
         if lan['alias']:
             hosts.append(lan['alias'])
-        state = lan['seed']
+        random.state = lan['seed']
         computers.append([lan['address'], company + ' Local Area Network', company, lan['x'], lan['y'],
                           64, 5, 9, 0, [[1, 5, True, False], [4, 5, True, False]], lan['capacity'],
                           [[1, {'Name': 'admin', 'Password': lan['admin'], 'Security': '1'}]]])
@@ -174,7 +171,7 @@ def reference(seed, initial, current, extra=False):
                 cursor += draw(14) * 86400 + draw(24) * 3600 + draw(60) * 60
     for computer in computers:
         if computer[5] == 8: computer[-1] = records.get(computer[0], [])
-    return {'after': state, 'banks': banks, 'people': people, 'computers': computers, 'companies': companies}
+    return {'after': random.state, 'banks': banks, 'people': people, 'computers': computers, 'companies': companies}
 
 
 def fixtures(root, base):

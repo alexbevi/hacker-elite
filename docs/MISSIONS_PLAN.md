@@ -178,8 +178,8 @@ constructors](evidence/password-administration.md#record-database-password-draws
 use the same retries. The [type-3 security reset](content/security.md#scheduled-security-resets)
 uses them for each rotated account. [Type-6 computer investigations](content/missions.md#breach-investigation-admission)
 and [ALL theft delivery](content/missions.md#all-theft-generation-candidates)
-use them for temporary accounts. The legacy financial initializer still needs
-the draw-order check.
+use them for temporary accounts. [Financial generation](content/financial-world.md#selected-financial-world-preparation)
+uses them for legacy bank-company credentials and individual bank accounts.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 Valid parallel and loopback link rows retain both discovery draws. Authored

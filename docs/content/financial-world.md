@@ -480,8 +480,10 @@ raw log fields. Existing raw-log bounds apply. Calendar/date helpers use the
 advance_date validates the signed offset result rather than saturating it.
 
 The default Lua provider selects the company/password resource paths and parses
-the token pools. Names can instead come from custom Lua tables. It declares the
-current account and seven bank companies. Each creates public access, Internal
+the token pools. Legacy Internal Services and bank administration password draws
+retry vacant slots in the wordlist's 100-slot blocks. The default declares the
+current account and seven bank companies. Custom providers can supply names from
+Lua tables. Each company creates public access, Internal
 Services, a mainframe, a LAN, and the public bank in that order. The default
 size range of 0 through 8 yields zero access terminals. The provider then creates
 one account per captured person, with credit, current selection and paired history.
@@ -538,7 +540,9 @@ first address, so same-name banks can produce repeated addresses within
 addresses in bank declaration order. All indices are zero-based.
 
 The default filters that indexed bank list to running, targetable banks outside
-Government before selecting the account bank or a history counterparty. With
+Government before selecting the account bank or a history counterparty. It draws
+the account password after the credit, cash-factor and optional loan draws. The
+password draw retries vacant wordlist slots before account-number allocation. With
 `financial-record-bank-birth-v1`, the provider also receives these operations:
 
 | Host | Contract |

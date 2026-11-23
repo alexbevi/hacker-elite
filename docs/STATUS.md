@@ -109,7 +109,8 @@ and [test-selection policy](TESTING.md).
   own contents before the record databases. Fixed services, company factories and
   all three record databases retry vacant wordlist slots. The scheduled security
   reset uses the same retries for rotated passwords. Computer investigations and
-  ALL theft delivery use them for temporary credentials. InterNIC and Player-bank
+  ALL theft delivery use them for temporary credentials. Financial generation
+  uses them for bank administration and individual accounts. InterNIC and Player-bank
   challenges draw during fixed construction, before ordinary companies.
   [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)

@@ -183,7 +183,9 @@ initializer uses the selected mainframe and LAN factories between Internal
 Services and the bank's placement. Their hosts and RNG advance the same
 candidate, affecting later bank placement and account draws. Employer Persons
 and stock use the [company birth contract](ordinary-missions.md#ordinary-company-lan-population). The
-bank keeps its existing complex-password draw and captured account model.
+legacy Internal Services draw and both words in the legacy public bank's
+complex-password draw retry vacant slots, following the
+[constructor evidence](password-administration.md#company-and-lan-password-draws).
 The existing initialized current account is referenced without changing its money,
 credentials, logs or unknown allocation cursor. Each captured person receives one
 owned account, an ordered reference, current index zero and credit facts.
@@ -388,8 +390,10 @@ It first chooses a real TYPE-8 bank, then draws credit `c = trunc(normal(10,10))
 and a cash factor `f = binary32(normal(1000,500))`. Loan is zero when c>=10.
 Otherwise it is
 `max(0, signed_hundreds(trunc(normal(10-c,5) * 1000)))`. It creates an account
-for the person with a generated password, cash `trunc((c-6) * f)` and that loan,
-and stores c as the person's credit rating. The cash product stays in x87
+for the person with cash `trunc((c-6) * f)` and that loan, and stores c as the
+person's credit rating. The call at `0x08152a7d` enters `GeneratePassword`
+`0x0813fd80`, which retries vacant slots in the allocated wordlist before account
+allocation. The cash product stays in x87
 extended precision until integer truncation; there is no product binary32 store.
 Person creation adds the loan to cash to obtain the account balance. Negative
 cash or balance must not be silently normalized away.

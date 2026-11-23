@@ -14,10 +14,12 @@ from criminal_record import reference as criminal
 from extended_float import rounded
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from mission_generation import Random
 
 
 def reference(seed, agent, indexed=False, fallback=False):
-    state = seed
+    random = Random(seed)
+    words = ['alpha', 'bravo', 'charlie']
     first = ['Ada', 'Robin']
     last = [f'Surname{i}' for i in range(160)]
     aliases = [f'Alias{i}' for i in range(80)]
@@ -26,11 +28,7 @@ def reference(seed, agent, indexed=False, fallback=False):
     f32 = lambda value: rounded(F(value), 24, -126)
 
     def draw(count):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return random.draw(0, count - 1)
 
     def normal(mean, variation):
         total = F(0)
@@ -67,8 +65,9 @@ def reference(seed, agent, indexed=False, fallback=False):
     age, photo, voice = int(normal(30, 10 if agent else 20)), draw(21), draw(4) + 1
     if agent: rank = int(normal(7, 7))
     records = []
-    for rule in [lambda: social(state, age), lambda: criminal(state, age, rank or 0), lambda: academic(state, age)]:
-        result = rule(); state = result['after']; fields = result['fields']; fields['Name'] = human
+    for rule in [lambda: social(random.state, age), lambda: criminal(random.state, age, rank or 0),
+                 lambda: academic(random.state, age)]:
+        result = rule(); random.state = result['after']; fields = result['fields']; fields['Name'] = human
         records.append(fields)
     # The last three banks insert as Middle, Zulu, Alpha in the same subtree.
     banks = ['10.20.30.41', 'bank-Middle', 'bank-Alpha', 'bank-Zulu'] if indexed else ['10.20.30.41']
@@ -79,8 +78,8 @@ def reference(seed, agent, indexed=False, fallback=False):
         position()
         bank = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
         previous = draw(999999)
-        draw(3)  # Discarded word.
-        draw(3)  # Password word.
+        random.password_word(words)  # Discarded word.
+        random.password_word(words)
         for _ in range(draw(5)):
             draw(8)
             draw(26)
@@ -92,7 +91,7 @@ def reference(seed, agent, indexed=False, fallback=False):
     if credit < 10:
         raw = int(e(normal(10 - credit, 5) * 1000))
         loan = max(0, (abs(raw) // 100) * (-1 if raw < 0 else 1) * 100)
-    draw(3)
+    random.password_word(words)
     # The fixture inserts 50, 3, then 6, updating its captured allocation cursor.
     occupied_accounts = [50, 3, 6] if bank == '10.20.30.41' else []
     number = previous
@@ -100,7 +99,7 @@ def reference(seed, agent, indexed=False, fallback=False):
         number = ((number + draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
         if number not in occupied_accounts: break
     balance = ((int(e((credit - 6) * factor)) + loan + 0x80000000) & 0xffffffff) - 0x80000000
-    return dict(after=state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,
+    return dict(after=random.state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,
                 devices=devices, records=records, finance=[bank, credit, number, balance, loan],
                 pools=['\n'.join(first), '\n'.join(last), '\n'.join(aliases)])
 

@@ -22,6 +22,12 @@ local function tokens(path, remove_last)
     if #values == 0 then error("Empty financial token pool") end
     return values
 end
+local function password(words)
+    local capacity = 100 * ((#words + 99) // 100)
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #words
+    return words[slot]
+end
 local function normal(mean, variation)
     local sum, last = 0.0
     for _ = 1, 12 do
@@ -100,10 +106,9 @@ local function initialize(registered_name, initial)
         if keep and used[value] then return unused_name() end
         return value
     end
-    local function password() return words[host.random(1, #words)] end
     local function complex_password()
-        if #password() > 8 then error("Discarded financial password exceeds native capacity") end
-        local word, buffer = password(), {}
+        if #password(words) > 8 then error("Discarded financial password exceeds native capacity") end
+        local word, buffer = password(words), {}
         for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
         for _ = 1, host.random(0, 4) do
             local index = host.random(1, 8)
@@ -146,7 +151,7 @@ local function initialize(registered_name, initial)
                 end
             end
             host.bank(internal, truncate(normal(100.0, 40.0)))
-            host.account(internal, "admin", password(), 1)
+            host.account(internal, "admin", password(words), 1)
         end
         host.create_mainframe(company)
         host.create_lan(company)
@@ -170,7 +175,6 @@ local function generate(registered_name, id, initial)
     host.world()
     three, six = integer(3), integer(6)
     local words = tokens("data/wordlist.txt", false)
-    local function password() return words[host.random(1, #words)] end
     local banks = {}
     local bank_at = host.financial_index_host or host.financial_host
     local function refresh_banks()
@@ -212,7 +216,7 @@ local function generate(registered_name, id, initial)
     local factor = store(normal(1000.0, 500.0))
     local loan = 0
     if credit < 10 then loan = math.max(0, quotient(truncate(mul(normal(10.0-credit, 5.0), number(1000.0))), 100) * 100) end
-    local secret = password()
+    local secret = password(words)
     local account = host.financial_previous(bank)
     repeat account = signed32(account + host.random(0, 999998)) until not host.financial_has(bank, account)
     local cash = truncate(mul(integer(credit - 6), number(factor)))
