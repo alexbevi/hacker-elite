@@ -521,6 +521,31 @@
     "hud.toolbar.finance.tooltip": "Show your financial situation",
     "hud.toolbar.send-mail.label": "New Mail",
     "hud.toolbar.send-mail.tooltip": "Send an email",
+    "hud.toolbar.connection-analysis.tooltip": "Open Connection Analysis",
+    "desktop.connection-analysis.title": "Connection Analysis",
+    "desktop.connection-analysis.close-tooltip": "Close Connection Analysis",
+    "desktop.connection-analysis.gateway": "Your gateway",
+    "desktop.connection-analysis.disconnected": "No remote connection",
+    "desktop.connection-analysis.scanning": "Scanning security system...",
+    "desktop.connection-analysis.no-systems": "No security systems",
+    "desktop.connection-analysis.unavailable": "Security details unavailable",
+    "desktop.connection-analysis.unknown": "Unknown system",
+    "desktop.connection-analysis.proxy": "Proxy",
+    "desktop.connection-analysis.firewall": "Firewall",
+    "desktop.connection-analysis.encrypter": "Encrypter",
+    "desktop.connection-analysis.monitor": "Monitor",
+    "desktop.connection-analysis.remote": {
+      "format": "icu-mf1", "text": "Remote: {host}", "arguments": {"host": "string"}
+    },
+    "desktop.connection-analysis.active": {
+      "format": "icu-mf1", "text": "{system} / Active", "arguments": {"system": "string"}
+    },
+    "desktop.connection-analysis.disabled": {
+      "format": "icu-mf1", "text": "{system} / Disabled", "arguments": {"system": "string"}
+    },
+    "desktop.connection-analysis.bypassed": {
+      "format": "icu-mf1", "text": "{system} / Bypassed", "arguments": {"system": "string"}
+    },
     "hud.notification.message.tooltip": "Read this message",
     "hud.notification.mission.tooltip": "View this mission",
     "hud.notification.message.hover": {

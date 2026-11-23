@@ -3,9 +3,10 @@
 #include "content/content_set.h"
 #include "resources/resources.h"
 #include "ui/message_box.h"
+#include "ui/button_background.h"
 
 namespace HackerElite {
-enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Software };
+enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Software, ConnectionAnalysis };
 class HudToolbar {
 public:
     // The desktop owns shared controls/dialogs and selected content. Preparation
@@ -21,6 +22,7 @@ public:
     // Before first update, after destination preparation/publication. No allocation.
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(HudAction action);
+    void installConnectionAnalysis(const ContentSet &content, std::string_view locale, std::uint32_t now);
     bool animating() const;
     std::optional<HudAction> takeRequest();
     void cancel();
@@ -32,12 +34,14 @@ private:
 };
 class HudToolbarView {
 public:
-    HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar);
+    HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar, const Theme &theme);
     // Image-only controls. Restore the caller's clip; shared overlays draw later.
     void draw(const HudToolbar &toolbar);
 
 private:
     SDL_Renderer *_renderer;
+    ButtonBackgrounds _backgrounds;
+    Rgb _analysisInk;
     std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 6> _images;
 };
 } // namespace HackerElite

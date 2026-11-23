@@ -3,6 +3,7 @@
 #include "game/session_world_updates.h"
 #include "app/catalog_login_options.h"
 #include "app/quicksave_bar.h"
+#include "app/connection_analysis_pane.h"
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
 #include "game/game_session.h"
@@ -251,6 +252,8 @@ private:
     void installEffect(std::uint32_t now);
     void installMap(bool expanded);
     void installLocal(std::string_view page);
+    std::vector<std::shared_ptr<Button>> localRegistrations() const;
+    void retireLocal();
     void installMail(NotificationIdentity entry);
     void installMission(NotificationIdentity entry);
     void installComposer();
@@ -400,6 +403,7 @@ private:
     std::unique_ptr<StatusPaneView> _statusView;
     std::unique_ptr<MemoryPane> _memory;
     MemoryViewState _memoryState;
+    std::unique_ptr<ConnectionAnalysisPane> _analysis;
     std::unique_ptr<HardwarePane> _hardware;
     std::unique_ptr<HardwarePaneView> _hardwareView;
     std::unique_ptr<FinancePane> _finance;

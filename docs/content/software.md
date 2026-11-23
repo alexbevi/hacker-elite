@@ -99,8 +99,16 @@ account, assigned missions, board IDs and RNG without replacing other world
 owners or rewinding save generation. Cancelled, stale, foreign, consumed or
 failed candidates publish none of those effects.
 SoftwareMarketPage preflights feedback and rows, then Desktop preflights affected
-HUD notifications and Finance before commit. Declines publish
+HUD notifications, Finance and the new Connection Analysis toolbar control before commit. Declines publish
 no game-state difference. There is no forced save or UI callback in this API.
+
+With `HUD_ConnectionAnalysis` installed, the local toolbar opens Connection
+Analysis under the map. The pane shows the gateway and current target. It
+reveals security names and active, disabled or bypassed status after a short
+scan, and clears the old target on disconnect. The upgrade is saved through
+`gateway.upgrades`. The open pane and scan are transient. Bypasser purchases
+and their prerequisites remain selected market rules. The panel currently
+supports inspection only. [Native analyser evidence](../evidence/software-market.md#connection-analysis-hud)
 
 Charges retain software.market producer authority for their catalog descriptions.
 The [paired account-log contract](financial-world.md#player-account-storage) owns

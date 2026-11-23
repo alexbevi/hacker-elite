@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "app/catalog_login_options.h"
+#include "game/world_security.h"
+#include "ui/button_background.h"
+#include "ui/remote_text.h"
+
+namespace HackerElite {
+class GameSession;
+class MessageBox;
+
+class ConnectionAnalysisPane {
+public:
+    ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                           const MessageBox &messages, GameSession &session, std::uint32_t now);
+    ~ConnectionAnalysisPane();
+    ConnectionAnalysisPane(const ConnectionAnalysisPane &) = delete;
+    ConnectionAnalysisPane &operator=(const ConnectionAnalysisPane &) = delete;
+
+    void update(GameSession &session, std::uint32_t now);
+    void draw();
+    bool takeCloseRequest();
+    std::span<const std::shared_ptr<Button>> registrations() const { return _controls; }
+    bool scanning() const;
+
+private:
+    RemoteText text(std::string_view key, SDL_Rect bounds, const MessageArguments &arguments = {}) const;
+    void publish(std::string_view target, std::string_view name, std::span<const SecuritySystemState> systems,
+                 bool available, bool revealed);
+
+    SDL_Renderer &_renderer;
+    const CatalogLoginData &_shared;
+    ButtonManager &_buttons;
+    ButtonBackgrounds _backgrounds;
+    RemoteTextPainter _painter;
+    Rgb _routeInk;
+    std::array<std::shared_ptr<Button>, 7> _controls;
+    RemoteText _gateway;
+    RemoteText _closeLabel;
+    std::array<RemoteText, 4> _details{};
+    std::array<SecuritySystemState, 3> _systems{};
+    std::string _target;
+    std::size_t _count = 0;
+    std::uint32_t _refreshAt = 0;
+    int _monitored = -1;
+    bool _available = false;
+    bool _revealed = false;
+    bool _initialized = false;
+    bool _close = false;
+};
+}

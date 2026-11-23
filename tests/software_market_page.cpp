@@ -47,7 +47,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
          {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row"}) {
+          "overdraft", "bad-fine-row", "analysis"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -76,6 +76,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                           SessionRandom(12345));
         state.bootComplete = true;
         if (test == "default") Test::addFinancialMarketWorld(state);
+        if (test == "analysis") {
+            Test::addFinancialMarketWorld(state);
+            auto market = std::ranges::find(state.companyWorld->computers, "128.185.0.8", &SessionComputer::address);
+            market->security.systems = {{1, 5, true, false}, {2, 5, true, false}, {4, 5, true, false}};
+            state.account.balance = 25000;
+        }
         if (test == "discount") state.account.balance = 1000;
         if (test == "overdraft" || test == "bad-fine-row") {
             Test::addFinancialMarketWorld(state);
@@ -162,6 +168,58 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         }
         require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
                 "Software menu did not open the real market");
+        if (test == "analysis") {
+            require(!desktop.buttons().get("hud_analyser"), "Unowned upgrade appeared in the toolbar");
+            const auto files = session.state()->gateway.files;
+            click("SWsale 8");
+            click("swsales_accept");
+            const auto icon = button("hud_analyser");
+            require(session.state()->account.balance == 5000 && session.state()->gateway.files == files &&
+                        !desktop.buttons().get("analysis_close"),
+                    "Upgrade did not publish ownership and its toolbar control without opening a pane or consuming memory");
+            advance(701);
+            require(icon->bounds.x == 195 && icon->bounds.y == 726, "Upgrade did not settle beside the main HUD tools");
+
+            click("hud_memory");
+            click("hud_analyser");
+            require(button("analysis_remote")->caption == "Remote: Fixture market" &&
+                        !desktop.buttons().get("memory_title"),
+                    "Analyser did not replace the local pane with the current target");
+            advance(3000);
+            require(button("analysis_system 0")->caption == "Scanning security system...",
+                    "Analyser revealed security before the whole-second threshold");
+            advance(1000);
+            require(button("analysis_system 0")->caption == "Proxy / Active" &&
+                        button("analysis_system 1")->caption == "Firewall / Active" &&
+                        button("analysis_system 2")->caption == "Monitor / Active",
+                    "Analyser did not reveal the current security systems in target order");
+            const std::array<std::size_t, 1> monitor{2};
+            auto change = session.prepareSystemDisable({monitor});
+            session.commitSecurity(change);
+            advance(4000);
+            require(button("analysis_system 2")->caption == "Monitor / Disabled",
+                    "Analyser refresh did not observe the committed security change");
+            click("hud_analyser");
+            require(!desktop.buttons().get("analysis_close"), "Toolbar toggle did not close the pane");
+            click("hud_analyser");
+            click("worldmap_connect");
+            advance(1);
+            require(!session.state()->connected && button("analysis_remote")->caption == "No remote connection" &&
+                        button("analysis_system 0")->caption.empty(),
+                    "Disconnect left stale security labels in the pane");
+            click("analysis_close");
+            require(!desktop.buttons().get("analysis_close"), "Analyser title did not close the pane");
+            require(diskSnapshot(home) == disk, "Analysis or purchase wrote storage implicitly");
+            session.save(*shared->sessions, *shared->content);
+            auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+            GameSession replay;
+            replay.publish(restored, *shared->content);
+            Desktop reopened(*renderer, *shared, replay, *replay.state(), now, Desktop::Entry::Restored);
+            require(reopened.buttons().get("hud_analyser") && !reopened.buttons().get("analysis_close"),
+                    "Restored ownership did not restore the toolbar affordance");
+            require(!desktop.takeError(), "Connection Analysis reported an unexpected controller error");
+            continue;
+        }
         const SDL_Rect firstRow{20, 50, 624, 17};
         require(SDL_RectsEqual(&button("SWsale 0")->bounds, &firstRow), "Native sale row geometry changed");
         (void)desktop.takeSoundCommands();

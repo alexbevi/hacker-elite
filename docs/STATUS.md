@@ -27,6 +27,8 @@ and [test-selection policy](TESTING.md).
 - Internal Services orders CPUs, memory and modems. Installation and refunds can
   continue from a saved order. Security-device drivers and gateway exchange
   remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
+- The Connection Analysis HUD upgrade opens live security inspection. Bypass
+  tasks and targeting remain open. [Analyser evidence](evidence/software-market.md#connection-analysis-hud).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the

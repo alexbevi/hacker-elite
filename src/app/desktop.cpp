@@ -6,6 +6,10 @@
 
 namespace HackerElite {
 namespace {
+bool ownsConnectionAnalysis(const SessionState &state) {
+    return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
+}
+
 constexpr auto owner = "Desktop navigation";
 void check(bool ok) {
     if (!ok)
@@ -126,6 +130,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
     _toolbar = std::make_unique<HudToolbar>(content, shared.locale, _buttons, _messages, *shared.resources, 768, now);
+    if (ownsConnectionAnalysis(initial))
+        _toolbar->installConnectionAnalysis(content, shared.locale, now);
     const auto setSpeed = [this](unsigned speed) {
         if (!live())
             throw std::runtime_error("Cannot change speed for an inactive desktop");
@@ -138,7 +144,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
-    _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar);
+    _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar, shared.assets->theme);
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
@@ -390,7 +396,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         else
             _effect = Effect::Composer;
     } else if ((source == "composer" || source == "notification" || source == "mail" || source == "mission" ||
-                source == "finance" || source == "hardware" || source == "memory" || source == "status") &&
+                source == "finance" || source == "hardware" || source == "memory" || source == "status" ||
+                source == "connection-analysis") &&
                action == "close") {
         closeLocal();
     } else if (source == "notification" && action == "mail") {
@@ -411,7 +418,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         _nextSoftwareOpen = !_software || !_software->visible();
         _effect = Effect::Software;
     } else if (source == "toolbar" && (action == "finance" || action == "hardware" || action == "memory" ||
-                                       action == "status" || action == "none")) {
+                                       action == "status" || action == "connection-analysis" || action == "none")) {
         if (action == "none")
             closeLocal();
         else {
@@ -1039,32 +1046,8 @@ void Desktop::installMap(bool expanded) {
     if (expanded == _expandedActive)
         return;
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    if (expanded && _finance) {
-        const auto local = _finance->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _hardware) {
-        const auto local = _hardware->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _memory) {
-        const auto local = _memory->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _composer) {
-        const auto local = _composer->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _mission) {
-        const auto local = _mission->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _mail) {
-        const auto local = _mail->registrations();
-        removed.insert(removed.end(), local.begin(), local.end());
-    }
-    if (expanded && _status) {
-        const auto local = _status->registrations();
+    if (expanded) {
+        const auto local = localRegistrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -1085,14 +1068,7 @@ void Desktop::installMap(bool expanded) {
             _expanded->draw();
         }
         replacement.commit();
-        _financeView.reset();
-        _finance.reset();
-        retireMemory();
-        retireStatus();
-        retireComposer();
-        _mail.reset(); _mission.reset();
-        _hardwareView.reset();
-        _hardware.reset();
+        retireLocal();
         _expanded->clearStatus();
         _expanded->start();
         _toolbar->setSelection(HudAction::None);
@@ -1813,8 +1789,14 @@ void Desktop::installMarket(std::uint32_t now) {
     auto next=std::make_unique<SoftwareMarketPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
         [this](SessionSoftwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(*purchase.state());
+            std::optional<ButtonManager::Replacement> toolbar;
+            if (ownsConnectionAnalysis(*purchase.state()) && !ownsConnectionAnalysis(*_session->state())) {
+                toolbar.emplace(_buttons, std::span<const std::shared_ptr<Button>>{});
+                _toolbar->installConnectionAnalysis(*_shared->content, _shared->locale, _now);
+            }
             _session->commitSoftwarePurchase(purchase, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
+            if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
         });
     next->draw();
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
@@ -2327,105 +2309,95 @@ void Desktop::retireStatus() {
     _statusView.reset();
     _status.reset();
 }
+std::vector<std::shared_ptr<Button>> Desktop::localRegistrations() const {
+    if (_analysis) {
+        const auto controls = _analysis->registrations();
+        return {controls.begin(), controls.end()};
+    }
+    if (_finance) return _finance->registrations();
+    if (_hardware) return _hardware->registrations();
+    if (_memory) return _memory->registrations();
+    if (_status) return _status->registrations();
+    if (_composer) return _composer->registrations();
+    if (_mail) return _mail->registrations();
+    if (_mission) return _mission->registrations();
+    return {};
+}
+void Desktop::retireLocal() {
+    retireComposer();
+    retireMemory();
+    retireStatus();
+    _mail.reset();
+    _mission.reset();
+    _hardwareView.reset();
+    _hardware.reset();
+    _financeView.reset();
+    _finance.reset();
+    _analysis.reset();
+}
 void Desktop::installLocal(std::string_view page) {
+    HudAction selected = HudAction::None;
     if (page == "none") {
-        retireMemory();
-        retireStatus();
-        retireComposer();
-        _mail.reset(); _mission.reset();
-        _hardwareView.reset();
-        _hardware.reset();
-        _financeView.reset();
-        _finance.reset();
+        retireLocal();
     } else {
-        const GatewayDefinition *definition = nullptr;
-        if (page == "hardware") {
-            if (_gatewayDefinitions.entries().empty())
-                _gatewayDefinitions.load(*_shared->resources);
-            definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
-            if (!definition)
-                throw std::runtime_error("Selected gateway definition is missing");
-        }
-        const auto old = _finance    ? _finance->registrations()
-                         : _hardware ? _hardware->registrations()
-                         : _memory   ? _memory->registrations()
-                         : _composer ? _composer->registrations()
-                         : _mission  ? _mission->registrations()
-                         : _mail     ? _mail->registrations()
-                         : _status   ? _status->registrations()
-                                     : std::vector<std::shared_ptr<Button>>{};
-        ButtonManager::Replacement replacement(_buttons, old);
-        if (page == "status") {
+        const auto controls = localRegistrations();
+        ButtonManager::Replacement replacement(_buttons, controls);
+        if (page == "connection-analysis") {
+            if (!ownsConnectionAnalysis(*_session->state()))
+                throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
+            auto pane = std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
+            pane->draw();
+            retireLocal();
+            _analysis = std::move(pane);
+            selected = HudAction::ConnectionAnalysis;
+        } else if (page == "status") {
             auto pane =
                 std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                                              _buttons, _messages, *_session, _now, _shared->localized);
             auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*pane);
-            retireMemory();
-            retireStatus();
-            retireComposer();
-            _mail.reset(); _mission.reset();
-            _hardwareView.reset();
-            _hardware.reset();
-            _financeView.reset();
-            _finance.reset();
+            retireLocal();
             _status = std::move(pane);
             _statusView = std::move(view);
+            selected = HudAction::Status;
         } else if (page == "memory") {
             auto pane = std::make_unique<MemoryPane>(
                 *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                 _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
                 _memory ? _memory->viewState() : _memoryState, _now, _shared->localized);
             pane->draw();
-            retireMemory();
-            retireStatus();
-            retireComposer();
-            _mail.reset(); _mission.reset();
-            _hardwareView.reset();
-            _hardware.reset();
-            _financeView.reset();
-            _finance.reset();
+            retireLocal();
             _memory = std::move(pane);
+            selected = HudAction::Memory;
         } else if (page == "hardware") {
+            if (_gatewayDefinitions.entries().empty())
+                _gatewayDefinitions.load(*_shared->resources);
+            const auto *definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
+            if (!definition)
+                throw std::runtime_error("Selected gateway definition is missing");
             auto pane = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
                                                        _shared->assets->fonts, _buttons, _messages, *_session,
                                                        *definition, _now, _shared->localized);
             auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*pane);
-            retireMemory();
-            retireStatus();
-            retireComposer();
-            _mail.reset(); _mission.reset();
-            _hardwareView.reset();
-            _hardware.reset();
-            _financeView.reset();
-            _finance.reset();
+            retireLocal();
             _hardware = std::move(pane);
             _hardwareView = std::move(view);
+            selected = HudAction::Hardware;
         } else {
             auto pane =
                 std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                                               _buttons, _messages, *_session, _shared->localized);
             auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*pane);
-            retireMemory();
-            retireStatus();
-            retireComposer();
-            _mail.reset(); _mission.reset();
-            _hardwareView.reset();
-            _hardware.reset();
-            _financeView.reset();
-            _finance.reset();
+            retireLocal();
             _finance = std::move(pane);
             _financeView = std::move(view);
+            selected = HudAction::Finance;
         }
         replacement.commit();
     }
-    _toolbar->setSelection(page == "finance"    ? HudAction::Finance
-                           : page == "hardware" ? HudAction::Hardware
-                           : page == "memory"   ? HudAction::Memory
-                           : page == "status"   ? HudAction::Status
-                                                : HudAction::None);
+    _toolbar->setSelection(selected);
     _notifications->setSelection({});
     if (_dialler)
         _dialler->raise();
@@ -2433,17 +2405,14 @@ void Desktop::installLocal(std::string_view page) {
 void Desktop::installMail(NotificationIdentity entry) {
     if (!_notifications->current(entry) || entry.kind != NotificationKind::Message)
         throw std::runtime_error("Mail notification no longer matches its message");
-    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
-        : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
-        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
+    const auto old = localRegistrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
-    _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
-    retireComposer(); retireMemory(); retireStatus(); _mission.reset(); _mail = std::move(next);
+    retireLocal();
+    _mail = std::move(next);
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
     replacement.commit();
@@ -2451,17 +2420,14 @@ void Desktop::installMail(NotificationIdentity entry) {
 void Desktop::installMission(NotificationIdentity entry) {
     if (!_notifications->current(entry) || entry.kind != NotificationKind::Mission)
         throw std::runtime_error("Mission notification no longer matches its entry");
-    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
-        : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
-        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
+    const auto old = localRegistrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MissionPane>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
-    _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
-    retireComposer(); retireMemory(); retireStatus(); _mail.reset(); _mission = std::move(next);
+    retireLocal();
+    _mission = std::move(next);
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
     replacement.commit();
@@ -2492,19 +2458,16 @@ void Desktop::installComposer() {
         if (!current)
             throw std::runtime_error("Reply no longer matches its captured notification");
     }
-    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
-        : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
-        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
+    const auto old = localRegistrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
         _replyRequest ? &_replyRequest->fields : nullptr);
     next->draw();
-    retireComposer(); retireMemory(); retireStatus(); _mail.reset(); _mission.reset();
-    _hardwareView.reset(); _hardware.reset(); _financeView.reset(); _finance.reset();
-    _composer = std::move(next); _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
+    retireLocal();
+    _composer = std::move(next);
+    _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
     replacement.commit();
 }
 void Desktop::installLayout(bool open) {
@@ -2525,14 +2488,7 @@ void Desktop::installLayout(bool open) {
     if (!definition)
         throw std::runtime_error("Selected gateway definition is missing");
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    const auto local = _finance    ? _finance->registrations()
-                       : _hardware ? _hardware->registrations()
-                       : _memory   ? _memory->registrations()
-                       : _composer ? _composer->registrations()
-                       : _mission  ? _mission->registrations()
-                       : _mail     ? _mail->registrations()
-                       : _status   ? _status->registrations()
-                                   : std::vector<std::shared_ptr<Button>>{};
+    const auto local = localRegistrations();
     removed.insert(removed.end(), local.begin(), local.end());
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
@@ -2540,14 +2496,7 @@ void Desktop::installLayout(bool open) {
                                                 _shared->assets->fonts, _shared->assets->theme, _buttons, _messages,
                                                 *_session, *definition, *_shared->resources, _now, _shared->localized);
     next->draw();
-    _financeView.reset();
-    _finance.reset();
-    retireMemory();
-    retireStatus();
-    retireComposer();
-    _mail.reset(); _mission.reset();
-    _hardwareView.reset();
-    _hardware.reset();
+    retireLocal();
     _map->setAnimation(animation);
     if (_expandedActive)
         _expanded->clearStatus();
@@ -3146,9 +3095,11 @@ void Desktop::consume(std::uint32_t now) {
     if (_header->takeLogoffRequest())
         _logoff = true;
     if (auto r = _toolbar->takeRequest()) {
-        constexpr std::array names{"none", "hardware", "memory", "status", "finance", "send-mail", "software"};
+        constexpr std::array names{"none", "hardware", "memory", "status", "finance", "send-mail", "software",
+                                   "connection-analysis"};
         request("toolbar", names[static_cast<unsigned>(*r)], now);
     }
+    if (_analysis && _analysis->takeCloseRequest()) request("connection-analysis", "close", now);
     if (auto r = _notifications->takeRequest(); r && live()) {
         const auto &state = *_session->state();
         const auto [kind, index, id] = r->entry;
@@ -3445,6 +3396,15 @@ void Desktop::update(std::uint32_t now) {
         _hardware->update(now);
     if (_status)
         _status->update(now);
+    if (_analysis) {
+        try {
+            _analysis->update(*_session, now);
+        } catch (const std::exception &error) {
+            _analysis.reset();
+            _toolbar->setSelection(HudAction::None);
+            record("desktop.connection-analysis", error.what());
+        }
+    }
     if (_mail)
         _mail->update(now);
     if (_mission)
@@ -3746,7 +3706,7 @@ bool Desktop::animating() const {
             std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
-            (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
+            (_software && _software->animating()) || (_analysis && _analysis->scanning()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
@@ -3842,6 +3802,8 @@ void Desktop::draw() {
         _financeView->draw(*_finance);
     if (_hardware)
         _hardwareView->draw(*_hardware);
+    if (_analysis)
+        _analysis->draw();
     if (_status)
         _statusView->draw(*_status);
     if (_memory)

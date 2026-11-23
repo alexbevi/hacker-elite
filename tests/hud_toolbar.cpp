@@ -104,7 +104,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         HudToolbar toolbar(*shared->content, "en", buttons, messages, *shared->resources, 768, 100);
-        HudToolbarView view(*renderer, toolbar);
+        HudToolbarView view(*renderer, toolbar, shared->assets->theme);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
         HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
                          initial, *shared->resources);
@@ -191,7 +191,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     buttons.get("hud_hardware")->tooltip ==
                         (french ? "Voir le matériel" : "Show the hardware installed in your gateway"),
                 "Toolbar ignored the frozen catalog text");
-        HudToolbarView view(*renderer, toolbar);
+        HudToolbarView view(*renderer, toolbar, shared->assets->theme);
         toolbar.update(700);
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudAction::Hardware, "Translated toolbar redirected navigation");
