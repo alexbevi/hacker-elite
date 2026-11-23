@@ -704,6 +704,15 @@ Backfill accounts for the entire 16-draw difference. Both runs made 3,048
 quote and growth draws. The four positive macOS backfill bounds were 3,
 5, 5 and 11.
 
+The macOS construction trace contains 45 stock initializations before the
+first sweep, each with eleven backfill draws. Recomputing those quotes
+with the native bounded draw gives 41 nonzero January quotes. The other four are zero and each
+has a nonzero December quote, predicting one backfill each when type 1
+updates February. The standalone probe read all 127 histories before growth.
+Their preceding zero runs predict every backfill, including 20 draws for
+positive-size companies. Of those 20, 17 are for bank companies. Both runs
+used February for stock initialization and the first growth event.
+
 A separate probe replayed all 3,954 macOS draws through the standalone
 monthly rule on 127 synthetic company states in captured draw order. The
 fixtures used the known backfill bounds and preceding zero runs. For rows

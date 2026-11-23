@@ -345,9 +345,9 @@ before any next-company draws. It uses the selected stock rule and the staged
 session RNG. [Independent vectors](../../tests/fixtures/company-stock-vectors.json)
 cover the current quote and backward fill,
 including zero size, wrapped months and the first nonzero stop. The financial
-vectors include the draws before each public bank. The constructor path uses
-the current opening date. The [full warm-up](session-start-date.md#native-world-warm-up)
-still needs to start the world on the native February date.
+vectors include the draws before each public bank. The full opening uses
+24 February for the birth date. The [first growth comparison](session-start-date.md#comparing-the-first-growth-callback)
+tracks the resulting January quotes into the first warm-up callback.
 
 The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
 synthetic name pools, rational arithmetic/binary32 stores and the standalone
