@@ -93,7 +93,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool transmissions = selected.requirements.contains("computer-activity-v3");
+    const bool scriptedShutdown = selected.requirements.contains("computer-activity-v4");
+    const bool transmissions = scriptedShutdown || selected.requirements.contains("computer-activity-v3");
     const bool infections = transmissions || selected.requirements.contains("computer-activity-v2");
     require((infections || selected.requirements.contains("computer-activity-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("update") &&
@@ -194,14 +195,15 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 const auto date = current().companyWorld->computers[entry(a[0]).computer].revelationDate;
                 return date && *date <= state.date && state.plotInfections ? std::int64_t(state.date - *date) : -1;
             }});
-            hosts.push_back({"shutdown_infected", {Integer}, Nil, [&](auto a) -> ScriptValue {
-                auto &update = entry(a[0]);
+            using namespace InfectionEffects;
+            constexpr unsigned untrack = 8, spread = 16, recover = 32;
+            constexpr unsigned legacyShutdown = stop | formatFiles | clearLogs | untrack | recover;
+            const auto shutdown = [&](Update &update, unsigned mask) {
                 const auto &computer = current().companyWorld->computers[update.computer];
-                const auto &files = current().hosts[update.host].files;
                 require(computer.running && computer.revelationVersion > 0.0f && computer.revelationDate &&
-                        *computer.revelationDate <= state.date && state.plotInfections && files && computer.logs &&
+                        *computer.revelationDate <= state.date && state.plotInfections &&
                         !update.stopped && !update.fileRequested && !update.logRequested,
-                        "Infected shutdown requires a running, dated computer and its banks");
+                        "Infected shutdown requires a running, dated, tracked infection");
                 const auto version = *computer.revelationVersion;
                 update.stopped = true;
                 result._requested = true;
@@ -210,17 +212,15 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 // The plot callback sees changes from earlier computers in the sweep.
                 flushBanks(candidate);
                 candidate.randomSeed = random.state();
-                if (transmissions && version > 1.0f) {
+                if (mask & spread) {
                     require(!candidate.connected || bool(context.trace), "Transmission requires captured Player trace state");
                     const auto trace = candidate.connected ? context.trace() : PlotTrace::Idle;
                     runPlotTransmission(content, candidate, version, trace, context.world, cancellation);
                 }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
-                stopped.running = false;
-                candidate.hosts[update.host].files->format();
-                stopped.logs.emplace();
-                std::erase(*candidate.plotInfections, stopped.address);
-                if (hasPlotRecoveryAfterShutdown(content)) {
+                applyInfectionEffects(candidate, stopped, mask);
+                if (mask & untrack) std::erase(*candidate.plotInfections, stopped.address);
+                if ((mask & recover) && hasPlotRecoveryAfterShutdown(content)) {
                     require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
                     runPlotRecovery(content, candidate, *candidate.worldSchedule, stopped.address, *stopped.revelationVersion,
                                     PlotRecoveryPhase::RunningShutdown, cancellation);
@@ -230,8 +230,24 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                     context.disconnect(candidate);
                 }
                 random = SessionRandom(candidate.randomSeed);
-                return {};
-            }});
+            };
+            if (scriptedShutdown) {
+                hosts.push_back({"shutdown_infected_effects", {Integer, Integer}, Nil, [&, shutdown](auto a) -> ScriptValue {
+                    const auto mask = integer(a[1]);
+                    require(mask > 0 && static_cast<unsigned>(mask) <= (legacyShutdown | spread) &&
+                            (static_cast<unsigned>(mask) & stop), "Invalid infected shutdown effects");
+                    shutdown(entry(a[0]), static_cast<unsigned>(mask));
+                    return {};
+                }});
+            } else {
+                hosts.push_back({"shutdown_infected", {Integer}, Nil, [&, shutdown](auto a) -> ScriptValue {
+                    auto &update = entry(a[0]);
+                    const auto &computer = current().companyWorld->computers[update.computer];
+                    const bool spreads = transmissions && computer.revelationVersion > 1.0f;
+                    shutdown(update, legacyShutdown | (spreads ? spread : 0));
+                    return {};
+                }});
+            }
         }
         if (transmissions) {
             hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {

@@ -63,7 +63,8 @@ Files snapshot(const fs::path &root) {
 
 constexpr auto authoredAddress = "111.402.77.9";
 void verifyComputerActivity(const ContentSet &content, const ContentSet &custom, const ContentSet &failing,
-                            const ContentSet &failedInfection, const ContentSet &declinedTransmission,
+                            const ContentSet &failedInfection, const ContentSet &shutdownOnly,
+                            const ContentSet &declinedTransmission,
                             const ContentSet &failedTransmission, const ContentSet &outbreak,
                             const ContentSet &failedOutbreak) {
     constexpr auto active = "20.0.0.2", empty = "10.0.0.2", offline = "90.0.0.2", relay = "15.0.0.2";
@@ -138,6 +139,23 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     state.plotInfectionAttempts = 0;
     infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
     const auto beforeInfection = state;
+    auto isolated = beforeInfection;
+    applyComputerActivity(shutdownOnly, isolated);
+    require(!isolated.findComputer(active)->running &&
+                isolated.findHost(active)->files == beforeInfection.findHost(active)->files &&
+                isolated.findComputer(active)->logs == beforeInfection.findComputer(active)->logs &&
+                isolated.plotInfections == beforeInfection.plotInfections &&
+                *isolated.findComputer(empty) == *beforeInfection.findComputer(empty) &&
+                isolated.plotInfectionAttempts == beforeInfection.plotInfectionAttempts &&
+                isolated.randomSeed == beforeInfection.randomSeed,
+            "A shutdown-only campaign changed banks, infection tracking, transmission or RNG");
+    auto earlySpread = beforeInfection;
+    earlySpread.companyWorld->computers.front().revelationVersion = 0.5f;
+    applyComputerActivity(shutdownOnly, earlySpread);
+    require(!earlySpread.findComputer(active)->running && earlySpread.findComputer(empty)->revelationVersion == 0.5f &&
+                earlySpread.findHost(active)->files == beforeInfection.findHost(active)->files &&
+                earlySpread.plotInfectionAttempts == 1,
+            "The engine overrode the selected below-1.0 transmission rule");
     rejected = false;
     try { applyComputerActivity(failedInfection, state); }
     catch (const ScriptError &) { rejected = true; }
@@ -1882,11 +1900,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
         const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
         const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
+        const auto shutdownOnly = ContentSet::load({base, root / "boot-fixtures/activity-infection-effects"}, &shared->data);
         const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
         const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
         const auto outbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-observer"}, &shared->data);
         const auto failedOutbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-error"}, &shared->data);
-        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection,
+        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
                                declinedTransmission, failedTransmission, outbreak, failedOutbreak);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");

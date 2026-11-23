@@ -361,7 +361,7 @@ sweep before the Player's monitor, pursuit and physical trace. When the sweep
 disconnects the Player, the tick continues with recipient mail and scheduled
 callbacks. The v10 security contract keeps its combined update before the sweep.
 The selected `org.hackerelite.base:world.computer-activity`
-requires `computer-activity-v1`, `computer-activity-v2` or `computer-activity-v3`, API 1 and
+requires `computer-activity-v1` through `computer-activity-v4`, API 1 and
 `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
@@ -386,12 +386,20 @@ that flag, its infection version and date until
 [offline recovery](security.md#selected-offline-recovery). Runtime v394 records
 the pending deletion on timed shutdown.
 
-The default invokes this operation for versions above 1.0 strictly after
-180 seconds. After emptying the banks and updating the plot list, the
-sweep invokes a selected provider with `plot-recovery-v2` through `plot-recovery-v5` and disconnects a Player
-connected to the computer. The ordinary log draw follows both operations
-and appends after any disconnect log. The callback, disconnect, banks and RNG
-publish together. A failed later draw or host action drops the whole candidate.
+`computer-activity-v4` replaces the bundled shutdown with
+`shutdown_infected_effects(computer, effects)`. Bit `1` is required and takes
+the computer offline. Lua can add `2` to format files, `4` to clear logs,
+`8` to remove the address from the active infection list, `16` to run the
+selected transmission, and `32` to invoke the selected shutdown recovery
+callback. Transmission accepts any captured positive infection version and
+runs before the local updates. Recovery observes the
+chosen updates, and going offline disconnects a Player on that computer.
+The ordinary log draw follows any disconnect. The callback, disconnect, banks
+and RNG publish together. A later failure drops the whole candidate.
+
+The shipped Lua rule combines all six effects for versions above 1.0 strictly
+after 180 seconds. Earlier providers keep their shutdown bindings. Runtime
+v413 adds the explicit effects API.
 
 `computer-activity-v3` invokes `org.hackerelite.base:world.plot-transmission`
 before locally shutting down an infection above 1.0. Versions

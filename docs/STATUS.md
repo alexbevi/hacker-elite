@@ -256,8 +256,9 @@ and [test-selection policy](TESTING.md).
   The offline sweep calls a selected campaign
   rule as it clears tracked infections. Dated running infections can shut down
   a computer after two selected transmission draws, including empty-pool
-  Internal Services births. The sweep clears its banks and runs a selected
-  campaign callback before disconnect and ordinary log activity. The campaign
+  Internal Services births. [Timed shutdown](content/world.md#computer-activity)
+  lets Lua choose transmission, bank changes, infection tracking and the
+  campaign callback. Disconnect and ordinary log activity follow those effects. The campaign
   saves attempts on clean targets, including resisted attempts. Selected rules
   can publish outbreak news and a follow-up scene after a new infection.
   [Console RUN](content/security.md#selected-console-programs) can invoke a

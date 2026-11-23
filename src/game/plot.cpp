@@ -79,14 +79,15 @@ void recordInfection(SessionState &candidate, SessionComputer &computer, float v
     if (computer.revelationVersion == 0.0f) computer.revelationDate = candidate.date;
     computer.revelationVersion = version;
 }
-constexpr unsigned stopComputer = 1, formatFiles = 2, clearLogs = 4;
-constexpr unsigned legacyInfectionEffects = stopComputer | formatFiles | clearLogs;
+constexpr unsigned legacyInfectionEffects = InfectionEffects::stop | InfectionEffects::formatFiles | InfectionEffects::clearLogs;
 unsigned infectionEffects(const ScriptValue &value) {
     const auto mask = std::get<std::int64_t>(value);
     require(mask >= 0 && mask <= legacyInfectionEffects, "Invalid infection effects");
     return static_cast<unsigned>(mask);
 }
+}
 void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask) {
+    using namespace InfectionEffects;
     FileBank *files = nullptr;
     if (mask & formatFiles) {
         auto host = std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
@@ -94,10 +95,9 @@ void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, u
         files = &*host->files;
     }
     if (mask & clearLogs) require(computer.logs.has_value(), "Clearing logs requires a captured log bank");
-    if (mask & stopComputer) computer.running = false;
+    if (mask & stop) computer.running = false;
     if (files) files->format();
     if (mask & clearLogs) computer.logs.emplace();
-}
 }
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
@@ -1119,7 +1119,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (*target->revelationVersion > 0.0f) return nullptr;
             recordInfection(candidate, *target, stored);
             applyInfectionEffects(candidate, *target, mask);
-            effects.computerLogsChanged |= (mask & clearLogs) != 0;
+            effects.computerLogsChanged |= (mask & InfectionEffects::clearLogs) != 0;
             observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return &*target;
@@ -1762,7 +1762,8 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                                     const CompanyWorldSource *source, ScriptCancellation cancellation) {
     require(candidate.companyWorld.has_value(), "Transmission requires a captured computer world");
     const auto *spread = std::get_if<PlotPropagation>(&action);
-    require(!spread || (candidate.plotInfections && spread->version > 1.0f), "Transmission requires captured infection history");
+    require(!spread || (candidate.plotInfections && std::isfinite(spread->version) && spread->version > 0.0f),
+            "Transmission requires a positive version and captured infection history");
     const auto selected = content.behavior(transmissionTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;

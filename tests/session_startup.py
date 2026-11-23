@@ -99,17 +99,28 @@ def fixtures(root, base):
     end
     return nil
 end, visits=function(company) return company == "Uplink" end}''')
-    for name in ("activity-custom", "activity-error", "activity-infection-error"):
+    for name, version in (("activity-custom", 1), ("activity-error", 1),
+                          ("activity-infection-error", 2), ("activity-infection-effects", 4)):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example." + name
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-        manifest["requires"].append("computer-activity-v2" if name == "activity-infection-error" else "computer-activity-v1")
+        manifest["requires"].append(f"computer-activity-v{version}")
         activity = copy.deepcopy(model["behaviors"]["world.computer-activity"])
         activity["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"activity": activity}
         manifest["replacements"] = {"org.hackerelite.base:world.computer-activity": "activity"}
         write_json(pack / "manifest.json", manifest)
+        if name == "activity-infection-effects":
+            (pack / activity["script"]).write_text('''return {update=function(computers)
+    for index = 1, computers do
+        if host.running(index) and host.infection_age(index) > 180 then
+            host.shutdown_infected_effects(index, host.infection_version(index) < 1 and (1 | 16) or 1)
+        end
+    end
+    return nil
+end}''')
+            continue
         if name == "activity-infection-error":
             (pack / activity["script"]).write_text('''return {update=function(computers)
     for index = 1, computers do
@@ -138,7 +149,7 @@ end}''')
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.' + name
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['computer-activity-v2', 'plot-recovery-v2']
+        manifest['requires'] += ['computer-activity-v4', 'plot-recovery-v2']
         manifest['behaviors'] = {}
         for target, script in [('world.computer-activity', 'sweep'), ('world.plot-recovery', 'recovery')]:
             declaration = copy.deepcopy(model['behaviors'][target])
@@ -152,7 +163,7 @@ end}''')
         (pack / 'scripts/sweep.lua').write_text('''return {update=function(computers)
     for index = 1, computers do
         if host.running(index) and host.infection_age(index) > 180 then
-            host.shutdown_infected(index)
+            host.shutdown_infected_effects(index, 1 | 2 | 4 | 8 | 32)
             host.random(0, 999)
             assert(host.add_log(index, 1, "org.hackerelite.base:access-log.file-access"))
             ''' + end_sweep + '''

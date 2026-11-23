@@ -31,6 +31,10 @@ struct PlotReply {
 };
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
                        const SessionDraft &draft, ScriptCancellation cancellation = {});
+namespace InfectionEffects {
+inline constexpr unsigned stop = 1, formatFiles = 2, clearLogs = 4;
+}
+void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask);
 enum class PlotRecoveryPhase { OfflineSweep, RunningShutdown, Program };
 bool hasPlotRecoveryAfterShutdown(const ContentSet &content);
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
