@@ -247,6 +247,44 @@ changes were confined to the temporary probe and pack copy. After the
 level-two LAN fork, the different layouts require comparisons at
 constructor or update boundaries.
 
+#### Comparing ordinary and bank company construction
+
+The macOS capture and a standalone probe with the same retail data and
+seed 123456 both finished fixed services and the Player connection before
+the 30 ordinary and seven bank companies. The standalone draw ranges
+matched the earlier portable warm-up trace through the complete opening.
+
+| Phase | macOS draws | Standalone portable draws |
+| --- | ---: | ---: |
+| From New Game through the Player connection | 1,794 | 1,762 |
+| 30 ordinary companies | 24,445 | 24,032 |
+| Seven bank companies | 5,388 | 5,604 |
+
+In macOS revision `1792887617858:2b0e7620:3`, the random-world constructor
+`0x10012db00` calls the shared name generator at `0x100114990` once per
+company, including through the bank wrapper at `0x1001153c0`. The captured
+prefix pool started at 124 entries and fell to 94 at the first bank. The
+suffix pool remained at 16. The pinned Linux ordinary and bank wrappers
+(`0x0815aab0` and `0x0815a9a0`) draw a separate name for the length check
+before the kept name. Standalone followed that Linux order in all 37
+constructors. Its first bank drew from 64 prefixes for the check and 63 for
+the kept name. [Bank company naming](financial-missions.md#native-bank-company-naming)
+
+Both builds drew size, growth and alignment as three twelve-draw groups
+after the name. A second standalone run supplied those 36 raw macOS values
+at each company's dimension draws while retaining standalone names and
+child factories. The base rules matched the size, growth and alignment
+reconstructed from the macOS arithmetic for all 37 companies. They created
+the expected `size / 20` access terminals and finished each bank with one
+allocation-cursor draw of bound 999,999 after stock initialization.
+
+The macOS company constructor at `0x100137860` orders public access,
+Internal Services, mainframe, LAN, access terminals and stock before the
+bank wrapper adds its public bank. The standalone trace verified that
+order. The cohort totals include the different placement retries, generated
+LAN graphs and computer contents. Those child branches still need
+comparison with matched inputs.
+
 #### Comparing person and Agent construction
 
 In the macOS 1.6.9 binary at revision `1792887617858:2b0e7620:3`,

@@ -16,7 +16,9 @@ and [financial missions](evidence/financial-missions.md).
   world construction and the warm-up callbacks, accounting for the Linux
   scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
-  complex-password variant. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
+  complex-password variant. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
+  reaches all 37 ordinary and bank company births and replays their size,
+  growth and alignment draws. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
   that follow each birth. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
