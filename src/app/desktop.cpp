@@ -123,6 +123,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
     _gatewayDevices.reserve(TaskCpuPolicy::maxTasks);
     _ipLookups.reserve(TaskCpuPolicy::maxTasks);
+    _agentDirectories.reserve(TaskCpuPolicy::maxTasks);
     _progressTools.reserve(TaskCpuPolicy::maxTasks);
     _decyphers.reserve(TaskCpuPolicy::maxTasks);
     _fileTools.reserve(TaskCpuPolicy::maxTasks);
@@ -167,6 +168,7 @@ Desktop::~Desktop() {
     _traceTrackers.clear();
     _gatewayDevices.clear();
     _ipLookups.clear();
+    _agentDirectories.clear();
     _progressTools.clear();
     _decyphers.clear();
     _passwordBreakers.clear();
@@ -3837,6 +3839,8 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _ipLookups)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _agentDirectories)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _gatewayDevices)
@@ -3926,6 +3930,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
             presentFileTool(std::move(*fileTool), now);
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
+        else if (_session->agentDirectory(handle)) presentAgentDirectory(handle);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->gatewayDevice(handle)) presentGatewayDevice(handle);
         else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
@@ -3940,6 +3945,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_gatewayDevices, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_agentDirectories, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
@@ -4051,6 +4057,12 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         _shared->localized, publish));
     _taskViewOrder.push_back(task);
 }
+void Desktop::presentAgentDirectory(TaskHandle task) {
+    _agentDirectories.push_back(std::make_unique<AgentDirectoryWindow>(
+        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
+        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _traceTrackers.push_back(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
@@ -4104,6 +4116,13 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         if (std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; })) {
             try { presentVoiceAnalyser(handle, now); }
             catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
+        } else raiseTask(handle);
+        return;
+    }
+    if (_session->tasks()->active() && _session->agentDirectory(handle)) {
+        if (std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentAgentDirectory(handle); }
+            catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
         } else raiseTask(handle);
         return;
     }
@@ -4221,6 +4240,11 @@ void Desktop::serviceTasks(std::uint32_t now) {
         catch (const std::exception &error) { record("ip-lookup", error.what()); _taskFailure = true; }
     }
     std::erase_if(_ipLookups, [](const auto &view) { return !view->active(); });
+    for (const auto &view : _agentDirectories) {
+        try { view->update(); }
+        catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
+    }
+    std::erase_if(_agentDirectories, [](const auto &view) { return !view->active(); });
     for (const auto &view : _traceTrackers) {
         try {
             view->update(now, _messages.visible());
@@ -4265,6 +4289,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
         return std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == task; }) &&
@@ -4311,6 +4336,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         for (const auto &view : _voiceAnalysers)
             if (view->task() == task) view->raise();
         for (const auto &view : _ipLookups)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _agentDirectories)
             if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();

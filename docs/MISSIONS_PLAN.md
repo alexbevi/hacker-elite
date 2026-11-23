@@ -214,8 +214,10 @@ can settle an assigned objective after the last tracked infection clears.
 The remaining campaign NPC actions and built-in objective checks,
 program and mail handoffs, replies, outbreak and recovery responses, and
 ending rules remain open. The [directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)
-covers its source files, name projection and delayed launch trigger. The
-[delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+covers its source files, name projection and delayed launch trigger.
+[Agent Directory](content/tasks.md#agent-directory) opens from a saved
+executable and displays the decrypted groups. Default distribution and the
+launch callback remain open. The [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 

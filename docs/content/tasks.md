@@ -201,6 +201,24 @@ is available. Long secrets wrap within the logical viewport so Close remains
 reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
 completion and code identity remain selected-rule outcomes.
 
+## Agent Directory
+
+The installed `Uplink_Agent_List` executable opens Agent Directory from the
+normal software menu. The view takes a snapshot of the saved agent handles and
+gateway files at launch. It sorts by handle and assigns ten parts by position
+in that ordered list. A readable numbered data part reveals the real names in
+its group. An encrypted part displays Encrypted. Missing data and the
+Player's own identity display Unavailable.
+
+Only canonical titles `Uplink_Agent_Data N.dat` with a single digit identify
+a part. A later matching file slot supplies the displayed state when a part
+occurs more than once. The view pages through the snapshot. Closing and
+relaunching picks up any newly copied or decrypted files. Ordinary saves
+retain the files and actor facts. The task and its page position are transient.
+
+The built-in source files and scheduled offer on launch remain open.
+[Native program and source data](../evidence/ordinary-missions.md#agent-directory-program-and-data)
+
 ## LAN Scan
 
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software

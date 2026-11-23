@@ -24,6 +24,10 @@ and [test-selection policy](TESTING.md).
 
 ## Further game development
 
+- [Agent Directory](content/tasks.md#agent-directory) launches from installed
+  software and reads saved data fragments. The built-in source and delayed
+  mission trigger remain open.
+
 - Internal Services orders CPUs, memory, modems and security devices. Installation
   and refunds continue from a saved order. Security installations add a driver
   to gateway memory when space permits. The Drivers menu launches Motion Sensor

@@ -41,6 +41,7 @@
 #include "ui/trace_tracker_window.h"
 #include "ui/gateway_device_window.h"
 #include "ui/ip_lookup_window.h"
+#include "ui/agent_directory_window.h"
 #include "ui/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
@@ -279,6 +280,7 @@ private:
     void presentGatewayDevice(TaskHandle task);
     void serviceGatewayDevices();
     void presentIpLookup(TaskHandle task, std::uint32_t now);
+    void presentAgentDirectory(TaskHandle task);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProgressTool(TaskHandle task, std::uint32_t now);
     void presentFileTool(FileToolState state, std::uint32_t now);
@@ -392,6 +394,7 @@ private:
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
     std::vector<std::unique_ptr<GatewayDeviceWindow>> _gatewayDevices;
     std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
+    std::vector<std::unique_ptr<AgentDirectoryWindow>> _agentDirectories;
     std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;
     std::vector<std::unique_ptr<DecypherWindow>> _decyphers;
     std::vector<std::unique_ptr<FileToolWindow>> _fileTools;

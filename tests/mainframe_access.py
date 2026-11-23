@@ -40,6 +40,12 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
+        if '--agent-directory' in sys.argv:
+            for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many'):
+                result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
+                                        text=True, capture_output=True, timeout=120)
+                assert result.returncode == 0, result.stderr
+            sys.exit(0)
         if '--lan-force' in sys.argv:
             replacement(root, base, 'lan-force-denied', [('tasks.lan-force', 'lan-force-v1', """
                 return {required=function() return 25 end,

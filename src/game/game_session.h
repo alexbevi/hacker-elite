@@ -27,6 +27,7 @@
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
 #include "game/ip_lookup.h"
+#include "game/agent_directory.h"
 #include "game/lan_discovery.h"
 #include "game/lan_pursuit.h"
 #include "game/voice_analyser.h"
@@ -560,6 +561,7 @@ public:
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     const IpLookupState *ipLookup(TaskHandle handle) const;
+    const std::vector<AgentDirectoryRow> *agentDirectory(TaskHandle handle) const;
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
     void goIpLookup(TaskHandle handle);
     const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;
@@ -802,6 +804,8 @@ private:
     TaskHandle addDecrypterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    class AgentDirectoryTask;
+    TaskHandle addAgentDirectoryTask(float version);
     class IpLookupTask;
     class LanDiscoveryTask;
     TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);

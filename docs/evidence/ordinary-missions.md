@@ -3505,7 +3505,11 @@ preparation at `0x100094020` uses the same partition and overwrite order.
 The opening script `0x0805e4c0` schedules a seven-day callback while the
 objective is incomplete. The [notification mapping](session-start-date.md#opening-notifications-and-object-updates)
 covers the objective and pending-assignment checks at callback time. The
-program, numbered source files and launch trigger remain open in standalone.
+[standalone directory](../content/tasks.md#agent-directory) reads the saved
+fragments through a paged view. Its checked title parser requires the full
+canonical filename. `agent-directory-contract` checks normal software
+launch, disclosure, close and reconstruction from the saved files. The default
+source files and scheduled offer on launch remain open.
 
 #### Campaign variable delivery awards
 

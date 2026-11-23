@@ -235,6 +235,28 @@ struct Fixture {
             for (const auto &file:std::array{FileData{"Voice_Analyser",2,5,0,0,2,10},
                 FileData{"Password_Breaker",2,2,0,0,1,4}, FileData{std::string(phone)+" sample",1,1,0,0,1,0}})
                 require(state.gateway.files.insert(file).has_value(),"Cannot install tools/sample");
+            if (mode.starts_with("agent-directory")) {
+                state.population->people[0].agent = SessionAgentFacts{"Aardvark"};
+                state.population->people[1].agent = SessionAgentFacts{"Zebra"};
+                for (auto &person : state.population->people) person.ratings.uplink = 1;
+                if (mode == "agent-directory-many") {
+                    auto &population = *state.population;
+                    for (unsigned i = 0; i < 8; ++i) {
+                        auto person = population.people[1];
+                        person.id = population.nextPersonId++;
+                        person.name = "Relay analyst " + std::to_string(i);
+                        person.agent = SessionAgentFacts{"Zulu" + std::to_string(i)};
+                        population.people.push_back(std::move(person));
+                    }
+                }
+                for (const auto &file : std::array{
+                         FileData{agentDirectoryProgram, 2, 2, 0, 0, 1, 10},
+                         FileData{"Uplink_Agent_Data 0.dat", 1, 5, 0, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data 3.dat", 1, 5, 0, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data 6.dat", 1, 5, 7, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data 6.dat.invalid", 1, 5, 0, 0, 1, 0}})
+                    require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
+            }
             return state;
         };
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,make,{},nullptr,shared->resources->reader());
@@ -1080,6 +1102,38 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         const auto *lookup = std::get_if<LogTraceLookup>(&observation);
         return lookup && lookup->endpoint == f.address;
     }), "NPC trace did not resolve the modem as a source location");
+}
+
+void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    const auto handle = t.launch(agentDirectoryProgram, 10);
+    const auto suffix = " " + std::to_string(handle.instance);
+    const auto cell = [&](std::size_t row, std::size_t col) {
+        return t.button("agent_directory_row " + std::to_string(row) + " " + std::to_string(col) + suffix)->caption;
+    };
+    require(cell(0, 0) == "Aardvark" && cell(0, 1) == "Speaker" &&
+            cell(1, 0) == "Agent" && cell(1, 1) == "Unavailable" && cell(2, 0) == "Zebra",
+            "Directory did not project the readable row and conceal the Player in handle order");
+    if (f.name == "agent-directory-many") {
+        require(cell(2, 1) == "Unavailable", "A missing fragment disclosed an Agent's identity");
+        t.click("agent_directory_next" + suffix);
+        require(cell(0, 0) == "Zulu5" && cell(2, 0) == "Zulu7" && cell(3, 0).empty() &&
+                    t.button("agent_directory_next" + suffix)->bounds.w == 0,
+                "The final directory page retained entries or navigation from the previous page");
+        t.desktop.draw();
+        t.click("agent_directory_previous" + suffix);
+        require(cell(0, 0) == "Aardvark" && cell(0, 1) == "Speaker",
+                "Returning to the first page changed its snapshot");
+    } else {
+        require(cell(2, 1) == "Encrypted", "A malformed title overrode the encrypted fragment");
+    }
+    t.desktop.draw();
+    t.click("agent_directory_close" + suffix);
+    t.frame();
+    require(!game.tasks()->contains(handle) && !t.desktop.buttons().get("agent_directory_title" + suffix),
+            "Closing the directory left its task or controls installed");
+    if (!restore) game.save(*f.shared->sessions, *f.shared->content);
 }
 
 void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
@@ -2380,6 +2434,12 @@ int main(int argc,char **argv) {
         require(bool(window),"Window missing");std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
         require(bool(renderer),"Renderer missing");const bool restore=std::string_view(argv[5])=="restore";
         const std::string_view mode = argv[5];
+        if (mode.starts_with("agent-directory")) {
+            const bool resuming = mode == "agent-directory-restore";
+            Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "agent-directory" : std::string(mode), resuming);
+            agentDirectoryJourney(f, *renderer, resuming);
+            return 0;
+        }
         if (mode.starts_with("lan-force")) {
             const bool resuming = mode == "lan-force-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-force" : std::string(mode), resuming);
