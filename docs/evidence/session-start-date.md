@@ -247,6 +247,35 @@ changes were confined to the temporary probe and pack copy. After the
 level-two LAN fork, the different layouts require comparisons at
 constructor or update boundaries.
 
+The comparison resumes after the game site's company and computer finish.
+The remaining eight fixed-site constructors follow the same order in
+the macOS capture and the portable standalone trace. The probe marked
+each standalone location, stock update, completed password and bank cursor.
+Both traces use X then Y for each placement attempt.
+
+| Fixed site | macOS draws | Standalone portable draws |
+| --- | ---: | ---: |
+| OCP | 31 | 31 |
+| Steve Jackson Games | 27 | 43 |
+| Introversion | 35 | 36 |
+| Uplink public access | 4 | 12 |
+| Uplink Internal Services | 10 | 17 |
+| Uplink test machine | 2 | 4 |
+| Uplink credits | 6 | 8 |
+| Player bank | 11 | 16 |
+
+OCP, Steve Jackson Games and Introversion each take twelve quote-variance
+draws and eleven stock backfill draws after placing their site. macOS
+passes the company size to the bounded draw at `0x1000d363c`. Standalone
+applies the stock bound to a raw draw in its selected rule. At the Player
+bank both runs place the site, draw four address components, seed the
+allocation cursor with bound 999,999 and then generate the password.
+Introversion, Uplink Internal Services and the Player bank follow the
+complex-password variant described above. Placement retries, word selections
+and mutation counts account for the differences in these eight totals.
+Exact generated locations and credentials remain outside this comparison.
+[Fixed-site births](initialized-computers.md#remaining-fixed-site-births)
+
 #### Comparing ordinary and bank company construction
 
 The macOS capture and a standalone probe with the same retail data and

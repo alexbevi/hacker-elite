@@ -159,7 +159,8 @@ and [test-selection policy](TESTING.md).
   the stream through New Game with two seeds. The [standalone draw
   comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
-  complex-password variant. The [company
+  complex-password variant, then compares the eight remaining fixed-site
+  constructors at their own boundaries. The [company
   comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   verifies the constructor sequence and replays size, growth and alignment
   for 30 ordinary and seven bank companies. The [population
