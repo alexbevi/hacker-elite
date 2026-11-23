@@ -34,7 +34,8 @@ def expected(case, date, random=None):
                 if not any(abs(x-a)<=1 and abs(y-b)<=1 for a,b in occupied):break
             parts=[draw(0,999) for _ in range(4)]
             delivery=".".join(map(str,reversed(parts)))
-        password=(["alpha","bravo","charlie"] if case.get("long_words") else ["alpha","beta","gamma"])[draw(0,2)]
+        words = ["alpha", "bravo", "charlie"] * 1250 if case.get("long_words") else ["alpha", "beta", "gamma"]
+        password = random.password_word(words)
         letters=[draw(0,25) for _ in range(4)]
         username="temp"+"".join(chr(97+n) for n in reversed(letters))
     variant=draw(0,3)

@@ -684,11 +684,11 @@ the spread is binary32(mean × binary64(0.3)), through FMUL/FSTP at
 multiplied by binary64(1.1) at 0x081348ec..0x08134921. These stores and casts are
 independent of the financial factory's otherwise similar parameters.
 
-For TYPE 2, NameGenerator::GeneratePassword 0x0813fd80 draws one word index from
-the dense pool, retrying only holes. It does not use the complex reset password's
-two draws. Four RandomNumber(26) calls follow; 0x081344c5..0x08134529 constructs
-temp plus the fourth, third, second and first letters. Name, Password and Security
-3 enter the record bank before the mission is created, and the mission receives
+For TYPE 2, the call at 0x081344c5 enters NameGenerator::GeneratePassword
+0x0813fd80. It draws one word from the [allocated 100-slot blocks](password-administration.md#internic-entry),
+retrying any vacant slot. Four RandomNumber(26) calls follow. The sequence through
+0x08134529 constructs temp plus the fourth, third, second and first letters.
+Name, Password and Security 3 enter the record bank before mission creation. The mission receives
 the generated UserID code. Its contact is internal@ plus the computer's company
 plus .net, rather than an independently supplied company mailbox. Mission::Mission
 0x08105ae0 initializes priority false and an empty code tree; only PLAYER trace
@@ -715,8 +715,9 @@ news now shares that transaction, as described below. ALL deletion uses the
 [NPC queues/attempts](../content/npc.md#saved-trace-attempt-execution),
 [ALL theft consequences](all-file-theft.md) and supported
 [legal consequences](caught-legal-events.md) now share checked publication.
-Non-self type-6 Player acceptance/completion is explicitly unsupported;
-self targets retain the native denial. Private lookup candidates remain uncommitted.
+The Player can [accept non-self type-6 offers](../content/missions.md#automatic-admission)
+and [submit a completion claim](../content/mail.md#trace-user-completion-mail).
+Self-target offers retain the native denial. Private lookup candidates remain uncommitted.
 
 ## Hacked-computer news
 

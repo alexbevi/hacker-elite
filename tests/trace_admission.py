@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from mission_generation import binary32
+from mission_generation import Random, binary32
 from financial_mission_generation import RANKS
 
 RANKS = ["Uber-Skilled" if rank == "Uber-skilled" else rank for rank in RANKS]
@@ -26,14 +26,8 @@ def recipe(key, arguments=None, references=None):
 
 
 def expected(case, before, coverage):
-    seed = before["seed"]
-
-    def draw(low, high):
-        nonlocal seed
-        seed ^= seed >> 13
-        seed ^= (seed << 21) & 0xffffffff
-        seed ^= seed >> 11
-        return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+    random = Random(before["seed"])
+    draw = random.draw
 
     def normal(mean, variation):
         total = F(0)
@@ -47,7 +41,7 @@ def expected(case, before, coverage):
 
     completed = case.get("completed", False)
     recent = before["recent"] if completed else [wrap(before["recent"][0] + 1), wrap(before["recent"][1] + 1), before["recent"][2]]
-    result = {"outcome": 1, "mission": 0, "reported": not completed, "seed": seed, "recent": recent,
+    result = {"outcome": 1, "mission": 0, "reported": not completed, "seed": random.state, "recent": recent,
               "next": before["next"], "pending": copy.deepcopy(before["pending"]),
               "records": [], "offer": None, "text": None, "reads": 0}
     if not completed and case["action"] < 8:
@@ -60,11 +54,11 @@ def expected(case, before, coverage):
         chance = draw(0, 99)
         coverage.add(f"chance-{chance}")
         if chance > 29:
-            result.update(outcome=2, seed=seed)
+            result.update(outcome=2, seed=random.state)
             return result
     if not completed and any(o["type"] == 6 and o["hacker"] == hacker and o["first"] == TARGET for o in before["pending"]):
         coverage.add("duplicate-after-chance")
-        result.update(outcome=3, seed=seed)
+        result.update(outcome=3, seed=random.state)
         return result
     if completed and case.get("missing_link"):
         return {"error": True}
@@ -82,7 +76,7 @@ def expected(case, before, coverage):
     if case["type"] == 2:
         if case.get("empty_words") or case.get("nul_words"):
             return {"error": True}
-        password = WORDS[draw(1, len(WORDS)) - 1]
+        password = random.password_word(WORDS)
         letters = [chr(97 + draw(0, 25)) for _ in range(4)]
         username = "temp" + "".join(reversed(letters))
         if username in before["account_names"] or before["record_count"] == 4096 or before["account_count"] == 256:
@@ -122,7 +116,7 @@ def expected(case, before, coverage):
     if username:
         text += f"We have provided you with level 3 clearence to our system.\nYour username is {username}\nAnd your password is {password}\n\n"
     text += f"Once completed, send the name of the hacker to {contact} and payment will be delivered.\nEND"
-    result.update(outcome=0, mission=mission, seed=seed, next=mission + 1,
+    result.update(outcome=0, mission=mission, seed=random.state, next=mission + 1,
                   offer={"mission": m, "date": date, "public_details": public, "minimum_rating": min(10, difficulty), "accept_rating": acceptance},
                   text={"description": "Trace a hacker who recently broke into our systems", "employer": "Fixture Company", "details": text,
                         "public": f"Payment for this job is {payment} credits.\nThis job has been assigned an Uplink difficulty of {difficulty}.\nAn UplinkRating of {RANKS[acceptance]} or above will be sufficient for automatic acceptance.\n\n"})
@@ -152,7 +146,7 @@ if __name__ == "__main__":
         for seed in [31, 110]:
             for duplicate in [False, True]:
                 cases.append({"seed": seed, "type": 2, "action": 9, "hacker": "NPC Owner", "duplicate": duplicate})
-        cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempvnvl"})
+        cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempuevw"})
         for flag in ["duplicate", "assigned", "wrap", "full_records", "full_accounts", "full_board", "empty_words", "nul_words"]:
             cases.append({"seed": 12345, "type": 2, "action": 9, flag: True})
         for flag in ["old", "other_target", "other_hacker"]:
@@ -171,6 +165,8 @@ if __name__ == "__main__":
         assert quiet == "", quiet
         for i, (case, vector) in enumerate(zip(cases, values, strict=True)):
             want = expected(case, vector["before"], coverage)
+            if case.get("collision"):
+                assert want.get("error"), (case, want)
             assert vector["actual"] == want, (i, case, vector["actual"], want)
         logged, _ = run(binary, data, base, root, True)
         assert logged == values, "Tracing diagnostics changed admission results"

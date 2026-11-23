@@ -325,9 +325,10 @@ The caller truncates normal(5,2), clamps to 5, then adds 1 for type 4 or 2 for
 type 64. It stores normal(difficulty*1500, float(difficulty*1500 * double(0.3)))
 to binary32 before truncating and rounding payment down toward zero to hundreds.
 The 0.3 constant at 0x081b8988 is binary64 333333333333d33f. R(2) acceptance
-precedes GenerateEmptyFileServer. GeneratePassword samples the world's sparse
-word array, retrying invalid slots. Four R(26) calls form temp plus letters in
-reverse draw order; a security-3 record and UserID code are then created.
+precedes GenerateEmptyFileServer. The call at 0x0813dd32 enters GeneratePassword,
+which samples the wordlist's allocated 100-slot blocks and retries vacant slots.
+Four R(26) calls form temp plus letters in reverse draw order. A security-3 record
+and UserID code are then created.
 
 R(4)+1 selects SCIENTIFIC/rsrch, CORPORATE/corp, CUSTOMER/custmr or SOFTWARE/softw.
 The last suffix bytes at 0x081b83a6 are 736f66747700. Count is truncated
@@ -358,17 +359,18 @@ Selected child failures retain their typed reason through the outer host bridge.
 Candidate preparation publishes no tracing success or live authority.
 
 Independent rational/binary32 vectors cover difficulty/type increments, payment,
-password/temp-name order, four categories, count/encryption/size, fragmented
-placement/growth, preserved file IDs, shuffle/no-shuffle, delivery reuse/growth,
+vacant wordlist retries, password/temp-name order, four categories, file count,
+encryption and size, fragmented placement/growth, preserved file IDs,
+shuffle/no-shuffle, delivery reuse/growth,
 both dates and resulting portable RNG. Custom output and error/budget/heap/child/
 cancellation cases cover the extension separately. Successful candidates survive
 generic save/load and their decrypted files satisfy the selected completion query;
 tracing off/on agrees. Existing generation and delivery-factory checks cover the
 shared Lua helpers. These checks do not prove default target selection, checked
 live host publication, full paid UI journeys, audio,
-physical input or native runtime parity. Mounted compact password pools, portable
-RNG and explicit failure for unsupported raw bytes/collisions remain deliberate
-adaptations. The later [dedicated interface](file-servers.md#live-dedicated-file-servers)
+physical input or native runtime parity. Portable RNG and explicit failure for
+unsupported raw bytes/collisions remain deliberate adaptations. The later
+[dedicated interface](file-servers.md#live-dedicated-file-servers)
 now captures/saves C++ layouts and checks UserID, direct page/log publication,
 transfers and restoration. The later [parent integration](#live-generation-selection-and-publication)
 now supplies default selection and checked publication for supported worlds.
@@ -440,8 +442,8 @@ stores its signed fields unchanged, including size zero. GenerateDataName
 data/prog suffix. An embedded zero terminates the effective name for a short
 zero-padded company. GetRandomLocation 0x08154e50 draws from the converted index
 after the new location exists. GeneratePassword 0x0813fd80 draws a slot from the
-existing word array, retrying holes. Standalone draws the admin password from a
-compact mounted pool. Log sources follow
+existing word array, retrying holes. The selected factory uses the same vacant
+slot retries for the admin password. Log sources follow
 [address-tree order](ordinary-missions.md#constructor-log-source-order).
 
 [prepareInternalServices](../../src/game/company_world.h) activates the same

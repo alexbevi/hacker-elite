@@ -248,8 +248,9 @@ reason. Private error payloads are redacted; typed script failures survive. No
 default provider runs after a custom error.
 
 The default preserves native difficulty/type increments, binary32 payment store,
-acceptance draw and delivery factory before password/account/file draws. It then
-uses reversed temp-name letters, the four native categories, truncated file-count,
+acceptance draw and delivery factory before password/account/file draws. It retries
+vacant slots in the wordlist's 100-slot blocks before drawing the reversed
+temp-name letters. It uses the four native categories, truncated file-count,
 encryption and size normals, repeated size-only victim growth, first-free insertion
 and connected-target shuffle suppression. Delivery grows to the generated total
 only when necessary. Both date draws occur for initial and live work; live offers
@@ -260,8 +261,8 @@ stay independent of those captions.
 
 Custom providers can change these rules, numbers, text and RNG within the same
 source/delivery/one-offer scope, and the delivery factory is independently
-replaceable. The portable RNG and compact mounted word pool retain the existing
-standalone adaptations. Unsupported raw filename bytes, account collisions or
+replaceable. The generator uses the standalone portable RNG.
+Unsupported raw filename bytes, account collisions or
 address collisions fail without fabricated success, truncation or rerolling.
 [Native recovery](../evidence/all-file-theft.md#selected-generation-candidates),
 [default/custom and saved-query checks](../../tests/all_theft_generation.py).
@@ -921,6 +922,8 @@ owner stay as recorded. Missing named actors still reject the candidate.
 
 The result is exactly created, trace-action, chance, duplicate or declined.
 Created requires exactly one new type-6 offer for this target and captured hacker.
+For a type-2 computer, the default draws a password from the allocated wordlist
+slots, retrying vacant slots before drawing the four temporary-name letters.
 `trace_offer` also captures a known empty receiver for computer and file-completion
 investigations. Money-transfer investigations retain the actual destination-owner
 name described above. This immutable objective capture belongs to the C++ mechanism;

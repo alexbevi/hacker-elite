@@ -23,6 +23,13 @@ class Random:
         self.state ^= self.state >> 11
         return low + ((self.state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
+    def password_word(self, words):
+        capacity = 100 * ((len(words) + 99) // 100)
+        while True:
+            slot = self.draw(0, capacity - 1)
+            if slot < len(words):
+                return words[slot]
+
     def normal(self, mean, variation):
         total = F(0)
         for _ in range(12):

@@ -22,13 +22,6 @@ def extended(value):
 
 
 class ConstructorRandom(Random):
-    def password_word(self, words):
-        capacity = 100 * ((len(words) + 99) // 100)
-        while True:
-            slot = self.draw(0, capacity - 1)
-            if slot < len(words):
-                return words[slot]
-
     def normal(self, mean, variation):
         mean, variation, total = F(mean), F(variation), F(0)
         for _ in range(12):

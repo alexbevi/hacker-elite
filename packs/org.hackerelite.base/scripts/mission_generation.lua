@@ -672,7 +672,7 @@ local function attempts(date, rank, count, initial, connected)
     end
     return nil
 end
-local function trace_password()
+local function temporary_password()
     local bytes, words, start = host.resource("data/wordlist.txt"), {}, nil
     for i = 1, #bytes + 1 do
         local b = string.byte(bytes, i)
@@ -682,7 +682,10 @@ local function trace_password()
         elseif not start then start = i end
     end
     if #words == 0 then error("Empty trace password pool") end
-    return words[host.random(1, #words)]
+    local capacity = 100 * ((#words + 99) // 100)
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #words
+    return words[slot]
 end
 local function trace_hacker(date, target, hacker)
     local difficulty = truncate(normal(7.0, 2.0))
@@ -697,7 +700,7 @@ local function trace_hacker(date, target, hacker)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local username, password, code
     if host.computer_integer(target, "type") == 2 then
-        password = trace_password()
+        password = temporary_password()
         local a, b, c, d = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
         username = "temp" .. string.char(97 + d, 97 + c, 97 + b, 97 + a)
         code = host.trace_account(target, username, password, 3)
@@ -838,7 +841,7 @@ local function all_theft(date, initial, connected)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local acceptance = math.min(10, difficulty + host.random(0, 1))
     local delivery = host.file_server()
-    local password = trace_password()
+    local password = temporary_password()
     local d, c, b, a = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
     local username = "temp" .. string.char(97 + a, 97 + b, 97 + c, 97 + d)
     local code = host.account(username, password, 3)
