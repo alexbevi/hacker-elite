@@ -107,7 +107,8 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool ownsState = selected.requirements.contains("plot-opening-v2");
+    const bool choosesScenes = selected.requirements.contains("plot-opening-v3");
+    const bool ownsState = choosesScenes || selected.requirements.contains("plot-opening-v2");
     require((ownsState || selected.requirements.contains("plot-opening-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("initialize") && exports.at("initialize").arguments.empty() &&
             exports.at("initialize").result == Nil, "Plot opening requires stateless initialize() -> nil");
@@ -144,20 +145,34 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                 candidate.plotRevelationVersion = static_cast<float>(value);
                 return {};
             }},
-            {"schedule_scene_two", {Integer}, Nil, [&](auto a) -> ScriptValue {
+        };
+        if (choosesScenes) {
+            hosts.push_back({"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
                 active();
-                const auto date = std::get<std::int64_t>(a[0]);
-                require(candidate.plotRevelationVersion && date > 0 && std::uint64_t(date) <= UINT32_MAX,
-                        "Plot deadline requires its initialized version and a valid date");
-                candidate.worldSchedule->retainPlotScene(static_cast<std::uint32_t>(date), 1, 2);
+                require(candidate.plotRevelationVersion.has_value(), "Plot deadline requires an initialized campaign");
+                const auto date = positive(a[0]);
+                const PlotScene scene{positive(a[1]), positive(a[2])};
+                auto &schedule = *candidate.worldSchedule;
+                if (schedule.pendingPlots.empty()) schedule.retainPlotScene(date, scene.act, scene.scene);
+                else schedule.insertPlotScene(date, scene);
                 return {};
-            }}};
+            }});
+        } else {
+            hosts.push_back({"schedule_scene_two", {Integer}, Nil, [&](auto a) -> ScriptValue {
+                active();
+                require(candidate.plotRevelationVersion.has_value(), "Plot deadline requires an initialized campaign");
+                candidate.worldSchedule->retainPlotScene(positive(a[0]), 1, 2);
+                return {};
+            }});
+        }
         if (ownsState) appendCampaignStateHosts(hosts, candidate.campaignState, selected, active);
         auto instance = content.activate(target, std::move(hosts), cancellation);
         invoking = true;
         (void)instance->invoke("initialize", {}, cancellation);
         active();
-        require(candidate.worldSchedule->pendingPlots.size() == 1, "Plot opening omitted its first scene");
+        require(candidate.plotRevelationVersion.has_value(), "Plot opening did not initialize the campaign");
+        if (!choosesScenes)
+            require(candidate.worldSchedule->pendingPlots.size() == 1, "Plot opening omitted its first scene");
         candidate.randomSeed = random.state();
         candidate.validate(content);
         return candidate;

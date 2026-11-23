@@ -2060,6 +2060,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     plotOnly.worldSchedule->events == plotInput.worldSchedule->events &&
                     plotOnly.randomSeed == expectedDraw.state(),
                 "Opening scene did not consume exactly its hour draw before warm-up");
+        const auto customStart = ContentSet::load({base, root / "boot-fixtures/custom-opening-deadlines"}, &shared->data);
+        const auto deadline = GameDate::fromFields({2010, 3, 26, 7, 0, 0})->seconds();
+        const auto sequence = plotInput.worldSchedule->nextSequence;
+        auto customOpening = prepareOpeningPlot(customStart, plotInput);
+        const std::vector customDeadlines{PlotSceneEvent{deadline, sequence + 1, 7, 4},
+                                          PlotSceneEvent{deadline + 60, sequence, 8, 3}};
+        require(customOpening.worldSchedule->pendingPlots == customDeadlines && customOpening.randomSeed == plotInput.randomSeed,
+                "The custom initializer lost its scene IDs, deadline order or RNG");
+        selectPlotSceneDispatch(customStart, *customOpening.worldSchedule);
+        require(customOpening.worldSchedule->pendingPlots == std::vector{customDeadlines.back()} &&
+                    campaignEvent(customOpening, {7, 4}).sequence == sequence + 1,
+                "Opening deadlines ignored the selected admission rule");
+        runPlotScene(customStart, customOpening, *customOpening.worldSchedule, {7, 4}, {});
+        require(customOpening.campaignState.get("org.example.opening-deadlines", "scene-ran") == customOpening.date,
+                "The opening deadline did not reach its replacement scene");
+        plotInput.campaignState.set("org.example.opening-deadlines", "skip", 1);
+        const auto noScene = prepareOpeningPlot(customStart, plotInput);
+        require(noScene.worldSchedule == plotInput.worldSchedule && noScene.randomSeed == plotInput.randomSeed,
+                "An initializer with no deadlines acquired an engine-selected event");
         fs::remove(authoredFile);
         Resources reopened;
         reopened.load(root, ResourceVariant::MacOS);

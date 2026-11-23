@@ -45,7 +45,7 @@ return {
     initialize=function()
         host.revelation_version(0.2)
         host.campaign_state_set("faction", 0)
-        host.schedule_scene_two(host.date(2010, 3, 25, host.random(0, 11)))
+        host.schedule_scene(host.date(2010, 3, 25, host.random(0, 11)), 1, 2)
         return nil
     end,
     recover=function() return nil end,

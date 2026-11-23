@@ -72,8 +72,8 @@ pack version 0.1.0 and the current save schema.
 After plot-company startup and initial notification scheduling, the new
 session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`
-or `plot-opening-v2`, API 1 and `behaviors-v1`. Version 2 adds the scoped
-`campaign-state-v1` hosts. The default stores the Revelation version as
+through `plot-opening-v3`, API 1 and `behaviors-v1`. Versions 2 and 3 add the
+scoped `campaign-state-v1` hosts. The default stores the Revelation version as
 binary32 `0.2f` and writes the opening alignment to its pack-owned state.
 A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
 for 25 March 2010 at an hour
@@ -83,9 +83,13 @@ RNG used by the subsequent warm-up.
 `revelation_version(number)` captures the version once. `date(year, month,
 day, hour)` converts checked calendar fields to a serial with zero minutes
 and seconds. `random(minimum, maximum)` uses inclusive int32 bounds.
-`schedule_scene_two(date)` requires the captured version and reserves one
-insertion sequence from the world scheduler. The selected initialization
-publishes the version, deadline, insertion identity and RNG together.
+`schedule_scene(date, act, scene)` requires a captured version and positive
+identifiers. Version 3 providers can submit any number of opening scenes
+within the scheduler's capacity, including zero. The selected scene
+admission rule determines which saved deadlines run. The older
+`schedule_scene_two(date)` host requires exactly one Act 1 scene 2 deadline.
+The initialization publishes its versions, deadlines, insertion identities
+and RNG together. Runtime v416 adds explicit opening scene selection.
 
 Body 95 stores `plot_revelation_version` independently of each computer's
 infection version and saves `world_schedule.pending_plot` with its date,
