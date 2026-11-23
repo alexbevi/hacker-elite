@@ -6,6 +6,7 @@
 #include "game/session_mail.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
+#include "game/session_random.h"
 #include "game/game_session.h"
 #include "profiles/onboarding_identity.h"
 #include "profiles/onboarding_profile.h"
@@ -236,18 +237,34 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     auto opening = prepareSession(storage, selected, input.profile, {});
     GameSession game;
     game.publish(opening, selected);
-    auto &world = *game.state();
-    world.bootComplete = true;
-    world.worldNextUpdate = world.date - 1;
-    world.worldSchedule->insertPlotScene(world.date - 1, {7, 1});
-    const auto before = world;
+    auto &first = *game.state();
+    first.bootComplete = true;
+    first.worldNextUpdate = first.date - 1;
+    first.worldSchedule->insertPlotScene(first.date - 1, {7, 1});
+    const auto before = first;
     auto prepared = game.prepareWorldUpdate();
-    require(world.sameWorld(before), "Special assignment published before acceptance");
+    require(first.sameWorld(before), "Special assignment published before acceptance");
     game.commitSecurity(prepared);
-    require(world.missions.size() == before.missions.size() + 1 && world.missions.back().specialMission == 31 &&
-                world.missions.back().type == 0 && world.missions.back().payment == 700 && world.missions.back().difficulty == 3 &&
-                world.missions.back().id == before.missionBoard->nextMissionId && world.progress == before.progress,
+    require(first.missions.size() == before.missions.size() + 1 && first.missions.back().specialMission == 31 &&
+                first.missions.back().type == 0 && first.missions.back().payment == 700 && first.missions.back().difficulty == 3 &&
+                first.missions.back().id == before.missionBoard->nextMissionId && first.progress == before.progress,
             "Selected scene lost the typed assignment, identity or terms");
+    SessionRandom firstDraw(before.randomSeed);
+    firstDraw.draw(1, 1);
+    require(first.randomSeed == firstDraw.state(), "First special assignment lost its draw");
+    game.save(storage, selected);
+    auto loaded = prepareSession(storage, selected, input.profile, {});
+    require(loaded.state()->sameWorld(first), "Reopen lost the assigned objective or its repeat callback");
+    game.publish(loaded, selected);
+    auto &world = *game.state();
+    world.date = before.date + 61;
+    const auto assigned = world;
+    auto repeat = game.prepareWorldUpdate();
+    game.commitSecurity(repeat);
+    require(world.missions == assigned.missions && world.missionBoard == assigned.missionBoard &&
+                world.randomSeed == assigned.randomSeed && world.hosts == assigned.hosts &&
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{7, 1}; }),
+            "A repeat callback changed the assigned objective, drew again or stayed in the queue");
     auto premature = game.prepareMailSend({contact, "Report", "Station survey", {}}, "en");
     game.commitMailSend(premature);
     world.worldNextUpdate = world.date - 1;
@@ -304,12 +321,14 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     game.publish(later, selected);
     auto again = game.prepareMailSend({contact, "Report again", "Station survey", {}}, "en");
     game.commitMailSend(again);
+    game.state()->worldSchedule->insertPlotScene(game.state()->date, {7, 1});
     game.state()->date = game.state()->worldNextUpdate + 1;
     const auto receiptCount = game.state()->account.logs.size();
     auto duplicate = game.prepareWorldUpdate();
     game.commitSecurity(duplicate);
     require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
-                game.state()->mail->pending.empty(), "A duplicate special report paid a second time");
+                game.state()->mail->pending.empty() && game.state()->missions == before.missions,
+            "A duplicate special report paid a second time or a repeat callback reassigned the completed objective");
 }
 void campaignInfection(const ContentSet &selected, const ContentSet &failing,
                        const SessionState &seed, const fs::path &home) {

@@ -141,7 +141,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v7',
+        manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v25',
                                  'plot-reply-v4' if board else 'plot-reply-v5']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
@@ -157,9 +157,17 @@ def fixtures(root, base):
             'retry-body': 'Send a new report after the complete set has arrived.',
             'briefing': {'format': 'icu-mf1', 'text': 'Send the survey to {contact}.', 'arguments': {'contact': 'string'}}}})
         direct = '''return {run=function(date, act, scene)
-            assert(act == 7 and scene == 1 and host.special_completed(31) == 0)
+            assert(act == 7 and scene == 1 and host.special_completed(31) >= 0)
+            if host.special_completed(31) == 1 then
+                assert(not host.special_assigned(31))
+                return nil
+            end
+            if host.special_assigned(31) then return nil end
+            host.random(1, 1)
             host.assign_special(31, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
                 "org.example.flow:objective", "org.example.flow:briefing")
+            assert(host.special_assigned(31) and not host.special_assigned(30))
+            host.schedule_scene(date + 60, act, scene)
             return nil
         end}'''
         offered = '''return {run=function(date, act, scene)

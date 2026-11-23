@@ -147,7 +147,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
                                   requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
                                   requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
-                                  requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24"));
+                                  requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
+                                  requirements.contains("plot-scene-v25"));
 }
 namespace {
 struct PlotHosts {
@@ -188,6 +189,7 @@ struct PlotHosts {
     bool sceneInfectionLaunch = false;
     bool sceneInfectionTarget = false;
     bool randomPersonStatus = false;
+    bool readSpecialAssignment = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -417,6 +419,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return candidate.progress ? std::int64_t(finished(number)) : std::int64_t(-1);
         }});
         if (capabilities.specialAssignments) {
+            if (capabilities.readSpecialAssignment) {
+                hosts.push_back({"special_assigned", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
+                    return findSpecial(specialNumber(args[0])) != candidate.missions.end();
+                }});
+            }
             const auto findOffer = [&](std::uint32_t number) {
                 return std::ranges::find_if(candidate.missionBoard->offers, [number](const auto &offer) {
                     return offer.mission.specialMission == number;
@@ -1127,7 +1134,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool randomPersonStatus = selected.requirements.contains("plot-scene-v24");
+    const bool readSpecialAssignment = selected.requirements.contains("plot-scene-v25");
+    const bool randomPersonStatus = readSpecialAssignment || selected.requirements.contains("plot-scene-v24");
     const bool sceneInfectionTarget = randomPersonStatus || selected.requirements.contains("plot-scene-v23");
     const bool sceneInfectionLaunch = sceneInfectionTarget || selected.requirements.contains("plot-scene-v22");
     const bool recoveryGate = sceneInfectionLaunch || selected.requirements.contains("plot-scene-v21");
@@ -1165,7 +1173,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .endCampaign = endCampaign, .recordVictory = recordVictory,
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
-                    .randomPersonStatus = randomPersonStatus},
+                    .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

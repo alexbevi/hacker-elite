@@ -193,6 +193,10 @@ if the Player already has an assignment whose raw title matches
 `SpecialMissionDescription(10)`. Both checks precede the random company draw.
 The active path creates a delivery server and gives the Player its link,
 login and a direct assignment through `Agent::GiveMission`.
+The [selected assignment query](../content/sessions.md#special-assignments)
+uses the saved objective number in place of the raw title. The scheduled scene
+test reopens with the first assignment and a pending repeat, then checks that
+dispatch consumes the repeat without an extra draw or mission ID.
 
 Type 13 calls `Script72` `0x0805de70`. It makes five calls to
 `GetRandomAgent` `0x08156aa0`, setting each selected person's status to 2

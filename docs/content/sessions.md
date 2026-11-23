@@ -85,7 +85,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps pending scenes outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v24` promotes saved scenes into the ordinary scheduler,
+`plot-scene-v25` promotes saved scenes into the ordinary scheduler,
 preserving each date and sequence. Reopening without a scene provider
 retains those deadlines outside the runnable queue.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
@@ -189,6 +189,15 @@ use the same balance and rating owners as ordinary settlement. The assignment,
 account history, ratings and completion bit publish with the scene or reply.
 A callback failure discards all of them. Notices can carry locations and codes
 alongside an assignment.
+
+`plot-scene-v25` inherits version 24 and adds
+`special_assigned(number: integer) -> boolean`. It reads the Player's current
+assignments by saved objective number 0 through 31. Board offers and completed
+bits have separate owners. A scene can check this result and
+`special_completed` before requesting RNG or creating delivery resources.
+The query sees assignments made earlier in the same scene and uses the same
+saved objective number after reopening. Runtime v396 adds the host.
+[Native assignment guard](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
 Player assignment. Only one assignment per number is valid. Earlier bodies

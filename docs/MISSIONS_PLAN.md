@@ -136,7 +136,8 @@ Services birth when the pool is empty. Scenes can apply immediate shutdown
 or start a timed infection, with explicit attempt counting. Selected scenes can deliver
 programs from generated or existing file servers. A checked journey downloads
 the executable after reopening the saved grant. [Selected special assignments](content/sessions.md#special-assignments)
-survive save and reopen. A selected reply can settle one by objective number
+survive save and reopen. A repeat scene can check that the objective is
+already assigned before drawing RNG. A selected reply can settle one by objective number
 and publish payment, ratings and the completion bit together. Scenes can list
 offers that transfer their objective and grants through Accept or Contact.
 Confirmed Abandon retires an assigned objective and preserves its completion
