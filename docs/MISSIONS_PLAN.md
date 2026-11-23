@@ -64,7 +64,8 @@ use the company-name index for ordinary and starter attempts.
 
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)
-work for captured layouts. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
+work for captured layouts. LAN View previews the kind of a visible Unknown node
+and preserves its staged selection. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
 [LAN Probe](content/tasks.md#lan-probe) identifies nodes and discovers links on
 captures with the required parameters. An inaccessible node can finish
 identification and link work while its links remain hidden. [Captured main servers](content/authentication.md#captured-lan-main-server)

@@ -1003,8 +1003,9 @@ the connected router page offers LAN View. It opens at the active node. The
 first router in slot order is the ordinary dialling entry. A successful dial
 sets the entry node's saved visibility to level 2. Additional routers
 can be reached through discovered links and have their own status notes.
-Unknown nodes are visible at level 1 and can be selected for navigation at
-level 2. A known node extends the staged path
+A level-1 node appears as Unknown on the map. Clicking it shows its kind
+in the view's preview. The map keeps its Unknown label and the staged selection
+stays in place. Navigation selection requires level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Connect opens the selected
 in-path node and truncates the staged path after it. Back only retracts the
 last path step. Reset opens the router again. Hub entry starts the same

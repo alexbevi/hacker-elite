@@ -2018,7 +2018,13 @@ can publish node visibility in captures with scan parameters. LAN View is presen
 inside the connected router page and uses original catalog text. Internal hops
 keep the same external connection and publish no duplicate dial evidence. The
 synthetic LAN journey exercises visibility, partial links, Back, Connect, Reset,
-disconnect and fresh-process reopening.
+disconnect and fresh-process reopening. In revision
+`1792877132011:57ded7a6:8`, `SelectSystem` gets the preview kind from the
+clicked node even at visibility 1. Only the visibility-2 branch sets the
+monitor's selected ID or attempts path extension. The standalone preview
+uses the existing catalog kind label within the map panel. The router and
+probe journeys check that inspecting a level-1 node preserves both its Unknown
+map label and the route selection.
 
 In revision `1792877132011:57ded7a6:8`, `GenerateRouter` `0x08126f00`
 and `GenerateHUB` `0x08126de0` install `MessageScreen` instances.

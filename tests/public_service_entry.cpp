@@ -609,7 +609,8 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
     const auto status = [&] { return t.button("messagescreen_subtitle")->caption; };
     const auto open = [&] { return t.button("lan_title")->bounds.w > 0; };
     t.click("hud_lanview");
-    require(open() && t.button("lansystem 3")->caption == "Router" &&
+    const auto preview = t.button("lan_node_preview");
+    require(open() && preview->caption == "Router" && t.button("lansystem 3")->caption == "Router" &&
             t.button("lansystem 31")->caption == "Unknown" && !t.desktop.buttons().get("lansystem 49"),
             "LAN view exposed a hidden system or skipped the entry router");
     for (const auto id : {"lansystem 20", "lansystem 17", "lansystem 31"}) {
@@ -620,10 +621,15 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
     t.click("lansystem 7");
     t.click("lansystem 20");
     t.click("lan_back");
+    t.click("lansystem 31");
+    require(preview->caption == "Hub" && t.button("lansystem 31")->caption == "Unknown" &&
+            t.f.session.lanPath().back() == 7 && t.f.session.currentLanNode()->id == 3,
+            "Inspecting an unknown node changed its discovery or the staged route");
     if (!capture.empty()) desktopCapture(t.renderer, t, capture);
     t.click("lan_connect");
-    require(status() == "Internal hub" && !open() && t.f.record() == record && !t.f.session.remotePrincipal(),
-            "Hub connect failed to close LAN view with unchanged world and Guest authority");
+    require(status() == "Internal hub" && !open() && preview->bounds.w == 0 &&
+            t.f.session.currentLanNode()->id == 7 && t.f.record() == record && !t.f.session.remotePrincipal(),
+            "Hub connect lost the staged selection, visibility or Guest authority");
     t.click("hud_lanview");
     t.click("lansystem 20");
     t.click("lan_connect");
@@ -873,8 +879,12 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
         if (name == "lan-probe-default")
             require(link(5) == 3 && link(6) == 3, "Probe failed to reveal both parallel links and the loopback in one tick");
         t.desktop.draw();
-        require(t.button(custom ? "lansystem 17" : "lansystem 7")->caption == "Unknown",
-                "LAN View did not show the discovered far end");
+        const auto farEnd = t.button(custom ? "lansystem 17" : "lansystem 7");
+        require(farEnd->caption == "Unknown", "LAN View did not show the discovered far end");
+        t.click(farEnd->id());
+        require(farEnd->caption == "Unknown" && t.button("lan_node_preview")->caption == "Hub" &&
+                t.button("lan_connect")->bounds.w == 0 && f.session.lanPath().size() == 1,
+                "Inspecting the far end of a new link made it navigable");
         if (!partial || restore) {
             finish();
             require(link(1) == (custom ? 3 : 2) && link(0) == (custom ? 0 : 3) &&

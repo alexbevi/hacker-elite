@@ -62,7 +62,8 @@ and [test-selection policy](TESTING.md).
   discovery, main-server file access, payment and recurrence.
   [Captured external LAN routers](content/authentication.md#external-lan-router)
   open through normal dialling and retain their layout across saved restart.
-  LAN View can stage and traverse captured unprotected hub paths. [LAN Scan](content/tasks.md#lan-scan)
+  LAN View can stage and traverse captured unprotected hub paths. Inspecting
+  a visible Unknown node shows its kind and preserves the staged selection. [LAN Scan](content/tasks.md#lan-scan)
   publishes saved node discoveries on captured topologies. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
