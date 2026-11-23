@@ -207,6 +207,7 @@ if __name__ == '__main__':
                     host.lan_node(address, "radio-receiver", 300, 350, 0, 6, 1, "")
                     host.lan_node(address, "main-server", 150, 350, 2, 7, 1, "")
                     host.lan_node(address, "radio-receiver", 300, 230, 0, 8, 1, "")
+                    host.lan_node(address, "radio-transmitter", 150, 230, 2, 9, 1, "")
                     host.lan_radio_frequency(address, 4, 1762)
                     host.lan_radio_frequency(address, 5, 1612)
                     host.lan_radio_frequency(address, 7, 1504)
@@ -217,6 +218,7 @@ if __name__ == '__main__':
                     host.lan_link(address, 2, 1, 3, 2, 1)
                     host.lan_link(address, 2, 3, 3, 3, 1)
                     host.lan_link(address, 5, 6, 3, 4, 1)
+                    host.lan_link(address, 5, 8, 3, 5, 1)
                     return address
                 end}
             """

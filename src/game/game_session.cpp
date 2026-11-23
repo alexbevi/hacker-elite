@@ -575,16 +575,17 @@ bool GameSession::lanSubnetAllowed(const LanNode &node) const {
 }
 bool GameSession::validLanPath(const LanTopology &lan, std::span<const std::uint32_t> path) const {
     const auto *entry = lanEntryNode();
-    if (!entry || path.empty() || path.size() > lan.nodes.size() || path.front() != entry->id) return false;
-    const auto retained = std::ranges::mismatch(path, _lanPath).in1 - path.begin();
+    if (!entry || path.empty() || path.front() != entry->id) return false;
+    const auto retained = static_cast<std::size_t>(std::ranges::mismatch(path, _lanPath).in1 - path.begin());
     for (std::size_t i = 1; i < path.size(); ++i) {
         const auto *node = lan.find(path[i]);
+        if (!node || node->visibility != 2) return false;
         const auto prior = path.first(i);
-        if (!node || node->visibility != 2 || std::ranges::find(prior, node->id) != prior.end() ||
-            (i >= static_cast<std::size_t>(retained) && (lan.isLocked(*node) || !lanSubnetAllowed(*node))))
+        const bool newStep = i >= retained;
+        if (newStep && (std::ranges::find(prior, node->id) != prior.end() || lan.isLocked(*node) || !lanSubnetAllowed(*node)))
             return false;
-        // Only the radio operation can establish an unwired step in the retained prefix.
-        if (!(i < static_cast<std::size_t>(retained) && node->kind == LanNodeKind::RadioReceiver) &&
+        // Only a retained radio hop can revisit a node or reach it without a wire.
+        if ((newStep || node->kind != LanNodeKind::RadioReceiver) &&
             std::ranges::none_of(lan.links, [&](const LanLink &link) {
                 return link.visibility == 3 &&
                     ((link.from == path[i - 1] && link.to == node->id) ||
@@ -661,8 +662,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     const auto id = nodes[ordinal].id;
     const auto path = lanPath();
     std::vector<std::uint32_t> next(path.begin(), path.end());
-    if (const auto at = std::ranges::find(next, id); at != next.end()) next.erase(at + 1, next.end());
-    else next.push_back(id);
+    next.push_back(id);
     const auto address = _state->computerAddressAt(_state->route.back());
     auto &computer = *std::ranges::find(_state->companyWorld->computers, address, &SessionComputer::address);
     computer.lanTopology->find(id)->visibility = 2;

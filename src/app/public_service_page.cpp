@@ -164,11 +164,6 @@ struct PublicServicePage::State {
                 })) path.push_back(selected);
         }
         bool canConnect() const { return selected != current && inPath(selected); }
-        void connect() {
-            current = selected;
-            path.erase(std::ranges::find(path, current) + 1, path.end());
-            open = false;
-        }
         void reset() {
             current = selected = root;
             path.resize(1);
@@ -898,9 +893,11 @@ struct PublicServicePage::State {
             lan->reset();
         } else {
             if (!lan->canConnect()) return;
-            const auto last = std::ranges::find(lan->path, lan->selected) + 1;
-            if (!session.enterLanNode({lan->path.begin(), last})) return;
-            lan->connect();
+            const auto afterSelection = std::ranges::find(lan->path | std::views::reverse, lan->selected).base();
+            if (!session.enterLanNode({lan->path.begin(), afterSelection})) return;
+            lan->current = lan->selected;
+            lan->path.erase(afterSelection, lan->path.end());
+            lan->open = false;
         }
         if (modemPasswordPending()) {
             request = PublicServiceRequest::LanNodePassword;

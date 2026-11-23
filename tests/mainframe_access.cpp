@@ -977,7 +977,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
     const auto wired = network().links;
-    constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6;
+    constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6, relay = 8;
     require(network().find(terminal)->terminalRadios == std::vector<std::uint32_t>{receiver, decoy, 7} &&
             network().find(receiver)->visibility == 0,
             "Radio Lab must start with a password-gated note and a hidden receiver");
@@ -1087,9 +1087,25 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
             t.button("messagescreen_message")->caption.ends_with(receiverNote),
             "Receiver status page is missing after the wireless hop");
     t.click("hud_lanview");
+    node(relay);
+    t.click("lan_connect");
+    const std::array relayPath{router, hub, transmitter, receiver, relay};
+    const std::array repeatedPath{router, hub, transmitter, receiver, relay, receiver};
+    require(game.currentLanNode()->id == relay && std::ranges::equal(game.lanPath(), relayPath) &&
+            !game.stageLanPath(repeatedPath), "Ordinary path staging appended a repeated receiver");
+    t.click("lan_radio_test");
+    t.frame(true, 3100);
+    require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
+            "A second transmission lost the intervening hops");
     node(main);
     t.click("lan_connect");
     require(game.currentLanNode()->id == main && !game.remoteIdentity(), "Radio path could not extend to the main server");
+    t.click("hud_lanview");
+    t.click("lan_back");
+    require(std::ranges::equal(game.lanPath(), repeatedPath), "Back could not retain the repeated radio hop");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
+            "Connecting to the selected receiver kept the wrong occurrence");
     t.click("hud_lanview");
     t.click("lan_cancel");
     require(game.currentLanNode()->id == router && !game.stageLanPath(wirelessPath),

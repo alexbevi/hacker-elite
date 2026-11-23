@@ -2835,17 +2835,21 @@ to 3,100 ms. The final callback reads the current tuning.
 `RadioTransmitterScreenInterface::Connect` `0x080aa870` checks receivers
 for an exact two-part match in physical-computer node order. A match calls
 `LanMonitor::ForceExtendConnection` `0x08119e20`, which appends the node to
-the active route and raises its visibility to 2. The controller sets the
-current node, opens its status screen and opens LAN View. A miss updates the
-transmitter status. The attempt consumes no RNG and creates no wired edge.
+the route even if it already occurs there and raises its visibility to 2.
+The controller sets the current node, opens its status screen and closes the
+local screen. A miss updates the transmitter status. The attempt consumes no
+RNG and creates no wired edge. In LAN View, `ConnectClick` `0x08076590`
+searches the path backward and removes steps after the last occurrence of the
+selected node. Administrator pursuit uses `GetNodeIndex` `0x081192a0`, which
+searches forward for the first occurrence of its current node.
 
 The [standalone contract](../content/authentication.md#lan-radio) maps selection
 to `world.lan-radio`. C++ uses an original transmitter panel and a single
-waiting caption for the same delay. It keeps the staged route free of duplicate
-nodes by truncating to a receiver already on the path. The synthetic
-`lan-radio-contract` uses an original layout and exercises the selected factory,
-terminal gate, delay, cancellation, miss, successful hop, replacement refusal,
-invalid result and saved discovery.
+waiting caption for the same delay. A hit presents the receiver and opens LAN
+View. The synthetic `lan-radio-contract` covers the selected factory, terminal
+gate, delay, cancellation, miss, replacement refusal, invalid result and saved
+discovery. It visits the same receiver from two transmitters, extends the route,
+and checks Back and Connect at the second receiver visit.
 
 #### Default radio layouts
 
