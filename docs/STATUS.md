@@ -31,9 +31,10 @@ and [test-selection policy](TESTING.md).
   can be ordered at Internal Services and installed by logging back in after
   the Ready mail. [Hardware upgrades](content/services.md#hardware-upgrades).
 - Connection Analysis draws the mounted device bitmaps on an animated route.
-  The Global Criminal Database and company Internal Services Security pages
-  show device levels under the administrator grant. Device toggles, bypass
-  tasks and targeting remain open. [Analyser evidence](evidence/software-market.md#connection-analysis-hud)
+  Proxy, Firewall and Monitor Bypass use its device icons to target the current
+  host. The Global Criminal Database and company Internal Services Security pages
+  show device levels under the administrator grant. Remote Security page toggles
+  remain open. [Analyser evidence](evidence/software-market.md#connection-analysis-hud)
   · [Security page evidence](evidence/criminal-authentication.md#remote-security-settings).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.

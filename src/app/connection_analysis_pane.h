@@ -18,6 +18,12 @@ public:
     ConnectionAnalysisPane(const ConnectionAnalysisPane &) = delete;
     ConnectionAnalysisPane &operator=(const ConnectionAnalysisPane &) = delete;
 
+    struct TargetRequest {
+        std::string endpoint;
+        std::size_t ordinal;
+        SDL_Rect bounds;
+    };
+    std::optional<TargetRequest> takeTargetRequest();
     void update(GameSession &session, std::uint32_t now);
     void draw();
     bool takeCloseRequest();
@@ -53,5 +59,6 @@ private:
     bool _revealed = false;
     bool _initialized = false;
     bool _close = false;
+    std::optional<TargetRequest> _targetRequest;
 };
 }

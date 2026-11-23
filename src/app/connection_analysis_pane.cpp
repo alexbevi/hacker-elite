@@ -86,6 +86,11 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
             _close = true;
     });
     _controls[2]->caption = _gateway.text;
+    for (std::size_t i = 0; i < systemLimit; ++i)
+        _controls[i + 4]->on(PointerAction::Up, [this, &messages, i](Button &button) {
+            if (!messages.visible() && i < _count && _buttons.contains(_controls[i + 4]))
+                _targetRequest = TargetRequest{_target, i, button.bounds};
+        });
     update(session, now);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -171,6 +176,9 @@ void ConnectionAnalysisPane::update(GameSession &session, std::uint32_t now) {
         publish(target, name, systems, available, revealed);
     }
     _refreshAt = now + 4000 - now % 1000;
+}
+std::optional<ConnectionAnalysisPane::TargetRequest> ConnectionAnalysisPane::takeTargetRequest() {
+    return std::exchange(_targetRequest, {});
 }
 bool ConnectionAnalysisPane::takeCloseRequest() { return std::exchange(_close, false); }
 void ConnectionAnalysisPane::draw() {

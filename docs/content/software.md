@@ -106,10 +106,34 @@ With `HUD_ConnectionAnalysis` installed, the local toolbar opens Connection
 Analysis under the map. The diagram connects the gateway to the current
 target. After a short scan, it names the security systems along the path and
 shows whether they are active. Hover over a system to read its exact status.
-Disconnect clears the remote endpoint and security indicators. The upgrade is saved through
-`gateway.upgrades`. The open pane and scan are transient. Bypasser purchases
-and their prerequisites remain selected market rules. The panel currently
-supports inspection only. [Native analyser evidence](../evidence/software-market.md#connection-analysis-hud)
+Disconnect clears the remote endpoint and security indicators. The upgrade is
+saved through `gateway.upgrades`. The open pane and scan are transient.
+[Native analyser evidence](../evidence/software-market.md#connection-analysis-hud)
+
+### Security bypass tasks
+
+Software → Bypassers launches installed Monitor, Proxy and Firewall Bypass
+versions when the gateway owns `HUD_ConnectionAnalysis`. Launch selects the
+task. Clicking a device in Connection Analysis consumes the selection and sends
+the current host and device ordinal to that task. Click the task's main icon
+to select it again. A matching target moves the task panel to the device.
+Pause releases the device temporarily. Close retires the task. Disconnect
+releases bypasses on the old connection and retires their bound tasks.
+
+`org.hackerelite.base:tasks.security-bypass` declares `security-bypass-v1` and a
+stateless `target(kind, device, level, version)` export with integer kind,
+device and level plus a numeric version. It returns 0 to ignore the device,
+1 to bind the device without bypassing it, or 2 to apply the bypass. Results
+1 and 2 require a matched type. The default compares the device level with
+the installed version. The Lua rule has no hosts. The C++ task validates
+selection and endpoint scope before changing the selected security description.
+
+A bypass changes the transient flag used by existing file, log and monitor
+rules. It leaves the saved device's enabled flag and level intact. Release
+and pause restore enforcement. Retargeting a matching device first releases
+the previous one. Connection Analysis reads the effective status on its normal
+scan interval. The bypass and its task are omitted from saves. No save schema
+or VM binding changes. [Native bypass evidence](../evidence/software-market.md#bypass-tasks)
 
 Charges retain software.market producer authority for their catalog descriptions.
 The [paired account-log contract](financial-world.md#player-account-storage) owns

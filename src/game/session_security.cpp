@@ -2131,10 +2131,18 @@ SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountR
     for (const auto &host : data->after->hosts) {
         if (host.lanDialUp) continue;
         const auto *computer = data->after->findComputer(host.address);
-        data->bankBinding->computers.emplace(
-            host.address,
-            _security->_rule.describe(host.address, account.bank, computer ? &computer->security : nullptr,
-                                      _security->initializedFacts(host.address)));
+        auto description = _security->_rule.describe(host.address, account.bank, computer ? &computer->security : nullptr,
+                                                      _security->initializedFacts(host.address));
+        const auto old = _security->_computers.find(host.address);
+        if (description && old != _security->_computers.end() && old->second &&
+            description->systems.size() == old->second->systems.size()) {
+            for (std::size_t i = 0; i < description->systems.size(); ++i) {
+                auto &device = description->systems[i];
+                const auto &previous = old->second->systems[i];
+                if (device.type == previous.type && device.level == previous.level) device.bypassed = previous.bypassed;
+            }
+        }
+        data->bankBinding->computers.emplace(host.address, std::move(description));
     }
     SessionSecurityChange change(std::move(data));
     if (!currentSecurity(change))
@@ -2400,6 +2408,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                      _lanPursuit.administrator.value_or(0));
     }
     if (d.outcome == SecurityCaughtOutcome::Disconnect) {
+        endSecurityBypasses();
         resetLanTraversal();
         _state->route.swap(d.after->route);
         _state->connected = false;

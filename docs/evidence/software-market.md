@@ -149,8 +149,8 @@ these images from the mounted graphics archive. The standalone panel uses a
 animated white route with a red outline for the monitored device. State
 tooltips pair names with active, disabled or bypassed status. The pane reads
 the selected security description and monitor snapshot and uses the SDL
-presentation clock for the whole-second scan boundary. Bypass targeting remains
-open.
+presentation clock for the whole-second scan boundary. Device clicks pass the
+current endpoint and ordinal to the selected bypass task.
 
 [HudToolbar](../../src/ui/hud_toolbar.cpp) loads the three analyser bitmaps
 through the same archive and opaque drawing path as the other toolbar controls.
@@ -160,6 +160,28 @@ pressed and selected pixels with distinct images and checks the click action.
 The [software market fixture](../../tests/software_market_page.cpp) checks
 purchase, pane replacement, scan reveal, decoded image pixels, disconnect
 and saved ownership.
+
+## Bypass tasks
+
+Read-only Ghidra inspection used `/Users/alex/Uplink.gpr` and the Linux x86
+`/Linux/uplink.bin.x86` reference identified above at revision
+`1792877132011:57ded7a6:15`. The executable was not run.
+
+| Native path | Observation |
+| --- | --- |
+| `TaskManager::RunSoftware` `0x080dbd50` | Proxy, Firewall and Monitor instantiate SecurityBypass with type 1, 2 and 4. Software launch assigns the owned version, registers the task and selects it. |
+| `AnalyserInterface::Update` `0x080638d0`, `SystemClick` `0x08065010`, `TaskManager::SetProgramTarget` `0x080dbce0` | Device buttons accept a click as soon as they exist, including during scan. The callback passes the remote Security object and index. The task manager consumes the selection. |
+| `SecurityBypass::SetTarget` `0x080dad00` | A mismatched type leaves the prior bypass intact. A matching type ends the old bypass and moves its controls onto the device over 1,000 ms. It sets the bypass byte immediately when the installed float version is at least the device's integer level. |
+| `SecurityBypass::PauseClick` `0x080db6e0`, `CloseClick` `0x080db620`, `Tick` `0x080dac90` | Pause clears the byte, resume sets it, and Close clears it and removes the task. An active or paused task ends when the captured endpoint changes. |
+| `SecuritySystem::Bypass` `0x0811f640`, `EndBypass` `0x0811f650` | Both write the security object's byte at +0x0d. The enabled byte at +0x0c is separate. |
+| `SecurityBypass::CreateInterface` `0x080da270`, `ShouldDraw` `0x080db280`, `StatusLightDraw` `0x080db820` | The 32×32 main icon starts at (100,100), with four 12×12 overlays. The mounted art includes a pause button, close button, badge and two lights. Active or paused tasks appear over the analyser or while selected with the game running. The light is green when a bound device is bypassed or disabled. |
+
+Hacker Elite applies the flag to the live security description. It clears the
+departing connection's flags at publication so a rapid reconnect cannot
+inherit them. The existing CPU dispatch retires the task on its next tick.
+The three sold bypass programs reuse the same mounted task art. C++ owns
+selection, controls and movement. Lua owns the type and version decision.
+[Software contract](../content/software.md#security-bypass-tasks)
 
 ## Payment and saved bank log
 

@@ -85,6 +85,18 @@ def variants(root, base):
         (folder / "scripts/flow.lua").write_text((base / "scripts/software_market.lua").read_text()
             .replace("if price <= balance then", "if true then"))
 
+    folder = root / "bypass-custom"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("security-bypass-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["tasks.security-bypass"]
+    manifest["behaviors"] = {"bypass": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:tasks.security-bypass": "bypass"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/security_bypass.lua").write_text(
+        "return {target=function(kind, device) if kind == device then return 1 end return 0 end}"
+    )
+
     folder = root / "discount"
     manifest = gameplay_pack(folder)
     manifest["requires"].extend(["software-market-v1", "software-market-quotes-v2"])
@@ -132,6 +144,15 @@ if __name__ == "__main__":
                     (analyser / f"{name}{suffix}.tif").write_bytes(
                         tiff(size, size, 3, bytes([30, 60, blue]) * size * size)
                     )
+            software = root / "graphics/software"
+            software.mkdir(exist_ok=True)
+            for name, size in [
+                ("proxybypass", 32), ("proxy", 12), ("greenlight", 12), ("redlight", 12),
+                ("pause", 12), ("pause_h", 12), ("pause_c", 12),
+            ]:
+                (software / f"{name}.tif").write_bytes(tiff(size, size, 3, bytes([30, 60, 90]) * size * size))
+            for suffix in ("", "_h", "_c"):
+                (root / f"graphics/close{suffix}.tif").write_bytes(tiff(24, 24, 3, bytes([30, 60, 90]) * 24 * 24))
             for name, width, height in [
                 ("userid", 220, 120),
                 ("proceed", 80, 15),

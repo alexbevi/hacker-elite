@@ -447,6 +447,7 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
         _security->logTraceRetirement("connection-replaced", _state->date);
         _security->connectionChanged();
     }
+    if (change._connectedBefore) endSecurityBypasses();
     if (change._security && !change._connectedAfter)
         _security->connectionChanged();
     _state->route.swap(change._after);
@@ -913,7 +914,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};
         return addTraceTrackerTask(version);
     }
-    if (title != "Tutorial") return {};
+    if (title != "Tutorial") return addSecurityBypassTask(title, version, content);
     return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {

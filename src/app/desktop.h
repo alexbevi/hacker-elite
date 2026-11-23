@@ -40,6 +40,7 @@
 #include "ui/password_breaker_window.h"
 #include "ui/trace_tracker_window.h"
 #include "ui/gateway_device_window.h"
+#include "ui/security_bypass_window.h"
 #include "ui/ip_lookup_window.h"
 #include "ui/agent_directory_window.h"
 #include "ui/voice_analyser_window.h"
@@ -280,6 +281,8 @@ private:
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
     void presentGatewayDevice(TaskHandle task);
+    void presentSecurityBypass(TaskHandle task);
+    void serviceSecurityBypasses(std::uint32_t now);
     void serviceGatewayDevices();
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentAgentDirectory(TaskHandle task);
@@ -395,6 +398,7 @@ private:
     std::vector<std::unique_ptr<VoiceAnalyserWindow>> _voiceAnalysers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
     std::vector<std::unique_ptr<GatewayDeviceWindow>> _gatewayDevices;
+    std::vector<std::unique_ptr<SecurityBypassWindow>> _securityBypasses;
     std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
     std::vector<std::unique_ptr<AgentDirectoryWindow>> _agentDirectories;
     std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;

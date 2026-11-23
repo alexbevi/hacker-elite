@@ -33,6 +33,7 @@
     "gateway-exchange-v1",
     "hardware-market-v2",
     "gateway-devices-v1",
+    "security-bypass-v1",
     "bank-loan-interest-v3",
     "debug-log-v1",
     "company-world-v1",
@@ -901,6 +902,14 @@
         "host_calls": 2048
       },
       "state_schema": null
+    },
+    "tasks.security-bypass": {
+      "script": "scripts/security_bypass.lua",
+      "exports": {
+        "target": {"function": "target", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"}
+      },
+      "state_schema": null,
+      "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
     },
     "gateway.devices": {
       "script": "scripts/gateway_devices.lua",

@@ -127,6 +127,12 @@ World dispatch moves the ordered definition to a ready slot. Session opening
 applies that slot before Desktop prepares the restored views.
 [Contract](docs/content/services.md#gateway-exchanges).
 
+Connection Analysis routes a device ordinal to the selected bypass task.
+The selected Lua behavior decides whether the installed program can bypass
+that device. The C++ task changes the live security description and releases
+the flag on pause, close or connection replacement.
+[Contract](docs/content/software.md#security-bypass-tasks).
+
 Selected `missions.frame-user` reads ordered news metadata for the saved type-5
 objective. `world.mail` owns retry, score penalty and payment decisions. C++
 scopes the query and counters to the captured assignment and validates their

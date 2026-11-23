@@ -18,6 +18,9 @@ struct ProgramDescription {
 constexpr std::array programDescriptions{
     ProgramDescription{"File_Copier", "program.file_copier"},
     ProgramDescription{"File_Deleter", "program.file_deleter"},
+    ProgramDescription{"Proxy_Bypass", "program.proxy_bypass"},
+    ProgramDescription{"Firewall_Bypass", "program.firewall_bypass"},
+    ProgramDescription{"Monitor_Bypass", "program.monitor_bypass"},
     ProgramDescription{"Proxy_Disable", "program.proxy_disable"},
     ProgramDescription{"Firewall_Disable", "program.firewall_disable"},
     ProgramDescription{"LAN_Scan", "program.lan_scan"},

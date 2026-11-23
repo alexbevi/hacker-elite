@@ -167,6 +167,7 @@ Desktop::~Desktop() {
     _voiceAnalysers.clear();
     _traceTrackers.clear();
     _gatewayDevices.clear();
+    _securityBypasses.clear();
     _ipLookups.clear();
     _agentDirectories.clear();
     _progressTools.clear();
@@ -3891,6 +3892,8 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _gatewayDevices)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _securityBypasses)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _decyphers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _progressTools)
@@ -3961,6 +3964,7 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
             return false;
         }
         installTask(*handle, now);
+        if (_session->securityBypass(*handle)) _session->tasks()->select(*handle);
         _sounds.publish();
         return true;
     } catch (...) {
@@ -3979,6 +3983,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->agentDirectory(handle)) presentAgentDirectory(handle);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->gatewayDevice(handle)) presentGatewayDevice(handle);
+        else if (_session->securityBypass(handle)) presentSecurityBypass(handle);
         else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
@@ -3992,6 +3997,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_gatewayDevices, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_securityBypasses, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_agentDirectories, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
@@ -4118,6 +4124,13 @@ void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
         _taskClock ? _taskClock : TaskClock([this] { return _now; })));
     _taskViewOrder.push_back(task);
 }
+void Desktop::presentSecurityBypass(TaskHandle task) {
+    if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
+    _securityBypasses.push_back(std::make_unique<SecurityBypassWindow>(
+        *_renderer, *_shared->resources, _shared->content->catalogs(), _shared->locale, _buttons, _messages,
+        *_session, task));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentGatewayDevice(TaskHandle task) {
     _gatewayDevices.push_back(std::make_unique<GatewayDeviceWindow>(
         *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
@@ -4158,6 +4171,13 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
             try { presentProgressTool(handle, now); }
             catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
         }
+        return;
+    }
+    if (_session->tasks()->active() && _session->securityBypass(handle)) {
+        if (std::ranges::none_of(_securityBypasses, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentSecurityBypass(handle); }
+            catch (const std::exception &error) { record("security-bypass", error.what()); _taskFailure = true; }
+        } else raiseTask(handle);
         return;
     }
     if (_session->tasks()->active() && _session->voiceAnalyser(handle)) {
@@ -4266,8 +4286,57 @@ void Desktop::serviceGatewayDevices() {
     }
     std::erase_if(_gatewayDevices, [](const auto &view) { return !view->active(); });
 }
+void Desktop::serviceSecurityBypasses(std::uint32_t now) {
+    if (!_session->tasks()) return;
+    if (_analysis) {
+        if (const auto target = _analysis->takeTargetRequest(); target && !_messages.visible()) {
+            const auto selected = _session->tasks()->selected();
+            if (_session->securityBypass(selected)) {
+                try {
+                    if (_session->targetSecurityBypass(selected, target->endpoint, target->ordinal)) {
+                        for (const auto &view : _securityBypasses)
+                            if (view->task() == selected) view->anchor(target->bounds, now);
+                    }
+                } catch (const std::exception &error) {
+                    record("security-bypass.target", error.what());
+                    _taskFailure = true;
+                    _session->tasks()->deselect();
+                }
+            } else if (selected && _session->tasks()->active()) {
+                _session->tasks()->completeTarget(selected);
+            }
+        }
+    }
+    for (const auto &view : _securityBypasses) {
+        if (!view->active()) continue;
+        try {
+            const auto request = view->takeRequest();
+            if (request && !_messages.visible() && _session->tasks()->active()) {
+                using Request = SecurityBypassWindow::Request;
+                switch (*request) {
+                case Request::Select:
+                    _session->tasks()->select(view->task());
+                    raiseTask(view->task());
+                    break;
+                case Request::Pause:
+                    _session->toggleSecurityBypass(view->task());
+                    break;
+                case Request::Close:
+                    _session->tasks()->remove(view->task(), TaskRetirement::Closed);
+                    break;
+                }
+            }
+            if (view->active() && !_messages.visible()) view->update(now, bool(_analysis));
+        } catch (const std::exception &error) {
+            record("security-bypass.control", error.what());
+            _taskFailure = true;
+        }
+    }
+    std::erase_if(_securityBypasses, [](const auto &view) { return !view->active(); });
+}
 void Desktop::serviceTasks(std::uint32_t now) {
     serviceGatewayDevices();
+    serviceSecurityBypasses(now);
     for (const auto &view : _fileTools) {
         try {
             view->synchronize(sessionFileToolInteraction(*_session, view->task()));
@@ -4340,6 +4409,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
                std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_securityBypasses, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
@@ -4390,6 +4460,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();
         for (const auto &view : _gatewayDevices)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _securityBypasses)
             if (view->task() == task) view->raise();
         for (const auto &view : _progressTools)
             if (view->task() == task) view->raise();

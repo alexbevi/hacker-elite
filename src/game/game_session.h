@@ -37,6 +37,7 @@
 #include "game/decrypter_task.h"
 #include "game/decypher_task.h"
 #include "game/security_disable_task.h"
+#include "game/security_bypass_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <stdexcept>
@@ -555,6 +556,9 @@ public:
     const DecypherState *decypher(TaskHandle handle) const;
     void attachDecypher(TaskHandle handle, std::shared_ptr<DecypherPresentation> view);
     void targetDecypher(TaskHandle handle);
+    const SecurityBypassState *securityBypass(TaskHandle handle) const;
+    bool targetSecurityBypass(TaskHandle handle, std::string_view endpoint, std::size_t ordinal);
+    void toggleSecurityBypass(TaskHandle handle);
     const SecurityDisableState *securityDisable(TaskHandle handle) const;
     void attachSecurityDisable(TaskHandle handle, std::shared_ptr<SecurityDisablePresentation> view);
     void goSecurityDisable(TaskHandle handle);
@@ -800,6 +804,9 @@ private:
     class DecrypterTask;
     class DecypherTask;
     TaskHandle addDecypherTask(const ContentSet &content, float version);
+    class SecurityBypassTask;
+    std::optional<TaskHandle> addSecurityBypassTask(std::string_view title, float version, const ContentSet &content);
+    void endSecurityBypasses() noexcept;
     class SecurityDisableTask;
     TaskHandle addSecurityDisableTask(const ContentSet &content, SecurityDisableKind kind, float version);
     TaskHandle addDecrypterTask(const ContentSet &content, float version);
