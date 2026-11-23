@@ -139,7 +139,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v34` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scenes 1 and 2, the
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scenes 1 through 3, the
 directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -501,6 +501,15 @@ the report, then schedules scene 3 for two days and one drawn hour from 0 throug
 The event removal, stories, unlock and successor publish in the same world update.
 The [Internal Services page](services.md#campaign-program-version-report) displays
 the saved versions on entry. [Native scene](../evidence/ordinary-missions.md#act-3-services-update)
+
+### Arunmor's findings
+
+Act 3 scene 3 publishes one type-0 bulletin. For an Arunmor-aligned Player, the
+article describes the agents already working on the response. The other paths
+mention planned board work and the remaining 48-hour window on the 25,000c
+reward. The scene schedules Act 3 scene 4 for two days and one drawn hour from 0
+through 11. The bulletin and successor publish in the same world update.
+[Native scene](../evidence/ordinary-missions.md#act-3-findings-bulletin)
 
 ### Campaign faction
 

@@ -369,6 +369,19 @@ The [standalone page](../content/services.md#campaign-program-version-report)
 uses original text and layout. If the named service is absent, the standalone
 scene keeps the published stories and sends a compatibility notice.
 
+### Act 3 findings bulletin
+
+In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Act3Scene3`
+at `0x08149980` builds one Arunmor research bulletin. The branch on the plot
+faction at `+0x190` adds a paragraph about hired agents when the value is 1.
+Otherwise it describes future board work and the 25,000c reward for another
+48 hours. Both paths end with Faith's purpose and the start of the federal
+investigation. `News::News` at `0x08106a40` initializes type 0. The scene
+publishes through `CompanyUplink::CreateNews` at `0x08103730`, then uses
+`AdvanceDay(2)` and one `RandomNumber(12)` hour draw for Act 3 scene 4.
+The [standalone rule](../content/sessions.md#arunmors-findings) selects original
+English article text through the existing scene API.
+
 ### Company and computer facts
 
 Additional read-only recovery at standalone baseline `ce75f8c`, with the same

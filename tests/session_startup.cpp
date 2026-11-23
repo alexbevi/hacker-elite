@@ -572,6 +572,52 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyArunmorFindings(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                           const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {3, 3});
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto before = world;
+    const auto bulletin = [&](const auto &story, std::string_view detailsKey) {
+        const auto *headline = std::get_if<SessionText>(&story.headline);
+        const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
+        return story.type == 0 && story.date == before.date && headline && details &&
+            headline->key == "org.hackerelite.base:plot.arunmor-findings.headline" && details->key == detailsKey;
+    };
+    const auto aligned = "org.hackerelite.base:plot.arunmor-findings.aligned-details";
+    const auto open = "org.hackerelite.base:plot.arunmor-findings.open-details";
+    SessionRandom random(before.randomSeed);
+    const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+    for (const auto faction : {PlotFaction::Unaligned, PlotFaction::Arc, PlotFaction::Arunmor}) {
+        auto candidate = before;
+        candidate.plotFaction = faction;
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        (void)runPlotScene(content, candidate, schedule, {3, 3}, {});
+        require(candidate.plotPhase == PlotScene{3, 3} && candidate.plotFaction == faction &&
+                    candidate.news->size() == before.news->size() + 1 &&
+                    bulletin(candidate.news->front(), faction == PlotFaction::Arunmor ? aligned : open) &&
+                    candidate.messages == before.messages && candidate.missions == before.missions &&
+                    candidate.missionBoard == before.missionBoard && candidate.randomSeed == random.state() &&
+                    schedule.pendingPlots == std::vector{PlotSceneEvent{nextDate, sequence, 3, 4}},
+                "Arunmor findings did not select the faction bulletin and leave its one-draw successor");
+    }
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Arunmor findings published before commit");
+    game.commitSecurity(staged);
+    require(world.plotPhase == PlotScene{3, 3} && world.plotVersionsPublished &&
+                std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, open); }) &&
+                world.worldSchedule->pendingPlots.size() == 1 && world.worldSchedule->pendingPlots.front().act == 3 &&
+                world.worldSchedule->pendingPlots.front().scene == 4,
+            "Scheduled Arunmor findings lost the bulletin, report unlock or scene 4");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "Arunmor findings or scene 4 changed on reload");
+}
+
 void verifyVersionReport(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -624,8 +670,10 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
         } else {
             SessionRandom random(before.randomSeed);
             const auto successor = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 3}}, &WorldEvent::plot);
             require(candidate.plotVersionsPublished && candidate.randomSeed == random.state() &&
-                        schedule.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 3}},
+                        schedule.pendingPlots.empty() && next != schedule.events.end() &&
+                        next->date == successor && next->sequence == sequence,
                     "The report did not unlock with its one-draw successor");
         }
     };
@@ -636,12 +684,14 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     require(world.sameWorld(before), "The report or its stories published before commit");
     game.commitSecurity(staged);
     checkNews(world);
-    require(world.plotVersionsPublished && world.worldSchedule->pendingPlots.size() == 1 &&
-                world.worldSchedule->pendingPlots.front().act == 3 && world.worldSchedule->pendingPlots.front().scene == 3,
+    require(world.plotVersionsPublished && world.worldSchedule->pendingPlots.empty() &&
+                campaignEvent(world, {3, 3}).date > world.date,
             "Scheduled publication lost the version report or its successor");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The published report changed after save and reload");
+    game.publish(reopened, content);
+    verifyArunmorFindings(game, content, storage, reader);
 }
 
 void verifyAct3Opening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -977,13 +1027,15 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
 
     world.date = deadline.date + 1;
     world.worldNextUpdate = deadline.date;
-    const auto checkStory = [](const SessionState &candidate, std::size_t previousCount) {
-        require(candidate.news->size() == previousCount + 1, "The warning did not produce one bulletin");
-        const auto &story = candidate.news->front();
-        require(story.type == 0 && story.date == candidate.date && story.details &&
-                    std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.warning-headline" &&
-                    std::get<SessionText>(*story.details).key == "org.hackerelite.base:plot.inquiry.warning-details",
-                "The inquiry bulletin lost its type, date or story text");
+    const auto checkStory = [](const SessionState &candidate) {
+        const auto matches = std::ranges::count_if(*candidate.news, [&](const auto &story) {
+            const auto *headline = std::get_if<SessionText>(&story.headline);
+            const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
+            return story.type == 0 && story.date == candidate.date && headline && details &&
+                headline->key == "org.hackerelite.base:plot.inquiry.warning-headline" &&
+                details->key == "org.hackerelite.base:plot.inquiry.warning-details";
+        });
+        require(matches == 1, "The inquiry bulletin was missing, duplicated or changed");
     };
     const auto checkDispatch = [&](SessionState candidate, bool wasCancelled) {
         candidate.date = campaignEvent(candidate, {1, 8}).date + 1;
@@ -1004,7 +1056,8 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
         if (wasCancelled) {
             require(candidate.news == news, "A cancelled warning produced a bulletin");
         } else {
-            checkStory(candidate, news->size());
+            require(candidate.news->size() == news->size() + 1, "The warning scene changed unrelated news");
+            checkStory(candidate);
         }
     };
     checkDispatch(std::move(cancelled), true);
@@ -1014,7 +1067,7 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     auto pending = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The inquiry bulletin published before commit");
     game.commitSecurity(pending);
-    checkStory(world, before.news->size());
+    checkStory(world);
     require(world.plotPhase == PlotScene{1, 8} && world.worldSchedule->pendingPlots.empty() &&
                 campaignEvent(world, {2, 1}).date >= world.date + 3 * 86400,
             "The inquiry bulletin did not preserve the transition to Act 2");
