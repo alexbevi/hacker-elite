@@ -144,7 +144,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
     _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
-    _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar, shared.assets->theme);
+    _toolbarView = std::make_unique<HudToolbarView>(renderer, *_toolbar);
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);

@@ -120,20 +120,23 @@ Never derive the prerequisite or selected item from translated feedback.
 ## Connection Analysis HUD
 
 Read-only Ghidra inspection on 2026-11-22 used the same Linux x86 ELF and
-verified the SHA-256 above. MCP reported 6,710 analyzed functions and revision
-`1792877132011:57ded7a6:3`, with no unsaved edits.
+verified the SHA-256 above. MCP reported 6,710 analyzed functions and revisions
+`1792877132011:57ded7a6:3` for the pane and `1792877132011:57ded7a6:5` for the
+toolbar follow-up, with no unsaved edits.
 
 | Native path | Observation |
 | --- | --- |
 | `HUDInterface::Update` 0x0806a710, `AddUpgrade` 0x0806a5d0, `GetUpgrade` 0x0806a320 | The next HUD update sees bit 2 and registers one toolbar button. The descriptor table at 0x08204960 binds `hud_analyser` to three bitmap states and the analyser click handler. The button starts at x=60, y=H-42, 24x24 and moves to the first free upgrade position starting at x=195 over 700 ms. |
+| `HUDInterface::Create` 0x0806b010, `ToolbarButtonDraw` 0x0806c660, `imagebutton_draw` 0x08055b00 | Send Mail settles at x=168 and is 24 pixels wide, leaving a 3-pixel gap before the first upgrade at x=195. Both use the same y=H-42 baseline. The bit-2 descriptor references `hud/analyser.tif`, `hud/analyser_h.tif` and `hud/analyser_c.tif`. The assignment call at 0x0806a6a7 and draw callback at 0x0806a6bf confirm the same clipped, opaque state-image path as the adjacent icons. All three analyser images in the mounted graphics archive are 24×24. The normal image depicts linked computers. |
 | `HUDInterface::AnalyserClick` 0x0806c170, `MoveSelecter` 0x0806b990, `LocalInterface::RunScreen` 0x08079ad0 | Clicking it opens local screen 14 and selects the icon. Clicking the selected icon opens screen 0, which plays the close cue. The local pane replaces the previous one without changing the remote page. |
 | `AnalyserInterface::Create` 0x08064880, `Update` 0x080638d0, `Remove` 0x080646e0 | The right-hand pane shows the local endpoint. A nonlocal target adds the remote computer's name and up to three security-system positions in native order. A target change clears all old positions and starts a fresh scan. The strict signed branch at 0x08063922 reveals results when wall-clock seconds exceed the captured second by more than three. Later scans use the same interval. Removal retires the pane and its controls. |
 | `SecuritySystem::GetName` 0x0811f660, `AnalyserInterface::ConnectionDraw` 0x08064b80 | The table at 0x081b1548 maps types 0–4 to unknown, proxy, firewall, encrypter and monitor. Enabled, unbypassed systems use the secure icon. The native line joins the local and remote endpoints, and the monitor can outline the currently observed system. |
 | `AnalyserInterface::SystemClick` 0x08065010, `TaskManager::SetProgramTarget` 0x080dbce0 | A system icon passes the current computer's Security object and the stable ordinal to the selected task. The analyser itself makes no security changes. |
 
 Standalone Desktop restores the toolbar control from the canonical saved
-upgrade or prepares it alongside a successful purchase. It opens a compact
-list with an original toolbar glyph, localized labels and status text. The
+upgrade or prepares it alongside a successful purchase. Hacker Elite's signal-bar
+artwork has normal, hover and pressed textures drawn by the shared toolbar
+path. It opens a compact list with localized labels and status text. The
 pane reads the session's selected security description and monitor snapshot.
 It uses the SDL presentation clock for each whole-second scan boundary and
 keeps its view state transient. The panel is read-only pending bypass task

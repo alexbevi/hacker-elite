@@ -81,20 +81,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto click = [&](HudToolbar &t, ButtonManager &b, std::string_view id) {
         pointer(t, b, id, SDL_EVENT_MOUSE_BUTTON_UP);
     };
-    const auto pixel = [&](HudToolbarView &view, HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
-                           Rgb expected) {
+    const auto readPixel = [&](HudToolbarView &view, HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
+                               SDL_Point offset) {
         check(SDL_SetRenderClipRect(renderer.get(), nullptr));
         check(SDL_SetRenderDrawColor(renderer.get(), 10, 20, 30, 255));
         check(SDL_RenderClear(renderer.get()));
         view.draw(toolbar);
         const auto b = buttons.get(id);
-        SDL_Rect area{b->bounds.x + 1, b->bounds.y + 1, 1, 1};
+        SDL_Rect area{b->bounds.x + offset.x, b->bounds.y + offset.y, 1, 1};
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(), &area),
                                                                           SDL_DestroySurface);
         check(bool(image));
         Uint8 r, g, c, a;
         check(SDL_ReadSurfacePixel(image.get(), 0, 0, &r, &g, &c, &a));
-        require(r == expected.r && g == expected.g && c == expected.b,
+        return Rgb{r, g, c};
+    };
+    const auto pixel = [&](HudToolbarView &view, HudToolbar &toolbar, ButtonManager &buttons, std::string_view id,
+                           Rgb expected) {
+        const auto rgb = readPixel(view, toolbar, buttons, id, {1, 1});
+        require(rgb.r == expected.r && rgb.g == expected.g && rgb.b == expected.b,
                 "Toolbar bitmap state or opaque drawing differs");
     };
     const auto original = snapshot(root / "active");
@@ -104,7 +109,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         HudToolbar toolbar(*shared->content, "en", buttons, messages, *shared->resources, 768, 100);
-        HudToolbarView view(*renderer, toolbar, shared->assets->theme);
+        HudToolbarView view(*renderer, toolbar);
         const HudHeaderState initial{1, 1, "127.0.0.1"};
         HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
                          initial, *shared->resources);
@@ -153,6 +158,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             click(toolbar, buttons, id);
             require(toolbar.takeRequest() == HudAction::None, "Selected toolbar button did not request local close");
         }
+        toolbar.setSelection(HudAction::None);
+        toolbar.installConnectionAnalysis(*shared->content, "en", 701);
+        toolbar.update(1401);
+        const auto analysis = buttons.get("hud_analyser");
+        const auto mail = buttons.get("hud_sendmail");
+        require(analysis && analysis->bounds.w == 24 && analysis->bounds.h == 24 &&
+                    analysis->bounds.x - mail->bounds.x - mail->bounds.w == 3 &&
+                    analysis->bounds.y == mail->bounds.y, "Analyser left the toolbar grid");
+        const auto iconPixel = [&](SDL_Point offset) { return readPixel(view, toolbar, buttons, "hud_analyser", offset); };
+        const auto normal = iconPixel({0, 1});
+        require(normal.b > normal.r && normal.b > iconPixel({23, 1}).b,
+                "Analyser is missing its raised blue edge");
+        pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_MOTION);
+        require(iconPixel({0, 1}).b > normal.b, "Analyser hover did not select the brighter image");
+        toolbar.setSelection(HudAction::ConnectionAnalysis);
+        require(iconPixel({0, 1}).b < normal.b, "Analyser selection did not select the inset image");
+        pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
+        require(iconPixel({0, 1}).b == normal.b, "Selected analyser press did not restore the normal image");
+        click(toolbar, buttons, "hud_analyser");
+        require(toolbar.takeRequest() == HudAction::None, "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });
         toolbar.setSelection(HudAction::Memory);
         click(toolbar, buttons, "hud_software");
@@ -191,7 +216,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     buttons.get("hud_hardware")->tooltip ==
                         (french ? "Voir le matériel" : "Show the hardware installed in your gateway"),
                 "Toolbar ignored the frozen catalog text");
-        HudToolbarView view(*renderer, toolbar, shared->assets->theme);
+        HudToolbarView view(*renderer, toolbar);
         toolbar.update(700);
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudAction::Hardware, "Translated toolbar redirected navigation");

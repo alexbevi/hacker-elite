@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_toolbar.h"
+#include "ui/button_background.h"
 #include <algorithm>
 #include <utility>
 
@@ -16,6 +17,40 @@ constexpr std::array items{
     Item{"hud_status", "status", "status", HudAction::Status},
     Item{"hud_finance", "finance", "finance", HudAction::Finance},
     Item{"hud_sendmail", "newmail", "send-mail", HudAction::SendMail}};
+constexpr int analysisSize = 24;
+struct AnalysisPalette {
+    ThemeColor light, dark;
+    Rgb rimLight, rimShadow, ink, inkShadow;
+};
+constexpr std::array analysisPalettes{
+    AnalysisPalette{{.31f, .48f, .86f}, {.10f, .16f, .48f}, {93, 138, 224}, {24, 36, 112}, {132, 179, 244}, {35, 67, 156}},
+    AnalysisPalette{{.39f, .57f, .95f}, {.16f, .23f, .59f}, {119, 167, 246}, {35, 54, 142}, {174, 210, 255}, {50, 86, 174}},
+    AnalysisPalette{{.24f, .37f, .72f}, {.08f, .13f, .38f}, {47, 71, 150}, {75, 117, 201}, {115, 155, 222}, {27, 47, 124}}
+};
+Image makeAnalysisIcon(const AnalysisPalette &palette) {
+    auto icon = makeButtonBackground(analysisSize, analysisSize, palette.light, palette.dark);
+    const auto fill = [&](SDL_Rect area, Rgb ink) {
+        const std::array rgb{ink.r, ink.g, ink.b};
+        for (int y = area.y; y < area.y + area.h; ++y)
+            for (int x = area.x; x < area.x + area.w; ++x)
+                std::ranges::copy(rgb, icon.rgba.begin() + 4 * (y * analysisSize + x));
+    };
+    fill({0, 0, analysisSize, 1}, palette.rimLight);
+    fill({0, 1, 1, analysisSize - 2}, palette.rimLight);
+    fill({0, analysisSize - 1, analysisSize, 1}, palette.rimShadow);
+    fill({analysisSize - 1, 1, 1, analysisSize - 2}, palette.rimShadow);
+
+    constexpr std::array signal{SDL_Rect{5, 17, 14, 1}, SDL_Rect{6, 13, 3, 3},
+                                SDL_Rect{11, 10, 3, 6}, SDL_Rect{16, 6, 3, 10}};
+    for (auto bar : signal) {
+        ++bar.x;
+        ++bar.y;
+        fill(bar, palette.inkShadow);
+    }
+    for (const auto &bar : signal)
+        fill(bar, palette.ink);
+    return icon;
+}
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -156,7 +191,7 @@ void HudToolbar::installConnectionAnalysis(const ContentSet &content, std::strin
         throw std::runtime_error("Connection Analysis toolbar control is already registered");
     auto tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:hud.toolbar.connection-analysis.tooltip").message.text;
     state.buttons->validateTooltip(tooltip);
-    auto control = state.buttons->add("hud_analyser", {60, state.height - 42, 24, 24});
+    auto control = state.buttons->add("hud_analyser", {60, state.height - 42, analysisSize, analysisSize});
     control->tooltip = std::move(tooltip);
     control->on(PointerAction::Up, [weak = std::weak_ptr<State>(_state)](Button &) {
         if (auto active = weak.lock())
@@ -174,11 +209,12 @@ std::optional<HudAction> HudToolbar::takeRequest() {
     auto request = std::exchange(_state->request, {});
     return _state->stopped() ? std::nullopt : request;
 }
-HudToolbarView::HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar, const Theme &theme)
-    : _renderer(&renderer), _backgrounds(renderer, theme), _analysisInk(theme.color("DefaultText").rgb()) {
-    for (unsigned i = 0; i < 6; ++i)
-        for (unsigned j = 0; j < 3; ++j)
+HudToolbarView::HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar) : _renderer(&renderer) {
+    for (unsigned i = 0; i < _images.size(); ++i)
+        for (unsigned j = 0; j < _images[i].size(); ++j)
             _images[i][j] = std::make_unique<ImageTexture>(renderer, toolbar._state->images[i][j]);
+    for (std::size_t i = 0; i < analysisPalettes.size(); ++i)
+        _analysisImages[i] = std::make_unique<ImageTexture>(renderer, makeAnalysisIcon(analysisPalettes[i]));
 }
 void HudToolbarView::draw(const HudToolbar &toolbar) {
     const auto &state = *toolbar._state;
@@ -193,27 +229,18 @@ void HudToolbarView::draw(const HudToolbar &toolbar) {
         SDL_Rect rect;
         ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
     } restore{_renderer, clipped, previous};
-    for (unsigned i = 0; i < 6; ++i)
-        if (state.buttons->contains(state.controls[i])) {
-            const auto &control = state.controls[i];
-            auto appearance = static_cast<unsigned>(state.buttons->state(control));
-            if (i && state.selected == items[i].action)
-                appearance = appearance == 2 ? 0 : 2;
-            check(SDL_SetRenderClipRect(_renderer, &control->bounds));
-            _images[i][appearance]->draw(control->bounds.x, control->bounds.y, ImageDrawMode::Opaque);
-        }
-    if (state.buttons->contains(state.analysis)) {
-        auto appearance = state.buttons->state(state.analysis);
-        if (state.selected == HudAction::ConnectionAnalysis)
+    const auto drawControl = [&](const std::shared_ptr<Button> &control, HudAction action, const auto &images) {
+        if (!state.buttons->contains(control))
+            return;
+        auto appearance = state.buttons->state(control);
+        if (state.selected == action)
             appearance = appearance == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
-        const auto bounds = state.analysis->bounds;
+        const auto &bounds = control->bounds;
         check(SDL_SetRenderClipRect(_renderer, &bounds));
-        _backgrounds.button(bounds, appearance);
-        check(SDL_SetRenderDrawColor(_renderer, _analysisInk.r, _analysisInk.g, _analysisInk.b, 255));
-        const float x = bounds.x, y = bounds.y;
-        const SDL_FPoint line[]{{x + 5, y + 13}, {x + 9, y + 13}, {x + 11, y + 7},
-                                {x + 14, y + 17}, {x + 16, y + 11}, {x + 19, y + 11}};
-        check(SDL_RenderLines(_renderer, line, std::size(line)));
-    }
+        images[static_cast<unsigned>(appearance)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+    };
+    for (std::size_t i = 0; i < items.size(); ++i)
+        drawControl(state.controls[i], items[i].action, _images[i]);
+    drawControl(state.analysis, HudAction::ConnectionAnalysis, _analysisImages);
 }
 } // namespace HackerElite

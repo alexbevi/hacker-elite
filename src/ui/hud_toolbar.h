@@ -3,7 +3,6 @@
 #include "content/content_set.h"
 #include "resources/resources.h"
 #include "ui/message_box.h"
-#include "ui/button_background.h"
 
 namespace HackerElite {
 enum class HudAction { None, Hardware, Memory, Status, Finance, SendMail, Software, ConnectionAnalysis };
@@ -34,14 +33,13 @@ private:
 };
 class HudToolbarView {
 public:
-    HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar, const Theme &theme);
+    HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar);
     // Image-only controls. Restore the caller's clip; shared overlays draw later.
     void draw(const HudToolbar &toolbar);
 
 private:
     SDL_Renderer *_renderer;
-    ButtonBackgrounds _backgrounds;
-    Rgb _analysisInk;
     std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 6> _images;
+    std::array<std::unique_ptr<ImageTexture>, 3> _analysisImages;
 };
 } // namespace HackerElite
