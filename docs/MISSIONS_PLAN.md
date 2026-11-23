@@ -41,7 +41,9 @@ and [financial missions](evidence/financial-missions.md).
   checks weekly removals and the pre-registration interest deadline. The
   [remaining ordinary notifications](evidence/session-start-date.md#comparing-breach-checks-deadlines-and-monthly-notices)
   check breach results, assigned deadlines, recent hacks and membership fees.
-  Finish the remaining
+  The [first campaign deadline comparison](evidence/session-start-date.md#comparing-the-first-campaign-deadline)
+  accounts for its opening draw and verifies the warm-up boundary.
+  Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification

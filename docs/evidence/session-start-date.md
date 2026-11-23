@@ -733,6 +733,35 @@ received neither a debit nor a notice. Type 7 queued 1 April at
 01:01:01. Types 5 and 7 consumed no RNG. Native state and later
 native dispatch counts remain unverified by the first-sweep trace.
 
+#### Comparing the first campaign deadline
+
+In Linux revision `1792877132011:57ded7a6:8`, `Run_Act1Scene1`
+`0x0814d4c0` schedules Act 1 scene 2 for 25 March 2010 plus one hour
+draw below 12. macOS revision `1792887617858:2b0e7620:3` uses the same
+calculation in `0x10011be30`. The seed-123456 macOS trace records raw
+`2013951776` at draw 55,915, returning to `0x10011be8d`. The bounded
+wrapper yields hour 11. Standalone consumes draw 53,354 immediately before
+its first warm-up tick. The captured portable state `3532499386` reduces
+to hour 10. The deadlines are 25 March at 11:00 and 10:00 respectively.
+
+Both native New Game loops set speed 1 before warm-up. At that speed the
+date update (Linux `0x08121e00`, macOS `0x1000f4df0`) adds at most one
+second per call. The body starts before
+midnight on 24 March, runs the world and scheduler, then draws the
+calendar advance and both starter gates. Only a date still before that
+midnight enters another iteration. The scheduler can therefore test
+the campaign deadline as late as 24 March at midnight. The Linux
+second pass uses the same world date.
+
+Replaying the macOS hour and minute draws bounds the date after the
+last iteration to 25 March between 01:17:01 and 01:17:31, allowing for
+the observed first one-second update and any later ticks. The trace
+ends at New Game return, before registration. Standalone's last sweep
+ran at 21:54:01 on 23 March. Its final calendar draws advanced the
+date to 23:44:01 on 24 March. The synthetic startup check separately
+verifies that creation and reopening preserve the deadline as a
+pending scene. Campaign dispatch and its effects belong to live play.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
