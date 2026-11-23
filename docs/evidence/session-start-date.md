@@ -185,8 +185,26 @@ The successful list-delivery path in
 `MissionGenerator::IsMissionComplete_Special` `0x0812f940` sets bit
 `0x400` in the campaign completion mask, then schedules type 13 seven days
 from that completion. Both use the ordinary scheduler and preserve the time
-of day. Their selected scheduling mechanism is available for authored scenes.
-The built-in triggers and callbacks remain open.
+of day.
+
+In Linux revision `1792877132011:57ded7a6:8`, the type-12 callback
+`Script71` `0x0805df90` rechecks objective 10 at dispatch. It also returns
+if the Player already has an assignment whose raw title matches
+`SpecialMissionDescription(10)`. Both checks precede the random company draw.
+The active path creates a delivery server and gives the Player its link,
+login and a direct assignment through `Agent::GiveMission`.
+
+Type 13 calls `Script72` `0x0805de70`. It makes five calls to
+`GetRandomAgent` `0x08156aa0`, setting each selected person's status to 2
+before the next draw. The selector requires targetability, positive Uplink
+rating and active status, and generates an Agent if its pool is empty.
+`Person::SetStatus` `0x08164a20` calls administrator replacement for each
+nonzero status. Those changes can therefore affect the next draw. After the
+fifth change the script publishes one news item through Uplink.
+
+Selected scenes already support direct [assignments](../content/sessions.md#special-assignments),
+[Agent status and administrator replacement](../content/sessions.md#campaign-agent-status),
+and news. The built-in triggers and callbacks remain open.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`
