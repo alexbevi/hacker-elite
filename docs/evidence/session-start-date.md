@@ -142,6 +142,15 @@ check, a date-only provider leaves the initial queue intact for inspection in
 the first save. The test compares all nine types, deadlines and insertion IDs,
 then checks the separately retained campaign scene's later insertion ID.
 
+Read-only reinspection of `/Linux/uplink.bin.x86` at revision
+`1792877132011:57ded7a6:8` confirmed the demo and copy-check boundaries.
+`DemoPlotGenerator::Initialise` `0x08123e90` returns immediately. The type-10
+setter in `DemoPlotGenerator::Update` `0x08123f20` sits outside the retail
+`World::Update` call sequence. The type-11 handler `0x0816cea0` reschedules
+itself 240 minutes from its event date, and the ordinary opening provides
+no first event. Type 14 appears in the dispatch table. The setter
+cross-references cover types 1–13. This was a static analysis.
+
 The two scripted notifications join the live queue after play begins.
 `UplinkAgentList::CreateInterface` `0x080e43f0` invokes
 `ScriptLibrary::Script70` `0x0805e4c0` after updating its displayed list.

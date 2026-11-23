@@ -12,7 +12,8 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
 - Verify the full native opening RNG draw sequence and finish the remaining
-  notification outcomes. The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
+  [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
+  The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
   deadlines and insertion order, and saved world reopening.
 
@@ -238,8 +239,8 @@ rules.
 Check the opening queue again when adding plot callbacks. The nine ordinary
 notifications have a first-save check for equal-date order. Selected callbacks
 can queue [parallel campaign deadlines](content/sessions.md#campaign-scene-queue).
-Recover the remaining notification and plot outcomes. Check the remaining native
-no-offer branches as their constructors and callbacks are added. Preserve the
+Recover the remaining campaign notification and plot outcomes. Check the
+remaining native no-offer branches as their constructors and callbacks are added. Preserve the
 tested same-owner starter redraw and both gates on the final iteration.
 Unsupported branches must not silently reroll or reweight. Board visibility,
 Accept, Contact, assigned failure, expiry and NPC uptake each have their own
