@@ -10,6 +10,7 @@
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/resources.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -244,6 +245,30 @@ void checkpoint(const fs::path &home, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Cannot create profile");
 }
+void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
+                                   const CompanyWorldSource &source, const fs::path &home) {
+    checkpoint(home, profile);
+    const SessionStorage storage(home);
+    Resources resources;
+    resources.load(home.parent_path(), ResourceVariant::MacOS);
+    // After the four opening draws, (283, 74) is within one pixel of native localhost.
+    auto opening = prepareSession(storage, content, profile, [&](auto stop) {
+        return createOpeningSession(content, profile, mask(), SessionRandom(50470), std::move(stop));
+    }, {}, &source, resources.reader());
+    const auto &state = *opening.state();
+    const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
+    require(government != state.companyWorld->companies.end(), "Opening omitted Government");
+    const auto *publicHost = state.findHost(government->publicHost);
+    require(publicHost && publicHost->location == WorldPoint{49, 282} && publicHost->address == "833.349.12.307",
+            "Government placement did not retry the native localhost reservation");
+    require(state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
+            "Opening did not publish the selected gateway location");
+    GameSession game;
+    game.publish(opening, content);
+    const auto saved = storage.load(profile, content);
+    require(saved && saved->state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
+            "First save did not use the selected gateway location");
+}
 std::size_t historyCount(const SessionState &state) {
     std::size_t count = 0;
     for (const auto &bank : state.financial->banks)
@@ -461,6 +486,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
+    stage = "opening gateway placement";
+    verifyOpeningGatewayPlacement(defaults, profile, source, root / "opening-gateway");
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
                        profile, source);

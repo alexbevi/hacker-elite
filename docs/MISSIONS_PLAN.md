@@ -170,8 +170,10 @@ records its special mission and news, then disconnects. Introversion's
 [notebook](content/authentication.md#introversion-notebook) opens from its
 unlisted address. OCP, Steve Jackson Games and Uplink credits open their
 [static notices](content/authentication.md#fixed-site-notices).
-The opening places InterNIC and Uplink's sites during their constructors,
-before the associated password, account or bank draws. The [fixed-service
+The opening [reserves native localhost during generation and warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
+and applies the selected gateway city before publication. It places InterNIC
+and Uplink's sites during their constructors, before the associated password,
+account or bank draws. The [fixed-service
 password rule](evidence/password-administration.md#fixed-service-challenge-draw-order)
 and [company factories](evidence/password-administration.md#company-and-lan-password-draws)
 retry draws that land on vacant wordlist slots. The [three record database

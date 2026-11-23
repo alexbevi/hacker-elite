@@ -61,6 +61,11 @@ establishes this opening order:
    the Player and the random world, then loads dynamic assets.
    The [fixed-site phase](initialized-computers.md#remaining-fixed-site-births)
    constructs the fixed game site's company and services before its computer.
+   `GenerateLocalMachine` `0x081557a0` creates localhost at `(284, 73)`.
+   `GenerateValidMapPos` `0x08155fd0` checks the localhost entry along with
+   the other world locations. The selected city is written later by
+   [`NearestGatewayScreenInterface::ClickLocation`](gateway-map.md#native-evidence)
+   `0x080a61c0`, after `Game::NewGame` finishes the warm-up.
    `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
    companies, 50 people and 30 agents before 20 rank-weighted mission
    attempts and ordinary boss/administrator selection. Full standalone opening
@@ -410,7 +415,9 @@ portable seed and saves the resulting RNG state after the warm-up. Restore
 retains that state. `session-creation-contract` checks the four draws before
 the world factories and the unchanged date-only path. `financial-opening-contract`
 checks the prefix and the fixed-service draw vector that follows it, including
-password-array retries before later locations and the bank cursor.
+password-array retries before later locations and the bank cursor. Its gateway
+placement case draws land within one pixel of the native localhost position and
+checks the retry, the next address draws and the selected city's final position.
 On synthetic assets, `session-startup-contract` checks
 the warm-up, the first-save deadlines and insertion order for all nine
 ordinary notifications, and saved world reopening. The complete native RNG

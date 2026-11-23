@@ -205,6 +205,14 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     };
     *state = preparePlayerRuntime(content, *state, origin == SessionOrigin::Created, gatewayValue, cancellation);
 
+    std::optional<WorldPoint> selectedGateway;
+    if (registeredRank && state->pendingPlayerBank && !state->companyWorld && state->hosts.size() == 1) {
+        auto &localHost = state->hosts.front();
+        selectedGateway = localHost.location;
+        // The native world reserves localhost here until the gateway selection screen.
+        localHost.location = {284, 73};
+    }
+
     if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
     const bool newMailboxes = worldSource && !state->companyWorld;
     if (worldSource) {
@@ -274,6 +282,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
         SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
         openingSecurity.warmUp(*state, *worldSource);
+        if (selectedGateway)
+            state->hosts.front().location = *selectedGateway;
         if (state->pendingPlayerBank) {
             *state = prepareOpeningRegistration(content, *state, cancellation);
             *state = preparePlayerFinancial(content, *state, true, cancellation);

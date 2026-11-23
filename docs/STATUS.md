@@ -106,8 +106,10 @@ and [test-selection policy](TESTING.md).
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)
   by size. [New games create the local gateway first](content/world.md#fixed-services-during-session-opening),
   then generate Government's Internal Services, mainframe and LAN with their
-  own contents before the record databases. Fixed services, company factories and
-  all three record databases retry vacant wordlist slots. The scheduled security
+  own contents before the record databases. The [ordered warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
+  uses the native localhost reservation and saves the chosen gateway city.
+  Fixed services, company factories and all three record databases retry vacant
+  wordlist slots. The scheduled security
   reset uses the same retries for rotated passwords. Computer investigations and
   ALL theft delivery use them for temporary credentials. Financial generation
   uses them for bank administration and individual accounts. InterNIC and Player-bank

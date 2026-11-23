@@ -39,9 +39,11 @@ The [computer sweep](world.md#computer-activity), recipient mail,
 scheduler and starter constructors share one candidate and portable RNG
 stream. The saved seed is the xorshift state before the
 wrapped multiply/modulo mapping. The loan-interest scheduler sees no registered
-Player accounts during these ticks. After warm-up, the full opening
-[registers the Player](#opening-player-registration), then assigns the rank
-supplied by session initialization for the registered agent.
+Player accounts during these ticks. The ordered opening reserves localhost at
+`(284, 73)` during generation and warm-up. The prepared session uses the profile's
+chosen gateway position. After warm-up, the full opening
+[registers the Player](#opening-player-registration) and assigns the rank supplied
+by session initialization for the registered agent.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 
