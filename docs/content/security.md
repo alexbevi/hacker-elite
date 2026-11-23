@@ -1051,36 +1051,53 @@ files_known(computer: integer) -> boolean
 recover_clean(computer: integer, report: boolean) -> nil
 ```
 
-Queries read the captured computer. Reading an unknown version rejects. The
-operation requires the current per-computer check, a writable offline computer,
-known Revelation zero and a known file bank. It can be requested once and cannot
-be combined with `deleted` for the same computer. C++ stages a recovery observation;
-it never edits the live computer from a Lua callback.
+Queries read the captured computer. Reading an unknown version rejects.
+Recovery requires the current per-computer check, a writable offline computer,
+a known version and a known file bank. The v1 write host accepts version zero.
+Each check can request recovery once. Recovery and `deleted` are mutually
+exclusive for the same computer. C++ stages the recovery in a candidate.
 
-The default offline check requires captured Revelation and deletion history.
-A known-clean check requests `recover_clean(i,true)`
-and returns without scanning logs, rotating credentials or enabling systems.
-The checked publisher prepends the selected report, restores running state, writes
-positive binary32 zero and acknowledges the deletion flag. File rows, deleted
-originals, log evidence, passwords and disabled systems stay as captured. A later
-running check processes them normally. The current Player connection is preserved;
-new connections use the updated running state.
+`security-offline-recovery-v3` exposes `recover_with_effects(computer: integer,
+effects: integer) -> nil` in place of the recovery write hosts from v1 and v2.
+The selected rule uses the same captured facts and per-computer scope. Every
+accepted operation restores running state. The rule can combine these bits.
 
-`security-offline-recovery-v2` adds `recover_infected(computer)`. The offline
-computer must have a positive version and the saved
-[plot infection list](sessions.md#opening-campaign-state) must be known.
-The reset stages the running state and removes the address if present. It invokes
-the selected `org.hackerelite.base:world.plot-recovery` provider with
+| Bit | Effect |
+| --- | --- |
+| 1 | Prepare the selected destruction report |
+| 2 | Acknowledge the file bank's deletion flag |
+| 4 | Remove the address from the saved infection list |
+| 8 | Notify the selected campaign recovery provider |
+| 16 | Store positive binary32 zero and clear the infection date |
+
+Mask zero just restarts the computer. Removing an address or notifying the
+campaign requires a positive version and a saved
+[plot infection list](sessions.md#opening-campaign-state). Clearing a positive
+version requires a known list with the address absent after any selected
+removal. The publisher prepends any report, restarts the computer, removes the
+address, invokes the callback, clears the infection and acknowledges deletion
+in that order, applying the effects requested by the rule.
+
+The default Lua check requires captured Revelation and deletion history. It
+chooses report, acknowledgement and clean version for clean computers. For
+positive versions it chooses removal, notification, clearance and
+acknowledgement. It returns after either recovery, leaving file rows, deleted
+originals, logs, passwords and disabled systems for later running checks. The
+current Player connection is preserved. New connections use the updated
+running state.
+
+The v1 `recover_clean(computer, report)` adapter restores running state, writes
+positive binary32 zero and acknowledges deletion, with a report if requested.
+The v2 `recover_infected(computer)` adapter stages the default infected effects.
+The campaign notification invokes the selected
+`org.hackerelite.base:world.plot-recovery` provider with
 `plot-recovery-v1` through `plot-recovery-v5` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
-`random`, `news` and `schedule_scene` from the scene contract. After the
-callback succeeds the reset clears the infection version and date, then
-acknowledges the file bank's deletion flag. It skips the ordinary destruction report. The sweep
+`random`, `news` and `schedule_scene` from the scene contract. The sweep
 publishes callback effects, RNG, schedule and computer changes together.
-Unknown infection history or a missing provider rejects the sweep.
-The default version 1 callback permits recovery of tracked infections and
-leaves the campaign's story response to a selected provider.
+Unknown infection history or a missing provider rejects the notification.
+The default version 1 callback permits recovery of tracked infections.
 
 `plot-recovery-v2` also runs after a timed [running shutdown](world.md#computer-activity).
 The export signature stays the same. The host `running_shutdown()` returns

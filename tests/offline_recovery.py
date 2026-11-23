@@ -54,13 +54,19 @@ def fixtures(root, base):
         pack(name, 'world.computer-destruction-news',
              [] if name == 'recovery-news-feature' else ['computer-destruction-news-v1'], wrapped)
     reset = (base / 'scripts/security_reset.lua').read_text()
-    marker = 'host.recover_clean(i, true)'
-    assert reset.count(marker) == 1
+    clean = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | report)'
+    infected = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | untrack | notify)'
+    assert reset.count(clean) == reset.count(infected) == 1
+    pack('recovery-silent', 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'],
+         reset.replace(clean, 'host.recover_clean(i, false)').replace(infected, 'host.recover_infected(i)'))
     for name, replacement in [
-        ('recovery-silent', 'host.recover_clean(i, false)'),
-        ('recovery-parent-late', marker + ';error("reset-publication-private-marker")'),
+        ('recovery-parent-late', clean + ';error("reset-publication-private-marker")'),
+        ('recovery-restart-infected', 'host.recover_with_effects(i, 0)'),
+        ('recovery-clear-tracked', 'host.recover_with_effects(i, clear_infection)'),
     ]:
-        pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v1'], reset.replace(marker, replacement))
+        marker = clean if name == 'recovery-parent-late' else infected
+        pack(name, 'world.security-reset', ['security-reset-v3', 'security-offline-recovery-v3'],
+             reset.replace(marker, replacement))
     for name in ['scene-launch', 'scene-launch-failed']:
         failure = 'error("reset-publication-private-marker")' if name.endswith('-failed') else ''
         pack(name, 'world.plot-scene', ['plot-scene-v23'], '''

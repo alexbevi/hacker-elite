@@ -81,11 +81,15 @@ struct SecurityDeletionNews {
     std::string provider;
     bool operator==(const SecurityDeletionNews &) const = default;
 };
+namespace SecurityRecoveryEffects {
+inline constexpr unsigned report = 1, acknowledgeDeletion = 2, untrack = 4, notify = 8, clearInfection = 16;
+}
 struct SecurityComputerRecovery {
     std::size_t computer;
     std::optional<SessionNews> news;
     std::string provider;
-    bool infected = false;
+    unsigned effects;
+    bool infected;
     bool operator==(const SecurityComputerRecovery &) const = default;
 };
 using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission,
@@ -155,5 +159,6 @@ class SecurityResetRule {
     bool _failed = false;
     bool _offlineRecovery = false;
     bool _infectedRecovery = false;
+    bool _scriptedRecovery = false;
 };
 } // namespace HackerElite

@@ -443,6 +443,31 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                 state.news->size() == 1 && state.news->front().type == 40 && !state.plotVictory,
                 "Recovery skipped an unlisted positive computer or awarded an unarmed campaign");
     }
+    for (const std::string name : {"recovery-restart-infected", "recovery-clear-tracked"}) {
+        const auto content = ContentSet::load({base, root / name}, &data);
+        Fixture fixture(content, root / (name + "-saved"), root, {.offline=true, .revelationVersion=1.25f});
+        auto &state = *fixture.session.state();
+        state.plotRevelationVersion = 0.2f;
+        state.plotInfections = std::vector<std::string>{Test::companyInternal};
+        computer(state).revelationDate = state.date;
+        auto host = std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address);
+        host->files->format();
+        auto restarted = state;
+        const auto before = fixture.record();
+        if (name == "recovery-clear-tracked") {
+            rejects([&] { (void)fixture.session.prepareSecurityReset(); });
+            require(fixture.record() == before, "Invalid recovery published part of the reset");
+            continue;
+        }
+        auto recovery = fixture.session.prepareSecurityReset();
+        require(fixture.record() == before, "Custom recovery published before commit");
+        fixture.session.commitSecurity(recovery);
+        computer(restarted).running = true;
+        require(state.sameWorld(restarted), "Restart alone changed infection tracking, banks, news, schedule or RNG");
+        fixture.save();
+        const auto saved = SessionStorage(fixture.home).load(fixture.profile, content);
+        require(saved && saved->state.sameWorld(state), "Restart-only effects did not survive reload");
+    }
     for (const std::string name : {"plot-cleanup", "plot-cleanup-failed"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});

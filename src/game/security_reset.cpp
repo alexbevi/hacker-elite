@@ -53,7 +53,9 @@ SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellati
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(target); _provider = selected.provider;
     _infectedRecovery = selected.requirements.contains("security-offline-recovery-v2");
-    _offlineRecovery = _infectedRecovery || selected.requirements.contains("security-offline-recovery-v1");
+    _scriptedRecovery = selected.requirements.contains("security-offline-recovery-v3");
+    _offlineRecovery = _scriptedRecovery || _infectedRecovery ||
+        selected.requirements.contains("security-offline-recovery-v1");
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(std::string(name));
@@ -292,41 +294,62 @@ SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span
                     require(c.revelationVersion.has_value()); return double(*c.revelationVersion);
                 });
                 computer("files_known",ScriptKind::Boolean,[](const auto &c)->ScriptValue{return c.deletion.has_value();});
-                hosts.push_back({"recover_clean",{ScriptKind::Integer,ScriptKind::Boolean},ScriptKind::Nil,
-                    [&](std::span<const ScriptValue> a)->ScriptValue {
-                        const auto c = at(a[0]); const auto &facts = computers[c];
-                        require(checking && facts.writable && !facts.running && facts.revelationVersion == 0.0f &&
+                using namespace SecurityRecoveryEffects;
+                const auto recoverComputer = [&](std::size_t c, unsigned effects) {
+                    const auto &facts = computers[c];
+                    require(checking && facts.writable && !facts.running && facts.revelationVersion &&
                             facts.deletion && !deleted.contains(c) && recovered.emplace(c).second);
-                        SecurityComputerRecovery result{c,{},{}};
-                        if (std::get<bool>(a[1])) {
-                            try {
-                                auto child = prepareComputerDestructionNews(*_content,
-                                    {facts.deletion->date,random.state(),facts.address,facts.deletion->company,facts.name,facts.deletion->pending},_cancellation);
-                                active(); random = SessionRandom(child.randomSeed);
-                                result.news = std::move(child.news);
-                                result.provider = _content->behavior(computerDestructionNewsTarget).provider;
-                            } catch (...) { nestedError = std::current_exception(); throw; }
+                    const bool infected = *facts.revelationVersion > 0.0f;
+                    require(infected || !(effects & (untrack | notify)));
+                    SecurityComputerRecovery result{c, {}, {}, effects, infected};
+                    try {
+                        if (effects & report) {
+                            auto child = prepareComputerDestructionNews(*_content,
+                                {facts.deletion->date, random.state(), facts.address, facts.deletion->company,
+                                 facts.name, facts.deletion->pending}, _cancellation);
+                            active();
+                            random = SessionRandom(child.randomSeed);
+                            result.news = std::move(child.news);
+                            result.provider = _content->behavior(computerDestructionNewsTarget).provider;
                         }
-                        candidate.observations.emplace_back(std::move(result)); return {};
-                    }});
-            }
-            if (_infectedRecovery) {
-                hosts.push_back({"recover_infected", {ScriptKind::Integer}, ScriptKind::Nil,
-                    [&](std::span<const ScriptValue> a) -> ScriptValue {
-                        const auto c = at(a[0]);
-                        const auto &facts = computers[c];
-                        require(checking && facts.writable && !facts.running && facts.revelationVersion > 0.0f &&
-                                facts.deletion && recover && !deleted.contains(c) && recovered.emplace(c).second);
-                        candidate.observations.emplace_back(SecurityComputerRecovery{c, {}, {}, true});
-                        try {
+                        candidate.observations.emplace_back(std::move(result));
+                        if (effects & notify) {
+                            require(bool(recover));
                             random = SessionRandom(recover({random.state(), candidate}));
                             active();
-                            return {};
-                        } catch (...) {
-                            nestedError = std::current_exception();
-                            throw;
                         }
-                    }});
+                    } catch (...) {
+                        nestedError = std::current_exception();
+                        throw;
+                    }
+                };
+                if (_scriptedRecovery) {
+                    hosts.push_back({"recover_with_effects", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+                        [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
+                            const auto effects = integer(a[1]);
+                            constexpr unsigned allEffects = report | acknowledgeDeletion | untrack | notify | clearInfection;
+                            require(effects >= 0 && static_cast<unsigned>(effects) <= allEffects);
+                            recoverComputer(at(a[0]), static_cast<unsigned>(effects));
+                            return {};
+                        }});
+                } else {
+                    hosts.push_back({"recover_clean", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+                        [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
+                            const auto c = at(a[0]);
+                            require(computers[c].revelationVersion == 0.0f);
+                            recoverComputer(c, clearInfection | acknowledgeDeletion | (std::get<bool>(a[1]) ? report : 0));
+                            return {};
+                        }});
+                    if (_infectedRecovery) {
+                        hosts.push_back({"recover_infected", {ScriptKind::Integer}, ScriptKind::Nil,
+                            [&, recoverComputer](std::span<const ScriptValue> a) -> ScriptValue {
+                                const auto c = at(a[0]);
+                                require(computers[c].revelationVersion > 0.0f);
+                                recoverComputer(c, clearInfection | untrack | notify | acknowledgeDeletion);
+                                return {};
+                            }});
+                    }
+                }
             }
             computerHosts = hosts;
             hosts.push_back({"check_computer", {ScriptKind::Integer}, ScriptKind::Nil,

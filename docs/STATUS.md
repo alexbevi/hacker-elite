@@ -253,9 +253,11 @@ and [test-selection policy](TESTING.md).
   can draw through the transmission selector, including empty-pool births.
   Lua selects whether to stop the target, format its file bank or clear its
   logs at launch. The console program uses the same choices.
-  The offline sweep calls a selected campaign
-  rule as it clears tracked infections. Dated running infections can shut down
-  a computer after two selected transmission draws, including empty-pool
+  The [offline sweep](content/security.md#selected-offline-recovery) lets Lua
+  choose which recovery effects to apply when a computer restarts. The base
+  rule clears tracked infections and invokes the campaign callback. Dated
+  running infections can shut down a computer after two selected transmission
+  draws, including empty-pool
   Internal Services births. [Timed shutdown](content/world.md#computer-activity)
   lets Lua choose transmission, bank changes, infection tracking and the
   campaign callback. Disconnect and ordinary log activity follow those effects. The campaign
@@ -267,7 +269,7 @@ and [test-selection policy](TESTING.md).
   callback. The tracer saves the last computer it ran on for selected campaign
   replies. Console infection launch applies trace resistance, writes the
   low-version report and publishes the resulting disconnect with the world.
-  The default offline sweep clears tracked infections. Selected scenes can
+  Selected scenes can
   create or reuse a file server, place versioned programs and send access
   grants. [Selected special assignments](content/sessions.md#special-assignments)
   use saved objective numbers. Repeat scenes can check for an active

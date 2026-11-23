@@ -50,14 +50,16 @@ local function reset(i)
     host.enable_all(i)
     return names ~= nil
 end
+local report, acknowledge_deletion, untrack, notify, clear_infection = 1, 2, 4, 8, 16
+
 local function check(i)
     if not host.computer_running(i) then
         if not host.revelation_known(i) then error("Unknown Revelation history") end
         if not host.files_known(i) then error("Unknown deletion history") end
         if host.revelation_version(i) == 0.0 then
-            host.recover_clean(i, true)
+            host.recover_with_effects(i, clear_infection | acknowledge_deletion | report)
         else
-            host.recover_infected(i)
+            host.recover_with_effects(i, clear_infection | acknowledge_deletion | untrack | notify)
         end
         return nil
     end
