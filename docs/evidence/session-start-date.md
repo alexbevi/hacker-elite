@@ -484,6 +484,42 @@ scheduler's two-pass limit and the type-2 callback's 43,200-second advance
 from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
 on each of its 31 ticks.
 
+#### Comparing background computer activity during warm-up
+
+The seed-123456 macOS trace contains 31 computer sweeps before the
+corresponding calendar hour draws. In `Computer::Update` at `0x1000dadf0`,
+the file and log check return addresses are `0x1000db007` and
+`0x1000db088`. A zero file check immediately consumes the filename suffix
+at `0x1001155ac` and size at `0x1000db046`. A zero log check draws from
+the current locations at `0x100139ad5`. The pinned Linux x86 code at
+`0x08109de0` has the same draw sequence. Revisions
+`1792887617858:2b0e7620:3` and `1792877132011:57ded7a6:8`.
+
+| Background activity in warm-up | macOS | Standalone |
+| --- | ---: | ---: |
+| Sweeps | 31 | 30 |
+| File checks | 3,944 | 3,769 |
+| Log checks | 12,069 | 11,880 |
+| File requests | 4 | 4 |
+| Log requests | 9 | 8 |
+| Total draws | 16,030 | 15,665 |
+
+The standalone probe reproduced the prior portable trace. An independent
+calculation starting with each sweep's seed, computer order and bank
+occupancy predicted every request, the four successful file placements,
+the eight paired log inserts and every final RNG state. The macOS trace
+captures the requested file sizes and log source ranks. Native bank
+retention remains unverified.
+
+A second probe replayed the 16,030 macOS draws through the standalone
+activity rule on synthetic per-sweep worlds with the captured file and
+log check order. It checked the normalized suffix and size, first-free
+placement for two file requests, and rejection without losing draws for
+two deliberately full banks. It also checked all nine paired log
+appends and their source ranks, including locations without computers.
+The probe matches branch inputs and draw consumption. Comparing the
+original target banks and source addresses requires matched worlds.
+
 #### Comparing NPC uptake during warm-up
 
 In macOS 1.6.9, type 6 at `0x100144310` calls the Agent selector at

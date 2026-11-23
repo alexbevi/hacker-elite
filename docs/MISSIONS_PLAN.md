@@ -29,7 +29,9 @@ and [financial missions](evidence/financial-missions.md).
   across standalone warm-up. The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference and replays the captured draw
   sequence on controlled company histories. The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
-  counts dispatches and handoffs across the full warm-up in each run. Finish the remaining
+  counts dispatches and handoffs across the full warm-up in each run. The
+  [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
+  replays the ambient file and log requests across all sweeps. Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
