@@ -832,7 +832,7 @@ local function authored_lan(company, address, name, x, y)
         if kind == "modem" then
             px, py = map_position()
             dial = host.authored_node_text(id, "phone")
-            if dial:sub(1, 1) ~= "0" then
+            if #dial < 3 or dial:sub(1, 1) ~= "0" then
                 local digits = {}
                 for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
                 dial = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)

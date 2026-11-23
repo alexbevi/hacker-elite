@@ -854,8 +854,8 @@ to the first saved world. Restore uses that world without visiting the sources.
 
 The default provider stages each modem's unlisted dial-up location as it builds
 the node. Subsequent modem placements check those locations for occupancy.
-A declared dial-up number beginning with `0` is kept, including a one- or
-two-character number. Otherwise the provider draws ten digits after placement.
+The provider keeps a dial-up field that starts with `0` and contains at least
+three bytes. Otherwise it draws ten random digits after placement.
 A provider declaring `authored-main-server-security-v1` can import multiple
 main servers. After declaring a server node, it calls
 `lan_main_server_security(address, slot, password, password_level, voice_level)`
