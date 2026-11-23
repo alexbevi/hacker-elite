@@ -66,7 +66,8 @@ Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)
 work for captured layouts. LAN View previews the kind of a visible Unknown node
 and preserves its staged selection. Visible main-server previews also mark
-guard locks at any discovery level. Inspecting a lock marks its controllers. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
+guard locks at any discovery level. Inspecting a lock marks its controllers.
+An authentication server's preview marks its first lock. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and
 [LAN Probe](content/tasks.md#lan-probe) identifies nodes and discovers links on
 captures with the required parameters. An inaccessible node can finish
 identification and link work while its links remain hidden. [Captured main servers](content/authentication.md#captured-lan-main-server)

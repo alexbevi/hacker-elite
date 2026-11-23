@@ -2590,7 +2590,9 @@ of `LanProbe::Tick` `0x080c9910` use the eligibility check. The probe's system
 identification stage can still identify the lock. `LanInterface::SelectSystem`
 `0x08077fe0` only attempts extension for a node outside the path. The confirm
 handler checks that the selected node is already in the staged path. In
-revision `1792877132011:57ded7a6:8`, inspecting a visible kind-9 lock also
+revision `1792877132011:57ded7a6:8`, inspecting a visible kind-8 authentication
+server takes the marker index from the first slot at offset 0x24. The other
+two slots affect commands and reverse lookups. Inspecting a visible kind-9 lock
 scans all three controller slots on kind-8 authentication servers and both
 slots on kind-10 isolation bridges. It builds a marker for each controller
 that refers to the clicked index. `LanBackgroundDraw` `0x08076ee0` draws

@@ -1210,6 +1210,7 @@ struct PublicServicePage::State {
         }
         const auto &inspected = *lan->topology.find(lan->inspected);
         const auto &guards = inspected.mainServerGuards;
+        const auto authLock = inspected.authentication ? inspected.authentication->locks.front() : std::nullopt;
         const auto controlsLock = [&](const auto &controller) {
             return controller && std::ranges::find(controller->locks, inspected.id) != controller->locks.end();
         };
@@ -1217,8 +1218,10 @@ struct PublicServicePage::State {
             const auto visibility = lan->visibility(*node.node);
             const bool controller = inspected.lock &&
                 (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
-            const bool guard = guards && std::ranges::find(*guards, node.node->id) != guards->end();
-            if (!visibility && !controller && !guard) continue;
+            const auto id = node.node->id;
+            const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
+            const bool related = controller || guard || authLock == id;
+            if (!visibility && !related) continue;
             const auto bounds = node.known.bounds;
             check(SDL_SetRenderClipRect(&renderer, &bounds));
             if (visibility) {
@@ -1228,7 +1231,7 @@ struct PublicServicePage::State {
                 painter.draw(visibility == 2 ? node.known : node.unknown);
             }
             const bool administrator = visibility && pursuit.administrator == node.node->id;
-            if (administrator || guard || controller) {
+            if (administrator || related) {
                 if (administrator) check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
                 else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
                 const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};

@@ -1816,6 +1816,17 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
     t.click("lansystem 25");
+    t.desktop.draw();
+    {
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        const auto first = t.button("lansystem 24")->bounds;
+        const auto third = t.button("lansystem 26")->bounds;
+        require(pixels && lanRelationshipMarker(*pixels, first.x, first.y + 10) &&
+                !lanRelationshipMarker(*pixels, third.x, third.y + 10) &&
+                !game.canOperateLanLocks() && lock(24).enabled && lock(26).enabled,
+                "Authentication preview should outline its first lock without changing authority or lock state");
+    }
     t.click("lan_connect");
     require(game.atLanAuthentication() && !game.canOperateLanLocks() &&
             t.button("lan_disable_locks")->bounds.w == 0, "Guest access exposed the lock commands");
