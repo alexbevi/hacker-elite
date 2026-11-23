@@ -1973,13 +1973,17 @@ unlisted world location. `LanGenerator::GenerateLANCluster` `0x0812d2f0` selects
 one of five templates and links the kind-1 router to its input. Templates 0 and 1
 add a main server after building the template core. `LanGenerator::GenerateRouter`
 `0x08126f00` attaches a company-titled message to the router without assigning
-an onward screen or access grant.
+an onward screen or access grant. In the authored loader `0x0812da90`, each
+router row calls that constructor. `LanCluster::AddLanSystem` `0x081264d0`
+draws discovery parameters and initializes each of those nodes at visibility 2.
 
 `Connection::Connect` `0x08120520` starts `LanMonitor::BeginAttack` `0x0811a070`.
 The monitor handles exact TYPE `0x40`. On an ordinary dial, it selects the first
 kind-1 router in sparse node index order as both current and selected, then
 raises its visibility to 2. A class-9 alternate location supplies an explicit
-node. `RemoteInterface::RunNewLocation` `0x080aed20` resets authority to Guest
+node. The startup fixture reopens a LAN with two routers whose printed labels
+differ from their slots. It checks entry at the first slot, traversal to the
+second router and Reset back to the first. `RemoteInterface::RunNewLocation` `0x080aed20` resets authority to Guest
 at level 10, resolves the selected node's screen for class 15 and applies
 ordinary offline and private-route checks. Main-server generation
 `0x08127f30` sets a separate password challenge of difficulty 500, a voice

@@ -461,7 +461,7 @@ void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool befor
     verifyCompany("Darwin Research Associates", 4, 20, 0, 3, false);
 }
 
-void verifyAuthoredMainServers(const SessionStorage &storage, const ContentSet &content,
+void verifyHarbourLan(const SessionStorage &storage, const ContentSet &content,
                                SessionState imported, std::string_view address) {
     auto &computers = imported.companyWorld->computers;
     auto &computer = *std::ranges::find(computers, address, &SessionComputer::address);
@@ -478,7 +478,12 @@ void verifyAuthoredMainServers(const SessionStorage &storage, const ContentSet &
     require(!firstPassword.password.empty() && !secondPassword.password.empty() && firstPassword != secondPassword,
             "Fixture needs distinct generated main-server passwords");
     require(topology.isLocked(*first) && !topology.isLocked(*second), "Guard state leaked between servers");
-    require(topology.links.size() == 4 && topology.links[2].from == 2 && topology.links[2].to == 0 &&
+    const auto *secondaryRouter = topology.find(5);
+    require(topology.entry().id == 0 && topology.entry().visibility == 2 &&
+                secondaryRouter && secondaryRouter->kind == LanNodeKind::Router && secondaryRouter->visibility == 2 &&
+                secondaryRouter->scan && secondaryRouter->authoredNote == "Harbour secondary router.",
+            "Authored routers lost their slot order, discovery facts or status note");
+    require(topology.links.size() == 5 && topology.links[2].from == 2 && topology.links[2].to == 0 &&
                 topology.links[2].anchors == LanLinkAnchors{{0, 0.25f}, {1, 0.75f}} &&
                 topology.links[2].probe && topology.links[2].probe->difficulty == 4 &&
                 topology.links[3].from == 0 && topology.links[3].to == 0 &&
@@ -502,6 +507,10 @@ void verifyAuthoredMainServers(const SessionStorage &storage, const ContentSet &
     auto connection = session.prepareConnection({"127.0.0.1", std::string(address)}, true, content);
     require(connection.outcome() == ConnectionOutcome::Allowed, "Could not connect to the authored test LAN");
     session.commitConnection(connection);
+    require(session.currentLanNode() && session.currentLanNode()->id == 0 &&
+                session.enterLanNode(std::array<std::uint32_t, 2>{0, 5}) && session.currentLanNode()->id == 5 &&
+                !session.remoteIdentity() && session.resetLanPath() && session.currentLanNode()->id == 0,
+            "Dialling, traversal or Reset selected the wrong authored router");
     constexpr std::array<std::uint32_t, 2> east{0, 1}, west{0, 2};
     require(!session.enterLanNode(east) && session.enterLanNode(west) && session.passwordScreenNodeScope() == 2 &&
                 *session.passwordScreenChallenge() == secondPassword &&
@@ -937,16 +946,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::ofstream definition(dualFile);
             definition << "NAME Harbour Servers\nCOMPANY Harbour Workshop\nIP " << dualAddress
                        << "\nXPOS 22\nYPOS 19\n"
-                          "0 ROUTER 15 15 1 -1 -1 -1\n"
+                          "40 ROUTER 15 15 1 -1 -1 -1\n"
                           "1 MAINSERVER 50 15 1 3 -1 -1\n"
                           "2 MAINSERVER 15 50 3 -1 4 -1\n"
                           "3 LOCK 65 15 1 1 0 -1\n"
-                          "4 LOCK 15 65 1 0 1 -1\n.\n"
+                          "4 LOCK 15 65 1 0 1 -1\n"
+                          "5 ROUTER 30 30 2 -1 -1 -1\n.\n"
                           "LINK 0 1 0.5 1 0 0.5 1\n"
                           "LINK 0 0.5 1 2 0.5 0 1\n"
                           "LINK 99 0 0 0 0 0 1\n"
                           "LINK 2 0 0.25 0 1 0.75 4\n"
-                          "LINK 0 0.25 0 0 0.75 0 2\n.\n.\n.\n";
+                          "LINK 0 0.25 0 0 0.75 0 2\n"
+                          "LINK 0 1 1 5 0 0 0\n.\n.\n"
+                          "DATA 5 Harbour secondary router.\n.\n";
             require(bool(definition), "Could not write a dual main-server LAN");
         }
         Resources dual;
@@ -958,7 +970,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(dualWorld.findComputer(dualAddress), "Authored file with two main servers was skipped");
         const auto dualProfiles = root / "dual-profiles";
         fs::copy(root / "active", dualProfiles, fs::copy_options::recursive);
-        verifyAuthoredMainServers(SessionStorage(dualProfiles), *shared->content, std::move(dualWorld), dualAddress);
+        verifyHarbourLan(SessionStorage(dualProfiles), *shared->content, std::move(dualWorld), dualAddress);
         fs::remove_all(dualProfiles);
         fs::remove(dualFile);
         auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,

@@ -1675,7 +1675,7 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state,
     const auto validSlot = [&](std::int32_t slot) {
         return slot >= 0 && std::size_t(slot) < definition.nodes.size();
     };
-    if (std::ranges::count(definition.nodes, "ROUTER", &LanDefinitionNode::kind) != 1 ||
+    if (std::ranges::find(definition.nodes, "ROUTER", &LanDefinitionNode::kind) == definition.nodes.end() ||
         (!nodeSecurity && std::ranges::count(definition.nodes, "MAINSERVER", &LanDefinitionNode::kind) > 1) ||
         std::ranges::any_of(definition.nodes, [&](const auto &node) {
             if (node.kind != "AUTHENTICATION" && node.kind != "ISOLATIONBRIDGE" && node.kind != "MAINSERVER") return false;

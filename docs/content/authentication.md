@@ -1000,8 +1000,10 @@ covers the external entry point.
 
 With a captured topology and the `HUD_LANView` upgrade,
 the connected router page offers LAN View. It opens at the active node. The
-first router is known on entry. Unknown nodes are visible at level 1 and can
-be selected for navigation at level 2. A known node extends the staged path
+first router in slot order is the ordinary dialling entry. Additional routers
+can be reached through discovered links and have their own status notes.
+Unknown nodes are visible at level 1 and can be selected for navigation at
+level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Connect opens the selected
 in-path node and truncates the staged path after it. Back only retracts the
 last path step. Reset opens the router again. Hub entry stays at Guest authority

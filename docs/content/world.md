@@ -887,7 +887,9 @@ company names or computer names. It skips invalid link rows within an otherwise
 usable member. Every valid row keeps its slot, anchors and difficulty, including
 parallel links and links from a node to itself. The default provider draws one
 threshold per row during cluster creation, then one per row during merge. The
-supported graph has one router. Providers with
+graph requires at least one router. The first router in file order is the
+ordinary dialling entry, and other routers are available through discovered
+links. Providers with
 `authored-main-server-security-v1` support multiple main servers. The graph
 includes the retail sample's node kinds, plus isolation bridges, log servers,
 fax printers, session key servers and radio nodes. If the selected provider

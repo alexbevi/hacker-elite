@@ -172,7 +172,8 @@ The opening places InterNIC and Uplink's sites during their constructors,
 before the associated password, account or bank draws.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
-Valid parallel and loopback link rows retain both discovery draws.
+Valid parallel and loopback link rows retain both discovery draws. Authored
+networks can retain multiple routers, with ordinary dialling at the first.
 The [LAN view](content/authentication.md#external-lan-router) draws saved
 authored anchors. [Mounted LAN startup](content/world.md#mounted-lan-definitions)
 creates the owning company and supported authored networks, including radio

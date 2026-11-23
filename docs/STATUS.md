@@ -31,10 +31,9 @@ and [test-selection policy](TESTING.md).
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the
   company and supported authored network after the initial offer attempts and
-  ordinary company officials. The first save retains its coordinates, anchors,
-  modem numbers, subnet references, radio frequencies, independent parallel
-  and loopback links, and notes on eligible
-  status pages. Later modem placements check earlier dial-up positions.
+  ordinary company officials. The first save retains its router order, coordinates,
+  anchors, modem numbers, subnet references, radio frequencies, parallel and
+  loopback links, and notes on eligible status pages. Later modem placements check earlier dial-up positions.
   Untunable receivers retain their wired routes and status notes. Internal
   Services, mainframe and LAN constructors draw
   [background log sources](content/world.md#generated-computer-log-sources) in
