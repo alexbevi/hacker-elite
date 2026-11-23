@@ -35,7 +35,9 @@ and [financial missions](evidence/financial-missions.md).
   [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
   [housekeeping and interest comparison](evidence/session-start-date.md#comparing-housekeeping-and-interest-during-warm-up)
-  checks weekly removals and the pre-registration interest deadline.
+  checks weekly removals and the pre-registration interest deadline. The
+  [remaining ordinary notifications](evidence/session-start-date.md#comparing-breach-checks-deadlines-and-monthly-notices)
+  check breach results, assigned deadlines, recent hacks and membership fees.
   Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

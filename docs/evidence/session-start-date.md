@@ -627,6 +627,40 @@ verifies that registration opens the 3,000-credit account with the
 scheduled March deadline intact. Native state after the two callbacks
 remains unverified by the draw trace.
 
+#### Comparing breach checks, deadlines and monthly notices
+
+The macOS type-3 handler at `0x100143de0` visits the computer index,
+then advances its due date by 480 minutes. Type 4 at `0x100143fe0`
+checks the Player's assigned deadlines and advances by 1,440 minutes.
+Linux handlers `0x0816cd70` and `0x0816c4c0` use the same intervals.
+The macOS trace brackets both first-sweep callbacks at draw 60,669.
+The macOS type-5 handler at `0x1001440c0` uses the day-22 recurrence
+boundary. Type 7 at `0x1001450e0` charges actors with positive Uplink
+rank and advances the prior deadline by one month. Revisions
+`1792887617858:2b0e7620:3` and `1792877132011:57ded7a6:8`.
+
+The seed-123456 standalone probe reproduced the earlier RNG and phase
+trace. Its 59 type-3 dispatches made eight record-bank changes and 16
+computer log-bank changes across the run. They published five news items
+and one investigation offer. Fourteen dispatches consumed RNG, for
+89 draws in total. The 30 daily type-4 dispatches found no Player
+assignments and left the world and RNG unchanged.
+
+Type 5 ran four times, starting on 1 March before the equal-date
+membership callback. Independent calculation from the prior event date
+matched the weekly successors and the rollover to 1 April at
+01:01:01. Recomputing the counters from the current world day and
+captured inputs matched every result. The counters were unchanged
+in these sweeps.
+
+Type 7 visited 127 actors at its March dispatch. Comparing the
+captured ranks, current-account balances and inbox sizes verified
+30 NPC debits of 300 credits and 30 corresponding notices. Each
+debit appended a bank log. The Player still had rank zero and
+received neither a debit nor a notice. Type 7 queued 1 April at
+01:01:01. Types 5 and 7 consumed no RNG. Native state and later
+native dispatch counts remain unverified by the first-sweep trace.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
