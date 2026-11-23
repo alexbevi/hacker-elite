@@ -85,7 +85,7 @@ sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
 base pack keeps pending scenes outside the runnable event list. A selected
 `org.hackerelite.base:world.plot-scene` provider with `plot-scene-v1` through
-`plot-scene-v23` promotes saved scenes into the ordinary scheduler,
+`plot-scene-v24` promotes saved scenes into the ordinary scheduler,
 preserving each date and sequence. Reopening without a scene provider
 retains those deadlines outside the runnable queue.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
@@ -253,6 +253,22 @@ new person and the scene's other effects publish together. Saves use the
 existing actor and company fields.
 [Status and administrator rules](records.md#selected-status-and-administrator-replacement)
 [Native status change](../evidence/ordinary-missions.md#campaign-agent-status)
+
+`plot-scene-v24` inherits version 23 and adds
+`set_random_person_status(status: integer) -> integer`. Each call selects a
+person through the [NPC investigator rule](npc.md#checked-npc-uptake), applies
+the status through the existing administrator transaction and returns the
+saved Person ID. This ID is independent of the one-based Agent index.
+
+The default selector uses the current person-name tree and requires a
+targetable person with positive Uplink rating and active status. It can
+select an eligible person without Agent facts. An empty pool uses the
+selected Agent factory. The next call sees the updated status, any
+administrator replacements and any new people. A new Agent appends to an
+already enumerated scene cohort, so previously returned Agent indices stay
+valid. Selection, births and status changes use the scene's shared RNG and
+publish with the whole scene. Runtime v395 adds the host.
+[Native due callback](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Campaign computer logs
 

@@ -203,8 +203,11 @@ nonzero status. Those changes can therefore affect the next draw. After the
 fifth change the script publishes one news item through Uplink.
 
 Selected scenes already support direct [assignments](../content/sessions.md#special-assignments),
-[Agent status and administrator replacement](../content/sessions.md#campaign-agent-status),
-and news. The built-in triggers and callbacks remain open.
+and news. The [scene status host](../content/sessions.md#campaign-agent-status)
+can draw and apply one person change at a time through the selected investigator
+and administrator rules. The synthetic scheduled-scene check exercises
+two selections, an Agent birth on the second, failure rollback and reopening.
+The built-in triggers and callbacks remain open.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`

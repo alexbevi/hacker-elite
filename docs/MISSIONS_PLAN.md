@@ -224,7 +224,9 @@ sweep can disconnect the Player before a due trace hop. The
 [campaign computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates)
 remain open, including built-in campaign replies and scenes that send campaign
 grants. A selected scene can publish notices, import their grants and change an
-Agent's status. [Campaign Agent status](content/sessions.md#campaign-agent-status)
+Agent's status. A scene can also draw through the investigator rule and apply
+the status change before the next draw, with an Agent birth for an empty pool.
+[Campaign Agent status](content/sessions.md#campaign-agent-status)
 A selected scene can also append computer logs.
 [Campaign computer logs](content/sessions.md#campaign-computer-logs)
 A [selected reply rule](content/mail.md#campaign-replies)

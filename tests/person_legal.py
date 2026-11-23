@@ -146,33 +146,43 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
     (folder/'scripts/flow.lua').write_text(variants['late-news'])
     (folder/'scripts/factory.lua').write_text((root/'factory/scripts/flow.lua').read_text())
 
-    for name, failing, fallback in [('plot-status', False, False), ('plot-status-error', True, False),
-                                    ('plot-status-fallback', False, True)]:
+    for name in ('plot-status', 'plot-status-error', 'plot-status-fallback',
+                 'plot-random-status', 'plot-random-status-error'):
+        random_target = name.startswith('plot-random-')
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        manifest['requires'].append('plot-scene-v9')
+        manifest['requires'].append('plot-scene-v24' if random_target else 'plot-scene-v9')
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         scene['script'] = 'scripts/scene.lua'
         manifest['behaviors'] = {'scene': scene}
         manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
-        if fallback:
+        if name == 'plot-status-fallback' or random_target:
             manifest['requires'].append('person-factory-v1')
             manifest['behaviors']['factory'] = copy.deepcopy(factory)
             manifest['replacements']['org.hackerelite.base:world.person-factory'] = 'factory'
-            (folder / 'scripts/factory.lua').write_text((root / 'factory/scripts/flow.lua').read_text())
+            source = (root / 'factory/scripts/flow.lua').read_text()
+            (folder / 'scripts/factory.lua').write_text(
+                source.replace('host.person_status(id,0);', "assert(kind == 'agent');host.agent(id,'Fallback Alias',1);host.person_status(id,0);")
+                if random_target else source)
         write_json(folder / 'manifest.json', manifest)
         source = '''return {run=function(date, act, scene)
-            assert(act == 8 and scene == 1 and host.agent_count() == 1 and host.agent_status(1) == 0)
+            assert(act == 8 and scene == 1)
             host.random(7, 7)
-            host.set_agent_status(1, 2)
-            assert(host.agent_status(1) == 2)
+            UPDATE
             host.random(8, 8)
             host.schedule_scene(date + 60, 8, 2)
             FAIL
             return nil
         end}'''
-        (folder / 'scripts/scene.lua').write_text(source.replace('FAIL', 'error("legal-private-marker")' if failing else ''))
+        update = '''assert(host.agent_count() == 0)
+            assert(host.set_random_person_status(2) == 7)
+            assert(host.set_random_person_status(2) > 9)
+            assert(host.agent_count() == 1 and host.agent_status(1) == 2)''' if random_target else '''assert(host.agent_count() == 1 and host.agent_status(1) == 0)
+            host.set_agent_status(1, 2)
+            assert(host.agent_status(1) == 2)'''
+        (folder / 'scripts/scene.lua').write_text(source.replace('UPDATE', update).replace(
+            'FAIL', 'error("legal-private-marker")' if name.endswith('-error') else ''))
 
 
 if __name__=='__main__':

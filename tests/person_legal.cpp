@@ -82,8 +82,22 @@ Json observe(const ContentSet &content, const SessionState &before, const Sessio
         {"administrator", *after.companyWorld->companies[0].administrator},
         {"people", after.population->people.size()}, {"news", after.news ? news : Json(nullptr)}};
 }
-void plotStatus(const ContentSet &content, const fs::path &home, Resources::Reader resources, bool failing, bool fallback) {
-    auto initial = fixture(content, {{"replace", true}, {"fallback", fallback}});
+struct PlotStatusCase {
+    bool failing = false;
+    bool administratorBirth = false;
+    bool randomTarget = false;
+};
+void plotStatus(const ContentSet &content, const fs::path &home, Resources::Reader resources, PlotStatusCase test) {
+    auto initial = fixture(content, {{"replace", true}, {"fallback", test.administratorBirth}});
+    if (test.randomTarget) {
+        for (auto &person : initial.population->people) {
+            person.ratings.uplink = person.id == 7 ? 3 : 0;
+            if (person.id == 7) {
+                person.targetable = true;
+                person.agent.reset();
+            }
+        }
+    }
     initial.companyWorld->companies.back().administrator = "";
     for (auto &computer : initial.companyWorld->computers)
         if (computer.address == initial.criminal->host) computer.cypherDifficulty = 300;
@@ -107,7 +121,7 @@ void plotStatus(const ContentSet &content, const fs::path &home, Resources::Read
     const auto before = world;
     const auto *const people = world.population->people.data();
     const auto *const company = world.companyWorld->companies.data();
-    if (failing) {
+    if (test.failing) {
         bool rejected = false;
         try { (void)game.prepareWorldUpdate(); }
         catch (const std::exception &error) {
@@ -126,15 +140,23 @@ void plotStatus(const ContentSet &content, const fs::path &home, Resources::Read
     try { game.commitSecurity(stale); }
     catch (const std::exception &) { rejected = true; }
     require(rejected, "Plot status accepted a stale publication");
-    const auto expectedAdministrator = fallback ? "Fallback Lua" : "Zed";
+    const auto expectedAdministrator = test.administratorBirth ? "Fallback Lua" : "Zed";
+    const auto births = test.administratorBirth || test.randomTarget ? 1 : 0;
     require(world.actorFacts(PersonActor{7})->status == 2 && *company->administrator == expectedAdministrator &&
                 people == world.population->people.data() && company == world.companyWorld->companies.data() &&
-                world.population->people.size() == before.population->people.size() + (fallback ? 1 : 0) &&
+                world.population->people.size() == before.population->people.size() + births &&
                 world.npcWorld->people.size() == world.population->people.size(),
             "Plot status lost its administrator replacement, birth or stable owners");
     SessionRandom expected(before.randomSeed);
     expected.draw(7, 7);
+    if (test.randomTarget) expected.draw(1, 1);
     expected.draw(1, 1);
+    if (test.randomTarget) {
+        const auto &born = world.population->people.back();
+        require(born.name == "Fallback Lua" && born.agent && world.actorFacts(PersonActor{born.id})->status == 2,
+                "Second selection did not create and update an Agent after the eligible pool emptied");
+        expected.draw(7, 7);
+    }
     expected.draw(8, 8);
     const auto scene = std::ranges::find(world.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
     require(world.randomSeed == expected.state() && scene != world.worldSchedule->events.end() &&
@@ -232,10 +254,12 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     Resources sceneResources;
     sceneResources.load(root / "scene-resources", ResourceVariant::MacOS);
-    for (const std::string name : {"plot-status", "plot-status-error", "plot-status-fallback"}) {
+    for (const std::string name : {"plot-status", "plot-status-error", "plot-status-fallback",
+                                  "plot-random-status", "plot-random-status-error"}) {
         stage = name;
         plotStatus(load(name), root / (name + "-session"), sceneResources.reader(),
-                   name == "plot-status-error", name == "plot-status-fallback");
+                   {.failing = name.ends_with("-error"), .administratorBirth = name == "plot-status-fallback",
+                    .randomTarget = name.starts_with("plot-random-")});
     }
     std::cout << output.dump() << '\n';
 }

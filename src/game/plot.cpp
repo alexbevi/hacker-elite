@@ -6,6 +6,7 @@
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
 #include "game/npc_connection.h"
+#include "game/npc_mission_dispatch.h"
 #include "game/obituary.h"
 #include "game/player_balance_change.h"
 #include "game/rating_change.h"
@@ -146,7 +147,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
                                   requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
                                   requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
-                                  requirements.contains("plot-scene-v23"));
+                                  requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24"));
 }
 namespace {
 struct PlotHosts {
@@ -186,6 +187,7 @@ struct PlotHosts {
     bool settleRecovery = false;
     bool sceneInfectionLaunch = false;
     bool sceneInfectionTarget = false;
+    bool randomPersonStatus = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -920,15 +922,30 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return std::int64_t(*score);
         }});
         if (capabilities.agentStatusChanges) {
-            hosts.push_back({"set_agent_status", {Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
-                const auto id = agent(a[0]).id;
-                const auto status = integer(a[1]);
-                candidate.randomSeed = random.state();
+            const auto setStatus = [&](PersonId id, std::int32_t status) {
                 candidate = preparePersonStatus(content, candidate, *capabilities.sceneSource, PersonActor{id}, status, cancellation);
                 random = SessionRandom(candidate.randomSeed);
                 effects.agentStatusChanged = true;
+            };
+            hosts.push_back({"set_agent_status", {Integer, Integer}, Nil, [&, setStatus](auto a) -> ScriptValue {
+                const auto id = agent(a[0]).id;
+                const auto status = integer(a[1]);
+                candidate.randomSeed = random.state();
+                setStatus(id, status);
                 return {};
             }});
+            if (capabilities.randomPersonStatus) {
+                hosts.push_back({"set_random_person_status", {Integer}, Integer, [&, setStatus](auto a) -> ScriptValue {
+                    active();
+                    const auto status = integer(a[0]);
+                    candidate.randomSeed = random.state();
+                    NpcDispatchObservation selection;
+                    prepareNpcInvestigator(content, candidate, *capabilities.sceneSource, selection, cancellation);
+                    setStatus(selection.investigator, status);
+                    if (selection.created && agents) agents->push_back(selection.investigator);
+                    return std::int64_t(selection.investigator);
+                }});
+            }
         }
         hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&](auto a) -> ScriptValue {
             const auto &person = agent(a[0]);
@@ -1110,7 +1127,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool sceneInfectionTarget = selected.requirements.contains("plot-scene-v23");
+    const bool randomPersonStatus = selected.requirements.contains("plot-scene-v24");
+    const bool sceneInfectionTarget = randomPersonStatus || selected.requirements.contains("plot-scene-v23");
     const bool sceneInfectionLaunch = sceneInfectionTarget || selected.requirements.contains("plot-scene-v22");
     const bool recoveryGate = sceneInfectionLaunch || selected.requirements.contains("plot-scene-v21");
     const bool recordVictory = recoveryGate || selected.requirements.contains("plot-scene-v20");
@@ -1146,7 +1164,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
                     .endCampaign = endCampaign, .recordVictory = recordVictory,
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
-                    .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget},
+                    .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
+                    .randomPersonStatus = randomPersonStatus},
                    std::move(cancellation)).effects;
 }
 bool hasPlotReply(const ContentSet &content) {

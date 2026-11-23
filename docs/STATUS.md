@@ -223,7 +223,8 @@ and [test-selection policy](TESTING.md).
   built-in objectives, program handoffs, replies, outbreak and recovery
   responses, and endings remain open.
   [Campaign board offers](content/sessions.md#campaign-board-offers)
-  [Campaign Agent status](content/sessions.md#campaign-agent-status)
+  [Campaign status changes](content/sessions.md#campaign-agent-status) can
+  draw from the current investigator pool before applying administrator replacement.
   [Campaign computer logs](content/sessions.md#campaign-computer-logs)
   The [fixed-site opening](content/world.md#fixed-services-during-session-opening)
   includes the stock market, Protovision, OCP, Steve Jackson Games, Introversion
