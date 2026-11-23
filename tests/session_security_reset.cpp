@@ -664,6 +664,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         for(auto &c:state.companyWorld->computers)c.logs.emplace();
         computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,1,{}});
         state.randomSeed=12345;const auto first=state.date+100;resetCalendar(state,first);
+        state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first + 100 * 28800);
         state.date=first;state.worldNextUpdate=first-1;const auto bank=computer(state).logs;const auto seed=state.randomSeed;
         auto equality=s.prepareWorldUpdate();s.commitSecurity(equality);
         require(computer(state).logs==bank&&state.randomSeed==seed&&state.missionBoard->offers.empty(),"Deadline equality ran a breach sweep");
