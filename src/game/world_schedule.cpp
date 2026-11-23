@@ -33,9 +33,14 @@ void validateText(std::string_view value, std::size_t maximum) {
 void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
     require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
+    require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
             event.hardware.has_value());
     switch (event.kind) {
+    case WorldEventKind::GatewayExchange:
+        require(!event.agent && !event.seizure && !event.legal);
+        event.exchange->validate();
+        break;
     case WorldEventKind::PlotScene:
         require(!event.agent && !event.seizure && !event.legal && event.plot->act && event.plot->scene);
         break;
@@ -94,6 +99,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MembershipFee: return "membership-fee";
     case WorldEventKind::CompanyGrowth: return "company-growth";
     case WorldEventKind::PlotScene: return "plot-scene";
+    case WorldEventKind::GatewayExchange: return "gateway-exchange";
     case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
@@ -129,6 +135,16 @@ void HardwareOrder::validate() const {
     if (kind == HardwareKind::Security)
         require(amount == static_cast<std::uint32_t>(GatewaySecurityDevice::SelfDestruct) ||
                 amount == static_cast<std::uint32_t>(GatewaySecurityDevice::MotionSensor));
+}
+void GatewayExchange::validate() const {
+    require(!definition.empty() && maxCpus > 0 && maxCpus <= 32 && maxMemory > 0 &&
+            maxMemory <= 65536 && maxSecurity <= 256 && value >= 0);
+    validateText(definition, 127);
+}
+void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
+    require(std::ranges::none_of(events, [](const auto &event) { return event.exchange.has_value(); }));
+    insert(WorldEvent{.kind=WorldEventKind::GatewayExchange, .date=date, .sequence=nextSequence,
+                      .exchange=std::move(order)});
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
     insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
@@ -225,6 +241,7 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     return result;
 }
 void WorldSchedule::validate() const {
+    require(std::ranges::count(events, WorldEventKind::GatewayExchange, &WorldEvent::kind) <= 1);
     const auto total = events.size() + pendingPlots.size();
     require(nextSequence && total <= maxOtherEvents + reservedSlots);
     std::set<std::uint64_t> seen;

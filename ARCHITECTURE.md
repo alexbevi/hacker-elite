@@ -121,6 +121,12 @@ the charge and queue together. World dispatch applies checked hardware and mail
 changes with queue consumption. Body 64 retains the paid price and hardware
 value. [Contract](docs/content/services.md#hardware-upgrades).
 
+Gateway exchange uses the selected catalogue quote and exchange policy.
+Desktop preflights confirmation and mail before the session publishes payment.
+World dispatch moves the ordered definition to a ready slot. Session opening
+applies that slot before Desktop prepares the restored views.
+[Contract](docs/content/services.md#gateway-exchanges).
+
 Selected `missions.frame-user` reads ordered news metadata for the saved type-5
 objective. `world.mail` owns retry, score penalty and payment decisions. C++
 scopes the query and counters to the captured assignment and validates their

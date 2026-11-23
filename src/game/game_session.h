@@ -15,6 +15,7 @@
 #include "game/software_market.h"
 #include "game/hardware_market.h"
 #include "game/gateway_device.h"
+#include "game/gateway_exchange.h"
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
 #include "game/session_clock.h"
@@ -82,6 +83,7 @@ public:
     // Borrowed until this preparation is published, moved or destroyed. Null
     // after consumption; destination preparation can inspect it without writes.
     const SessionState *state() const { return _state.get(); }
+    bool gatewayExchanged() const { return _gatewayExchanged; }
 private:
     friend class GameSession;
 
@@ -97,6 +99,7 @@ private:
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
+    bool _gatewayExchanged = false;
     std::optional<StoredSession> _stored;
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
@@ -440,6 +443,25 @@ private:
     std::unique_ptr<SessionState> _before, _after;
     HardwarePurchaseOutcome _outcome;
 };
+class SessionGatewayPurchase {
+public:
+    SessionGatewayPurchase(SessionGatewayPurchase &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _before(std::move(other._before)), _after(std::move(other._after)), _outcome(other._outcome) {}
+    const SessionState &state() const { return *_after; }
+    GatewayPurchaseOutcome outcome() const { return _outcome; }
+private:
+    friend class GameSession;
+    SessionGatewayPurchase(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+                           std::unique_ptr<SessionState> before, std::unique_ptr<SessionState> after,
+                           GatewayPurchaseOutcome outcome)
+        : _owner(owner), _revision(revision), _epoch(epoch), _before(std::move(before)), _after(std::move(after)),
+          _outcome(outcome) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    std::unique_ptr<SessionState> _before, _after;
+    GatewayPurchaseOutcome _outcome;
+};
 class GameSession {
 public:
     GameSession() = default;
@@ -704,6 +726,10 @@ public:
                                const SessionState &preview, const ContentSet &content,
                                std::optional<std::int32_t> previewBalance = {}) const;
     bool hasHardwareMarketAccess(const ContentSet &content);
+    bool hasGatewayExchangeAccess(const ContentSet &content);
+    SessionGatewayPurchase prepareGatewayPurchase(std::string_view definition, std::int32_t acceptedQuote,
+        const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitGatewayPurchase(SessionGatewayPurchase &purchase, const ContentSet &content);
     SessionHardwarePurchase prepareHardwarePurchase(HardwareKind category, std::uint32_t amount,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitHardwarePurchase(SessionHardwarePurchase &purchase, const ContentSet &content,

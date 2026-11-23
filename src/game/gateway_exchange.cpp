@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/gateway_exchange.h"
+#include "game/game_session.h"
+#include "game/gateway_catalogue.h"
+#include "game/incoming_mail.h"
+#include "game/player_balance_change.h"
+#include "game/player_financial.h"
+#include "game/session_random.h"
+#include "debug/log.h"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <type_traits>
+
+namespace HackerElite {
+namespace {
+using Kind = ScriptKind;
+void require(bool valid, const char *reason) {
+    if (!valid) throw std::runtime_error(reason);
+}
+void stopped(const ScriptCancellation &cancellation) {
+    if (cancellation && cancellation->load())
+        throw ScriptError(ScriptFailure::Cancelled, "Gateway exchange cancelled");
+}
+std::unique_ptr<BehaviorInstance> activate(const ContentSet &content, std::vector<ScriptHostFunction> hosts,
+                                           const ScriptCancellation &cancellation) {
+    const auto selected = content.behavior(gatewayExchangeTarget);
+    const auto matches = [&](std::string_view name, std::vector<Kind> arguments, Kind result) {
+        const auto found = selected.declaration.exports.find(name);
+        return found != selected.declaration.exports.end() && found->second.arguments == arguments &&
+               found->second.result == result;
+    };
+    require(selected.requirements.contains("gateway-exchange-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 2 &&
+                matches("order", {Kind::Integer, Kind::Integer, Kind::Integer, Kind::Boolean}, Kind::Integer) &&
+                matches("install", std::vector<Kind>(6,Kind::Integer), Kind::Nil),
+            "Gateway exchange provider has an invalid contract");
+    return content.activate(gatewayExchangeTarget, std::move(hosts), cancellation);
+}
+SessionText exchangeText(std::string_view key, MessageArguments arguments = {}) {
+    return {std::string(gatewayExchangeTarget), "org.hackerelite.base:gateway.exchange." + std::string(key),
+            std::move(arguments)};
+}
+void notice(const ContentSet &content, SessionState &candidate, std::string_view stage,
+            const ScriptCancellation &cancellation, MessageArguments args = {}) {
+    candidate = prepareActorNotice(content, candidate, PlayerActor{},
+        {"Uplink Corporation", exchangeText("sender"), exchangeText(std::string(stage) + ".subject"),
+            exchangeText(std::string(stage) + ".body", std::move(args))}, cancellation);
+}
+std::size_t index(const ScriptValue &value, std::size_t size) {
+    const auto ordinal = std::get<std::int64_t>(value);
+    require(ordinal > 0 && std::uint64_t(ordinal) <= size, "Gateway exchange device ordinal is out of range");
+    return std::size_t(ordinal - 1);
+}
+std::int32_t negate(std::int32_t value) { return std::bit_cast<std::int32_t>(0u - std::uint32_t(value)); }
+} // namespace
+
+const GatewayExchange *pendingGatewayExchange(const SessionState &state) {
+    if (!state.worldSchedule) return nullptr;
+    for (const auto &event : state.worldSchedule->events)
+        if (event.exchange) return &*event.exchange;
+    return nullptr;
+}
+
+void deliverGatewayExchange(const ContentSet &content, SessionState &candidate, const GatewayExchange &order,
+                            ScriptCancellation cancellation) {
+    candidate.gateway.readyExchange = order;
+    notice(content, candidate, "ready", cancellation);
+}
+
+void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
+    if (!candidate.gateway.readyExchange) return;
+    const auto order = *candidate.gateway.readyExchange;
+    auto &gateway = candidate.gateway;
+    std::string removed;
+    const auto item = [&](std::string value) {
+        if (!removed.empty()) removed += '\n';
+        removed += value;
+    };
+    bool running = false;
+    const auto cpu = [&](auto args) {
+        require(running, "Gateway exchange CPU host requires an active install");
+        return index(args[0], gateway.cpus.size());
+    };
+    auto rule = activate(content, {
+        {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(gateway.cpus[cpu(args)]);
+        }},
+        {"remove_cpu", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(gateway.cpus.size() > order.maxCpus, "Gateway exchange cannot remove a CPU that fits");
+            const auto slot = cpu(args);
+            item(formatSessionText(content, "en", exchangeText("removed.cpu", {{"speed", std::int64_t(gateway.cpus[slot])}})));
+            gateway.cpus.erase(gateway.cpus.begin() + slot);
+            return {};
+        }},
+        {"trim_memory", {}, Kind::Nil, [&](auto) -> ScriptValue {
+            require(running && gateway.memory > order.maxMemory, "Gateway exchange cannot remove memory that fits");
+            item(formatSessionText(content, "en", exchangeText("removed.memory",
+                {{"amount", std::int64_t(gateway.memory - order.maxMemory)}})));
+            gateway.files.shrink(order.maxMemory);
+            gateway.memory = order.maxMemory;
+            return {};
+        }},
+        {"remove_security", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running, "Gateway exchange security host requires an active install");
+            const auto slot = index(args[0], gateway.security.size());
+            item(gateway.security[slot]);
+            gateway.security.erase(gateway.security.begin() + slot);
+            return {};
+        }}
+    }, cancellation);
+    const std::array<ScriptValue,6> args{std::int64_t(gateway.cpus.size()), std::int64_t(gateway.memory),
+        std::int64_t(gateway.security.size()), std::int64_t(order.maxCpus), std::int64_t(order.maxMemory),
+        std::int64_t(order.maxSecurity)};
+    running = true;
+    rule->invoke("install", args, cancellation);
+    running = false;
+    stopped(cancellation);
+    require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
+                gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
+    gateway.definition = order.definition;
+    gateway.definitionValue = order.value;
+    gateway.selfDestructed = false;
+    gateway.proximity = 0;
+    if (gateway.instanceId)
+        gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
+    gateway.readyExchange.reset();
+    if (!removed.empty()) notice(content, candidate, "removed", cancellation, {{"items", std::move(removed)}});
+}
+
+bool GameSession::hasGatewayExchangeAccess(const ContentSet &content) {
+    return _state && _state->bootComplete && _state->connected && _state->route.size() >= 2 && _security &&
+        usesGameplay(content) && _state->isInternalServices(_state->route.back()) &&
+        permitsRemote(RemoteOperation::ExchangeGateway);
+}
+
+SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view definition, std::int32_t acceptedQuote,
+    const ContentSet &content, ScriptCancellation cancellation) {
+    stopped(cancellation);
+    require(hasGatewayExchangeAccess(content), "Gateway purchase requires current Internal Services access");
+    GatewayDefinitions definitions;
+    definitions.load(_security->_resources.read("data/gatewaydefs.txt"));
+    GatewayCatalogue catalogue(content, definitions, cancellation);
+    const auto &offers = catalogue.offers();
+    const auto offer = std::ranges::find_if(offers, [&](const auto &entry) {
+        return catalogue.definition(entry.definitionIndex).name == definition;
+    });
+    require(offer != offers.end(), "The selected gateway is no longer offered");
+    const auto &target = catalogue.definition(offer->definitionIndex);
+    GatewayExchange order{target.name, std::uint32_t(target.cpus.size()), std::uint32_t(target.memory.size() * 8),
+                          std::uint32_t(target.security.size()), target.cost};
+    order.validate();
+    auto before = std::make_unique<SessionState>(*_state);
+    auto after = std::make_unique<SessionState>(*before);
+    require(after->worldSchedule && after->mail, "Gateway purchase requires a world schedule and inbox");
+    const auto quote = catalogue.quote(std::size_t(offer - offers.begin()), before->gateway.definition);
+    auto outcome = GatewayPurchaseOutcome::QuoteChanged;
+    if (quote == acceptedQuote) {
+        SessionRandom random(after->randomSeed);
+        bool running = false, drawn = false;
+        auto rule = activate(content, {{"random_minute", {}, Kind::Integer, [&](auto) -> ScriptValue {
+            require(running && !drawn, "Gateway exchange requires at most one preparation draw");
+            drawn = true;
+            return std::int64_t(random.draw(0,59));
+        }}}, cancellation);
+        const auto balance = after->financial && after->financial->playerAccounts ?
+            playerBalance(content, *after, cancellation) : after->account.balance;
+        const std::array<ScriptValue,4> args{std::int64_t(quote), std::int64_t(balance),
+            std::int64_t(after->date), pendingGatewayExchange(*after) != nullptr};
+        running = true;
+        const auto date = std::get<std::int64_t>(rule->invoke("order", args, cancellation));
+        running = false;
+        require(date >= -2 && date <= UINT32_MAX, "Gateway exchange provider returned an invalid order result");
+        if (date == -2) outcome = GatewayPurchaseOutcome::Denied;
+        else if (date == -1) outcome = GatewayPurchaseOutcome::Pending;
+        else if (!date) outcome = GatewayPurchaseOutcome::Credits;
+        else {
+            require(date > after->date, "Gateway exchange deadline must follow the order");
+            after->randomSeed = random.state();
+            *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
+            after->worldSchedule->insertGatewayExchange(std::uint32_t(date), std::move(order));
+            notice(content, *after, "ordered", cancellation);
+            outcome = GatewayPurchaseOutcome::Ordered;
+        }
+    }
+    stopped(cancellation);
+    return {this, _revision, _accessEpoch, std::move(before), std::move(after), outcome};
+}
+
+void GameSession::commitGatewayPurchase(SessionGatewayPurchase &purchase, const ContentSet &content) {
+    const auto owner = std::exchange(purchase._owner, nullptr);
+    require(owner == this && _revision == purchase._revision && _accessEpoch == purchase._epoch &&
+                hasGatewayExchangeAccess(content) && purchase._before && purchase._after &&
+                purchase._before->sameWorld(*_state), "Gateway purchase is stale, consumed or unauthorized");
+    if (purchase.outcome() != GatewayPurchaseOutcome::Ordered) return;
+    auto &after = *purchase._after;
+    after.validate(content);
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                  std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<SessionMailState>);
+    swap(_state->account, after.account);
+    _state->missions.swap(after.missions);
+    _state->missionBoard.swap(after.missionBoard);
+    _state->worldSchedule.swap(after.worldSchedule);
+    _state->messages.swap(after.messages);
+    _state->mail.swap(after.mail);
+    _state->randomSeed = after.randomSeed;
+    const auto *order = pendingGatewayExchange(*_state);
+    HE_DEBUG(1, Debug::Component::World, "Gateway order accepted definition=%s previous-balance=%d balance=%d",
+             order->definition.c_str(), after.account.balance, _state->account.balance);
+}
+}

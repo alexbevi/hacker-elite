@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/gateway_catalogue_page.h"
 #include "game/gateway_catalogue.h"
+#include "game/player_financial.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
 #include "ui/public_server_controls.h"
@@ -46,6 +47,15 @@ struct Frame {
     std::array<std::string, 3> detailCaptions;
     int offset = 0, selected = 0;
     std::int32_t balance = 0;
+    std::optional<std::int32_t> available;
+};
+struct Confirmation {
+    std::string definition;
+    std::optional<std::int32_t> quote;
+    Cell body, shown;
+    std::shared_ptr<Button> bodyControl;
+    std::unique_ptr<CaptionReveal> reveal;
+    std::vector<std::pair<std::shared_ptr<Button>, Cell>> actions;
 };
 } // namespace
 
@@ -63,6 +73,8 @@ struct GatewayCataloguePage::State {
     std::vector<std::pair<CatalogSelection, CatalogSelection>> entries;
     std::weak_ptr<State> self;
     std::unique_ptr<Frame> frame;
+    std::unique_ptr<Confirmation> confirmation;
+    GatewayCataloguePage::Purchase purchase;
     std::array<std::unique_ptr<CaptionReveal>, 3> reveals;
     std::array<std::unique_ptr<ImageTexture>, 2> rowBackgrounds;
     std::array<std::shared_ptr<Button>, rowCount> rows;
@@ -84,11 +96,11 @@ struct GatewayCataloguePage::State {
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const GatewayDefinitions &definitions, std::uint32_t time)
+          const GatewayDefinitions &definitions, std::uint32_t time, GatewayCataloguePage::Purchase submit)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           backgrounds(r, s.assets->theme), headings(r, s.assets->fonts, s.assets->theme),
-          glyphs(r, s.assets->fonts.cascade(FontRole::Small)), revision(game.revision()),
+          glyphs(r, s.assets->fonts.cascade(FontRole::Small)), purchase(std::move(submit)), revision(game.revision()),
           access(game.remoteAccessEpoch()), now(time), localized(s.localized || s.locale != "en") {
         const auto *world = game.state();
         if (!world || !world->bootComplete || !game.usesGameplay(*s.content) || !world->connected ||
@@ -117,6 +129,12 @@ struct GatewayCataloguePage::State {
                     !reference(catalog("stats.left", {{"cpus", std::int64_t{0}}, {"memory", std::int64_t{0}}})) ||
                     !reference(catalog("stats.right", {{"security", std::int64_t{0}}, {"bandwidth", std::int64_t{0}}}));
     }
+    ~State() {
+        if (confirmation) {
+            buttons->remove(confirmation->bodyControl);
+            for (const auto &[button, cell] : confirmation->actions) buttons->remove(button);
+        }
+    }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
         const auto id = std::string(prefix) + std::string(key);
         return arguments.empty() ? shared->content->catalogs().lookup(shared->locale, id)
@@ -129,11 +147,30 @@ struct GatewayCataloguePage::State {
                session->remoteAccessEpoch() == access && world->route == route &&
                world->profile.registration == registration && active && *active == principal;
     }
+    std::vector<std::shared_ptr<Button>> registrations() const {
+        if (confirmation) {
+            std::vector<std::shared_ptr<Button>> active;
+            for (const auto &[button, title] : titles) active.push_back(button);
+            active.push_back(confirmation->bodyControl);
+            for (const auto &[button, cell] : confirmation->actions) active.push_back(button);
+            return active;
+        }
+        auto active = controls.registrations();
+        if (scroll) {
+            const auto &parts = scroll->registrations();
+            active.insert(active.end(), parts.begin(), parts.end());
+        }
+        return active;
+    }
     bool current() const {
-        return scope() &&
-               std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); }) &&
-               (!scroll ||
-                std::ranges::all_of(scroll->registrations(), [&](const auto &b) { return buttons->contains(b); }));
+        if (!scope()) return false;
+        const auto owns = [&](const auto &b) { return buttons->contains(b); };
+        if (confirmation)
+            return owns(confirmation->bodyControl) &&
+                   std::ranges::all_of(titles, owns, &std::pair<std::shared_ptr<Button>, RemoteText>::first) &&
+                   std::ranges::all_of(confirmation->actions, owns, &std::pair<std::shared_ptr<Button>, Cell>::first);
+        return std::ranges::all_of(controls.registrations(), owns) &&
+               (!scroll || std::ranges::all_of(scroll->registrations(), owns));
     }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
     void permitted() {
@@ -273,7 +310,7 @@ struct GatewayCataloguePage::State {
         check(SDL_SetRenderClipRect(renderer, nullptr));
         if (scrollView) scrollView->draw(*scroll);
     }
-    void preflight(const Frame &value, bool full = false) {
+    void preflight(const Frame &value, bool full = false, const Confirmation *confirm = nullptr) {
         const bool clipped = SDL_RenderClipEnabled(renderer);
         SDL_Rect previous{};
         check(SDL_GetRenderClipRect(renderer, &previous));
@@ -283,20 +320,39 @@ struct GatewayCataloguePage::State {
             SDL_Rect bounds;
             ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
         } restore{renderer, clipped, previous};
-        render(value, full);
+        if (!confirm) {
+            render(value, full);
+            return;
+        }
+        for (const auto &[control, title] : titles) headings.draw(title);
+        const auto color = shared->assets->theme.color("DefaultText").rgb();
+        paint(full ? confirm->body : confirm->shown, color);
+        for (const auto &[button, cell] : confirm->actions) {
+            check(SDL_SetRenderClipRect(renderer, nullptr));
+            backgrounds.button(button->bounds, buttons->state(button));
+            paint(cell, color);
+        }
     }
     std::shared_ptr<ImageTexture> thumbnail(std::size_t index) const {
         const auto path = "graphics/gateway/gateway_t" + std::to_string(index) + ".tif";
         return std::make_shared<ImageTexture>(*renderer, decodeTiff(shared->resources->read(path), path));
     }
-    void rowsFor(Frame &next) const {
-        if (next.currentGateway != session->state()->gateway.definition) {
-            next.currentGateway = session->state()->gateway.definition;
+    std::int32_t balance(const SessionState &state) const {
+        return state.financial && state.financial->playerAccounts ? playerBalance(*shared->content, state) :
+                                                                    state.account.balance;
+    }
+    void rowsFor(Frame &next, const SessionState *preview = nullptr) const {
+        const auto &world = preview ? *preview : *session->state();
+        if (next.currentGateway != world.gateway.definition) {
+            next.currentGateway = world.gateway.definition;
             next.quotes.clear();
             for (std::size_t i = 0; i < entries.size(); ++i)
                 next.quotes.push_back(catalogue->quote(i, next.currentGateway));
         }
-        next.balance = session->state()->account.balance;
+        if (preview || !next.available || next.balance != world.account.balance) {
+            next.balance = world.account.balance;
+            next.available = balance(world);
+        }
         for (int i = 0; i < rowCount; ++i) {
             const int index = next.offset + i;
             next.rows[i].reset();
@@ -311,7 +367,7 @@ struct GatewayCataloguePage::State {
             }
             next.rows[i] = Row{text(entries[index].first, name, Kind::Name),
                                text(catalog("price", {{"cost", std::int64_t(next.quotes[index])}}), price, Kind::Price),
-                               next.balance < next.quotes[index]};
+                               *next.available < next.quotes[index]};
             next.rowCaptions[i] = entries[index].first.message.text;
         }
         for (unsigned i = 0; i < details.size(); ++i)
@@ -386,12 +442,88 @@ struct GatewayCataloguePage::State {
     void close() {
         if (started && current() && !messages->visible()) returning = true;
     }
+    void beginConfirmation() {
+        if (!interactive() || confirmation) return;
+        try {
+            permitted();
+            const auto selected = frame->selected;
+            if (selected < 0 || std::size_t(selected) >= entries.size()) return;
+            const auto &world = *session->state();
+            const auto quote = catalogue->quote(selected, world.gateway.definition);
+            if (quote > balance(world)) return;
+            auto next = std::make_unique<Confirmation>();
+            CatalogSelection body;
+            const auto *pending = pendingGatewayExchange(world);
+            if (pending) {
+                body = catalog("pending", {{"gateway", pending->definition}});
+            } else {
+                next->definition = catalogue->definition(catalogue->offers()[selected].definitionIndex).name;
+                next->quote = quote;
+                const auto &name = entries[selected].first.message.text;
+                body = catalog(quote > 0 ? "confirm.cost" : "confirm.credit",
+                               {{"gateway", name}, {"amount", quote > 0 ? std::int64_t(quote) : -std::int64_t(quote)}});
+                if (quote < 0) body.message.text += catalog("confirm.downgrade").message.text;
+            }
+            const auto withButtons = registrations();
+            ButtonManager::Replacement replacement(*buttons, withButtons);
+            for (const auto &[control, title] : titles) replacement.attach(std::span(&control,1));
+            const auto addAction = [&](std::string id, std::string_view key, SDL_Rect bounds, bool proceed) {
+                auto cell = text(catalog(std::string(key) + ".label"), bounds, Kind::Button);
+                auto button = buttons->add(std::move(id), bounds);
+                button->caption = cell.caption.message.text;
+                button->tooltip = catalog(std::string(key) + ".tooltip").message.text;
+                buttons->validateTooltip(button->tooltip);
+                action(button, [weak = self, proceed](Button &) {
+                    if (auto s = weak.lock()) s->finishConfirmation(proceed);
+                });
+                next->actions.emplace_back(std::move(button), std::move(cell));
+            };
+            if (!pending) addAction("changegateway_buy", "proceed", {130,380,100,15}, true);
+            addAction("changegateway_close", "cancel", {pending ? 215 : 300,380,100,15}, false);
+            next->body = text(std::move(body), {40,130,400,250}, Kind::Body);
+            next->bodyControl = buttons->add("changegateway_text", next->body.bounds);
+            next->reveal = std::make_unique<CaptionReveal>(shared->data, "");
+            next->reveal->start(next->body.caption.message.text, now, pending ? 2000 : 8000);
+            next->shown = revealText(next->body, next->reveal->text());
+            preflight(*frame, true, next.get());
+            preflight(*frame, false, next.get());
+            confirmation = std::move(next);
+            replacement.commit();
+        } catch (const std::exception &why) { report(why); }
+    }
+    void finishConfirmation(bool proceed) {
+        if (!interactive() || !confirmation) return;
+        try {
+            std::optional<SessionGatewayPurchase> candidate;
+            if (proceed && confirmation->quote)
+                candidate.emplace(session->prepareGatewayPurchase(confirmation->definition, *confirmation->quote, *shared->content));
+            const auto active = registrations();
+            ButtonManager::Replacement replacement(*buttons, active);
+            replacement.attach(controls.registrations());
+            if (scroll) replacement.attach(scroll->registrations());
+            auto next = std::make_unique<Frame>(*frame);
+            rowsFor(*next, candidate ? &candidate->state() : nullptr);
+            preflight(*next);
+            const auto outcome = candidate ? candidate->outcome() : GatewayPurchaseOutcome::Ordered;
+            if (candidate && outcome == GatewayPurchaseOutcome::Ordered) purchase(*candidate);
+            confirmation.reset();
+            publish(std::move(next));
+            replacement.commit();
+            if (outcome == GatewayPurchaseOutcome::Credits)
+                controls.showError(catalog("purchase.title"), catalog("purchase.credits"), now);
+            else if (outcome == GatewayPurchaseOutcome::QuoteChanged)
+                controls.showError(catalog("purchase.title"), catalog("purchase.quote"), now);
+            else if (outcome == GatewayPurchaseOutcome::Denied)
+                controls.showError(catalog("purchase.title"), catalog("purchase.denied"), now);
+            else if (outcome == GatewayPurchaseOutcome::Pending) beginConfirmation();
+        } catch (const std::exception &why) { report(why); }
+    }
 };
 
 GatewayCataloguePage::GatewayCataloguePage(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                            ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                                           const GatewayDefinitions &definitions, std::uint32_t now)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, definitions, now)) {
+                                           const GatewayDefinitions &definitions, std::uint32_t now, Purchase purchase)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, definitions, now, std::move(purchase))) {
     auto &s = *_state;
     s.self = _state;
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -471,14 +603,7 @@ GatewayCataloguePage::GatewayCataloguePage(SDL_Renderer &renderer, const Catalog
     const int upgradeY = s.localized ? s.rowArea.y + s.pitch * rowCount + 10 : 350;
     auto upgrade = label("changegateway_buy", "upgrade", {20, upgradeY, s.rowArea.w, s.localized ? s.rowArea.h : 15});
     s.action(upgrade, [weak = s.self](Button &) {
-        if (auto s = weak.lock(); s && s->interactive()) {
-            try {
-                s->permitted();
-                s->controls.showError(s->catalog("unavailable.title"), s->catalog("unavailable.body"), s->now);
-            } catch (const std::exception &why) {
-                s->report(why);
-            }
-        }
+        if (auto s = weak.lock()) s->beginConfirmation();
     });
     auto close = label("changegateway_close", "close",
                        {20, s.localized ? upgradeY + s.pitch : 370, s.rowArea.w, s.localized ? s.rowArea.h : 15});
@@ -541,7 +666,7 @@ bool GatewayCataloguePage::event(const SDL_Event &event, std::uint32_t now) {
         s.close();
         return true;
     }
-    if (s.interactive() && s.scroll) s.scroll->event(*s.renderer, event);
+    if (s.interactive() && s.scroll && !s.confirmation) s.scroll->event(*s.renderer, event);
     return false;
 }
 void GatewayCataloguePage::update(std::uint32_t now) {
@@ -549,6 +674,14 @@ void GatewayCataloguePage::update(std::uint32_t now) {
     s.now = now;
     if (!s.started || !s.current() || s.failed) return;
     try {
+        if (s.confirmation) {
+            if (s.confirmation->reveal->active()) {
+                s.confirmation->reveal->update(now);
+                s.confirmation->shown = s.revealText(s.confirmation->body, s.confirmation->reveal->text());
+                s.confirmation->bodyControl->caption = s.confirmation->shown.caption.message.text;
+            }
+            return;
+        }
         auto next = std::make_unique<Frame>(*s.frame);
         bool changed = next->balance != s.session->state()->account.balance ||
                        next->currentGateway != s.session->state()->gateway.definition;
@@ -569,9 +702,10 @@ void GatewayCataloguePage::update(std::uint32_t now) {
     }
 }
 void GatewayCataloguePage::draw() {
-    if (_state->current()) _state->preflight(*_state->frame);
+    if (_state->current()) _state->preflight(*_state->frame, false, _state->confirmation.get());
 }
 bool GatewayCataloguePage::animating() const {
+    if (_state->confirmation) return !_state->failed && _state->confirmation->reveal->active();
     return !_state->failed && std::ranges::any_of(_state->reveals, [](const auto &r) { return r && r->active(); });
 }
 bool GatewayCataloguePage::takeMenuRequest() {
@@ -580,11 +714,6 @@ bool GatewayCataloguePage::takeMenuRequest() {
 }
 std::optional<std::string> GatewayCataloguePage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> GatewayCataloguePage::registrations() const {
-    auto result = _state->controls.registrations();
-    if (_state->scroll) {
-        const auto &scroll = _state->scroll->registrations();
-        result.insert(result.end(), scroll.begin(), scroll.end());
-    }
-    return result;
+    return _state->registrations();
 }
 } // namespace HackerElite

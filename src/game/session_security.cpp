@@ -676,6 +676,8 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     after = std::move(resolved.state);
                 } else if (event.hardware) {
                     deliverHardware(*_content, after, event, _resources, _cancellation);
+                } else if (event.exchange) {
+                    deliverGatewayExchange(*_content, after, *event.exchange, _cancellation);
                 } else if (event.legal) {
                     after = preparePersonLegal(*_content, after, source, event.kind, *event.legal, _cancellation);
                     effects.legal = true;
@@ -2183,6 +2185,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         if (_state->gateway.upgrades != d.after->gateway.upgrades)
             _state->gateway.upgrades.swap(d.after->gateway.upgrades);
         _state->gateway.proximity = d.after->gateway.proximity;
+        _state->gateway.readyExchange.swap(d.after->gateway.readyExchange);
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);
         _state->gateway.modem = d.after->gateway.modem;

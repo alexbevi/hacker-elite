@@ -626,6 +626,7 @@ void SessionState::validate(const ContentSet &content) const {
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
         && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);
     for (auto cpu : gateway.cpus) require(cpu && cpu <= 100000);
+    if (gateway.readyExchange) gateway.readyExchange->validate();
     for (const auto *values : {&gateway.security, &gateway.upgrades})
         for (const auto &value : *values) require(text(value, 127));
     gateway.files.validate();

@@ -48,7 +48,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
-                                "bad-details", "bad-image", "access", "rule-error", "scroll", "offset-retained"}) {
+                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "scroll", "offset-retained"}) {
         const std::string test = scenario;
         if (!synthetic && (test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
@@ -61,7 +61,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const bool custom = test == "custom" || test == "fallback";
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
-            test == "bad-details" || test == "scroll" || test == "rule-error")
+            test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -80,8 +80,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         state.bootComplete = true;
         shared->sessions->save(state, *shared->content);
         GameSession session;
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
-        session.publish(opening, *shared->content);
+        const auto restore = [&](GameSession &owner) {
+            auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
+                                          shared->resources->reader());
+            owner.publish(opening, *shared->content);
+        };
+        restore(session);
         const auto disk = diskSnapshot(home);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
@@ -305,13 +309,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("changegateway_title 0")->caption.find("MEMORY") != std::string::npos,
                     "Reopening reset native process scroll offset or auto-scrolled to current gateway");
         }
-        const auto beforeUnsupported = snapshot();
+        const auto beforeUpgrade = snapshot();
         click("changegateway_buy");
-        require(desktop.messages().visible() && snapshot() == beforeUnsupported && diskSnapshot(home) == disk,
-                "Unsupported Upgrade deducted funds or scheduled an exchange");
-        key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
-        require(bool(desktop.buttons().get("changegateway_close")), "Modal Escape leaked to page");
-        if (desktop.messages().visible()) click("msgbox_close");
+        require(!desktop.messages().visible() && snapshot() == beforeUpgrade && diskSnapshot(home) == disk,
+                "Upgrade applied a charge or scheduled an order before confirmation");
+        if (button("changegateway_close")->caption == "Cancel")
+            click("changegateway_close");
         key(SDLK_RETURN, SDL_GetWindowID(window.get()));
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()) + 1);
         require(bool(desktop.buttons().get("changegateway_close")), "Return or foreign Escape navigated");
@@ -335,6 +338,120 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(bool(desktop.buttons().get("changegateway_close")), "Reopening did not reach the catalogue");
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
+        if (test != "default" && test != "exchange-custom") continue;
+
+        advance(1500);
+        session.state()->account.balance = 30000;
+        click(menu->id());
+        click("changegateway_title 1");
+        const auto oldGateway = session.state()->gateway;
+        const auto orderBase = snapshot();
+        click("changegateway_buy");
+        const SDL_Rect proceedBounds{130, 380, 100, 15}, cancelBounds{300, 380, 100, 15};
+        const SDL_Rect confirmationBounds{40, 130, 400, 250};
+        require(button("changegateway_buy")->caption == "Proceed" &&
+                    button("changegateway_close")->caption == "Cancel" &&
+                    SDL_RectsEqual(&button("changegateway_buy")->bounds, &proceedBounds) &&
+                    SDL_RectsEqual(&button("changegateway_close")->bounds, &cancelBounds) &&
+                    SDL_RectsEqual(&button("changegateway_text")->bounds, &confirmationBounds) &&
+                    !desktop.buttons().get("changegateway_title 0") && snapshot() == orderBase,
+                "Upgrade did not open a separate, uncharged confirmation");
+        click("changegateway_close");
+        require(button("changegateway_buy")->caption == "Upgrade" && snapshot() == orderBase,
+                "Cancel changed the order or failed to return to the catalogue");
+        click("changegateway_buy");
+        const auto oldDate = session.state()->date;
+        SessionRandom expectedRandom(session.state()->randomSeed);
+        const auto deadline = oldDate + (1440 + expectedRandom.draw(0,59)) * 60;
+        const auto initialMessages = session.state()->messages.size();
+        click("changegateway_buy");
+        if (test == "exchange-custom") {
+            require(desktop.messages().visible() && snapshot() == orderBase &&
+                        !pendingGatewayExchange(*session.state()),
+                    "Selected exchange denial fell back or changed the world");
+            continue;
+        }
+        const auto pending = pendingGatewayExchange(*session.state());
+        require(pending && session.state()->gateway == oldGateway && session.state()->account.balance == 21250 &&
+                    session.state()->randomSeed == expectedRandom.state() &&
+                    session.state()->messages.size() == initialMessages + 1 &&
+                    session.state()->messages.back().subject.key.ends_with("ordered.subject"),
+                "Proceed did not publish the quote, RNG, order and order mail together");
+        const auto destination = *pending;
+        const auto paid = snapshot();
+        click("changegateway_buy");
+        const SDL_Rect pendingCancelBounds{215, 380, 100, 15};
+        require(!desktop.buttons().get("changegateway_buy") && button("changegateway_close")->caption == "Cancel" &&
+                    SDL_RectsEqual(&button("changegateway_close")->bounds, &pendingCancelBounds) && snapshot() == paid,
+                "Pending order altered the world or failed to show only the centered Cancel");
+        click("changegateway_close");
+        session.save(*shared->sessions, *shared->content);
+        GameSession reopened;
+        restore(reopened);
+        auto &world = *reopened.state();
+        require(pendingGatewayExchange(world) && *pendingGatewayExchange(world) == destination &&
+                    world.gateway == oldGateway && world.messages.size() == initialMessages + 1,
+                "Saved pending exchange did not survive login");
+        for (auto &event : world.worldSchedule->events) {
+            if (event.exchange) {
+                require(event.date == deadline, "Saved preparation deadline changed");
+                continue;
+            }
+            event.date = deadline + 100;
+            if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+        }
+        std::ranges::sort(world.worldSchedule->events, [](const auto &a, const auto &b) {
+            return std::tie(a.date,a.sequence) < std::tie(b.date,b.sequence);
+        });
+        const auto sweep = [&](std::uint32_t date) {
+            world.date = date;
+            world.worldNextUpdate = 0;
+            auto change = reopened.prepareWorldUpdate();
+            reopened.commitSecurity(change);
+        };
+        sweep(deadline);
+        require(pendingGatewayExchange(world) && world.gateway == oldGateway, "Exchange became ready at equality");
+        sweep(deadline + 1);
+        require(!pendingGatewayExchange(world) && world.gateway.readyExchange == destination &&
+                    world.gateway.definition == oldGateway.definition &&
+                    world.messages.back().subject.key.ends_with("ready.subject"),
+                "Due order did not publish Ready mail while preserving the current gateway");
+        reopened.save(*shared->sessions, *shared->content);
+        GameSession installed;
+        auto upgrade = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
+                                      shared->resources->reader());
+        require(upgrade.gatewayExchanged(), "Restore did not identify the completed gateway exchange");
+        Desktop complete(*renderer, *shared, installed, *upgrade.state(), now, Desktop::Entry::GatewayExchanged);
+        installed.publish(upgrade, *shared->content);
+        complete.start(now);
+        require(complete.buttons().get("messagescreen_subtitle") &&
+                    complete.buttons().get("messagescreen_subtitle")->caption == "Upgrade complete",
+                "Exchange restore did not present the completion screen");
+        require(installed.state()->gateway.definition == destination.definition &&
+                    !installed.state()->gateway.readyExchange &&
+                    installed.state()->gateway.files == oldGateway.files &&
+                    installed.state()->gateway.cpus == oldGateway.cpus &&
+                    installed.state()->gateway.definitionValue == destination.value &&
+                    installed.state()->account.balance == 21250,
+                "Restoring a ready order did not install its paid gateway and preserve fitting hardware");
+        auto downgrade = *installed.state();
+        downgrade.gateway.readyExchange = GatewayExchange{oldGateway.definition, 1, 16, 0, 15000};
+        downgrade.gateway.cpus = {100, 20, 80};
+        downgrade.gateway.security = {"first", "second", "third"};
+        downgrade.gateway.selfDestructed = true;
+        downgrade.gateway.proximity = 2;
+        downgrade.gateway.files = FileBank(32);
+        downgrade.gateway.memory = 32;
+        const auto kept = downgrade.gateway.files.insert({"Kept", 1, 2, 0, 0, 1.0f, 0}, 2);
+        const auto lost = downgrade.gateway.files.insert({"Crosses boundary", 1, 2, 0, 0, 1.0f, 0}, 15);
+        require(kept && lost, "Cannot seed downgrade files");
+        installGatewayExchange(*shared->content, downgrade, {});
+        require(downgrade.gateway.cpus == std::vector<std::uint32_t>{100} && downgrade.gateway.security.empty() &&
+                    !downgrade.gateway.selfDestructed && downgrade.gateway.proximity == 0 &&
+                    downgrade.gateway.memory == 16 &&
+                    downgrade.gateway.files.find(*kept) && !downgrade.gateway.files.find(*lost) &&
+                    downgrade.messages.back().subject.key.ends_with("removed.subject"),
+                "Downgrade did not preserve stable fitting file identities or report removed hardware");
     }
     std::cout
         << "Gateway catalogue route, selected data, reveals, rendering, localization, rollback and lifetime passed\n";

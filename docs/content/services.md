@@ -225,7 +225,8 @@ same queue and proximity rules. Legacy version 1 providers keep their
 original hosts. Body 117 carries pending security orders.
 
 The retail starter Gateway ALPHA has no security slots. The market uses the
-mounted definition to determine capacity. Full gateway exchange remains open.
+mounted definition to determine capacity. See [Gateway exchanges](#gateway-exchanges)
+for changing the mounted model.
 
 ### Gateway device drivers
 
@@ -341,9 +342,8 @@ separately. Legacy names and image indices remain resource identity, independent
 of translations and sorted rows. Defaults/custom providers must use the same
 ContentSet::activate path and reject unsupported identities/errors without
 silently calling defaults. Viewing/quotes do not authorize or complete an exchange.
-Dynamic definition discovery and multiple-account economics remain separate gaps.
-The evidence ledger is not a runtime input. Full native exchange and multiple-
-account charging need separate contracts and checks.
+Dynamic definition discovery remains a separate gap. The evidence ledger is
+not a runtime input.
 
 ### Gateway catalogue presentation
 
@@ -379,12 +379,40 @@ formats preserve reference numbers and allow independent translation. Memory is
 presented as eight Gq per slot. Catalog-only changes do not change gameplay
 identity, base 0.120.0/runtime v119, seventeen providers or body 8.
 
-Upgrade explicitly reports that purchases are unimplemented. It does not debit,
-schedule or fabricate an exchange, including for negative/affordable quotes.
-Actual exchange and dynamic definition discovery remain separate work. The page
-alone implements no progression; T12b supplies
-[the chapter-three observations and rule](#chapter-three-progression). This transient read-only view does not satisfy L3 recurring
-rule/save/reload acceptance.
+### Gateway exchanges
+
+Upgrade opens a separate confirmation for an affordable selection. The displayed
+quote is bound to the definition and rechecked on Proceed. Cancel returns to
+the catalogue with the selection intact. If an order is already scheduled,
+the page identifies it and offers Cancel without another Proceed. The balance
+check uses the selected Player balance when linked accounts are captured.
+The signed charge posts against the current account. Negative quotes credit it.
+
+`org.hackerelite.base:gateway.exchange` uses `gateway-exchange-v1` and
+`behaviors-v1` with no private VM state. `order(price, balance, date, pending)`
+returns a future integer deadline, 0 for insufficient credits, -1 for an
+existing order, or -2 for a declined order. `random_minute()` provides at most
+one draw from 0 to 59 on the candidate. The default schedules preparation for
+24 game hours plus that draw in minutes. A denied or stale candidate publishes
+no charge, notice or RNG change. An accepted purchase publishes the signed
+account change, scheduled definition and purchase mail together.
+
+On the first world update strictly after the deadline, the event stages the
+new definition and sends Ready mail. The current gateway remains live until
+the next successful login. Restore applies the ready definition before
+preflighting the desktop. It clears the former gateway’s self-destruct flag and
+proximity, advances the gateway instance ID and shows Upgrade complete.
+
+`install(cpu_count, memory, security_count, max_cpus, max_memory, max_security)`
+may inspect and remove CPUs by one-based index, trim memory to the captured
+capacity and remove security by one-based index. Only
+`cpu_speed`, `remove_cpu`, `trim_memory` and `remove_security` are available
+during that phase. The default removes the slowest CPUs first, preserves the
+positions and identities of files that fit, and reports removed hardware.
+
+The scheduled and ready definitions persist in body 119. The current hardware,
+account and mail retain their existing owners. Runtime v392 adds the exchange
+hosts. Base remains 0.1.0. [Native evidence](../evidence/gateway-catalogue.md#gateway-exchange)
 
 ### Chapter-three progression
 

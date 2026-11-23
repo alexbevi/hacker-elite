@@ -82,7 +82,8 @@ shows order feedback. CPU and modem models without a dedicated description
 get category text. Exit Market and Escape share the return path.
 An order stores a category, value and paid price in two scheduled events.
 Delivery uses the active rule and current gateway limits. Earlier unknown
-proximity stays unknown. Full gateway exchange remains open.
+proximity stays unknown. See [Gateway exchange](gateway-catalogue.md#gateway-exchange)
+for replacing the gateway itself.
 
 ## Security devices
 

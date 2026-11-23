@@ -114,6 +114,12 @@ void FileBank::grow(std::size_t capacity) {
     require(capacity >= _memory.size() && capacity <= maxCapacity);
     _memory.resize(capacity, -1);
 }
+void FileBank::shrink(std::size_t capacity) {
+    require(capacity <= _memory.size());
+    for (std::size_t slot = capacity; slot < _memory.size(); ++slot)
+        if (const auto *file = atMemory(slot)) erase(file->id);
+    _memory.resize(capacity);
+}
 void FileBank::validate() const {
     require(_memory.size() <= maxCapacity && _files.size() <= maxFiles && _nextId != 0);
     std::set<FileId> ids;

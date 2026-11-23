@@ -1,0 +1,33 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function order(price, balance, date, pending)
+    if price > balance then return 0 end
+    if pending then return -1 end
+    return date + (1440 + host.random_minute()) * 60
+end
+
+local function install(cpus, memory, security, max_cpus, max_memory, max_security)
+    while cpus > max_cpus do
+        local slowest = 1
+        local speed = host.cpu_speed(1)
+        for index = 2, cpus do
+            local next_speed = host.cpu_speed(index)
+            if next_speed < speed then
+                slowest, speed = index, next_speed
+            end
+        end
+        host.remove_cpu(slowest)
+        cpus = cpus - 1
+    end
+    if memory > max_memory then host.trim_memory() end
+    while security > max_security do
+        local index = 1
+        while index <= security do
+            host.remove_security(index)
+            security = security - 1
+            index = index + 1
+        end
+    end
+    return nil
+end
+
+return {order = order, install = install}

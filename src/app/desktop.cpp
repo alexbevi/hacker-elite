@@ -151,7 +151,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _candidate = &initial;
     try {
-        dispatch("entry", entry == Entry::Restored ? "login" : "started", now);
+        dispatch("entry", entry == Entry::GatewayExchanged ? "upgrade" :
+                          entry == Entry::Restored ? "login" : "started", now);
         _candidate = nullptr;
     } catch (...) {
         _candidate = nullptr;
@@ -952,25 +953,26 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
 void Desktop::prepareGateway(std::string_view kind, std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>();
     page->kind = kind;
-    page->messageScreen = kind == "offline" || kind == "private";
-    const bool failure = page->messageScreen;
+    const bool failure = kind == "offline" || kind == "private";
+    const bool upgrade = kind == "upgrade";
+    page->messageScreen = failure || upgrade;
     const bool disconnected = page->kind == "disconnected" && _nextDisconnect;
-    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected && !failure)
+    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected && !page->messageScreen)
         throw std::runtime_error("Unknown gateway page kind");
     const bool setup = page->kind == "setup", started = page->kind == "started";
     const std::string_view disconnectedBody = disconnected && _nextDisconnect->reason == Disconnection::Reason::Remote
                                                   ? "disconnected.remote.body"
                                                   : "disconnected.body";
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
-                            failure      ? SDL_Rect{50, 120, 400, 245}
+                            page->messageScreen ? SDL_Rect{50, 120, 400, 245}
                             : disconnected ? SDL_Rect{50, 120, 400, 30}
                             : setup      ? SDL_Rect{50, 120, 400, 280}
                                          : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
-                            failure ? SDL_Rect{300, 370, 40, 20}
+                            page->messageScreen ? SDL_Rect{300, 370, 40, 20}
                             : disconnected ? SDL_Rect{270, 380, 100, 20} : SDL_Rect{300, 350, 50, 20},
                             SDL_Rect{200, 350, 50, 20}};
     const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
-                            setup || disconnected || failure ? RemoteTextStyle::Body : RemoteTextStyle::Text,
+                            setup || disconnected || page->messageScreen ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
     page->second = setup;
     const auto failurePrefix = "connection." + page->kind + ".";
@@ -978,10 +980,12 @@ void Desktop::prepareGateway(std::string_view kind, std::span<const std::string>
                                                failure ? failurePrefix + "subtitle" :
                                                disconnected || started ? "blank"
                                                : setup                 ? "setup.subtitle"
+                                               : upgrade               ? "upgrade.subtitle"
                                                                        : "login.subtitle",
                                                failure ? failurePrefix + "body" : disconnected ? std::string(disconnectedBody)
                                                : started    ? "started"
                                                : setup      ? "setup.body"
+                                               : upgrade    ? "upgrade.body"
                                                             : "login.body",
                                                setup ? "yes" : "ok", "no"};
     const auto lookup = [&](std::string_view suffix) {
@@ -1000,7 +1004,7 @@ void Desktop::prepareGateway(std::string_view kind, std::span<const std::string>
         page->tips[i] = lookup(key).message.text;
         _buttons.validateTooltip(page->tips[i]);
     }
-    if (disconnected || failure) {
+    if (disconnected || page->messageScreen) {
         page->message = lookup(keys[2]);
         if (page->message->message.text.empty())
             throw std::runtime_error("Disconnect message must not be empty");
@@ -2125,7 +2129,11 @@ void Desktop::installGateways(std::uint32_t now) {
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<GatewayCataloguePage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                       _gatewayDefinitions, now);
+        _gatewayDefinitions, now, [this](SessionGatewayPurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitGatewayPurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        });
     next->draw();
     if (_expandedActive) {
         _map->setAnimation(animation);

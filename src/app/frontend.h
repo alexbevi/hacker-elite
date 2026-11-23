@@ -93,7 +93,7 @@ private:
     void consumeBoot(std::uint32_t now);
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
-    std::unique_ptr<Desktop> prepareRestoredDesktop(const SessionState &state, std::uint32_t now);
+    std::unique_ptr<Desktop> prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now);
     void refreshQuicksaves(Desktop &desktop, const OnboardingProfile &profile);
     QuicksaveSlots readQuicksaves(const OnboardingProfile &profile) const;
     void loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const OnboardingProfile &profile, std::uint32_t now,

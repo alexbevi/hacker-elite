@@ -669,7 +669,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         stage = "prepare restored view";
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-failed";
-            desktop = prepareRestoredDesktop(*_opening->state(), now);
+            desktop = prepareRestoredDesktop(*_opening, now);
         } else {
             failure = "org.hackerelite.base:session.open.boot-failed";
             boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
@@ -859,8 +859,10 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         if (result.cleanup) std::fputs("Hacker Elite: Terminal session saved; staging cleanup needs attention\n",stderr);
     });
 }
-std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionState &state, std::uint32_t now) {
-    auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, Desktop::Entry::Restored,
+std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now) {
+    const auto &state = *opening.state();
+    const auto entry = opening.gatewayExchanged() ? Desktop::Entry::GatewayExchanged : Desktop::Entry::Restored;
+    auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, entry,
         [] { return static_cast<std::uint32_t>(SDL_GetTicks()); }, WorldUpdateExecution::Background);
     desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
     refreshQuicksaves(*desktop, state.profile);
@@ -904,7 +906,7 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
     stage = "prepare quickloaded desktop";
     std::optional<OnboardingProfile> recoveredProfile;
     if (terminal) recoveredProfile.emplace(profile);
-    auto desktop = prepareRestoredDesktop(*opening.state(), now);
+    auto desktop = prepareRestoredDesktop(opening, now);
     stage = "publish quickloaded session";
     if (terminal) {
         _session.recoverQuicksave(opening, *terminal, content);

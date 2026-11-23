@@ -11,10 +11,22 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
 
 
 def variants(root, base):
+    folder = root / "exchange-custom"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("gateway-exchange-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
+    manifest["behaviors"] = {"exchange": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:gateway.exchange": "exchange"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/gateway_exchange.lua").write_text(
+        "return {order=function() return -2 end, install=function() return nil end}"
+    )
     for name, entries in {
         "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
         "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},
@@ -33,8 +45,6 @@ def variants(root, base):
         write_json(root / name / "manifest.json", manifest)
     for name in ("single", "empty", "scroll", "rule-error"):
         folder = root / name
-        from gameplay_pack_fixture import gameplay_pack
-
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.gateway-page"
         manifest["requires"].append("gateway-catalogue-v1")

@@ -30,6 +30,7 @@
     "world-mail-v18",
     "mission-board-v6",
     "gateway-catalogue-v1",
+    "gateway-exchange-v1",
     "hardware-market-v2",
     "gateway-devices-v1",
     "bank-loan-interest-v3",
@@ -860,6 +861,39 @@
         "host_calls": 512,
         "heap_bytes": 1048576
       }
+    },
+    "gateway.exchange": {
+      "script": "scripts/gateway_exchange.lua",
+      "exports": {
+        "order": {
+          "function": "order",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        },
+        "install": {
+          "function": "install",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 100000,
+        "host_calls": 2048
+      },
+      "state_schema": null
     },
     "gateway.devices": {
       "script": "scripts/gateway_devices.lua",

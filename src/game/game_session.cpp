@@ -243,6 +243,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
+    const bool exchange = origin == SessionOrigin::Restored && state->gateway.readyExchange.has_value();
+    if (exchange) installGatewayExchange(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld) {
         std::optional<Image> mask;
@@ -299,9 +301,11 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     HE_DEBUG(2, Debug::Component::World, "Session runtime prepared elapsed-us=%lld",
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(
                  std::chrono::steady_clock::now() - runtimeStarted).count()));
-    return SessionOpening(storage, std::move(state), origin, std::move(stored), content.sha256(), std::move(clock),
+    auto opening = SessionOpening(storage, std::move(state), origin, std::move(stored), content.sha256(), std::move(clock),
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
+    opening._gatewayExchanged = exchange;
+    return opening;
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     return publishOpening(opening, content, std::move(cancellation), nullptr);

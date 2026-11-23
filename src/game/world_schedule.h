@@ -12,7 +12,7 @@ namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene };
+                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene, GatewayExchange };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -50,6 +50,13 @@ struct PlotScene {
     std::uint32_t act, scene;
     bool operator==(const PlotScene &) const = default;
 };
+struct GatewayExchange {
+    std::string definition;
+    std::uint32_t maxCpus, maxMemory, maxSecurity;
+    std::int32_t value;
+    void validate() const;
+    bool operator==(const GatewayExchange &) const = default;
+};
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
@@ -60,6 +67,7 @@ struct WorldEvent {
     std::optional<BankRobberyEventData> robbery{};
     std::optional<HardwareOrder> hardware{};
     std::optional<PlotScene> plot{};
+    std::optional<GatewayExchange> exchange{};
     bool operator==(const WorldEvent &) const = default;
 };
 struct PlotSceneEvent {
@@ -82,6 +90,7 @@ struct WorldSchedule {
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);
     void insertBankRobbery(std::uint32_t date, BankRobberyEventData data);
     void insertHardware(WorldEventKind kind, std::uint32_t date, HardwareOrder order);
+    void insertGatewayExchange(std::uint32_t date, GatewayExchange order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
     void setPlotSceneRunnable(bool runnable);

@@ -71,7 +71,7 @@ class Desktop {
 public:
     // Borrowed only until the next remote-page replacement; C++ tools resolve it anew.
     HighSecurityPage *currentCypher();
-    enum class Entry { Booted, Restored };
+    enum class Entry { Booted, Restored, GatewayExchanged };
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,

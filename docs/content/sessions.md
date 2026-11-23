@@ -1414,7 +1414,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 118. Body 118 preserves the
+conversion accepts bodies 1 through 119. Body 119 retains the selected gateway
+definition, capacity and value in a scheduled exchange or ready transfer.
+[Gateway exchange](services.md#gateway-exchanges) owns the transition between
+these phases and the login-time install. Body 118 preserves the
 `gateway.self_destructed` flag. Body 117 adds the security
 device category to pending [hardware orders](services.md#selected-hardware-market).
 Body 116 accepts parallel and loopback LAN links in the existing ordered link

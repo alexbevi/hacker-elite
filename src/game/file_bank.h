@@ -48,6 +48,7 @@ class FileBank {
     bool setEncryption(FileId id, std::int32_t encrypted);
     void format();
     void grow(std::size_t capacity);
+    void shrink(std::size_t capacity);
     void validate() const;
     bool operator==(const FileBank &) const = default;
 

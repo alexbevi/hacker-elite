@@ -1,8 +1,7 @@
 # Internal Services gateway catalogue
 
-T12a3a, 2026-11-12. Read-only recovery establishes the catalogue before adding
-its missing definition data, selected rules and C++ view. Exchange/purchase stays
-unsupported; viewing a catalogue must not schedule or complete an exchange.
+The catalogue evidence covers offers, trade-in pricing and the C++ view.
+[Exchange](#gateway-exchange) covers confirmation, delivery and relogin.
 
 ## Native reference
 
@@ -250,21 +249,42 @@ column and preflight all glyphs/regions. UTF-8 reveals retain full-target baseli
 metrics. Overflow is an explicit preparation error. This layout is a standalone
 localization decision, not a recovered native localized mode.
 
-Seventeen UI entries and argument signatures are mapped in
-[native evidence](content-origins.json).
-Native wording retains Introversion attribution; scrollbar wording reuses the
-shared widget labels, and purchase-unavailable feedback is authored. The
-unsupported Upgrade notice deliberately does not reproduce BuyClick's affordable
-confirmation or any purchase policy. No funds, event or world state changes.
-T12b must add the tutorial's actual type-32 observation and chapter-three rule.
+The catalogue entries and argument signatures are mapped in
+[native evidence](content-origins.json). The scrollbar reuses shared widget
+labels. The current confirmation and order behavior is described below.
 
-The page contract checks the real authenticated route, selected default/custom
-content, reference/measured layout, caption boundaries, live funds, unsupported
-Upgrade, permission/lifetime, empty rows and retained offset. Authored oversized
-transparent thumbnails distinguish opaque clipping from blending/rescaling.
-Bad captions/images and quote failures check rollback and retry without fallback.
-Synthetic/ASAN checks and both installed retail resource layouts pass on Intel
-macOS; inspected final-frame readbacks show English and pseudo text/details.
-Exact checks and limits are recorded in [historical slice log](../STATUS.md#historical-checks).
-These results do not establish physical input, listening, native raster parity or
-other-platform execution. Both full plans remain open.
+The page contract covers the authenticated route, selected default/custom
+content, reference and measured layouts, caption boundaries, live funds,
+permission and control lifetime, empty rows and retained offset. Oversized
+transparent fixtures distinguish opaque clipping from blending or rescaling.
+Bad captions, images and quote failures check rollback without fallback.
+
+## Gateway exchange
+
+Read-only Ghidra inspection used the Linux retail reference above at saved
+revision `1792877132011:57ded7a6:3`. Exact MCP program path, analysis and original
+SHA-256 were verified. The retail executable was not run.
+
+| Native function | Address | Observed contract |
+| --- | --- | --- |
+| ChangeGatewayScreenInterface::BuyClick / CreateAreYouSure | `0x0808d9b0` / `0x0808c630` | Check total funds before entering confirmation. A queued ChangeGatewayEvent (object ID 78) shows its captured definition and Cancel only, with a 2-second caption. Otherwise show Proceed and Cancel with an 8-second caption, quote and negative-price warning. |
+| ChangeGatewayScreenInterface::BuyConfirmClick / BuyCancelClick | `0x0808d750` / `0x0808d640` | Proceed charges the recomputed signed quote through Person::ChangeBalance, schedules a definition copy for 1440 minutes plus RandomNumber(60), sends order mail and recreates the catalogue. Cancel recreates the catalogue without effects. |
+| NumberGenerator::RandomNumber / ChangeGatewayEvent::Run | `0x08143e80` / `0x081698c0` | One bounded minute draw, with the upper bound excluded. When due, copy the target to the gateway's ready slot and send Ready mail. The installed definition and hardware stay in service. |
+| ChangeGatewayEvent::Save / Load, Gateway::Save | `0x08169480` / `0x081695c0` / `0x08113810` | The event and ready gateway each persist a definition copy. The scheduled-order check visits events, so a ready transfer and a later scheduled exchange can coexist. |
+| App::LoadGame / Gateway::ExchangeGatewayComplete | `0x0804de90` / `0x08114cc0` | Apply the ready definition on login, clear the self-destruct flag at `Gateway+0x3c`, zero proximity at `Gateway+0x40`, increment gateway identity, drop the first slowest CPU until capacity fits, delete entire files touching removed memory slots and shrink the bank. Scanning and deleting security entries advances the index after each deletion. Notify about removed hardware. |
+| WorldGenerator::GenerateLocalMachine | `0x081557a0` | Page 10 shows Upgrade complete with an OK return to gateway Links. |
+
+The confirmation retains the catalogue title and subtitle. Its text rectangle
+is `(40,130,400,250)`. The `100×15` Proceed and Cancel buttons begin at
+`(130,380)` and `(300,380)`. The pending-order screen centers its only
+Cancel button at x=215.
+
+The standalone preserves the saved definition key, cost and hardware limits
+rather than copying retail graphics metadata into the save. It uses the
+existing session RNG for the one bounded draw. Security removal applies the
+native erase-and-advance scan to the captured security list. Saved hardware
+does not retain its interleaving with other upgrades. Proceed revalidates the
+displayed quote and live funds before publishing the candidate. The new
+mail and confirmation prose lives in the English catalog.
+
+[Exchange contract](../content/services.md#gateway-exchanges)

@@ -363,6 +363,7 @@ struct SessionGateway {
     std::optional<std::int32_t> proximity = {};
     std::optional<std::int32_t> definitionValue = {};
     bool selfDestructed = false;
+    std::optional<GatewayExchange> readyExchange = {};
     bool operator==(const SessionGateway &) const = default;
 };
 struct SessionMissionContact {

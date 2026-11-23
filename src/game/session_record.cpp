@@ -1245,6 +1245,17 @@ HardwareOrder hardwareValue(const Json &value, unsigned version) {
     require(kind != HardwareKind::Security || version >= 117);
     return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
+Json exchangeJson(const GatewayExchange &order) {
+    return {{"definition", order.definition}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
+            {"security", order.maxSecurity}, {"value", order.value}};
+}
+GatewayExchange exchangeValue(const Json &value) {
+    fields(value, {"definition", "cpus", "memory", "security", "value"});
+    GatewayExchange result{boundedString(value.at("definition"), 127), unsigned32(value.at("cpus")),
+        unsigned32(value.at("memory")), unsigned32(value.at("security")), signed32(value.at("value"))};
+    result.validate();
+    return result;
+}
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
@@ -1255,6 +1266,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
             event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
+        if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
         if (event.plot) item["plot"] = {{"act", event.plot->act}, {"scene", event.plot->scene}};
         events.push_back(std::move(item));
     }
@@ -1288,10 +1300,11 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool robbery = kind == "bank-robbery";
             const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
             const bool plot = kind == "plot-scene";
+            const bool exchange = kind == "gateway-exchange";
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
-                version >= 98 && plot ? "plot" : nullptr);
+                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
@@ -1300,7 +1313,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
-                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene})
+                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene,
+                    WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
@@ -1310,7 +1324,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     (*parsed != WorldEventKind::CompanyGrowth || version >= 84) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
-                    (!hardware || version >= 64) && (!plot || version >= 98) && item.at("sequence").is_number_unsigned());
+                    (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
+                    item.at("sequence").is_number_unsigned());
             std::optional<PlotScene> scene;
             if (plot) {
                 const auto &payload = item.at("plot");
@@ -1324,7 +1339,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
-                hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene};
+                hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
+                exchange ? std::optional(exchangeValue(item.at("exchange"))) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     const auto pendingValue = [](const Json &pending) {
@@ -1398,6 +1414,7 @@ Json stateJson(const SessionState &state, unsigned version) {
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
     if (state.gateway.selfDestructed) result["gateway"]["self_destructed"] = true;
+    if (state.gateway.readyExchange) result["gateway"]["ready_exchange"] = exchangeJson(*state.gateway.readyExchange);
     if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
     if (state.news) result["news"] = newsJson(*state.news);
     if (!state.stockHoldings.empty()) {
@@ -1602,7 +1619,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr,
         version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr,
         version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
-        version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr);
+        version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr,
+        version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr);
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
@@ -1613,6 +1631,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
         result.gateway.definitionValue = signed32(gateway.at("definition_value"));
     if (gateway.contains("self_destructed")) result.gateway.selfDestructed = boolean(gateway.at("self_destructed"));
+    if (gateway.contains("ready_exchange")) result.gateway.readyExchange = exchangeValue(gateway.at("ready_exchange"));
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), signed32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = accountLogsValue(account.at("logs"), version);
@@ -1843,6 +1862,9 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 return event.hardware && event.hardware->kind == HardwareKind::Security;
             })) version = 117;
         if (value.gateway.selfDestructed) version = 118;
+        if (value.gateway.readyExchange || (value.worldSchedule &&
+                std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
+                    &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1865,7 +1887,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 118))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 119))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
