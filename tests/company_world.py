@@ -10,6 +10,8 @@ import tempfile
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from archive_probe import archive
+from tiff_probe import tiff
 
 
 if __name__ == "__main__":
@@ -17,6 +19,15 @@ if __name__ == "__main__":
     example = Path(__file__).resolve().parent / "fixtures/rule-packs/org.example.companies"
     with tempfile.TemporaryDirectory(prefix="hacker élite companies ") as temporary:
         root = Path(temporary)
+        mask = root / "placement-mask"
+        mask.mkdir()
+        for name in ("data", "graphics", "loading", "sounds", "music", "fonts"):
+            (mask / f"{name}.dat").write_bytes(archive([]))
+        mask_graphics = mask / "graphics"
+        mask_graphics.mkdir()
+        pixels = bytearray(358 * 3)
+        pixels[308 * 3] = pixels[309 * 3] = 1
+        (mask_graphics / "worldmaplarge_mask_new.tif").write_bytes(tiff(1, 358, 3, pixels))
         model = json.loads((base / 'manifest.json').read_text())
         closed = gameplay_pack(root / 'closed-admin')
         closed['id'] = 'org.example.company-only-administrators'

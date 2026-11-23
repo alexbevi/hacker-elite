@@ -99,6 +99,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
         std::cout << "Fresh process retained company identities/RNG without resource access or writes\n";
         return;
     }
+    Resources placementResources;
+    placementResources.load(root / "placement-mask", ResourceVariant::MacOS);
+    const auto placement = loadSessionMask(placementResources, false);
+    require(placement.width == 594 && placement.height == 315 &&
+                placement.rgba[271 * 594 * 4] == 1 && placement.rgba[43 * 594 * 4] == 0,
+            "Placement mask lost the bottom-up scaling boundary or top-left coordinates");
     auto legacy = createSession(content, profile, mask(), SessionRandom(12345));
     // Keep the company-only fixture independent of initialized-computer resources.
     legacy.initializedWorld.emplace();

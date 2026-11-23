@@ -23,7 +23,7 @@ executable run was performed.
 | GeneratePlayer | `0x08155e70` | PLAYER identity, age 21, localhost, initial ratings 0/5/10, gateway hardware/software and public/InterNIC links. Script33 later sets Uplink rating 1. |
 | GiveStartingHardware / SetGatewayStart | `0x08114c00` / `0x08114af0` | CPU 60, modem 1, memory 24; padded Gateway ALPHA lookup with native fallback to an available definition. The supported source retains ALPHA's identifier. |
 | GiveStartingSoftware | `0x08113b20` | File_Copier/File_Deleter/Tutorial, slots 14/15/17, sizes 1/1/4, version 1.0. Other native Data attributes/execution remain outside the source model. |
-| WorldGenerator::Initialise | `0x08162680` | Select original/DEFCON mask, scale to 594x315, flip native bottom-up image vertically. Standalone decoding already yields top-left rows. |
+| WorldGenerator::Initialise | `0x08162680` | Select the original or DEFCON mask, scale its bottom-up raster to 594×315, then flip to top-left map coordinates. Standalone reverses the decoded rows before filtering and restores map orientation afterward. |
 | GenerateValidMapPos / GenerateLocation | `0x08155fd0` / `0x081564c0` | Nonzero-red sampling in x 0..592/y 0..313, one-pixel occupancy neighbourhood and retry exit after 33 occupied samples. Native generation uses rejection sampling and four exclusive-1000 address draws. |
 | City tables | `0x0818fc00` / `0x0818fc80` | Fresh 256-byte read confirms both eight-entry original/DEFCON tables. See the earlier [map evidence](gateway-map.md) for values/projection. |
 | BankComputer constructor / GenerateUniqueAccountNumber | `0x081096f0` / `0x081091b0` | Initial counter plus another draw below 999999; native existing-account collisions can add further draws. |

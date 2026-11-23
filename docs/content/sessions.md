@@ -44,8 +44,11 @@ one-in-five gate for theft and deletion. Both gates run on the last iteration.
 The [computer sweep](world.md#computer-activity), recipient mail,
 scheduler and starter constructors share one candidate and portable RNG
 stream. Gameplay callbacks for the warm-up use the opening's world source for
-placement and data files, including births from due events. The saved seed is
-the xorshift state before the wrapped multiply/modulo mapping. The loan-interest
+placement and data files, including births from due events. The mounted
+placement mask scales in bottom-up order before conversion to top-left map
+coordinates. [Mask evidence](../evidence/session-start-date.md#placement-mask-filtering)
+The saved seed is the xorshift state before the wrapped multiply/modulo mapping.
+The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up. The prepared session uses the profile's
 chosen gateway position. After warm-up, the full opening

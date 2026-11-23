@@ -75,7 +75,8 @@ establishes this opening order:
    [`NearestGatewayScreenInterface::ClickLocation`](gateway-map.md#native-evidence)
    `0x080a61c0`, after `Game::NewGame` finishes the warm-up.
    `WorldGenerator::Initialise` `0x08162680` selects the theme's mask from the
-   world-map variant, resizes it to 594×315 and stores it at `0x08206d2c`.
+   world-map variant, scales its bottom-up rows to 594×315, then flips the
+   rows for the map stored at `0x08206d2c`.
    `GenerateValidMapPos` reads that same image for initial and scheduled births.
    `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
    companies, 50 people and 30 agents before 20 rank-weighted mission
@@ -152,6 +153,22 @@ The initial 20 offers still precede ordinary officials. A starter with no
 possible distinct low-security pair yields no offer in the standalone. The
 native loop can fail to terminate with that pool. The saved date, queue, files,
 offers and RNG describe the supported opening and restore without replay.
+
+#### Placement mask filtering
+
+Linux revision `1792877132011:57ded7a6:8` confirms that
+`Image::LoadTIF` `0x08175900` keeps the TIFF RGBA reader's bottom-up raster.
+`Image::Scale` `0x081755c0` passes those rows to GLU before
+`Image::FlipAroundH` `0x081756f0`. The order matters at the red-channel
+threshold used by `GenerateValidMapPos`.
+
+The standalone loader uses [the GLU filter port](image-transforms.md) in
+that order. In the company-world fixture, a 1×358 mask with red value 1
+at zero-based rows 308 and 309 yields red 1 at map row 271. Filtering
+top-down yields zero there and would require another pair of coordinates. A direct
+comparison of both orders with the same filter found zero red-channel
+differences for the original and DEFCON masks from the Humble Linux x86
+and macOS 1.6.9 datasets. All four source rasters were 256×256.
 
 ### Opening notifications and object updates
 

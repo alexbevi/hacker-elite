@@ -194,7 +194,20 @@ Image loadSessionMask(const Resources &resources, bool defcon) {
 }
 Image loadSessionMask(const Resources::Reader &resources, bool defcon) {
     const auto path = defcon ? "graphics/worldmaplarge_mask_defcon.tif" : "graphics/worldmaplarge_mask_new.tif";
-    return decodeTiff(resources.read(path), path).scaled(594, 315);
+    const auto reverseRows = [](Image &mask) {
+        const auto stride = std::size_t(mask.width) * 4;
+        for (std::size_t row = 0; row < mask.height / 2; ++row) {
+            auto first = mask.rgba.begin() + row * stride;
+            auto last = mask.rgba.begin() + (mask.height - 1 - row) * stride;
+            std::swap_ranges(first, first + stride, last);
+        }
+    };
+    // The native filter scales bottom-up rows before converting to map coordinates.
+    auto mask = decodeTiff(resources.read(path), path);
+    reverseRows(mask);
+    auto scaled = mask.scaled(594, 315);
+    reverseRows(scaled);
+    return scaled;
 }
 
 static SessionState createSessionCandidate(const ContentSet &content, const OnboardingProfile &profile,
