@@ -572,6 +572,136 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyAct2Launch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                      const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {2, 2});
+    const auto &computers = world.companyWorld->computers;
+    const auto site = std::ranges::find(computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+    const auto relay = std::ranges::find(computers, "Arunmor Public Access Server", &SessionComputer::name);
+    require(site != computers.end() && relay != computers.end() && site->revelationVersion == 0.0f,
+            "The startup fixture lacks the clean Arunmor target or relay");
+    const auto target = site->address;
+    const auto route = std::vector<std::string>{"127.0.0.1", relay->address, target};
+    // Keep recovery on a later tick so this fixture can observe the immediate launch.
+    for (auto &event : world.worldSchedule->events)
+        if (event.kind == WorldEventKind::SecurityReset && event.date <= deadline.date)
+            event.date = deadline.date + 86400;
+    std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{2, 1} && campaignEvent(world, {2, 2}) == deadline,
+            "The Arunmor launch ran on the equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto checkInfection = [&](const SessionState &candidate, std::string_view ordinal) {
+        const auto *computer = candidate.findComputer(target);
+        const auto *host = candidate.findHost(target);
+        require(computer && host, "The launch lost the Arunmor host");
+        require(!computer->running && computer->revelationVersion == 1.0f && computer->revelationDate == candidate.date,
+                "The Arunmor host did not record the expected shutdown and infection date");
+        require(computer->logs && computer->logs->entries().empty(), "The Arunmor launch retained log entries");
+        require(host->files && host->files->formatted() &&
+                    std::ranges::none_of(host->files->entries(), [](const auto &file) { return file.has_value(); }),
+                "The Arunmor launch retained files or lost the format flag");
+        require(candidate.plotInfections && std::ranges::count(*candidate.plotInfections, target) == 1,
+                "The Arunmor launch did not track the target exactly once");
+        const auto &story = candidate.news->front();
+        constexpr std::string_view headline = "org.hackerelite.base:plot.launch.headline.";
+        require(story.date == candidate.date && story.type == 6 && story.data1 == target && story.data2.empty() && story.details &&
+                    std::get<SessionText>(story.headline).key == std::string(headline) + std::string(ordinal) &&
+                    std::get<SessionText>(*story.details).key == "org.hackerelite.base:plot.launch.details.partial" &&
+                    std::get<SessionText>(*story.details).arguments ==
+                        MessageArguments{{"company", "Arunmor"}, {"computer", "Arunmor Internal Services Machine"}},
+                "The Arunmor report lost its exposure, target or attempt ordinal");
+    };
+    const auto run = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {2, 2}, {});
+        require(candidate.plotPhase == PlotScene{2, 2}, "The Arunmor scene did not advance phase");
+        return schedule;
+    };
+    const auto sequence = world.worldSchedule->nextSequence;
+    SessionRandom random(world.randomSeed);
+    const auto successor = world.date + 3600 * random.draw(0, 11);
+    const auto checkDeadline = [&](const SessionState &candidate, const WorldSchedule &queue) {
+        require(candidate.plotFaithVersion == 0.2f && candidate.randomSeed == random.state() &&
+                    queue.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 3, 1}},
+                "The launch did not initialize Faith and use one Act 3 deadline draw");
+    };
+    auto second = world;
+    second.plotInfectionAttempts = 1;
+    checkDeadline(second, run(second));
+    checkInfection(second, "second");
+    require(second.plotInfectionAttempts == 2 && second.news->size() == world.news->size() + 1,
+            "The report did not use the incremented attempt count");
+
+    auto historic = world;
+    historic.plotFaction.reset();
+    historic.plotInfectionAttempts.reset();
+    checkDeadline(historic, run(historic));
+    checkInfection(historic, "later");
+    require(!historic.plotFaction && !historic.plotInfectionAttempts, "The launch inferred history missing from an older save");
+
+    auto infected = world;
+    auto existing = std::ranges::find(infected.companyWorld->computers, target, &SessionComputer::address);
+    existing->revelationVersion = 1.5f;
+    existing->revelationDate = world.date - 10;
+    infected.plotInfections = std::vector{target};
+    const auto before = *existing;
+    checkDeadline(infected, run(infected));
+    require(infected.plotInfectionAttempts == *world.plotInfectionAttempts + 1 && infected.news == world.news &&
+                *infected.findComputer(target) == before && infected.findHost(target)->files == world.findHost(target)->files &&
+                infected.plotInfections == std::vector{target}, "A positive target was reported or changed by the launch");
+
+    for (const auto faction : {PlotFaction::Arc, PlotFaction::Arunmor}) {
+        auto signedUp = world;
+        signedUp.plotFaction = faction;
+        const auto queue = run(signedUp);
+        require(signedUp.randomSeed == world.randomSeed && signedUp.plotInfectionAttempts == world.plotInfectionAttempts &&
+                    signedUp.plotFaithVersion == world.plotFaithVersion && signedUp.news == world.news &&
+                    signedUp.plotInfections == world.plotInfections && *signedUp.findComputer(target) == *world.findComputer(target) &&
+                    queue.pendingPlots.empty() && queue.nextSequence == sequence,
+                "An aligned campaign ran the unsigned-player effects");
+    }
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Missing Arunmor target";
+    const auto missingQueue = run(missing);
+    require(missing.randomSeed == world.randomSeed && missing.plotInfectionAttempts == world.plotInfectionAttempts &&
+                missing.plotFaithVersion == world.plotFaithVersion && missing.news == world.news &&
+                missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missingQueue.pendingPlots.empty() && missingQueue.nextSequence == sequence,
+            "A missing Arunmor target did not stop the scene before counting and drawing");
+
+    auto connection = game.prepareConnection(route, true, content);
+    require(connection.connected(), "The startup fixture could not dial Arunmor through its relay");
+    game.commitConnection(connection);
+    world.worldNextUpdate = deadline.date;
+    const auto liveBefore = world;
+    auto update = game.prepareWorldUpdate();
+    require(world.sameWorld(liveBefore), "The Arunmor launch published before commit");
+    game.commitSecurity(update);
+    checkInfection(world, "first");
+    const auto &next = world.worldSchedule->pendingPlots;
+    require(world.connected && world.route == route && world.plotPhase == PlotScene{2, 2} && world.plotFaithVersion == 0.2f &&
+                world.plotInfectionAttempts == 1 && world.news->size() == liveBefore.news->size() + 1 &&
+                next.size() == 1 && next.front().act == 3 && next.front().scene == 1,
+            "The live launch did not preserve the connection and save Act 3 scene 1");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The Arunmor shutdown, report or Act 3 deadline changed on reopen");
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -646,8 +776,10 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         const auto schedule = dispatch(candidate);
         checkHome(candidate);
         checkMail(candidate, branch);
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plot);
         require(candidate.plotRevelationVersion == 1.0f && candidate.gateway.files == gatewayBank &&
-                    candidate.randomSeed == random.state() && schedule.pendingPlots == std::vector{PlotSceneEvent{date, sequence, 2, 2}},
+                    candidate.randomSeed == random.state() && schedule.pendingPlots.empty() && next != schedule.events.end() &&
+                    next->date == date && next->sequence == sequence,
                 "The inquiry home replacement altered the Player files or skipped the saved version and one-hour draw");
     }
 
@@ -666,15 +798,16 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     require(world.sameWorld(before), "The inquiry home changed before world publication");
     game.commitSecurity(pending);
     checkHome(world);
-    const auto &next = world.worldSchedule->pendingPlots;
     require(&*world.findHost(home)->files == bank && world.plotRevelationVersion == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
                 world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-manifest-subject" &&
-                next.size() == 1 && next.front().act == 2 && next.front().scene == 2,
+                world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
             "The live transition did not publish the closed home, ARC response and scene 2");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The closed home, ARC message or scene 2 deadline changed on reopen");
+    game.publish(reopened, content);
+    verifyAct2Launch(game, content, storage, reader);
 }
 
 void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const SessionStorage &storage,

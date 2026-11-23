@@ -176,7 +176,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
         requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
-        requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32");
+        requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
+        requirements.contains("plot-scene-v33");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -253,6 +254,7 @@ struct PlotHosts {
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
     bool closeAgentHome = false;
+    bool sceneInfectionNews = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -294,6 +296,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(candidate.news && candidate.news->size() < 4096, "Plot news history is unavailable or full");
         candidate.news->insert(candidate.news->begin(), {candidate.date, integer(args[0]), {}, {},
             sceneText(args[1], 127), sceneText(args[2], 16383, std::move(details))});
+    };
+    const auto appendInfectionNews = [&](const SessionComputer &target, const ScriptValue &headline, const ScriptValue &details) {
+        require(candidate.news && candidate.news->size() < 4096, "Infection news history is unavailable or full");
+        candidate.news->insert(candidate.news->begin(), {candidate.date, 6, target.address, {},
+            sceneText(headline, 127), sceneText(details, 16383, {{"company", target.company}, {"computer", target.name}})});
     };
     std::vector<ScriptHostFunction> hosts{
         {"random", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -889,6 +896,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
     }
+    if (capabilities.launchVersion > 0.0f || capabilities.sceneInfectionNews) {
+        hosts.push_back({"infection_attempts", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : std::int64_t(-1);
+        }});
+    }
     if (auto *target = capabilities.programComputer) {
         if (capabilities.launchVersion > 0.0f) {
             hosts.push_back({"infection_systems", {}, Integer, [&, target](auto) -> ScriptValue {
@@ -898,10 +911,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             hosts.push_back({"infection_running_systems", {}, Integer, [&, target](auto) -> ScriptValue {
                 active();
                 return std::int64_t(std::ranges::count(target->security.systems, true, &SecuritySystemState::enabled));
-            }});
-            hosts.push_back({"infection_attempts", {}, Integer, [&](auto) -> ScriptValue {
-                active();
-                return candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : std::int64_t(-1);
             }});
             hosts.push_back({"launch_infection", {Boolean, Boolean}, Nil, [&, target](auto args) -> ScriptValue {
                 active();
@@ -918,11 +927,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
             hosts.push_back({"infection_news", {String, String}, Nil, [&, target](auto args) -> ScriptValue {
                 active();
-                require(launched && !launchReported && candidate.news && candidate.news->size() < 4096,
-                        "Infection news requires one launch and available news history");
+                require(launched && !launchReported, "Infection news requires one unreported launch");
                 launchReported = true;
-                candidate.news->insert(candidate.news->begin(), {candidate.date, 6, target->address, {},
-                    sceneText(args[0], 127), sceneText(args[1], 16383, {{"company", target->company}, {"computer", target->name}})});
+                appendInfectionNews(*target, args[0], args[1]);
                 return {};
             }});
         }
@@ -993,7 +1000,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
             return {};
         }});
-        hosts.push_back({"infect_computer", {String, Number, Boolean}, Boolean, [&](auto args) -> ScriptValue {
+        const auto infectComputer = [&](auto args) -> const SessionComputer * {
             active();
             const auto &address = std::get<std::string>(args[0]);
             const auto version = std::get<double>(args[1]);
@@ -1006,7 +1013,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto target = std::ranges::find(computers, address, &SessionComputer::address);
             require(target != computers.end() && target->revelationVersion.has_value(),
                     "Scene infection requires a computer with a known version");
-            if (*target->revelationVersion > 0.0f) return false;
+            if (*target->revelationVersion > 0.0f) return nullptr;
             recordInfection(candidate, *target, stored);
             if (std::get<bool>(args[2])) {
                 shutdownInfectedComputer(candidate, *target);
@@ -1014,8 +1021,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }
             observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
-            return true;
+            return &*target;
+        };
+        hosts.push_back({"infect_computer", {String, Number, Boolean}, Boolean, [infectComputer](auto args) -> ScriptValue {
+            return infectComputer(args) != nullptr;
         }});
+        if (capabilities.sceneInfectionNews) {
+            hosts.push_back({"infect_computer_with_news", {String, Number, Boolean, String, String}, Boolean,
+                    [&, infectComputer](auto args) -> ScriptValue {
+                const auto *target = infectComputer(args);
+                if (!target) return false;
+                appendInfectionNews(*target, args[3], args[4]);
+                return true;
+            }});
+        }
     }
     if (capabilities.sceneInfectionTarget) {
         hosts.push_back({"choose_infection_target", {Integer}, String, [&](auto args) -> ScriptValue {
@@ -1453,7 +1472,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool closeAgentHome = selected.requirements.contains("plot-scene-v32");
+    const bool sceneInfectionNews = selected.requirements.contains("plot-scene-v33");
+    const bool closeAgentHome = sceneInfectionNews || selected.requirements.contains("plot-scene-v32");
     const bool agentPersonalDelivery = closeAgentHome || selected.requirements.contains("plot-scene-v31");
     const bool agentPersonalAddress = agentPersonalDelivery || selected.requirements.contains("plot-scene-v30");
     const bool inquiryLogs = agentPersonalAddress || selected.requirements.contains("plot-scene-v29");
@@ -1503,7 +1523,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
-                    .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome},
+                    .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
+                    .sceneInfectionNews = sceneInfectionNews},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

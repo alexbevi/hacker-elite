@@ -137,9 +137,9 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v32` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v33` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scene 1, the directory assignment (12, 1),
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, the directory assignment (12, 1),
 and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -645,6 +645,23 @@ returns the chosen address. An empty pool can create an Internal Services
 computer. A running, already infected computer can be drawn again.
 The draw and any new computer publish with the scene's other effects.
 Runtime v378 records the host addition.
+
+`plot-scene-v33` adds `infection_attempts() -> integer`. It reads the saved
+total, or returns -1 for older saves with unknown history.
+`infect_computer_with_news(address, version, immediate, headline_key, details_key) -> boolean`
+uses the same application as `infect_computer`. A successful launch also
+publishes a type-6 story with the target address and the `company` and
+`computer` detail arguments. The console uses the same bulletin publisher.
+Runtime v408 records the host additions.
+
+Act 2 scene 2 counts one attempt and launches Revelation 1.0 at Arunmor
+Internal Services when the Player has no saved faction choice. An existing
+infection keeps its version and banks. A clean target is shut down with the
+original partial-exposure bulletin. Both branches set Faith to `0.2f` and
+schedule Act 3 scene 1 at the current date plus one drawn hour from 0
+through 11. An aligned Player skips the launch, bulletin, Faith change and
+successor. A missing target takes the inquiry notice branch before the
+counter and draw. Older records keep unknown faction and attempt history.
 
 [Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch)
 

@@ -322,11 +322,31 @@ bytes identified by the scan. Save and Load also retain them.
 
 `Run_Act2Scene2` at `0x0814ded0` tests faction at `+0x190`. For zero it
 finds Arunmor's Internal Services, increments `+0x24c`, and calls
-`RunRevelation` at `0x0814d5d0` for version `1.0f`, with disconnection
-disabled and two transmission targets. It then sets Faith to `0.2f` and
+`RunRevelation` at `0x0814d5d0` for version `1.0f`, passing exposure 2.
+The overload infects one clean target and publishes one type-6 bulletin
+through `NewsRevelationUsed` at `0x08145370`. The exposure argument selects
+the partial-defense text. A positive target skips the infection and news
+after the caller's counted attempt. The direct call preserves the Player's
+route. The scene then sets Faith to `0.2f` and
 schedules Act 3 scene 1 at the current date plus one `RandomNumber(12)`
-hour. A nonzero faction skips those effects. Scene 2 remains retained in
-standalone.
+hour. A nonzero faction skips those effects. The [shipped launch](../content/sessions.md#campaign-scene-infection-launches)
+uses the selected infection and outbreak rules and the original console
+news catalog. The startup check covers aligned and unsigned routes, a
+positive target, the publication order, and reopening before and after
+dispatch.
+
+In revision `1792877132011:57ded7a6:8`, `PlayerContactsARC` at `0x08151e90`
+schedules Act 2 scene 3 two minutes after giving its first assignment.
+`Run_Act2Scene3` at `0x081463c0` sends one notice to the Player from
+`internal@Arunmor.net`. The unsigned-player launch in scene 2 schedules
+Act 3 directly.
+
+`Run_Act3Scene1` at `0x08149be0` first calls `PlayerFailsSpecialMission(5)`
+at `0x08146510`. That routine removes a matching Player assignment by
+its special mission description. Faction +1 sends an ARC notice before
+publishing the corresponding bulletin. The other branch publishes its
+own bulletin. Both schedule Act 3 scene 2 at the current date plus one day
+and one `RandomNumber(12)` hour.
 
 ### Company and computer facts
 

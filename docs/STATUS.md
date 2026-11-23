@@ -211,7 +211,9 @@ and [test-selection policy](TESTING.md).
   before authentication. [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
   replaces the lead's home with a public notice at the same address, raises
   Revelation to `1.0`, selects ARC's mail from the saved facts and retains
-  the scene 2 deadline.
+  the scene 2 deadline. The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
+  now shuts down a clean target, publishes the report and sets Faith 0.2
+  before retaining the first Act 3 deadline.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

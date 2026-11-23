@@ -165,8 +165,11 @@ uncancelled warning and saves the transition into Act 2. The [campaign visit
 rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
 used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).
 Act 2 scene 1 closes the lead's home, checks the manifest, cancellation and
-visit for ARC mail, and saves the next deadline. Finish [Act 2 scene 2](evidence/ordinary-missions.md#act-2-inquiry-transition)
-and the remaining campaign handlers.
+visit for ARC mail, and saves the next deadline. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
+counts the unsigned-player launch at Arunmor, sets Faith 0.2 and retains
+the first Act 3 deadline. Finish [Act 3's opening](evidence/ordinary-missions.md#act-2-inquiry-transition)
+and the remaining campaign handlers, including the separate Act 2 scene 3
+mail triggered by the ARC assignment branch.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
