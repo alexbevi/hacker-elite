@@ -723,6 +723,12 @@ This verifies the observed backfill shapes and their numeric results on the
 fixtures. Matching the original pre-event company histories and traversal
 positions remains open.
 
+The next macOS growth sequence uses draws 65,762–68,809. Those 3,048 draws
+repeat the variance call sites for 127 quote and growth pairs without any
+backfill call. The standalone March callback uses draws 63,450–66,497
+with the same counts. The newly positive February quotes stop the backward
+scan at its first slot in both runs.
+
 ### Recent-hack notification
 
 In `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`
