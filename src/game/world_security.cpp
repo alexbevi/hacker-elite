@@ -47,13 +47,13 @@ void stateInput(const SecurityState &state, const SecurityContext &context) {
 WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
-    _phasedLanUpdate = selected.requirements.contains("world-security-v11");
+    _orderedWorldUpdate = selected.requirements.contains("world-security-v11");
     const auto describe = selected.declaration.exports.find("describe"),
                evaluate = selected.declaration.exports.find("evaluate"),
                idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed"),
                logTarget = selected.declaration.exports.find("log_target_allowed");
-    require((_phasedLanUpdate || selected.requirements.contains("world-security-v10")) && !selected.declaration.stateSchema &&
+    require((_orderedWorldUpdate || selected.requirements.contains("world-security-v10")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             logTarget != selected.declaration.exports.end() && logTarget->second.arguments.empty() &&
             logTarget->second.result == ScriptKind::Boolean &&
@@ -222,7 +222,7 @@ SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityCo
     const auto index = static_cast<unsigned>(event);
     const bool localChange = context.accounts.size() == 1 &&
         (event == SecurityEvent::TraceRequest || event == SecurityEvent::SystemsChanged);
-    if (index >= names.size() || (!_phasedLanUpdate && (event == SecurityEvent::MonitorUpdate || event == SecurityEvent::TraceUpdate)) ||
+    if (index >= names.size() || (!_orderedWorldUpdate && (event == SecurityEvent::MonitorUpdate || event == SecurityEvent::TraceUpdate)) ||
         (context.accounts.size() < 2 && !localChange) || context.accounts.size() > maxRoute ||
         !text(context.loginName, 127) || std::ranges::any_of(context.accounts, [](auto value) { return value < -1; }))
         throw std::invalid_argument("Invalid security evaluation input");

@@ -62,7 +62,7 @@ class WorldSecurity {
     bool logTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
-    bool phasedLanUpdate() const { return _phasedLanUpdate; }
+    bool orderedWorldUpdate() const { return _orderedWorldUpdate; }
     std::uint32_t idle(std::uint32_t now, std::uint32_t nextUpdate);
     bool checkActive();
     void cancel() noexcept;
@@ -80,7 +80,7 @@ class WorldSecurity {
     std::optional<SessionRandom> _random;
     Phase _phase = Phase::Idle;
     bool _described = false, _failed = false;
-    bool _phasedLanUpdate = false;
+    bool _orderedWorldUpdate = false;
     InitializedSecurityFacts _initialized;
 };
 } // namespace HackerElite

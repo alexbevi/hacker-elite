@@ -223,6 +223,14 @@ and the checked connection teardown before that draw in the same private
 sweep. It also dispatches both propagation draws before the source
 shutdown. Built-in campaign outcomes remain open.
 
+In revision `1792877132011:57ded7a6:8`, `World::Update` `0x081702f0` walks
+the computer tree at `World+0x380` before the person tree at `World+0x390`.
+`Computer::Update` `0x08109de0` can disconnect the Player through
+`Connection::Disconnect` `0x0811fff0` during the computer pass. The Player's
+later update sees the disconnected state. The synthetic startup contract puts
+an infected endpoint's shutdown and the final physical trace hop on the same
+tick and checks the disconnect, log ordering, RNG and rollback on a late error.
+
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::Update` skips the Player inbox and processes at most one head per
 other person. Its Player-sender path calls `PlayerContactsARC` `0x08151e90`

@@ -1810,6 +1810,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->dispatchAllowed = world;
     SessionSecurity::EventEffects scheduled;
     bool activityStopped = false;
+    bool activityPrepared = false;
     std::optional<std::vector<std::string>> lost;
     const CaughtPlayerDisconnect disconnectPlayer = [&](SessionState &candidate) {
         if (candidate.worldSchedule ||
@@ -1819,45 +1820,57 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
         data->passiveDisconnect = true;
     };
+    const auto stageActivity = [&](const SessionState &input, std::uint32_t seed, std::uint32_t nextUpdate) {
+        const auto disconnectInfected = [&](SessionState &candidate) {
+            const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
+            if (!connection) throw std::logic_error("Infected shutdown requires the current connection");
+            snapshot();
+            candidate.worldNextUpdate = nextUpdate;
+            data->terminalTrace = connection->snapshot;
+            lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
+        };
+        const auto trace = [&] {
+            const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
+            if (!connection || !connection->snapshot.progress.tracing) return PlotTrace::Idle;
+            return std::size_t(connection->snapshot.progress.cursor) == connection->route.size() - 1
+                ? PlotTrace::Traced : PlotTrace::Tracing;
+        };
+        std::optional<Image> mask;
+        const CompanyWorldSource activitySource{[&] {
+            if (!mask) mask = loadSessionMask(owner->_resources, input.profile.gateway.defcon);
+            return *mask;
+        }, [read = owner->_resources](std::string_view key) { return read.read(key); }};
+        auto activity = prepareComputerActivity(*owner->_content, input, seed,
+            owner->_cancellation, {.disconnect = disconnectInfected, .trace = trace, .world = &activitySource});
+        activityPrepared = true;
+        if (!activity.requested()) {
+            const auto stagedDeadline = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
+            progress(activity.randomSeed(), stagedDeadline);
+            if (!data->after) data->activityReads = std::move(activity);
+            return;
+        }
+        snapshot();
+        data->changedComputerLogs = activity.changedLogs();
+        activityStopped = activity.stoppedComputers();
+        data->generated = data->generated || activity.addedComputers();
+        std::move(activity).apply(*data->after);
+    };
     const auto recipients = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
+        const auto &activityInput = data->after ? *data->after : source;
+        if (!activityPrepared && event == SecurityEvent::Update && supportsLiveComputerActivity(activityInput)) {
+            const auto seed = data->after ? data->after->randomSeed : data->progress->random;
+            stageActivity(activityInput, seed, nextUpdate);
+        }
         const auto &recipientSource = data->after ? *data->after : source;
         const bool emptyRecipients = recipientSource.mail && !hasRecipientMail(recipientSource) &&
             owner->_generation.checkActive() && owner->_interest.checkActive() && owner->_expiry.checkActive() &&
             owner->_mail.active();
-        std::optional<ComputerActivity> activity;
-        if (event == SecurityEvent::Update && supportsLiveComputerActivity(recipientSource)) {
-            const auto seed = data->after ? data->after->randomSeed : data->progress->random;
-            const auto disconnectInfected = [&](SessionState &candidate) {
-                if (!data->connection) throw std::logic_error("Infected shutdown requires the current connection");
-                snapshot();
-                candidate.worldNextUpdate = nextUpdate;
-                data->terminalTrace = data->connection->snapshot;
-                lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
-            };
-            const auto trace = [&] {
-                if (!data->connection || !data->connection->snapshot.progress.tracing) return PlotTrace::Idle;
-                return std::size_t(data->connection->snapshot.progress.cursor) == data->connection->route.size() - 1
-                    ? PlotTrace::Traced : PlotTrace::Tracing;
-            };
-            std::optional<Image> mask;
-            const CompanyWorldSource activitySource{[&] {
-                if (!mask) mask = loadSessionMask(owner->_resources, recipientSource.profile.gateway.defcon);
-                return *mask;
-            }, [read = owner->_resources](std::string_view key) { return read.read(key); }};
-            activity = prepareComputerActivity(*owner->_content, recipientSource, seed,
-                owner->_cancellation, {.disconnect = disconnectInfected, .trace = trace, .world = &activitySource});
-        }
         // RNG-only activity can share the progress path when no callbacks are due.
         if (preparation == SecurityPreparation::WorldUpdate && !data->after && emptyRecipients &&
-            (!activity || !activity->requested()) &&
             source.worldSchedule &&
             (source.worldSchedule->events.empty() || source.date <= source.worldSchedule->events.front().date)) {
-            if (activity) {
-                progress(activity->randomSeed(), nextUpdate);
-                data->activityReads = std::move(activity);
-            }
             data->dispatchAllowed = false;
             return;
         }
@@ -1867,12 +1880,6 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
-        if (activity) {
-            data->changedComputerLogs = activity->changedLogs();
-            activityStopped = activity->stoppedComputers();
-            data->generated = data->generated || activity->addedComputers();
-            std::move(*activity).apply(*data->after);
-        }
         if (!emptyRecipients) {
             const WorldDispatchTiming recipientsTiming("recipient-mail");
             auto delivered = owner->prepareRecipients(*data->after,
@@ -1923,6 +1930,20 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         return finish();
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
+    std::optional<std::uint32_t> worldDeadline;
+    if (world && event == SecurityEvent::Update && owner->_rule.orderedWorldUpdate()) {
+        const bool sweep = supportsLiveComputerActivity(source);
+        if (sweep || (now && currentLanNode()))
+            worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
+        if (sweep && *worldDeadline != source.worldNextUpdate) {
+            stageActivity(source, source.randomSeed, *worldDeadline);
+            if (data->after && !data->after->connected) {
+                data->after->worldNextUpdate = *worldDeadline;
+                recipients();
+                return finish();
+            }
+        }
+    }
     const auto address = before.computerAddressAt(before.route.back());
     const auto computer = owner->_computers.find(address);
     if (computer == owner->_computers.end() || !computer->second)
@@ -1932,20 +1953,17 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (target == before.hosts.end()) throw std::logic_error("Security target is missing");
     data->target = static_cast<std::size_t>(target - before.hosts.begin());
     data->targetInput.emplace(target->address, target->recentHacks);
-    data->accounts = securityAccounts(before);
+    data->accounts = securityAccounts(data->after ? *data->after : before);
     SecurityContext context{*computer->second, data->accounts, before.date, std::move(login)};
     SecurityState previous;
     if (event != SecurityEvent::Connect && owner->_connection) previous = owner->_connection->snapshot.progress;
     previous.nextUpdate = source.worldNextUpdate;
-    auto random = before.randomSeed;
+    auto random = data->after ? data->after->randomSeed : data->progress->random;
     std::optional<SessionSecuritySnapshot> afterMonitor;
-    std::optional<std::uint32_t> lanWorldDeadline;
     if (now && world && event == SecurityEvent::Update) {
         const auto *node = currentLanNode();
-        if (node && owner->_rule.phasedLanUpdate())
-            lanWorldDeadline = owner->_rule.idle(context.now, previous.nextUpdate);
-        if (node && (!lanWorldDeadline || *lanWorldDeadline != previous.nextUpdate)) {
-            if (lanWorldDeadline) {
+        if (node && (!worldDeadline || *worldDeadline != previous.nextUpdate)) {
+            if (worldDeadline) {
                 const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
                 previous = monitor.state;
                 random = monitor.random.state();
@@ -2004,7 +2022,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
         lost = preparePlayerDisconnect(*data, after, previous);
-        after.worldNextUpdate = lanWorldDeadline ? *lanWorldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
+        after.worldNextUpdate = worldDeadline ? *worldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
         recipients();
         return finish();
     }

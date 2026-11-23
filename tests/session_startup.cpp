@@ -300,6 +300,10 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
     auto connection = session.prepareConnection({"127.0.0.1", authoredAddress}, true, content);
     require(connection.outcome() == ConnectionOutcome::Allowed, "Cannot connect to the infected fixture");
     session.commitConnection(connection);
+    auto trace = session.prepareSecurity(SecurityEvent::TraceRequest);
+    session.commitSecurity(trace);
+    require(session.security()->progress.tracing, "Infected connection fixture needs an active trace");
+    state.date = std::max(state.date, session.security()->progress.deadline) + 1;
     auto &target = *std::ranges::find(state.companyWorld->computers, authoredAddress, &SessionComputer::address);
     auto &host = *std::ranges::find(state.hosts, authoredAddress, &SessionHost::address);
     require(host.files && target.logs, "Infected connection fixture needs both banks");
@@ -318,8 +322,8 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
         return;
     }
     auto change = session.prepareLiveWorldUpdate();
-    require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.state().connected &&
-                state.sameWorld(before), "Infected shutdown did not stage a checked disconnect");
+    require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.caught() && !change.state().connected &&
+                state.sameWorld(before), "Infected shutdown did not precede the due physical trace hop");
     const auto &preview = change.state();
     const auto &logs = preview.findComputer(authoredAddress)->logs->entries();
     require(logs.size() == 2 && logs.front().visible && logs.front().visible->type == 3 &&

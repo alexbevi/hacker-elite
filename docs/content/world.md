@@ -356,8 +356,11 @@ The opening calendar and live world updates run a computer sweep after the
 shared world-update gate admits a tick and before recipient mail and due
 callbacks. Live activity requires captured canonical computers and the local
 Gateway role. Older saves can participate as soon as opening has those facts.
-Connected updates enter the sweep after the existing connection security
-preparation. The selected `org.hackerelite.base:world.computer-activity`
+With the default v11 security rule, a connected update stages the computer
+sweep before the Player's monitor, pursuit and physical trace. When the sweep
+disconnects the Player, the tick continues with recipient mail and scheduled
+callbacks. The v10 security contract keeps its combined update before the sweep.
+The selected `org.hackerelite.base:world.computer-activity`
 requires `computer-activity-v1`, `computer-activity-v2` or `computer-activity-v3`, API 1 and
 `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and

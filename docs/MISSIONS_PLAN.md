@@ -218,7 +218,8 @@ logs, saved news and available offers in the same scheduled update.
 Government, ordinary, bank and plot company births
 [initialize their stock histories](content/world.md#company-stock-initialization).
 [Computer activity](content/world.md#computer-activity) adds background files
-and logs during warm-up and live updates. The
+and logs during warm-up and live updates. On a connected tick the computer
+sweep can disconnect the Player before a due trace hop. The
 [campaign computer and person updates](evidence/session-start-date.md#opening-notifications-and-object-updates)
 remain open, including built-in campaign replies and scenes that send campaign
 grants. A selected scene can publish notices, import their grants and change an
