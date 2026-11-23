@@ -47,6 +47,7 @@ std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std
             return PublicServiceKind::Bank;
     }
     if (const auto *computer = state.computerAt(address)) {
+        if (computer->siteNotice) return PublicServiceKind::FixedNotice;
         if (computer->layout == ComputerLayout::PlotPersonal) return PublicServiceKind::PlotPersonal;
         if (host->targetable == false && computer->security.type == 0 && !computer->layout &&
             computer->name == "Andromeda Access Terminal" && computer->company == "ARC")
@@ -218,6 +219,7 @@ struct PublicServicePage::State {
     std::size_t mailBodyOffset = 0, mailPageSize = 0;
     std::array<std::unique_ptr<ImageTexture>,4> images;
     CatalogSelection body;
+    std::optional<SessionComputer::SiteNotice> siteNotice;
     std::unique_ptr<CaptionReveal> reveal;
     std::optional<PublicServiceRequest> request;
     std::string_view requestedTopic;
@@ -242,6 +244,7 @@ struct PublicServicePage::State {
         if(administration && !administrationAccess)
             throw std::logic_error("Public administration requires prepared access");
         const auto *computer=snapshot.computerAt(route.back());
+        if (computer && computer->siteNotice) siteNotice = computer->siteNotice;
         const auto siteTopics = topics(kind);
         if (kind == PublicServiceKind::FixedNotice || !siteTopics.empty()) reference = false;
         topicAccess = std::move(details);
@@ -324,6 +327,12 @@ struct PublicServicePage::State {
         return initializedComputerRoleName(*roles->role(route.back()));
     }
     CatalogSelection lookup(std::string_view key) const {
+        if (siteNotice) {
+            const auto *text = key == "title" ? &siteNotice->title : key == "welcome.subtitle" ? &siteNotice->subtitle :
+                key == "welcome.body" ? &siteNotice->body : nullptr;
+            if (!text) throw std::logic_error("Closed site has no additional pages");
+            return formatSessionTextSelection(*shared.content, shared.locale, *text);
+        }
         if (kind == PublicServiceKind::PlotPersonal && key == "title")
             return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", company}});
         if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {

@@ -4,13 +4,14 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
-        (scene == 1 and (act == 12 or act == 13))
+        (scene == 1 and (act == 2 or act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local inquiry_password = "relayarchive"
 local warning_row = 2
 local warning_recipient = "all-agents@Uplink.net"
+local inquiry_file = "r7-manifest.dat"
 local function inquiry_warning()
     local address = host.personal_mail_address(warning_row, warning_recipient)
     return address, host.personal_mail_state(address, warning_row)
@@ -95,7 +96,7 @@ local function record_inquiry_loss(date)
         inquiry_unavailable()
         return
     end
-    host.deposit_agent_file(lead, "r7-manifest.dat", 3, 5, 0.7, 5)
+    host.deposit_agent_file(lead, inquiry_file, 3, 5, 0.7, 5)
     host.queue_personal_mail(home, 1, "internal@ARC.net", inquiry .. "handover-subject", inquiry .. "handover-body")
     host.queue_personal_mail(home, warning_row, warning_recipient, inquiry .. "alert-subject", inquiry .. "alert-body")
     host.set_agent_status(lead, 2)
@@ -138,6 +139,31 @@ local function report_inquiry_warning(date)
         host.news(0, inquiry .. "warning-headline", inquiry .. "warning-details")
     end
     host.schedule_scene(date + 3 * 86400 + 3600 * host.random(0, 11), 2, 1)
+end
+
+local function close_inquiry(date)
+    host.set_campaign_phase(2, 1)
+    local lead = host.remembered_agent("opening-lead")
+    local _, warning = inquiry_warning()
+    if lead == 0 or not host.close_agent_home(lead, inquiry .. "closed-title", inquiry .. "closed-subtitle",
+            inquiry .. "closed-body") then
+        inquiry_unavailable()
+        return
+    end
+    host.set_campaign_program_version("revelation", 1.0)
+    local branch, subject_agent = nil, 0
+    if host.gateway_has_file(inquiry_file) then
+        branch = "manifest"
+    elseif warning == "cancelled" then
+        branch, subject_agent = "cancelled", lead
+    elseif host.campaign_site_visited() then
+        branch = "visit"
+    end
+    if branch then
+        host.campaign_player_notice("internal@ARC.net", inquiry .. "arc-sender",
+            inquiry .. "arc-" .. branch .. "-subject", inquiry .. "arc-" .. branch .. "-body", subject_agent)
+    end
+    host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 2, 2)
 end
 
 local function delivery_company()
@@ -199,6 +225,10 @@ local function run(date, act, scene)
     end
     if act == 1 and scene == 8 then
         report_inquiry_warning(date)
+        return nil
+    end
+    if act == 2 then
+        close_inquiry(date)
         return nil
     end
     if act == 13 then

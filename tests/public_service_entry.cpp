@@ -1660,6 +1660,36 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 t.button("email_body box")->caption == "The observatory filed your report.",
             "The mail reader lost the selected campaign response");
     t.click("email_close");
+    if (restore) {
+        std::erase_if(state.codes, [](const auto &code) { return code.address == personalAddress; });
+        (void)state.rememberCode({personalAddress, passwordAccessCode("rotated-personal-key")});
+        t.connect(personalAddress);
+        t.click("passwordscreen_codes");
+        t.wait(20);
+        require(f.session.remotePrincipal() && t.button("menuscreen_subtitle")->caption == "Personal workspace",
+                "The closed-site fixture could not reopen the authenticated home");
+        t.click("plot-personal_topic files");
+        require(t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
+                "The closed-site fixture did not open the old file bank");
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 9});
+        state.worldNextUpdate = state.date - 1;
+        t.wait(35);
+        const auto checkNotice = [&] {
+            require(state.connected && state.route.back() == personalAddress && !f.session.remotePrincipal() &&
+                        !t.desktop.buttons().get("fileserverscreen_file 0") &&
+                        !t.desktop.buttons().get("passwordscreen_password") &&
+                        !t.desktop.buttons().get(std::string("messagescreen_click 1 ") + personalAddress) &&
+                        t.button("messagescreen_maintitle")->caption == "Field station" &&
+                        t.button("messagescreen_subtitle")->caption == "Archive closed" &&
+                        t.button("messagescreen_message")->caption == "The field station has closed for the season.",
+                    "The replaced site left an old page or failed to present its read-only notice");
+        };
+        checkNotice();
+        t.home();
+        t.connect(personalAddress);
+        t.wait(25);
+        checkNotice();
+    }
 }
 void andromedaJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                       const fs::path &base, const fs::path &font, bool restore) {

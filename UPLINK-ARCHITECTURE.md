@@ -134,8 +134,9 @@ map Revelation and Faith to separate saved facts.
 maps reply-driven side selection to one saved field shared with scenes.
 [Current campaign phase](docs/evidence/ordinary-missions.md#campaign-phase)
 maps the dispatcher and reply phase transitions to saved act and scene.
-[Campaign site visits](docs/evidence/ordinary-missions.md#act-2-inquiry-transition)
-map the native ARC dial flag to a selected rule on Player connection commit.
+[The Act 2 inquiry transition](docs/evidence/ordinary-missions.md#act-2-inquiry-transition)
+maps the native ARC dial flag to Player connection commit and the home
+replacement to a selected scene and C++ notice page.
 [Parallel campaign scenes](docs/evidence/ordinary-missions.md#parallel-campaign-scenes)
 maps two independent successor insertions to the saved scene queue.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)

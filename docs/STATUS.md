@@ -208,7 +208,10 @@ and [test-selection policy](TESTING.md).
   cancellation or delivers the ARC link and code. Scene 8 reads that same
   cancellation for its bulletin and saves the first Act 2 deadline.
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
-  before authentication. The visit survives reopening for the next scene.
+  before authentication. [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
+  replaces the lead's home with a public notice at the same address, raises
+  Revelation to `1.0`, selects ARC's mail from the saved facts and retains
+  the scene 2 deadline.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

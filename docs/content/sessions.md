@@ -137,10 +137,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v31` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v32` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, the directory assignment (12, 1), and its follow-up
-(13, 1).
+scenes 2 through 5, 7 and 8, Act 2 scene 1, the directory assignment (12, 1),
+and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -428,7 +428,7 @@ failures exit before the successor draw.
 Scene 8 reads the same saved cancellation. An uncancelled warning produces
 one dated bulletin. Both branches draw one hour from 0 through 11 and
 schedule Act 2 scene 1 at the current date plus three days and that hour.
-The deadline is retained until the next scene has a handler.
+The deadline runs through the same scheduler after reopening.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions
@@ -533,9 +533,33 @@ before authentication. Once recorded, the flag stays set for the session.
 
 Body 121 stores a recorded visit as `plot_site_visited`. Older records start
 without a recorded visit. Only the saved flag or a newly committed visit can
-set the value. Act 2 scene 1 uses the flag in the native game. Its branch
-remains open in standalone.
+set the value. Act 2 scene 1 reads it when the Player lacks the manifest and
+the warning was uncancelled.
 [Native visit and branch](../evidence/ordinary-missions.md#act-2-inquiry-transition)
+
+### Closing the inquiry home
+
+`plot-scene-v32` adds these hosts in runtime v407.
+
+| Host | Result |
+| --- | --- |
+| `close_agent_home(index, title_key, subtitle_key, body_key) -> boolean` | Replace the captured Agent's compatible home at the same address and location. Install a catalog-backed public notice and fresh file, log and record banks. Clear its password and personal mail rows. Return false when the home is unavailable. |
+| `gateway_has_file(title) -> boolean` | Compare the filename exactly against the Player gateway's file bank, independent of encryption and file type. |
+| `campaign_site_visited() -> boolean` | Read the saved campaign visit. |
+| `campaign_player_notice(sender, sender_key, subject_key, body_key, agent_index) -> integer` | Stage a Player notice with the Player's registration name as `player` in the body. A nonzero Agent index also supplies `alias`. The returned ID accepts the existing notice grants. |
+
+Act 2 scene 1 closes the lead's home before setting Revelation to `1.0f`.
+The base scene selects ARC's response in order from an exact gateway copy
+of the manifest, the captured warning cancellation, then the saved ARC
+visit. A Player with none of those facts receives no ARC message. An
+unavailable home takes the inquiry notice branch before the version change
+and successor draw. Success schedules Act 2 scene 2 at the current date
+plus seven days and a drawn hour from 0 through 11.
+
+Body 122 saves the `site_notice` title, subtitle and body on the computer.
+The [notice view](authentication.md#closed-campaign-site) uses these saved
+catalog references when the same address is already open or dialed again.
+[Native transition](../evidence/ordinary-missions.md#act-2-inquiry-transition)
 
 ### Selected campaign endings
 
@@ -1580,7 +1604,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 121. Body 121 retains the [campaign site
+conversion accepts bodies 1 through 122. Body 122 retains the [closed campaign
+site notice](#closing-the-inquiry-home). Body 121 retains the [campaign site
 visit](#campaign-site-visits). Body 120 supports [campaign queues
 with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
 the selected gateway definition, capacity and value in a scheduled exchange or

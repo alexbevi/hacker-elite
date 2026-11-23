@@ -37,7 +37,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v13', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v32', 'plot-reply-v2']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -56,10 +56,13 @@ def prepare(root, base):
                                  'log-antenna': 'Checked antenna ballast.',
                                  'weather-subject': 'Weather dispatch', 'weather-body': 'The noon readings are ready.',
                                  'maintenance-subject': 'Maintenance note',
+                                 'closed-title': 'Field station', 'closed-subtitle': 'Archive closed',
+                                 'closed-body': 'The field station has closed for the season.',
                                  'maintenance-body': 'The relay tested clear.\n' * 20 + 'Replace the spare antenna.\n' * 20})
     write_json(catalog, messages)
     (folder / 'scripts/flow.lua').write_text('''return {run=function(date, act, scene)
         assert(act == 2 and host.agent_count() == 2)
+        host.set_campaign_phase(act, scene)
         if scene == 4 or scene == 5 then
             local manager = host.remembered_agent("station-manager")
             assert(host.random(1, 20) >= 1)
@@ -103,6 +106,12 @@ def prepare(root, base):
             local manager = host.remembered_agent("station-manager")
             assert(host.agent_name(manager) == "Fixture Company")
             host.protect_agent_home(manager, "rotated-personal-key", 55, 5)
+            return nil
+        end
+        if scene == 9 then
+            local manager = host.remembered_agent("station-manager")
+            assert(host.close_agent_home(manager, "org.example.flow:closed-title", "org.example.flow:closed-subtitle",
+                "org.example.flow:closed-body"))
             return nil
         end
         assert(host.agent_name(1) == "Fixture Company" and host.agent_name(2) == "Zeta Observer")

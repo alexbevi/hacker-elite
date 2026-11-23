@@ -780,6 +780,15 @@ close still disconnects and keeps the existing article. A failed or stale
 candidate leaves the connection and progress intact. [Native entry and close
 mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).
 
+### Closed campaign site
+
+A [campaign scene](sessions.md#closing-the-inquiry-home) can replace an
+Agent's home with one public notice at the same address. The notice uses
+the saved title, subtitle and body and the existing two-second caption
+reveal. An open connection keeps its route while the old password authority
+and remote controls retire. A later dial opens the notice directly. The
+notice has no menu action. The map's normal disconnect stays available.
+
 ### Plot personal computer
 
 A type-16 computer with the saved `plot-personal` layout opens a standalone

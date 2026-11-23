@@ -264,6 +264,7 @@ struct SessionSecurityChange::Data {
         bool highSecurity = false;
         bool topology = false;
         bool entry = false;
+        bool siteClosed = false;
     };
     struct Computers {
         std::vector<Computer> changes;
@@ -1058,11 +1059,14 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const bool records = before.records != after.records;
             const bool highSecurity = before.highSecurity != after.highSecurity;
             const bool topology = before.lanTopology != after.lanTopology;
-            const bool entry = before.layout != after.layout || before.passwordChallenge != after.passwordChallenge;
+            const bool siteClosed = !before.siteNotice && after.siteNotice.has_value();
+            const bool entry = siteClosed || before.layout != after.layout || before.passwordChallenge != after.passwordChallenge;
             if (!records && !highSecurity && !topology && !entry && before.security == after.security && before.running == after.running &&
                 before.revelationVersion == after.revelationVersion && before.revelationDate == after.revelationDate) continue;
-            auto description = _security->prepareDescription(before,after);
-            publication.changes.push_back({i, records, std::move(description), highSecurity, topology, entry});
+            auto description = siteClosed ? _security->_rule.describe(after.address, _security->_bank, &after.security,
+                _security->initializedFacts(after.address)) : _security->prepareDescription(before, after);
+            if (siteClosed && !description) throw std::runtime_error("Closed site requires a security description");
+            publication.changes.push_back({i, records, std::move(description), highSecurity, topology, entry, siteClosed});
             const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
             const bool appendOnly = newRecords.size() >= oldRecords.size() &&
                 std::equal(oldRecords.begin(),oldRecords.end(),newRecords.begin());
@@ -2207,16 +2211,25 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 computer.layout = after.layout;
                 computer.passwordChallenge.swap(after.passwordChallenge);
                 auto &host = *std::ranges::find(_state->hosts, computer.address, &SessionHost::address);
-                if (!host.files) {
+                if (!host.files || value.siteClosed) {
                     auto &updated = *std::ranges::find(d.after->hosts, computer.address, &SessionHost::address);
-                    host.files.swap(updated.files);
+                    if (!host.files) host.files.swap(updated.files);
+                    if (value.siteClosed) host.targetable = updated.targetable;
                 }
             }
             computer.running = after.running;
             computer.revelationVersion = after.revelationVersion;
             computer.revelationDate = after.revelationDate;
-            for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
-                computer.security.systems[i].enabled = after.security.systems[i].enabled;
+            if (value.siteClosed) {
+                computer.siteNotice.swap(after.siteNotice);
+                computer.loginDifficulty = after.loginDifficulty;
+                computer.cypherDifficulty = after.cypherDifficulty;
+                computer.externallyOpen = after.externallyOpen;
+                std::swap(computer.security, after.security);
+            } else {
+                for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
+                    computer.security.systems[i].enabled = after.security.systems[i].enabled;
+            }
             _security->_computers.find(computer.address)->second.swap(value.description);
         }
         _security->_computers.merge(d.computers->additions);

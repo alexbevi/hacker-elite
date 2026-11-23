@@ -3585,7 +3585,19 @@ void Desktop::serviceSecurity() {
                 stage = "world-publication";
                 const auto publish = [&] { acceptWorldUpdate(id); };
                 const auto remote = [&] {
-                    if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
+                    const auto *beforeSite = after->connected ? _session->state()->computerAt(after->route.back()) : nullptr;
+                    const auto *afterSite = beforeSite ? after->computerAt(after->route.back()) : nullptr;
+                    if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
+                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        auto notice = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages,
+                            *_session, *after, _now);
+                        notice->draw();
+                        publish();
+                        clearRemote();
+                        _service = std::move(notice);
+                        _service->start();
+                        replacement.commit();
+                    } else if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
                     else publish();

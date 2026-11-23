@@ -791,6 +791,11 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         if (computer.revelationVersion) value["revelation_version"] = *computer.revelationVersion;
         if (computer.revelationDate) value["revelation_date"] = *computer.revelationDate;
         if (computer.lanTopology) value["lan_topology"] = lanTopologyJson(*computer.lanTopology);
+        if (computer.siteNotice) {
+            const auto &notice = *computer.siteNotice;
+            value["site_notice"] = {{"title", textJson(notice.title)}, {"subtitle", textJson(notice.subtitle)},
+                                    {"body", textJson(notice.body)}};
+        }
         computers.push_back(std::move(value));
     }
     return {{"companies", std::move(companies)}, {"computers", std::move(computers)}};
@@ -833,7 +838,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                    version >= 52 && item.contains("layout") ? "layout" : nullptr,
                    version >= 60 && item.contains("revelation_version") ? "revelation_version" : nullptr,
                    version >= 101 && item.contains("revelation_date") ? "revelation_date" : nullptr,
-                   version >= 65 && item.contains("lan_topology") ? "lan_topology" : nullptr);
+                   version >= 65 && item.contains("lan_topology") ? "lan_topology" : nullptr,
+                   version >= 122 && item.contains("site_notice") ? "site_notice" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -873,6 +879,12 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 result.revelationDate = unsigned32(item.at("revelation_date"));
             if (version >= 65 && item.contains("lan_topology"))
                 result.lanTopology = lanTopologyValue(item.at("lan_topology"), version);
+            if (version >= 122 && item.contains("site_notice")) {
+                const auto &notice = item.at("site_notice");
+                fields(notice, {"title", "subtitle", "body"});
+                result.siteNotice = SessionComputer::SiteNotice{text(notice.at("title"), version),
+                    text(notice.at("subtitle"), version), text(notice.at("body"), version)};
+            }
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
                 result.cypherDifficulty = signed32(item.at("cypher_difficulty"));
             if (version >= 22 && !item.at("high_security").is_null()) {
@@ -1874,6 +1886,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
         if (mixedPlotScenes) version = 120;
         if (value.plotSiteVisited) version = 121;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+                [](const auto &computer) { return computer.siteNotice.has_value(); })) version = 122;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1896,7 +1910,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 121))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 122))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

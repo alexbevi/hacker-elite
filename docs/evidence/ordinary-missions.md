@@ -286,7 +286,8 @@ with a non-targetable type-16 computer, trace speed zero, trace action 1,
 and a single message screen. It then sets Revelation to `1.0f` and checks
 for the copied research file by exact name in the Player's own file bank.
 `Computer::Computer` at `0x0810b920` constructs new file, log and record
-banks. `World::CreateComputer` at `0x08170b00` binds the new computer to
+banks and clears its three recent-hack counters at `+0x04`, `+0x08` and
+`+0x0c`. `World::CreateComputer` at `0x08170b00` binds the new computer to
 the existing virtual location. `MessageScreen::MessageScreen` at
 `0x08110c60` initializes the next page to -1, which the scene leaves in
 place. The file lookup uses `strcmp` through `DataBank::GetData` at
@@ -309,12 +310,23 @@ them in the same order. The [standalone visit rule](../content/sessions.md#campa
 records an admitted Player connection before login. The startup test checks
 the default ARC match at the public Andromeda terminal, a refused direct
 dial to the private mainframe and a replacement rule that selects Uplink.
-The Act 2 scene and its mail branches remain open.
+The [shipped Act 2 scene](../content/sessions.md#closing-the-inquiry-home)
+uses original notice and mail text and the original file title `r7-manifest.dat`.
+Its startup check covers the exact filename and the message precedence,
+the missing home branch, fresh banks, and reopening into the closed site.
 
 The Linux instruction scan for byte operands at `+0x18c` and `+0x18d`
 found the visit branch in Act 2 scene 1 and the cancellation branches in
 Act 1 scenes 7–8 and Act 2 scene 1. Those are the gameplay reads of the two
 bytes identified by the scan. Save and Load also retain them.
+
+`Run_Act2Scene2` at `0x0814ded0` tests faction at `+0x190`. For zero it
+finds Arunmor's Internal Services, increments `+0x24c`, and calls
+`RunRevelation` at `0x0814d5d0` for version `1.0f`, with disconnection
+disabled and two transmission targets. It then sets Faith to `0.2f` and
+schedules Act 3 scene 1 at the current date plus one `RandomNumber(12)`
+hour. A nonzero faction skips those effects. Scene 2 remains retained in
+standalone.
 
 ### Company and computer facts
 

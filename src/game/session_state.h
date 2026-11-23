@@ -185,6 +185,11 @@ struct SessionComputer {
     std::optional<std::uint32_t> revelationDate{};
     // Captured LAN layout, including which nodes and links were discovered.
     std::optional<LanTopology> lanTopology{};
+    struct SiteNotice {
+        SessionText title, subtitle, body;
+        bool operator==(const SiteNotice &) const = default;
+    };
+    std::optional<SiteNotice> siteNotice{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts(std::optional<InitializedComputerRole> role = {}) const;

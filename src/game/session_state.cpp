@@ -552,6 +552,13 @@ void SessionState::validate(const ContentSet &content) const {
                     (*computer.layout == ComputerLayout::AccessTerminal && computer.security.type == 0 && !*host->targetable) ||
                     (*computer.layout == ComputerLayout::PlotPersonal && computer.security.type == 16 &&
                      computer.passwordChallenge && !computer.highSecurity && host->files));
+            if (computer.siteNotice) {
+                require(computer.security == SecurityComputer{16, 0, 1, {}} && !computer.layout &&
+                        !computer.passwordChallenge && !computer.highSecurity && !*host->targetable);
+                display(computer.siteNotice->title, 127);
+                display(computer.siteNotice->subtitle, 127);
+                display(computer.siteNotice->body, 4096);
+            }
             if (computer.lanTopology) {
                 require(computer.layout == ComputerLayout::LanRouter);
                 computer.lanTopology->validate();

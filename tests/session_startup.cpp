@@ -2,6 +2,7 @@
 
 #include "game/world_population.h"
 #include "app/frontend.h"
+#include "app/public_service_page.h"
 #include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
@@ -571,6 +572,111 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                          const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {2, 1});
+    const auto lead = world.plotAgents.at("opening-lead");
+    const auto home = world.findPerson(lead)->localHost;
+    const auto alias = world.findPerson(lead)->agent->handle;
+    const auto homeName = world.findComputer(home)->name;
+    const auto owner = world.findComputer(home)->company;
+    const auto location = world.findHost(home)->location;
+    const auto *bank = &*world.findHost(home)->files;
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{1, 8} && campaignEvent(world, {2, 1}) == deadline,
+            "The inquiry transition ran on the equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    std::ranges::find(world.hosts, home, &SessionHost::address)->recentHacks = {7, 3, 4};
+    const auto checkHome = [&](const SessionState &candidate) {
+        const auto *computer = candidate.findComputer(home);
+        const auto *host = candidate.findHost(home);
+        require(computer && host && computer->name == homeName && computer->company == owner && host->location == location &&
+                    computer->security == SecurityComputer{16, 0, 1, {}} && computer->siteNotice &&
+                    computer->siteNotice->body.key == "org.hackerelite.base:plot.inquiry.closed-body" &&
+                    publicServiceKind(candidate, home) == PublicServiceKind::FixedNotice &&
+                    !computer->layout && !computer->passwordChallenge && !computer->highSecurity &&
+                    computer->records.entries().empty() && computer->logs && computer->logs->entries().empty() &&
+                    host->targetable == false && host->files == FileBank{} && host->recentHacks == RecentHacks{} &&
+                    std::ranges::none_of(candidate.personalMail, [&](const auto &row) { return row.computer == home; }),
+                "The inquiry transition did not replace the home in place with fresh banks and a notice");
+    };
+    const auto checkMail = [&](const SessionState &candidate, std::string_view branch) {
+        require(candidate.messages.size() == world.messages.size() + (branch.empty() ? 0 : 1),
+                "The inquiry transition published the wrong number of notices");
+        if (branch.empty()) return;
+        const auto key = "org.hackerelite.base:plot.inquiry.arc-" + std::string(branch);
+        const auto &message = candidate.messages.back();
+        MessageArguments names{{"player", world.profile.registration.name}};
+        if (branch == "cancelled") names.emplace("alias", alias);
+        require(message.sender == "internal@ARC.net" && message.subject.key == key + "-subject" &&
+                    message.body.key == key + "-body" && message.body.arguments == names,
+                "ARC's message did not match the saved inquiry facts");
+    };
+    const auto dispatch = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {2, 1}, {});
+        require(candidate.plotPhase == PlotScene{2, 1}, "Act 2 did not advance to its first scene");
+        return schedule;
+    };
+    const FileData manifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
+    for (const std::string_view branch : {"", "visit", "cancelled", "manifest"}) {
+        auto candidate = world;
+        candidate.plotSiteVisited = !branch.empty();
+        if (branch == "cancelled" || branch == "manifest")
+            candidate.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
+        if (branch == "manifest") {
+            require(candidate.gateway.files.insert(manifest).has_value(), "Cannot stage the copied manifest");
+        } else if (branch.empty()) {
+            auto wrongTitle = manifest;
+            wrongTitle.title = "R7-manifest.dat";
+            require(candidate.gateway.files.insert(wrongTitle).has_value(), "Cannot stage the near-match file");
+        }
+        const auto gatewayBank = candidate.gateway.files;
+        SessionRandom random(candidate.randomSeed);
+        const auto date = candidate.date + 7 * 86400 + 3600 * random.draw(0, 11);
+        const auto sequence = candidate.worldSchedule->nextSequence;
+        const auto schedule = dispatch(candidate);
+        checkHome(candidate);
+        checkMail(candidate, branch);
+        require(candidate.plotRevelationVersion == 1.0f && candidate.gateway.files == gatewayBank &&
+                    candidate.randomSeed == random.state() && schedule.pendingPlots == std::vector{PlotSceneEvent{date, sequence, 2, 2}},
+                "The inquiry home replacement altered the Player files or skipped the saved version and one-hour draw");
+    }
+
+    auto missing = world;
+    std::erase_if(missing.companyWorld->computers, [&](const auto &computer) { return computer.address == home; });
+    std::erase_if(missing.personalMail, [&](const auto &row) { return row.computer == home; });
+    const auto missingQueue = dispatch(missing);
+    require(missing.plotRevelationVersion == world.plotRevelationVersion && missing.randomSeed == world.randomSeed &&
+                missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missingQueue.pendingPlots.empty(), "A missing home did not stop the Act 2 transition before drawing");
+
+    require(world.gateway.files.insert(manifest).has_value(), "Cannot stage the copied manifest for live dispatch");
+    const auto before = world;
+    auto pending = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The inquiry home changed before world publication");
+    game.commitSecurity(pending);
+    checkHome(world);
+    const auto &next = world.worldSchedule->pendingPlots;
+    require(&*world.findHost(home)->files == bank && world.plotRevelationVersion == 1.0f &&
+                world.messages.size() == before.messages.size() + 1 &&
+                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-manifest-subject" &&
+                next.size() == 1 && next.front().act == 2 && next.front().scene == 2,
+            "The live transition did not publish the closed home, ARC response and scene 2");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The closed home, ARC message or scene 2 deadline changed on reopen");
+}
+
 void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader, SessionState cancelled) {
     auto &world = *game.state();
@@ -603,8 +709,10 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {1, 8}, {});
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 1}}, &WorldEvent::plot);
         require(candidate.plotPhase == PlotScene{1, 8} && candidate.randomSeed == random.state() &&
-                    candidate.personalMail == mail && schedule.pendingPlots == std::vector{PlotSceneEvent{date, sequence, 2, 1}},
+                    candidate.personalMail == mail && schedule.pendingPlots.empty() && next != schedule.events.end() &&
+                    next->date == date && next->sequence == sequence,
                 "The inquiry bulletin did not preserve the mail queue and draw exactly one Act 2 deadline");
         if (wasCancelled) {
             require(candidate.news == news, "A cancelled warning produced a bulletin");
@@ -620,12 +728,14 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     require(world.sameWorld(before), "The inquiry bulletin published before commit");
     game.commitSecurity(pending);
     checkStory(world, before.news->size());
-    const auto &next = world.worldSchedule->pendingPlots;
-    require(world.plotPhase == PlotScene{1, 8} && next.size() == 1 && next.front().act == 2 && next.front().scene == 1,
+    require(world.plotPhase == PlotScene{1, 8} && world.worldSchedule->pendingPlots.empty() &&
+                campaignEvent(world, {2, 1}).date >= world.date + 3 * 86400,
             "The inquiry bulletin did not preserve the transition to Act 2");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The inquiry bulletin or Act 2 deadline changed on reopen");
+    game.publish(reopened, content);
+    verifyAct2Transition(game, content, storage, reader);
 }
 
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,

@@ -176,7 +176,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
         requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
-        requirements.contains("plot-scene-v31");
+        requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -252,6 +252,7 @@ struct PlotHosts {
     bool inquiryLogs = false;
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
+    bool closeAgentHome = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -1187,7 +1188,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto compatibleHome = [&](const SessionPerson &person, const SessionComputer *computer) {
             return computer && computer->company == person.name && computer->address != "127.0.0.1" &&
                 (!candidate.initializedWorld || !candidate.initializedWorld->role(computer->address)) &&
-                computer->security.type == 16 && !computer->highSecurity &&
+                computer->security.type == 16 && !computer->highSecurity && !computer->siteNotice &&
                 (!computer->layout || computer->layout == ComputerLayout::PlotPersonal);
         };
         if (capabilities.inspectAgentHome) {
@@ -1195,6 +1196,48 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto &person = agent(a[0]);
                 return candidate.findHost(person.localHost) &&
                     compatibleHome(person, candidate.findComputer(person.localHost));
+            }});
+        }
+        if (capabilities.closeAgentHome) {
+            hosts.push_back({"close_agent_home", {Integer, String, String, String}, Boolean,
+                    [&, compatibleHome](auto args) -> ScriptValue {
+                const auto &person = agent(args[0]);
+                if (!candidate.companyWorld) return false;
+                auto &computers = candidate.companyWorld->computers;
+                const auto computer = std::ranges::find(computers, person.localHost, &SessionComputer::address);
+                const auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
+                if (host == candidate.hosts.end() || !compatibleHome(person, computer != computers.end() ? &*computer : nullptr))
+                    return false;
+                SessionComputer closed;
+                closed.address = computer->address;
+                closed.name = computer->name;
+                closed.company = computer->company;
+                closed.security = {16, 0, 1, {}};
+                closed.logs.emplace();
+                closed.revelationVersion = 0.0f;
+                closed.siteNotice = SessionComputer::SiteNotice{sceneText(args[1], 127), sceneText(args[2], 127),
+                    sceneText(args[3], 4096)};
+                *computer = std::move(closed);
+                host->targetable = false;
+                host->files = FileBank{};
+                host->recentHacks = {};
+                std::erase_if(candidate.personalMail, [&](const auto &row) { return row.computer == host->address; });
+                if (candidate.plotInfections) std::erase(*candidate.plotInfections, host->address);
+                effects.computersChanged = true;
+                effects.computerLogsChanged = true;
+                return true;
+            }});
+            hosts.push_back({"campaign_site_visited", {}, Boolean, [&](auto) -> ScriptValue {
+                active();
+                return candidate.plotSiteVisited;
+            }});
+            hosts.push_back({"gateway_has_file", {String}, Boolean, [&](auto args) -> ScriptValue {
+                active();
+                const auto &title = std::get<std::string>(args[0]);
+                require(!title.empty() && title.size() <= 127 && title.find('\0') == title.npos, "Invalid gateway file title");
+                return std::ranges::any_of(candidate.gateway.files.entries(), [&](const auto &file) {
+                    return file && file->data.title == title;
+                });
             }});
         }
         hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&, compatibleHome](auto a) -> ScriptValue {
@@ -1249,6 +1292,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.notices) {
+        if (capabilities.closeAgentHome) {
+            hosts.push_back({"campaign_player_notice", {String, String, String, String, Integer}, Integer,
+                    [&](auto args) -> ScriptValue {
+                active();
+                MessageArguments names{{"player", candidate.profile.registration.name}};
+                if (std::get<std::int64_t>(args[4]) != 0) names.emplace("alias", agent(args[4]).agent->handle);
+                return stageNotice(std::int64_t{0}, {std::get<std::string>(args[0]), sceneText(args[1], 127),
+                    sceneText(args[2], 127), sceneText(args[3], 16383, std::move(names))});
+            }});
+        }
         if (capabilities.agentPersonalDelivery) {
             hosts.push_back({"deliver_agent_mail", {Integer, String, Integer, String, String, String}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -1400,7 +1453,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool agentPersonalDelivery = selected.requirements.contains("plot-scene-v31");
+    const bool closeAgentHome = selected.requirements.contains("plot-scene-v32");
+    const bool agentPersonalDelivery = closeAgentHome || selected.requirements.contains("plot-scene-v31");
     const bool agentPersonalAddress = agentPersonalDelivery || selected.requirements.contains("plot-scene-v30");
     const bool inquiryLogs = agentPersonalAddress || selected.requirements.contains("plot-scene-v29");
     const bool agentNews = inquiryLogs || selected.requirements.contains("plot-scene-v28");
@@ -1449,7 +1503,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
-                    .agentPersonalDelivery = agentPersonalDelivery},
+                    .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
