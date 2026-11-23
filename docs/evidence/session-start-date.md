@@ -64,8 +64,9 @@ establishes this opening order:
    generation. Connect sets the remote host and appends a local route log
    (type 4) and a remote connection log (type 2) at the opening date.
    These calls were rechecked in Linux revision `1792877132011:57ded7a6:8`.
-   Standalone runs warm-up on a disconnected candidate, so that sweep does
-   not see those opening connection logs.
+   The [standalone opening](../content/sessions.md#session-starting-date-and-world-warm-up)
+   runs its selected access-log writer at that point. The first save retains
+   both paired entries. The warm-up continues on a disconnected candidate.
    The [fixed-site phase](initialized-computers.md#remaining-fixed-site-births)
    constructs the fixed game site's company and services before its computer.
    `GenerateLocalMachine` `0x081557a0` creates localhost at `(284, 73)`.

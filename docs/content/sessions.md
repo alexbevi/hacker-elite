@@ -24,6 +24,12 @@ before the initializer. This preserves the position of the native draws for
 the saved winning-code mask. Selected victories store their own result and
 code. Date-only creation and reopening keep their existing RNG paths.
 
+During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
+records the opening route from localhost to the Uplink public server after
+fixed services and before ordinary company generation. The records enter the
+first warm-up sweep with the opening date. The prepared session remains
+disconnected until the desktop opens a live route.
+
 | Host operation | Contract |
 | --- | --- |
 | `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. A valid singleton consumes one draw. Unavailable during `opening`. |

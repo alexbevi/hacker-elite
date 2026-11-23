@@ -12,6 +12,7 @@
 #include "game/social_security_record.h"
 #include "game/criminal_record.h"
 #include "game/initialized_computers.h"
+#include "game/access_log_rule.h"
 #include "game/game_date.h"
 #include "i18n/utf8.h"
 #include "debug/log.h"
@@ -1089,6 +1090,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         }
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
+                        if (openingNames)
+                            AccessLogRule(content, cancellation).recordOpeningConnection(candidate);
                         const auto phase = openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
                         candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
                             false, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;

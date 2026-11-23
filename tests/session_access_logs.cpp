@@ -241,6 +241,31 @@ void custom(const ContentSet &content, const fs::path &root) {
     const auto bytes = f.record();
     std::cout << ContentDetail::sha256(std::string(bytes.begin(),bytes.end())) << '\n';
 }
+void openingConnection(SessionState state, const ContentSet &content, bool fail) {
+    state.bootComplete = false;
+    state.generation = 0;
+    state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkPublic, Test::companyPublic);
+    computer(state, "127.0.0.1").logs.reset();
+    computer(state, Test::companyPublic).logs.reset();
+    const auto before = state;
+    AccessLogRule rule(content);
+    if (fail) {
+        rejects([&] { rule.recordOpeningConnection(state); });
+        require(state.sameWorld(before), "Rejected opening connection published a log or created a bank");
+        return;
+    }
+    rule.recordOpeningConnection(state);
+    const auto &local = bank(state, "127.0.0.1").entries();
+    const auto &remote = bank(state, Test::companyPublic).entries();
+    require(local.size() == 1 && local.front().visible && local.front().visible == local.front().original &&
+                local.front().visible->data[0] == Test::companyPublic &&
+                remote.size() == 1 && remote.front().visible && remote.front().visible == remote.front().original &&
+                remote.front().visible->type == 42,
+            "Opening connection bypassed the selected log writer");
+    computer(state, "127.0.0.1").logs.reset();
+    computer(state, Test::companyPublic).logs.reset();
+    require(state.sameWorld(before), "Opening log writes changed the disconnected candidate or its RNG");
+}
 void connectionPaths(const ContentSet &content, const fs::path &root) {
     Fixture refused(content, root / "offline", true);
     const auto before = refused.record();
@@ -324,6 +349,8 @@ int main(int argc, char *argv[]) {
         const auto selected = [&](const char *name) { return ContentSet::load({base,root.parent_path()/name},&data); };
         custom(selected("custom"),root);
         Fixture actorFixture(content,root/"actor");
+        openingConnection(*actorFixture.session.state(), selected("custom"), false);
+        openingConnection(*actorFixture.session.state(), selected("connect-error"), true);
         actorVectors(*actorFixture.session.state(),selected("actor-custom"),false,43);
         actorVectors(*actorFixture.session.state(),selected("actor-error"),true);
         failure(selected("connect-error"),root/"connect-error",false);

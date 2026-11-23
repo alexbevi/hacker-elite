@@ -44,12 +44,29 @@ bool AccessLogRule::checkActive() {
     return !_failed;
 }
 bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context) {
+    return evaluate(state, event, context, {});
+}
+void AccessLogRule::recordOpeningConnection(SessionState &state) {
+    require(!state.generation && !state.bootComplete && !state.connected &&
+            state.route.size() == 1 && state.route.front() == "127.0.0.1");
+    if (!state.initializedWorld || state.initializedWorld->role(state.route.front()) != InitializedComputerRole::Gateway)
+        return;
+    const auto server = state.initializedWorld->roles.find(InitializedComputerRole::UplinkPublic);
+    if (server == state.initializedWorld->roles.end()) return;
+    const std::array route{state.route.front(), server->second};
+    require(state.findComputer(route.front()) && state.findComputer(route.back()));
+    evaluate(state, AccessLogEvent::Connect, {}, route);
+}
+bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context,
+                            std::span<const std::string> openingRoute) {
     if (!checkActive()) throw std::runtime_error("Access-log rule is inactive");
     require(event != AccessLogEvent::Console || _console);
     const bool preparation = event == AccessLogEvent::Prepare;
+    const bool opening = !openingRoute.empty();
     const bool player = std::holds_alternative<PlayerActor>(context.actor);
     require(event != AccessLogEvent::RecordCommit || context.record >= 0);
     std::span<const std::string> route = state.route;
+    if (opening) route = openingRoute;
     std::string_view owner = "PLAYER";
     bool tracing = context.tracing, traced = context.traced;
     if (!player) {
@@ -63,7 +80,7 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         tracing = (*connection)->trace != 0;
         traced = tracing && (*connection)->cursor == std::int32_t(route.size()) - 1;
     }
-    require(preparation || ((!player || state.connected || event == AccessLogEvent::Disconnect) && route.size() >= 2));
+    require(preparation || ((!player || state.connected || opening || event == AccessLogEvent::Disconnect) && route.size() >= 2));
     const char *stage = "snapshot";
     try {
         auto candidate = state;
@@ -71,6 +88,11 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         std::vector<std::string_view> owningRoute;
         owningRoute.reserve(route.size());
         for (const auto &hop : route) owningRoute.push_back(candidate.computerAddressAt(hop));
+        if (opening) {
+            for (auto &computer : candidate.companyWorld->computers)
+                if (!computer.logs && std::ranges::find(owningRoute, computer.address) != owningRoute.end())
+                    computer.logs.emplace();
+        }
         bool active = false;
         std::set<std::pair<std::size_t, std::size_t>> appended;
         const auto running = [&] { require(active && checkActive()); };

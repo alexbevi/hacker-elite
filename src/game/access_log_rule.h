@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_state.h"
+#include <span>
 
 namespace HackerElite {
 enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Records, RecordCommit, Disconnect, Console };
@@ -18,9 +19,12 @@ class AccessLogRule {
   public:
     explicit AccessLogRule(const ContentSet &content, ScriptCancellation cancellation = {});
     bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context = {});
+    void recordOpeningConnection(SessionState &state);
     bool checkActive();
     const std::string &provider() const { return _provider; }
   private:
+    bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context,
+                  std::span<const std::string> openingRoute);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::string _provider;

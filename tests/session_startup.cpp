@@ -9,6 +9,7 @@
 #include "game/session_record.h"
 #include "game/game_date.h"
 #include "game/access_codes.h"
+#include "game/access_log.h"
 #include "game/company_world.h"
 #include "game/computer_activity.h"
 #include "game/plot.h"
@@ -842,6 +843,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(legacyGames.sameWorld(written->state), "Game server recovery changed captured world facts");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
+        const auto &openingPublic = state.initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
+        for (const auto &[address, expected] : std::array{
+            std::pair{std::string("127.0.0.1"), AccessLog{openingDate, "LOCAL", "PLAYER", 4, 0, {openingPublic}}},
+            std::pair{openingPublic, AccessLog{openingDate, "127.0.0.1", "PLAYER", 2, 0, {}}}
+        }) {
+            const auto &logs = written->state.findComputer(address)->logs->entries();
+            require(!logs.empty() && logs.front().visible == expected && logs.front().original == expected &&
+                        std::ranges::count(logs, std::optional{expected}, &AccessLogPair::visible) == 1,
+                    "First save lost or duplicated the paired opening connection");
+        }
         require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&
                     state.worldSchedule && state.loanInterestNext == cutoff && state.account.loan == 3000 &&
                     state.account.balance == 3000 && state.uplinkRating == 1,

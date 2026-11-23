@@ -15,7 +15,8 @@ and [financial missions](evidence/financial-missions.md).
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
-  deadlines and insertion order, and saved world reopening.
+  deadlines and insertion order, the first Uplink connection logs, and saved
+  world reopening.
 
 ## Mission families and LANs
 
