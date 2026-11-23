@@ -1208,12 +1208,13 @@ those receivers. The default picks the first matching receiver and returns `-1`
 on a miss. The session validates the result before changing the path and
 rejects an invalid receiver without falling back to another provider.
 
-A hit discovers and enters the receiver and opens LAN View. Each hit appends a
-hop, including a return to a receiver already on the route. The path can extend
-to the receiver's wired neighbors. Back removes the last hop. Connect keeps
-the route through the latest visit to the selected node. Reset clears the
-wireless steps, and the receivers remain discovered. Entering a receiver clears
-the previous node's authorization. The link bank keeps its wired topology.
+A hit discovers and enters the receiver. Its status page opens with LAN View
+closed. Reopen LAN View from the HUD to continue along the receiver's wired
+links. Each hit appends a hop, including a return to a receiver already on the
+route. Back removes the last hop. Connect keeps the route through the latest
+visit to the selected node. Reset clears the wireless steps and retains receiver
+discovery. Entering a receiver clears the previous node's authorization. The
+link bank keeps its wired topology.
 [Native radio mapping](../evidence/ordinary-missions.md#lan-radio-traversal)
 
 ### Captured LAN authentication servers and locks

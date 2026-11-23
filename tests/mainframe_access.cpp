@@ -1128,13 +1128,14 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     }
     const std::array wirelessPath{router, hub, transmitter, receiver};
     require(std::ranges::equal(game.lanPath(), wirelessPath) && game.currentLanNode()->id == receiver &&
-            network().find(receiver)->visibility == 2 && t.button("lansystem 5")->bounds.w,
-            "Radio did not reveal, enter and select the receiver in LAN View");
-    t.click("lan_title");
-    require(t.button("messagescreen_subtitle")->caption == "Radio receiver" &&
+            network().find(receiver)->visibility == 2,
+            "Radio did not reveal and enter the receiver");
+    require(!t.button("lan_title")->bounds.w && t.button("messagescreen_message")->bounds.w &&
+            t.button("messagescreen_subtitle")->caption == "Radio receiver" &&
             t.button("messagescreen_message")->caption.ends_with(receiverNote),
-            "Receiver status page is missing after the wireless hop");
+            "Radio hop did not open the receiver status page with LAN View closed");
     t.click("hud_lanview");
+    require(t.button("lansystem 5")->bounds.w, "Reopened LAN View did not show the discovered receiver");
     node(relay);
     t.click("lan_connect");
     const std::array relayPath{router, hub, transmitter, receiver, relay};
@@ -1142,9 +1143,13 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(game.currentLanNode()->id == relay && std::ranges::equal(game.lanPath(), relayPath) &&
             !game.stageLanPath(repeatedPath), "Ordinary path staging appended a repeated receiver");
     t.click("lan_radio_test");
+    t.click("hud_lanview");
+    require(t.button("lan_title")->bounds.w, "LAN View did not open during the pending transmission");
     t.frame(true, 3100);
     require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
             "A second transmission lost the intervening hops");
+    require(!t.button("lan_title")->bounds.w, "A successful transmission left LAN View open");
+    t.click("hud_lanview");
     node(main);
     t.click("lan_connect");
     require(game.currentLanNode()->id == main && !game.remoteIdentity(), "Radio path could not extend to the main server");

@@ -2875,11 +2875,14 @@ searches forward for the first occurrence of its current node.
 
 The [standalone contract](../content/authentication.md#lan-radio) maps selection
 to `world.lan-radio`. C++ uses an original transmitter panel and a single
-waiting caption for the same delay. A hit presents the receiver and opens LAN
-View. The synthetic `lan-radio-contract` covers the selected factory, terminal
-gate, delay, cancellation, miss, replacement refusal, invalid result and saved
-discovery. It visits the same receiver from two transmitters, extends the route,
-and checks Back and Connect at the second receiver visit.
+waiting caption for the same delay. A hit closes LAN View and presents the
+receiver status page. The synthetic `lan-radio-contract` covers the selected
+factory, terminal gate, delay, cancellation, miss, replacement refusal,
+invalid result and saved discovery. It checks that the HUD reopens the view
+at the receiver and that a hit closes a view opened while the signal is
+pending. It visits the same
+receiver from two transmitters, extends the route, and checks Back and Connect
+at the second receiver visit.
 
 #### Default radio layouts
 

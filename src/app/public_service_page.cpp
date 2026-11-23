@@ -845,7 +845,7 @@ struct PublicServicePage::State {
         lan->current = lan->selected = session.currentLanNode()->id;
         const auto path = session.lanPath();
         lan->path.assign(path.begin(), path.end());
-        lan->open = true;
+        lan->open = false;
         refreshLan();
         syncLanPage();
     }

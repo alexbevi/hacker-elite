@@ -104,8 +104,9 @@ and [test-selection policy](TESTING.md).
   finish on inaccessible nodes without captured link parameters. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
   combine cross-branch authentication, an isolation bridge and remote server
   guards. A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
-  after password acceptance. A second radio hop to the same receiver keeps the
-  intervening route. [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
+  after password acceptance. A successful hop closes LAN View and presents the
+  receiver status page. A second hop to the same receiver keeps the intervening
+  route. [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
   share four original routes. The selected factory now covers all five
   security levels. [Ordinary startup](evidence/ordinary-missions.md#ordinary-company-lan-population)
   saves one generated mainframe and LAN per ordinary company. Companies add
