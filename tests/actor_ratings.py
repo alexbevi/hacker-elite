@@ -30,6 +30,17 @@ def fixtures(root, base):
         if name=='signature':declaration['exports']['create']['arguments']=['string']
         if name=='schema':declaration['state_schema']=1
         manifest['behaviors']={'ratings':declaration};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
+        if name == 'custom':
+            # The rating fixture has a captured world without resources for new mission targets.
+            manifest['requires'].append('mission-generation-v15')
+            generation = copy.deepcopy(model['behaviors']['missions.generate'])
+            generation['script'] = 'scripts/generation.lua'
+            manifest['behaviors']['generation'] = generation
+            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            source = (base / 'scripts/mission_generation.lua').read_text()
+            initialize = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
+            assert source.count(initialize) == 1
+            (folder / generation['script']).write_text(source.replace(initialize, 'initialize=function() return nil end'))
         write_json(folder/'manifest.json',manifest)
         prepare=fill
         if name=='known-write':prepare='if host.known("credit") then host.set("credit",host.value("credit")) end;'+fill
