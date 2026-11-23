@@ -1238,8 +1238,10 @@ An enabled lock blocks an extension that would newly add it to the staged
 path. Connect can enter a retained lock step after the lock is enabled.
 Once Back removes the step, adding it again requires opening the lock.
 LAN Probe can identify the lock. Its link stage skips discovery while the lock
-is enabled. Entering the lock reveals its status and any authored note over
-two seconds.
+is enabled. Inspecting a visible lock outlines any authentication server or
+isolation bridge that references it. An undiscovered controller appears as an
+outline and remains unavailable for selection. Entering the lock reveals its
+status and any authored note over two seconds.
 
 The selected `org.hackerelite.base:world.lan-locks` provider uses
 lan-locks-v1, behaviors-v1, API 1, and null state_schema.

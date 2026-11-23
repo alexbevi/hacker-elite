@@ -2587,7 +2587,15 @@ its primary field is 1. Both `ExtendConnection` `0x08119ec0` and the link stage
 of `LanProbe::Tick` `0x080c9910` use the eligibility check. The probe's system
 identification stage can still identify the lock. `LanInterface::SelectSystem`
 `0x08077fe0` only attempts extension for a node outside the path. The confirm
-handler checks that the selected node is already in the staged path.
+handler checks that the selected node is already in the staged path. In
+revision `1792877132011:57ded7a6:8`, inspecting a visible kind-9 lock also
+scans all three controller slots on kind-8 authentication servers and both
+slots on kind-10 isolation bridges. It builds a marker for each controller
+that refers to the clicked index. `LanBackgroundDraw` `0x08076ee0` draws
+those markers without testing the controller's discovery level. Standalone
+uses its map outline for the relationship. The lock and bridge journeys
+check both controller kinds and that a hidden controller remains unavailable
+for selection.
 
 `DialogScreenInterface::ScriptButtonClick` `0x08098820` invokes Script80 or
 Script81 before returning to the same dialog. Both resolve the current kind-8

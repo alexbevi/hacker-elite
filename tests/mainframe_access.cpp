@@ -138,6 +138,10 @@ struct Fixture {
                         {24, std::nullopt, 26}}});
                 lan.nodes.push_back({26, LanNodeKind::Lock, 300, 100, 2, {}, {}, {}, LanLock{true, false}});
                 lan.nodes.push_back({27, LanNodeKind::Lock, 300, 0, 2, {}, {}, {}, LanLock{true, false}});
+                lan.nodes.push_back({28, LanNodeKind::Authentication, 0, 100, 0, {}, {},
+                    LanAuthentication{{"sealed-controller", 150}, 180,
+                        {{SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}},
+                        {std::nullopt, 24, std::nullopt}}});
                 lan.links = {{3, 7, 3}, {7, 24, 3}, {7, 25, 3}, {24, 15, 0, LanDiscoveryParameters{0, 1}},
                              {7, 26, 3}, {7, 27, 3}};
                 state.gateway.cpus = {100};
@@ -1759,6 +1763,13 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
 }
 
+bool lanRelationshipMarker(SDL_Surface &pixels, int x, int y) {
+    SDL_Color color{};
+    require(SDL_ReadSurfacePixel(&pixels, x, y, &color.r, &color.g, &color.b, nullptr),
+            "Could not read LAN relationship marker pixel");
+    return color.r == 245 && color.g == 177 && color.b == 66;
+}
+
 void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto computer = [&] { return game.state()->findComputer(f.address); };
@@ -1778,6 +1789,23 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto probe = t.launch("LAN_Probe", 6);
     t.click("hud_lanview");
     t.click("lansystem 7");
+    t.click("lansystem 24");
+    const auto controller = t.button("lansystem 25")->bounds;
+    const auto checkControllers = [&](bool marked) {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        require(pixels && lanRelationshipMarker(*pixels, controller.x, controller.y + 10) == marked &&
+                lanRelationshipMarker(*pixels, 61, controller.y + 10) == marked,
+                "Lock inspection did not mark only its visible and hidden authentication servers");
+        require(node(28)->visibility == 0 && t.button("lansystem 28")->bounds.w == 0 &&
+                game.lanPath().back() == 7 && game.currentLanNode()->id == 3,
+                "Controller marker changed discovery or traversal");
+    };
+    checkControllers(true);
+    t.click("lansystem 27");
+    checkControllers(false);
+
     t.click("lanprobe_border " + std::to_string(probe.instance));
     t.click("lansystem 24");
     for (unsigned i = 0; i < 80 && game.lanDiscovery(probe) &&
@@ -1923,6 +1951,12 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frame();
     clickNode(hub);
     clickNode(first);
+    t.desktop.draw();
+    const auto bounds = t.button("lansystem " + std::to_string(bridge))->bounds;
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+        SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+    require(pixels && lanRelationshipMarker(*pixels, bounds.x, bounds.y + 10) && game.lanPath().back() == first,
+            "Inspecting the bridge's lock did not mark its controller on the staged route");
     clickNode(bridge);
     t.click("lan_connect");
     require(game.currentLanNode()->id == bridge && !game.remoteIdentity() &&

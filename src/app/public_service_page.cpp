@@ -1095,6 +1095,7 @@ struct PublicServicePage::State {
         command("lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
         auto eligible = lan->topology.nodes | std::views::filter([&](const LanNode &node) {
             return lan->visibility(node) != 0 || node.scan.has_value() || node.receiverFrequency.has_value() ||
+                node.authentication || node.isolationBridge ||
                 std::ranges::any_of(lan->topology.links, [&node](const LanLink &link) {
                     return link.probe && (link.from == node.id || link.to == node.id);
                 });
@@ -1207,23 +1208,30 @@ struct PublicServicePage::State {
             }
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
-        const auto &guards = lan->topology.find(lan->inspected)->mainServerGuards;
+        const auto &inspected = *lan->topology.find(lan->inspected);
+        const auto &guards = inspected.mainServerGuards;
+        const auto controlsLock = [&](const auto &controller) {
+            return controller && std::ranges::find(controller->locks, inspected.id) != controller->locks.end();
+        };
         for (const auto &node : nodes) {
             const auto visibility = lan->visibility(*node.node);
-            if (!visibility) continue;
-            const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
-                               lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
-            const auto &caption = visibility == 2 ? node.known : node.unknown;
-            check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
-            backgrounds.button(caption.bounds, style);
-            painter.draw(caption);
-            const bool administrator = pursuit.administrator == node.node->id;
+            const bool controller = inspected.lock &&
+                (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
+            if (!visibility && !controller) continue;
+            const auto bounds = node.known.bounds;
+            check(SDL_SetRenderClipRect(&renderer, &bounds));
+            if (visibility) {
+                const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
+                                   lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
+                backgrounds.button(bounds, style);
+                painter.draw(visibility == 2 ? node.known : node.unknown);
+            }
+            const bool administrator = visibility && pursuit.administrator == node.node->id;
             const bool guard = visibility == 2 && guards && std::ranges::find(*guards, node.node->id) != guards->end();
-            if (administrator || guard) {
+            if (administrator || guard || controller) {
                 if (administrator) check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
                 else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
-                const SDL_FRect marker{float(caption.bounds.x), float(caption.bounds.y), float(caption.bounds.w),
-                                       float(caption.bounds.h)};
+                const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
                 check(SDL_RenderRect(&renderer, &marker));
             }
             if (node.node->id == lan->inspected) {
