@@ -74,6 +74,8 @@ and [test-selection policy](TESTING.md).
   can start a trace before a same-tick LAN catch. The
   physical trace advances only if pursuit leaves the Player connected.
   Computer activity runs first and can disconnect the Player before either trace update.
+  Connected recipient mail runs on either side of the Player's trace according
+  to the captured person tree.
   [LAN Force](content/tasks.md#lan-force) opens a selected lock and wakes a
   dormant administrator. The primary lock state survives reload.
   [Dedicated LAN log servers](content/authentication.md#captured-lan-log-servers)

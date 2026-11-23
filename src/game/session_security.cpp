@@ -604,7 +604,8 @@ void SessionSecurity::cancel() noexcept {
     _loanTerms.cancel();
     _connection.reset();
 }
-MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const MissionGenerationSource &source) {
+MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const MissionGenerationSource &source,
+                                                  std::optional<std::span<const MailRecipient>> recipients) {
     if (!_generation.checkActive() || !_interest.checkActive() || !_expiry.checkActive())
         throw std::runtime_error("World event rules are inactive");
     return _mail.prepare(state, [&](const SessionState &after, const SessionMission &mission) {
@@ -630,7 +631,7 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         caught = prepareCaughtConnection(*_content,caught,*actor,target,{},_cancellation);
         caught = prepareCaughtResponse(*_content,caught,*actor,target,source,_cancellation);
         return prepareCaughtLegal(*_content,caught,*actor,target,_cancellation);
-    });
+    }, recipients);
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
         const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource) {
@@ -1855,6 +1856,19 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->generated = data->generated || activity.addedComputers();
         std::move(activity).apply(*data->after);
     };
+    std::optional<MailRecipientOrder> recipientOrder;
+    const auto stageRecipients = [&](std::optional<std::span<const MailRecipient>> batch) {
+        const WorldDispatchTiming timing("recipient-mail");
+        snapshot();
+        auto delivered = owner->prepareRecipients(*data->after,
+            [read = owner->_resources](std::string_view key) { return read.read(key); }, batch);
+        data->completed += delivered.completed;
+        data->fileInvestigations.insert(data->fileInvestigations.end(),
+            std::make_move_iterator(delivered.investigations.begin()), std::make_move_iterator(delivered.investigations.end()));
+        data->traceConsequences += delivered.traceConsequences;
+        data->plot.merge(delivered.plot);
+        *data->after = std::move(delivered.state);
+    };
     const auto recipients = [&] {
         const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
         if (!world || nextUpdate == source.worldNextUpdate) return;
@@ -1880,16 +1894,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->before->validate(*owner->_content);
         data->beforeValidated = true;
-        if (!emptyRecipients) {
-            const WorldDispatchTiming recipientsTiming("recipient-mail");
-            auto delivered = owner->prepareRecipients(*data->after,
-                [read = owner->_resources](std::string_view key) { return read.read(key); });
-            data->completed = delivered.completed;
-            data->fileInvestigations = std::move(delivered.investigations);
-            data->traceConsequences = delivered.traceConsequences;
-            data->plot.merge(delivered.plot);
-            *data->after = std::move(delivered.state);
-        }
+        if (!emptyRecipients)
+            stageRecipients(recipientOrder ? std::optional{std::span<const MailRecipient>(recipientOrder->recipients)
+                .subspan(recipientOrder->beforePlayer)} : std::nullopt);
         scheduled = owner->prepareEvents(*data->after,data->breaches,disconnectPlayer);
         data->generated = data->generated || scheduled.generated;
         data->companyGrowth = scheduled.companyGrowth;
@@ -1933,7 +1940,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     std::optional<std::uint32_t> worldDeadline;
     if (world && event == SecurityEvent::Update && owner->_rule.orderedWorldUpdate()) {
         const bool sweep = supportsLiveComputerActivity(source);
-        if (sweep || (now && currentLanNode()))
+        if (sweep || (now && currentLanNode()) || (source.actorWorld && hasRecipientMail(source)))
             worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
         if (sweep && *worldDeadline != source.worldNextUpdate) {
             stageActivity(source, source.randomSeed, *worldDeadline);
@@ -1942,6 +1949,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 recipients();
                 return finish();
             }
+        }
+        const auto &recipientSource = data->after ? *data->after : source;
+        if (worldDeadline && *worldDeadline != source.worldNextUpdate && recipientSource.actorWorld &&
+            hasRecipientMail(recipientSource)) {
+            recipientOrder = captureMailRecipientOrder(recipientSource);
+            if (recipientOrder->beforePlayer)
+                stageRecipients(std::span<const MailRecipient>(recipientOrder->recipients).first(recipientOrder->beforePlayer));
         }
     }
     const auto address = before.computerAddressAt(before.route.back());
@@ -1953,8 +1967,27 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (target == before.hosts.end()) throw std::logic_error("Security target is missing");
     data->target = static_cast<std::size_t>(target - before.hosts.begin());
     data->targetInput.emplace(target->address, target->recentHacks);
-    data->accounts = securityAccounts(data->after ? *data->after : before);
-    SecurityContext context{*computer->second, data->accounts, before.date, std::move(login)};
+    const auto &traceWorld = data->after ? *data->after : before;
+    if (recipientOrder && !_authentication->matchesWorld(traceWorld.companyWorld, traceWorld.initializedWorld, traceWorld.criminal)) {
+        WorldAuthentication authority(*owner->_content, owner->_cancellation,
+            traceWorld.companyWorld ? &*traceWorld.companyWorld : nullptr,
+            traceWorld.initializedWorld ? &*traceWorld.initializedWorld : nullptr,
+            traceWorld.criminal ? &*traceWorld.criminal : nullptr);
+        data->accounts = securityAccounts(traceWorld, authority);
+    } else {
+        data->accounts = securityAccounts(traceWorld);
+    }
+    std::optional<SecurityComputer> stagedDescription;
+    if (recipientOrder && data->after) {
+        const auto *original = before.findComputer(address);
+        const auto *staged = data->after->findComputer(address);
+        if (original && staged && original->security != staged->security) {
+            stagedDescription = owner->prepareDescription(*original, *staged);
+            if (!stagedDescription) throw std::runtime_error("Recipient dispatch lost the connected security description");
+        }
+    }
+    SecurityContext context{stagedDescription ? *stagedDescription : *computer->second,
+                            data->accounts, before.date, std::move(login)};
     SecurityState previous;
     if (event != SecurityEvent::Connect && owner->_connection) previous = owner->_connection->snapshot.progress;
     previous.nextUpdate = source.worldNextUpdate;
@@ -2028,6 +2061,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     }
     const auto finalEvent = afterMonitor ? SecurityEvent::TraceUpdate : event;
     auto result = owner->_rule.evaluate(finalEvent, context, previous, SessionRandom(random));
+    if (recipientOrder && recipientOrder->beforePlayer && result.state.nextUpdate == source.worldNextUpdate)
+        throw std::runtime_error("Selected security update declined a staged recipient sweep");
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");

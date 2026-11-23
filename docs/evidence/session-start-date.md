@@ -301,6 +301,12 @@ recipient gate for queued and captured Player mail. Checks cover both heads
 across a restart, reply effects, fallback to ordinary settlement and rollback.
 The [recipient sweep](ordinary-missions.md#employer-mail-delivery) uses the
 captured person-name tree preorder and skips the Player's inbox.
+`UpdateBTree` `0x08058860` visits the captured values, including the Player
+that `GeneratePlayer` `0x08155e70` inserts under `PLAYER`. The monitor,
+pursuit and physical trace in `Player::Update` `0x08165760` run at that node.
+The connected mail check puts a callback on either side of a due trace hop.
+It compares both draws around the twelve trace-variance draws, checks the
+strict world gate and rejects the whole update on a late recipient error.
 The built-in contact outcomes remain open.
 
 ### Registration delivery

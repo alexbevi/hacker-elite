@@ -645,8 +645,11 @@ world-security-v11, provide all five exports and handle remote and singleton
 local contexts.
 
 For connected world updates, v11 uses `idle(now, next_update)` to check the
-selected world-update gate before computer activity or timed LAN pursuit. On an
-admitted LAN tick it supplies `monitor-update` before
+selected world-update gate before computer activity, mail that precedes the
+Player, or timed LAN pursuit. Earlier mail can change the account or system
+facts for the trace. The subsequent connected update must advance the gate
+when earlier mail was staged. On an admitted LAN tick the session supplies
+`monitor-update` before
 administrator pursuit and `trace-update` if the Player remains connected. `monitor-update`
 can start tracing at cursor zero and update monitor state. It preserves the
 physical trace deadline and world-update gate and cannot report a catch.

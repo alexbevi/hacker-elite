@@ -217,8 +217,36 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
+MailRecipientOrder captureMailRecipientOrder(const SessionState &state) {
+    MailRecipientOrder result;
+    std::set<std::string, std::less<>> legacyRecipients;
+    if (state.mail)
+        for (const auto &queued : state.mail->pending) legacyRecipients.emplace(queued.mailbox);
+    if (state.actorWorld) {
+        const auto &actors = state.actorWorld->order;
+        const auto order = namePreorder(actors.size(), [&](std::size_t index) -> std::string_view {
+            const auto facts = state.actorFacts(actors[index]);
+            if (!facts) throw std::runtime_error("Missing actor in recipient order");
+            return facts->name;
+        });
+        for (const auto index : order) {
+            const auto &actor = actors[index];
+            if (std::holds_alternative<PlayerActor>(actor)) {
+                result.beforePlayer = result.recipients.size();
+                continue;
+            }
+            const auto name = std::string(state.actorFacts(actor)->name);
+            result.recipients.push_back({name, actor});
+            legacyRecipients.erase(name);
+        }
+    }
+    // Unattributed older submissions retain their raw-key traversal after the actor tree.
+    for (const auto &name : legacyRecipients) result.recipients.push_back({name, std::nullopt});
+    return result;
+}
 MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion,
-                                  const TraceUserCompletionCallback &traceCompletion) {
+                                  const TraceUserCompletionCallback &traceCompletion,
+                                  std::optional<std::span<const MailRecipient>> recipients) {
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail dispatch requires initialized active rules");
@@ -226,26 +254,11 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         MailDispatch prepared{state, 0};
         auto &after = prepared.state;
         const auto mailboxes = companyMailboxes(after);
-        std::set<std::string, std::less<>> legacyRecipients;
-        for (const auto &queued : after.mail->pending) legacyRecipients.emplace(queued.mailbox);
-        std::vector<std::pair<std::string, std::optional<SessionActorReference>>> recipients;
-        if (after.actorWorld) {
-            const auto &actors = after.actorWorld->order;
-            const auto order = namePreorder(actors.size(), [&](std::size_t index) { return after.actorFacts(actors[index])->name; });
-            for (const auto index : order) {
-                const auto &actor = actors[index];
-                if (std::holds_alternative<PlayerActor>(actor)) continue;
-                const auto name = std::string(after.actorFacts(actor)->name);
-                recipients.emplace_back(name, actor);
-                legacyRecipients.erase(name);
-            }
-        }
-        // Unattributed older submissions retain their existing raw-key traversal.
-        for (const auto &name : legacyRecipients) recipients.emplace_back(name, std::nullopt);
+        const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(after);
         std::optional<IncomingMailRule> incomingRule;
         const bool plotReply = hasPlotReply(*_content);
         validateIncomingMailGameplay(after);
-        for (const auto &[mailbox, actor] : recipients) {
+        for (const auto &[mailbox, actor] : recipients.value_or(order.recipients)) {
             auto &mail = *after.mail;
             const auto queued = std::ranges::find(mail.pending, mailbox, &SessionQueuedMail::mailbox);
             auto *owner = actor ? after.findIncomingMail(*actor) : nullptr;

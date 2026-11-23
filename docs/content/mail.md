@@ -431,9 +431,12 @@ Runtime v129 accounts for the two new bindings; nineteen behaviors/forty-one
 exports and body 10 are unchanged. Old world-mail-v1/v2 declarations reject.
 Saved company mailboxes and queued IDs persist without a Lua heap or new field.
 Cross-recipient dispatch visits the saved actor cohort in raw-name tree preorder.
-The Player's name participates in the tree, and the sweep skips the Player's
-inbox. Pending mail without a captured actor follows in raw mailbox-key order.
-Per-recipient head, mission scan and removal order retain the recovered behavior.
+On an admitted connected tick with world-security-v11, the Player node
+separates recipient work before and after the Player's monitor, pursuit and
+physical trace. Both batches use the same captured actor order and private
+world. The sweep skips the Player's inbox. Pending mail without a captured
+actor follows in raw mailbox-key order. Per-recipient head, mission scan and
+removal order retain the recovered behavior.
 [Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)
 
 Process receives recipient, bounce, abandon or gateway-escape and a copied/bounded C++ snapshot:

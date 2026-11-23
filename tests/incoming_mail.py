@@ -52,6 +52,29 @@ def fixtures(root, base):
     (folder / 'scripts/flow.lua').write_text(source.replace(route,
         '    if host.person_recipient_known() then return "PLAYER" end'))
 
+    for name in ('trace-mail-order', 'trace-mail-error'):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('plot-reply-v1')
+        reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
+        reply['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'reply': reply}
+        manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+        write_json(folder / 'manifest.json', manifest)
+        write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+            'report': 'Station report',
+        }})
+        source = '''return {handle=function(date, recipient, body)
+            local report = "org.example.flow:report"
+            local minimum = body == "early" and 100000 or 200000
+            host.news(host.random(minimum, minimum + 99999), report, report)
+            FAIL
+            return true
+        end}'''
+        (folder / reply['script']).write_text(source.replace('FAIL',
+            'if body == "late" then error("incoming-private-marker") end' if name.endswith('-error') else ''))
+
     for name, query, failure in [
         ('plot-reply', '', ''), ('plot-reply-error', '', 'error("incoming-private-marker")'),
         ('tracer-reply', 'if host.tracer_address() ~= "10.20.30.41" then return false end', ''),

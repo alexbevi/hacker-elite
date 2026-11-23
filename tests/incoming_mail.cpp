@@ -719,6 +719,65 @@ void recipientPreorder(const ContentSet &content, SessionState state) {
     require(mail.prepare(restored).state.sameWorld(ordered.state), "Saved reports changed recipient order on reopening");
 }
 
+void recipientTraceOrder(const ContentSet &content, const SessionState &seed, const fs::path &home, bool failing) {
+    auto input = seed;
+    input.generation = 0;
+    const SessionActorReference mailbox = MailboxActor{"Fixture Company"};
+    const SessionActorReference person = PersonActor{7};
+    input.actorWorld->order = {mailbox, PlayerActor{}, person, PersonActor{9}};
+    for (const auto &[actor, body] : std::array{std::pair{mailbox, "early"}, std::pair{person, "late"}}) {
+        auto &inbox = **input.findIncomingMail(actor);
+        inbox.messages.push_back({inbox.nextMessageId++, input.date, std::string(input.actorFacts(actor)->name),
+            authoredMailText("Agent"), authoredMailText("Report"), authoredMailText(body), {}, {}, "PLAYER"});
+    }
+    input.news.emplace();
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the connected recipient checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, content);
+    auto opening = prepareSession(storage, content, input.profile, {});
+    GameSession game;
+    game.publish(opening, content);
+    auto &world = *game.state();
+    world.bootComplete = true;
+    auto connection = game.prepareConnection({"127.0.0.1", Test::companyPublic, Test::companyInternal}, true, content);
+    game.commitConnection(connection);
+    auto start = game.prepareSecurity(SecurityEvent::TraceRequest);
+    game.commitSecurity(start);
+    require(game.security() && game.security()->progress.tracing && game.security()->progress.cursor == 0,
+            "Connected recipient fixture did not start a trace");
+    world.date = std::max(world.date, game.security()->progress.deadline) + 1;
+    world.worldNextUpdate = world.date;
+    const auto closed = world;
+    auto gated = game.prepareLiveWorldUpdate();
+    game.commitSecurity(gated);
+    require(world.sameWorld(closed) && game.security()->progress.cursor == 0,
+            "Closed world gate admitted mail or a trace hop");
+    ++world.date;
+    const auto before = world;
+    if (failing) {
+        rejects([&] { (void)game.prepareLiveWorldUpdate(); });
+        require(world.sameWorld(before) && game.security() && game.security()->progress.cursor == 0,
+                "Late recipient failure published the earlier mail or trace");
+        return;
+    }
+    SessionRandom random(before.randomSeed);
+    const auto early = random.draw(100000, 199999);
+    for (int i = 0; i < 12; ++i) random.draw(0, INT32_MAX);
+    const auto late = random.draw(200000, 299999);
+    auto update = game.prepareLiveWorldUpdate();
+    require(world.sameWorld(before), "Connected recipient work published before commit");
+    game.commitSecurity(update);
+    require(game.security()->progress.cursor == 1 && world.randomSeed == random.state() &&
+                world.news->size() == 2 && world.news->front().type == late && world.news->back().type == early &&
+                (*world.findIncomingMail(mailbox))->messages.empty() && (*world.findIncomingMail(person))->messages.empty(),
+            "Recipient callbacks did not bracket the Player trace hop");
+}
+
 void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
@@ -736,6 +795,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
                 "Selected preparation omitted a missing inbox");
     recipientPreorder(content, known);
+    recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", false);
+    recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", true);
     const auto broken = selected("module");
     require(prepareIncomingMail(broken, known).sameWorld(known), "Known empty queues activated a changed provider");
     auto projection = known;

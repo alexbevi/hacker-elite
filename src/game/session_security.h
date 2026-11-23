@@ -48,7 +48,8 @@ class SessionSecurity {
                     std::string bank, std::optional<SessionInitializedWorld> initialized);
     void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
-    MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source);
+    MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source,
+                                   std::optional<std::span<const MailRecipient>> recipients = {});
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;

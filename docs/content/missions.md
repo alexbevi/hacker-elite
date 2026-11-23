@@ -1559,8 +1559,10 @@ migration choice. With equal deadlines in a new queue, company growth precedes
 generation, and generation precedes expiry and interest. Adding an event to a
 known queue preserves equal-date insertion order within the sorted queue.
 
-Under the shared strict world gate, C++ prepares computer/security updates, then
-recipient mail, then the event queue. Each pass detaches the complete strictly due
+Under the shared strict world gate, C++ prepares computer activity, visits the
+person tree, then updates the event queue. On an ordered connected tick, the
+Player's security update runs at the Player node in the person tree.
+Each scheduler pass detaches the complete strictly due
 prefix before invoking its callbacks. A second pass runs only if callbacks changed
 the remaining list count. There are at most two passes, including during large
 jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks

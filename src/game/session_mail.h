@@ -3,6 +3,7 @@
 #include "game/mail_rule.h"
 #include "game/mission_generation.h"
 #include "game/plot.h"
+#include <span>
 
 namespace HackerElite {
 // Missing fields are initialized through selected rules. Existing scores and
@@ -22,6 +23,15 @@ struct MailDispatch {
     std::uint32_t traceConsequences = 0;
     PlotEffects plot{};
 };
+struct MailRecipient {
+    std::string mailbox;
+    std::optional<SessionActorReference> actor;
+};
+struct MailRecipientOrder {
+    std::vector<MailRecipient> recipients;
+    std::size_t beforePlayer = 0;
+};
+MailRecipientOrder captureMailRecipientOrder(const SessionState &state);
 using MissionCompletionCallback = std::function<TraceAdmissionCandidate(const SessionState &, const SessionMission &)>;
 using TraceUserCompletionCallback = std::function<SessionState(const SessionState &, const SessionMission &)>;
 enum class MailAdmission { Queued, Delivered, Bounced, MissionAbandoned };
@@ -54,7 +64,8 @@ class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state, const MissionCompletionCallback &completion = {},
-                         const TraceUserCompletionCallback &traceCompletion = {});
+                         const TraceUserCompletionCallback &traceCompletion = {},
+                         std::optional<std::span<const MailRecipient>> recipients = {});
     // Canonical delivery stamps IDs/date/recipient and imports grants at arrival.
     SessionState prepareNotice(const SessionState &state, const SessionActorReference &recipient,
                                MailResponse notice, MailGrants grants = {});
