@@ -596,6 +596,37 @@ the seven-day gate. The macOS trace establishes draw branches and delays.
 Comparing the chosen Agents and offers across builds requires matched boards
 and actor cohorts.
 
+#### Comparing housekeeping and interest during warm-up
+
+The macOS type-8 handler at `0x100145630` visits computer logs through
+`0x1000da5f0`, then scans Uplink news and offers backwards through
+zero-based index one. It uses 40 days for logs, 30 days for news and offers, and
+adds 10,080 minutes to its own due date. Type 9 at `0x1001460e0`
+skips the account loop when the Player's account list is empty and adds
+43,200 minutes to its due date. The pinned Linux handlers at
+`0x0816ca70` and `0x0816c590` use the same cutoffs and advances.
+The first macOS sweep brackets both callbacks at draw 60,670 with
+no intervening draws. Revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:8`.
+
+The seed-123456 standalone opening probe reproduced the earlier trace
+and recorded the banks, board and news list around all five type-8
+dispatches. Independent cutoff and compaction checks matched the
+retained offer IDs, news dates and paired log dates in order. The first four callbacks retained
+every offer. The fifth processed its 22 March deadline that evening
+and removed two initial offers, taking the board from 40 to 38. No
+computer log or news row expired in this run. Every successor was
+seven days after the previous due date. Type 8 left the RNG cursor
+unchanged on all five dispatches.
+
+The standalone type-9 callback ran just after midnight on 24 February
+with registration pending. It left the balance, loan, inbox and RNG
+cursor unchanged and queued 24 March at midnight. The last sweep ran
+on 23 March at 21:54:01. The separate [first-save check](#checks-and-limits)
+verifies that registration opens the 3,000-credit account with the
+scheduled March deadline intact. Native state after the two callbacks
+remains unverified by the draw trace.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,
