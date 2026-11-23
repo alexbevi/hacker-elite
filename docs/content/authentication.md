@@ -1220,8 +1220,9 @@ those receivers. The default picks the first matching receiver and returns `-1`
 on a miss. The session validates the result before changing the path and
 rejects an invalid receiver without falling back to another provider.
 
-A hit discovers and enters the receiver. Its status page opens with LAN View
-closed. The status text and any authored note reveal over two seconds on
+A hit discovers and enters the receiver directly. Its wired subnet
+restriction still applies to any new wired step. Its status page opens
+with LAN View closed. The status text and any authored note reveal over two seconds on
 entry from a transmitter or a wired link. Reopen LAN View from the HUD to
 continue along the receiver's wired links. Each hit appends a hop, including
 a return to a receiver already on the route. Back removes the last hop.

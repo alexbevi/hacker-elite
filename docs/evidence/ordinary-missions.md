@@ -2931,7 +2931,8 @@ to 3,100 ms. The final callback reads the current tuning.
 for an exact two-part match in physical-computer node order. A match calls
 `LanMonitor::ForceExtendConnection` `0x08119e20`, which appends the node to
 the route even if it already occurs there and raises its visibility to 2.
-The controller sets the current node, opens its status screen and closes the
+The forced path skips the wired extension and its subnet check. The
+controller sets the current node, opens its status screen and closes the
 local screen. A miss updates the transmitter status. The attempt consumes no
 RNG and creates no wired edge. In LAN View, `ConnectClick` `0x08076590`
 searches the path backward and removes steps after the last occurrence of the
@@ -2951,7 +2952,8 @@ status-page controller for the same duration, including authored notes. The
 check verifies partial and complete captions, then enters the receiver again
 through LAN View and checks that the reveal starts over. The route visits the
 same receiver from two transmitters and checks Back and Connect at the second
-visit.
+visit. It also retunes during an in-flight signal, enters a subnet-restricted
+receiver by radio and checks that discovery alone leaves its wired route gated.
 
 #### Default radio layouts
 

@@ -211,6 +211,7 @@ if __name__ == '__main__':
                     host.lan_radio_frequency(address, 4, 1762)
                     host.lan_radio_frequency(address, 5, 1612)
                     host.lan_radio_frequency(address, 7, 1504)
+                    host.lan_valid_subnet(address, 5, 1)
                     host.lan_terminal_radio(address, 1, 5)
                     host.lan_terminal_radio(address, 1, 4)
                     host.lan_terminal_radio(address, 1, 7)
@@ -219,6 +220,7 @@ if __name__ == '__main__':
                     host.lan_link(address, 2, 3, 3, 3, 1)
                     host.lan_link(address, 5, 6, 3, 4, 1)
                     host.lan_link(address, 5, 8, 3, 5, 1)
+                    host.lan_link(address, 2, 5, 3, 6, 1)
                     return address
                 end}
             """

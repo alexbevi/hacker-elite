@@ -1169,6 +1169,8 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(readout->caption == frequency && status->caption == "Ready to transmit",
             "Transmitter did not preserve tuning or reset its status on return");
+    t.click("lan_radio_down_fine");
+    require(readout->caption != frequency, "Test must begin at an unmatched frequency");
     SDL_Event enter{};
     enter.type = SDL_EVENT_KEY_DOWN;
     enter.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
@@ -1177,7 +1179,11 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.desktop.event(enter, ++f.now);
     game.state()->speed = 0;
     require(status->caption == "Waiting for a reply...", "Return did not start the radio test");
-    t.frame(true, 3099);
+    const auto startedAt = f.now;
+    t.frame(true, 1000);
+    t.click("lan_radio_up_fine");
+    require(readout->caption == frequency, "The pending test did not allow retuning");
+    t.frame(true, 3099 - (f.now - startedAt));
     require(status->caption == "Waiting for a reply..." && network().find(receiver)->visibility == 0,
             "Radio selected the receiver before its delay expired");
     t.frame(true, 1);
@@ -1232,6 +1238,13 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_cancel");
     require(game.currentLanNode()->id == router && !game.stageLanPath(wirelessPath),
             "Reset retained an unearned route to the now-visible receiver");
+    node(hub);
+    node(receiver);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == router && game.lanPath().back() == hub &&
+                network().find(receiver)->visibility == 2 &&
+                network().find(receiver)->validSubnets == std::vector<std::uint32_t>{terminal},
+            "The radio hop improperly granted wired access to the restricted receiver");
     game.save(*f.shared->sessions, *f.shared->content);
     OnboardingProfile profile;
     require(f.shared->onboarding->load("Agent", profile).succeeded(), "Radio fixture profile is missing");
