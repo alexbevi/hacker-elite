@@ -41,6 +41,8 @@ and [test-selection policy](TESTING.md).
   radio frequencies, parallel and loopback links, and notes on eligible status
   pages. Startup skips a LAN definition whose subnet guard refers to a missing
   allowed node. Later modem placements check earlier dial-up positions.
+  Router, hub and open-lock status pages reveal their body and note over two
+  seconds. The router uses that timing without the LAN View upgrade.
   Untunable receivers retain their wired routes and status notes. Internal
   Services, mainframe and LAN constructors draw
   [background log sources](content/world.md#generated-computer-log-sources) in

@@ -991,12 +991,12 @@ page, reveal and input handling. [Native mapping](../evidence/ordinary-missions.
 A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
 reached through normal dialling. `PublicServicePage` presents the router status
 using the `org.hackerelite.base:public-service.lan-router` catalog prefix and
-formats the company name in `.title`. The Desktop preflights the page through
-the usual connection transaction. Selected admission still applies. Successful
-entry publishes the paired connection log and gives the Player no principal,
-file access or Console access. Disconnect retires the router page. The
-[native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
-covers the external entry point.
+formats the company name in `.title`. Its body and any authored note reveal
+over two seconds, including on a gateway without LAN View. The Desktop
+preflights the page through the usual connection transaction and selected
+admission. Successful entry publishes the paired connection log and gives
+the Player no principal, file access or Console access. Disconnect retires
+the router page. [Native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
 
 With a captured topology and the `HUD_LANView` upgrade,
 the connected router page offers LAN View. It opens at the active node. The
@@ -1007,11 +1007,13 @@ Unknown nodes are visible at level 1 and can be selected for navigation at
 level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Connect opens the selected
 in-path node and truncates the staged path after it. Back only retracts the
-last path step. Reset opens the router again. Hub entry stays at Guest authority
-and does not redial or write connection logs. Disconnect discards the current
-path. The catalog text uses the router prefix under `.hub` and `.view`. The
-[native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
-covers this subset. [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
+last path step. Reset opens the router again. Hub entry starts the same
+two-second caption reveal and stays at Guest authority on the existing
+physical connection. Disconnect discards the current path. The catalog text
+uses the router prefix under `.hub` and `.view`.
+[Native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
+
+[LAN Scan](tasks.md#lan-scan) can reveal nodes with captured
 scan parameters while this view is open or closed. [LAN Probe](tasks.md#lan-probe)
 targets a visible node and can reveal its incident links. The view uses committed
 node and link visibility for the next selection. At a subnet-restricted node,
@@ -1230,7 +1232,8 @@ controls. Re-entering a node revokes the previous node's access.
 An enabled lock blocks an extension that would newly add it to the staged
 path. An already retained path prefix remains usable. LAN Probe can identify
 the lock but its link stage cannot discover links through an enabled lock.
-An open lock has its own status page.
+An open lock has its own status page, with a two-second reveal for the body
+and any authored note.
 
 The selected `org.hackerelite.base:world.lan-locks` provider uses
 lan-locks-v1, behaviors-v1, API 1, and null state_schema.

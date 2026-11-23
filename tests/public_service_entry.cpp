@@ -696,6 +696,14 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
             t.connect(lanAddress);
             t.key(SDLK_RETURN);
             t.wait(12);
+            if (scenario == "lan-no-upgrade") {
+                constexpr std::string_view full = "Router connection established. Internal services require separate access.";
+                const auto caption = t.button("messagescreen_message");
+                require(!caption->caption.empty() && caption->caption != full && full.starts_with(caption->caption),
+                        "A router without LAN View skipped the caption reveal");
+                t.wait(7);
+                require(caption->caption == full, "Router caption did not finish without LAN View");
+            }
             const auto &logs = state.findComputer(lanAddress)->logs->entries();
             require(t.button("messagescreen_maintitle")->caption == "Fixture Company" &&
                         t.button("messagescreen_subtitle")->caption == "External router" &&

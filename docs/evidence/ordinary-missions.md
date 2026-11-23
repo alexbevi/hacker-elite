@@ -2020,6 +2020,13 @@ keep the same external connection and publish no duplicate dial evidence. The
 synthetic LAN journey exercises visibility, partial links, Back, Connect, Reset,
 disconnect and fresh-process reopening.
 
+In revision `1792877132011:57ded7a6:8`, `GenerateRouter` `0x08126f00`
+and `GenerateHUB` `0x08126de0` install `MessageScreen` instances.
+`MessageScreenInterface::Create` `0x080a5400`
+registers their body captions for a 2,000 ms reveal. Standalone starts the
+reveal at dial or hub entry, with any authored note in the same caption.
+The router check also covers entry without the LAN View upgrade.
+
 #### LAN Scan discovery
 
 Read-only disassembly and decompilation of the same Linux x86 reference used
@@ -2540,8 +2547,11 @@ Read-only decompilation of the pinned Linux x86 reference used saved revision
 `0x081284f0` adds kind 8 with a welcome, a password/cypher parent and a lock
 dialog. The child difficulties are 150 and 180. The requirements are added
 in password then cypher order. The password source follows the generator's
-security argument. `LanGenerator::GenerateLock` `0x08126c30` adds kind 9 and
-initializes the primary lock field at offset 0x24 to 1.
+security argument. `LanGenerator::GenerateLock` `0x08126c30` adds kind 9,
+sets the primary lock field at offset 0x24 to 1 and installs a `MessageScreen`.
+An admitted lock entry reveals its body over 2,000 ms on the shared message
+screen. The standalone lock journey exercises that reveal with an authored
+note after opening the lock and entering it from LAN View.
 
 `LanMonitor::IsAccessable` `0x08119ad0` rejects a target kind-9 node when
 its primary field is 1. Both `ExtendConnection` `0x08119ec0` and the link stage

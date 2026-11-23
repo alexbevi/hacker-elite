@@ -397,7 +397,10 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         game.state()->speed = 1;
         require(game.currentLanNode() && game.currentLanNode()->id == 3 && !game.remoteIdentity() &&
                 !t.desktop.buttons().get("highsecurity_proceed"), "Public dial bypassed the router");
-        require(t.button("messagescreen_message")->caption.ends_with(routerNote), "Router note did not reach the entry page");
+        const auto caption = t.button("messagescreen_message");
+        require(!caption->caption.ends_with(routerNote), "Router note appeared before its reveal completed");
+        t.frame(true, 1000);
+        require(caption->caption.ends_with(routerNote), "Router note did not reach the entry page");
     };
     const auto enter = [&] {
         t.click("hud_lanview");
@@ -407,7 +410,12 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
                 "A discovered node skipped the staged links");
         t.click("lansystem 7");
         t.click("lan_connect");
-        require(t.button("messagescreen_message")->caption.ends_with(hubNote), "Hub note did not follow the entered node");
+        const auto caption = t.button("messagescreen_message");
+        require(caption->caption.empty(), "Hub status skipped the start of its reveal");
+        t.frame(true, 1000);
+        require(!caption->caption.empty() && !caption->caption.ends_with(hubNote), "Hub status did not reveal gradually");
+        t.frame(true, 1000);
+        require(caption->caption.ends_with(hubNote), "Hub note did not follow the entered node");
         t.click("hud_lanview");
         t.click("lansystem 15");
         t.click("lan_connect");
@@ -1797,9 +1805,14 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("hud_lanview");
     t.click("lansystem 24");
     t.click("lan_connect");
-    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity() &&
-            t.button("messagescreen_message")->caption.ends_with(lockNote),
-            "Entered lock retained authentication-server authority or omitted its note");
+    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity(),
+            "Entered lock retained authentication-server authority");
+    const auto caption = t.button("messagescreen_message");
+    require(caption->caption.empty(), "Lock status skipped the start of its reveal");
+    t.frame(true, 1999);
+    require(!caption->caption.empty() && !caption->caption.ends_with(lockNote), "Lock status completed early");
+    t.frame(true, 1);
+    require(caption->caption.ends_with(lockNote), "Entered lock omitted its note");
     game.save(*f.shared->sessions, *f.shared->content);
 }
 

@@ -117,7 +117,7 @@ struct PublicServicePage::State {
         bool open = false, parked = false;
         std::vector<NodeControl> nodes;
         std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
-        std::vector<RemoteText> hub, mainServer;
+        std::vector<RemoteText> mainServer;
         std::shared_ptr<Button> overlay, acknowledge, modemGate, terminalGate;
         std::optional<std::array<RemoteText, 3>> logServer;
         std::shared_ptr<Button> logServerGate;
@@ -146,9 +146,7 @@ struct PublicServicePage::State {
             LockCommands commands;
         };
         std::optional<BridgePage> bridge;
-        std::optional<RemoteText> lockStatus;
         std::map<std::uint32_t, RemoteText> modems;
-        std::map<std::uint32_t, RemoteText> authoredStatus;
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
@@ -543,8 +541,19 @@ struct PublicServicePage::State {
                 const auto &location = *snapshot.findHost(route.back());
                 entry = dialUpEntry ? topology->find(location.lanDialUp->node) : &topology->entry();
             }
-            label("messagescreen_message", lanStatus(dialUpEntry && !lan ? modemMessage(route.back()) : lookup("body"),
-                entry, bodyBounds));
+            auto selection = dialUpEntry && !lan ? modemMessage(route.back()) : lookup("body");
+            auto caption = lanStatus(selection, entry, bodyBounds);
+            if (!lan && !dialUpEntry) {
+                body = std::move(selection);
+                body.message.text = std::move(caption.text);
+                reveal = std::make_unique<CaptionReveal>(shared.data);
+                reveal->start(body.message.text, now, 2000);
+                auto empty = body;
+                empty.message.text.clear();
+                caption = prepareRemoteText(shared.data, shared.assets->fonts, empty, caption.style,
+                                            caption.bounds, reference);
+            }
+            label("messagescreen_message", std::move(caption));
             if (lan) presentLan(snapshot);
             return;
         }
@@ -741,28 +750,26 @@ struct PublicServicePage::State {
         if (kind == LanNodeKind::LogServer) return (*lan->logServer)[0];
         if (const auto status = lan->informationalNodes.find(lan->current); status != lan->informationalNodes.end())
             return status->second.subtitle;
-        if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem || kind == LanNodeKind::Lock)
+        if (kind == LanNodeKind::MainServer || kind == LanNodeKind::Modem)
             return lan->mainServer[0];
-        return kind == LanNodeKind::Hub ? lan->hub[0] : text[1];
+        return text[1];
     }
     const RemoteText &lanBody() const {
-        if (const auto note = lan->authoredStatus.find(lan->current); note != lan->authoredStatus.end())
-            return note->second;
         switch (lan->topology.find(lan->current)->kind) {
         case LanNodeKind::Terminal: return lan->terminal->visibleBody;
         case LanNodeKind::Authentication: return lan->authentication->visibleBody;
         case LanNodeKind::IsolationBridge: return lan->bridge->body;
         case LanNodeKind::RadioTransmitter: return lan->transmitter->body;
-        case LanNodeKind::Lock: return *lan->lockStatus;
         case LanNodeKind::Modem:
             return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
         case LanNodeKind::MainServer: return lan->mainServer[1];
         case LanNodeKind::LogServer: return (*lan->logServer)[1];
+        case LanNodeKind::Router:
+        case LanNodeKind::Hub:
+        case LanNodeKind::Lock:
         case LanNodeKind::RadioReceiver:
         case LanNodeKind::FaxPrinter:
         case LanNodeKind::SessionKeyServer: return lan->informationalNodes.at(lan->current).visibleBody;
-        case LanNodeKind::Hub: return lan->hub[1];
-        case LanNodeKind::Router: return text[2];
         }
         throw std::logic_error("Unknown LAN node");
     }
@@ -908,8 +915,6 @@ struct PublicServicePage::State {
         syncLanPage();
     }
     void presentLan(const SessionState &snapshot) {
-        lan->hub.push_back(prepare("hub.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
-        lan->hub.push_back(prepare("hub.body", RemoteTextStyle::Body, text[2].bounds));
         lan->mainServer.push_back(prepare("main-server.subtitle", RemoteTextStyle::Subtitle, text[1].bounds));
         if (std::ranges::find(lan->topology.nodes, LanNodeKind::MainServer, &LanNode::kind) != lan->topology.nodes.end()) {
             lan->mainServer.push_back(prepare("main-server.body", RemoteTextStyle::Body, text[2].bounds));
@@ -934,34 +939,32 @@ struct PublicServicePage::State {
         const auto hasNode = [&](LanNodeKind kind) {
             return std::ranges::find(lan->topology.nodes, kind, &LanNode::kind) != lan->topology.nodes.end();
         };
+        struct StatusPageKeys {
+            LanNodeKind kind;
+            std::string_view body, subtitle;
+        };
+        static constexpr std::array statusPages{
+            StatusPageKeys{LanNodeKind::Router, "body", "subtitle"},
+            StatusPageKeys{LanNodeKind::Hub, "hub.body", "hub.subtitle"},
+            StatusPageKeys{LanNodeKind::Lock, "lock.body", "main-server.subtitle"},
+            StatusPageKeys{LanNodeKind::RadioReceiver, "radio.receiver.body", "radio.receiver.subtitle"},
+            StatusPageKeys{LanNodeKind::FaxPrinter, "fax-printer.body", "fax-printer.subtitle"},
+            StatusPageKeys{LanNodeKind::SessionKeyServer, "session-key-server.body", "session-key-server.subtitle"}};
         for (const auto &node : lan->topology.nodes) {
-            if (!node.authoredNote) continue;
-            std::string_view key;
-            switch (node.kind) {
-            case LanNodeKind::Router: key = "body"; break;
-            case LanNodeKind::Hub: key = "hub.body"; break;
-            case LanNodeKind::Lock: key = "lock.body"; break;
-            default: continue;
-            }
-            lan->authoredStatus.emplace(node.id, lanStatus(lookup(key), &node, text[2].bounds));
-        }
-        for (const auto &node : lan->topology.nodes) {
-            const std::string_view prefix = node.kind == LanNodeKind::FaxPrinter ? "fax-printer" :
-                node.kind == LanNodeKind::SessionKeyServer ? "session-key-server" :
-                node.kind == LanNodeKind::RadioReceiver ? "radio.receiver" : "";
-            if (prefix.empty()) continue;
-            const std::string key(prefix);
-            auto entry = lookup(key + ".body");
+            const auto keys = std::ranges::find(statusPages, node.kind, &StatusPageKeys::kind);
+            if (keys == statusPages.end()) continue;
+            auto entry = lookup(keys->body);
             if (node.faxNote) {
                 const auto note = formatSessionTextSelection(*shared.content, shared.locale, *node.faxNote);
                 entry.message.text += "\n\n" + note.message.text;
                 if (note.provider != "org.hackerelite.base") entry.provider = note.provider;
             }
             if (node.authoredNote) entry.message.text += "\n\n" + *node.authoredNote;
-            auto subtitle = prepare(key + ".subtitle", RemoteTextStyle::Subtitle, text[1].bounds);
-            auto body = node.kind == LanNodeKind::RadioReceiver && !node.authoredNote
-                ? statusText(entry, false, text[2].bounds)
-                : statusText(entry, node.authoredNote.has_value());
+            auto subtitle = prepare(keys->subtitle, RemoteTextStyle::Subtitle, text[1].bounds);
+            auto bounds = text[2].bounds;
+            if (node.authoredNote || node.kind == LanNodeKind::FaxPrinter || node.kind == LanNodeKind::SessionKeyServer)
+                bounds.h = 200;
+            auto body = statusText(entry, node.authoredNote.has_value(), bounds);
             lan->informationalNodes.emplace(node.id,
                 LanView::NodeStatusPage{std::move(entry), {}, std::move(subtitle), {}, std::move(body), {}});
         }
@@ -1047,8 +1050,6 @@ struct PublicServicePage::State {
             lockCommands(lan->bridge->commands, "bridge", "bridge",
                          PublicServiceRequest::LanEnableBridge, PublicServiceRequest::LanDisableBridge);
         }
-        if (hasNode(LanNodeKind::Lock))
-            lan->lockStatus = prepare("lock.body", RemoteTextStyle::Body, text[2].bounds);
         lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
@@ -1318,7 +1319,7 @@ void PublicServicePage::update(std::uint32_t now) {
         }
         if (s.reveal && s.reveal->active()) {
             s.reveal->update(now);auto value=s.body;value.message.text=s.reveal->text();
-            auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,RemoteTextStyle::Body,{50,120,400,245},s.reference);
+            auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,s.text[2].style,s.text[2].bounds,s.reference);
             s.buttons.get("messagescreen_message")->caption=text.text;s.text[2]=std::move(text);
         }
         s.updateLauncher();
