@@ -3,7 +3,35 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return scene == 1 and (act == 12 or act == 13)
+    return (act == 1 and scene == 2) or (scene == 1 and (act == 12 or act == 13))
+end
+
+local function open_inquiry(date)
+    local prefix = "org.hackerelite.base:plot.inquiry."
+    host.set_campaign_phase(1, 2)
+    host.news(0, prefix .. "headline", prefix .. "details")
+    local lead, second, lead_score, second_score
+    for i = 1, host.agent_count() do
+        if host.agent_status(i) == 0 then
+            local score = host.agent_uplink_score(i)
+            if not lead or score >= lead_score then
+                second, second_score = lead, lead_score
+                lead, lead_score = i, score
+            elseif not second or score >= second_score then
+                second, second_score = i, score
+            end
+        end
+    end
+    if lead and second then
+        host.remember_agent("opening-runner-up", second)
+        host.remember_agent("opening-lead", lead)
+        if host.agent_home_available(lead) then
+            host.protect_agent_home(lead, "relayarchive", 50, 0)
+            host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 1, 3)
+            return
+        end
+    end
+    host.notice(0, "internal@Uplink.net", prefix .. "sender", prefix .. "unavailable", prefix .. "unavailable-details")
 end
 
 local function delivery_company()
@@ -43,6 +71,10 @@ end
 
 local function run(date, act, scene)
     if not admits(act, scene) then error("Scene handler is unavailable") end
+    if act == 1 then
+        open_inquiry(date)
+        return nil
+    end
     if act == 13 then
         for _ = 1, 5 do host.set_random_person_status(2) end
         host.news(0, "org.hackerelite.base:plot.directory.losses-headline",

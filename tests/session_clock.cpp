@@ -250,11 +250,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(resumed.state()->sameWorld(state) && snapshot(sceneHome) == savedFiles,
                 "The scene or aliased clock head changed during restore");
         auto deferred = prepareSession(sceneStorage, content, sceneProfile, {});
-        require(deferred.state()->worldSchedule->pendingPlots == std::vector{
-                    PlotSceneEvent{deadline + 1, 1, 1, 2}, PlotSceneEvent{deadline + 890, 3, 9, 1}} &&
-                    deferred.state()->worldSchedule->events.front().kind == WorldEventKind::OfferExpiry &&
-                    snapshot(sceneHome) == savedFiles,
-                "Changing the selection lost the preserved scene or blocked ordinary events");
+        const auto &defaultQueue = *deferred.state()->worldSchedule;
+        auto expectedEvents = state.worldSchedule->events;
+        std::erase_if(expectedEvents, [](const auto &event) { return event.plot == PlotScene{9, 1}; });
+        require(defaultQueue.pendingPlots == std::vector{PlotSceneEvent{deadline + 890, 3, 9, 1}} &&
+                    defaultQueue.events == expectedEvents && snapshot(sceneHome) == savedFiles,
+                "The default selection lost the admitted scene or failed to retain the unrelated deadline");
         running.publish(resumed, selected);
         const auto beforeScene = *running.state();
         if (std::string_view(variant) == "scene-error") {

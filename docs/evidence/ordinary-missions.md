@@ -93,8 +93,9 @@ and inserts it with `EventScheduler::ScheduleEvent` `0x08169de0`. The deadline i
 midnight on 25 March 2010 plus one `RandomNumber(12)` hour draw. The insertion
 walks past existing equal-date events. The draw and event precede the
 [world warm-up](session-start-date.md#native-world-warm-up). The [standalone opening](../content/sessions.md#opening-campaign-state)
-saves the version and pending event identity before warm-up.
-`Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
+saves the version and event identity before warm-up.
+`PlotGenerator::Run_Scene` at `0x081503d0` saves the act and scene before
+dispatching. `Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
 status-zero agents in descending [raw Uplink score](gateway-seizure.md#terminal-calculation)
 at `+0x210`. `BTree<Person*>::RecursiveConvertToDArray` `0x080ac8b0` visits the
 node, then its left and right branches. A later visited agent precedes an
@@ -102,8 +103,8 @@ equal score already in the list. The scene reads both positions without a
 short-cohort guard. It stores the runner-up at `+0x0c` and the leader at `+0x8c`,
 then looks up the leader's personal computer by the name produced by
 `NameGenerator::GeneratePersonalComputerName` `0x0813f660`. The successful path
-installs a difficulty-50 password page, a menu and separate Files and mail
-pages, then schedules scene 3 for the current date plus four days and a
+installs a fixed-password page at difficulty 50, a menu and separate Files
+and mail pages. It leaves the file bank unchanged and schedules scene 3 for the current date plus four days and a
 `RandomNumber(12)` hour draw. If the personal computer is missing,
 `PlotGenerator::UplinkIncompatibleSaveGameAssert` `0x08145050` sends a message
 through `MessageIncompatibleSaveGame` `0x08144f10`. The news and both names have
@@ -113,8 +114,14 @@ maps the successful branch's password, Files and close-only Mail settings pages
 to existing controllers. The selected scene contract exposes raw Agent status,
 score and name-tree order, plus checked updates to the existing personal
 computer. A synthetic scene exercises those updates through the scheduler,
-rollback, saved reopen, and authentication UI. The built-in scene and its
-following effects remain open.
+rollback, saved reopen, and authentication UI. The default scene now runs
+from the generated first save. It uses original news, notice and password
+content and leaves the successor retained. Native home construction
+`0x081565f0` leaves the embedded bank at its default empty capacity. Standalone
+represents that bank with zero capacity when opening Files for the first time.
+An incompatible or missing home takes the notice path. A short cohort also
+receives the notice without recording roles. The startup check covers the
+missing-computer branch and guards the successor draw. Scene 3 effects remain open.
 
 #### Parallel campaign scenes
 
@@ -217,8 +224,13 @@ In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
 both names with `SaveDynamicString` using a size of `0x80`.
 `PlotGenerator::Load` `0x081446f0` restores both fields. `Run_Act1Scene3`
 `0x0814a050` passes the saved runner-up name at `+0x0c` to
-`World::GetPerson`. Standalone selected scenes and replies can save explicit
-roles by Person ID and resolve them in the current cohort after reopening.
+`World::GetPerson`. In revision `1792877132011:57ded7a6:8`, missing
+name or person takes the incompatible-save notice branch before any news
+or RNG draw. A successful lookup uses the runner-up's alias at Agent
+`+0x260` in one news item's details. It sets scene 4 for the current
+date plus two days and one `RandomNumber(12)` hour draw. The standalone
+opening captures that role by Person ID. Scene 3 still needs to use it
+in the bulletin and schedule scene 4.
 
 ### Company and computer facts
 

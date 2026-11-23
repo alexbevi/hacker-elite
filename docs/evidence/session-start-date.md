@@ -816,8 +816,8 @@ the observed first one-second update and any later ticks. The trace
 ends at New Game return, before registration. Standalone's last sweep
 ran at 21:54:01 on 23 March. Its final calendar draws advanced the
 date to 23:44:01 on 24 March. The synthetic startup check separately
-verifies that creation and reopening preserve the deadline as a
-pending scene. Campaign dispatch and its effects belong to live play.
+verifies that creation and reopening preserve the deadline. The
+default opening scene remains strictly due and its effects occur in live play.
 
 ### Opening notifications and object updates
 

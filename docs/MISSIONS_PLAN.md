@@ -150,15 +150,11 @@ the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
 [Campaign opening](content/sessions.md#opening-campaign-state) now saves the
 initial Revelation and Faith versions and Act 1 scene 2 deadline. The
 [personal-computer layout](content/authentication.md#plot-personal-computer)
-supports the scene's password, Files and Mail settings pages. Dispatch the
-scene with its news, agent selection and computer changes through the
-[selected scene scheduler](content/sessions.md#opening-campaign-state), then
-recover the following scenes and their effects. Selected scenes can read saved
-Agent facts, persist their chosen Agents for later callbacks, and install the
-personal-computer layout. The startup journey activates a selected provider
-on a generated first save and checks these changes and the successor after
-reopening. The scheduler retains the shipped deadline until its built-in
-handler exists.
+supports the scene's password, Files and Mail settings pages.
+[Act 1 scene 2](content/sessions.md#first-campaign-scene) now dispatches from
+the generated first save. It publishes news, saves two Agent roles, protects
+the lead's home and schedules scene 3. Reopening preserves those effects.
+Recover scene 3 and the remaining campaign handlers.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

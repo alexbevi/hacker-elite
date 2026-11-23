@@ -74,7 +74,7 @@ session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`,
 API 1 and `behaviors-v1`. The default stores the Revelation version
 as binary32 `0.2f`. A fresh campaign starts Faith at `0.0f`. The default
-retains Act 1 scene 2 for 25 March 2010 at an hour
+schedules Act 1 scene 2 for 25 March 2010 at an hour
 drawn from 0 through 11. The hour draw advances the same portable
 RNG used by the subsequent warm-up.
 
@@ -89,10 +89,27 @@ Body 95 stores `plot_revelation_version` independently of each computer's
 infection version and saves `world_schedule.pending_plot` with its date,
 sequence, act and scene. Earlier bodies leave both facts unknown. Restoring
 retains both captured values without activating the opening rule. The
-base selection retains the opening Act 1 scene 2 until its handler exists.
-A compatible replacement `org.hackerelite.base:world.plot-scene` can admit
-that scene on reopen with its original date and insertion sequence.
+base selection admits the opening deadline on creation and reopen. It also
+admits earlier retained copies of that deadline with their saved dates and
+insertion IDs. The event first runs on a strictly later world tick.
 [Native opening sequence](../evidence/ordinary-missions.md#plot-company-opening)
+
+#### First campaign scene
+
+`plot-scene-v27` inherits version 26 and adds
+`agent_home_available(agent_index) -> boolean`. It checks the saved Agent's
+personal computer, ownership and layout. The default Act 1
+scene 2 advances the phase, publishes a bulletin and ranks active Agents by
+raw Uplink score. Later visits in the Agent traversal take priority on ties.
+The scene saves the two IDs as `opening-lead` and `opening-runner-up`.
+The lead's home uses the existing password page and difficulty 50. It
+keeps a saved bank and supplies a zero-capacity bank when none was allocated.
+Scene 3 is scheduled for four days plus one hour draw from 0 through
+11. The default keeps that successor retained. If the home is unavailable,
+the bulletin and roles persist and the Player receives a notice before any
+successor draw. A short cohort also receives the notice. Runtime v401 adds
+the availability query. The standalone bulletin, notice and fixed home
+password use original content.
 
 #### Campaign scene queue
 
@@ -110,9 +127,9 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v26` that omits the admission feature
-continues to admit every queued scene. The default policy admits the
-directory assignment (12, 1) and follow-up (13, 1).
+`plot-scene-v1` through `plot-scene-v27` that omits the admission feature
+continues to admit every queued scene. The default policy admits Act 1
+scene 2, the directory assignment (12, 1), and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -123,12 +140,10 @@ catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
 successor with positive uint32 fields. A callback can queue several by making
 several calls. The event removal, news, RNG and successors publish together.
 A callback failure leaves the live world and pending deadlines intact.
-The startup check reopens a generated first save with a selected campaign
-provider, then checks dispatch after the retained deadline. It saves the first
-scene's news, Agent role, protected home and successor. After reopening, the
-successor reads that role and publishes its own news.
-Runtime v376 records the expanded host contract. The shipped Act 1 scene
-still needs its gameplay handler.
+The startup check reopens a generated first save and observes the default
+scene only after the deadline. A separate replacement-provider journey
+checks both dispatches and uses the first scene's saved Agent role in a
+successor after reopening. Runtime v376 records the parallel scheduling hosts.
 [Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
 
 `plot-scene-v2` adds one-based Agent queries during a scene. `agent_count()`

@@ -151,7 +151,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
         requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
         requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
-        requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26");
+        requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
+        requirements.contains("plot-scene-v27");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -222,6 +223,7 @@ struct PlotHosts {
     bool specialAward = false;
     bool specialDelivery = false;
     std::optional<PlotDeliveryClaim> deliveryClaim{};
+    bool inspectAgentHome = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -1090,7 +1092,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }});
             }
         }
-        hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&](auto a) -> ScriptValue {
+        const auto compatibleHome = [&](const SessionPerson &person, const SessionComputer *computer) {
+            return computer && computer->company == person.name && computer->address != "127.0.0.1" &&
+                (!candidate.initializedWorld || !candidate.initializedWorld->role(computer->address)) &&
+                computer->security.type == 16 && !computer->highSecurity &&
+                (!computer->layout || computer->layout == ComputerLayout::PlotPersonal);
+        };
+        if (capabilities.inspectAgentHome) {
+            hosts.push_back({"agent_home_available", {Integer}, Boolean, [&, compatibleHome](auto a) -> ScriptValue {
+                const auto &person = agent(a[0]);
+                return candidate.findHost(person.localHost) &&
+                    compatibleHome(person, candidate.findComputer(person.localHost));
+            }});
+        }
+        hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&, compatibleHome](auto a) -> ScriptValue {
             const auto &person = agent(a[0]);
             const auto &password = std::get<std::string>(a[1]);
             const auto difficulty = integer(a[2]);
@@ -1101,11 +1116,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             auto &computers = candidate.companyWorld->computers;
             const auto computer = std::ranges::find(computers, person.localHost, &SessionComputer::address);
             const auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
-            require(computer != computers.end() && host != candidate.hosts.end() && computer->company == person.name &&
-                    computer->address != "127.0.0.1" &&
-                    (!candidate.initializedWorld || !candidate.initializedWorld->role(computer->address)) &&
-                    computer->security.type == 16 && !computer->highSecurity &&
-                    (!computer->layout || computer->layout == ComputerLayout::PlotPersonal),
+            require(host != candidate.hosts.end() &&
+                    compatibleHome(person, computer != computers.end() ? &*computer : nullptr),
                     "Agent has no compatible personal computer");
             if (!host->files) host->files.emplace(capacity);
             computer->passwordChallenge = SessionPasswordChallenge{password, difficulty};
@@ -1277,7 +1289,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool specialDelivery = selected.requirements.contains("plot-scene-v26");
+    const bool inspectAgentHome = selected.requirements.contains("plot-scene-v27");
+    const bool specialDelivery = inspectAgentHome || selected.requirements.contains("plot-scene-v26");
     const bool readSpecialAssignment = specialDelivery || selected.requirements.contains("plot-scene-v25");
     const bool randomPersonStatus = readSpecialAssignment || selected.requirements.contains("plot-scene-v24");
     const bool sceneInfectionTarget = randomPersonStatus || selected.requirements.contains("plot-scene-v23");
@@ -1319,7 +1332,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
-                    .specialDelivery = specialDelivery},
+                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
