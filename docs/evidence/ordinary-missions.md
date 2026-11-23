@@ -2027,6 +2027,13 @@ registers their body captions for a 2,000 ms reveal. Standalone starts the
 reveal at dial or hub entry, with any authored note in the same caption.
 The router check also covers entry without the LAN View upgrade.
 
+In the same revision, `ConnectClick` at `0x08076590` tests staged path
+membership. The lock and subnet checks belong to the new-extension path at
+`0x08119ec0`. Enabling a lock through an authentication server leaves a
+staged step usable until it is removed. The lock journey closes a staged
+lock, enters it with Guest authority, removes it with Back and confirms it
+blocks a new extension. The closed flag survives reopening.
+
 #### LAN Scan discovery
 
 Read-only disassembly and decompilation of the same Linux x86 reference used

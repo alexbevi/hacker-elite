@@ -1234,10 +1234,11 @@ computer. Finishing both requirements grants access to the server's own lock
 controls. Re-entering a node revokes the previous node's access.
 
 An enabled lock blocks an extension that would newly add it to the staged
-path. An already retained path prefix remains usable. LAN Probe can identify
-the lock but its link stage cannot discover links through an enabled lock.
-An open lock has its own status page, with a two-second reveal for the body
-and any authored note.
+path. Connect can enter a retained lock step after the lock is enabled.
+Once Back removes the step, adding it again requires opening the lock.
+LAN Probe can identify the lock. Its link stage skips discovery while the lock
+is enabled. Entering the lock reveals its status and any authored note over
+two seconds.
 
 The selected `org.hackerelite.base:world.lan-locks` provider uses
 lan-locks-v1, behaviors-v1, API 1, and null state_schema.

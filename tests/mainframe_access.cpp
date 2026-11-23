@@ -1754,7 +1754,7 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto levels = [&] { return node(25)->authentication->requirements; };
     if (restore) {
         require(!game.atLanAuthentication() && !game.canOperateLanLocks() &&
-                lock(24) == LanLock{false, false} && lock(26) == LanLock{false, true} && lock(27) == LanLock{true, false} &&
+                lock(24) == LanLock{true, false} && lock(26) == LanLock{false, true} && lock(27) == LanLock{true, false} &&
                 levels()[0].security == 10 && levels()[1].security == 10,
                 "Saved locks, auxiliary slot or transient authority differed at reopen");
         return;
@@ -1840,20 +1840,30 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             t.desktop.messages().visible() && t.button("lan_title")->bounds.w > 0,
             "Enable missed the staged path or changed the third slot's primary flag");
     t.click("msgbox_close");
-    t.click("hud_lanview");
-    t.click("lan_disable_locks");
-    t.click("msgbox_close");
-    t.click("hud_lanview");
+    require(game.lanPath().back() == 24, "Enabling the lock removed its retained step");
     t.click("lansystem 24");
     t.click("lan_connect");
-    require(game.currentLanNode()->id == 24 && !game.canOperateLanLocks() && !game.remoteIdentity(),
-            "Entered lock retained authentication-server authority");
+    require(game.currentLanNode()->id == 24 && lock(24).enabled &&
+            !game.canOperateLanLocks() && !game.remoteIdentity(),
+            "Entering a retained lock failed or carried authentication-server authority");
     const auto caption = t.button("messagescreen_message");
     require(caption->caption.empty(), "Lock status skipped the start of its reveal");
     t.frame(true, 1999);
     require(!caption->caption.empty() && !caption->caption.ends_with(lockNote), "Lock status completed early");
     t.frame(true, 1);
     require(caption->caption.ends_with(lockNote), "Entered lock omitted its note");
+
+    t.click("hud_lanview");
+    t.click("lan_back");
+    require(game.lanPath().back() == 7, "Back did not remove the retained lock");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == 7, "Could not return to the LAN junction");
+    t.click("hud_lanview");
+    t.click("lansystem 24");
+    require(game.lanPath().back() == 7, "LAN View restaged the enabled lock");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == 7 && t.button("lan_title")->bounds.w > 0,
+            "Connect entered a blocked node outside the staged path");
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
