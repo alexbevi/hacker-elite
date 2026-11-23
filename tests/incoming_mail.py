@@ -165,7 +165,7 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v25',
-                                 'plot-reply-v4' if board else 'plot-reply-v5']
+                                 'plot-reply-v4' if board else 'plot-reply-v12']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         scene['script'] = 'scripts/scene.lua'
@@ -180,7 +180,12 @@ def fixtures(root, base):
             'retry-body': 'Send a new report after the complete set has arrived.',
             'briefing': {'format': 'icu-mf1', 'text': 'Send the survey to {contact}.', 'arguments': {'contact': 'string'}}}})
         direct = '''return {run=function(date, act, scene)
-            assert(act == 7 and scene == 1 and host.special_completed(31) >= 0)
+            assert(act == 7 and host.special_completed(31) >= 0)
+            if scene == 2 then
+                assert(host.special_completed(31) == 1 and not host.special_assigned(31))
+                return nil
+            end
+            assert(scene == 1)
             if host.special_completed(31) == 1 then
                 assert(not host.special_assigned(31))
                 return nil
@@ -242,7 +247,7 @@ def fixtures(root, base):
             if body == "Station survey" then
                 VERIFY
                 local first = host.special_completed(OBJECTIVE) == 0
-                assert(host.complete_special(OBJECTIVE, true, "org.example.flow:receipt") == first)
+                COMPLETE
                 assert(host.special_completed(OBJECTIVE) == 1)
                 FAIL
             elseif body == "Late survey" then
@@ -251,12 +256,18 @@ def fixtures(root, base):
             end
             return true
         end}'''
-        verify = '' if board else '''if delivered_units() ~= 10 then
+        verify = '' if board else '''local units = delivered_units()
+                if units ~= 10 then
                     host.notice(0, recipient, "org.example.flow:employer", "org.example.flow:retry-subject", "org.example.flow:retry-body")
                     return true
                 end'''
+        complete = '''assert(host.complete_special(29, true, "org.example.flow:receipt") == first)''' if board else '''
+                assert(not host.complete_special_award(28, 100, 1, -8, "org.example.flow:receipt"))
+                assert(host.complete_special_award(31, units * 50, 0, -8, "org.example.flow:receipt") == first)
+                if first then host.schedule_scene(date + 7 * 86400, 7, 2) end'''
         (folder / reply['script']).write_text(('' if board else delivery) +
-            settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure).replace('VERIFY', verify))
+            settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure)
+            .replace('VERIFY', verify).replace('COMPLETE', complete))
 
     folder = root / 'campaign-notice'
     manifest = gameplay_pack(folder)

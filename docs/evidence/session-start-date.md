@@ -271,7 +271,10 @@ no first event. Type 14 appears in the dispatch table. The setter
 cross-references cover types 1–13. This was a static analysis.
 
 The two scripted notifications join the live queue after play begins.
-`UplinkAgentList::CreateInterface` `0x080e43f0` invokes
+`TaskManager::RunSoftware` `0x080dbd50` dispatches the Agent List executable
+to the gateway task constructor at `0x080e51a0`. The Internal Services
+generator at `0x0815f5e0` puts that executable and numbered encrypted data
+files in its file bank. `UplinkAgentList::CreateInterface` `0x080e43f0` invokes
 `ScriptLibrary::Script70` `0x0805e4c0` after updating its displayed list.
 That callback schedules type 12 at the current world date plus seven days
 if special mission 10 is incomplete.

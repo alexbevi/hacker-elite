@@ -196,6 +196,9 @@ account history, ratings and completion bit publish with the scene or reply.
 A callback failure discards all of them. Notices can carry locations and codes
 alongside an assignment.
 
+Replies can supply [a variable award and independent rating changes](mail.md#variable-awards-for-delivery-replies)
+when settlement depends on the delivered files.
+
 `plot-scene-v25` inherits version 24 and adds
 `special_assigned(number: integer) -> boolean`. It reads the Player's current
 assignments by saved objective number 0 through 31. Board offers and completed

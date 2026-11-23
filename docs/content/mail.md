@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v11`, recipient evaluation calls its stateless
+`plot-reply-v1` through `plot-reply-v12`, recipient evaluation calls its stateless
 `handle(date, recipient, body) -> boolean` before ordinary settlement. Both
 queued submissions and saved Player inbox heads pass their raw recipient and
 literal Body. `true` handles the head. `false` continues to ordinary settlement
@@ -985,6 +985,23 @@ for the deletion query rejects the callback. The reply chooses the outcome
 for each combination and can publish the assignment result, version change,
 phase and notice together. The built-in objective handler remains open.
 [Native disruption objective](../evidence/ordinary-missions.md#campaign-disruption-objective)
+
+#### Variable awards for delivery replies
+
+`plot-reply-v12` inherits version 11 and adds
+`complete_special_award(number, payment, uplink_delta, neuromancer_delta, receipt_key) -> boolean`.
+The rule supplies a nonnegative signed 32-bit payment and two independent
+signed 32-bit rating deltas. A zero delta skips that rating rule. The receipt
+key formats the balance entry through the existing settlement path.
+
+The host returns false for an absent or completed objective. Otherwise it
+applies the chosen award, removes the pending assignment and sets the saved
+completion bit. The reply can use a true result to schedule a follow-up once.
+The award, bank history, completion bit and queued follow-up publish
+with the consumed mail head. A callback error retains all of them as they were
+before the attempt. The older `complete_special` operation uses the saved
+assignment terms. Runtime v397 adds the new host without save fields.
+[Native variable award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs
 

@@ -305,13 +305,18 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     require(after.sameWorld(unpaid), "Special settlement published before acceptance");
     const auto originalBalance = after.account.balance;
     const auto originalScore = *after.mail;
+    const auto followUpDate = after.date + 7 * 86400;
+    const auto matchesFollowUp = [followUpDate](const WorldEvent &event) {
+        return event.plot == PlotScene{7, 2} && event.date == followUpDate;
+    };
     game.commitSecurity(paid);
     require(after.missions == before.missions && after.mail->pending.empty() &&
-                after.account.balance == originalBalance + 700 && after.account.logs.size() == unpaid.account.logs.size() + 1 &&
-                after.mail->uplinkScore == originalScore.uplinkScore + 3 &&
-                after.mail->neuromancerScore == originalScore.neuromancerScore - 3 &&
+                after.account.balance == originalBalance + 500 && after.account.logs.size() == unpaid.account.logs.size() + 1 &&
+                after.mail->uplinkScore == originalScore.uplinkScore &&
+                after.mail->neuromancerScore == originalScore.neuromancerScore - 8 &&
                 std::bit_cast<std::uint32_t>(after.progress->specialMissions) == ((1u << 31) | (1u << 11)) &&
-                after.progress->livesRuined == 2 && after.progress->systemsDestroyed == 3,
+                after.progress->livesRuined == 2 && after.progress->systemsDestroyed == 3 &&
+                std::ranges::count_if(after.worldSchedule->events, matchesFollowUp) == 1,
             "Special completion lost its payment, ratings, mission removal or mask");
     require(after.findHost(dropAddress)->files == unpaid.findHost(dropAddress)->files,
             "A campaign delivery query changed the source bank");
@@ -326,9 +331,25 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     const auto receiptCount = game.state()->account.logs.size();
     auto duplicate = game.prepareWorldUpdate();
     game.commitSecurity(duplicate);
-    require(game.state()->account.balance == originalBalance + 700 && game.state()->account.logs.size() == receiptCount &&
-                game.state()->mail->pending.empty() && game.state()->missions == before.missions,
+    require(game.state()->account.balance == originalBalance + 500 && game.state()->account.logs.size() == receiptCount &&
+                game.state()->mail->pending.empty() && game.state()->missions == before.missions &&
+                std::ranges::count_if(game.state()->worldSchedule->events, matchesFollowUp) == 1,
             "A duplicate special report paid a second time or a repeat callback reassigned the completed objective");
+    // The fixture has no world resources for unrelated notifications due a week later.
+    auto &reopened = *game.state();
+    auto &schedule = *reopened.worldSchedule;
+    std::erase_if(schedule.events, [](const WorldEvent &event) {
+        return event.kind != WorldEventKind::PlotScene;
+    });
+    schedule.missionDueEnabled = false;
+    reopened.loanInterestNext = followUpDate + 86400;
+    schedule.insert(WorldEventKind::LoanInterest, *reopened.loanInterestNext);
+    reopened.date = followUpDate + 1;
+    auto followUp = game.prepareWorldUpdate();
+    game.commitSecurity(followUp);
+    require(game.state()->plotPhase == PlotScene{7, 2} &&
+                std::ranges::none_of(game.state()->worldSchedule->events, matchesFollowUp),
+            "The award follow-up did not dispatch after reopening");
 }
 void campaignInfection(const ContentSet &selected, const ContentSet &failing,
                        const SessionState &seed, const fs::path &home) {

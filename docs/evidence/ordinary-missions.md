@@ -3373,6 +3373,29 @@ The scoped file queries preserve sparse ordering and exact title, encryption
 and size. The selected rule owns matching, aggregation and consequences.
 [Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
 
+#### Campaign variable delivery awards
+
+The special delivery branch of `MissionGenerator::IsMissionComplete_Special`
+at `0x0812f940` checks objective 10 on the pinned Linux program at saved
+revision `1792877132011:57ded7a6:8`. It counts the first unencrypted file for
+each numbered fragment 0 through 9 and sums their sizes. A zero sum leaves
+the assignment active, with a distinct response when the unencrypted reader
+program is present.
+
+The positive branch at `0x0812fbef..0x0812fc85` converts the sum to a
+percentage of 50 units, truncates it, and uses that percentage of 37,500
+credits. The two x87 conversions truncate toward zero. The reader adds
+12,500 credits, and signed division and multiplication round the result to
+a multiple of 100. It credits the account and changes Neuromancer by -200.
+`Person::Update` at `0x08163a20` removes the reported assignment after a true
+return. This branch applies no Uplink rating change. The branch sets bit
+`0x400` and schedules type 13 seven days from completion.
+
+The [selected award host](../content/mail.md#variable-awards-for-delivery-replies)
+allows a reply to compute its own payment from the delivery bank and supply
+independent rating deltas. The submitted files, payment and follow-up in the
+incoming-mail check are synthetic. The built-in objective handler is open.
+
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
 campaign phase to `IsMissionComplete_MaidenFlight` at `0x0814f860`. The

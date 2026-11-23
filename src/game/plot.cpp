@@ -190,6 +190,7 @@ struct PlotHosts {
     bool sceneInfectionTarget = false;
     bool randomPersonStatus = false;
     bool readSpecialAssignment = false;
+    bool specialAward = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -501,25 +502,31 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }});
             }
         }
-        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
-                [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
-            const auto number = specialNumber(args[0]);
+        const auto pendingSpecial = [&, specialNumber, findSpecial, finished](const ScriptValue &value) -> const SessionMission * {
+            const auto number = specialNumber(value);
             const auto assignment = findSpecial(number);
-            if (assignment == candidate.missions.end()) return false;
+            if (assignment == candidate.missions.end()) return nullptr;
             require(candidate.progress.has_value(), "Special mission progress is unavailable");
-            if (finished(number)) return false;
-            const auto id = assignment->id;
-            const auto payment = assignment->payment;
-            const auto difficulty = static_cast<std::int32_t>(assignment->difficulty);
-            const auto receipt = sceneText(args[2], 127);
+            return finished(number) ? nullptr : &*assignment;
+        };
+        struct SpecialAward {
+            std::int32_t payment;
+            std::optional<std::int32_t> uplink, neuromancer;
+        };
+        const auto settleSpecial = [&](const SessionMission &assignment, SpecialAward award,
+                                       const ScriptValue &receiptKey) {
+            const auto id = assignment.id;
+            const auto number = *assignment.specialMission;
+            const auto receipt = sceneText(receiptKey, 127);
             candidate.randomSeed = random.state();
-            auto settled = preparePlayerBalanceChange(content, candidate, payment, receipt, cancellation);
-            settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Uplink, difficulty, cancellation);
+            auto settled = preparePlayerBalanceChange(content, candidate, award.payment, receipt, cancellation);
+            if (award.uplink)
+                settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Uplink, *award.uplink, cancellation);
             std::erase_if(settled.missions, [id](const auto &mission) { return mission.id == id; });
             settled.progress->specialMissions = std::bit_cast<std::int32_t>(
                 std::bit_cast<std::uint32_t>(settled.progress->specialMissions) | (std::uint32_t{1} << number));
-            const auto moralScore = std::get<bool>(args[1]) ? -difficulty : difficulty;
-            settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Neuromancer, moralScore, cancellation);
+            if (award.neuromancer)
+                settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Neuromancer, *award.neuromancer, cancellation);
 
             // Recovery callers still borrow the current computer and scheduler.
             candidate.account = std::move(settled.account);
@@ -533,8 +540,32 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.creditRating = settled.creditRating;
             candidate.randomSeed = settled.randomSeed;
             random = SessionRandom(candidate.randomSeed);
+        };
+        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
+                [pendingSpecial, settleSpecial](auto args) -> ScriptValue {
+            const auto *assignment = pendingSpecial(args[0]);
+            if (!assignment) return false;
+            const auto difficulty = static_cast<std::int32_t>(assignment->difficulty);
+            const auto moralScore = std::get<bool>(args[1]) ? -difficulty : difficulty;
+            settleSpecial(*assignment, {assignment->payment, difficulty, moralScore}, args[2]);
             return true;
         }});
+        if (capabilities.specialAward) {
+            hosts.push_back({"complete_special_award", {Integer, Integer, Integer, Integer, String}, Boolean,
+                    [pendingSpecial, settleSpecial](auto args) -> ScriptValue {
+                const auto *assignment = pendingSpecial(args[0]);
+                if (!assignment) return false;
+                const auto payment = integer(args[1]);
+                require(payment >= 0, "Special mission award must be nonnegative");
+                const auto uplink = integer(args[2]);
+                const auto neuromancer = integer(args[3]);
+                settleSpecial(*assignment,
+                    {payment, uplink == 0 ? std::nullopt : std::optional(uplink),
+                     neuromancer == 0 ? std::nullopt : std::optional(neuromancer)},
+                    args[4]);
+                return true;
+            }});
+        }
     }
     if (capabilities.inspectInfection) {
         hosts.push_back({"campaign_computer_address", {String}, String, [&](auto args) -> ScriptValue {
@@ -1184,7 +1215,7 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v5") || requirements.contains("plot-reply-v6") ||
         requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
-        requirements.contains("plot-reply-v11");
+        requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1195,7 +1226,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool inspectDisruption = selected.requirements.contains("plot-reply-v11");
+    const bool specialAward = selected.requirements.contains("plot-reply-v12");
+    const bool inspectDisruption = specialAward || selected.requirements.contains("plot-reply-v11");
     const bool inspectInfection = inspectDisruption || selected.requirements.contains("plot-reply-v10");
     const bool phase = inspectInfection || selected.requirements.contains("plot-reply-v9");
     const bool faction = phase || selected.requirements.contains("plot-reply-v8");
@@ -1219,7 +1251,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
                                      .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection,
-                                     .inspectDisruption = inspectDisruption},
+                                     .inspectDisruption = inspectDisruption, .specialAward = specialAward},
                                     std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
         return {std::get<bool>(result.result), result.effects};
