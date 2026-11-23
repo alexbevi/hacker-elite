@@ -215,6 +215,38 @@ that Linux rule. Later warm-up ticks can therefore consume different numbers
 of mission draws across the two native builds. The standalone comparison
 through world construction and update callbacks remains open.
 
+#### Comparing the standalone opening
+
+A temporary probe linked against the standalone session libraries prepared a
+new session using the macOS retail data and the base pack. A second run
+supplied the recorded libc values for seed 123456 and compared each requested
+draw range. The first 460 requests aligned, from the four opening draws
+through Government's location retries, address draws and the first word
+selection for its central mainframe.
+
+At draw 461 the base pack requested another word from the 2,500-slot pool.
+macOS requested the mutation count with bound 5. Its complex password
+generator at `0x1001154a0` selects one word before mutating it. The pinned
+Linux function at `0x0813fe10` checks the length of a separate word before
+selecting the word to mutate. The base pack follows the Linux behavior.
+[Password evidence](password-administration.md#company-and-lan-password-draws)
+
+The diagnostic run used a temporary pack copy that omitted the Linux-only
+word checks, and supplied the raw draw to standalone stock backfill where
+macOS maps it to a bound in `Company::Grow` at `0x1000d3560`. With those
+adjustments the requests aligned through draw 1,336. The next macOS draw
+selects a level-zero subcluster with bound 7 at `0x1000fe267`, inside the
+level-two LAN constructor at `0x100100e30`. Standalone asks for the first
+node threshold with bound 1,024 in the original level-two layout selected
+by the previous draw. The native constructor breakpoint places this fork
+in fixed-service generation for the game site's owning company. The
+native run made 1,794 draws before the Player and random-world constructors.
+
+This compares requested ranges along one captured path. The diagnostic
+changes were confined to the temporary probe and pack copy. Comparisons
+after the level-two LAN fork need to align at constructor or update
+boundaries because the layouts consume different draw sequences.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

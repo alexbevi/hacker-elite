@@ -82,6 +82,12 @@ The company vector compares successive births and their final RNG. The
 Internal Services, mainframe and LAN constructor checks also compare
 credentials and RNG with an independent model of the vacant-slot draws.
 
+The macOS 1.6.9 complex generator at `0x1001154a0`, saved revision
+`1792887617858:2b0e7620:3`, calls its word selector at `0x1001153e0` once and
+then calls `RandomNumber(5)`. This differs from the pinned Linux generator's
+separate length-check selection. The [opening comparison](session-start-date.md#comparing-the-standalone-opening)
+reaches this difference in Government's central mainframe.
+
 ### Record database password draws
 
 In the same Linux x86 program, `GenerateInternationalAcademicDatabase`

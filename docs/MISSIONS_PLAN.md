@@ -14,7 +14,9 @@ and [financial missions](evidence/financial-missions.md).
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the Linux
-  scheduler's second pass. Finish the remaining
+  scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
+  reaches the fixed-service level-two LAN fork after accounting for the
+  complex-password variant. Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
