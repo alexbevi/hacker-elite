@@ -297,9 +297,20 @@ The first standalone person entered the criminal gate and made two
 conviction attempts, at 12 raw draws each. The first macOS person and
 both first Agents took the one-draw path. Academic choices, bank accounts
 and generated transaction histories depend on the sampled person and
-world. The comparison establishes the record order and sampled draw
-paths. The later academic and financial branches still need replay with
-equivalent inputs.
+world.
+
+A separate academic replay used the native age for each of the 80 people.
+It fed the 31-bit samples to standalone's normal calculation and mapped
+the bounded choices with the macOS conversion at `0x10011ac10`. The base
+rule consumed every recorded academic draw at the expected width. It matched
+the ability score and the count and presence of qualifications reconstructed
+from the macOS ability and age thresholds. The probe covered ages on either
+side of the college gate and abilities 6 through 98. It checked 36 university
+and 36 professional qualification selections. This compared the draw stream
+and branch outcomes for those records. Field bytes and floating-point
+rounding boundaries remain outside this check.
+
+The later financial branches still need replay with equivalent inputs.
 
 #### Comparing the first warm-up sweep
 

@@ -159,7 +159,7 @@ and [test-selection policy](TESTING.md).
   at their own boundaries. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   records draw totals by callback and verifies the Linux mission cadence
-  across standalone warm-up. Replay of later record branches and callback
+  across standalone warm-up. Replay of the financial branches and callback
   outcomes remains open.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
