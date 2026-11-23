@@ -310,9 +310,46 @@ allocation-cursor draw of bound 999,999 after stock initialization.
 The macOS company constructor at `0x100137860` orders public access,
 Internal Services, mainframe, LAN, access terminals and stock before the
 bank wrapper adds its public bank. The standalone trace verified that
-order. The cohort totals include the different placement retries, generated
-LAN graphs and computer contents. Those child branches still need
-comparison with matched inputs.
+order.
+
+##### Comparing generated computer contents
+
+The macOS capture and the standalone run with matched company dimensions
+both construct 37 computers of each kind below. The native address draws
+at `0x100137e52` identify the start of each computer after placement.
+Standalone records each selected factory's entry and return. The totals
+include placement, files, logs and administrator passwords.
+
+| Factory | macOS draws | Standalone draws |
+| --- | ---: | ---: |
+| Internal Services | 8,618 | 8,291 |
+| Central mainframe | 8,559 | 8,381 |
+| LAN | 9,370 | 9,083 |
+
+The LAN totals include 1,725 draws for native layouts and 1,349 for the
+original standalone layouts. The files and logs that follow the layout can
+be compared separately. A replay used the native draws for bank capacity,
+file count and file properties, and used the raw log draws to select from
+each standalone location pool. The macOS location converter
+`0x10013b010` walks left subtree, node, right subtree. The pinned Linux
+converter walks node, left subtree, right subtree, as standalone does.
+[Constructor log source order](ordinary-missions.md#constructor-log-source-order)
+
+The macOS Internal Services, mainframe and LAN constructors
+(`0x100138100`, `0x100138a80` and `0x1000fd730`) draw the optional
+encryption level before compression. The value at `Data+0x50` comes from
+the first level draw when both flags are set. The macOS Decrypter at
+`0x100078910` clears that field. The pinned Linux builders draw compression
+first. The probe put those two draws in Linux order for the 278 files that
+set both flags. [Linux mainframe construction](ordinary-missions.md#central-mainframe-construction)
+
+All 111 replayed file banks matched the capacity and first-fit placements
+reconstructed from the native draws. The standalone factories retained
+1,064 files with matching types, sizes, encryption and compression levels.
+The 540 log entries had equal visible and original copies. The comparison
+covers the sampled banks, which had room for every file. Exact names, log
+source addresses, LAN layouts and constructor credentials remain outside
+the replay.
 
 #### Comparing person and Agent construction
 

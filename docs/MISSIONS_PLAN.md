@@ -19,7 +19,9 @@ and [financial missions](evidence/financial-missions.md).
   complex-password variant, then resumes at the next fixed site and verifies
   the remaining eight constructor sequences. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
-  growth and alignment draws. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
+  growth and alignment draws. The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
+  replays file and log generation for their 111 Internal Services, mainframe
+  and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
   that follow each birth. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)

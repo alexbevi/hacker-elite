@@ -163,7 +163,9 @@ and [test-selection policy](TESTING.md).
   constructors at their own boundaries. The [company
   comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   verifies the constructor sequence and replays size, growth and alignment
-  for 30 ordinary and seven bank companies. The [population
+  for 30 ordinary and seven bank companies. The [computer replay](evidence/session-start-date.md#comparing-generated-computer-contents)
+  covers file and log generation in their 111 Internal Services, mainframe
+  and LAN computers. The [population
   comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks constructor order and [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
   at their own boundaries. The [first sweep
