@@ -260,6 +260,13 @@ struct Tour {
         if(checkError) if(auto error=desktop.takeError()) throw std::runtime_error(stage+": "+*error);
     }
     void frames(unsigned count) { while(count--)frame(); }
+    void pressReturn() {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        event.key.key = SDLK_RETURN;
+        desktop.event(event, ++f.now);
+    }
     std::shared_ptr<Button> button(std::string id) {
         const auto b=desktop.buttons().get(id);require(bool(b),"Missing control "+id);return b;
     }
@@ -402,7 +409,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         t.frame(true, 1000);
         require(caption->caption.ends_with(routerNote), "Router note did not reach the entry page");
     };
-    const auto enter = [&] {
+    const auto enter = [&](bool finishWelcome) {
         t.click("hud_lanview");
         t.click("lansystem 15");
         t.click("lan_connect");
@@ -422,8 +429,23 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         require(game.atLanMainServer() && t.button("lan_main_server_ok")->bounds.w > 0 &&
                 !game.remotePrincipal() && !t.desktop.buttons().get("highsecurity_proceed"),
                 "Path did not show the unauthenticated LAN welcome");
-        capture("lan-main-server-entry.bmp");
-        t.click("lan_main_server_ok");
+        const auto welcome = t.button("messagescreen_message");
+        require(welcome->caption.empty(), "Main-server welcome skipped the start of its reveal");
+        if (finishWelcome) {
+            game.state()->speed = 0;
+            constexpr std::string_view fullWelcome =
+                "Connected to the LAN main server. Verify your identity to access its services.";
+            t.frame(true, 1000);
+            require(!welcome->caption.empty() && welcome->caption != fullWelcome && fullWelcome.starts_with(welcome->caption),
+                    "Main-server welcome did not reveal gradually");
+            t.frame(true, 1000);
+            require(welcome->caption == fullWelcome, "Main-server welcome did not finish its reveal");
+            game.state()->speed = 1;
+            capture("lan-main-server-entry.bmp");
+            t.click("lan_main_server_ok");
+        } else {
+            t.pressReturn();
+        }
         require(t.button("highsecurity_maintitle")->caption == "Authentication Server" &&
                 t.button("highsecurity_systemtitle 0")->caption == "UserID / password verification" &&
                 t.button("highsecurity_systemtitle 1")->caption == "Voice Print Analysis",
@@ -433,7 +455,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     const auto physical = game.lanConnectionEpoch();
     require(!game.enterLanNode(std::array<std::uint32_t, 2>{3, 15}), "Unlinked path changed LAN authority");
     rejects([&] { game.preparePasswordAuthentication("lan-fixture-password", {}); });
-    enter();
+    enter(true);
     capture("lan-main-server-parent.bmp");
     t.click("highsecurity_proceed");
     require(!game.remoteIdentity(), "An incomplete LAN parent granted access");
@@ -453,7 +475,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
             !t.desktop.buttons().contains(oldField) && !game.remoteIdentity(), "Leaving the node retained its PasswordScreen");
     t.frames(6);
     require(!game.passwordBreaker(breaker), "Leaving the node retained its Password Breaker target");
-    enter();
+    enter(false);
     t.row(SecurityChallengeKind::Password);
     t.button("passwordscreen_password")->caption = "wrong";
     t.frames(2);
@@ -648,6 +670,9 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lansystem 1");
     t.click("lansystem 2");
     t.click("lan_connect");
+    const auto welcome = t.button("messagescreen_message");
+    require(welcome->caption.empty() && t.button("lan_log_server_ok")->bounds.w > 0,
+            "Log-server welcome did not start its reveal with OK available");
     game.state()->worldNextUpdate = game.state()->date - 1;
     t.frame();
     require(game.atLanLogServer() && game.lanPursuit().phase == LanPursuitPhase::Alert &&
@@ -655,7 +680,13 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Entering the log server lost pursuit or granted access");
     const auto entries = [&] { return game.state()->findComputer(f.address)->logs->entries().size(); };
     const auto before = entries();
-    t.click("lan_log_server_ok");
+    if (f.name == "lan-log-server" && !restore) {
+        require(!welcome->caption.empty() && !welcome->caption.ends_with("password to continue."),
+                "Log-server welcome did not reveal gradually");
+        t.pressReturn();
+    } else {
+        t.click("lan_log_server_ok");
+    }
     t.frames(4);
     require(t.button("passwordscreen_maintitle")->caption == "Log Server", "Log server did not open its own password page");
     t.button("passwordscreen_password")->caption = "wrong";

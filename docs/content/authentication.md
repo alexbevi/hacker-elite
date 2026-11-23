@@ -1033,8 +1033,9 @@ Router and direct modem notes also appear when the gateway lacks LAN View.
 
 A saved `main-server` node requires known PasswordScreen difficulty 500 and an
 ordered password/voice parent. The ordinary dial still opens the first router.
-A fully discovered staged path opens the main server's welcome. OK enters the
-parent. The first row uses the separate password field, including the checked
+A fully discovered staged path opens the main server's welcome and starts its
+two-second caption reveal. OK or Return opens the parent during or after the
+reveal. The first row uses the separate password field, including the checked
 Password Breaker target. The voice row uses the captured company administrator
 and the shared Voice Analyser. Both child returns publish only their scoped
 result. Proceed calls the selected high-security rule, which aggregates the
@@ -1109,8 +1110,9 @@ records the timers, state branches and default and replacement checks.
 
 ### Captured LAN log servers
 
-The `log-server` node provides a welcome and a separate difficulty-300
-PasswordScreen. Password Breaker binds to that screen's current node and
+The `log-server` node reveals its welcome over two seconds. OK or Return
+can open the separate difficulty-300 PasswordScreen as soon as the welcome
+appears. Password Breaker binds to that screen's current node and
 physical connection. Successful entry prepares the password evidence and the
 physical LAN's Logs page before publishing the grant. The selected
 `world.authentication` rule sees the `lan-log-server` role for

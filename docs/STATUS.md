@@ -68,6 +68,8 @@ and [test-selection policy](TESTING.md).
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.
+  Main and log server welcomes reveal over two seconds. OK or Return can
+  open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.
   [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
   follows the captured route, starts an active trace and can disconnect the

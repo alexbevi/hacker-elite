@@ -2097,7 +2097,10 @@ replacement rule cannot reveal a link from an inaccessible target.
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateMainServer`
 `0x08127f30` attaches a company-titled Local Area Network welcome and OK to a
-kind-5 node. The welcome leads to Authentication Server / Authorisation required.
+kind-5 node. `MessageScreenInterface::Create` `0x080a5400` registers a
+2,000 ms caption reveal. OK (`0x080a59e0`) and Return (`0x080a5890`)
+open the configured next page at any point during or after the reveal.
+The welcome leads to Authentication Server / Authorisation required.
 Its ordered rows are UserID / password verification and Voice Print Analysis.
 The first opens PasswordScreen (difficulty 500), with easy, regular or complex
 password generation chosen by the captured security argument. The second opens
@@ -2121,11 +2124,13 @@ starting with the active main-server node.
 
 The [captured main-server contract](../content/authentication.md#captured-lan-main-server)
 uses a persisted kind and the shared password/voice, menu and console rules.
-It uses original English welcome copy and requires known challenge facts.
+The shared caption controller reveals the original English welcome. Entry
+requires known challenge facts.
 The [selected LAN factory](../content/world.md#selected-lan-creation) supplies
 these facts for generated layouts. `lan-main-server-contract` covers
-default and replacement voice playback, staged entry, child retirement, the
-permission split, missing-kernel disconnect and a fresh-process reopen.
+staged entry, the welcome reveal, Return during the reveal, default and
+replacement voice playback, child retirement, the permission split,
+missing-kernel disconnect and a fresh-process reopen.
 
 #### Main-server guard locks
 
@@ -2214,20 +2219,24 @@ tick. The RNG remains the standalone session RNG.
 Read-only recovery on the pinned Linux x86 program at revision
 `1792877132011:57ded7a6:3` follows `LoadLAN` at `0x0812da90` into
 `GenerateLogServer` at `0x081279e0`. The constructor adds kind 16 and chains
-a company-titled welcome to a difficulty-300 PasswordScreen. Security argument
-1 selects the easy password pool, 2 the regular pool and other values the
-complex generator. The accepted password opens a LogScreen with target 0 on
+a company-titled welcome to a difficulty-300 PasswordScreen. The welcome
+uses the shared `MessageScreen`, with the same reveal and input as the main
+server. Security argument 1 selects the easy password pool, 2 the regular
+pool and other values the complex generator. The accepted password opens a
+LogScreen with target 0 on
 the physical LAN computer. The constructor leaves the log screen's next page
 at -1, so Close at `0x080a4420` does not navigate. Entry into the node wakes
 the [administrator](#lan-administrator-pursuit) before password acceptance.
 
 Selected LAN factories may author a log server and its node-local password.
-The standalone uses an original English welcome, the checked PasswordScreen,
-and the physical computer's paired logs. The accepted-password evidence, scoped
-log grant and page are published together. `lan-log-server-contract` checks
-authored routing, Password Breaker binding, pursuit, log access, selected
-permission denial, failed page preparation and fresh-process restore. The
-default layout factory's routes retain their existing nodes.
+The standalone reveals its original English welcome and accepts OK or Return
+before completion. It uses the checked PasswordScreen and the physical
+computer's paired logs. The accepted-password evidence, scoped log grant and
+page publish together. `lan-log-server-contract` checks
+authored routing, Return during the reveal, Password Breaker binding, pursuit,
+log access, selected permission denial, failed page preparation and
+fresh-process restore. The default layout factory's routes retain their
+existing nodes.
 
 #### Constructor log source order
 
