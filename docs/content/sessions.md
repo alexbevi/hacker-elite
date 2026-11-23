@@ -105,11 +105,21 @@ The scene saves the two IDs as `opening-lead` and `opening-runner-up`.
 The lead's home uses the existing password page and difficulty 50. It
 keeps a saved bank and supplies a zero-capacity bank when none was allocated.
 Scene 3 is scheduled for four days plus one hour draw from 0 through
-11. The default keeps that successor retained. If the home is unavailable,
+11. If the home is unavailable,
 the bulletin and roles persist and the Player receives a notice before any
 successor draw. A short cohort also receives the notice. Runtime v401 adds
 the availability query. The standalone bulletin, notice and fixed home
 password use original content.
+
+`plot-scene-v28` inherits version 27 and adds
+`agent_news(type, headline_key, details_key, saved_role) -> boolean`.
+It looks up the saved Person ID and captures its Agent alias in the
+`alias` details argument. An absent role or unavailable alias returns false.
+Act 1 scene 3 uses the saved runner-up and publishes an original bulletin.
+It schedules scene 4 for two days plus one hour drawn from 0 through 11.
+If the role is unavailable, it sends the inquiry notice. The phase still
+advances. The notice path consumes no draw and schedules no successor.
+Runtime v402 adds the news host.
 
 #### Campaign scene queue
 
@@ -127,9 +137,9 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v27` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v28` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scene 2, the directory assignment (12, 1), and its follow-up (13, 1).
+scenes 2 and 3, the directory assignment (12, 1), and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due

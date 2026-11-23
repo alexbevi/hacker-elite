@@ -152,7 +152,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
         requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
         requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
-        requirements.contains("plot-scene-v27");
+        requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -224,6 +224,7 @@ struct PlotHosts {
     bool specialDelivery = false;
     std::optional<PlotDeliveryClaim> deliveryClaim{};
     bool inspectAgentHome = false;
+    bool agentNews = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -260,6 +261,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 "Plot grant code fields must fit the access-code protocol");
         return {grantAddress(args[0]), login.empty() ? passwordAccessCode(secret) : userIdAccessCode(login, secret)};
     };
+    const auto appendNews = [&](std::span<const ScriptValue> args, MessageArguments details = {}) {
+        active();
+        require(candidate.news && candidate.news->size() < 4096, "Plot news history is unavailable or full");
+        candidate.news->insert(candidate.news->begin(), {candidate.date, integer(args[0]), {}, {},
+            sceneText(args[1], 127), sceneText(args[2], 16383, std::move(details))});
+    };
     std::vector<ScriptHostFunction> hosts{
         {"random", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
             active();
@@ -271,10 +278,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }},
         {"news", {Integer, String, String}, Nil, [&](auto args) -> ScriptValue {
-            active();
-            require(candidate.news && candidate.news->size() < 4096, "Plot news history is unavailable or full");
-            candidate.news->insert(candidate.news->begin(), {candidate.date, integer(args[0]), {}, {},
-                sceneText(args[1], 127), sceneText(args[2], 16383)});
+            appendNews(args);
             return {};
         }}};
     PlotEffects effects;
@@ -1034,6 +1038,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(validPlotRole(role), "Invalid plot role");
         return role;
     };
+    if (capabilities.agentNews) {
+        hosts.push_back({"agent_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
+            const auto found = candidate.plotAgents.find(plotRole(args[3]));
+            if (found == candidate.plotAgents.end()) return false;
+            const auto *person = candidate.findPerson(found->second);
+            if (!person || !person->agent || person->agent->handle.empty()) return false;
+            appendNews(args, {{"alias", person->agent->handle}});
+            return true;
+        }});
+    }
     if (capabilities.roles) {
         hosts.push_back({"remember_agent", {String, Integer}, Nil, [&](auto a) -> ScriptValue {
             const auto &role = plotRole(a[0]);
@@ -1289,7 +1303,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool inspectAgentHome = selected.requirements.contains("plot-scene-v27");
+    const bool agentNews = selected.requirements.contains("plot-scene-v28");
+    const bool inspectAgentHome = agentNews || selected.requirements.contains("plot-scene-v27");
     const bool specialDelivery = inspectAgentHome || selected.requirements.contains("plot-scene-v26");
     const bool readSpecialAssignment = specialDelivery || selected.requirements.contains("plot-scene-v25");
     const bool randomPersonStatus = readSpecialAssignment || selected.requirements.contains("plot-scene-v24");
@@ -1332,7 +1347,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
-                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome},
+                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

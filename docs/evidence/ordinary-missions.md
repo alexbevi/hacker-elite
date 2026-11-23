@@ -116,12 +116,14 @@ score and name-tree order, plus checked updates to the existing personal
 computer. A synthetic scene exercises those updates through the scheduler,
 rollback, saved reopen, and authentication UI. The default scene now runs
 from the generated first save. It uses original news, notice and password
-content and leaves the successor retained. Native home construction
+content and schedules its successor. Native home construction
 `0x081565f0` leaves the embedded bank at its default empty capacity. Standalone
 represents that bank with zero capacity when opening Files for the first time.
 An incompatible or missing home takes the notice path. A short cohort also
 receives the notice without recording roles. The startup check covers the
-missing-computer branch and guards the successor draw. Scene 3 effects remain open.
+missing-computer branch and guards the successor draw. The
+[scene 3 check](../content/sessions.md#first-campaign-scene) resumes
+that deadline and records news using the saved alias.
 
 #### Parallel campaign scenes
 
@@ -155,10 +157,17 @@ and order. The built-in scene still needs its story and mail delivery sequence.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
 
 <a id="campaign-computer-logs"></a>
-`Run_Act1Scene4` at `0x0814c7c0` resolves a company mainframe and appends
-three logs in order. Each calls `WorldGenerator::GetRandomLocation` at
-`0x08154e50` for its source and stores a single-space owner. That selector
-draws one index from the location-name tree's key array. `Run_Act1Scene5`
+`Run_Act1Scene4` at `0x0814c7c0` checks the saved lead and runner-up,
+in that order, before publishing a bulletin using both aliases. It then
+resolves ARC's generated central mainframe name. When the mainframe is
+missing, the incompatibility notice comes after the published bulletin and
+before any draw. The successful branch appends three deletion log entries
+in order. Each calls `WorldGenerator::GetRandomLocation` at `0x08154e50`
+for its source and stores a single-space owner. That selector draws one
+index from the location-name tree's key array. After all three logs the
+scene draws an hour below 12 and schedules scene 5 for seven days plus that
+hour. This branch order was checked in revision `1792877132011:57ded7a6:8`.
+`Run_Act1Scene5`
 at `0x0814bfd0` appends one entry to the mainframe after the Agent's
 connection, with raw `unknown` source and owner. It resolves the Agent's
 personal computer afterward.
@@ -229,8 +238,9 @@ name or person takes the incompatible-save notice branch before any news
 or RNG draw. A successful lookup uses the runner-up's alias at Agent
 `+0x260` in one news item's details. It sets scene 4 for the current
 date plus two days and one `RandomNumber(12)` hour draw. The standalone
-opening captures that role by Person ID. Scene 3 still needs to use it
-in the bulletin and schedule scene 4.
+opening captures that role by Person ID. Scene 3 now publishes an original
+bulletin with that alias and saves the scene 4 deadline. The startup check
+also covers the missing role, exact hour draw and restored bulletin.
 
 ### Company and computer facts
 

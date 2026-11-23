@@ -3,13 +3,17 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and scene == 2) or (scene == 1 and (act == 12 or act == 13))
+    return (act == 1 and (scene == 2 or scene == 3)) or (scene == 1 and (act == 12 or act == 13))
+end
+
+local inquiry = "org.hackerelite.base:plot.inquiry."
+local function inquiry_unavailable()
+    host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
 end
 
 local function open_inquiry(date)
-    local prefix = "org.hackerelite.base:plot.inquiry."
     host.set_campaign_phase(1, 2)
-    host.news(0, prefix .. "headline", prefix .. "details")
+    host.news(0, inquiry .. "headline", inquiry .. "details")
     local lead, second, lead_score, second_score
     for i = 1, host.agent_count() do
         if host.agent_status(i) == 0 then
@@ -31,7 +35,16 @@ local function open_inquiry(date)
             return
         end
     end
-    host.notice(0, "internal@Uplink.net", prefix .. "sender", prefix .. "unavailable", prefix .. "unavailable-details")
+    inquiry_unavailable()
+end
+
+local function continue_inquiry(date)
+    host.set_campaign_phase(1, 3)
+    if not host.agent_news(0, inquiry .. "doubts-headline", inquiry .. "doubts-details", "opening-runner-up") then
+        inquiry_unavailable()
+        return
+    end
+    host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 1, 4)
 end
 
 local function delivery_company()
@@ -71,8 +84,12 @@ end
 
 local function run(date, act, scene)
     if not admits(act, scene) then error("Scene handler is unavailable") end
-    if act == 1 then
+    if act == 1 and scene == 2 then
         open_inquiry(date)
+        return nil
+    end
+    if act == 1 and scene == 3 then
+        continue_inquiry(date)
         return nil
     end
     if act == 13 then

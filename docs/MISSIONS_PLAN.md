@@ -153,8 +153,9 @@ initial Revelation and Faith versions and Act 1 scene 2 deadline. The
 supports the scene's password, Files and Mail settings pages.
 [Act 1 scene 2](content/sessions.md#first-campaign-scene) now dispatches from
 the generated first save. It publishes news, saves two Agent roles, protects
-the lead's home and schedules scene 3. Reopening preserves those effects.
-Recover scene 3 and the remaining campaign handlers.
+the lead's home and schedules scene 3. After reopening, scene 3 uses the
+saved runner-up for its bulletin and schedules scene 4. Recover [scene 4](evidence/ordinary-missions.md#campaign-computer-logs) and
+the remaining campaign handlers.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

@@ -101,6 +101,8 @@
     "remote.console.run.started": "Program started.",
     "plot.inquiry.headline": "Uplink opens a security inquiry",
     "plot.inquiry.details": "Uplink is reviewing reports of unauthorized research on its network.",
+    "plot.inquiry.doubts-headline": "Uplink agent questions ARC research",
+    "plot.inquiry.doubts-details": {"format": "icu-mf1", "text": "{alias} has asked ARC to account for its network research.", "arguments": {"alias": "string"}},
     "plot.inquiry.sender": "Uplink Operations",
     "plot.inquiry.unavailable": "Inquiry source unavailable",
     "plot.inquiry.unavailable-details": "The inquiry has been suspended. A contact or personal computer needed for the inquiry is unavailable.",
