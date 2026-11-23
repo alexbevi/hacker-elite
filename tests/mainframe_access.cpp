@@ -208,6 +208,8 @@ struct Fixture {
             }
             if (pursuit()) {
                 target.security.systems = {{1, 5, true, false}, {4, 5, true, false}};
+                // Keep the physical trace active while the test advances the LAN timers.
+                target.security.speed = 1000;
                 state.population->people[0].ratings.uplink = 5;
                 state.population->people[1].ratings.uplink = 0;
                 auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
@@ -637,6 +639,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lansystem 1");
     t.click("lansystem 2");
     t.click("lan_connect");
+    game.state()->worldNextUpdate = game.state()->date - 1;
     t.frame();
     require(game.atLanLogServer() && game.lanPursuit().phase == LanPursuitPhase::Alert &&
                 !game.permitsRemote(RemoteOperation::ReadLogs),
@@ -742,6 +745,10 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     Tour t(f, renderer);
     t.dial("hud_lanview");
     game.state()->speed = 1;
+    const auto admittedTick = [&](unsigned elapsed = 110) {
+        game.state()->date = game.state()->worldNextUpdate + 1;
+        t.frame(true, elapsed);
+    };
     t.frame();
     require(progress.phase == LanPursuitPhase::Dormant && !game.security()->progress.tracing,
             "Entering a router woke the LAN administrator");
@@ -752,7 +759,14 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
     t.click("hud_lanview"); t.click("lansystem 15"); t.click("lan_connect");
     (void)t.desktop.takeSoundCommands();
-    t.frame();
+    if (!custom && !failure) {
+        game.state()->date = game.state()->worldNextUpdate;
+        const auto seed = game.state()->randomSeed;
+        t.frame();
+        require(progress.phase == LanPursuitPhase::Dormant && game.state()->randomSeed == seed,
+                "LAN pursuit advanced at the world-update deadline");
+    }
+    admittedTick();
     require(progress.phase == LanPursuitPhase::Alert && progress.delay > 0 && !progress.administrator &&
             !game.security()->progress.tracing, "Main server did not start the alert countdown");
     const auto alarm = t.desktop.takeSoundCommands();
@@ -764,12 +778,18 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     else require(progress.delay >= 5000 && progress.delay <= 15000 && progress.delay % 1000 == 0,
                  "Default pursuit did not use integral native seconds");
 
-    t.frame(true, progress.delay - 1);
+    admittedTick(progress.delay - 1);
     require(progress.phase == LanPursuitPhase::Alert, "LAN administrator entered before its deadline");
-    t.frame(true, 1);
+    if (!custom) {
+        const auto seed = game.state()->randomSeed;
+        t.frame(true, 1);
+        require(progress.phase == LanPursuitPhase::Alert && game.state()->randomSeed == seed,
+                "Elapsed LAN timer bypassed the world-update gate");
+    }
+    admittedTick(1);
     require(progress.phase == LanPursuitPhase::Following && progress.administrator == 3 &&
             game.security()->progress.tracing, "Administrator arrival did not start a trace at the route entry");
-    t.frame(true, progress.delay);
+    admittedTick(progress.delay);
     require(progress.administrator == 7, "Administrator skipped the intervening hub");
 
     t.click("hud_lanview");
@@ -781,16 +801,16 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(pixels && SDL_ReadSurfacePixel(pixels.get(), hub.x, hub.y + 5, &r, &g, &b, nullptr) &&
             r == 225 && g == 75 && b == 59, "LAN View did not mark the administrator at the hub");
     t.click("lan_back"); t.click("lan_back");
-    t.frame(true, progress.armedAt + progress.delay - f.now);
+    admittedTick(progress.armedAt + progress.delay - f.now);
     require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15,
             "Retracting the staged path did not restart pursuit");
     t.click("lansystem 7"); t.click("lansystem 15"); t.click("lan_title");
-    t.frame(true, progress.armedAt + progress.delay - f.now);
-    t.frame(true, progress.delay);
-    t.frame(true, progress.delay);
+    admittedTick(progress.armedAt + progress.delay - f.now);
+    admittedTick(progress.delay);
+    admittedTick(progress.delay);
     require(progress.administrator == 15 && progress.phase == LanPursuitPhase::Following,
             "Administrator did not follow the rebuilt path");
-    t.frame(true, 1);
+    admittedTick(1);
     require(progress.phase == LanPursuitPhase::Caught && investigator().missions.size() == 1,
             "Arrival committed catch effects before the catch tick");
 
@@ -810,12 +830,11 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.monitorDeadline) + 1;
     } else if (!custom && !failure) {
         // Make the next physical trace hop due on the same tick as the LAN catch.
-        game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.deadline) + 1;
-        auto hop = game.prepareWorldUpdate();
-        game.commitSecurity(hop);
         require(game.state()->connected && game.security()->progress.cursor == 1,
                 "Fixture did not reach the final physical trace hop");
         game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.deadline) + 1;
+    } else {
+        game.state()->date = game.state()->worldNextUpdate + 1;
     }
     const auto before = f.record();
     if (failure) {

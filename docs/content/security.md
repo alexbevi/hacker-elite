@@ -644,8 +644,9 @@ system publication below. Replacements declare world-security-v10 or
 world-security-v11, provide all five exports and handle remote and singleton
 local contexts.
 
-For a timed LAN update, v11 supplies `monitor-update` before administrator pursuit
-and `trace-update` if the pursuit leaves the Player connected. `monitor-update`
+For timed LAN updates, v11 uses `idle(now, next_update)` to check the selected
+world-update gate. On an admitted tick it supplies `monitor-update` before
+administrator pursuit and `trace-update` if the Player remains connected. `monitor-update`
 can start tracing at cursor zero and update monitor state. It preserves the
 physical trace deadline and world-update gate and cannot report a catch.
 `trace-update` preserves the resulting monitor state and can advance the

@@ -1939,9 +1939,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     previous.nextUpdate = source.worldNextUpdate;
     auto random = before.randomSeed;
     std::optional<SessionSecuritySnapshot> afterMonitor;
+    std::optional<std::uint32_t> lanWorldDeadline;
     if (now && world && event == SecurityEvent::Update) {
-        if (const auto *node = currentLanNode()) {
-            if (owner->_rule.phasedLanUpdate()) {
+        const auto *node = currentLanNode();
+        if (node && owner->_rule.phasedLanUpdate())
+            lanWorldDeadline = owner->_rule.idle(context.now, previous.nextUpdate);
+        if (node && (!lanWorldDeadline || *lanWorldDeadline != previous.nextUpdate)) {
+            if (lanWorldDeadline) {
                 const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
                 previous = monitor.state;
                 random = monitor.random.state();
@@ -2000,7 +2004,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->world = true;
         data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
         lost = preparePlayerDisconnect(*data, after, previous);
-        after.worldNextUpdate = owner->_rule.idle(after.date, after.worldNextUpdate);
+        after.worldNextUpdate = lanWorldDeadline ? *lanWorldDeadline : owner->_rule.idle(after.date, after.worldNextUpdate);
         recipients();
         return finish();
     }

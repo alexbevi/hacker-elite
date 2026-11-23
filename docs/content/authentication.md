@@ -1080,8 +1080,11 @@ requires `lan-pursuit-v1`. It exports
 `advance(phase, elapsed_ms, wait_ms, sensitive_node, at_player, has_next)`
 returning an action string, and `investigation_date(game_date)` returning an
 integer game date. The phase strings are `dormant`, `alert`, `following` and
-`caught`. After entry to a captured sensitive node, the game calls the rule on
-a timer boundary or meeting. Supported actions are `none`, `alert`, `follow`,
+`caught`. After entry to a captured sensitive node, the default security rule
+checks timer boundaries and meetings on admitted world ticks. The timer uses
+elapsed milliseconds. If it expires while the game date is at or before the
+world-update deadline, pursuit waits for the next admitted tick. Supported
+actions are `none`, `alert`, `follow`,
 `advance`, `restart`, `meet` and `catch`. Alert, follow, advance and restart
 each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
 the session `random31` draw and extended arithmetic with binary32 stores.

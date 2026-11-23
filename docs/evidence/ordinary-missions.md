@@ -2182,7 +2182,10 @@ player connection. This path skips ordinary advance and assignment effects.
 Read-only reinspection at revision `1792877132011:57ded7a6:8` confirms the
 three phases of `Player::Update` `0x08165760`. `SecurityMonitor::Update`
 `0x0811ec50` can call `Connection::BeginTrace` before `LanMonitor::Update`.
-The final connected-state check guards the physical trace and caught-hack
+`World::Update` `0x081702f0` visits the Person tree only after `Date::After`
+admits the tick. `Player::Update` supplies the gameplay call to
+`LanMonitor::Update`; the wall timer alone cannot advance pursuit. The final
+connected-state check guards the physical trace and caught-hack
 dispatch. The [standalone pursuit](../content/authentication.md#lan-administrator-pursuit)
 uses this order on connected LAN ticks with the selected v11 security rule.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
@@ -2195,7 +2198,9 @@ session RNG vector, staged path changes, a selected delay replacement, a failed
 catch and the named attempt after fresh-process restore. It also checks that
 overdue monitor work can mark paired disconnect logs on a LAN catch tick, the
 LAN catch can precede a due physical trace hop, and a v10 replacement receives
-the combined update event. The RNG remains the standalone session RNG.
+the combined update event. A draw check holds the game date at the world-update
+gate before alert and at an elapsed wall-clock deadline, then admits the next
+tick. The RNG remains the standalone session RNG.
 
 #### LAN log servers
 
