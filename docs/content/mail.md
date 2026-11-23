@@ -885,11 +885,11 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v13`, recipient evaluation calls its stateless
-`handle(date, recipient, body) -> boolean` before ordinary settlement. Both
-queued submissions and saved Player inbox heads pass their raw recipient and
-literal Body. `true` handles the head. `false` continues to ordinary settlement
-on the same private candidate. The callback can use the
+`plot-reply-v1` through `plot-reply-v14`, recipient evaluation can call its
+stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
+Both queued submissions and saved Player inbox heads pass their raw recipient
+and literal body. `true` handles the head. `false` falls through to ordinary
+settlement, except when the campaign defers the head. The callback can use the
 [scene hosts](sessions.md#opening-campaign-state) to publish notices, grants,
 news, Agent computer changes and a successor. Version 2 can also read and
 assign the same saved Agent roles as `plot-scene-v4`. Version 3 also has
@@ -898,10 +898,28 @@ or an empty string for an absent observation. Version 4 adds the
 [special-assignment hosts](sessions.md#special-assignments). The selected rule
 checks the claim and chooses the objective and Neuromancer direction.
 Removal of the processed head publishes with those effects. A callback failure
-retains the captured head and rolls back the private world. The base selection
-retains unhandled heads for its reserved campaign recipients. Other
-recipients continue on the same update. The ordinary default mail rule
-leaves type-0 objective settlement to the selected campaign reply.
+retains the captured head and rolls back the private world. The ordinary
+default mail rule leaves type-0 objective settlement to the campaign reply.
+
+#### Lua-owned campaign mail routing
+
+With `plot-reply-v14`, the selected rule sees Player mail in sessions with a
+world schedule before any check for an active campaign assignment. The rule
+can query `special_assigned(number)`, issue its first assignment with
+`assign_special`, and schedule its successor in the same update.
+
+Return `true` to commit the campaign effects and consume the head. Return
+`false` to discard the campaign effects and continue ordinary mail handling.
+To discard the effects and leave the head queued, call `defer_reply()` and
+return `false`. A deferral still lets other recipients proceed on the same
+tick. Explicitly deferring and returning `true` rejects the update. All three
+outcomes use the existing mail and scheduler save records.
+
+The shipped rule handles matching Directory claims and defers unhandled ARC
+and Arunmor mail in Lua. `plot-reply-v13` providers keep their assignment gate
+and reserved-recipient handling. Sessions without a world schedule retain
+reserved mail through the legacy path. Runtime v410 adds the reply disposition
+and assignment observations.
 
 #### Delivery-bank evidence
 
@@ -1006,14 +1024,22 @@ assignment terms. Runtime v397 adds the new host without save fields.
 
 #### Directory delivery claims
 
-`plot-reply-v13` adds `special_delivery_claim(number) -> string`. The reply
-runs when the Player writes to the contact for a saved special assignment.
-The host returns the assignment's single granted address if the objective
-is active and the literal body contains the captured assignment description.
-Older submissions without captured wording use the saved assignment's
-English description. An unmatched claim returns an empty string.
-Unhandled ARC and Arunmor heads stay queued. Earlier reply providers
-keep their existing routing behavior.
+`plot-reply-v14` gives Lua the active assignment facts it needs to decide
+whether a message is a claim.
+
+| Host | Result |
+| --- | --- |
+| `special_assignment_contact(number) -> string` | Saved contact, or an empty string for an absent or completed assignment. |
+| `special_assignment_description(number) -> string` | The wording captured with the submitted message, or the saved assignment's English description if no wording was captured. An absent or completed assignment returns an empty string. |
+| `special_assignment_link_count(number) -> integer` | Number of granted addresses, or zero for an absent or completed assignment. |
+| `special_assignment_link(number, index) -> string` | Granted address at the zero-based index. An absent assignment or invalid index rejects the operation. |
+| `contains_literal(text, literal) -> boolean` | Test for an exact byte substring. An empty literal matches any text. |
+
+The shipped Lua rule requires a matching contact, a single granted address
+and the assignment wording as a literal substring of the message. Older
+`plot-reply-v13` providers keep `special_delivery_claim(number) -> string`,
+which performs that match in the engine and returns an empty string when the
+claim fails.
 
 The default rule checks objective 10 at the bank captured on the assignment.
 It reads the first unencrypted file for each numbered fragment and recognizes

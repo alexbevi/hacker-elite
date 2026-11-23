@@ -256,6 +256,7 @@ struct PlotHosts {
     bool closeAgentHome = false;
     bool sceneInfectionNews = false;
     bool publishVersionReport = false;
+    bool *deferredReply = nullptr;
 };
 struct PlotRun {
     ScriptValue result;
@@ -320,6 +321,19 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.deferredReply) {
+        hosts.push_back({"defer_reply", {}, Nil, [&](auto) -> ScriptValue {
+            active();
+            *capabilities.deferredReply = true;
+            return {};
+        }});
+        hosts.push_back({"contains_literal", {String, String}, Boolean, [&](auto args) -> ScriptValue {
+            active();
+            const auto &text = std::get<std::string>(args[0]);
+            const auto &literal = std::get<std::string>(args[1]);
+            return text.find(literal) != std::string::npos;
+        }});
+    }
     if (capabilities.readRecoveryGate) {
         hosts.push_back({"campaign_recovery_gate", {}, Integer, [&](auto) -> ScriptValue {
             active();
@@ -692,17 +706,43 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return true;
         }});
         if (const auto *claim = capabilities.deliveryClaim ? &*capabilities.deliveryClaim : nullptr) {
-            hosts.push_back({"special_delivery_claim", {Integer}, String,
-                    [&, claim, pendingSpecial](auto args) -> ScriptValue {
-                const auto *assignment = pendingSpecial(args[0]);
-                if (!assignment || assignment->contact != claim->recipient || assignment->links.size() != 1)
-                    return std::string{};
-                const auto wording = std::ranges::find(claim->draft.claims, assignment->id, &MissionClaim::mission);
-                const auto description = wording != claim->draft.claims.end() ? wording->description :
-                    formatSessionText(content, "en", assignment->description);
-                return !description.empty() && claim->draft.body.find(description) != std::string::npos
-                    ? assignment->links.front() : std::string{};
-            }});
+            const auto description = [&, claim](const SessionMission &assignment) {
+                const auto wording = std::ranges::find(claim->draft.claims, assignment.id, &MissionClaim::mission);
+                return wording != claim->draft.claims.end() ? wording->description :
+                    formatSessionText(content, "en", assignment.description);
+            };
+            if (capabilities.deferredReply) {
+                hosts.push_back({"special_assignment_contact", {Integer}, String, [pendingSpecial](auto args) -> ScriptValue {
+                    const auto *assignment = pendingSpecial(args[0]);
+                    return assignment ? assignment->contact : std::string{};
+                }});
+                hosts.push_back({"special_assignment_description", {Integer}, String,
+                        [pendingSpecial, description](auto args) -> ScriptValue {
+                    const auto *assignment = pendingSpecial(args[0]);
+                    return assignment ? description(*assignment) : std::string{};
+                }});
+                hosts.push_back({"special_assignment_link_count", {Integer}, Integer, [pendingSpecial](auto args) -> ScriptValue {
+                    const auto *assignment = pendingSpecial(args[0]);
+                    return assignment ? std::int64_t(assignment->links.size()) : 0;
+                }});
+                hosts.push_back({"special_assignment_link", {Integer, Integer}, String, [pendingSpecial](auto args) -> ScriptValue {
+                    const auto *assignment = pendingSpecial(args[0]);
+                    const auto index = integer(args[1]);
+                    require(assignment && index >= 0 && static_cast<std::size_t>(index) < assignment->links.size(),
+                            "Special assignment link is out of range");
+                    return assignment->links[index];
+                }});
+            } else {
+                hosts.push_back({"special_delivery_claim", {Integer}, String,
+                        [claim, pendingSpecial, description](auto args) -> ScriptValue {
+                    const auto *assignment = pendingSpecial(args[0]);
+                    if (!assignment || assignment->contact != claim->recipient || assignment->links.size() != 1)
+                        return std::string{};
+                    const auto wording = description(*assignment);
+                    return !wording.empty() && claim->draft.body.find(wording) != std::string::npos
+                        ? assignment->links.front() : std::string{};
+                }});
+            }
         }
         if (capabilities.specialAward) {
             hosts.push_back({"complete_special_award", {Integer, Integer, Integer, Integer, String}, Boolean,
@@ -1551,7 +1591,7 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
-        requirements.contains("plot-reply-v13");
+        requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1562,7 +1602,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool scopedDelivery = selected.requirements.contains("plot-reply-v13");
+    const bool controlsRouting = selected.requirements.contains("plot-reply-v14");
+    const bool scopedDelivery = controlsRouting || selected.requirements.contains("plot-reply-v13");
     const bool specialAward = scopedDelivery || selected.requirements.contains("plot-reply-v12");
     const bool inspectDisruption = specialAward || selected.requirements.contains("plot-reply-v11");
     const bool inspectInfection = inspectDisruption || selected.requirements.contains("plot-reply-v10");
@@ -1578,14 +1619,16 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
-    const bool retainOnDecline = scopedDelivery && isBuiltInPlotRecipient(recipient);
-    if (scopedDelivery && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
+    const bool legacyScope = scopedDelivery && !controlsRouting;
+    const bool retainOnDecline = legacyScope && isBuiltInPlotRecipient(recipient);
+    if (legacyScope && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
             return mission.specialMission && mission.contact == recipient;
         }))
         return {false, {}, retainOnDecline};
     const std::array<ScriptValue, 3> args{std::int64_t(candidate.date), std::string(recipient), draft.body};
     auto &schedule = *candidate.worldSchedule;
-    auto before = retainOnDecline ? std::optional(candidate) : std::nullopt;
+    auto before = controlsRouting || retainOnDecline ? std::optional(candidate) : std::nullopt;
+    bool deferred = false;
     try {
         if (readAttachment && draft.attachment) draft.attachment->validate();
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
@@ -1594,14 +1637,17 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
                                      .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection,
-                                     .inspectDisruption = inspectDisruption, .specialAward = specialAward,
+                                     .inspectDisruption = inspectDisruption, .readSpecialAssignment = controlsRouting,
+                                     .specialAward = specialAward,
                                      .deliveryClaim = scopedDelivery ? std::optional(PlotDeliveryClaim{draft, recipient}) :
-                                         std::nullopt},
+                                         std::nullopt,
+                                     .deferredReply = controlsRouting ? &deferred : nullptr},
                                     std::move(cancellation));
         const auto handled = std::get<bool>(result.result);
+        require(!handled || !deferred, "Plot reply cannot both handle and defer a submission");
         if (!handled && before) {
             candidate = std::move(*before);
-            return {false, {}, true};
+            return {false, {}, deferred || retainOnDecline};
         }
         selectPlotSceneDispatch(content, schedule);
         return {handled, result.effects};

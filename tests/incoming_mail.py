@@ -52,6 +52,36 @@ def fixtures(root, base):
     (folder / 'scripts/flow.lua').write_text(source.replace(route,
         '    if host.person_recipient_known() then return "PLAYER" end'))
 
+    folder = root / 'campaign-contact'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].extend(('plot-reply-v14', 'messageformat-v1'))
+    reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
+    reply['script'] = 'scripts/contact.lua'
+    manifest['behaviors'] = {'reply': reply}
+    manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+    write_json(folder / 'manifest.json', manifest)
+    write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
+        'employer': 'Survey Office', 'objective': 'Survey the relay', 'receipt': 'Relay survey verified',
+        'brief': {'format': 'icu-mf1', 'text': 'Report back to {contact}.', 'arguments': {'contact': 'string'}},
+    }})
+    (folder / reply['script']).write_text("""return {handle=function(date, recipient, body)
+        if recipient ~= "dispatch@survey.net" then return false end
+        if body == "Request a survey" and not host.special_assigned(17) then
+            host.assign_special(17, 5, 271, recipient, "org.example.flow:employer",
+                "org.example.flow:objective", "org.example.flow:brief")
+            host.schedule_scene(date + 600, 30, 1)
+            return true
+        end
+        if body == "Verified survey" then
+            return host.complete_special_award(17, 413, 0, 0, "org.example.flow:receipt")
+        end
+        host.schedule_scene(date + 900, 30, 2)
+        host.random(1, 100)
+        if body == "Hold this request" then host.defer_reply() end
+        return false
+    end}""")
+
     for name in ('trace-mail-order', 'trace-mail-error'):
         folder = root / name
         manifest = gameplay_pack(folder)

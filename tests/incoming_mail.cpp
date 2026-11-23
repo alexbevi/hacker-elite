@@ -29,6 +29,83 @@ template<class F> void rejects(F operation) {
     }
     throw std::runtime_error("Expected incoming-mail rejection");
 }
+void campaignContact(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
+    constexpr auto contact = "dispatch@survey.net";
+    auto input = seed;
+    input.generation = 0;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotRevelationVersion = 0.1f;
+    input.progress = SessionProgress{};
+    input.bootComplete = true;
+    fs::create_directory(home);
+    auto checkpoint = input.profile;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+            "Cannot create the campaign contact checkpoint");
+    const SessionStorage storage(home);
+    storage.save(input, selected);
+    auto opening = prepareSession(storage, selected, input.profile, {});
+    GameSession game;
+    game.publish(opening, selected);
+    const auto send = [&](std::string_view body) {
+        auto queued = game.prepareMailSend({contact, "Survey", std::string(body), {}}, "en");
+        require(queued.outcome() == MailAdmission::Queued, "The custom campaign contact could not receive mail");
+        game.commitMailSend(queued);
+    };
+    const auto update = [&] {
+        auto &world = *game.state();
+        world.worldNextUpdate = world.date - 1;
+        const auto before = world;
+        auto candidate = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "Campaign contact published before acceptance");
+        game.commitSecurity(candidate);
+    };
+    auto &world = *game.state();
+    const auto before = world;
+    send("Ordinary request");
+    update();
+    require(world.mail->pending.empty() && world.missions == before.missions &&
+                world.worldSchedule == before.worldSchedule && world.randomSeed == before.randomSeed,
+            "A campaign reply that passed to ordinary mail leaked its prepared effects");
+
+    send("Request a survey");
+    update();
+    require(world.mail->pending.empty() && world.missions.size() == before.missions.size() + 1 &&
+                world.missions.back().specialMission == 17 && world.missions.back().payment == 271 &&
+                world.missions.back().contact == contact && world.worldSchedule->pendingPlots.size() == 1 &&
+                world.worldSchedule->pendingPlots.front().date == world.date + 600 &&
+                world.worldSchedule->pendingPlots.front().act == 30,
+            "The selected campaign rule could not issue and schedule its first objective from mail");
+    game.save(storage, selected);
+    auto reopened = prepareSession(storage, selected, input.profile, {});
+    require(reopened.state()->sameWorld(world), "The initial assignment or its follow-up changed on reload");
+    game.publish(reopened, selected);
+
+    auto &resumed = *game.state();
+    const auto assigned = resumed;
+    send("Unverified survey");
+    update();
+    require(resumed.mail->pending.empty() && resumed.missions == assigned.missions &&
+                resumed.account.balance == assigned.account.balance,
+            "A report that failed the pack's success condition settled the assignment");
+    send("Verified survey");
+    update();
+    require(resumed.mail->pending.empty() && resumed.missions == before.missions &&
+                resumed.account.balance == assigned.account.balance + 413 &&
+                (resumed.progress->specialMissions & (1 << 17)) != 0,
+            "A verified report did not settle with the reward chosen by the pack");
+    const auto completed = resumed;
+    send("Hold this request");
+    const auto held = resumed.mail->pending;
+    update();
+    require(resumed.mail->pending == held && resumed.missions == completed.missions &&
+                resumed.worldSchedule == completed.worldSchedule && resumed.randomSeed == completed.randomSeed,
+            "A deferred reply consumed its submission or published prepared effects");
+    game.save(storage, selected);
+    const auto saved = prepareSession(storage, selected, input.profile, {});
+    require(saved.state()->sameWorld(resumed), "The settled objective, follow-up or deferred mail changed on reload");
+}
 enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
                      const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
@@ -1098,6 +1175,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     personal.commitSecurity(deliveredReply);
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
+    campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);
     campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,

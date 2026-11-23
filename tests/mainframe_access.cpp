@@ -1284,7 +1284,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         };
         const auto balance = world.account.balance;
         const auto messageCount = world.messages.size();
-        dispatchReport("Unrelated note");
+        dispatchReport(std::string(32768, 'x'));
         require(world.mail->pending.empty() && world.messages.size() == messageCount && objectiveCount() == 1,
                 "A message without the assignment name was handled as a directory claim");
         dispatchReport(claim);

@@ -42,9 +42,23 @@ local function award(units, reader)
     return (credits // 100) * 100
 end
 
+local function delivery_address(recipient, body)
+    local objective = 10
+    if host.special_assignment_contact(objective) ~= recipient or host.special_assignment_link_count(objective) ~= 1 then
+        return nil
+    end
+    local wording = host.special_assignment_description(objective)
+    if wording ~= "" and host.contains_literal(body, wording) then
+        return host.special_assignment_link(objective, 0)
+    end
+end
+
 local function handle(date, recipient, body)
-    local address = host.special_delivery_claim(10)
-    if address == "" then return false end
+    local address = delivery_address(recipient, body)
+    if not address then
+        if recipient == "internal@ARC.net" or recipient == "internal@Arunmor.net" then host.defer_reply() end
+        return false
+    end
     local count = host.delivery_slot_count(address)
     if count < 0 then error("Directory delivery bank is unavailable") end
     local seen, units, reader = {}, 0, false
