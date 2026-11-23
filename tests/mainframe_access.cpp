@@ -1159,11 +1159,12 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     }
     t.click("lan_radio_test");
     t.click("hud_lanview");
-    node(hub);
+    node(relay);
     t.click("lan_connect");
     t.frame(true, 3100);
-    require(game.currentLanNode()->id == hub && network().find(receiver)->visibility == 0,
-            "Leaving the transmitter did not cancel the pending test");
+    require(game.currentLanNode()->id == relay && network().find(receiver)->visibility == 0 &&
+                status->caption == "Ready to transmit",
+            "Changing transmitters carried the previous signal into the new node");
     t.click("hud_lanview");
     node(transmitter);
     t.click("lan_connect");
@@ -1217,9 +1218,14 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(game.currentLanNode()->id == relay && std::ranges::equal(game.lanPath(), relayPath) &&
             !game.stageLanPath(repeatedPath), "Ordinary path staging appended a repeated receiver");
     t.click("lan_radio_test");
+    const auto relayStartedAt = f.now;
+    t.frame(true, 97);
+    t.click("lan_radio_test");
     t.click("hud_lanview");
     require(t.button("lan_title")->bounds.w, "LAN View did not open during the pending transmission");
-    t.frame(true, 3100);
+    t.frame(true, 1499 - (f.now - relayStartedAt));
+    require(game.currentLanNode()->id == relay, "Repeated activation finished before its due step");
+    t.frame(true, 1);
     require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
             "A second transmission lost the intervening hops");
     require(!t.button("lan_title")->bounds.w, "A successful transmission left LAN View open");

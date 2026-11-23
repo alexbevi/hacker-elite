@@ -221,6 +221,7 @@ if __name__ == '__main__':
                     host.lan_link(address, 5, 6, 3, 4, 1)
                     host.lan_link(address, 5, 8, 3, 5, 1)
                     host.lan_link(address, 2, 5, 3, 6, 1)
+                    host.lan_link(address, 3, 8, 3, 7, 1)
                     return address
                 end}
             """

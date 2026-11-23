@@ -146,7 +146,8 @@ struct PublicServicePage::State {
             std::array<RemoteText, 3> status;
             std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
             std::shared_ptr<Button> readout, statusLabel;
-            std::optional<std::uint32_t> started;
+            std::vector<std::uint32_t> signalDeadlines;
+            std::size_t signalStep = 0;
             enum Status { Ready, Testing, Miss } current = Ready;
         };
         std::optional<RadioPage> transmitter;
@@ -854,10 +855,7 @@ struct PublicServicePage::State {
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
     }
     void syncLanPage() {
-        if (lan->transmitter && (!atRadioTransmitter() || lan->parked)) {
-            lan->transmitter->started.reset();
-            setRadioStatus(LanView::RadioPage::Ready);
-        }
+        if (!atRadioTransmitter() || lan->parked) resetRadio();
         buttons.get("messagescreen_subtitle")->caption = lanSubtitle().text;
         if (auto *page = nodeStatusPage(); page && !lan->parked) {
             page->reveal.reset();
@@ -876,21 +874,26 @@ struct PublicServicePage::State {
         radio.current = status;
         radio.statusLabel->caption = radio.status[status].text;
     }
-    void startRadio() {
-        auto &radio = *lan->transmitter;
-        if (radio.started) return;
-        setRadioStatus(LanView::RadioPage::Testing);
-        radio.started = now;
+    void resetRadio() {
+        if (!lan->transmitter) return;
+        lan->transmitter->signalDeadlines.clear();
+        lan->transmitter->signalStep = 0;
+        setRadioStatus(LanView::RadioPage::Ready);
     }
-    void updateRadio() {
-        if (!atRadioTransmitter() || lan->parked || !lan->transmitter->started) return;
-        const auto elapsed = now - *lan->transmitter->started;
-        if (elapsed < 3100 || elapsed >= 0x80000000U) return;
-        lan->transmitter->started.reset();
+    void advanceRadio(std::uint32_t when) {
+        constexpr std::array delays{700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250};
+        auto &radio = *lan->transmitter;
+        if (radio.signalStep < delays.size()) {
+            radio.signalDeadlines.push_back(when + delays[radio.signalStep]);
+            if (radio.signalStep++ == 0) setRadioStatus(LanView::RadioPage::Testing);
+            return;
+        }
+        radio.signalStep = 0;
         setRadioStatus(LanView::RadioPage::Miss);
         try {
             if (!session.connectLanRadio(*shared.content)) return;
         } catch (...) {
+            radio.signalDeadlines.clear();
             error = "LAN radio selection failed";
             return;
         }
@@ -900,6 +903,20 @@ struct PublicServicePage::State {
         lan->open = false;
         refreshLan();
         syncLanPage();
+    }
+    void startRadio() { advanceRadio(now); }
+    void updateRadio() {
+        if (!atRadioTransmitter() || lan->parked) return;
+        auto &deadlines = lan->transmitter->signalDeadlines;
+        const auto until = [&](std::uint32_t deadline) { return std::int32_t(deadline - now); };
+        while (!deadlines.empty()) {
+            const auto next = std::ranges::min_element(deadlines, {}, until);
+            if (until(*next) > 0) break;
+            const auto when = *next;
+            deadlines.erase(next);
+            // A delayed frame can process several steps without stretching the signal.
+            advanceRadio(when);
+        }
     }
     CatalogSelection radioFrequencyText(std::string_view key, int frequency) const {
         return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.radio." +
@@ -951,6 +968,7 @@ struct PublicServicePage::State {
             lan->path.erase(afterSelection, lan->path.end());
             lan->open = false;
         }
+        if (atRadioTransmitter()) resetRadio();
         if (modemPasswordPending()) {
             request = PublicServiceRequest::LanNodePassword;
         } else if (lan->parked) {
@@ -1338,10 +1356,7 @@ void PublicServicePage::parkLan(bool keepViewOpen) {
     auto &s = *_state;
     if (!keepViewOpen) s.lan->open = false;
     s.lan->parked = true;
-    if (s.lan->transmitter) {
-        s.lan->transmitter->started.reset();
-        s.setRadioStatus(State::LanView::RadioPage::Ready);
-    }
+    s.resetRadio();
     s.setLanControls();
 }
 void PublicServicePage::resumeLan() {
@@ -1442,7 +1457,7 @@ bool PublicServicePage::animating() const {
     return s.live() && ((s.reveal && s.reveal->active()) ||
         (s.launcher && s.launcher->reveal.active()) ||
         (s.simulation && std::ranges::any_of(s.simulation->pulses, [](const auto &pulse) { return pulse.has_value(); })) ||
-        (s.lan && s.lan->transmitter && s.lan->transmitter->started) ||
+        (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         (page && !s.lan->parked && page->reveal && page->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
