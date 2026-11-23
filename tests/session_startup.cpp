@@ -520,6 +520,104 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
             "Reopening failed to dispatch the follow-up with the saved role");
 }
 
+void verifyInquiryLogs(GameSession &game, const ContentSet &content,
+                       const SessionStorage &storage, const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {1, 4});
+    const auto &computers = world.companyWorld->computers;
+    const auto target = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
+    require(target != computers.end() && target->logs, "The generated ARC mainframe lacks a log bank");
+    const auto address = target->address;
+    const auto roles = world.plotAgents;
+    const auto lead = world.findPerson(roles.at("opening-lead"))->agent->handle;
+    const auto runner = world.findPerson(roles.at("opening-runner-up"))->agent->handle;
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto atDeadline = game.prepareWorldUpdate();
+    game.commitSecurity(atDeadline);
+    require(world.plotPhase == PlotScene{1, 3} && campaignEvent(world, {1, 4}) == deadline,
+            "The inquiry log scene ran on the equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto bank = *world.findComputer(address)->logs;
+    constexpr std::array details{"Deleted file r7-engine.dat", "Deleted file r7-samples.dat", "Deleted file r7-notes.dat"};
+    const auto checkLog = [&](const AccessLogPair &pair, std::size_t index) {
+        require(pair.visible && pair.visible == pair.original && pair.visible->date == world.date &&
+                    pair.visible->owner == " " && pair.visible->type == 1 && pair.visible->suspicious == 0 &&
+                    pair.visible->data[0] == details[index] && !pair.visible->data[1] && !pair.visible->data[2],
+                "The inquiry log lost its date, metadata, order or paired original");
+    };
+    enum class SceneInput { Ready, MissingRole, MissingBank };
+    const auto checkScene = [&](SceneInput input) {
+        auto candidate = world;
+        if (input == SceneInput::MissingRole) candidate.plotAgents.erase("opening-lead");
+        if (input == SceneInput::MissingBank)
+            std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address)->logs.reset();
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        (void)runPlotScene(content, candidate, schedule, {1, 4}, {});
+        require(candidate.plotPhase == PlotScene{1, 4}, "The inquiry log scene did not advance its phase");
+        if (input != SceneInput::Ready) {
+            require(candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
+                        schedule.pendingPlots.empty() && candidate.messages.size() == world.messages.size() + 1 &&
+                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        candidate.news->size() == world.news->size() + (input == SceneInput::MissingBank ? 1 : 0),
+                    "The inquiry log scene did not preserve the native compatibility-check order");
+            return;
+        }
+
+        const auto locations = namePreorder(world.hosts.size(), [&](auto index) -> std::string_view {
+            return world.hosts[index].address;
+        });
+        SessionRandom random(world.randomSeed);
+        const auto &entries = candidate.findComputer(address)->logs->entries();
+        require(entries.size() == bank.entries().size() + details.size() &&
+                    std::ranges::equal(entries.begin(), entries.begin() + bank.entries().size(),
+                                       bank.entries().begin(), bank.entries().end()),
+                "The scene overwrote existing log entries or failed to append three new ones");
+        for (std::size_t i = 0; i < details.size(); ++i) {
+            const auto &entry = entries[bank.entries().size() + i];
+            checkLog(entry, i);
+            const auto location = random.draw(1, static_cast<std::int32_t>(locations.size())) - 1;
+            require(entry.visible->source == world.hosts[locations[location]].address,
+                    "The scene did not use the expected location draw");
+        }
+        const auto date = world.date + 7 * 86400 + 3600 * random.draw(0, 11);
+        require(candidate.randomSeed == random.state() &&
+                    schedule.pendingPlots == std::vector{PlotSceneEvent{date, sequence, 1, 5}},
+                "The inquiry log scene did not draw its successor hour after all three sources");
+    };
+    checkScene(SceneInput::MissingRole);
+    checkScene(SceneInput::MissingBank);
+    checkScene(SceneInput::Ready);
+
+    const auto before = world;
+    auto pending = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The inquiry log scene published before commit");
+    game.commitSecurity(pending);
+    require(world.plotPhase == PlotScene{1, 4} && world.plotAgents == roles &&
+                world.news->size() == before.news->size() + 1 &&
+                world.worldSchedule->pendingPlots.size() == 1 &&
+                world.worldSchedule->pendingPlots.front().act == 1 &&
+                world.worldSchedule->pendingPlots.front().scene == 5,
+            "The reopened inquiry did not publish its bulletin and save scene 5");
+    const auto &story = world.news->front();
+    require(story.type == 0 && story.date == world.date && story.details &&
+                std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.response-headline" &&
+                std::get<SessionText>(*story.details).arguments == MessageArguments{{"lead", lead}, {"runner", runner}},
+            "The inquiry bulletin lost the two saved aliases");
+    const auto &published = world.findComputer(address)->logs->entries();
+    require(published.size() >= bank.entries().size() + details.size(), "The live scene omitted a deletion log");
+    for (std::size_t i = 0; i < details.size(); ++i)
+        checkLog(published[published.size() - details.size() + i], i);
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The inquiry bulletin, logs or successor changed on reopen");
+}
+
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
                              const Resources::Reader &reader) {
     const auto deadline = campaignEvent(firstSave, {1, 2});
@@ -621,8 +719,9 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
         if (hasRunnerUp) {
             SessionRandom random(resumed.randomSeed);
             const auto date = candidate.date + 2 * 86400 + 3600 * random.draw(0, 11);
-            require(candidate.randomSeed == random.state() &&
-                        schedule.pendingPlots == std::vector{PlotSceneEvent{date, previousSequence, 1, 4}},
+            const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plot);
+            require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
+                        next != schedule.events.end() && next->date == date && next->sequence == previousSequence,
                     "The inquiry follow-up did not use exactly one saved hour draw");
         } else {
             require(candidate.randomSeed == resumed.randomSeed && candidate.news == resumed.news &&
@@ -641,9 +740,8 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     game.commitSecurity(continueScene);
     require(resumed.plotPhase == PlotScene{1, 3} && resumed.plotAgents == roles &&
                 resumed.news->size() == newsCount + 1 &&
-                resumed.worldSchedule->pendingPlots.size() == 1 &&
-                resumed.worldSchedule->pendingPlots.front().act == 1 &&
-                resumed.worldSchedule->pendingPlots.front().scene == 4,
+                resumed.worldSchedule->pendingPlots.empty() &&
+                campaignEvent(resumed, {1, 4}).date >= resumed.date + 2 * 86400,
             "The inquiry follow-up did not publish its news and save scene 4");
     const auto &story = resumed.news->front();
     require(story.type == 0 && story.date == resumed.date &&
@@ -651,8 +749,10 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                 story.details && std::get<SessionText>(*story.details).arguments.at("alias") == MessageArgument(alias),
             "The inquiry follow-up lost the reopened Agent's alias");
     game.save(storage, content);
-    const auto continued = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    auto continued = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
     require(continued.state()->sameWorld(resumed), "The inquiry follow-up changed on reopen");
+    game.publish(continued, content);
+    verifyInquiryLogs(game, content, storage, reader);
 }
 
 void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool beforeWarmUp) {

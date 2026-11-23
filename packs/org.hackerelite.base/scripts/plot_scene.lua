@@ -3,7 +3,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and (scene == 2 or scene == 3)) or (scene == 1 and (act == 12 or act == 13))
+    return (act == 1 and scene >= 2 and scene <= 4) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -45,6 +45,26 @@ local function continue_inquiry(date)
         return
     end
     host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 1, 4)
+end
+
+local function record_inquiry_logs(date)
+    host.set_campaign_phase(1, 4)
+    if not host.agent_pair_news(0, inquiry .. "response-headline", inquiry .. "response-details",
+            "opening-lead", "opening-runner-up") then
+        inquiry_unavailable()
+        return
+    end
+    local mainframe = host.scene_log_address("ARC Central Mainframe")
+    if mainframe == "" then
+        inquiry_unavailable()
+        return
+    end
+    local locations = host.location_count()
+    for _, detail in ipairs({"deleted-engine", "deleted-samples", "deleted-notes"}) do
+        local source = host.location_address(host.random(1, locations))
+        host.append_scene_log(mainframe, source, " ", inquiry .. detail)
+    end
+    host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 1, 5)
 end
 
 local function delivery_company()
@@ -90,6 +110,10 @@ local function run(date, act, scene)
     end
     if act == 1 and scene == 3 then
         continue_inquiry(date)
+        return nil
+    end
+    if act == 1 and scene == 4 then
+        record_inquiry_logs(date)
         return nil
     end
     if act == 13 then

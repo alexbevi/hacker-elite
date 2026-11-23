@@ -152,7 +152,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
         requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
         requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
-        requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28");
+        requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
+        requirements.contains("plot-scene-v29");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -225,6 +226,7 @@ struct PlotHosts {
     std::optional<PlotDeliveryClaim> deliveryClaim{};
     bool inspectAgentHome = false;
     bool agentNews = false;
+    bool inquiryLogs = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -408,8 +410,23 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return std::string(personalMailStatusName(found->status));
         }});
     }
+    const auto computerNamed = [&](const ScriptValue &key) -> const SessionComputer * {
+        active();
+        const auto &name = std::get<std::string>(key);
+        require(!name.empty() && name.size() <= 63 && name.find('\0') == name.npos, "Invalid campaign computer name");
+        if (!candidate.companyWorld) return nullptr;
+        const auto &computers = candidate.companyWorld->computers;
+        const auto found = std::ranges::find(computers, name, &SessionComputer::name);
+        return found == computers.end() ? nullptr : &*found;
+    };
     std::vector<std::size_t> locationOrder;
     if (capabilities.computerLogs) {
+        if (capabilities.inquiryLogs) {
+            hosts.push_back({"scene_log_address", {String}, String, [&](auto args) -> ScriptValue {
+                const auto *computer = computerNamed(args[0]);
+                return computer && computer->logs ? computer->address : std::string{};
+            }});
+        }
         hosts.push_back({"location_count", {}, Integer, [&](auto) -> ScriptValue {
             active();
             return std::int64_t(candidate.hosts.size());
@@ -649,14 +666,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     }
     if (capabilities.inspectInfection) {
         hosts.push_back({"campaign_computer_address", {String}, String, [&](auto args) -> ScriptValue {
-            active();
-            const auto &name = std::get<std::string>(args[0]);
-            require(!name.empty() && name.size() <= 63 && name.find('\0') == name.npos,
-                    "Invalid campaign computer name");
-            if (!candidate.companyWorld) return std::string{};
-            const auto &computers = candidate.companyWorld->computers;
-            const auto found = std::ranges::find(computers, name, &SessionComputer::name);
-            return found != computers.end() ? found->address : std::string{};
+            const auto *computer = computerNamed(args[0]);
+            return computer ? computer->address : std::string{};
         }});
         const auto computer = [&](const ScriptValue &address) -> const SessionComputer & {
             active();
@@ -1038,13 +1049,27 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(validPlotRole(role), "Invalid plot role");
         return role;
     };
+    const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
+        const auto found = candidate.plotAgents.find(plotRole(key));
+        if (found == candidate.plotAgents.end()) return {};
+        const auto *person = candidate.findPerson(found->second);
+        return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
+    };
     if (capabilities.agentNews) {
         hosts.push_back({"agent_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
-            const auto found = candidate.plotAgents.find(plotRole(args[3]));
-            if (found == candidate.plotAgents.end()) return false;
-            const auto *person = candidate.findPerson(found->second);
-            if (!person || !person->agent || person->agent->handle.empty()) return false;
-            appendNews(args, {{"alias", person->agent->handle}});
+            const auto alias = roleAlias(args[3]);
+            if (alias.empty()) return false;
+            appendNews(args, {{"alias", std::string(alias)}});
+            return true;
+        }});
+    }
+    if (capabilities.inquiryLogs) {
+        hosts.push_back({"agent_pair_news", {Integer, String, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
+            const auto lead = roleAlias(args[3]);
+            if (lead.empty()) return false;
+            const auto runner = roleAlias(args[4]);
+            if (runner.empty()) return false;
+            appendNews(args, {{"lead", std::string(lead)}, {"runner", std::string(runner)}});
             return true;
         }});
     }
@@ -1303,7 +1328,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool agentNews = selected.requirements.contains("plot-scene-v28");
+    const bool inquiryLogs = selected.requirements.contains("plot-scene-v29");
+    const bool agentNews = inquiryLogs || selected.requirements.contains("plot-scene-v28");
     const bool inspectAgentHome = agentNews || selected.requirements.contains("plot-scene-v27");
     const bool specialDelivery = inspectAgentHome || selected.requirements.contains("plot-scene-v26");
     const bool readSpecialAssignment = specialDelivery || selected.requirements.contains("plot-scene-v25");
@@ -1347,7 +1373,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
-                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews},
+                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
+                    .inquiryLogs = inquiryLogs},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

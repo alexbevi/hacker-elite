@@ -137,9 +137,9 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v28` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v29` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 and 3, the directory assignment (12, 1), and its follow-up (13, 1).
+scenes 2 through 4, the directory assignment (12, 1), and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -356,6 +356,23 @@ The bank appends at its current extent and captures the independent original.
 Existing slots retain their order and edited values. The scene and its log
 writes publish together. An unavailable or full bank rejects the scene.
 The existing log fields retain the captured text across save and reopen.
+
+`plot-scene-v29` inherits version 28. It adds
+`agent_pair_news(type, headline_key, details_key, lead_role, runner_role) -> boolean`.
+It resolves the roles in argument order and captures their aliases as
+`lead` and `runner` in the details. A role without a saved alias returns
+false before publication. `scene_log_address(name) -> string` returns the
+address of the first exact computer name when it has a captured log bank.
+An absent computer or log bank returns an empty string.
+
+In Act 1 scene 4 the default rule advances the phase and checks both roles
+before publishing the original bulletin. A missing target then produces a
+notice without discarding the bulletin or drawing RNG. The successful scene
+draws three location indices and appends three deletion entries with original
+file names and the native log metadata. It draws one final hour and
+schedules scene 5 for seven days plus that hour. Runtime v403 adds the two
+hosts. The startup check covers both missing-input branches, draw order,
+paired originals and reopening before dispatch and after publication.
 [Native scene log writes](../evidence/ordinary-missions.md#campaign-computer-logs)
 
 ### Personal computer mail

@@ -177,8 +177,11 @@ Both scenes use the current world date and set Data1 only.
 flag zero. `LogBank::AddLog` at `0x0811b7b0` takes index -1, uses the
 visible array extent, and copies an original at the same index. The read
 used the pinned Linux program at revision `1792877132011:57ded7a6:3`.
-The selected scene chooses the target, source, owner and detail. Standalone
-uses the saved location index and the shared paired log bank.
+The default scene 4 uses the saved location index and shared paired log
+bank. Its bulletin and log text use original content. The startup check
+dispatches scene 4 after reopening. It checks the missing-role and
+missing-bank branches, the order of the four draws, three paired entries,
+and the saved scene 5 deadline.
 [Selected log hosts](../content/sessions.md#campaign-computer-logs)
 
 <a id="campaign-agent-actions"></a>
@@ -189,6 +192,9 @@ After their existence checks, it passes the mainframe address to
 used for [NPC mission route evidence](npc-trace-publication.md#file-attempts-and-establishconnection),
 including the final reset to the Agent's local host. The scene then appends
 a separate access log to the mainframe and resolves the Agent's home.
+Revision `1792877132011:57ded7a6:8` confirms that this Agent is the saved
+lead at plot `+0x8c` and that the mainframe belongs to ARC. Missing home
+takes the notice branch after the connection and mainframe log.
 
 `Data::SetDetails` at `0x08111960` sets type 1, size 3, encryption 5,
 compression 0, binary32 version 0.7 and software type 0. The size field
@@ -198,7 +204,9 @@ at +0x48 is also the slot count used by `DataBank::PutData` at
 `DataBank::PutData` at `0x08112540`. It does not branch on its returned
 success value before setting up mail controls. Standalone rejects the entire
 private scene if placement fails. Selected scenes supply their own file
-metadata and growth.
+metadata and growth. The native success path installs the two mail rows,
+sets the lead's status to 2, publishes a bulletin using the lead's alias,
+then schedules Act 1 scene 7 for five days plus a single hour draw below 12.
 [Selected Agent action hosts](../content/sessions.md#campaign-agent-actions)
 
 <a id="campaign-personal-mail"></a>

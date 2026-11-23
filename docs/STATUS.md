@@ -200,7 +200,8 @@ and [test-selection policy](TESTING.md).
   stores both initial campaign program versions and the first scene's deadline and
   queue identity. The default scene publishes its bulletin, records the two
   ranked Agents and protects the lead's home. Scene 3 uses the saved
-  runner-up's alias and retains the scene 4 deadline.
+  runner-up's alias. Scene 4 publishes both aliases, appends three ARC
+  mainframe logs and retains the scene 5 deadline.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),
