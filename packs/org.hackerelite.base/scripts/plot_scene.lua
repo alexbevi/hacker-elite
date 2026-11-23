@@ -3,13 +3,19 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7)) or (scene == 1 and (act == 12 or act == 13))
+    return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
+        (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local inquiry_password = "relayarchive"
 local warning_row = 2
 local warning_recipient = "all-agents@Uplink.net"
+local function inquiry_warning()
+    local address = host.personal_mail_address(warning_row, warning_recipient)
+    return address, host.personal_mail_state(address, warning_row)
+end
+
 local function inquiry_unavailable()
     host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
 end
@@ -99,8 +105,8 @@ end
 
 local function deliver_inquiry_warning(date)
     host.set_campaign_phase(1, 7)
-    local mail_address = host.personal_mail_address(warning_row, warning_recipient)
-    if host.personal_mail_state(mail_address, warning_row) ~= "cancelled" then
+    local mail_address, state = inquiry_warning()
+    if state ~= "cancelled" then
         local lead = host.remembered_agent("opening-lead")
         if lead == 0 then
             inquiry_unavailable()
@@ -123,6 +129,15 @@ local function deliver_inquiry_warning(date)
         end
     end
     host.schedule_scene(date + 3600 * (2 + host.random(0, 11)), 1, 8)
+end
+
+local function report_inquiry_warning(date)
+    host.set_campaign_phase(1, 8)
+    local _, state = inquiry_warning()
+    if state ~= "cancelled" then
+        host.news(0, inquiry .. "warning-headline", inquiry .. "warning-details")
+    end
+    host.schedule_scene(date + 3 * 86400 + 3600 * host.random(0, 11), 2, 1)
 end
 
 local function delivery_company()
@@ -180,6 +195,10 @@ local function run(date, act, scene)
     end
     if act == 1 and scene == 7 then
         deliver_inquiry_warning(date)
+        return nil
+    end
+    if act == 1 and scene == 8 then
+        report_inquiry_warning(date)
         return nil
     end
     if act == 13 then

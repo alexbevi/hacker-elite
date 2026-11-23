@@ -160,8 +160,10 @@ scheduling scene 5. [Scene 5](content/sessions.md#campaign-agent-actions)
 records the lead's connection and copy log, deposits an encrypted file,
 queues two outgoing messages and schedules scene 7. [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
-Both paths schedule scene 8. Finish scene 8 and the remaining campaign
-handlers.
+Both paths schedule scene 8, which publishes the bulletin only for an
+uncancelled warning and saves the transition into Act 2. Finish [Act 2's
+opening](evidence/ordinary-missions.md#act-2-inquiry-transition) and the
+remaining campaign handlers.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

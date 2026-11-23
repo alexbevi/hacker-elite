@@ -520,6 +520,63 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
             "Reopening failed to dispatch the follow-up with the saved role");
 }
 
+void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                           const Resources::Reader &reader, SessionState cancelled) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {1, 8});
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{1, 7} && campaignEvent(world, {1, 8}) == deadline,
+            "The inquiry bulletin ran on the equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto checkStory = [](const SessionState &candidate, std::size_t previousCount) {
+        require(candidate.news->size() == previousCount + 1, "The warning did not produce one bulletin");
+        const auto &story = candidate.news->front();
+        require(story.type == 0 && story.date == candidate.date && story.details &&
+                    std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.warning-headline" &&
+                    std::get<SessionText>(*story.details).key == "org.hackerelite.base:plot.inquiry.warning-details",
+                "The inquiry bulletin lost its type, date or story text");
+    };
+    const auto checkDispatch = [&](SessionState candidate, bool wasCancelled) {
+        candidate.date = campaignEvent(candidate, {1, 8}).date + 1;
+        const auto news = candidate.news;
+        const auto mail = candidate.personalMail;
+        SessionRandom random(candidate.randomSeed);
+        const auto date = candidate.date + 3 * 86400 + 3600 * random.draw(0, 11);
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        (void)runPlotScene(content, candidate, schedule, {1, 8}, {});
+        require(candidate.plotPhase == PlotScene{1, 8} && candidate.randomSeed == random.state() &&
+                    candidate.personalMail == mail && schedule.pendingPlots == std::vector{PlotSceneEvent{date, sequence, 2, 1}},
+                "The inquiry bulletin did not preserve the mail queue and draw exactly one Act 2 deadline");
+        if (wasCancelled) {
+            require(candidate.news == news, "A cancelled warning produced a bulletin");
+        } else {
+            checkStory(candidate, news->size());
+        }
+    };
+    checkDispatch(std::move(cancelled), true);
+    checkDispatch(world, false);
+
+    const auto before = world;
+    auto pending = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The inquiry bulletin published before commit");
+    game.commitSecurity(pending);
+    checkStory(world, before.news->size());
+    const auto &next = world.worldSchedule->pendingPlots;
+    require(world.plotPhase == PlotScene{1, 8} && next.size() == 1 && next.front().act == 2 && next.front().scene == 1,
+            "The inquiry bulletin did not preserve the transition to Act 2");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The inquiry bulletin or Act 2 deadline changed on reopen");
+}
+
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, const std::string &mainframe) {
     auto &world = *game.state();
@@ -566,16 +623,17 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     cancelled.plotAgents.erase("opening-lead");
     std::ranges::find(cancelled.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
     auto cancelledSave = decodeSessionRecord(encodeSessionRecord(cancelled, content), world.profile, content);
-    const auto cancelledQueue = runWarning(cancelledSave);
-    require(cancelledQueue.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 1, 8}} &&
+    cancelledSave.worldSchedule = runWarning(cancelledSave);
+    const auto cancelledEvent = campaignEvent(cancelledSave, {1, 8});
+    require(cancelledSave.worldSchedule->pendingPlots.empty() && cancelledEvent.date == successor && cancelledEvent.sequence == sequence &&
                 cancelledSave.randomSeed == random.state() && cancelledSave.personalMail == cancelled.personalMail &&
                 cancelledSave.messages == world.messages && cancelledSave.links == world.links && cancelledSave.codes == world.codes,
             "A saved cancellation did not bypass both compatibility checks and schedule scene 8");
 
     auto direct = world;
-    const auto directQueue = runWarning(direct);
+    direct.worldSchedule = runWarning(direct);
     checkWarning(direct);
-    require(directQueue.pendingPlots == cancelledQueue.pendingPlots && direct.randomSeed == random.state(),
+    require(campaignEvent(direct, {1, 8}) == cancelledEvent && direct.randomSeed == random.state(),
             "Delivery and cancellation used different successor draws");
 
     auto withoutMainframe = world;
@@ -607,15 +665,16 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     checkWarning(world);
     auto expectedMail = before.personalMail;
     expectedMail.back().status = SessionPersonalMail::Status::Sent;
-    const auto &followUp = world.worldSchedule->pendingPlots;
+    const auto followUp = campaignEvent(world, {1, 8});
     require(world.plotPhase == PlotScene{1, 7} && world.messages.size() == before.messages.size() + 1 &&
-                world.personalMail == expectedMail && followUp.size() == 1 && followUp.front().act == 1 &&
-                followUp.front().scene == 8 && followUp.front().date >= world.date + 2 * 3600 &&
-                followUp.front().date <= world.date + 13 * 3600,
-            "The live scene failed to mark only the warning sent and retain scene 8");
+                world.personalMail == expectedMail && world.worldSchedule->pendingPlots.empty() &&
+                followUp.date >= world.date + 2 * 3600 && followUp.date <= world.date + 13 * 3600,
+            "The live scene failed to mark only the warning sent and schedule scene 8");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The warning, grants, sent row or scene 8 deadline changed on reopen");
+    game.publish(reopened, content);
+    verifyInquiryBulletin(game, content, storage, reader, std::move(cancelledSave));
 }
 
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,

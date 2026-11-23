@@ -1129,7 +1129,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto &state = *game.state();
     if (f.name == "agent-directory" && !restore)
-        game.state()->worldSchedule->retainPlotScene(state.date + 3, 1, 8);
+        game.state()->worldSchedule->retainPlotScene(state.date + 3, 2, 1);
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;
@@ -1149,7 +1149,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const auto count = std::ranges::count_if(before.events, [&](const auto &event) {
             return event.date == due && event.plot == directory;
         });
-        require(count == 2 && before.pendingPlots.size() == 1 && before.pendingPlots.front().act == 1,
+        require(count == 2 && before.pendingPlots.size() == 1 && before.pendingPlots.front().act == 2 &&
+                    before.pendingPlots.front().scene == 1,
                 "Runnable directory deadlines or the retained scene did not survive reopening");
     }
     const bool custom = f.name == "agent-directory-custom";

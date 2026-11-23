@@ -139,7 +139,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v31` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5 and 7, the directory assignment (12, 1), and its follow-up
+scenes 2 through 5, 7 and 8, the directory assignment (12, 1), and its follow-up
 (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -424,6 +424,11 @@ schedule scene 8 for two hours plus one drawn hour from 0 through 11. An
 unavailable lead or mainframe produces an inquiry notice before delivery.
 An unavailable home produces the notice after delivery. Compatibility
 failures exit before the successor draw.
+
+Scene 8 reads the same saved cancellation. An uncancelled warning produces
+one dated bulletin. Both branches draw one hour from 0 through 11 and
+schedule Act 2 scene 1 at the current date plus three days and that hour.
+The deadline is retained until the next scene has a handler.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions

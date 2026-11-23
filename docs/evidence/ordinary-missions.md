@@ -255,10 +255,13 @@ The startup check covers cancellation after a record round-trip, grant
 publication after reopening and the pre- and post-delivery failure branches.
 
 In the same revision, `Run_Act1Scene8` at `0x08149e50` checks that same
-cancellation byte. Zero publishes a news story through
-`CompanyUplink::CreateNews` at `0x08103730`. Both branches schedule Act 2
+cancellation byte. Zero publishes a type-0 news story through
+`CompanyUplink::CreateNews` at `0x08103730`, which stamps the world date
+and prepends it. Both branches schedule Act 2
 scene 1 at the current date plus three days and one `RandomNumber(12)` hour.
-Scene 8 remains retained in standalone.
+Standalone uses an original bulletin and reads the same stored row as
+scene 7. The startup check covers both branches, one draw and the retained
+Act 2 deadline after reopening.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
@@ -273,6 +276,31 @@ date plus two days and one `RandomNumber(12)` hour draw. The standalone
 opening captures that role by Person ID. Scene 3 now publishes an original
 bulletin with that alias and saves the scene 4 deadline. The startup check
 also covers the missing role, exact hour draw and restored bulletin.
+
+### Act 2 inquiry transition
+
+In Linux revision `1792877132011:57ded7a6:8`, `Run_Act2Scene1` at
+`0x0814b4e0` first finds the lead's named home or exits through the
+compatibility notice. It replaces the home under the same name and IP
+with a non-targetable type-16 computer, trace speed zero, trace action 1,
+and a single message screen. It then sets Revelation to `1.0f` and checks
+for the copied research file by exact name in the Player's own file bank.
+With the file present, ARC sends one message. With the file absent, a
+cancelled warning leads to a saved-lead lookup and a different ARC message;
+a missing lead exits before scheduling. If the warning was uncancelled
+and the Player visited ARC, ARC sends a third message. With neither the
+file, cancellation nor visit, the scene schedules directly without mail.
+Successful branches schedule Act 2 scene 2 at the world date plus seven
+days and one `RandomNumber(12)` hour.
+
+`Connection::Connect` at `0x08120520` checks the connection owner and
+destination company's raw name after starting the Player security and LAN
+monitors. Owner `PLAYER` and company `ARC` call `PlayerVisitsPlotSites`
+at `0x08143f10`, which sets byte `+0x18c`. This happens at connection,
+before authentication. Plot Save at `0x08144340` writes this byte and
+the following cancellation byte separately. Load at `0x081446f0` reads
+them in the same order. The built-in Act 2 scene and visit trigger remain
+open in standalone.
 
 ### Company and computer facts
 
