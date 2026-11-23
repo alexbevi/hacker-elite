@@ -520,6 +520,104 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
             "Reopening failed to dispatch the follow-up with the saved role");
 }
 
+void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                          const Resources::Reader &reader, const std::string &mainframe) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {1, 7});
+    const auto lead = world.plotAgents.at("opening-lead");
+    const auto home = world.findPerson(lead)->localHost;
+    const auto alias = world.findPerson(lead)->agent->handle;
+    const SessionCode code{mainframe, userIdAccessCode(alias, "relayarchive")};
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{1, 5} && campaignEvent(world, {1, 7}) == deadline,
+            "The warning scene ran on the equal-date tick");
+
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto checkWarning = [&](const SessionState &candidate) {
+        const auto message = std::ranges::find_if(candidate.messages, [](const auto &entry) {
+            return entry.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject";
+        });
+        require(message != candidate.messages.end() && message->date == candidate.date &&
+                    message->to == "PLAYER" && message->sender == "Agent " + alias &&
+                    message->from.arguments == MessageArguments{{"alias", alias}} &&
+                    message->body.key == "org.hackerelite.base:plot.inquiry.warning-body" &&
+                    message->links == std::vector{mainframe} && message->codes == std::vector{code} &&
+                    std::ranges::find(candidate.links, mainframe) != candidate.links.end() &&
+                    std::ranges::find(candidate.codes, code) != candidate.codes.end(),
+                "The warning lost its sender, ARC link or lead-derived code");
+    };
+    const auto runWarning = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {1, 7}, {});
+        require(candidate.plotPhase == PlotScene{1, 7}, "The warning scene did not advance phase");
+        return schedule;
+    };
+    const auto sequence = world.worldSchedule->nextSequence;
+    SessionRandom random(world.randomSeed);
+    const auto successor = world.date + 3600 * (2 + random.draw(0, 11));
+    auto cancelled = world;
+    cancelled.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
+    cancelled.plotAgents.erase("opening-lead");
+    std::ranges::find(cancelled.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
+    auto cancelledSave = decodeSessionRecord(encodeSessionRecord(cancelled, content), world.profile, content);
+    const auto cancelledQueue = runWarning(cancelledSave);
+    require(cancelledQueue.pendingPlots == std::vector{PlotSceneEvent{successor, sequence, 1, 8}} &&
+                cancelledSave.randomSeed == random.state() && cancelledSave.personalMail == cancelled.personalMail &&
+                cancelledSave.messages == world.messages && cancelledSave.links == world.links && cancelledSave.codes == world.codes,
+            "A saved cancellation did not bypass both compatibility checks and schedule scene 8");
+
+    auto direct = world;
+    const auto directQueue = runWarning(direct);
+    checkWarning(direct);
+    require(directQueue.pendingPlots == cancelledQueue.pendingPlots && direct.randomSeed == random.state(),
+            "Delivery and cancellation used different successor draws");
+
+    auto withoutMainframe = world;
+    std::ranges::find(withoutMainframe.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
+    const auto unavailable = [](const SessionState &state) {
+        return state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable";
+    };
+    const auto missingQueue = runWarning(withoutMainframe);
+    require(withoutMainframe.messages.size() == world.messages.size() + 1 && unavailable(withoutMainframe) &&
+                withoutMainframe.links == world.links && withoutMainframe.codes == world.codes &&
+                withoutMainframe.personalMail == world.personalMail && withoutMainframe.randomSeed == world.randomSeed &&
+                missingQueue.nextSequence == sequence && missingQueue.pendingPlots.empty(),
+            "An unavailable mainframe did not stop delivery before any grant or draw");
+
+    auto withoutHome = world;
+    std::erase_if(withoutHome.companyWorld->computers, [&](const auto &computer) { return computer.address == home; });
+    std::erase_if(withoutHome.personalMail, [&](const auto &row) { return row.computer == home; });
+    const auto missingHomeQueue = runWarning(withoutHome);
+    checkWarning(withoutHome);
+    require(withoutHome.messages.size() == world.messages.size() + 2 && unavailable(withoutHome) &&
+                missingHomeQueue.nextSequence == sequence && missingHomeQueue.pendingPlots.empty() &&
+                withoutHome.randomSeed == world.randomSeed,
+            "An unavailable home discarded the already delivered warning or scheduled its successor");
+
+    const auto before = world;
+    auto pending = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The warning scene published before commit");
+    game.commitSecurity(pending);
+    checkWarning(world);
+    auto expectedMail = before.personalMail;
+    expectedMail.back().status = SessionPersonalMail::Status::Sent;
+    const auto &followUp = world.worldSchedule->pendingPlots;
+    require(world.plotPhase == PlotScene{1, 7} && world.messages.size() == before.messages.size() + 1 &&
+                world.personalMail == expectedMail && followUp.size() == 1 && followUp.front().act == 1 &&
+                followUp.front().scene == 8 && followUp.front().date >= world.date + 2 * 3600 &&
+                followUp.front().date <= world.date + 13 * 3600,
+            "The live scene failed to mark only the warning sent and retain scene 8");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The warning, grants, sent row or scene 8 deadline changed on reopen");
+}
+
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const std::string &mainframe) {
     auto &world = *game.state();
@@ -594,14 +692,15 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
                 mail.back().subject.key == "org.hackerelite.base:plot.inquiry.alert-subject",
             "The loss scene omitted either pending message from the saved personal computer");
     const auto earliest = world.date + 5 * 86400;
-    const auto &retained = world.worldSchedule->pendingPlots;
-    require(retained.size() == 1 && retained.front().act == 1 && retained.front().scene == 7 &&
-                retained.front().date >= earliest && retained.front().date <= earliest + 11 * 3600 &&
-                (retained.front().date - earliest) % 3600 == 0,
+    const auto followUp = campaignEvent(world, {1, 7});
+    require(world.worldSchedule->pendingPlots.empty() && followUp.date >= earliest && followUp.date <= earliest + 11 * 3600 &&
+                (followUp.date - earliest) % 3600 == 0,
             "The loss scene did not save the five-day deadline for scene 7");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");
+    game.publish(reopened, content);
+    verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
 void verifyInquiryLogs(GameSession &game, const ContentSet &content,

@@ -158,8 +158,10 @@ saved runner-up for its bulletin and schedules scene 4. [Scene 4](content/sessio
 adds a bulletin and three deletion records to the ARC mainframe before
 scheduling scene 5. [Scene 5](content/sessions.md#campaign-agent-actions)
 records the lead's connection and copy log, deposits an encrypted file,
-queues two outgoing messages and schedules scene 7. Finish the scene 7
-delivery and the remaining campaign handlers.
+queues two outgoing messages and schedules scene 7. [Scene 7](content/sessions.md#personal-computer-mail)
+honors saved cancellation or delivers the warning with an ARC link and code.
+Both paths schedule scene 8. Finish scene 8 and the remaining campaign
+handlers.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

@@ -1129,7 +1129,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto &state = *game.state();
     if (f.name == "agent-directory" && !restore)
-        game.state()->worldSchedule->retainPlotScene(state.date + 3, 1, 7);
+        game.state()->worldSchedule->retainPlotScene(state.date + 3, 1, 8);
     const auto before = *state.worldSchedule;
     const auto date = state.date;
     const auto random = state.randomSeed;

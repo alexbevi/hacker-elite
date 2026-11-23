@@ -203,8 +203,9 @@ and [test-selection policy](TESTING.md).
   runner-up's alias. Scene 4 publishes both aliases, appends three ARC
   mainframe logs and schedules scene 5. The [loss scene](content/sessions.md#campaign-agent-actions)
   runs the lead's mainframe connection, deposits an encrypted file, queues two
-  outgoing messages and publishes the lead's new status and bulletin. Scene 7
-  remains queued for its delivery handler.
+  outgoing messages and publishes the lead's new status and bulletin. The
+  [warning scene](content/sessions.md#personal-computer-mail) honors saved
+  cancellation or delivers the ARC link and code, then schedules scene 8.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

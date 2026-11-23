@@ -247,9 +247,18 @@ successful paths schedule Act 1 scene 8 at the world date plus
 `2 + RandomNumber(12)` hours. A failed native compatibility check exits
 before scheduling, including when the home lookup fails after delivery.
 These branches were checked in Linux revision `1792877132011:57ded7a6:8`.
-The standalone selected scene controls its own delay and uses the checked
-notice path. It publishes the sent marker, grants and successor on the
-same candidate.
+The shipped scene reads the saved cancellation from row 2, identified by
+its raw recipient and ID before resolving the lead. It uses original warning
+text and the same original password as the opening home challenge. Its
+notice path publishes the sent marker, grants and successor on one candidate.
+The startup check covers cancellation after a record round-trip, grant
+publication after reopening and the pre- and post-delivery failure branches.
+
+In the same revision, `Run_Act1Scene8` at `0x08149e50` checks that same
+cancellation byte. Zero publishes a news story through
+`CompanyUplink::CreateNews` at `0x08103730`. Both branches schedule Act 2
+scene 1 at the current date plus three days and one `RandomNumber(12)` hour.
+Scene 8 remains retained in standalone.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes

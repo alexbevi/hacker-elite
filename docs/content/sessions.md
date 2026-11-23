@@ -137,9 +137,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v30` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v31` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, the directory assignment (12, 1), and its follow-up (13, 1).
+scenes 2 through 5 and 7, the directory assignment (12, 1), and its follow-up
+(13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -404,9 +405,25 @@ Body 106 preserves pending and cancelled rows with a boolean cancellation
 field. Body 107 stores the explicit `pending`, `cancelled` or `sent` status
 for every row when the queue contains a sent message. Both retain row order
 and catalog references. Older bodies start with an empty queue.
-Act 1 scene 5 queues two rows with IDs 1 and 2 at the lead's home. The
-warning uses row 2, which the Player can cancel from Mail Settings. Its
-scene 7 delivery handler remains open.
+
+`plot-scene-v31` adds these hosts in runtime v405.
+
+| Host | Result |
+| --- | --- |
+| `personal_mail_address(id, recipient) -> string` | Find the computer for a unique match of the positive ID and raw recipient. An absent row returns an empty string. Ambiguous matches reject the call. |
+| `agent_alias(index) -> string` | Read the saved alias of the indexed Agent. |
+| `deliver_agent_mail(index, address, id, sender_key, subject_key, body_key) -> integer` | Stage a Player notice from the indexed Agent with the saved alias in the sender catalog argument. A supplied address must identify the Agent's own queued row. Mark that pending row sent, or return zero for a cancelled or already sent row. An empty address delivers directly. The scene supplies the final delivery text and can add links and codes to the returned notice. |
+| `campaign_computer_address(name) -> string` | Return the address of the first exact saved computer name, or an empty string. This lookup also serves campaign replies. |
+
+Act 1 scene 5 queues rows 1 and 2 at the lead's home. In scene 7 the
+base rule checks row 2 for cancellation before resolving the lead and the
+ARC mainframe. It sends the warning with the mainframe link and code, using
+the lead's saved alias and the scene 2 personal password. The sent row no
+longer appears in Mail Settings. Both the cancelled and delivered paths
+schedule scene 8 for two hours plus one drawn hour from 0 through 11. An
+unavailable lead or mainframe produces an inquiry notice before delivery.
+An unavailable home produces the notice after delivery. Compatibility
+failures exit before the successor draw.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions

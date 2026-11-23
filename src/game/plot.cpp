@@ -18,6 +18,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <ranges>
@@ -153,7 +154,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
         requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
         requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
-        requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30");
+        requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
+        requirements.contains("plot-scene-v31");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -228,6 +230,7 @@ struct PlotHosts {
     bool agentNews = false;
     bool inquiryLogs = false;
     bool agentPersonalAddress = false;
+    bool agentPersonalDelivery = false;
 };
 struct PlotRun {
     ScriptValue result;
@@ -410,6 +413,19 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return std::string("absent");
             return std::string(personalMailStatusName(found->status));
         }});
+        if (capabilities.agentPersonalDelivery) {
+            hosts.push_back({"personal_mail_address", {Integer, String}, String, [&](auto args) -> ScriptValue {
+                active();
+                const auto id = positive(args[0]);
+                const auto &recipient = std::get<std::string>(args[1]);
+                require(!recipient.empty() && recipient.size() <= 127, "Invalid personal mail recipient");
+                const auto matches = [&](const auto &row) { return row.id == id && row.recipient == recipient; };
+                const auto found = std::ranges::find_if(candidate.personalMail, matches);
+                if (found == candidate.personalMail.end()) return std::string{};
+                require(std::none_of(std::next(found), candidate.personalMail.end(), matches), "Ambiguous personal mail row");
+                return found->computer;
+            }});
+        }
     }
     const auto computerNamed = [&](const ScriptValue &key) -> const SessionComputer * {
         active();
@@ -665,11 +681,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
     }
-    if (capabilities.inspectInfection) {
+    if (capabilities.inspectInfection || capabilities.agentPersonalDelivery) {
         hosts.push_back({"campaign_computer_address", {String}, String, [&](auto args) -> ScriptValue {
             const auto *computer = computerNamed(args[0]);
             return computer ? computer->address : std::string{};
         }});
+    }
+    if (capabilities.inspectInfection) {
         const auto computer = [&](const ScriptValue &address) -> const SessionComputer & {
             active();
             const auto *found = candidate.findComputer(std::get<std::string>(address));
@@ -1007,6 +1025,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(position <= people.size(), "Unknown plot Agent index");
         return *candidate.findPerson(people[position - 1]);
     };
+    if (capabilities.agentPersonalDelivery) {
+        hosts.push_back({"agent_alias", {Integer}, String, [&](auto args) -> ScriptValue {
+            return agent(args[0]).agent->handle;
+        }});
+    }
     if (capabilities.agentActions) {
         const auto personalHost = [&](const SessionPerson &person) -> SessionHost * {
             const auto *computer = candidate.findComputer(person.localHost);
@@ -1205,6 +1228,25 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.notices) {
+        if (capabilities.agentPersonalDelivery) {
+            hosts.push_back({"deliver_agent_mail", {Integer, String, Integer, String, String, String}, Integer,
+                    [&](auto args) -> ScriptValue {
+                const auto &person = agent(args[0]);
+                const auto &address = std::get<std::string>(args[1]);
+                const auto id = positive(args[2]);
+                auto row = candidate.personalMail.end();
+                if (!address.empty()) {
+                    row = findMail(address, id);
+                    require(address == person.localHost && row != candidate.personalMail.end(), "Unknown Agent mail row");
+                    if (!row->pending()) return std::int64_t{0};
+                }
+                const auto &alias = person.agent->handle;
+                const auto staged = stageNotice(std::int64_t{0}, {"Agent " + alias,
+                    sceneText(args[3], 127, {{"alias", alias}}), sceneText(args[4], 127), sceneText(args[5], 16383)});
+                if (row != candidate.personalMail.end()) row->status = MailStatus::Sent;
+                return staged;
+            }});
+        }
         if (capabilities.personalMailDelivery) {
             hosts.push_back({"send_personal_mail", {String, Integer, Integer, String, String}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -1337,7 +1379,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool agentPersonalAddress = selected.requirements.contains("plot-scene-v30");
+    const bool agentPersonalDelivery = selected.requirements.contains("plot-scene-v31");
+    const bool agentPersonalAddress = agentPersonalDelivery || selected.requirements.contains("plot-scene-v30");
     const bool inquiryLogs = agentPersonalAddress || selected.requirements.contains("plot-scene-v29");
     const bool agentNews = inquiryLogs || selected.requirements.contains("plot-scene-v28");
     const bool inspectAgentHome = agentNews || selected.requirements.contains("plot-scene-v27");
@@ -1384,7 +1427,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
-                    .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress},
+                    .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
+                    .agentPersonalDelivery = agentPersonalDelivery},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

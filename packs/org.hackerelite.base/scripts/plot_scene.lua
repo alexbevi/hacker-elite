@@ -3,10 +3,13 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and scene >= 2 and scene <= 5) or (scene == 1 and (act == 12 or act == 13))
+    return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7)) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
+local inquiry_password = "relayarchive"
+local warning_row = 2
+local warning_recipient = "all-agents@Uplink.net"
 local function inquiry_unavailable()
     host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
 end
@@ -30,7 +33,7 @@ local function open_inquiry(date)
         host.remember_agent("opening-runner-up", second)
         host.remember_agent("opening-lead", lead)
         if host.agent_home_available(lead) then
-            host.protect_agent_home(lead, "relayarchive", 50, 0)
+            host.protect_agent_home(lead, inquiry_password, 50, 0)
             host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 1, 3)
             return
         end
@@ -88,10 +91,38 @@ local function record_inquiry_loss(date)
     end
     host.deposit_agent_file(lead, "r7-manifest.dat", 3, 5, 0.7, 5)
     host.queue_personal_mail(home, 1, "internal@ARC.net", inquiry .. "handover-subject", inquiry .. "handover-body")
-    host.queue_personal_mail(home, 2, "all-agents@Uplink.net", inquiry .. "alert-subject", inquiry .. "alert-body")
+    host.queue_personal_mail(home, warning_row, warning_recipient, inquiry .. "alert-subject", inquiry .. "alert-body")
     host.set_agent_status(lead, 2)
     host.agent_news(0, inquiry .. "loss-headline", inquiry .. "loss-details", "opening-lead")
     host.schedule_scene(date + 5 * 86400 + 3600 * host.random(0, 11), 1, 7)
+end
+
+local function deliver_inquiry_warning(date)
+    host.set_campaign_phase(1, 7)
+    local mail_address = host.personal_mail_address(warning_row, warning_recipient)
+    if host.personal_mail_state(mail_address, warning_row) ~= "cancelled" then
+        local lead = host.remembered_agent("opening-lead")
+        if lead == 0 then
+            inquiry_unavailable()
+            return
+        end
+        local mainframe = host.campaign_computer_address("ARC Central Mainframe")
+        if mainframe == "" then
+            inquiry_unavailable()
+            return
+        end
+        local notice = host.deliver_agent_mail(lead, mail_address, warning_row, inquiry .. "warning-sender",
+            inquiry .. "warning-subject", inquiry .. "warning-body")
+        if notice ~= 0 then
+            host.notice_link(notice, mainframe)
+            host.notice_code(notice, mainframe, host.agent_alias(lead), inquiry_password)
+        end
+        if not host.agent_home_available(lead) then
+            inquiry_unavailable()
+            return
+        end
+    end
+    host.schedule_scene(date + 3600 * (2 + host.random(0, 11)), 1, 8)
 end
 
 local function delivery_company()
@@ -145,6 +176,10 @@ local function run(date, act, scene)
     end
     if act == 1 and scene == 5 then
         record_inquiry_loss(date)
+        return nil
+    end
+    if act == 1 and scene == 7 then
+        deliver_inquiry_warning(date)
         return nil
     end
     if act == 13 then
