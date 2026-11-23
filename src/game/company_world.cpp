@@ -1687,10 +1687,8 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state,
     const auto validEndpoint = [&](const LanDefinitionLink::Endpoint &point) {
         return validSlot(point.slot) && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
     };
-    std::set<std::pair<std::int32_t, std::int32_t>> edges;
     std::erase_if(definition.links, [&](const auto &link) {
-        return !validEndpoint(link.from) || !validEndpoint(link.to) || link.security < 0 || link.from.slot == link.to.slot ||
-               !edges.emplace(std::minmax(link.from.slot, link.to.slot)).second;
+        return !validEndpoint(link.from) || !validEndpoint(link.to) || link.security < 0;
     });
     return true;
 }

@@ -478,6 +478,13 @@ void verifyAuthoredMainServers(const SessionStorage &storage, const ContentSet &
     require(!firstPassword.password.empty() && !secondPassword.password.empty() && firstPassword != secondPassword,
             "Fixture needs distinct generated main-server passwords");
     require(topology.isLocked(*first) && !topology.isLocked(*second), "Guard state leaked between servers");
+    require(topology.links.size() == 4 && topology.links[2].from == 2 && topology.links[2].to == 0 &&
+                topology.links[2].anchors == LanLinkAnchors{{0, 0.25f}, {1, 0.75f}} &&
+                topology.links[2].probe && topology.links[2].probe->difficulty == 4 &&
+                topology.links[3].from == 0 && topology.links[3].to == 0 &&
+                topology.links[3].anchors == LanLinkAnchors{{0.25f, 0}, {0.75f, 0}} &&
+                topology.links[3].probe && topology.links[3].probe->difficulty == 2,
+            "Authored link rows lost their order, endpoints, anchors or probe difficulty");
 
     // Start after discovery to isolate traversal and authentication.
     for (auto &node : topology.nodes) node.visibility = 2;
@@ -936,7 +943,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           "3 LOCK 65 15 1 1 0 -1\n"
                           "4 LOCK 15 65 1 0 1 -1\n.\n"
                           "LINK 0 1 0.5 1 0 0.5 1\n"
-                          "LINK 0 0.5 1 2 0.5 0 1\n.\n.\n.\n";
+                          "LINK 0 0.5 1 2 0.5 0 1\n"
+                          "LINK 99 0 0 0 0 0 1\n"
+                          "LINK 2 0 0.25 0 1 0.75 4\n"
+                          "LINK 0 0.25 0 0 0.75 0 2\n.\n.\n.\n";
             require(bool(definition), "Could not write a dual main-server LAN");
         }
         Resources dual;

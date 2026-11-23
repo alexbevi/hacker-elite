@@ -78,6 +78,12 @@ bool LanTopology::isLocked(const LanNode &node) const {
     return (node.lock && node.lock->enabled) || (node.mainServerGuards &&
         std::ranges::any_of(*node.mainServerGuards, [&](auto id) { return id && find(*id)->lock->enabled; }));
 }
+bool LanTopology::hasParallelOrLoopbackLinks() const {
+    std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
+    return std::ranges::any_of(links, [&](const LanLink &link) {
+        return link.from == link.to || !edges.emplace(std::minmax(link.from, link.to)).second;
+    });
+}
 void LanTopology::validate() const {
     require(nodes.size() <= maxNodes && links.size() <= maxLinks &&
             std::ranges::is_sorted(nodes, {}, &LanNode::id) &&
@@ -155,15 +161,13 @@ void LanTopology::validate() const {
             }
         }
     }
-    std::set<std::pair<std::uint32_t, std::uint32_t>> edges;
     const auto anchor = [](const LanLinkAnchors::Offset &offset) {
         return offset.x >= 0.0f && offset.x <= 1.0f && offset.y >= 0.0f && offset.y <= 1.0f;
     };
     for (const auto &link : links)
         require(link.visibility <= 3 && (!link.probe || link.probe->threshold < 1024) &&
                 (!link.anchors || (anchor(link.anchors->from) && anchor(link.anchors->to))) &&
-                link.from != link.to && find(link.from) && find(link.to) &&
-                edges.emplace(std::minmax(link.from, link.to)).second);
+                find(link.from) && find(link.to));
 }
 std::string_view financialQueryModeName(FinancialQueryMode mode) {
     switch (mode) {

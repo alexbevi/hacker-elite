@@ -1414,7 +1414,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 115. Body 115 retains
+conversion accepts bodies 1 through 116. Body 116 accepts parallel and
+loopback LAN links in the existing ordered link array. Body 115 retains
 [authored main-server security](authentication.md#main-server-guard-locks) in
 `main_server_security` on each applicable node. The Player's remembered
 password can carry a `lan_node` slot referencing that node. Earlier bodies
@@ -1553,8 +1554,10 @@ and work counters are transient.
 Body 65 preserves up to 128 router/hub nodes and 512 links on a captured router.
 Nodes use strictly increasing sparse IDs, signed coordinates and visibility 0
 through 2. Links retain ordered endpoints and visibility 0 through 3. Validation
-requires at least one router, existing endpoints and no self-links or duplicate
-edges. The LAN View path, selected node and active screen are transient.
+requires at least one router and existing endpoints. Bodies 65 through 115
+require distinct endpoints and one link per pair of nodes. Body 116 retains
+each parallel or loopback link as its own entry. The LAN View path, selected
+node and active screen are transient.
 Body 64 adds `hardware-warning` and `hardware-install` world events with a required
 `hardware` object containing category, amount and paid price. The event date and
 sequence retain each stage's position. Older bodies reject these event kinds.

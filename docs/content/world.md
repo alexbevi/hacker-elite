@@ -883,11 +883,15 @@ of range. The default consumes no frequency draw. It retains an untunable
 receiver's node, links and note and leaves its frequency absent from the save.
 
 The opening skips malformed or unsupported members and occupied addresses,
-company names or computer names. It skips invalid or duplicate link rows within
-an otherwise usable member. The supported graph has one router and at most one
-main server. It includes the retail sample's node kinds, plus isolation bridges,
-log servers, fax printers, session key servers and radio nodes. If the selected
-provider fails, startup discards its candidate.
+company names or computer names. It skips invalid link rows within an otherwise
+usable member. Every valid row keeps its slot, anchors and difficulty, including
+parallel links and links from a node to itself. The default provider draws one
+threshold per row during cluster creation, then one per row during merge. The
+supported graph has one router. Providers with
+`authored-main-server-security-v1` support multiple main servers. The graph
+includes the retail sample's node kinds, plus isolation bridges, log servers,
+fax printers, session key servers and radio nodes. If the selected provider
+fails, startup discards its candidate.
 [Native format and order](../evidence/ordinary-missions.md#mounted-lan-definitions)
 
 ### Plot-company startup

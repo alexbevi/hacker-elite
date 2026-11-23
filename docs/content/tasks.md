@@ -265,9 +265,11 @@ during link work and reports unavailable when it needs missing parameters.
 `reveal` identifies only the targeted node during `system`. During `links`,
 `reveal_link(index, visibility)` stages an incident link with its discovered
 end or full visibility. `reveal` can then make the far end of a staged full
-link visible at level 1. The host validates reachability, scope and monotonic
-observations. Progress, discoveries, and presentation publish together for
-each dispatch against the same current node and spoof selection.
+link visible at level 1. During link work, visibility queries include an earlier
+node reveal from the same dispatch, so parallel links can expose the same
+neighbor once. The host validates reachability, scope and monotonic observations.
+Progress, discoveries, and presentation publish together for each dispatch
+against the same current node and spoof selection.
 Saves retain observations and parameters. The task and its unfinished work
 are transient.
 

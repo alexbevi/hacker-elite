@@ -337,6 +337,8 @@ struct Fixture {
                             topology.find(49)->visibility = 2;
                             topology.links.back().visibility = 2;
                             topology.links.back().probe.reset();
+                            topology.links.push_back({7, 3, 0, LanDiscoveryParameters{0, 1}});
+                            topology.links.push_back({3, 3, 0, LanDiscoveryParameters{0, 1}});
                         }
                         state.gateway.cpus = {100};
                         require(state.gateway.files.insert({"LAN_Probe",2,3,0,0,3,6}).has_value(), "Cannot install LAN Probe fixture");
@@ -810,6 +812,8 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(link(0) == (custom ? 0 : 3) && link(1) == (custom ? 3 : partial ? 0 : 2) &&
                     visibility(7) == (custom ? 0 : partial ? 1 : 2) && visibility(17) == (custom ? 1 : 0),
                     "Saved probe lost link endpoints or discovered nodes");
+            if (name == "lan-probe-default")
+                require(link(5) == 3 && link(6) == 3, "Saved probe lost parallel or loopback link discoveries");
             require(f.session.tasks()->snapshot().empty(), "Restored probe retained in-flight work");
             if (!partial) continue;
         }
@@ -858,6 +862,8 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
         require(progress() && progress()->phase == LanDiscoveryPhase::ScanningLinks && progress()->completed > 0 &&
                 progress()->required == (custom ? 30 : 100) && link(custom ? 1 : 0) == 3 &&
                 visibility(custom ? 17 : 7) == 1, "Probe did not publish the first eligible link and unknown far end");
+        if (name == "lan-probe-default")
+            require(link(5) == 3 && link(6) == 3, "Probe failed to reveal both parallel links and the loopback in one tick");
         t.desktop.draw();
         require(t.button(custom ? "lansystem 17" : "lansystem 7")->caption == "Unknown",
                 "LAN View did not show the discovered far end");

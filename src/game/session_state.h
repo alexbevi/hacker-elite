@@ -149,6 +149,7 @@ struct LanTopology {
     LanNode *find(std::uint32_t id);
     const LanNode &entry() const;
     bool isLocked(const LanNode &node) const;
+    bool hasParallelOrLoopbackLinks() const;
     void validate() const;
     bool operator==(const LanTopology &) const = default;
 };

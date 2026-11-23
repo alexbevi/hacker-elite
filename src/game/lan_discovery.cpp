@@ -156,9 +156,13 @@ private:
             }},
             {"node_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
              [&](std::span<const ScriptValue> args) -> ScriptValue {
-                const auto &node = nodes[index(args[0], nodes.size())];
+                const auto i = index(args[0], nodes.size());
+                const auto &node = nodes[i];
                 const auto &field = std::get<std::string>(args[1]);
-                if (field == "visibility") return std::int64_t(node.id == entry ? 2 : node.visibility);
+                if (field == "visibility") {
+                    if (node.id == entry) return std::int64_t(2);
+                    return std::int64_t(probingLinks ? result[i].value_or(node.visibility) : node.visibility);
+                }
                 if (_probe && field == "locked") return std::int64_t(candidate.isLocked(node));
                 if (_probe && field == "subnet_allowed") return std::int64_t(_session.lanSubnetAllowed(node));
                 require(node.scan.has_value());

@@ -2326,7 +2326,11 @@ bodies immediately, including any note.
 #### Authored LAN link anchors
 
 `LanCluster::VerifyLanLink` `0x081257b0` checks the two system slots, four
-fractions in the inclusive range 0 to 1, and nonnegative security. After merge,
+fractions in the inclusive range 0 to 1, and nonnegative security. It accepts
+repeated endpoint pairs and links with both ends on one node. Each valid row
+reaches `LanCluster::AddLanLink` `0x08126020` for one discovery draw. Merge
+`0x08125c80` visits the rows in slot order and calls
+`LanComputer::AddLanLink` `0x08118a30` for a second draw per row. After merge,
 `LanInterface::LanBackgroundDraw` `0x08076ee0` multiplies the four binary32
 fractions at link offsets `+0x18` through `+0x24` by the corresponding node
 type's width and height. It adds the node origin and the view's offsets. Link
@@ -2337,8 +2341,11 @@ draws both markers and the connecting line. Verified in Linux x86 revision
 The standalone applies those fractions to its own LAN button rectangles.
 [Save body 85](../content/sessions.md#saves-and-compatibility) retains the
 four fractions. The router-entry journey checks the rendered line and both
-one-sided marker cases before and after a fresh-process restore. The record
-probe checks wire validation and older-body rejection. [Import contract](../content/world.md#mounted-lan-definitions)
+one-sided marker cases before and after a fresh-process restore. The startup
+fixture checks ordered parallel and loopback links with distinct anchors and
+difficulty. The Probe journey discovers both parallel links and reveals the
+shared neighbor in one tick, then checks the saved link observations in a fresh
+process. [Import contract](../content/world.md#mounted-lan-definitions)
 
 #### LAN fax printers and session key servers
 
