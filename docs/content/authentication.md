@@ -1060,9 +1060,9 @@ entry, challenge gates, menu and [shutdown behavior](security.md#selected-consol
 A main server can reference up to three locks in the same topology. If any
 referenced lock has its primary flag enabled, LAN View refuses to extend the
 path to the server. A probe can still identify the server and finish, including
-when the save lacks probe parameters for hidden links. Selecting the identified
-server outlines its identified guard locks, which can sit on separate branches
-of the network.
+when the save lacks probe parameters for hidden links. Inspecting a visible
+server outlines its identified guard locks even before the server is identified.
+The locks can sit on separate branches of the network.
 
 Once every guard is open, the usual discovery, path and password/voice
 checks apply. An authored LAN with multiple main servers gives each one its own

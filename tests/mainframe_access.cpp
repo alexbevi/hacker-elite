@@ -1293,19 +1293,32 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
         t.click("lan_back");
         require(game.lanPath().back() == hub, "Returning from authentication lost the LAN junction");
     };
+    const auto checkGuardMarkers = [&](bool marked) {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        for (const auto guard : {firstLock, secondLock}) {
+            const auto bounds = t.button("lansystem " + std::to_string(guard))->bounds;
+            SDL_Color color{};
+            require(pixels && SDL_ReadSurfacePixel(pixels.get(), bounds.x, bounds.y + 10,
+                                                  &color.r, &color.g, &color.b, nullptr),
+                    "Could not read LAN guard marker pixel");
+            require((color.r == 245 && color.g == 177 && color.b == 66) == marked,
+                    "Guard marker did not follow the inspected node");
+        }
+    };
     t.click("hud_lanview");
     node(hub);
+    node(main);
+    require(network().find(main)->visibility == 1 && game.lanPath().back() == hub,
+            "Inspecting an unidentified guarded server identified it or admitted traversal");
+    checkGuardMarkers(true);
+    node(hub);
+    checkGuardMarkers(false);
     probeMain(false);
     node(main);
     require(game.lanPath().back() == hub, "Identifying the guarded server admitted traversal");
-    t.desktop.draw();
-    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
-    for (const auto guard : {firstLock, secondLock}) {
-        const auto bounds = t.button("lansystem " + std::to_string(guard))->bounds;
-        SDL_Color color{};
-        require(pixels && SDL_ReadSurfacePixel(pixels.get(), bounds.x, bounds.y + 10, &color.r, &color.g, &color.b, nullptr) &&
-                color.r == 245 && color.g == 177 && color.b == 66, "Main-server selection did not mark its visible guards");
-    }
+    checkGuardMarkers(true);
     unlock(firstAuth, firstLock);
     require(!lock(firstLock).enabled && lock(secondLock).enabled, "First unlock changed the other guard");
     probeMain(false);

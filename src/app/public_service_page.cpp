@@ -1207,7 +1207,7 @@ struct PublicServicePage::State {
             }
             check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
         }
-        const auto &guards = lan->topology.find(lan->selected)->mainServerGuards;
+        const auto &guards = lan->topology.find(lan->inspected)->mainServerGuards;
         for (const auto &node : nodes) {
             const auto visibility = lan->visibility(*node.node);
             if (!visibility) continue;

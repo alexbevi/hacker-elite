@@ -2155,8 +2155,10 @@ skips empty indices and refuses access if any referenced lock's primary
 field at offset 0x24 is 1. The server itself carries the references.
 `LanMonitor::ExtendConnection` `0x08119ec0` and the link stage of
 `LanProbe::Tick` `0x080c9910` use that predicate.
-`LanInterface::SelectSystem` `0x08077fe0` highlights the guard nodes
-when the main server is selected. `LanGenerator::LoadLAN` `0x0812da90`
+`LanInterface::SelectSystem` `0x08077fe0` builds the guard markers from
+the clicked main server's slots after the nonzero visibility check. This
+also runs when visibility is 1 and the staged selection stays on another node.
+`LanGenerator::LoadLAN` `0x0812da90`
 dispatches each MAINSERVER row to `GenerateMainServer` `0x08127f30`.
 Each call creates its own Welcome and high-security screen chain and returns
 a new node index for the row's guard assignments. The menu uses the physical
@@ -2170,9 +2172,10 @@ predicate. LAN View outlines identified guards. The existing authentication
 server or bridge controls each guard's lock state.
 
 `lan-main-server-guard-contract` exercises an authored topology. It checks the
-partial unlock, Probe, outlines, ordered save fields and the main server's own
-entry gate. The session-record check rejects malformed slots and references
-outside the LAN or to a different kind of node. The startup check imports a
+partial unlock, Probe, outlines before and after identification, ordered save
+fields and the main server's own entry gate. The session-record check rejects
+malformed slots and references outside the LAN or to a different kind of node.
+The startup check imports a
 synthetic LAN with two main servers, reopens its save and verifies independent
 locks, passwords and challenge progress. It rejects a stale child result and
 checks Files, Logs and Console permissions after password and voice acceptance.
