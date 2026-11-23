@@ -572,6 +572,53 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                            const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {3, 4});
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    const auto before = world;
+    const auto *lead = world.findPerson(world.plotAgents.at("opening-lead"));
+    require(lead && lead->agent, "The startup fixture lost its lead Agent");
+    const auto alias = lead->agent->handle;
+    const auto bulletin = [&](const SessionNews &story, bool savedAlias) {
+        const auto *headline = std::get_if<SessionText>(&story.headline);
+        const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
+        if (story.type != 0 || story.date != before.date || !headline || !details ||
+            headline->key != "org.hackerelite.base:plot.arc-investigation.headline") return false;
+        return savedAlias ? details->key == "org.hackerelite.base:plot.arc-investigation.details" &&
+            details->arguments == MessageArguments{{"alias", alias}} :
+            details->key == "org.hackerelite.base:plot.arc-investigation.generic-details" && details->arguments.empty();
+    };
+    SessionRandom random(before.randomSeed);
+    const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+    for (const bool savedAlias : {true, false}) {
+        auto candidate = before;
+        if (!savedAlias) candidate.plotAgents.erase("opening-lead");
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        (void)runPlotScene(content, candidate, schedule, {3, 4}, {});
+        require(candidate.plotPhase == PlotScene{3, 4} && candidate.news->size() == before.news->size() + 1 &&
+                    bulletin(candidate.news->front(), savedAlias) && candidate.randomSeed == random.state() &&
+                    schedule.pendingPlots == std::vector{PlotSceneEvent{nextDate, sequence, 4, 1}},
+                "The ARC investigation did not publish its article and one-draw Act 4 deadline");
+    }
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The ARC investigation published before commit");
+    game.commitSecurity(staged);
+    require(world.plotPhase == PlotScene{3, 4} && world.plotVersionsPublished &&
+                std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, true); }) &&
+                world.worldSchedule->pendingPlots.size() == 1 && world.worldSchedule->pendingPlots.front().act == 4 &&
+                world.worldSchedule->pendingPlots.front().scene == 1,
+            "Scheduled ARC investigation lost the saved alias, report unlock or Act 4 deadline");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The ARC investigation or Act 4 deadline changed on reload");
+}
+
 void verifyArunmorFindings(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -597,12 +644,14 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {3, 3}, {});
+        const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 4}}, &WorldEvent::plot);
         require(candidate.plotPhase == PlotScene{3, 3} && candidate.plotFaction == faction &&
                     candidate.news->size() == before.news->size() + 1 &&
                     bulletin(candidate.news->front(), faction == PlotFaction::Arunmor ? aligned : open) &&
                     candidate.messages == before.messages && candidate.missions == before.missions &&
                     candidate.missionBoard == before.missionBoard && candidate.randomSeed == random.state() &&
-                    schedule.pendingPlots == std::vector{PlotSceneEvent{nextDate, sequence, 3, 4}},
+                    schedule.pendingPlots.empty() && next != schedule.events.end() &&
+                    next->date == nextDate && next->sequence == sequence,
                 "Arunmor findings did not select the faction bulletin and leave its one-draw successor");
     }
     auto staged = game.prepareWorldUpdate();
@@ -610,12 +659,13 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     game.commitSecurity(staged);
     require(world.plotPhase == PlotScene{3, 3} && world.plotVersionsPublished &&
                 std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, open); }) &&
-                world.worldSchedule->pendingPlots.size() == 1 && world.worldSchedule->pendingPlots.front().act == 3 &&
-                world.worldSchedule->pendingPlots.front().scene == 4,
+                world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {3, 4}).date > world.date,
             "Scheduled Arunmor findings lost the bulletin, report unlock or scene 4");
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Arunmor findings or scene 4 changed on reload");
+    game.publish(reopened, content);
+    verifyArcInvestigation(game, content, storage, reader);
 }
 
 void verifyVersionReport(GameSession &game, const ContentSet &content, const SessionStorage &storage,

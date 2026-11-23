@@ -156,6 +156,15 @@
     "plot.arunmor-incident.warning-body": "ARC knows that you are working with Arunmor. We expect you to end that arrangement.",
     "plot.arunmor-incident.response-headline": "Arunmor responds to the network incident",
     "plot.arunmor-incident.response-details": "Arunmor says it is investigating the disruption and preparing a recovery procedure. Andromeda disputes Arunmor's account.",
+    "plot.arc-investigation.headline": "Federal investigators report on ARC",
+    "plot.arc-investigation.details": {
+      "format": "icu-mf1",
+      "text": "Investigators say ARC may have developed software to disrupt the Internet. They suspect a connection to the death of {alias} and say a group called Andromeda controls ARC. The contact details for its public terminal gave them no lead. The team has asked witnesses to come forward.",
+      "arguments": {
+        "alias": "string"
+      }
+    },
+    "plot.arc-investigation.generic-details": "Investigators say ARC may have developed software to disrupt the Internet and that a group called Andromeda controls the company. The contact details for its public terminal gave them no lead. The team has asked witnesses to come forward.",
     "plot.arunmor-findings.headline": "Arunmor warns of a wider Revelation threat",
     "plot.arunmor-findings.aligned-details": "Arunmor's research suggests Revelation was built to knock out networks across the Internet, including systems outside the company. A small group of Uplink agents is already helping with the response. Arunmor is preparing Faith to stop the spread. Federal investigators have opened a case into Andromeda Research Corporation.",
     "plot.arunmor-findings.open-details": "Arunmor's research suggests Revelation could knock out networks across the Internet. The company says it will post work on the Uplink mission board, and its 25,000c reward for Revelation data stays open for another 48 hours. Arunmor is preparing Faith to stop the spread. Federal investigators have opened a case into Andromeda Research Corporation.",

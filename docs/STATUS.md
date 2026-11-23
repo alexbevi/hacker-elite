@@ -216,8 +216,9 @@ and [test-selection policy](TESTING.md).
   before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes
   two stories and unlocks the [program version report](content/services.md#campaign-program-version-report).
-  [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings
-  and retains scene 4.
+  [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
+  [Scene 4](content/sessions.md#federal-investigation-bulletin) names the saved
+  lead Agent in the investigation report and retains the first Act 4 deadline.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

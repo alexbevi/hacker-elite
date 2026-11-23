@@ -139,7 +139,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v34` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scenes 1 through 3, the
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 and 2, Act 3 scenes 1 through 4, the
 directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -510,6 +510,15 @@ mention planned board work and the remaining 48-hour window on the 25,000c
 reward. The scene schedules Act 3 scene 4 for two days and one drawn hour from 0
 through 11. The bulletin and successor publish in the same world update.
 [Native scene](../evidence/ordinary-missions.md#act-3-findings-bulletin)
+
+### Federal investigation bulletin
+
+Act 3 scene 4 publishes one type-0 bulletin about the investigation into ARC.
+The article captures the saved `opening-lead` alias at publication. Historical
+saves without that role get a general investigation report. Both paths draw
+one hour from 0 through 11 and schedule Act 4 scene 1 for that offset after
+two days.
+[Native scene](../evidence/ordinary-missions.md#act-3-federal-investigation)
 
 ### Campaign faction
 

@@ -382,6 +382,16 @@ publishes through `CompanyUplink::CreateNews` at `0x08103730`, then uses
 The [standalone rule](../content/sessions.md#arunmors-findings) selects original
 English article text through the existing scene API.
 
+### Act 3 federal investigation
+
+In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Act3Scene4`
+at `0x08149760` builds a type-0 bulletin about the investigation into ARC and
+its control by Andromeda. It inserts the lead Agent alias from plot offset
+`+0x8c`, then publishes through `CompanyUplink::CreateNews` at `0x08103730`.
+The next event is Act 4 scene 1 at the current date plus two days and one
+`RandomNumber(12)` hour draw. The [standalone rule](../content/sessions.md#federal-investigation-bulletin)
+reads the saved opening lead and uses a general report if the alias is absent.
+
 ### Company and computer facts
 
 Additional read-only recovery at standalone baseline `ce75f8c`, with the same
