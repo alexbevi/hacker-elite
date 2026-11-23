@@ -23,7 +23,9 @@ def fixtures(root,base,case):
     if case.get('two'):
         source=source.replace('return attempts(date, rank, 1, false, connected)','return attempts(date, rank, 2, false, connected)')
     if case.get('late'):
-        source=source.replace('target = host.internal_services(owner)','target = host.internal_services(owner);error("birth-private-marker")')
+        birth = '\n                    target = host.internal_services(draw_company(companies))'
+        assert source.count(birth) == 1
+        source = source.replace(birth, birth + '\n                    error("birth-private-marker")')
     if case.get('cadence'):
         source=source.replace('return initial and date or date + 720 * 60','return date')
     def pack(folder,rules):
@@ -63,7 +65,7 @@ def run(binary,data,base,root,case):
     assert 'birth-private-marker' not in result.stderr
     value=json.loads((root/'observed.json').read_text())
     if case.get('error'):
-        assert 'error' in value,(case,value)
+        assert 'error' in value, f'Expected a failed birth for {case}'
         if case.get('budget'):assert value['error']==1,value
         return value
     assert 'error' not in value,(case,value)

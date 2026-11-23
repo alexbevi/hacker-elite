@@ -65,7 +65,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto first=state.date;
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
     state.worldSchedule->insert(WorldEventKind::MissionGeneration,first);
-    for (const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset})
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                            WorldEventKind::RecentHackCheck})
         state.worldSchedule->insert(kind,first+1000000);
     state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=test.value("seed",11u);
     game.save(storage,content);
