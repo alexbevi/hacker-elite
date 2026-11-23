@@ -38,9 +38,12 @@ disconnected until the desktop opens a live route.
 | `world_update(date: integer) -> integer` | Warm-up only. Advance to a nondecreasing game date, evaluate the selected world cursor, process supported recipient and due events, and return the candidate's date. |
 | `starter(date: integer, deletion: boolean) -> nil` | Warm-up only. Advance to a nondecreasing game date and request one [starter attempt](missions.md#opening-starter-missions). |
 
-The default opens on 24 February at midnight with Player rank zero. Each warm-up iteration requests a
-world update, advances a day with the hour/minute draws, then draws a separate
-one-in-five gate for theft and deletion. Both gates run on the last iteration.
+The default constructs the world at midnight on 24 February with Player rank
+zero. Its first warm-up sweep begins one second later, matching the
+[captured retail opening](../evidence/session-start-date.md#recorded-macos-opening-draws)
+and making the midnight events due. Each iteration requests a world update,
+advances a day with the hour/minute draws, then draws a separate one-in-five
+gate for theft and deletion. Both gates run on the last iteration.
 The [computer sweep](world.md#computer-activity), recipient mail,
 scheduler and starter constructors share one candidate and portable RNG
 stream. Gameplay callbacks for the warm-up use the opening's world source for

@@ -142,11 +142,13 @@ supported recipient and scheduler updates before each daily calendar step,
 then interleaves the type-1 theft and type-2 deletion starter constructors with
 the next gate draw. The standalone uses deterministic game dates and the
 portable RNG. It does not sample native real-time `Date::Update` during setup.
-The strict scheduler gate leaves any event at the exact first tick date due
-only on a later tick. The initial and recurring offers and fee events see the
-opening rank. Opening interest evaluates the existing loan rule against an
-empty Player account list. Before saving the prepared session the standalone
-installs the rank supplied by the initializer for the registered agent.
+The default begins its first sweep one second after midnight to match the
+captured retail tick. Midnight events can run before the first hour draw
+without changing the strict scheduler gate. The initial and recurring offers
+and fee events see the opening rank. Opening interest evaluates the existing
+loan rule against an empty Player account list. Before saving the prepared
+session the standalone installs the rank supplied by the initializer for the
+registered agent.
 
 The initial 20 offers still precede ordinary officials. A starter with no
 possible distinct low-security pair yields no offer in the standalone. The
@@ -198,11 +200,20 @@ Each made 21 rank-weighted mission draws by the first hour draw. The controlled
 repeat placed 20 of them before the first `World::Update` call and one inside
 it. That update used 4,755 draws and advanced the date from midnight to
 00:00:01 on 24 February. `Date::Update` can advance the date using elapsed
-time in retail. Standalone warm-up uses deterministic dates.
+time in retail. The standalone default calendar uses the observed one-second
+offset on entry to warm-up and does not sample elapsed time.
 The controlled run advanced the stream through the final starter candidate
 before returning. These runs cover the retail New Game path before
-registration. The standalone comparison across world construction and
-update callbacks remains open.
+registration.
+
+Both seeds made one recurring mission attempt per warm-up tick. In the macOS
+reference, the scheduler at `0x1001427f0` detaches one due prefix, runs it,
+and returns. The type-2 callback at `0x100143d10` reschedules from the event's
+own date plus 720 minutes. The pinned Linux scheduler at `0x08169ce0` can
+process a second due prefix if a callback adds an event. Standalone follows
+that Linux rule. Later warm-up ticks can therefore consume different numbers
+of mission draws across the two native builds. The standalone comparison
+through world construction and update callbacks remains open.
 
 ### Opening notifications and object updates
 

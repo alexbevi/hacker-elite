@@ -79,6 +79,9 @@ int main(int argc, char *argv[]) {
             candidate.randomSeed = rng.state();
         };
         runWorldWarmup(content, candidate, [&] {
+            if (updates == 0)
+                require(candidate.date == opening.date.seconds() + 1,
+                        "First warm-up update did not pass the opening notification date");
             ++updates;
             lastStarters.clear();
             consume();
@@ -91,7 +94,7 @@ int main(int argc, char *argv[]) {
             } else ++thefts;
         }, {});
         require(updates == 31 && thefts == 10 && deletions == 7 &&
-                    candidate.date == opening.date.seconds() + 2688960 && candidate.randomSeed == 1876629097,
+                    candidate.date == opening.date.seconds() + 2688961 && candidate.randomSeed == 1876629097,
                 "World and starter draws did not interleave with the calendar");
         require(lastStarters == std::vector{std::pair{candidate.date, false}, std::pair{candidate.date, true}},
                 "The final iteration skipped or reordered starter gates");

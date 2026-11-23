@@ -26,6 +26,8 @@ end
 
 local function warm_up(date)
   local target = host.date(2010, 3, 24, 0, 0, 0)
+  -- The retail opening's first world update advances past the midnight deadlines.
+  date = date + 1
   repeat
     date = advance(host.world_update(date))
     if host.random(0, 4) == 0 then host.starter(date, false) end

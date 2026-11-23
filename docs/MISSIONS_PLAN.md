@@ -13,7 +13,8 @@ and [financial missions](evidence/financial-missions.md).
   from a playable native File Server.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
-  world construction and the warm-up callbacks. Finish the remaining
+  world construction and the warm-up callbacks, accounting for the Linux
+  scheduler's second pass. Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification
@@ -209,6 +210,7 @@ their own nodes, credentials and links. [Level-one radio](evidence/ordinary-miss
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes scheduled births and recipient callbacks with the opening's world source.
+Midnight events run on the first sweep before the first calendar draws.
 Daily time draws and the separate starter gates follow on the same private
 candidate. The [recipient sweep](content/mail.md#canonical-employer-routing)
 visits the saved actor cohort in person-name tree preorder. The first save
