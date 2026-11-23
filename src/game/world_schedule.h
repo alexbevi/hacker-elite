@@ -3,6 +3,7 @@
 #include "game/session_text.h"
 #include "game/bank_transfer_submission.h"
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -93,7 +94,7 @@ struct WorldSchedule {
     void insertGatewayExchange(std::uint32_t date, GatewayExchange order);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
-    void setPlotSceneRunnable(bool runnable);
+    void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;

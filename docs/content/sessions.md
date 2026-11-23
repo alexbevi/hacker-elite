@@ -102,8 +102,10 @@ Bodies 95 through 97 retain the opening Act 1 scene 2 in `pending_plot`.
 Bodies 98 through 113 can store any single positive act/scene pair as a
 runnable event or in `pending_plot`. Body 114 supports multiple runnable
 `plot-scene` events or multiple retained entries in `pending_plots`, ordered
-by date and insertion sequence. The first scene uses the scheduler's reserved
-slot. Each additional scene counts toward its ordinary event capacity.
+by date and insertion sequence. Body 120 can store retained and runnable
+scenes in the same schedule. Selecting which scenes can run preserves their
+dates and insertion IDs. Runnable and retained scenes share one reserved slot.
+Each additional scene counts toward ordinary event capacity.
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -1461,8 +1463,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 119. Body 119 retains the selected gateway
-definition, capacity and value in a scheduled exchange or ready transfer.
+conversion accepts bodies 1 through 120. Body 120 supports [campaign queues
+with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
+the selected gateway definition, capacity and value in a scheduled exchange or
+ready transfer.
 [Gateway exchange](services.md#gateway-exchanges) owns the transition between
 these phases and the login-time install. Body 118 preserves the
 `gateway.self_destructed` flag. Body 117 adds the security

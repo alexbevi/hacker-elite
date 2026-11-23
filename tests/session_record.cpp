@@ -1554,13 +1554,13 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     multiple.worldSchedule->insertPlotScene(*state.loanInterestNext, {2, 3});
     const auto dormant = multiple.worldSchedule->pendingPlots;
     for (bool runnable : {false, true}) {
-        multiple.worldSchedule->setPlotSceneRunnable(runnable);
+        multiple.worldSchedule->selectPlotScenes([runnable](PlotScene) { return runnable; });
         const auto bytes = encodeSessionRecord(multiple, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         auto reopened = decodeSessionRecord(bytes, state.profile, content);
         require(body["version"] == 114 && reopened.sameWorld(multiple) && encodeSessionRecord(reopened, content) == bytes,
                 "Multiple campaign deadlines or insertion identities failed to round trip");
-        reopened.worldSchedule->setPlotSceneRunnable(false);
+        reopened.worldSchedule->selectPlotScenes([](PlotScene) { return false; });
         require(reopened.worldSchedule->pendingPlots == dormant, "Scene re-selection changed retained deadlines");
         auto invalid = body;
         invalid["version"] = 113;
@@ -1575,6 +1575,35 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             reject(invalid);
         }
     }
+    auto mixed = multiple;
+    auto &queue = *mixed.worldSchedule;
+    queue.selectPlotScenes([](PlotScene scene) { return scene == PlotScene{2, 3}; });
+    require(queue.pendingPlots == std::vector{dormant.front()} &&
+                queue.events[0].sequence == state.worldSchedule->events[0].sequence &&
+                queue.events[1].plot == PlotScene{2, 3} && queue.events[1].sequence == dormant.back().sequence &&
+                queue.events[1].date == dormant.back().date && queue.nextSequence == multiple.worldSchedule->nextSequence,
+            "Selecting an individual scene disturbed another deadline or its ordinary queue position");
+    const auto mixedBytes = encodeSessionRecord(mixed, content);
+    auto mixedBody = Json::parse(mixedBytes.begin() + 8, mixedBytes.end() - 4);
+    auto reopenedMixed = decodeSessionRecord(mixedBytes, state.profile, content);
+    require(mixedBody["version"] == 120 && reopenedMixed.sameWorld(mixed) &&
+                encodeSessionRecord(reopenedMixed, content) == mixedBytes,
+            "Mixing retained and runnable campaign deadlines changed them across reopening");
+    mixedBody["version"] = 119;
+    reject(mixedBody);
+    reopenedMixed.worldSchedule->selectPlotScenes([](PlotScene scene) { return scene == PlotScene{1, 2}; });
+    const auto &reselected = *reopenedMixed.worldSchedule;
+    require(reselected.pendingPlots == std::vector{dormant.back()} &&
+                reselected.events[1].plot == PlotScene{1, 2} &&
+                reselected.events[1].sequence == dormant.front().sequence &&
+                reselected.nextSequence == queue.nextSequence,
+            "Switching which scene can run lost a deadline or issued a new identity");
+    auto afterDue = reselected;
+    const auto due = afterDue.detachDue(dormant.front().date + 1);
+    require(due.size() == 2 && due.back().plot == PlotScene{1, 2} &&
+                afterDue.pendingPlots == std::vector{dormant.back()},
+            "An overdue retained deadline was dispatched or blocked an admitted event");
+
     auto forgedPlot = plotBody;
     for (const auto faith : {0.0f, std::nextafter(2.25f, 3.0f)}) {
         auto faction = plot;
@@ -1621,7 +1650,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     forgedPlot["state"]["world_schedule"]["pending_plot"]["scene"] = 3;
     reject(forgedPlot);
     auto runnable = plot;
-    runnable.worldSchedule->setPlotSceneRunnable(true);
+    runnable.worldSchedule->selectPlotScenes([](PlotScene) { return true; });
     const auto runnableBytes = encodeSessionRecord(runnable, content);
     const auto runnableBody = Json::parse(runnableBytes.begin() + 8, runnableBytes.end() - 4);
     require(runnableBody["version"] == 98 && decodeSessionRecord(runnableBytes, state.profile, content).sameWorld(runnable),

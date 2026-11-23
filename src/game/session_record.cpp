@@ -1358,7 +1358,9 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
         result.pendingPlots = array(value.at("pending_plots"), pendingValue, 260);
         require(result.pendingPlots.size() > 1);
     }
-    require(version >= 114 || std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind) <= 1);
+    const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(version >= 114 || runnableScenes <= 1);
+    require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
     result.validate();
     return result;
 }
@@ -1822,7 +1824,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     return account.holder.has_value();
                 });
             })) version = 97;
-        bool multiplePlotScenes = false;
+        bool multiplePlotScenes = false, mixedPlotScenes = false;
         if (value.worldSchedule) {
             const auto &schedule = *value.worldSchedule;
             const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
@@ -1830,6 +1832,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                     [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
                 version = 98;
             multiplePlotScenes = schedule.pendingPlots.size() > 1 || runnableScenes > 1;
+            mixedPlotScenes = !schedule.pendingPlots.empty() && runnableScenes > 0;
         }
         if (!value.plotAgents.empty()) version = 99;
         if (value.plotInfections) version = 100;
@@ -1865,6 +1868,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.gateway.readyExchange || (value.worldSchedule &&
                 std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
                     &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
+        if (mixedPlotScenes) version = 120;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1887,7 +1891,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 119))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 120))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

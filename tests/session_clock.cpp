@@ -133,7 +133,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         full.insertPlotScene(110, {1, 3});
         full.validate();
         for (bool runnable : {false, true}) {
-            full.setPlotSceneRunnable(runnable);
+            full.selectPlotScenes([runnable](PlotScene) { return runnable; });
             full.validate();
             const auto before = full;
             rejects([&] { full.insertPlotScene(110, {1, 4}); });

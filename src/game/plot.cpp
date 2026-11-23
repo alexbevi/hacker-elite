@@ -132,11 +132,11 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
 }
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule) {
     if (!content.providers().contains(plotSceneTarget)) {
-        schedule.setPlotSceneRunnable(false);
+        schedule.selectPlotScenes([](PlotScene) { return false; });
         return;
     }
     const auto &requirements = content.behavior(plotSceneTarget).requirements;
-    schedule.setPlotSceneRunnable(requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
+    const bool runnable = requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
                                   requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
                                   requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
                                   requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
@@ -148,7 +148,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
                                   requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
                                   requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
                                   requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
-                                  requirements.contains("plot-scene-v25"));
+                                  requirements.contains("plot-scene-v25");
+    schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
 }
 namespace {
 struct PlotHosts {

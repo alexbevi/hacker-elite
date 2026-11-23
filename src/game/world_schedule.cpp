@@ -181,24 +181,32 @@ void WorldSchedule::insertPlotScene(std::uint32_t date, PlotScene scene) {
     pendingPlots.insert(position, entry);
     ++nextSequence;
 }
-void WorldSchedule::setPlotSceneRunnable(bool runnable) {
-    if (runnable) {
-        if (pendingPlots.empty()) return;
-        auto updated = *this;
-        updated.pendingPlots.clear();
-        for (const auto &scene : pendingPlots)
-            updated.place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
-                                     .plot = PlotScene{scene.act, scene.scene}});
-        *this = std::move(updated);
-    } else {
-        std::vector<PlotSceneEvent> retained;
-        for (const auto &event : events)
-            if (event.plot) retained.push_back({event.date, event.sequence, event.plot->act, event.plot->scene});
-        if (retained.empty()) return;
-        std::ranges::sort(retained, plotPrecedes);
-        std::erase_if(events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
-        pendingPlots = std::move(retained);
-    }
+void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runnable) {
+    const auto ready = [&](const PlotSceneEvent &event) {
+        return runnable({event.act, event.scene});
+    };
+    const auto retain = [&](const WorldEvent &event) {
+        return event.plot && !runnable(*event.plot);
+    };
+    if (std::ranges::none_of(pendingPlots, ready) && std::ranges::none_of(events, retain)) return;
+
+    auto updated = *this;
+    std::vector<PlotSceneEvent> promote;
+    std::erase_if(updated.pendingPlots, [&](const PlotSceneEvent &event) {
+        if (!ready(event)) return false;
+        promote.push_back(event);
+        return true;
+    });
+    std::erase_if(updated.events, [&](const WorldEvent &event) {
+        if (!retain(event)) return false;
+        updated.pendingPlots.push_back({event.date, event.sequence, event.plot->act, event.plot->scene});
+        return true;
+    });
+    std::ranges::sort(updated.pendingPlots, plotPrecedes);
+    for (const auto &scene : promote)
+        updated.place(WorldEvent{.kind = WorldEventKind::PlotScene, .date = scene.date, .sequence = scene.sequence,
+                                 .plot = PlotScene{scene.act, scene.scene}});
+    *this = std::move(updated);
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && nextSequence && nextSequence != UINT64_MAX);
@@ -255,10 +263,7 @@ void WorldSchedule::validate() const {
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
         validateEvent(event);
-        if (event.kind == WorldEventKind::PlotScene) {
-            require(pendingPlots.empty());
-            hasPlot = true;
-        }
+        hasPlot |= event.kind == WorldEventKind::PlotScene;
         if (usesReservedSlot(event.kind)) require(reserved.insert(event.kind).second);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
