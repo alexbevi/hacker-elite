@@ -108,7 +108,8 @@ can admit staged traversal and probing at choice 5's subnet-restricted terminal.
 All six level-one choices generate playable layouts. The two [radio choices](evidence/ordinary-missions.md#default-radio-layouts)
 use original routes with password-gated frequency clues. The radio journey
 checks retuning during a signal and confirms the receiver stays gated on its
-wired route after successful wireless entry.
+wired route after successful wireless entry. Repeated activation while a
+signal is pending still differs from the [native timer sequence](evidence/ordinary-missions.md#lan-radio-traversal).
 [Main-server guard locks](content/authentication.md#main-server-guard-locks)
 work in authored topologies and the [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts).
 Multiple authored main servers retain independent guards, passwords and

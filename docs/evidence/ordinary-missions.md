@@ -2927,6 +2927,15 @@ change the whole or fractional digit and clamp the endpoints. Click and Return
 start `ScriptLibrary::Script85` `0x0805ce60`. Its scheduled caption delays sum
 to 3,100 ms. The final callback reads the current tuning.
 
+In revision `1792877132011:57ded7a6:8`, `Create` `0x080aab60` marks the
+frequency control editable, but the only write references to the two tuning
+globals are the four step controls. The display and match callbacks both read
+those globals. Caption edits leave the frequency unchanged. The click callback at `0x080ab080` runs the transmit script
+on every activation. The script advances from the displayed caption and
+`GciTimerFunc` `0x08176570` allocates a fresh timer on each call.
+Standalone keeps one pending attempt and preserves the ordinary 3,100 ms
+boundary. Repeated activation of native timers remains a timing difference.
+
 `RadioTransmitterScreenInterface::Connect` `0x080aa870` checks receivers
 for an exact two-part match in physical-computer node order. A match calls
 `LanMonitor::ForceExtendConnection` `0x08119e20`, which appends the node to
