@@ -310,7 +310,22 @@ and 36 professional qualification selections. This compared the draw stream
 and branch outcomes for those records. Field bytes and floating-point
 rounding boundaries remain outside this check.
 
-The later financial branches still need replay with equivalent inputs.
+A financial replay supplied the macOS draws to standalone's opening
+record provider while retaining standalone's seven banks. The first 20
+records consumed every draw at the recorded width and matched the
+credit, loan and opening balance reconstructed from the native draws.
+The replay stopped at person 21's second history iteration. Both builds
+drew index zero from the two accounts in that person's own bank. macOS
+advanced the date without drawing a transaction amount. Standalone's
+index zero selected the earlier account and drew an amount.
+
+The macOS account selector at `0x1000d8de0` fills its selection array by
+walking left subtree, node, then right subtree (`0x100018280`). The
+pinned Linux selector at `0x08109090` walks node, left subtree, then right
+subtree (`0x08062c80`). Standalone follows that Linux order. Replaying the
+rest of the cohort requires mapping account identities across the two
+orders before comparing the history branches.
+[Financial account selection](financial-missions.md#financial-account-selection)
 
 #### Comparing the first warm-up sweep
 
