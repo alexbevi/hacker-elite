@@ -68,7 +68,6 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     bool reference, alive = true, go = false, closeRequested = false;
     bool lanScan, lanProbe, lanSpoof, lanForce;
     std::vector<SoundCommand> *sounds = nullptr;
-    std::function<std::optional<std::uint32_t>()> lanNode;
     struct Movement { SDL_Point from, to; std::uint32_t start; };
     std::optional<Movement> movement;
     std::function<void(const SessionState &, const std::function<void()> &)> world;
@@ -156,7 +155,6 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             if (retired) self->retire();
         });
     }
-    std::optional<std::uint32_t> currentLanNode() const override { return lanNode ? lanNode() : std::nullopt; }
     std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, LanDiscoveryCue sound,
                                                std::optional<LanProbePlacement> placement) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
@@ -205,9 +203,9 @@ ProgressToolWindow::ProgressToolWindow(SDL_Renderer &renderer, const IcuData &da
     std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
     TaskHandle task, std::uint32_t now, bool localized,
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld,
-    std::vector<SoundCommand> *sounds, std::function<std::optional<std::uint32_t>()> currentLanNode)
+    std::vector<SoundCommand> *sounds)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized)) {
-    auto &s = *_state; s.world = std::move(publishWorld); s.sounds = sounds; s.lanNode = std::move(currentLanNode);
+    auto &s = *_state; s.world = std::move(publishWorld); s.sounds = sounds;
     if (s.isLanTool() ? !session.lanDiscovery(task) : !session.securityDisable(task) || !s.world)
         throw std::runtime_error("Progress tool is not current");
     ButtonManager::Replacement replacement(buttons, {});

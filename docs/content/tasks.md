@@ -252,21 +252,22 @@ bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
 server with an [enabled guard lock](authentication.md#main-server-guard-locks).
 It returns 0 otherwise.
 `node_value(index, "subnet_allowed")` reports 1 for an unrestricted node or a
-matching live spoof. Link discovery requires both checks to pass. The system
-stage can identify a restricted node regardless of those checks.
+matching live spoof. The system stage can identify a restricted node.
 During `links`, `link_count()` and `link_value(index, field)` expose links in
 captured order. Fields are `from` and `to` as node ordinals, `visibility`,
-`threshold`, and `difficulty`. The default finishes the link stage without
-reading thresholds or difficulties while a lock or subnet restriction blocks
-the target. Once those checks pass, unresolved incident links need captured
-probe parameters. The task rechecks this requirement during link work and
-reports unavailable if the required parameters are absent.
+`threshold`, and `difficulty`. The default finishes the link stage with the
+links untouched if the target is locked, outside the current subnet, or lacks
+a discovered endpoint at its own end of a link. The Player's current node
+passes the endpoint check. Reachable targets require captured
+parameters for their unresolved incident links. The task rechecks reachability
+during link work and reports unavailable when it needs missing parameters.
 
 `reveal` identifies only the targeted node during `system`. During `links`,
 `reveal_link(index, visibility)` stages an incident link with its discovered
 end or full visibility. `reveal` can then make the far end of a staged full
-link visible at level 1. The host validates scope and monotonic observations.
-Progress, discoveries, and presentation publish together for each dispatch.
+link visible at level 1. The host validates reachability, scope and monotonic
+observations. Progress, discoveries, and presentation publish together for
+each dispatch against the same current node and spoof selection.
 Saves retain observations and parameters. The task and its unfinished work
 are transient.
 

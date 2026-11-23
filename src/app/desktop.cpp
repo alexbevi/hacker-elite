@@ -4035,10 +4035,7 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (_files) _files->publishWorld(preview, publish); else publish();
-        }, &_taskSounds, [this]() -> std::optional<std::uint32_t> {
-            if (const auto *node = _session->currentLanNode()) return node->id;
-            return {};
-        }));
+        }, &_taskSounds));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {

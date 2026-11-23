@@ -2076,8 +2076,11 @@ The fixture covers default and replacement rules, both partial endpoint values,
 unknown far-node display, resumed probing, and newly reachable hub traversal.
 The [main-server guard check](../content/authentication.md#main-server-guard-locks)
 also covers captures with an unresolved link whose parameters are absent. A
-guarded server can finish the probe with that link hidden. Once its guards are
-open, the task needs the parameters to discover the link.
+guarded server can finish the probe with that link hidden. The same applies
+when only a far endpoint has been discovered and the Player is elsewhere.
+The focused probe fixture checks that this finishes with the link unchanged,
+that an accessible node still reports missing parameters, and that a
+replacement rule cannot reveal a link from an inaccessible target.
 
 #### LAN main server
 

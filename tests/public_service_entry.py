@@ -268,7 +268,8 @@ def lan_tool_entry(command, root, base, tool):
         variants = {'custom': '''if stage == "links" and host.link_value(1, "visibility") < 3 then
                           host.reveal_link(1, 3); host.reveal(2, 1) end''',
                     'error': '''if stage == "links" then
-                          host.reveal_link(0, 3); host.reveal(1, 1); error("fixture probe refused") end'''}
+                          host.reveal_link(0, 3); host.reveal(1, 1); error("fixture probe refused") end''',
+                    'blocked': '''if stage == "links" then host.reveal_link(4, 3) end'''}
     for variant, reveal in variants.items():
         name = f'lan-{tool}-{variant}'
         folder = root / name

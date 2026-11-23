@@ -25,6 +25,5 @@ public:
     virtual bool active() const noexcept = 0;
     virtual std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, LanDiscoveryCue cue,
                                                         std::optional<LanProbePlacement> placement) = 0;
-    virtual std::optional<std::uint32_t> currentLanNode() const = 0;
 };
 } // namespace HackerElite

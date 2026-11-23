@@ -333,6 +333,11 @@ struct Fixture {
                             {7, 20, 0, LanDiscoveryParameters{1023, 1}}, {7, 31, 0, LanDiscoveryParameters{0, 4}},
                             {20, 49, 0, LanDiscoveryParameters{0, 1}}};
                         if (name == "lan-probe-missing") topology.links.front().probe.reset();
+                        if (name == "lan-probe-default") {
+                            topology.find(49)->visibility = 2;
+                            topology.links.back().visibility = 2;
+                            topology.links.back().probe.reset();
+                        }
                         state.gateway.cpus = {100};
                         require(state.gateway.files.insert({"LAN_Probe",2,3,0,0,3,6}).has_value(), "Cannot install LAN Probe fixture");
                     }
@@ -790,8 +795,10 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
 
 void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                      const fs::path &base, const fs::path &font, bool restore) {
-    for (const std::string_view name : {"lan-probe-default", "lan-probe-custom", "lan-probe-partial", "lan-probe-error", "lan-probe-missing"}) {
-        const bool failing = name == "lan-probe-error", missing = name == "lan-probe-missing";
+    for (const std::string_view name : {"lan-probe-default", "lan-probe-custom", "lan-probe-partial",
+                                        "lan-probe-error", "lan-probe-blocked", "lan-probe-missing"}) {
+        const bool blocked = name == "lan-probe-blocked";
+        const bool failing = blocked || name == "lan-probe-error", missing = name == "lan-probe-missing";
         if (restore && (failing || missing)) continue;
         Fixture f(root, data, base, font, std::string(name), {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
         Tour t(renderer, f);
@@ -825,18 +832,19 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
         };
         if (name == "lan-probe-default" && !restore) {
             target(20, 70); finish();
-            require(link(2) == 0 && link(4) == 0 && visibility(49) == 0,
-                    "Identified system with no discovered endpoint acquired link access");
+            require(link(2) == 0 && link(4) == 2,
+                    "Probe used the far endpoint to reach the target and read missing link parameters");
         }
-        target(3, custom || failing ? 20 : 70);
+        target(blocked ? 20 : 3, custom || failing ? 20 : 70);
         if (failing) {
             bool failed = false;
             for (unsigned i = 0; i < 15 && !failed; ++i) {
                 t.desktop.update(f.now += 110);
                 failed = t.desktop.takeError().has_value();
             }
-            require(failed && !progress() && link(0) == 0 && visibility(7) == 0,
-                    "Failed selected probe published a staged link or neighbor");
+            require(failed && !progress() && link(0) == 0 && link(4) == 0 &&
+                        visibility(7) == 0 && visibility(49) == 0,
+                    "Failed or inaccessible probe published a staged link or neighbor");
             continue;
         }
         if (missing) {
@@ -867,6 +875,10 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                         "Probe lost system identification, forward mask or late link");
                 t.desktop.draw();
                 desktopCapture(renderer, t, root / "lan-probe-entry-finished.bmp");
+                target(20, 70);
+                t.wait(5);
+                require(progress() && progress()->phase == LanDiscoveryPhase::Unavailable && link(4) == 2,
+                        "An accessible target with missing parameters did not report unavailable");
                 t.click("lansystem 7"); t.click("lan_connect");
                 require(t.button("messagescreen_subtitle")->caption == "Internal hub" && !f.session.remotePrincipal(),
                         "Discovered link did not allow ordinary hub traversal");
