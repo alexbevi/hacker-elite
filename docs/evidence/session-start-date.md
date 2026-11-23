@@ -440,6 +440,53 @@ and matched reconstructed credit, loans, opening balances and counts of
 outgoing history entries (347 total). Exact account numbers, log payloads and
 whole-world seed parity remain open.
 
+#### Comparing plot-company officers and stock
+
+In macOS revision `1792887617858:2b0e7620:3`, the campaign-company initializer
+`0x10011b270` calls ARC (`0x10011b2a0`), Andromeda (`0x10011b5b0`),
+Arunmor (`0x10011b8f0`) and Darwin (`0x10011bc10`) in that order. The
+selector at `0x10012eb50` rebuilds the eligible cohort from the person tree
+for each draw. Its random call returns to `0x10012edb0`. ARC and Arunmor
+select and retire their officers before generating their eight terminals.
+Darwin selects after its three terminals and keeps both officers eligible.
+The [Linux constructors](ordinary-missions.md#plot-company-opening) use the
+same order and eligibility.
+
+The last six calls to the macOS selector before the opening scene's hour draw
+occurred at 54,034–54,035, 54,870–54,871 and 55,890–55,891. A standalone
+seed-123456 replay of the same mounted data captured the private candidate
+at each officer write. The captured draw ranges matched the independently
+enumerated eligible positions in every case. Positions below are zero-based
+in each run's own eligible cohort.
+
+| Company | Eligible counts, both runs | macOS director / administrator | Standalone director / administrator |
+| --- | ---: | ---: | ---: |
+| ARC | 80 / 79 | 32 / 75 | 52 / 22 |
+| Arunmor | 78 / 77 | 1 / 39 | 18 / 19 |
+| Darwin Research Associates | 76 / 76 | 36 / 41 | 60 / 28 |
+
+Standalone began the campaign-company phase with 358 computers. ARC reached
+362 at the officer writes and 370 at stock initialization. Andromeda added
+one computer. Arunmor then reached 375 and 383 at those same boundaries.
+Darwin reached 390 before both officer writes and kept that count through
+stock initialization. The observed order matches the four-server setup,
+terminal counts and timing of the officer writes in the native constructors.
+
+Each macOS `Grow(0)` at `0x1000d3560` made one normal draw using 12 raw
+outputs and 11 February history draws bounded by company size, returning to
+`0x1000d363c`. The bounds were 50, 50 and 20 respectively. The corresponding
+standalone stock calls also each consumed 23 raw draws. The last one ended at
+draw 53,353, immediately before the campaign hour draw.
+
+Replaying the macOS binary32 operations in `0x10011ac70` and `0x10011ae30`
+from the recorded outputs gives February quotes of 54, 45 and 18. An
+independent replay of the portable draws matched all 36 observed standalone
+quote slots, including February values of 54, 41 and 21. Only ARC's February
+quote coincides across the two histories. Native quote values here are
+arithmetic replays. Officer identities and native saved company rows remain
+unverified. `session-startup-contract` covers the standalone officers,
+servers, mailboxes and stock on creation and reopening.
+
 #### Comparing the first warm-up sweep
 
 The macOS 1.6.9 capture at seed 123456 bracketed the first

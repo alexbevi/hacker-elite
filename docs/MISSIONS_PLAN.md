@@ -23,7 +23,9 @@ and [financial missions](evidence/financial-missions.md).
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
-  that follow each birth. The [first sweep
+  that follow each birth. The [plot-company comparison](evidence/session-start-date.md#comparing-plot-company-officers-and-stock)
+  covers six officer draws, computer creation order and initial stock histories.
+  The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   identifies which callbacks consume draws and checks the Linux mission cadence
   across standalone warm-up. The [generation comparison](evidence/session-start-date.md#comparing-scheduled-mission-generation-during-warm-up)
