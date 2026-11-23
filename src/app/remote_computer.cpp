@@ -391,7 +391,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                                "useridscreen_proceed"});
         unsigned index = 0;
         for (const auto &code : session->state()->codes)
-            if (code.address == route.back()) {
+            if (!code.lanNode && code.address == route.back()) {
                 if (!index)
                     label("useridscreen_codestitle",
                           prepare("userid.known-codes", RemoteTextStyle::ClippedText, {200, 310, 250, 15}));

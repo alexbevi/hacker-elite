@@ -1058,7 +1058,12 @@ server outlines its identified guard locks, which can sit on separate branches
 of the network.
 
 Once every guard is open, the usual discovery, path and password/voice
-checks apply. The guard references and lock state survive saving.
+checks apply. An authored LAN with multiple main servers gives each one its own
+password, challenge progress and remembered code. Changing nodes retires a
+pending authentication result. The servers share the physical computer's
+files, logs and console. Single-server topologies can still use the computer's
+stored password and requirements. Guards, lock state, node-local requirements
+and remembered codes survive saving.
 [Native mapping](../evidence/ordinary-missions.md#main-server-guard-locks)
 
 ### LAN administrator pursuit

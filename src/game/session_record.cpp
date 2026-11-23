@@ -121,13 +121,20 @@ SessionText text(const Json &value, unsigned version, bool leaf = false) {
 }
 Json codesJson(const std::vector<SessionCode> &codes) {
     auto result = Json::array();
-    for (const auto &code : codes) result.push_back({{"address", code.address}, {"value", code.value}});
+    for (const auto &code : codes) {
+        Json row{{"address", code.address}, {"value", code.value}};
+        if (code.lanNode) row["lan_node"] = *code.lanNode;
+        result.push_back(std::move(row));
+    }
     return result;
 }
 std::vector<SessionCode> codes(const Json &value, unsigned version) {
-    auto result = array(value, [](const Json &item) {
-        fields(item, {"address", "value"});
-        return SessionCode{string(item.at("address")), string(item.at("value"))};
+    auto result = array(value, [version](const Json &item) {
+        const bool scoped = version >= 115 && item.contains("lan_node");
+        fields(item, {"address", "value"}, scoped ? "lan_node" : nullptr);
+        SessionCode result{string(item.at("address")), string(item.at("value"))};
+        if (scoped) result.lanNode = unsigned32(item.at("lan_node"));
+        return result;
     });
     if (version < 5) {
         std::set<std::string_view> hosts;
@@ -591,6 +598,12 @@ Json lanTopologyJson(const LanTopology &topology) {
             for (const auto id : *node.mainServerGuards) guards.push_back(id ? Json(*id) : Json(nullptr));
             value["main_server_guards"] = std::move(guards);
         }
+        if (node.mainServerSecurity) {
+            const auto &security = *node.mainServerSecurity;
+            value["main_server_security"] = {{"password", security.password.password},
+                {"password_level", security.requirements.at(0).security},
+                {"voice_level", security.requirements.at(1).security}};
+        }
         if (node.faxNote) value["fax_note"] = textJson(*node.faxNote);
         if (node.authoredNote) value["authored_note"] = *node.authoredNote;
         nodes.push_back(std::move(value));
@@ -633,7 +646,8 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                    version >= 76 && node.contains("main_server_guards") ? "main_server_guards" : nullptr,
                    version >= 77 && node.contains("terminal_radios") ? "terminal_radios" : nullptr,
                    version >= 80 && kind == "fax-printer" && node.contains("fax_note") ? "fax_note" : nullptr,
-                   version >= 86 && node.contains("authored_note") ? "authored_note" : nullptr);
+                   version >= 86 && node.contains("authored_note") ? "authored_note" : nullptr,
+                   version >= 115 && kind == "main-server" && node.contains("main_server_security") ? "main_server_security" : nullptr);
             const auto type = kind == "radio-transmitter" ? LanNodeKind::RadioTransmitter :
                               kind == "radio-receiver" ? LanNodeKind::RadioReceiver :
                               kind == "isolation-bridge" ? LanNodeKind::IsolationBridge :
@@ -695,6 +709,14 @@ LanTopology lanTopologyValue(const Json &value, unsigned version) {
                 require(slots.is_array() && slots.size() == guards.size());
                 for (std::size_t i = 0; i < guards.size(); ++i)
                     if (!slots[i].is_null()) guards[i] = unsigned32(slots[i]);
+            }
+            if (node.contains("main_server_security")) {
+                const auto &security = node.at("main_server_security");
+                fields(security, {"password", "password_level", "voice_level"});
+                result.mainServerSecurity = LanMainServerSecurity{
+                    {string(security.at("password")), LanMainServerSecurity::passwordDifficulty},
+                    {{SecurityChallengeKind::Password, signed32(security.at("password_level"))},
+                     {SecurityChallengeKind::Voice, signed32(security.at("voice_level"))}}};
             }
             if (node.contains("fax_note")) result.faxNote = text(node.at("fax_note"), version);
             if (node.contains("authored_note")) {
@@ -1803,6 +1825,10 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.plotVictory) version = 112;
         if (value.plotRecoveryGate) version = 113;
         if (multiplePlotScenes) version = 114;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes,
+                    [](const auto &node) { return node.mainServerSecurity.has_value(); });
+            })) version = 115;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1825,7 +1851,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 114))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 115))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

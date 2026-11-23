@@ -651,6 +651,7 @@ public:
     const LanNode *lanPasswordNode() const noexcept;
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;
+    std::optional<std::uint32_t> passwordScreenNodeScope() const noexcept;
     bool atLanMainServer() const noexcept;
     bool atLanLogServer() const noexcept;
     bool atLanAuthentication() const noexcept;

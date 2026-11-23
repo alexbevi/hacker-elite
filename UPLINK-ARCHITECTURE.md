@@ -174,6 +174,7 @@ map discovered links, selection and connection to captured router and hub screen
 maps the password/voice parent, menu permissions and class-specific shutdown.
 [Main-server guard locks](docs/evidence/ordinary-missions.md#main-server-guard-locks)
 maps the three lock references to traversal, probe access and LAN View.
+It also maps per-server screen creation in authored LANs.
 [LAN administrator pursuit](docs/evidence/ordinary-missions.md#lan-administrator-pursuit)
 maps the elapsed-time countdown, path following and scheduled investigation.
 [Modem dial-up entry](docs/evidence/ordinary-missions.md#lan-modem-dial-up)

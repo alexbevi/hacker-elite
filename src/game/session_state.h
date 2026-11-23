@@ -91,6 +91,12 @@ struct LanAuthentication {
     std::array<std::optional<std::uint32_t>, 3> locks{};
     bool operator==(const LanAuthentication &) const = default;
 };
+struct LanMainServerSecurity {
+    static constexpr std::int32_t passwordDifficulty = 500;
+    SessionPasswordChallenge password;
+    std::vector<SessionSecurityChallenge> requirements;
+    bool operator==(const LanMainServerSecurity &) const = default;
+};
 struct LanLock {
     bool enabled, auxiliary;
     bool operator==(const LanLock &) const = default;
@@ -117,6 +123,7 @@ struct LanNode {
     std::optional<std::array<std::optional<std::uint32_t>, 3>> mainServerGuards{};
     std::optional<SessionText> faxNote{};
     std::optional<std::string> authoredNote{};
+    std::optional<LanMainServerSecurity> mainServerSecurity{};
     bool supportsAuthoredNote() const;
     bool operator==(const LanNode &) const = default;
 };
@@ -201,6 +208,7 @@ struct SessionInitializedWorld {
 };
 struct SessionCode {
     std::string address, value;
+    std::optional<std::uint32_t> lanNode{};
     bool operator==(const SessionCode &) const = default;
 };
 struct SessionMessage {

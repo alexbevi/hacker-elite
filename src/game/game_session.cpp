@@ -479,7 +479,9 @@ const LanNode *GameSession::lanPasswordNode() const noexcept {
 const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return nullptr;
     if (const auto *node = lanPasswordNode()) return &*node->passwordChallenge;
-    if (atLanAuthentication()) return &currentLanNode()->authentication->password;
+    const auto *node = currentLanNode();
+    if (node && node->authentication) return &node->authentication->password;
+    if (node && node->mainServerSecurity) return &node->mainServerSecurity->password;
     const auto *computer = _state->computerAt(_state->route.back());
     return computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr;
 }
@@ -498,6 +500,10 @@ std::string_view GameSession::passwordScreenKey() const {
     }
     return computer;
 }
+std::optional<std::uint32_t> GameSession::passwordScreenNodeScope() const noexcept {
+    const auto *node = currentLanNode();
+    return node && node->mainServerSecurity ? std::optional(node->id) : std::nullopt;
+}
 bool GameSession::atLanMainServer() const noexcept {
     const auto *node = currentLanNode();
     return node && node->kind == LanNodeKind::MainServer;
@@ -514,17 +520,30 @@ const std::vector<SessionSecurityChallenge> *GameSession::highSecurityRequiremen
     if (snapshot.route.empty()) return nullptr;
     const auto *computer = snapshot.computerAt(snapshot.route.back());
     if (!computer) return nullptr;
-    if (atLanAuthentication() && _state->route == snapshot.route) {
-        const auto *node = computer->lanTopology ? computer->lanTopology->find(currentLanNode()->id) : nullptr;
-        return node && node->authentication ? &node->authentication->requirements : nullptr;
+    if (const auto *current = currentLanNode(); current && _state->route == snapshot.route) {
+        const auto *node = computer->lanTopology ? computer->lanTopology->find(current->id) : nullptr;
+        if (current->authentication)
+            return node && node->authentication ? &node->authentication->requirements : nullptr;
+        if (current->mainServerSecurity)
+            return node && node->mainServerSecurity ? &node->mainServerSecurity->requirements : nullptr;
     }
     return computer->highSecurity ? &*computer->highSecurity : nullptr;
 }
 void GameSession::setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const {
     auto &computer = *std::ranges::find(snapshot.companyWorld->computers, snapshot.computerAddressAt(snapshot.route.back()),
                                        &SessionComputer::address);
-    if (atLanAuthentication()) computer.lanTopology->find(currentLanNode()->id)->authentication->requirements = std::move(requirements);
-    else computer.highSecurity = std::move(requirements);
+    if (const auto *current = currentLanNode(); current && computer.lanTopology) {
+        auto *node = computer.lanTopology->find(current->id);
+        if (node && node->authentication) {
+            node->authentication->requirements = std::move(requirements);
+            return;
+        }
+        if (node && node->mainServerSecurity) {
+            node->mainServerSecurity->requirements = std::move(requirements);
+            return;
+        }
+    }
+    computer.highSecurity = std::move(requirements);
 }
 std::optional<std::int32_t> GameSession::cypherDifficulty() const {
     if (!_state || _state->route.empty()) return {};

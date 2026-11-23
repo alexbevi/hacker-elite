@@ -82,8 +82,8 @@ void LanTopology::validate() const {
     require(nodes.size() <= maxNodes && links.size() <= maxLinks &&
             std::ranges::is_sorted(nodes, {}, &LanNode::id) &&
             std::ranges::adjacent_find(nodes, {}, &LanNode::id) == nodes.end() &&
-            std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }) &&
-            std::ranges::count(nodes, LanNodeKind::MainServer, &LanNode::kind) <= 1);
+            std::ranges::any_of(nodes, [](const LanNode &node) { return node.kind == LanNodeKind::Router; }));
+    const auto mainServers = std::ranges::count(nodes, LanNodeKind::MainServer, &LanNode::kind);
     for (const auto &node : nodes) {
         const bool modem = node.kind == LanNodeKind::Modem;
         const bool terminal = node.kind == LanNodeKind::Terminal;
@@ -123,6 +123,17 @@ void LanTopology::validate() const {
             validateLocks(auth.locks);
         }
         if (node.isolationBridge) validateLocks(node.isolationBridge->locks);
+        const bool mainServer = node.kind == LanNodeKind::MainServer;
+        require(!mainServer || mainServers == 1 || node.mainServerSecurity);
+        if (node.mainServerSecurity) {
+            const auto &security = *node.mainServerSecurity;
+            require(mainServer && text(security.password.password, 63) &&
+                    security.password.difficulty == LanMainServerSecurity::passwordDifficulty &&
+                    security.requirements.size() == 2 &&
+                    security.requirements[0].kind == SecurityChallengeKind::Password &&
+                    security.requirements[1].kind == SecurityChallengeKind::Voice &&
+                    security.requirements[0].security >= 0 && security.requirements[1].security >= 0);
+        }
         if (node.mainServerGuards) {
             require(node.kind == LanNodeKind::MainServer);
             validateLocks(*node.mainServerGuards);
@@ -436,13 +447,21 @@ void SessionState::validate(const ContentSet &content) const {
         std::set<std::string_view> seen;
         for (const auto &address : values) require(findHost(address) && seen.emplace(address).second);
     };
-    const auto accessCodes = [&](const auto &values, bool accountKeys) {
+    const auto accessCodes = [&](const auto &values, bool accountKeys, bool player = false) {
         require(values.size() <= 256);
-        std::set<std::pair<std::string_view, std::string_view>> seen, keys;
+        using CodeKey = std::tuple<std::string_view, std::optional<std::uint32_t>, std::string_view>;
+        std::set<CodeKey> seen, keys;
         for (const auto &code : values) {
-            require(findHost(code.address) && text(code.value, 128) && seen.emplace(code.address, code.value).second);
-            if (const auto parsed = parseAccessCode(code.value); accountKeys && parsed)
-                require(keys.emplace(code.address, parsed->key).second);
+            const auto parsed = parseAccessCode(code.value);
+            if (code.lanNode) {
+                const auto *computer = findComputer(code.address);
+                const auto *node = computer && computer->lanTopology ? computer->lanTopology->find(*code.lanNode) : nullptr;
+                require(player && node && node->mainServerSecurity && parsed && !parsed->hasName);
+            }
+            require(findHost(code.address) && text(code.value, 128) &&
+                    seen.emplace(code.address, code.lanNode, code.value).second);
+            if (accountKeys && parsed)
+                require(keys.emplace(code.address, code.lanNode, parsed->key).second);
         }
     };
     require(!hosts.empty() && hosts.size() <= maxWorldHosts && findHost("127.0.0.1"));
@@ -535,12 +554,14 @@ void SessionState::validate(const ContentSet &content) const {
                     require(node.kind != LanNodeKind::Modem || modems.contains({computer.address, node.id}));
                     if (node.faxNote) display(*node.faxNote);
                 }
-                if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
-                    computer.lanTopology->nodes.end()) {
-                    require(computer.passwordChallenge && computer.passwordChallenge->difficulty == 500 &&
-                            computer.highSecurity && computer.highSecurity->size() == 2 &&
-                            (*computer.highSecurity)[0].kind == SecurityChallengeKind::Password &&
-                            (*computer.highSecurity)[1].kind == SecurityChallengeKind::Voice);
+                const auto server = std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind);
+                if (server != computer.lanTopology->nodes.end()) {
+                    if (server->mainServerSecurity) require(!computer.passwordChallenge && !computer.highSecurity);
+                    else require(computer.passwordChallenge &&
+                                 computer.passwordChallenge->difficulty == LanMainServerSecurity::passwordDifficulty &&
+                                 computer.highSecurity && computer.highSecurity->size() == 2 &&
+                                 (*computer.highSecurity)[0].kind == SecurityChallengeKind::Password &&
+                                 (*computer.highSecurity)[1].kind == SecurityChallengeKind::Voice);
                 }
             }
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&
@@ -628,7 +649,7 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &entry : bank.accounts.entries())
             if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value))
                 accountText(player->logs);
-    addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true);
+    addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true, true);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));
     require(messages.size() <= 256 && missions.size() <= 256);

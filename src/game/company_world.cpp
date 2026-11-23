@@ -772,6 +772,20 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 }
                 return {};
             }});
+        if (authored && selected.requirements.contains("authored-main-server-security-v1")) {
+            declarations.push_back({"lan_main_server_security", {ScriptKind::String, ScriptKind::Integer,
+                    ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+                [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                    auto *node = topology(a[0]).find(integer(a[1], 0));
+                    require(node && node->kind == LanNodeKind::MainServer && !node->mainServerSecurity,
+                            "Invalid authored main-server security");
+                    node->mainServerSecurity = LanMainServerSecurity{
+                        {string(a[2]), LanMainServerSecurity::passwordDifficulty},
+                        {{SecurityChallengeKind::Password, integer(a[3], 0)},
+                         {SecurityChallengeKind::Voice, integer(a[4], 0)}}};
+                    return {};
+                }});
+        }
         declarations.push_back({"lan_main_server_guards", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
                 ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &network = topology(a[0]);
@@ -1650,7 +1664,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     }
 }
 
-bool playableLanDefinition(LanDefinition &definition, const SessionState &state) {
+bool playableLanDefinition(LanDefinition &definition, const SessionState &state, bool nodeSecurity) {
     if (definition.x < 0 || definition.x >= 594 || definition.y < 0 || definition.y >= 315 ||
         !validUtf8(definition.address) || definition.name.size() > 63 || definition.company.size() > 63 ||
         definition.nodes.size() > LanTopology::maxNodes || definition.links.size() > LanTopology::maxLinks ||
@@ -1662,7 +1676,7 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state)
         return slot >= 0 && std::size_t(slot) < definition.nodes.size();
     };
     if (std::ranges::count(definition.nodes, "ROUTER", &LanDefinitionNode::kind) != 1 ||
-        std::ranges::count(definition.nodes, "MAINSERVER", &LanDefinitionNode::kind) > 1 ||
+        (!nodeSecurity && std::ranges::count(definition.nodes, "MAINSERVER", &LanDefinitionNode::kind) > 1) ||
         std::ranges::any_of(definition.nodes, [&](const auto &node) {
             if (node.kind != "AUTHENTICATION" && node.kind != "ISOLATIONBRIDGE" && node.kind != "MAINSERVER") return false;
             const auto locks = std::span(node.assignments).first(node.kind == "ISOLATIONBRIDGE" ? 2 : 3);
@@ -1686,6 +1700,8 @@ SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &
                                  const CompanyWorldSource &source, const Resources::Reader &resources,
                                  ScriptCancellation cancellation) {
     const auto keys = resources.list("data/lans/", ".txt");
+    if (keys.empty()) return state;
+    const bool nodeSecurity = content.behavior(authoredLanTarget).requirements.contains("authored-main-server-security-v1");
     auto candidate = state;
     for (const auto &key : keys) {
         if (cancellation && cancellation->load())
@@ -1699,7 +1715,7 @@ SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &
         }
         definition->name = lanText(definition->name);
         definition->company = lanText(definition->company);
-        if (!playableLanDefinition(*definition, candidate)) {
+        if (!playableLanDefinition(*definition, candidate, nodeSecurity)) {
             HE_DEBUG(1, Debug::Component::World, "Authored LAN skipped key=%s", key.c_str());
             continue;
         }

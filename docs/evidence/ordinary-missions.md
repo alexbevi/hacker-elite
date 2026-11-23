@@ -2124,7 +2124,12 @@ field at offset 0x24 is 1. The server itself carries the references.
 `LanMonitor::ExtendConnection` `0x08119ec0` and the link stage of
 `LanProbe::Tick` `0x080c9910` use that predicate.
 `LanInterface::SelectSystem` `0x08077fe0` highlights the guard nodes
-when the main server is selected.
+when the main server is selected. `LanGenerator::LoadLAN` `0x0812da90`
+dispatches each MAINSERVER row to `GenerateMainServer` `0x08127f30`.
+Each call creates its own Welcome and high-security screen chain and returns
+a new node index for the row's guard assignments. The menu uses the physical
+computer's FileBank, LogBank and Console. `LanCluster::Merge` `0x08125c80`
+remaps each node's guard references.
 
 The [standalone contract](../content/authentication.md#main-server-guard-locks)
 stores the three slots in body 76 and exposes them through the selected LAN
@@ -2135,7 +2140,10 @@ server or bridge controls each guard's lock state.
 `lan-main-server-guard-contract` exercises an authored topology. It checks the
 partial unlock, Probe, outlines, ordered save fields and the main server's own
 entry gate. The session-record check rejects malformed slots and references
-outside the LAN or to a different kind of node.
+outside the LAN or to a different kind of node. The startup check imports a
+synthetic LAN with two main servers, reopens its save and verifies independent
+locks, passwords and challenge progress. It rejects a stale child result and
+checks Files, Logs and Console permissions after password and voice acceptance.
 
 #### LAN administrator pursuit
 

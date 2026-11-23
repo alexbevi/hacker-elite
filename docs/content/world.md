@@ -854,6 +854,14 @@ to the first saved world. Restore uses that world without visiting the sources.
 
 The default provider stages each modem's unlisted dial-up location as it builds
 the node. Subsequent modem placements check those locations for occupancy.
+A provider declaring `authored-main-server-security-v1` can import multiple
+main servers. After declaring a server node, it calls
+`lan_main_server_security(address, slot, password, password_level, voice_level)`
+to supply the node's password and two requirement levels. Each main server in
+a multi-server layout requires that data. The default provider draws the
+password before the node's discovery threshold and keeps a single server's
+existing computer-level challenge. After creating the nodes,
+`lan_main_server_guards` assigns each server's declared lock references.
 
 The provider reads zero-based node slots through `authored_node_count()`,
 `authored_node_text(slot, field)` and `authored_node_value(slot, field)`. The

@@ -74,7 +74,7 @@ std::vector<ScriptHostFunction> deliveryHosts(const SessionState &state, std::ve
         {"message_link",{ScriptKind::Integer,ScriptKind::String,ScriptKind::Boolean},ScriptKind::Nil,[&, check](std::span<const ScriptValue> a)->ScriptValue {
             check();auto &message=byId(messages,number(a[0]));append(message.links,string(a[1]));
             if(std::get<bool>(a[2])) {
-                const auto found=std::find_if(state.codes.begin(),state.codes.end(),[&](const auto &code){return code.address==string(a[1]);});
+                const auto found=std::find_if(state.codes.begin(),state.codes.end(),[&](const auto &code){return !code.lanNode && code.address==string(a[1]);});
                 if(found==state.codes.end())throw std::runtime_error("Message attachment requires known credentials");
                 append(message.codes,*found);
             }

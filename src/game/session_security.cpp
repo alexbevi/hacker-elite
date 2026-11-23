@@ -1123,8 +1123,8 @@ std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std
         source->challenge() != SecurityChallengeKind::Voice)
         throw std::logic_error("Voice authentication requires its current child page");
     const auto address = _state->computerAddressAt(_state->route.back());
-    const auto *computer = _state->findComputer(address);
-    if (!computer || !computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
+    const auto *requirements = highSecurityRequirements(*_state);
+    if (!requirements || std::ranges::none_of(*requirements,
             [](const auto &value) { return value.kind == SecurityChallengeKind::Voice; }))
         throw std::logic_error("Voice authentication requires a configured voice challenge");
     const auto before = *_state;

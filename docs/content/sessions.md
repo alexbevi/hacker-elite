@@ -1414,7 +1414,11 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 114. Body 114 retains multiple
+conversion accepts bodies 1 through 115. Body 115 retains
+[authored main-server security](authentication.md#main-server-guard-locks) in
+`main_server_security` on each applicable node. The Player's remembered
+password can carry a `lan_node` slot referencing that node. Earlier bodies
+retain single-server challenges on the computer. Body 114 retains multiple
 [campaign scenes](#campaign-scene-queue). Body 113 retains the
 [campaign recovery gate](#campaign-recovery-rewards). Body 112 retains the
 [campaign victory](#campaign-victory). Body 111 retains the

@@ -213,7 +213,9 @@ class GameSession::PasswordTask final : public Task {
         auto candidate = *_session._state;
         const auto address = scope->kind == PasswordTargetKind::PasswordScreen
             ? _session.passwordScreenKey() : std::string_view(scope->route.back());
-        candidate.rememberCode({std::string(address), protocol});
+        const auto lanNode = scope->kind == PasswordTargetKind::PasswordScreen
+            ? _session.passwordScreenNodeScope() : std::nullopt;
+        candidate.rememberCode({std::string(address), protocol, lanNode});
         candidate.validate(_content);
         return std::move(candidate.codes);
     }

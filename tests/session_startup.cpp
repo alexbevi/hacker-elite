@@ -461,6 +461,93 @@ void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool befor
     verifyCompany("Darwin Research Associates", 4, 20, 0, 3, false);
 }
 
+void verifyAuthoredMainServers(const SessionStorage &storage, const ContentSet &content,
+                               SessionState imported, std::string_view address) {
+    auto &computers = imported.companyWorld->computers;
+    auto &computer = *std::ranges::find(computers, address, &SessionComputer::address);
+    require(!computer.passwordChallenge && !computer.highSecurity && computer.lanTopology,
+            "Authored main servers fell back to computer-wide security");
+    auto &topology = *computer.lanTopology;
+    const auto *first = topology.find(1), *second = topology.find(2);
+    require(first && second && first->mainServerSecurity && second->mainServerSecurity &&
+                first->mainServerGuards && (*first->mainServerGuards)[0] == 3 &&
+                second->mainServerGuards && (*second->mainServerGuards)[1] == 4,
+            "Authored main servers lost node-local security or guard slots");
+    const auto firstPassword = first->mainServerSecurity->password;
+    const auto secondPassword = second->mainServerSecurity->password;
+    require(!firstPassword.password.empty() && !secondPassword.password.empty() && firstPassword != secondPassword,
+            "Fixture needs distinct generated main-server passwords");
+    require(topology.isLocked(*first) && !topology.isLocked(*second), "Guard state leaked between servers");
+
+    // Start after discovery to isolate traversal and authentication.
+    for (auto &node : topology.nodes) node.visibility = 2;
+    for (auto &link : topology.links) link.visibility = 3;
+    imported.rememberCode({std::string(address), passwordAccessCode(firstPassword.password), 1});
+    imported.rememberCode({std::string(address), passwordAccessCode(secondPassword.password), 2});
+    imported.bootComplete = true;
+    storage.save(imported, content);
+    const auto restored = storage.load(imported.profile, content);
+    require(restored && restored->state.sameWorld(imported), "Node security and remembered codes changed on reopen");
+
+    GameSession session;
+    auto opening = prepareSession(storage, content, imported.profile, {});
+    session.publish(opening, content);
+    auto connection = session.prepareConnection({"127.0.0.1", std::string(address)}, true, content);
+    require(connection.outcome() == ConnectionOutcome::Allowed, "Could not connect to the authored test LAN");
+    session.commitConnection(connection);
+    constexpr std::array<std::uint32_t, 2> east{0, 1}, west{0, 2};
+    require(!session.enterLanNode(east) && session.enterLanNode(west) && session.passwordScreenNodeScope() == 2 &&
+                *session.passwordScreenChallenge() == secondPassword &&
+                session.highSecurityRequirements(*session.state())->back().kind == SecurityChallengeKind::Voice,
+            "Traversal used another main server's guard or challenge");
+
+    struct ChallengePage final : HighSecurityPresentation {
+        ChallengePage(const GameSession &session, SecurityChallengeKind challengeKind)
+            : owner(session), kind(challengeKind) {}
+        bool active() const noexcept override { return true; }
+        bool belongsTo(const GameSession &session) const noexcept override { return &owner == &session; }
+        std::optional<SecurityChallengeKind> challenge() const noexcept override { return kind; }
+        const GameSession &owner;
+        SecurityChallengeKind kind;
+    };
+    auto page = std::make_shared<ChallengePage>(session, SecurityChallengeKind::Password);
+    require(!session.preparePasswordAuthentication(firstPassword.password, page), "East password opened the west server");
+    auto accepted = session.preparePasswordAuthentication(secondPassword.password, page);
+    require(accepted.has_value(), "West server rejected its own password");
+    require(session.resetLanPath(), "Could not return from the west server to the router");
+    bool stale = false;
+    try { (void)session.prepareHighSecurityReturn(page, std::move(*accepted)); }
+    catch (const std::logic_error &) { stale = true; }
+    require(stale && !session.remoteIdentity() && !session.passwordScreenChallenge(),
+            "A password proof from the previous main server survived LAN navigation");
+    require(session.enterLanNode(west), "Could not revisit the west server");
+    auto fresh = session.preparePasswordAuthentication(secondPassword.password, page);
+    require(fresh.has_value(), "West server rejected a fresh password proof");
+    auto returned = session.prepareHighSecurityReturn(page, std::move(*fresh));
+    session.commitHighSecurity(returned);
+    const auto &live = *session.state()->findComputer(address)->lanTopology;
+    require(live.find(1)->mainServerSecurity->requirements.front().security == 10 &&
+                live.find(2)->mainServerSecurity->requirements ==
+                    std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 1},
+                                                            {SecurityChallengeKind::Voice, 10}},
+            "Returning from Password updated the wrong main server or completed the voice requirement");
+    require(!session.permitsRemote(RemoteOperation::ListFiles), "Password alone unlocked the west server");
+    const auto &companies = session.state()->companyWorld->companies;
+    const auto owner = std::ranges::find(companies, "Harbour Workshop", &SessionCompany::name);
+    require(owner != companies.end() && owner->administrator, "Authored server omitted its voice challenge owner");
+    auto voicePage = std::make_shared<ChallengePage>(session, SecurityChallengeKind::Voice);
+    auto voice = session.prepareVoiceAuthentication(*owner->administrator, voicePage);
+    require(voice.has_value(), "The west server rejected its administrator's voice");
+    auto voiceReturn = session.prepareHighSecurityReturn(voicePage, std::move(*voice));
+    session.commitHighSecurity(voiceReturn);
+    auto finish = session.prepareHighSecurityFinish(page);
+    session.commitHighSecurity(finish);
+    require(session.permitsRemote(RemoteOperation::ListFiles) && session.permitsRemote(RemoteOperation::ReadLogs) &&
+                session.permitsRemote(RemoteOperation::OpenConsole), "Both challenges did not open the main-server menu");
+    require(session.resetLanPath() && !session.permitsRemote(RemoteOperation::ListFiles),
+            "Leaving a main server retained its permission to open Files");
+}
+
 void verifyAuthoredLan(const SessionState &state, int speed) {
     const auto &world = *state.companyWorld;
     const auto company = std::ranges::find(world.companies, "Copper Lab", &SessionCompany::name);
@@ -837,6 +924,33 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             modemPositions.push_back(dial->location);
         }
         fs::remove(modemsFile);
+        const auto dualFile = authoredFile.parent_path() / "dual.txt";
+        constexpr auto dualAddress = "111.402.77.12";
+        {
+            std::ofstream definition(dualFile);
+            definition << "NAME Harbour Servers\nCOMPANY Harbour Workshop\nIP " << dualAddress
+                       << "\nXPOS 22\nYPOS 19\n"
+                          "0 ROUTER 15 15 1 -1 -1 -1\n"
+                          "1 MAINSERVER 50 15 1 3 -1 -1\n"
+                          "2 MAINSERVER 15 50 3 -1 4 -1\n"
+                          "3 LOCK 65 15 1 1 0 -1\n"
+                          "4 LOCK 15 65 1 0 1 -1\n.\n"
+                          "LINK 0 1 0.5 1 0 0.5 1\n"
+                          "LINK 0 0.5 1 2 0.5 0 1\n.\n.\n.\n";
+            require(bool(definition), "Could not write a dual main-server LAN");
+        }
+        Resources dual;
+        dual.load(root, ResourceVariant::MacOS);
+        const CompanyWorldSource dualSource{
+            [&] { return loadSessionMask(dual, state.profile.gateway.defcon); },
+            [&](std::string_view key) { return dual.read(key); }};
+        auto dualWorld = prepareAuthoredLans(*shared->content, precisionWorld, dualSource, dual.reader());
+        require(dualWorld.findComputer(dualAddress), "Authored file with two main servers was skipped");
+        const auto dualProfiles = root / "dual-profiles";
+        fs::copy(root / "active", dualProfiles, fs::copy_options::recursive);
+        verifyAuthoredMainServers(SessionStorage(dualProfiles), *shared->content, std::move(dualWorld), dualAddress);
+        fs::remove_all(dualProfiles);
+        fs::remove(dualFile);
         auto savedOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
                                           reopened.reader());
         GameSession resumed;

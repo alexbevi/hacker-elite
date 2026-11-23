@@ -61,6 +61,8 @@ All six level-one choices generate playable layouts. The two [radio choices](evi
 use original routes with password-gated frequency clues.
 [Main-server guard locks](content/authentication.md#main-server-guard-locks)
 work in authored topologies and the [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts).
+Multiple authored main servers retain independent guards, passwords and
+challenge progress after reopening.
 The four level-two choices combine original wired and wireless routes.
 [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 share four original layouts with dial-up, bridge and multi-receiver routes.

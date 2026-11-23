@@ -57,7 +57,7 @@ bool rememberAccessCode(std::vector<SessionCode> &codes, SessionCode incoming) {
     auto replaced = codes.size();
     for (std::size_t i = 0; i < codes.size(); ++i) {
         const auto &current = codes[i];
-        if (current.address != incoming.address) continue;
+        if (current.address != incoming.address || current.lanNode != incoming.lanNode) continue;
         if (current.value == incoming.value) return false;
         const auto previous = parseAccessCode(current.value);
         if (parsed && previous && parsed->key == previous->key) {

@@ -818,7 +818,11 @@ local function authored_lan(company, address, name, x, y)
         return complex_password(words)
     end
     local node_count = host.authored_node_count()
-    local guards
+    local main_servers = 0
+    for id = 0, node_count - 1 do
+        if host.authored_node_text(id, "kind") == "MAINSERVER" then main_servers = main_servers + 1 end
+    end
+    local guards = {}
     local value = host.authored_node_value
     for id = 0, node_count - 1 do
         local kind = authored_kinds[host.authored_node_text(id, "kind")]
@@ -837,16 +841,23 @@ local function authored_lan(company, address, name, x, y)
         if kind == "terminal" or kind == "modem" or kind == "log-server" then
             secret = password(strength)
         elseif kind == "main-server" then
-            host.password_challenge(address, password(strength), 500)
-            host.challenges(address)
-            host.challenge(address, "password", 10)
-            host.challenge(address, "voice", 10)
+            secret = password(strength)
+            if main_servers == 1 then
+                host.password_challenge(address, secret, 500)
+                host.challenges(address)
+                host.challenge(address, "password", 10)
+                host.challenge(address, "voice", 10)
+            end
         elseif kind == "authentication" then
             secret = password(strength)
         end
         local visibility = kind == "router" and 2 or 0
+        local node_password = (kind == "authentication" or kind == "main-server") and "" or secret
         host.lan_node(address, kind, value(id, "x"), value(id, "y"), visibility, host.random(0, 1023), strength,
-            kind == "authentication" and "" or secret)
+            node_password)
+        if kind == "main-server" and main_servers > 1 then
+            host.lan_main_server_security(address, id, secret, 10, 10)
+        end
         if dial then host.lan_dial_up(address, id, dial, px, py) end
         local first, second, third = value(id, "first"), value(id, "second"), value(id, "third")
         if kind == "lock" then
@@ -859,10 +870,10 @@ local function authored_lan(company, address, name, x, y)
             local frequency = value(id, "frequency")
             if frequency >= 0 then host.lan_radio_frequency(address, id, frequency) end
         elseif kind == "main-server" and (first >= 0 or second >= 0 or third >= 0) then
-            guards = {id, first, second, third}
+            guards[#guards + 1] = {id, first, second, third}
         end
     end
-    if guards then host.lan_main_server_guards(address, table.unpack(guards)) end
+    for _, slots in ipairs(guards) do host.lan_main_server_guards(address, table.unpack(slots)) end
     local link_count = host.authored_link_count()
     for _ = 1, link_count do host.random(0, 1023) end
     for index = 0, link_count - 1 do host.authored_link(address, index, host.random(0, 1023)) end

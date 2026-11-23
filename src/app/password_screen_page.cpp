@@ -92,8 +92,11 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (parent) requirements = *parent;
         company = computer->company;
         const auto key = direct || reset ? std::string_view(route.back()) : game.passwordScreenKey();
-        if (const auto code = std::ranges::find(snapshot.codes, key, &SessionCode::address); code != snapshot.codes.end())
-            known = code->value;
+        const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
+        const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
+            return saved.address == key && saved.lanNode == nodeScope;
+        });
+        if (code != snapshot.codes.end()) known = code->value;
     }
     bool registered() const {
         return std::ranges::all_of(controls.registrations(),[&](const auto &button){return buttons.contains(button);});
