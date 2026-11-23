@@ -854,6 +854,8 @@ to the first saved world. Restore uses that world without visiting the sources.
 
 The default provider stages each modem's unlisted dial-up location as it builds
 the node. Subsequent modem placements check those locations for occupancy.
+A declared dial-up number beginning with `0` is kept, including a one- or
+two-character number. Otherwise the provider draws ten digits after placement.
 A provider declaring `authored-main-server-security-v1` can import multiple
 main servers. After declaring a server node, it calls
 `lan_main_server_security(address, slot, password, password_level, voice_level)`
@@ -973,8 +975,7 @@ and difficulty-180 cypher in that order. Authentication servers have three lock
 slots and isolation bridges have two. Each slot takes a lock node ID or `-1`
 for an empty slot. Each lock, authentication server and isolation bridge needs
 its state operation once. Links keep their endpoint order. The topology validator
-checks node state, visibility, slot and endpoint references, and duplicate
-edges. `lan_valid_subnet` appends an allowed node ID to the target's subnet
+checks node state, visibility, and slot and endpoint references. `lan_valid_subnet` appends an allowed node ID to the target's subnet
 list after both nodes have been emitted. An empty list allows any subnet.
 One call to `lan_terminal_dial_up` attaches a modem reference to a terminal's
 post-password status message. Both nodes must belong to the generated graph.

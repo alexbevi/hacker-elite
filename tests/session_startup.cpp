@@ -580,7 +580,7 @@ void verifyAuthoredLan(const SessionState &state, int speed) {
     const auto accounts = server->accounts();
     require(!accounts.empty() && accounts.front().name == "admin", "Authored LAN omitted its administrator login");
     const auto &topology = *server->lanTopology;
-    const auto *dial = state.findHost("01234-567890");
+    const auto *dial = state.findHost("02");
     require(topology.nodes.size() == 10 && topology.links.size() == 9 && topology.entry().id == 0 &&
                 topology.entry().visibility == 2 &&
                 topology.nodes[1].authoredNote == "Dial the dispatch modem from the annex." &&
@@ -906,15 +906,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto modemsFile = authoredFile.parent_path() / "modems.txt";
         constexpr auto modemsAddress = "111.402.77.11";
         constexpr int modemCount = 16;
-        {
+        const auto modemNumber = [](int slot, bool shortNumbers) -> std::string {
+            if (shortNumbers && slot == 1) return "0";
+            if (shortNumbers && slot == 2) return "01";
+            return "0555-1000" + std::to_string(100 + slot);
+        };
+        const auto writeModems = [&](bool shortNumbers) {
             std::ofstream definition(modemsFile);
             definition << "NAME Switchyard Router\nCOMPANY Switchyard Laboratory\nIP " << modemsAddress
                        << "\nXPOS 22\nYPOS 19\n0 ROUTER 7 30 1 -1 -1 -1\n";
             for (int slot = 1; slot <= modemCount; ++slot)
-                definition << slot << " MODEM 7 20 1 -1 -1 -1 0555-1000" << 100 + slot << '\n';
+                definition << slot << " MODEM 7 20 1 -1 -1 -1 " << modemNumber(slot, shortNumbers) << '\n';
             definition << ".\n.\n.\n.\n";
             require(bool(definition), "Could not write the authored modem fixture");
-        }
+        };
+        writeModems(false);
         Resources modems;
         modems.load(root, ResourceVariant::MacOS);
         const CompanyWorldSource modemsSource{
@@ -927,13 +933,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 return mask;
             },
             [&](std::string_view key) { return modems.read(key); }};
+        const auto longModemWorld = prepareAuthoredLans(*shared->content, precisionWorld, modemsSource, modems.reader());
+        writeModems(true);
         const auto modemWorld = prepareAuthoredLans(*shared->content, precisionWorld, modemsSource, modems.reader());
+        const auto *longNetwork = longModemWorld.findComputer(modemsAddress);
+        const auto *shortNetwork = modemWorld.findComputer(modemsAddress);
+        require(longNetwork && shortNetwork && longNetwork->lanTopology == shortNetwork->lanTopology &&
+                    longModemWorld.randomSeed == modemWorld.randomSeed,
+                "Short authored dial-up numbers consumed replacement draws");
         std::vector<WorldPoint> modemPositions;
         for (int slot = 1; slot <= modemCount; ++slot) {
-            const auto number = "0555-1000" + std::to_string(100 + slot);
-            const auto *dial = modemWorld.findHost(number);
-            require(dial && dial->lanDialUp == LanDialUp{modemsAddress, std::uint32_t(slot)},
-                    "Authored dial-up location lost its modem slot");
+            const auto *dial = modemWorld.findHost(modemNumber(slot, true));
+            const auto *original = longModemWorld.findHost(modemNumber(slot, false));
+            require(dial && original && dial->location == original->location &&
+                        dial->lanDialUp == LanDialUp{modemsAddress, std::uint32_t(slot)},
+                    "Authored dial-up location lost its position or modem slot");
             require(std::ranges::none_of(modemPositions, [&](const auto &position) {
                 return std::abs(position.x - dial->location.x) <= 1 && std::abs(position.y - dial->location.y) <= 1;
             }), "Authored modem placement ignored an earlier dial-up location");
@@ -1022,7 +1036,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(resumed.resetLanPath() && resumed.enterLanNode(std::array<std::uint32_t, 2>{0, 9}) &&
                     resumed.currentLanNode()->id == 9,
                 "Untunable receiver could not be reached over its wired link");
-        auto modem = resumed.prepareConnection({"127.0.0.1", "01234-567890"}, true, *shared->content);
+        auto modem = resumed.prepareConnection({"127.0.0.1", "02"}, true, *shared->content);
         require(modem.outcome() == ConnectionOutcome::Allowed, "Saved authored LAN refused its declared dial-up number");
         resumed.commitConnection(modem);
         require(resumed.currentLanNode() && resumed.currentLanNode()->id == 4 && snapshot(root / "active") == saved,

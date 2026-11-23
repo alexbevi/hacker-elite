@@ -47,7 +47,8 @@ binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#la
 The Linux, macOS and Windows retail inspections still leave its playable
 screens and permissions to recover from a captured native instance.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
-at the modem. Modems reached from LAN View use a separate password challenge.
+at the modem, including short declared numbers beginning with `0`. Modems reached
+from LAN View use a separate password challenge.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support
 their status page and node-local password. [Captured lock controls](content/authentication.md#captured-lan-authentication-servers-and-locks)
 use the authentication server's password and cypher, and independently retain

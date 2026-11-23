@@ -2263,8 +2263,11 @@ signed integers for security and three assignments. The factory's returned
 slot receives the assignments at `+0x24`, `+0x28` and `+0x2c`. The printed
 label is consumed without acting as the slot. A modem can also supply a
 phone-number remainder. The modem constructor `0x08127150` first draws a valid
-map position. It uses a declared number beginning with `0` or draws ten digits.
-It inserts the unlisted location into the world's address tree through
+map position. It tests the first byte of the declared number. Any value
+beginning with `0` takes the copy branch, including `0` and `01`. The other
+branch draws ten digits. The startup fixture checks that short and long declared
+numbers produce the same discovery facts and final RNG, then dials a reopened
+two-character alias. The constructor inserts the unlisted location into the world's address tree through
 `World::CreateVLocation(VLocation*)` `0x08170aa0` before building the modem
 screens and adding the cluster node. When the next modem calls
 `GenerateValidMapPos` `0x08155fd0`, the previous alias is in the position
