@@ -848,7 +848,8 @@ to the gateway task constructor at `0x080e51a0`. The [Internal Services construc
 puts that executable and nine numbered encrypted fragments in its file bank. `UplinkAgentList::CreateInterface` `0x080e43f0` invokes
 `ScriptLibrary::Script70` `0x0805e4c0` after updating its displayed list.
 That callback schedules type 12 at the current world date plus seven days
-if special mission 10 is incomplete.
+if special mission 10 is incomplete. Script70 has no existing-deadline
+or active-assignment check, so two launches can create same-date events.
 The successful list-delivery path in
 `MissionGenerator::IsMissionComplete_Special` `0x0812f940` sets bit
 `0x400` in the campaign completion mask, then schedules type 13 seven days
@@ -859,8 +860,17 @@ In Linux revision `1792877132011:57ded7a6:8`, the type-12 callback
 `Script71` `0x0805df90` rechecks objective 10 at dispatch. It also returns
 if the Player already has an assignment whose raw title matches
 `SpecialMissionDescription(10)`. Both checks precede the random company draw.
-The active path creates a delivery server and gives the Player its link,
-login and a direct assignment through `Agent::GiveMission`.
+The active path selects a company through `GetRandomCompany` at
+`0x08154c80` and returns if the result is null. It calls
+`GenerateEmptyFileServer` at `0x081572e0` for the chosen company. The factory
+reuses the generated server name if it exists and leaves that file bank
+intact. A new server is unlisted and untargetable, with a 100-unit bank,
+trace speed 0 and trace action 1. The callback then draws a password and
+draws four characters with bound 26. The generated login places the fourth draw first and the
+first draw last. Its account uses security 3. The mission gets that
+server's link and access code and attaches directly through
+`Agent::GiveMission`. The native payment fields are both 10. Settlement
+calculates the delivery award separately.
 The [selected assignment query](../content/sessions.md#special-assignments)
 uses the saved objective number in place of the raw title. The scheduled scene
 test reopens with the first assignment and a pending repeat, then checks that
@@ -879,7 +889,9 @@ and news. The [scene status host](../content/sessions.md#campaign-agent-status)
 can draw and apply one person change at a time through the selected investigator
 and administrator rules. The synthetic scheduled-scene check exercises
 two selections, an Agent birth on the second, failure rollback and reopening.
-The built-in triggers and callbacks remain open.
+The [directory launch rule](../content/tasks.md#agent-directory-launch-rule)
+now captures the type-12 deadline as a retained scene. Built-in dispatch
+of types 12 and 13 remains open.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`

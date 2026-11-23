@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "game/plot.h"
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <stdexcept>
 
 namespace HackerElite {
 namespace {
@@ -55,6 +58,7 @@ public:
     void tick(std::int32_t) override {}
     void cancel() noexcept override { rows.clear(); }
     std::vector<AgentDirectoryRow> rows;
+    bool opened = false;
 };
 
 TaskHandle GameSession::addAgentDirectoryTask(float version) {
@@ -65,5 +69,54 @@ const std::vector<AgentDirectoryRow> *GameSession::agentDirectory(TaskHandle han
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     const auto *task = entry ? dynamic_cast<const AgentDirectoryTask *>(entry->task.get()) : nullptr;
     return task ? &task->rows : nullptr;
+}
+
+void GameSession::openAgentDirectory(TaskHandle handle, const ContentSet &content) {
+    const auto entry = _tasks && _tasks->active() ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<AgentDirectoryTask *>(entry->task.get()) : nullptr;
+    if (!task || task->opened) throw std::logic_error("Directory opening requires a new task");
+    constexpr std::string_view target = "org.hackerelite.base:world.agent-directory-launch";
+    if (_state->plotRevelationVersion && _state->worldSchedule && content.providers().contains(target)) {
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        using enum ScriptKind;
+        if (!selected.requirements.contains("agent-directory-launch-v1") || selected.declaration.stateSchema ||
+            exports.size() != 1 || !exports.contains("open") ||
+            exports.at("open").arguments != std::vector{Integer} || exports.at("open").result != Nil)
+            throw std::runtime_error("Directory launch requires a stateless open(date) callback");
+
+        std::optional<WorldSchedule> schedule;
+        bool invoking = false;
+        auto instance = content.activate(target, {
+            {"special_completed", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                const auto number = std::get<std::int64_t>(args[0]);
+                if (!invoking || number < 0 || number >= 32) throw std::runtime_error("Invalid directory objective query");
+                if (!_state->progress) return std::int64_t(-1);
+                const auto mask = std::bit_cast<std::uint32_t>(_state->progress->specialMissions);
+                return std::int64_t((mask & (std::uint32_t{1} << number)) != 0);
+            }},
+            {"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto date = std::get<std::int64_t>(args[0]);
+                const auto act = std::get<std::int64_t>(args[1]);
+                const auto scene = std::get<std::int64_t>(args[2]);
+                if (!invoking || date <= _state->date || date > UINT32_MAX ||
+                    act <= 0 || act > UINT32_MAX || scene <= 0 || scene > UINT32_MAX)
+                    throw std::runtime_error("Invalid directory callback date or scene");
+                if (!schedule) schedule = *_state->worldSchedule;
+                schedule->insertPlotScene(static_cast<std::uint32_t>(date),
+                    {static_cast<std::uint32_t>(act), static_cast<std::uint32_t>(scene)});
+                return {};
+            }}
+        });
+        invoking = true;
+        const std::array<ScriptValue, 1> arguments{std::int64_t(_state->date)};
+        (void)instance->invoke("open", arguments);
+        if (schedule) {
+            selectPlotSceneDispatch(content, *schedule);
+            schedule->validate();
+            *_state->worldSchedule = std::move(*schedule);
+        }
+    }
+    task->opened = true;
 }
 } // namespace HackerElite

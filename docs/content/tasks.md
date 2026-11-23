@@ -217,9 +217,30 @@ relaunching picks up any newly copied or decrypted files. Ordinary saves
 retain the files and actor facts. The task and its page position are transient.
 
 The default Internal Services file bank supplies the reader and nine encrypted
-parts. File access uses the existing administrator permission. The scheduled
-offer on launch remains open.
-[Native program and source data](../evidence/ordinary-missions.md#agent-directory-program-and-data)
+parts. File access uses the existing administrator permission.
+
+### Agent Directory launch rule
+
+With initialized campaign state, a new Desktop launch calls the selected
+`org.hackerelite.base:world.agent-directory-launch` behavior after installing
+the view. Older saves with unknown campaign state still open the directory.
+API 1 requires `agent-directory-launch-v1` and a stateless `open(date) -> nil`
+export. The date is the live world date in seconds.
+`special_completed(number)` returns 0 or 1 for objective numbers 0–31,
+or −1 when progress is unavailable. `schedule_scene(date, act, scene)`
+inserts a future deadline with positive uint32 IDs using the shared
+[campaign scene queue](sessions.md#campaign-scene-queue). A rule failure
+discards its schedule changes and retires the new task. Raising an existing
+view leaves the queue alone.
+
+The default queues scene (12, 1) seven game days after each new launch
+while objective 10 is incomplete. It consumes no random draws. The scene
+pair identifies native notification type 12 in the standalone queue.
+Multiple launches retain separate insertion IDs, including at the same
+game date. The base scene provider retains those deadlines until a runnable
+provider is selected. The built-in delivery assignment and completion
+callback remain open.
+[Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)
 
 ## LAN Scan
 

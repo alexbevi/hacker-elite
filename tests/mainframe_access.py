@@ -41,7 +41,16 @@ if __name__ == '__main__':
         prepare(root, base)
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
         if '--agent-directory' in sys.argv:
-            for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many'):
+            for name, body in (
+                ('agent-directory-custom', 'host.schedule_scene(date + 9, 30, 2)'),
+                ('agent-directory-failure', 'host.schedule_scene(date + 9, 30, 2); error("after schedule")'),
+            ):
+                replacement(root, base, name, [
+                    ('world.agent-directory-launch', 'agent-directory-launch-v1',
+                     'return {open=function(date) ' + body + '; return nil end}'),
+                ])
+            for mode in ('agent-directory', 'agent-directory-restore', 'agent-directory-many',
+                         'agent-directory-custom', 'agent-directory-failure', 'agent-directory-legacy'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

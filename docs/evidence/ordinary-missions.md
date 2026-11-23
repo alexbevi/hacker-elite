@@ -3512,7 +3512,11 @@ launch, disclosure, close and reconstruction from the saved files. The
 [default file initializer](../content/files.md#remote-banks-and-one-time-file-initialization)
 creates the Internal Services bank before warm-up. The startup check verifies
 the executable, nine fragments and absent part 4 in a new world and after
-reopening. The scheduled offer on launch remains open.
+reopening. The [selected launch rule](../content/tasks.md#agent-directory-launch-rule)
+uses a retained scene for the seven-day deadline. The Desktop check covers
+the initial launch, equal-date insertion order, reopening, the completed
+objective gate, and rollback when a replacement fails after scheduling.
+The built-in delivery callback remains open.
 
 #### Campaign variable delivery awards
 

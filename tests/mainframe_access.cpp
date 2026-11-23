@@ -45,6 +45,7 @@ struct Fixture {
         std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
             "--profiles",home.string(),"--fallback",font.string()};
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
+            mode == "agent-directory-custom" || mode == "agent-directory-failure" ||
             (lan() && fs::exists(root / mode / "manifest.json"))) args.insert(args.end(),{"--pack",(root/mode).string()});
         if (mode == "lan-log-server-rollback")
             for (const auto pack : {"lan-log-server", "password-logs-failure"})
@@ -236,6 +237,7 @@ struct Fixture {
                 FileData{"Password_Breaker",2,2,0,0,1,4}, FileData{std::string(phone)+" sample",1,1,0,0,1,0}})
                 require(state.gateway.files.insert(file).has_value(),"Cannot install tools/sample");
             if (mode.starts_with("agent-directory")) {
+                if (mode != "agent-directory-legacy") state.plotRevelationVersion = 0.2f;
                 state.population->people[0].agent = SessionAgentFacts{"Aardvark"};
                 state.population->people[1].agent = SessionAgentFacts{"Zebra"};
                 for (auto &person : state.population->people) person.ratings.uplink = 1;
@@ -334,14 +336,18 @@ struct Tour {
         click("useridscreen_proceed");frames(10);
         require(desktop.buttons().get("highsecurity_proceed") && !f.session.remotePrincipal() && f.level(SecurityChallengeKind::Password)==(user=="admin"?1:3),"Password skipped parent scope");
     }
-    TaskHandle launch(std::string_view title, unsigned category) {
+    void clickSoftware(std::string_view title, unsigned category) {
         click("hud_software"); frames(6); click("hud_swmenu " + std::to_string(category)); frames(6);
         std::string id;
         for (const auto &row : desktop.buttons().drawing())
             if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title))
                 id = row.button->id();
         require(!id.empty(), "Software not found in launcher");
-        click(id); frames(2);
+        click(id);
+    }
+    TaskHandle launch(std::string_view title, unsigned category) {
+        clickSoftware(title, category);
+        frames(2);
         const auto task = f.session.tasks()->first(title);
         require(bool(task), "Software did not launch");
         return task;
@@ -1107,7 +1113,41 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
 void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     Tour t(f, renderer);
     auto &game = f.session;
+    const auto &state = *game.state();
+    const auto before = *state.worldSchedule;
+    const auto date = state.date;
+    const auto random = state.randomSeed;
+    if (f.name == "agent-directory-failure") {
+        t.clickSoftware(agentDirectoryProgram, 10);
+        t.frame(false);
+        require(t.desktop.takeError() && !game.tasks()->first(agentDirectoryProgram) &&
+                    std::ranges::none_of(t.desktop.buttons().drawing(), [](const auto &row) {
+                        return row.button->id().starts_with("agent_directory_");
+                    }) && *state.worldSchedule == before && state.randomSeed == random,
+                "Failed directory launch published a view, task, or scheduled callback");
+        return;
+    }
+    if (restore) {
+        const auto count = std::ranges::count_if(before.pendingPlots, [=](const auto &entry) {
+            return entry.date == date + 7 * 86400 && entry.act == 12 && entry.scene == 1;
+        });
+        require(count == 2, "Two distinct directory deadlines did not survive reopening");
+    }
+    const bool custom = f.name == "agent-directory-custom";
+    const auto verifyLaunch = [&](std::uint64_t sequence) {
+        const PlotSceneEvent expected{date + (custom ? 9u : 7u * 86400), sequence,
+                                      custom ? 30u : 12u, custom ? 2u : 1u};
+        require(state.worldSchedule->nextSequence == sequence + 1 &&
+                    std::ranges::find(state.worldSchedule->pendingPlots, expected) !=
+                        state.worldSchedule->pendingPlots.end() &&
+                    state.randomSeed == random,
+                "Directory launch did not retain the selected deadline and shared insertion identity");
+    };
     const auto handle = t.launch(agentDirectoryProgram, 10);
+    if (f.name == "agent-directory-legacy")
+        require(*state.worldSchedule == before, "Directory launch changed an uninitialized campaign");
+    else
+        verifyLaunch(before.nextSequence);
     const auto suffix = " " + std::to_string(handle.instance);
     const auto cell = [&](std::size_t row, std::size_t col) {
         return t.button("agent_directory_row " + std::to_string(row) + " " + std::to_string(col) + suffix)->caption;
@@ -1133,7 +1173,18 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frame();
     require(!game.tasks()->contains(handle) && !t.desktop.buttons().get("agent_directory_title" + suffix),
             "Closing the directory left its task or controls installed");
-    if (!restore) game.save(*f.shared->sessions, *f.shared->content);
+    if (!restore && f.name == "agent-directory") {
+        const auto next = state.worldSchedule->nextSequence;
+        require(t.launch(agentDirectoryProgram, 10) != handle, "Reopening reused a retired directory task");
+        verifyLaunch(next);
+        game.save(*f.shared->sessions, *f.shared->content);
+    }
+    if (restore) {
+        game.state()->progress->specialMissions |= 1 << 10;
+        const auto completed = *state.worldSchedule;
+        (void)t.launch(agentDirectoryProgram, 10);
+        require(*state.worldSchedule == completed, "A completed directory objective queued another callback");
+    }
 }
 
 void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {

@@ -3938,8 +3938,10 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
         _cpu->synchronize(tasks.snapshot(), now);
+        if (_session->agentDirectory(handle)) _session->openAgentDirectory(handle, *_shared->content);
     } catch (...) {
         _taskSounds.resize(audioSize);
+        std::erase(_taskViewOrder, handle);
         std::erase_if(_fileTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });

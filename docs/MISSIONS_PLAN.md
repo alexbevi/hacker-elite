@@ -218,7 +218,10 @@ covers its source files, name projection and delayed launch trigger.
 [Agent Directory](content/tasks.md#agent-directory) opens from a saved
 executable and displays the decrypted groups. New worlds stock the
 Internal Services file bank with the reader and nine encrypted parts.
-The launch callback remains open. The [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
+the seven-day deadline across saves. Built-in dispatch still needs the
+delivery assignment, completion and follow-up. The
+[delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 

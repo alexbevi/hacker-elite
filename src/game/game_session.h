@@ -562,6 +562,7 @@ public:
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     const IpLookupState *ipLookup(TaskHandle handle) const;
     const std::vector<AgentDirectoryRow> *agentDirectory(TaskHandle handle) const;
+    void openAgentDirectory(TaskHandle handle, const ContentSet &content);
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
     void goIpLookup(TaskHandle handle);
     const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;

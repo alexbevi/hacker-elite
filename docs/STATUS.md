@@ -26,7 +26,9 @@ and [test-selection policy](TESTING.md).
 
 - [Agent Directory](content/tasks.md#agent-directory) launches from installed
   software and reads saved data fragments. New worlds supply the reader and
-  nine parts in Internal Services. The delayed mission trigger remains open.
+  nine parts in Internal Services. New launches retain the seven-day
+  deadline while the objective is incomplete. The assignment and settlement
+  callbacks remain open.
 
 - Internal Services orders CPUs, memory, modems and security devices. Installation
   and refunds continue from a saved order. Security installations add a driver

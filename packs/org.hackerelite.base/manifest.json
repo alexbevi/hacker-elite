@@ -152,7 +152,8 @@
     "authored-lan-opening-v1",
     "authored-main-server-security-v1",
     "plot-companies-v1",
-    "plot-opening-v1"
+    "plot-opening-v1",
+    "agent-directory-launch-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
@@ -3094,6 +3095,13 @@
         "instructions": 1000000,
         "host_calls": 65536
       }
+    },
+    "world.agent-directory-launch": {
+      "script": "scripts/agent_directory_launch.lua",
+      "exports": {
+        "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
+      },
+      "state_schema": null
     },
     "world.plot-scene": {
       "script": "scripts/plot.lua",
