@@ -159,8 +159,9 @@ and [test-selection policy](TESTING.md).
   at their own boundaries. The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   records draw totals by callback and verifies the Linux mission cadence
-  across standalone warm-up. Financial replay reaches the macOS/Linux account
-  traversal fork. Callback outcomes still need comparison.
+  across standalone warm-up. Financial replay covers all 80 records after
+  accounting for the macOS/Linux account traversal difference. Callback
+  outcomes still need comparison.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

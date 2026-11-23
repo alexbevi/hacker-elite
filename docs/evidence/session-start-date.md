@@ -322,10 +322,19 @@ index zero selected the earlier account and drew an amount.
 The macOS account selector at `0x1000d8de0` fills its selection array by
 walking left subtree, node, then right subtree (`0x100018280`). The
 pinned Linux selector at `0x08109090` walks node, left subtree, then right
-subtree (`0x08062c80`). Standalone follows that Linux order. Replaying the
-rest of the cohort requires mapping account identities across the two
-orders before comparing the history branches.
+subtree (`0x08062c80`). Standalone follows that Linux order.
 [Financial account selection](financial-missions.md#financial-account-selection)
+
+A second replay aligned counterparties by the person who owned each account.
+The capture supplied all seven opening bank cursors and the subsequent
+allocation increments. Sixteen assignments of those cursors to bank slots
+fit the observed self-account skips and history draws. All sixteen identified
+the same counterparties for the sampled history selections. The temporary
+probe selected those owners across the two traversal orders, changing 128
+index resolutions. All 80 records then consumed their captured draw widths
+and matched reconstructed credit, loans, opening balances and counts of
+outgoing history entries (347 total). Exact account numbers, log payloads and
+whole-world seed parity remain open.
 
 #### Comparing the first warm-up sweep
 
