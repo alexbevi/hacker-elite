@@ -57,6 +57,43 @@ def fixtures(root, base):
     (date_pack / "scripts/flow.lua").write_text(
         "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
     )
+    scene_pack = root / "boot-fixtures/opening-scene"
+    manifest = gameplay_pack(scene_pack)
+    manifest["id"] = "org.example.opening-scene"
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("plot-scene-v4")
+    scene = copy.deepcopy(model["behaviors"]["world.plot-scene"])
+    scene["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"scene": scene}
+    manifest["replacements"] = {"org.hackerelite.base:world.plot-scene": "scene"}
+    write_json(scene_pack / "manifest.json", manifest)
+    write_json(scene_pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
+        "audit-headline": "Relay audit begins",
+        "audit-body": "An auditor is reviewing archived equipment records.",
+        "report-headline": "Relay audit report filed",
+    }})
+    (scene_pack / scene["script"]).write_text('''return {run=function(date, act, scene)
+    if act == 1 and scene == 2 then
+        local auditor
+        for index = 1, host.agent_count() do
+            if host.agent_status(index) == 0 then
+                auditor = index
+                break
+            end
+        end
+        assert(auditor, "No active auditor candidate")
+        host.remember_agent("relay-auditor", auditor)
+        host.protect_agent_home(auditor, "audit-code", 59, 48)
+        host.news(1, "org.example.opening-scene:audit-headline", "org.example.opening-scene:audit-body")
+        host.schedule_scene(date + 600, 32, 1)
+    elseif act == 32 and scene == 1 then
+        assert(host.remembered_agent("relay-auditor") > 0)
+        host.news(1, "org.example.opening-scene:report-headline", "org.example.opening-scene:audit-body")
+    else
+        error("Unexpected opening scene")
+    end
+    return nil
+end}''')
     for name in ("activity-custom", "activity-error", "activity-infection-error"):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)

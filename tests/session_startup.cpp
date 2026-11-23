@@ -417,6 +417,76 @@ void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t f
                 (plot.date - first) % 3600 == 0 && plot.sequence < state.worldSchedule->nextSequence,
             "Startup lost the Act 1 scene 2 date or insertion identity");
 }
+void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, const IcuData &data,
+                                    const SessionState &firstSave, Resources::Reader resources) {
+    const auto providers = ContentSet::load({base, root / "boot-fixtures/opening-scene"}, &data);
+    const auto path = root / "campaign-first-save";
+    fs::copy(root / "active", path, fs::copy_options::recursive);
+    const SessionStorage storage(path);
+    const auto files = snapshot(path);
+    const auto openingScene = firstSave.worldSchedule->pendingPlots.front();
+    auto opening = prepareSession(storage, providers, firstSave.profile, {}, {}, nullptr, resources);
+    GameSession game;
+    game.publish(opening, providers);
+    auto &world = *game.state();
+    const auto phaseOne = PlotScene{openingScene.act, openingScene.scene};
+    const auto event = std::ranges::find(world.worldSchedule->events, openingScene.sequence, &WorldEvent::sequence);
+    require(event != world.worldSchedule->events.end() && event->plot == phaseOne && event->date == openingScene.date &&
+                world.worldSchedule->pendingPlots.empty() && snapshot(path) == files,
+            "Enabling the campaign provider changed the first save or moved its opening event");
+
+    world.bootComplete = true;
+    world.speed = 1;
+    world.date = openingScene.date;
+    world.worldNextUpdate = world.date - 1;
+    auto atDeadline = game.prepareWorldUpdate();
+    game.commitSecurity(atDeadline);
+    require(game.state()->plotPhase == PlotScene{0, 0} && game.state()->plotAgents.empty() &&
+                std::ranges::any_of(game.state()->worldSchedule->events, [&](const auto &entry) {
+                    return entry.sequence == openingScene.sequence;
+                }), "The restored campaign ran at its exact deadline");
+
+    game.state()->date = openingScene.date + 1;
+    game.state()->worldNextUpdate = openingScene.date;
+    auto ready = game.prepareWorldUpdate();
+    require(game.state()->plotAgents.empty(), "Preparing the opening scene changed live campaign state");
+    game.commitSecurity(ready);
+    const auto &stage = *game.state();
+    const auto hasStory = [&](const SessionState &candidate, std::string_view key) {
+        return candidate.news && std::ranges::any_of(*candidate.news, [&](const auto &story) {
+            const auto *headline = std::get_if<SessionText>(&story.headline);
+            return headline && headline->key == key;
+        });
+    };
+    const auto role = stage.plotAgents.find("relay-auditor");
+    require(stage.plotPhase == phaseOne && role != stage.plotAgents.end() &&
+                hasStory(stage, "org.example.opening-scene:audit-headline"),
+            "The live first scene omitted its role or news");
+    const auto *auditor = stage.findPerson(role->second);
+    const auto *home = auditor ? stage.findComputer(auditor->localHost) : nullptr;
+    require(auditor && auditor->agent && home && home->layout == ComputerLayout::PlotPersonal &&
+                home->passwordChallenge == SessionPasswordChallenge{"audit-code", 59},
+            "The live first scene did not prepare the generated Agent's home");
+    constexpr PlotScene report{32, 1};
+    const auto successor = std::ranges::find(stage.worldSchedule->events, std::optional{report}, &WorldEvent::plot);
+    require(successor != stage.worldSchedule->events.end() && successor->date == stage.date + 600,
+            "The first scene did not schedule its follow-up");
+    const auto deadline = successor->date;
+    game.save(storage, providers);
+
+    auto saved = prepareSession(storage, providers, firstSave.profile, {}, {}, nullptr, resources);
+    require(saved.state()->sameWorld(*game.state()), "Reopening lost the campaign scene's saved changes");
+    GameSession resumed;
+    resumed.publish(saved, providers);
+    resumed.state()->date = deadline + 1;
+    resumed.state()->worldNextUpdate = deadline;
+    auto finish = resumed.prepareWorldUpdate();
+    resumed.commitSecurity(finish);
+    require(resumed.state()->plotPhase == report &&
+                hasStory(*resumed.state(), "org.example.opening-scene:report-headline"),
+            "Reopening failed to dispatch the follow-up with the saved role");
+}
+
 void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool beforeWarmUp) {
     const auto &world = *state.companyWorld;
     const auto authored = std::ranges::find(world.computers, authoredAddress, &SessionComputer::address);
@@ -884,6 +954,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyPlotCompanies(state, -100, false);
         const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
+        verifyFirstSaveCampaignHandoff(root, base, shared->data, state, shared->resources->reader());
         auto plotInput = state;
         plotInput.plotRevelationVersion.reset();
         plotInput.plotFaithVersion.reset();

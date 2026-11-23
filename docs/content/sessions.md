@@ -114,6 +114,10 @@ catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
 successor with positive uint32 fields. A callback can queue several by making
 several calls. The event removal, news, RNG and successors publish together.
 A callback failure leaves the live world and pending deadlines intact.
+The startup check reopens a generated first save with a selected campaign
+provider, then checks dispatch after the retained deadline. It saves the first
+scene's news, Agent role, protected home and successor. After reopening, the
+successor reads that role and publishes its own news.
 Runtime v376 records the expanded host contract. The shipped Act 1 scene
 still needs its gameplay handler.
 [Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
