@@ -834,9 +834,8 @@ cross-references cover types 1–13. This was a static analysis.
 
 The two scripted notifications join the live queue after play begins.
 `TaskManager::RunSoftware` `0x080dbd50` dispatches the Agent List executable
-to the gateway task constructor at `0x080e51a0`. The Internal Services
-generator at `0x0815f5e0` puts that executable and numbered encrypted data
-files in its file bank. `UplinkAgentList::CreateInterface` `0x080e43f0` invokes
+to the gateway task constructor at `0x080e51a0`. The [Internal Services constructor](ordinary-missions.md#agent-directory-program-and-data)
+puts that executable and nine numbered encrypted fragments in its file bank. `UplinkAgentList::CreateInterface` `0x080e43f0` invokes
 `ScriptLibrary::Script70` `0x0805e4c0` after updating its displayed list.
 That callback schedules type 12 at the current world date plus seven days
 if special mission 10 is incomplete.

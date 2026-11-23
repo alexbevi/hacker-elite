@@ -3478,6 +3478,35 @@ The scoped file queries preserve sparse ordering and exact title, encryption
 and size. The selected rule owns matching, aggregation and consequences.
 [Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
 
+#### Agent directory program and data
+
+The pinned Linux x86 revision `1792877132011:57ded7a6:8` creates the directory
+executable in `GenerateUplinkInternalServicesSystem` `0x0815f5e0` as a
+size-2, version-1.0 type-2 file in software category 10. The constructor
+puts nine size-5 type-1 fragments into the same bank, each with encryption 7
+and compression 0. It formats the name for index 4, then skips insertion
+and continues at 5. macOS revision `1792887617858:2b0e7620:3` does the same
+at `0x1001343f0`, formatting 5 into the buffer immediately after 4 and
+before allocating the next file. The constructors furnish indices 0–3 and
+5–9. A separate source for part 4 remains unverified.
+
+`TaskManager::RunSoftware` `0x080dbd50` takes the exact raw executable
+name, stores its installed version and registers its task. The task's
+`CreateInterface` `0x080e43f0` calls `UpdateLists` `0x080e3e40` before
+the opening script. The list takes Agent and Player rows from the person
+tree and orders them by bytewise handle. For a zero-based row it truncates
+`10 × row / row_count` to choose one of ten parts. The x87 control word
+at `0x080e4222..0x080e423b` confirms truncation. A pass over the Player's
+file slots records a part as absent, encrypted or readable. Later matching
+slots replace earlier ones. A readable part supplies the real name for
+that row. The Player's own row always keeps the name hidden. macOS list
+preparation at `0x100094020` uses the same partition and overwrite order.
+
+The opening script `0x0805e4c0` schedules a seven-day callback while the
+objective is incomplete. The [notification mapping](session-start-date.md#opening-notifications-and-object-updates)
+covers the objective and pending-assignment checks at callback time. The
+program, numbered source files and launch trigger remain open in standalone.
+
 #### Campaign variable delivery awards
 
 The special delivery branch of `MissionGenerator::IsMissionComplete_Special`
@@ -3491,7 +3520,13 @@ The positive branch at `0x0812fbef..0x0812fc85` converts the sum to a
 percentage of 50 units, truncates it, and uses that percentage of 37,500
 credits. The two x87 conversions truncate toward zero. The reader adds
 12,500 credits, and signed division and multiplication round the result to
-a multiple of 100. It credits the account and changes Neuromancer by -200.
+a multiple of 100. The macOS counterpart at `0x100111c60` also uses
+the first decrypted file for each part and recognizes the reader separately.
+At the nine constructor sizes, 45 units gives 90 percent coverage. Replaying
+the Linux x87 operations and the macOS binary32 operations gives 33,700
+credits for those parts or 46,200 with the reader. These are arithmetic
+replays from the constructors and delivery checks. The positive branch credits
+the account and changes Neuromancer by -200.
 `Person::Update` at `0x08163a20` removes the reported assignment after a true
 return. This branch applies no Uplink rating change. The branch sets bit
 `0x400` and schedules type 13 seven days from completion.

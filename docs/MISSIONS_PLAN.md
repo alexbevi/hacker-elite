@@ -213,7 +213,10 @@ a follow-up that runs after reopening the playable session. A
 can settle an assigned objective after the last tracked infection clears.
 The remaining campaign NPC actions and built-in objective checks,
 program and mail handoffs, replies, outbreak and recovery responses, and
-ending rules remain open.
+ending rules remain open. The [directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)
+covers its source files, name projection and delayed launch trigger. The
+[delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+replays the nine constructor parts and the optional reader bonus.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates
