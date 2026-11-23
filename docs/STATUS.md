@@ -108,6 +108,7 @@ and [test-selection policy](TESTING.md).
   then generate Government's Internal Services, mainframe and LAN with their
   own contents before the record databases. The [ordered warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   uses the native localhost reservation and saves the chosen gateway city.
+  Scheduled births during warm-up use the opening's placement mask and data source.
   Fixed services, company factories and all three record databases retry vacant
   wordlist slots. The scheduled security
   reset uses the same retries for rotated passwords. Computer investigations and

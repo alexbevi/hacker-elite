@@ -201,8 +201,9 @@ their own nodes, credentials and links. [Level-one radio](evidence/ordinary-miss
 [levels three and four](evidence/ordinary-missions.md#default-level-three-and-four-layouts).
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
-processes the supported scheduler and recipient updates, then the daily time
-draws and the separate starter gates on one private candidate. The [recipient sweep](content/mail.md#canonical-employer-routing)
+processes scheduled births and recipient callbacks with the opening's world source.
+Daily time draws and the separate starter gates follow on the same private
+candidate. The [recipient sweep](content/mail.md#canonical-employer-routing)
 visits the saved actor cohort in person-name tree preorder. The first save
 retains their date, RNG, files, board and pending schedule. Restore keeps the
 recorded world and queue.

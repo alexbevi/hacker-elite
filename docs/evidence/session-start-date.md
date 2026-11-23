@@ -66,6 +66,9 @@ establishes this opening order:
    the other world locations. The selected city is written later by
    [`NearestGatewayScreenInterface::ClickLocation`](gateway-map.md#native-evidence)
    `0x080a61c0`, after `Game::NewGame` finishes the warm-up.
+   `WorldGenerator::Initialise` `0x08162680` selects the theme's mask from the
+   world-map variant, resizes it to 594×315 and stores it at `0x08206d2c`.
+   `GenerateValidMapPos` reads that same image for initial and scheduled births.
    `GenerateRandomWorld` `0x0815abb0` creates 30 companies, seven bank
    companies, 50 people and 30 agents before 20 rank-weighted mission
    attempts and ordinary boss/administrator selection. Full standalone opening
@@ -418,6 +421,8 @@ checks the prefix and the fixed-service draw vector that follows it, including
 password-array retries before later locations and the bank cursor. Its gateway
 placement case draws land within one pixel of the native localhost position and
 checks the retry, the next address draws and the selected city's final position.
+The case runs through scheduled delivery-server births using the opening's
+supplied world source.
 On synthetic assets, `session-startup-contract` checks
 the warm-up, the first-save deadlines and insertion order for all nine
 ordinary notifications, and saved world reopening. The complete native RNG

@@ -437,7 +437,8 @@ InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view addr
     return {_initializedWorld.has_value(), role};
 }
 std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
-    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule) {
+    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule,
+    const SecurityResetSource *eventSource) {
     bool attemptedHack = false;
     try {
         std::vector<SecurityResetComputer> facts;
@@ -478,7 +479,8 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                 route.push_back({found == facts.end() ? std::nullopt : std::optional(std::size_t(found-facts.begin())),accounts[i]});
             }
         }
-        const SecurityResetSource source = [this](std::string_view key) { return _resources.read(key); };
+        const SecurityResetSource mountedSource = [this](std::string_view key) { return _resources.read(key); };
+        const auto &source = eventSource ? *eventSource : mountedSource;
         std::size_t passwords = 0, enabled = 0, observations = 0;
         const auto apply = [&](const SecurityResetCandidate &changes) {
             for (; passwords < changes.passwords.size(); ++passwords) {
@@ -532,13 +534,12 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
         };
         std::vector<SecurityResetMission> missions;
         for (const auto &m : after.missions) missions.push_back({m.type,m.target});
-        const MissionGenerationSource generationSource = [this](std::string_view key) { return _resources.read(key); };
         const SecurityBreachCallback admit = [&](const SecurityBreachRequest &request) {
             if (request.computer >= canonicalCount) throw std::runtime_error("Breach target is not canonical");
             attemptedHack = true;
             apply(request.prefix);
             after.randomSeed = request.randomSeed;
-            return _generation.prepareComputerHack(after, facts[request.computer].address, request.incident, generationSource);
+            return _generation.prepareComputerHack(after, facts[request.computer].address, request.incident, source);
         };
         const SecurityDeletionCallback deletion = [&](const SecurityDeletionRequest &request) {
             if(request.computer>=canonicalCount)throw std::runtime_error("Deletion news target is not canonical");
@@ -601,10 +602,9 @@ void SessionSecurity::cancel() noexcept {
     _loanTerms.cancel();
     _connection.reset();
 }
-MailDispatch SessionSecurity::prepareRecipients(const SessionState &state) {
+MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const MissionGenerationSource &source) {
     if (!_generation.checkActive() || !_interest.checkActive() || !_expiry.checkActive())
         throw std::runtime_error("World event rules are inactive");
-    const MissionGenerationSource generationSource = [read = _resources](std::string_view key) { return read.read(key); };
     return _mail.prepare(state, [&](const SessionState &after, const SessionMission &mission) {
         if (mission.type == 7) {
             if (!mission.accountChange) throw std::runtime_error("Account-change completion requires a typed objective");
@@ -612,7 +612,7 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state) {
             return _generation.playerMoneyTransferred(after,
                 {objective.source, objective.destination, objective.amount});
         }
-        return _generation.fileCompleted(after, mission, {}, generationSource);
+        return _generation.fileCompleted(after, mission, {}, source);
     }, [&](const SessionState &after, const SessionMission &mission) {
         if (mission.type != 6 || !mission.traceHacker || mission.links.empty() ||
             !after.findComputer(mission.links.front()))
@@ -626,12 +626,12 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state) {
         const auto &target = mission.links.front();
         auto caught = prepareCaughtImmediate(*_content,after,*actor,target,_cancellation);
         caught = prepareCaughtConnection(*_content,caught,*actor,target,{},_cancellation);
-        caught = prepareCaughtResponse(*_content,caught,*actor,target,generationSource,_cancellation);
+        caught = prepareCaughtResponse(*_content,caught,*actor,target,source,_cancellation);
         return prepareCaughtLegal(*_content,caught,*actor,target,_cancellation);
     });
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-        const CaughtPlayerDisconnect &disconnectPlayer, DispatchPhase phase) {
+        const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
@@ -639,10 +639,11 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     after.worldSchedule.reset();
     EventEffects effects;
     std::optional<Image> mask;
-    const CompanyWorldSource source{[&] {
+    const CompanyWorldSource mountedSource{[&] {
         if (!mask) mask = loadSessionMask(_resources, after.profile.gateway.defcon);
         return *mask;
     }, [read = _resources](std::string_view key) { return read.read(key); }};
+    const auto &source = openingSource ? *openingSource : mountedSource;
     for (unsigned pass = 0; pass < 2; ++pass) {
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
@@ -661,8 +662,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     effects.generated=effects.generated||dispatched.observation.created;
                     effects.npcDispatches.push_back(std::move(dispatched.observation));
                 } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
-                    const SecurityResetSource resetSource = [read = _resources](std::string_view key) { return read.read(key); };
-                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,resetSource,disconnectPlayer,_cancellation,source);
+                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,source.read,disconnectPlayer,_cancellation,source);
                     after = std::move(attempt.state);
                     effects.generated=effects.generated||(attempt.observation.connection&&attempt.observation.connection->computersAdded);
                     schedule = std::move(attempt.schedule);
@@ -713,7 +713,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     }
                 } else if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;
-                    after = _interest.prepareEvent(after, phase == DispatchPhase::Opening
+                    after = _interest.prepareEvent(after, openingSource
                         ? LoanInterestAccounts::BeforeRegistration : LoanInterestAccounts::Registered);
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
@@ -734,7 +734,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
                     schedule.insert(event.kind, next);
                 } else if (event.kind == WorldEventKind::SecurityReset) {
-                    (void)prepareReset(after,std::nullopt,{},&breaches,&schedule);
+                    (void)prepareReset(after,std::nullopt,{},&breaches,&schedule,&source.read);
                     schedule.insert(event.kind,_reset.nextDeadline(event.date));
                     effects.reset = true;
                 } else if (event.kind == WorldEventKind::RecentHackCheck) {
@@ -782,9 +782,9 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
         if (next == state.worldNextUpdate) return;
         state.worldNextUpdate = next;
         applyComputerActivity(*_content, state, _cancellation, &source);
-        if (hasRecipientMail(state)) state = prepareRecipients(state).state;
+        if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
         std::vector<SecurityBreachObservation> breaches;
-        (void)prepareEvents(state, breaches, {}, DispatchPhase::Opening);
+        (void)prepareEvents(state, breaches, {}, &source);
     }, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);
     }, _cancellation);
@@ -1873,7 +1873,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         }
         if (!emptyRecipients) {
             const WorldDispatchTiming recipientsTiming("recipient-mail");
-            auto delivered = owner->prepareRecipients(*data->after);
+            auto delivered = owner->prepareRecipients(*data->after,
+                [read = owner->_resources](std::string_view key) { return read.read(key); });
             data->completed = delivered.completed;
             data->fileInvestigations = std::move(delivered.investigations);
             data->traceConsequences = delivered.traceConsequences;

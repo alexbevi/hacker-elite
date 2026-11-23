@@ -48,8 +48,7 @@ class SessionSecurity {
                     std::string bank, std::optional<SessionInitializedWorld> initialized);
     void logTraceRetirement(std::string_view reason, std::uint32_t date) const noexcept;
     void connectionChanged() noexcept;
-    MailDispatch prepareRecipients(const SessionState &state);
-    enum class DispatchPhase { Live, Opening };
+    MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source);
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
@@ -61,12 +60,12 @@ class SessionSecurity {
         std::size_t fineRequests = 0;
     };
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-                               const CaughtPlayerDisconnect &disconnectPlayer, DispatchPhase phase = DispatchPhase::Live);
+                               const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr);
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
                                         std::vector<SecurityBreachObservation> *breaches = nullptr,
-                                        WorldSchedule *schedule = nullptr);
+                                        WorldSchedule *schedule = nullptr, const SecurityResetSource *eventSource = nullptr);
     struct Connection;
     ScriptCancellation _cancellation;
     WorldSecurity _rule;

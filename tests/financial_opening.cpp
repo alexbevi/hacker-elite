@@ -10,7 +10,6 @@
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
-#include "resources/resources.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -249,12 +248,10 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                                    const CompanyWorldSource &source, const fs::path &home) {
     checkpoint(home, profile);
     const SessionStorage storage(home);
-    Resources resources;
-    resources.load(home.parent_path(), ResourceVariant::MacOS);
     // After the four opening draws, (283, 74) is within one pixel of native localhost.
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
         return createOpeningSession(content, profile, mask(), SessionRandom(50470), std::move(stop));
-    }, {}, &source, resources.reader());
+    }, {}, &source);
     const auto &state = *opening.state();
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");
@@ -263,6 +260,10 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
             "Government placement did not retry the native localhost reservation");
     require(state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
             "Opening did not publish the selected gateway location");
+    require(GameDate(state.date).fields().month == 3 &&
+                std::ranges::any_of(state.companyWorld->computers, [](const auto &computer) {
+                    return computer.layout == ComputerLayout::FileServer;
+                }), "Opening did not finish warm-up with generated delivery servers");
     GameSession game;
     game.publish(opening, content);
     const auto saved = storage.load(profile, content);
