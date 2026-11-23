@@ -116,13 +116,13 @@ return {initialize=f}"""
         (folder / "scripts/flow.lua").write_text(source)
     vectors = []
     for seed in [1, 2, 12345, 0xffffffff, *range(10, 110)]:
-        expected = reference([computer()], seed, word_step=100)
+        expected = reference([computer()], seed)
         vectors.append({"seed": seed, "password": expected["passwords"][0][2], "after": expected["after"]})
     write_json(root / "vectors.json", vectors)
     (root / "words.bin").write_bytes(WORDS)
     large = (b"alpha\nbravo\ncharlie\n" * 4000)[:65536]
     (root / "large-words.bin").write_bytes(large)
-    write_json(root / "large-vector.json", reference([computer()], 12345, words=large, word_step=100))
+    write_json(root / "large-vector.json", reference([computer()], 12345, words=large))
 
 
 if __name__ == "__main__":

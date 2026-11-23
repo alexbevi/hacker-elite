@@ -901,7 +901,9 @@ systems, running state and suspicious logs. Every indexed read/write is restrict
 to that captured index; other computers cannot be inspected or changed. It exposes
 no route, log or investigation hosts and produces no lost-login outcome. The
 default calls the same account-selection/password/system helper used by check and
-disconnect. All-enabled systems still permit password rotation. Non-password
+disconnect. Each complex password draws both words from the 100-slot wordlist
+blocks and retries vacant slots before choosing mutations. All-enabled systems
+still permit password rotation. Non-password
 computer kinds enable disabled systems without reading resources or drawing RNG.
 Role-based database mapping remains the existing standalone extension.
 

@@ -107,8 +107,9 @@ and [test-selection policy](TESTING.md).
   by size. [New games create the local gateway first](content/world.md#fixed-services-during-session-opening),
   then generate Government's Internal Services, mainframe and LAN with their
   own contents before the record databases. Fixed services, company factories and
-  all three record databases retry vacant wordlist slots. InterNIC and Player-bank
-  challenges now draw during fixed construction, before ordinary companies.
+  all three record databases retry vacant wordlist slots. The scheduled security
+  reset uses the same retries for rotated passwords. InterNIC and Player-bank
+  challenges draw during fixed construction, before ordinary companies.
   [Bank companies](evidence/financial-missions.md#selected-financial-preparation)
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
   creates the bank companies before people and agents. Full warm-up carries

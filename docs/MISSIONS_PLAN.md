@@ -175,8 +175,9 @@ password rule](evidence/password-administration.md#fixed-service-challenge-draw-
 and [company factories](evidence/password-administration.md#company-and-lan-password-draws)
 retry draws that land on vacant wordlist slots. The [three record database
 constructors](evidence/password-administration.md#record-database-password-draws)
-use the same retries. The legacy financial initializer and security-reset
-rules still need the draw-order check.
+use the same retries. The [type-3 security reset](content/security.md#scheduled-security-resets)
+uses them for each rotated account. The legacy financial initializer and
+type-6 investigation account creation still need the draw-order check.
 The [mounted LAN decoder](content/world.md#mounted-lan-definitions)
 preserves the declared layout, link anchors, subnet references and notes.
 Valid parallel and loopback link rows retain both discovery draws. Authored

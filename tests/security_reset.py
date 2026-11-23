@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
+from fixtures.internal_services import ConstructorRandom
 from gameplay_pack_fixture import gameplay_pack
 
 WORDS = b'abcdefgh\r\nab\tpassword\nx\n'
@@ -22,31 +23,18 @@ def computer(index=0, **values):
     return result
 
 
-def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None, *, word_step=1):
-    state = seed
+def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
+    random = ConstructorRandom(seed)
+    draw = random.draw
     passwords, enabled, lost = [], [], []
     pool = words.split()
-    capacity = ((len(pool) + word_step - 1) // word_step) * word_step
-
-    def draw(low, high):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
-
-    def password_word():
-        while True:
-            slot = draw(0, capacity - 1)
-            if slot < len(pool):
-                return pool[slot]
 
     def password():
         if not pool or b'\0' in words:
             raise ValueError('pool')
-        if len(password_word()) > 8:
+        if len(random.password_word(pool)) > 8:
             raise ValueError('discarded')
-        value = list(password_word()[:8])
+        value = list(random.password_word(pool)[:8])
         value += [0] * (8-len(value))
         for _ in range(draw(0, 4)):
             index = draw(0, 7)
@@ -108,7 +96,7 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None, *
             visit(tree[i][1])
         if tree:
             visit(0)
-    return {'passwords': passwords, 'enabled': enabled, 'lost': lost, 'after': state}
+    return {'passwords': passwords, 'enabled': enabled, 'lost': lost, 'after': random.state}
 
 
 def vectors():
@@ -137,6 +125,8 @@ def vectors():
             for valid in [False, True]:
                 route = [[None, -1]] + [[i, i % 3 if valid else -1] for i in range(size-1)]
                 add(cs, 12345, route, cursor)
+    route = [[None, -1]] + [[i, 1] for i in range(255)]
+    add([computer(i) for i in range(255)], 12345, route, len(route) - 1, words=b'a')
     for kind in [0, 2, 4, 8]:
         for seed in [1, 12345, 0xffffffff]:
             for running in [False, True]:
@@ -156,7 +146,8 @@ def vectors():
     add([computer(type=8, accounts=[])], 12345)
     add([computer(type=0, name='', systems=[[4, 1, True, False]], writable=False, accounts=[])], 12345,
         [[None, -1], [0, 2]], 0)
-    add([computer(i, systems=[[j % 9, j % 6, False, j % 2 == 0] for j in range(64)]) for i in range(256)], 0xffffffff)
+    add([computer(i, systems=[[j % 9, j % 6, False, j % 2 == 0] for j in range(64)]) for i in range(256)],
+        0xffffffff, words=b'a')
     for seed in range(1, 1000):
         try:
             expected = reference([computer()], seed, words=b'a 123456789')

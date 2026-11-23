@@ -128,6 +128,8 @@ may be invisible. Disassembly confirms both normal pool calls at 0x0813fe19 and
 0x0813fe31, then the count/index/character calls at 0x0813fe58/6f/7d. Pool order,
 the discarded draw and per-account generation order all affect later RNG.
 The exceptional extra draw used by an assertion diagnostic is not a success path.
+Both ordinary word selections sample the allocated extent and retry a vacant slot.
+[Password array evidence](password-administration.md#internic-entry)
 
 The breach sweep visits the native computer tree's converted array in order.
 World::CreateComputer at 0x08170b00/0x08170c80 inserts by raw computer name,
@@ -396,7 +398,10 @@ account sets, data/wordlist.txt selection/parsing, lazy pool loading, byte-buffe
 passwords and conditional RNG, raw-name tree construction/preorder, exposed-route
 selection and initial/eight-hour dates. The password pool retains its final token,
 as recovered in World constructors 0x08171c30/0x081715f0 and CreatePassword
-0x08170990. Company-name pools have separate final-token consumption rules.
+0x08170990. Both word selections retry vacant slots in blocks of 100. The
+scheduled reset checks compare the final RNG across successive sweeps. The
+disconnect vector uses a 256-hop route and a one-word pool to exercise the
+retry budget. Company-name pools have separate final-token consumption rules.
 
 Sweep reconstructs BTree insertion using raw computer names in captured creation
 order, strcmp <=0 going left, then visits current/left/right. It resets a running
