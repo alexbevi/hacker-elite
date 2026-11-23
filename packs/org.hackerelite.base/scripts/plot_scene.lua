@@ -146,8 +146,11 @@ local function close_inquiry(date)
     host.set_campaign_phase(2, 1)
     local lead = host.remembered_agent("opening-lead")
     local _, warning = inquiry_warning()
-    if lead == 0 or not host.close_agent_home(lead, inquiry .. "closed-title", inquiry .. "closed-subtitle",
-            inquiry .. "closed-body") then
+    local discard_files, discard_logs, discard_records = 1, 2, 4
+    local discard_recent_hacks, discard_mail, clear_infection = 8, 16, 32
+    local effects = discard_files | discard_logs | discard_records | discard_recent_hacks | discard_mail | clear_infection
+    if lead == 0 or not host.close_agent_home_effects(lead, effects, inquiry .. "closed-title",
+            inquiry .. "closed-subtitle", inquiry .. "closed-body") then
         inquiry_unavailable()
         return
     end

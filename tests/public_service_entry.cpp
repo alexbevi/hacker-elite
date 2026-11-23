@@ -1671,6 +1671,9 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         t.click("plot-personal_topic files");
         require(t.button("fileserverscreen_file 0")->caption.starts_with("Personal note"),
                 "The closed-site fixture did not open the old file bank");
+        const auto files = state.findHost(personalAddress)->files;
+        const auto logs = state.findComputer(personalAddress)->logs;
+        const auto records = state.findComputer(personalAddress)->records;
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 9});
         state.worldNextUpdate = state.date - 1;
         t.wait(35);
@@ -1685,6 +1688,12 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                     "The replaced site left an old page or failed to present its read-only notice");
         };
         checkNotice();
+        require(state.findHost(personalAddress)->files == files &&
+                    state.findComputer(personalAddress)->logs == logs &&
+                    state.findComputer(personalAddress)->records == records,
+                "The selected closure discarded the retained banks");
+        require(std::ranges::none_of(state.personalMail, [&](const auto &row) { return row.computer == personalAddress; }),
+                "The selected closure retained its retired personal mail");
         t.home();
         t.connect(personalAddress);
         t.wait(25);

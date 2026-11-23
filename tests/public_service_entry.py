@@ -37,7 +37,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v32', 'plot-reply-v2']
+    manifest['requires'] += ['plot-scene-v32', 'plot-reply-v2', 'campaign-agent-home-effects-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -110,7 +110,8 @@ def prepare(root, base):
         end
         if scene == 9 then
             local manager = host.remembered_agent("station-manager")
-            assert(host.close_agent_home(manager, "org.example.flow:closed-title", "org.example.flow:closed-subtitle",
+            local discard_mail = 16
+            assert(host.close_agent_home_effects(manager, discard_mail, "org.example.flow:closed-title", "org.example.flow:closed-subtitle",
                 "org.example.flow:closed-body"))
             return nil
         end

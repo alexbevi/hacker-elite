@@ -617,7 +617,26 @@ visit key for compatibility. Bodies 121 through 123 migrate a true
 | `campaign_site_visited() -> boolean` | Read the saved campaign visit. |
 | `campaign_player_notice(sender, sender_key, subject_key, body_key, agent_index) -> integer` | Stage a Player notice with the Player's registration name as `player` in the body. A nonzero Agent index also supplies `alias`. The returned ID accepts the existing notice grants. |
 
-Act 2 scene 1 closes the lead's home before setting Revelation to `1.0f`.
+`campaign-agent-home-effects-v1` replaces the closure host with
+`close_agent_home_effects(index, effects, title_key, subtitle_key, body_key) -> boolean`.
+Closing always installs the notice and retires password and target access.
+Lua chooses which data to discard using these mask bits.
+
+| Bit | Effect |
+| --- | --- |
+| 1 | Replace the file bank with an empty one |
+| 2 | Replace the log bank with an empty one |
+| 4 | Replace the record bank with an empty one |
+| 8 | Clear recent hacks |
+| 16 | Remove personal mail rows |
+| 32 | Clear infection history and remove the address from the tracked list |
+
+The personal-mail bit is required when the site has personal mail rows. Those
+rows reference the personal layout that closure retires. The earlier host
+uses all six effects for compatibility. Runtime v417 adds explicit closure
+effects.
+
+Act 2 scene 1 requests all six effects before setting Revelation to `1.0f`.
 The base scene selects ARC's response in order from an exact gateway copy
 of the manifest, the captured warning cancellation, then the saved ARC
 visit. A Player with none of those facts receives no ARC message. An

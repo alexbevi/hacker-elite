@@ -214,8 +214,9 @@ and [test-selection policy](TESTING.md).
   cancellation for its bulletin and saves the first Act 2 deadline.
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
   before authentication. The Lua rule stores it in [pack-owned campaign state](content/sessions.md#pack-owned-campaign-state). [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
-  replaces the lead's home with a public notice at the same address, raises
-  Revelation to `1.0`, selects ARC's mail from the saved facts and retains
+  replaces the lead's home with a public notice at the same address and
+  chooses which banks and records to discard. It raises Revelation to `1.0`,
+  selects ARC's mail from the saved facts and retains
   the scene 2 deadline. The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
   now shuts down a clean target, publishes the report and sets Faith 0.2
   before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)

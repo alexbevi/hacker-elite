@@ -313,6 +313,7 @@ struct PlotHosts {
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
     bool closeAgentHome = false;
+    bool agentHomeEffects = false;
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
     bool publishVersionReport = false;
@@ -1343,9 +1344,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
         if (capabilities.closeAgentHome) {
-            hosts.push_back({"close_agent_home", {Integer, String, String, String}, Boolean,
-                    [&, compatibleHome](auto args) -> ScriptValue {
-                const auto &person = agent(args[0]);
+            constexpr unsigned discardFiles = 1, discardLogs = 2, discardRecords = 4;
+            constexpr unsigned discardRecentHacks = 8, discardMail = 16, clearInfection = 32;
+            constexpr unsigned legacyClosure = discardFiles | discardLogs | discardRecords |
+                discardRecentHacks | discardMail | clearInfection;
+            const auto closeHome = [&, compatibleHome](const ScriptValue &owner,
+                    std::span<const ScriptValue> text, unsigned mask) -> ScriptValue {
+                const auto &person = agent(owner);
                 if (!candidate.companyWorld) return false;
                 auto &computers = candidate.companyWorld->computers;
                 const auto computer = std::ranges::find(computers, person.localHost, &SessionComputer::address);
@@ -1357,20 +1362,44 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 closed.name = computer->name;
                 closed.company = computer->company;
                 closed.security = {16, 0, 1, {}};
-                closed.logs.emplace();
-                closed.revelationVersion = 0.0f;
-                closed.siteNotice = SessionComputer::SiteNotice{sceneText(args[1], 127), sceneText(args[2], 127),
-                    sceneText(args[3], 4096)};
+                const auto atHome = [&](const auto &row) { return row.computer == host->address; };
+                require((mask & discardMail) || std::ranges::none_of(candidate.personalMail, atHome),
+                        "Closing an Agent home with personal mail requires retiring its rows");
+                closed.siteNotice = SessionComputer::SiteNotice{sceneText(text[0], 127), sceneText(text[1], 127),
+                    sceneText(text[2], 4096)};
+                if (mask & discardLogs) closed.logs.emplace();
+                else closed.logs = std::move(computer->logs);
+                if (!(mask & discardRecords)) closed.records = std::move(computer->records);
+                if (mask & clearInfection) {
+                    closed.revelationVersion = 0.0f;
+                    if (candidate.plotInfections) std::erase(*candidate.plotInfections, host->address);
+                } else {
+                    closed.revelationVersion = computer->revelationVersion;
+                    closed.revelationDate = computer->revelationDate;
+                }
                 *computer = std::move(closed);
                 host->targetable = false;
-                host->files = FileBank{};
-                host->recentHacks = {};
-                std::erase_if(candidate.personalMail, [&](const auto &row) { return row.computer == host->address; });
-                if (candidate.plotInfections) std::erase(*candidate.plotInfections, host->address);
+                if (mask & discardFiles) host->files = FileBank{};
+                if (mask & discardRecentHacks) host->recentHacks = {};
+                if (mask & discardMail) std::erase_if(candidate.personalMail, atHome);
                 effects.computersChanged = true;
-                effects.computerLogsChanged = true;
+                effects.computerLogsChanged |= (mask & discardLogs) != 0;
                 return true;
-            }});
+            };
+            if (capabilities.agentHomeEffects) {
+                hosts.push_back({"close_agent_home_effects", {Integer, Integer, String, String, String}, Boolean,
+                    [closeHome](auto args) -> ScriptValue {
+                        const auto mask = integer(args[1]);
+                        require(mask >= 0 && static_cast<unsigned>(mask) <= legacyClosure,
+                                "Invalid Agent home closure effects");
+                        return closeHome(args[0], args.subspan(2), static_cast<unsigned>(mask));
+                    }});
+            } else {
+                hosts.push_back({"close_agent_home", {Integer, String, String, String}, Boolean,
+                    [closeHome](auto args) -> ScriptValue {
+                        return closeHome(args[0], args.subspan(1), legacyClosure);
+                    }});
+            }
             hosts.push_back({"campaign_site_visited", {}, Boolean, [&](auto) -> ScriptValue {
                 active();
                 return candidate.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0) != 0;
@@ -1653,6 +1682,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
+                    .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .publishVersionReport = publishVersionReport},

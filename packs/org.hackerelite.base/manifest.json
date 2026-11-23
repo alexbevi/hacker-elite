@@ -159,6 +159,7 @@
     "plot-site-visit-v2",
     "campaign-state-v1",
     "campaign-infection-effects-v1",
+    "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
     "plot-reply-v14"
   ],
