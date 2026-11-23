@@ -609,7 +609,7 @@ executor above publishes supported ordinary terminal requests.
 [T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v10 under base 0.1.0/runtime v250, with null state_schema.
+world-security-v11 under base 0.1.0/runtime v393, with null state_schema.
 It owns trace/monitor evaluation, descriptions and target permissions. Caught
 consequences belong to the independently selected phases above.
 [WorldSecurity](../../src/game/world_security.h) activates base and replacements
@@ -640,9 +640,17 @@ int32 type/level and separate enabled/bypassed flags.
 
 Events are connect, password-target, log-target, login, update, end-trace,
 disconnect, trace-request and systems-changed. The latter two accompany checked
-system publication below. Replacements must declare world-security-v10, provide
-all five exports and handle both remote and singleton local contexts.
-Earlier security feature tags reject; the default uses the same policy for both.
+system publication below. Replacements declare world-security-v10 or
+world-security-v11, provide all five exports and handle remote and singleton
+local contexts.
+
+For a timed LAN update, v11 supplies `monitor-update` before administrator pursuit
+and `trace-update` if the pursuit leaves the Player connected. `monitor-update`
+can start tracing at cursor zero and update monitor state. It preserves the
+physical trace deadline and world-update gate and cannot report a catch.
+`trace-update` preserves the resulting monitor state and can advance the
+physical trace and world-update gate. Both use the same candidate and RNG.
+Other updates and v10 replacements use the combined `update` event.
 The session prepares login only for a validated authentication outcome and target
 only for validated Password Breaker or admitted Log Deleter setup. The default
 log permission rejects an enabled, unbypassed Proxy (type 1), while file permission

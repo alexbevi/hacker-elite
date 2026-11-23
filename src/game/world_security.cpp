@@ -47,12 +47,13 @@ void stateInput(const SecurityState &state, const SecurityContext &context) {
 WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
+    _phasedLanUpdate = selected.requirements.contains("world-security-v11");
     const auto describe = selected.declaration.exports.find("describe"),
                evaluate = selected.declaration.exports.find("evaluate"),
                idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed"),
                logTarget = selected.declaration.exports.find("log_target_allowed");
-    require(selected.requirements.contains("world-security-v10") && !selected.declaration.stateSchema &&
+    require((_phasedLanUpdate || selected.requirements.contains("world-security-v10")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             logTarget != selected.declaration.exports.end() && logTarget->second.arguments.empty() &&
             logTarget->second.result == ScriptKind::Boolean &&
@@ -216,11 +217,13 @@ std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address
 }
 SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityContext &context,
                                            const SecurityState &current, SessionRandom random) {
-    constexpr std::array names{"connect", "password-target", "login", "update", "end-trace", "disconnect", "trace-request", "systems-changed", "log-target"};
+    constexpr std::array names{"connect", "password-target", "login", "update", "end-trace", "disconnect",
+                               "trace-request", "systems-changed", "log-target", "monitor-update", "trace-update"};
     const auto index = static_cast<unsigned>(event);
     const bool localChange = context.accounts.size() == 1 &&
         (event == SecurityEvent::TraceRequest || event == SecurityEvent::SystemsChanged);
-    if (index >= names.size() || (context.accounts.size() < 2 && !localChange) || context.accounts.size() > maxRoute ||
+    if (index >= names.size() || (!_phasedLanUpdate && (event == SecurityEvent::MonitorUpdate || event == SecurityEvent::TraceUpdate)) ||
+        (context.accounts.size() < 2 && !localChange) || context.accounts.size() > maxRoute ||
         !text(context.loginName, 127) || std::ranges::any_of(context.accounts, [](auto value) { return value < -1; }))
         throw std::invalid_argument("Invalid security evaluation input");
     computerInput(context.computer);
@@ -250,6 +253,15 @@ SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityCo
         // and RNG are one candidate; hosts never mutate the caller's generator.
         _pending->random = *_random;
         auto result = std::move(*_pending);
+        if (event == SecurityEvent::MonitorUpdate) {
+            const auto &next = result.state;
+            require(!result.caught && next.deadline == current.deadline && next.nextUpdate == current.nextUpdate &&
+                    (next.tracing == current.tracing ? next.cursor == current.cursor : next.tracing && next.cursor == 0));
+        } else if (event == SecurityEvent::TraceUpdate) {
+            const auto &next = result.state;
+            require(next.monitor == current.monitor && next.index == current.index &&
+                    next.monitorDeadline == current.monitorDeadline && next.flagged == current.flagged);
+        }
         _pending.reset();
         _random.reset();
         _context = nullptr;

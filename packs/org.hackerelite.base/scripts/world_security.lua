@@ -84,25 +84,29 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
         if name == "admin" then begin_trace() end
     elseif event == "end-trace" then active = false
     elseif event == "disconnect" then active, cursor, monitor, flagged = false, 0, 0, -1
-    elseif event == "update" then
+    elseif event == "update" or event == "monitor-update" or event == "trace-update" then
         if now > next_update then
-            if monitor == 1 and now > scan_due then
-                if running_system(4, count) then
-                    flagged, monitor, scan_due = index, 2, now + 4
-                else scan_due = now + (count == 0 and 30 or 30 // count) end
-            elseif monitor == 2 and now > scan_due then
-                if running_system(4, count) and (host.system_bypassed(flagged) or not host.system_enabled(flagged)) then begin_trace() end
-                index, flagged, monitor = (index + 1) % count, -1, 1
-                scan_due = now + 30 // count
-            end
-            if host.trace_speed() >= 0 and active then
-                if cursor < size - 1 and now > deadline then
-                    cursor = cursor + 1
-                    deadline = now + variance(delay(host.account(size - cursor - 1)))
+            if event ~= "trace-update" then
+                if monitor == 1 and now > scan_due then
+                    if running_system(4, count) then
+                        flagged, monitor, scan_due = index, 2, now + 4
+                    else scan_due = now + (count == 0 and 30 or 30 // count) end
+                elseif monitor == 2 and now > scan_due then
+                    if running_system(4, count) and (host.system_bypassed(flagged) or not host.system_enabled(flagged)) then begin_trace() end
+                    index, flagged, monitor = (index + 1) % count, -1, 1
+                    scan_due = now + 30 // count
                 end
-                caught = cursor == size - 1
             end
-            next_update = idle(now, next_update)
+            if event ~= "monitor-update" then
+                if host.trace_speed() >= 0 and active then
+                    if cursor < size - 1 and now > deadline then
+                        cursor = cursor + 1
+                        deadline = now + variance(delay(host.account(size - cursor - 1)))
+                    end
+                    caught = cursor == size - 1
+                end
+                next_update = idle(now, next_update)
+            end
         end
     else error("Unknown security event") end
     local remaining = 0

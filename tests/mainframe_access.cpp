@@ -689,6 +689,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const bool custom = f.name.ends_with("-custom");
     const bool failure = f.name.ends_with("-error");
+    const bool monitorCatch = f.name.ends_with("-monitor");
     auto investigator = [&]() -> const SessionNpcPerson & {
         const auto &people = game.state()->npcWorld->people;
         return *std::ranges::find(people, 7, &SessionNpcPerson::person);
@@ -793,7 +794,21 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(progress.phase == LanPursuitPhase::Caught && investigator().missions.size() == 1,
             "Arrival committed catch effects before the catch tick");
 
-    if (!custom && !failure) {
+    if (monitorCatch) {
+        auto stop = game.prepareSecurity(SecurityEvent::EndTrace);
+        game.commitSecurity(stop);
+        for (unsigned tick = 0; tick < 4 && game.security()->progress.flagged != 0; ++tick) {
+            game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.monitorDeadline) + 1;
+            auto update = game.prepareWorldUpdate();
+            game.commitSecurity(update);
+        }
+        require(game.security()->progress.flagged == 0, "Monitor did not flag the proxy");
+        const std::array<std::size_t, 1> proxy{0};
+        auto disable = game.prepareSystemDisable({proxy, false});
+        game.commitSecurity(disable);
+        require(!game.security()->progress.tracing, "The proxy tool started the test trace early");
+        game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.monitorDeadline) + 1;
+    } else if (!custom && !failure) {
         // Make the next physical trace hop due on the same tick as the LAN catch.
         game.state()->date = std::max(game.state()->worldNextUpdate, game.security()->progress.deadline) + 1;
         auto hop = game.prepareWorldUpdate();
@@ -813,6 +828,13 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto pending = game.prepareWorldUpdate(f.now + 1);
     require(pending.outcome() == SecurityCaughtOutcome::Disconnect && !pending.caught() && f.record() == before,
             "LAN catch preflight changed accepted state");
+    if (monitorCatch) {
+        const auto &logs = pending.state().findComputer(f.address)->logs->entries();
+        require(std::ranges::any_of(logs, [](const auto &pair) {
+            return pair.visible && pair.visible == pair.original && pair.visible->suspicious > 0 &&
+                pair.visible->owner == "PLAYER";
+        }), "LAN catch omitted the trace started by the monitor on the same tick");
+    }
     const std::array<std::uint32_t, 2> shortened{3, 7};
     require(game.stageLanPath(shortened), "Cannot revise the route under a pending catch");
     rejects([&] { game.commitSecurity(pending); });
@@ -2224,7 +2246,7 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-pursuit")) {
             const bool resuming = mode == "lan-pursuit-restore";
-            for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-error"}) {
+            for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor", "lan-pursuit-error"}) {
                 if (resuming && std::string_view(name).ends_with("-error")) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);

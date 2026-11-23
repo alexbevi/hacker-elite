@@ -347,10 +347,15 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-pursuit' in sys.argv:
             script = (base / 'scripts/npc_mission_dispatch.lua').read_text()
+            security = (base / 'scripts/world_security.lua').read_text().replace(
+                '    local count, size, caught',
+                '    assert(event ~= "monitor-update" and event ~= "trace-update")\n'
+                '    local count, size, caught')
             replacement(root, base, 'lan-pursuit-custom', [
                 ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
                     'host.wait_for(truncate(number(host.ext_store_float(normal(10, 5)))) * 1000)', 'host.wait_for(250)').replace(
                     'return date + truncate(normal(30, 10))', 'return date + 45')),
+                ('world.security', 'world-security-v10', security),
             ])
             replacement(root, base, 'lan-pursuit-error', [
                 ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
@@ -363,7 +368,7 @@ if __name__ == '__main__':
                 print(result.stdout, end='')
                 if mode == 'lan-pursuit':
                     saved = {path: (path.read_bytes(), path.stat().st_mtime_ns)
-                             for name in ('default', 'custom')
+                             for name in ('default', 'custom', 'monitor')
                              for path in (root / f'lan-pursuit-{name}-profiles').iterdir() if path.is_file()}
             assert saved and {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)

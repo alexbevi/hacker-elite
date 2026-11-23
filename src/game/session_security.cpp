@@ -101,6 +101,8 @@ const char *securityEventName(SecurityEvent event) noexcept {
     case SecurityEvent::Disconnect: return "disconnect";
     case SecurityEvent::TraceRequest: return "trace-request";
     case SecurityEvent::SystemsChanged: return "systems-changed";
+    case SecurityEvent::MonitorUpdate: return "monitor-update";
+    case SecurityEvent::TraceUpdate: return "trace-update";
     }
     return "unknown";
 }
@@ -1936,8 +1938,15 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (event != SecurityEvent::Connect && owner->_connection) previous = owner->_connection->snapshot.progress;
     previous.nextUpdate = source.worldNextUpdate;
     auto random = before.randomSeed;
+    std::optional<SessionSecuritySnapshot> afterMonitor;
     if (now && world && event == SecurityEvent::Update) {
         if (const auto *node = currentLanNode()) {
+            if (owner->_rule.phasedLanUpdate()) {
+                const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
+                previous = monitor.state;
+                random = monitor.random.state();
+                afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
+            }
             const auto path = lanPath();
             const auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
                 node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer,
@@ -1989,13 +1998,14 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         after.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, lan.date,
                                     after.findPerson(lan.investigator)->name);
         data->world = true;
-        data->terminalTrace = owner->_connection->snapshot;
+        data->terminalTrace = afterMonitor ? *afterMonitor : owner->_connection->snapshot;
         lost = preparePlayerDisconnect(*data, after, previous);
         after.worldNextUpdate = owner->_rule.idle(after.date, after.worldNextUpdate);
         recipients();
         return finish();
     }
-    auto result = owner->_rule.evaluate(event, context, previous, SessionRandom(random));
+    const auto finalEvent = afterMonitor ? SecurityEvent::TraceUpdate : event;
+    auto result = owner->_rule.evaluate(finalEvent, context, previous, SessionRandom(random));
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");

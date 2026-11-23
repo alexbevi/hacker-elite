@@ -2179,10 +2179,12 @@ truncates the extended normal `(30, 10)` draw to a game-second offset and
 schedules the named attempt. It clears pursuit, disconnects and resets the
 player connection. This path skips ordinary advance and assignment effects.
 
-The [standalone pursuit](../content/authentication.md#lan-administrator-pursuit)
-uses the connected Desktop update clock and the checked trace and disconnect
-paths. It runs pursuit before the combined monitor/trace update so an already
-matched LAN catch precedes a physical trace hop due on the same tick.
+Read-only reinspection at revision `1792877132011:57ded7a6:8` confirms the
+three phases of `Player::Update` `0x08165760`. `SecurityMonitor::Update`
+`0x0811ec50` can call `Connection::BeginTrace` before `LanMonitor::Update`.
+The final connected-state check guards the physical trace and caught-hack
+dispatch. The [standalone pursuit](../content/authentication.md#lan-administrator-pursuit)
+uses this order on connected LAN ticks with the selected v11 security rule.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
 (kind 16). The [kind-7 File Server entry path](#lan-file-server-slot)
 remains unresolved. The HUD uses a one-shot alert cue
@@ -2190,8 +2192,10 @@ and a node outline. The [investigation contract](../content/missions.md#lan-catc
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic
 session RNG vector, staged path changes, a selected delay replacement, a failed
-catch and the named attempt after fresh-process restore. The RNG remains the
-standalone session RNG.
+catch and the named attempt after fresh-process restore. It also checks that
+overdue monitor work can mark paired disconnect logs on a LAN catch tick, the
+LAN catch can precede a due physical trace hop, and a v10 replacement receives
+the combined update event. The RNG remains the standalone session RNG.
 
 #### LAN log servers
 

@@ -40,6 +40,8 @@ identification and link work while its links remain hidden. [Captured main serve
 use password/voice authentication, gated Files/Logs/Console and the LAN
 shutdown exception. [Administrator pursuit](content/authentication.md#lan-administrator-pursuit)
 follows the staged path and can send a saved trace-user investigation to an NPC.
+The monitor runs before pursuit, and a LAN catch can disconnect before the
+physical trace advances.
 [Dedicated log servers](content/authentication.md#captured-lan-log-servers)
 use a node password and wake pursuit when entered.
 [Fax printers and session key servers](content/authentication.md#captured-fax-printers-and-session-key-servers)

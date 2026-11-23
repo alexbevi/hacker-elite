@@ -1094,6 +1094,9 @@ the next deadline. The following update catches the Player and prepares the
 [trace-user investigation](missions.md#lan-catch-investigation) and disconnect
 together. A retired physical connection discards the pursuit. Desktop highlights
 LAN View, plays the alert cue and marks the administrator's visible node.
+The default [security rule](security.md#security-rule) runs the monitor before
+pursuit and advances the physical trace afterward while still connected. A
+trace started by the monitor can therefore affect the LAN catch's disconnect logs.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-administrator-pursuit)
 records the timers, state branches and default and replacement checks.

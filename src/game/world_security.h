@@ -30,7 +30,10 @@ struct SecurityState {
     std::uint32_t nextUpdate = 0;
     bool operator==(const SecurityState &) const = default;
 };
-enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect, TraceRequest, SystemsChanged, LogTarget };
+enum class SecurityEvent {
+    Connect, PasswordTarget, Login, Update, EndTrace, Disconnect, TraceRequest, SystemsChanged, LogTarget,
+    MonitorUpdate, TraceUpdate
+};
 struct SecurityContext {
     SecurityComputer computer;
     // One fact per route entry, including gateway and target. The session must
@@ -59,6 +62,7 @@ class WorldSecurity {
     bool logTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
+    bool phasedLanUpdate() const { return _phasedLanUpdate; }
     std::uint32_t idle(std::uint32_t now, std::uint32_t nextUpdate);
     bool checkActive();
     void cancel() noexcept;
@@ -76,6 +80,7 @@ class WorldSecurity {
     std::optional<SessionRandom> _random;
     Phase _phase = Phase::Idle;
     bool _described = false, _failed = false;
+    bool _phasedLanUpdate = false;
     InitializedSecurityFacts _initialized;
 };
 } // namespace HackerElite
