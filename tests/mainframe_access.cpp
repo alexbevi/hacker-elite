@@ -244,6 +244,17 @@ struct Fixture {
                 state.population->people[0].agent = SessionAgentFacts{"Aardvark"};
                 state.population->people[1].agent = SessionAgentFacts{"Zebra"};
                 for (auto &person : state.population->people) person.ratings.uplink = 1;
+                if (mode == "agent-directory") {
+                    auto &population = *state.population;
+                    for (unsigned i = 0; i < 6; ++i) {
+                        auto person = population.people[1];
+                        person.id = population.nextPersonId++;
+                        person.name = "Directory contact " + std::to_string(i);
+                        person.agent.reset();
+                        person.ratings.uplink = i < 3 ? 1 : 0;
+                        population.people.push_back(std::move(person));
+                    }
+                }
                 if (mode == "agent-directory-many") {
                     auto &population = *state.population;
                     for (unsigned i = 0; i < 8; ++i) {
@@ -1358,19 +1369,72 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     *saved.findHost(deliveryAddress)->files == deliveredFiles,
                 "Directory claim lost its selective award, ratings, recording, or delivered files");
         const PlotSceneEvent followUp{saved.date + 7 * 86400, unpaid.worldSchedule->nextSequence, 13, 1};
-        require(std::ranges::find(saved.worldSchedule->pendingPlots, followUp) != saved.worldSchedule->pendingPlots.end(),
-                "Successful delivery failed to retain its seven-day follow-up");
+        const auto matchesFollowUp = [&](const WorldEvent &event) {
+            return event.plot == PlotScene{followUp.act, followUp.scene} &&
+                event.date == followUp.date && event.sequence == followUp.sequence;
+        };
+        require(std::ranges::count_if(saved.worldSchedule->events, matchesFollowUp) == 1,
+                "Successful delivery failed to queue its seven-day follow-up");
         settling.save(*f.shared->sessions, *f.shared->content);
-        const auto completed = prepareSession(*f.shared->sessions, *f.shared->content, saved.profile, {}, {}, nullptr,
-                                              f.shared->resources->reader());
+        auto completed = prepareSession(*f.shared->sessions, *f.shared->content, saved.profile, {}, {}, nullptr,
+                                        f.shared->resources->reader());
         require(completed.state()->sameWorld(saved), "Settled directory claim or follow-up changed on reopen");
+        settling.publish(completed, *f.shared->content);
+        auto &reopenedWorld = *settling.state();
+        const auto directoryAgain = settling.runInstalledSoftware(agentDirectoryProgram, 1, *f.shared->content, "en");
+        require(directoryAgain.has_value(), "The reader could not launch after settlement");
+        settling.openAgentDirectory(*directoryAgain, *f.shared->content);
+        require(reopenedWorld.worldSchedule->nextSequence == followUp.sequence + 1,
+                "Opening the reader again queued a completed assignment");
         queueReport(settling, claim);
-        saved.worldNextUpdate = saved.date - 1;
-        const auto paidBalance = saved.account.balance;
+        reopenedWorld.worldNextUpdate = reopenedWorld.date - 1;
+        const auto paidBalance = reopenedWorld.account.balance;
         auto repeatReport = settling.prepareWorldUpdate();
         settling.commitSecurity(repeatReport);
-        require(saved.account.balance == paidBalance && saved.worldSchedule->nextSequence == followUp.sequence + 1,
+        require(reopenedWorld.account.balance == paidBalance &&
+                    reopenedWorld.worldSchedule->nextSequence == followUp.sequence + 1,
                 "A repeat directory report paid again or queued another follow-up");
+
+        for (auto &event : reopenedWorld.worldSchedule->events) {
+            if (!event.plot) event.date = followUp.date + 86400;
+            if (event.kind == WorldEventKind::LoanInterest) reopenedWorld.loanInterestNext = event.date;
+        }
+        std::ranges::sort(reopenedWorld.worldSchedule->events, {}, [](const WorldEvent &event) {
+            return std::pair{event.date, event.sequence};
+        });
+        const auto losses = [&] { return std::ranges::count(reopenedWorld.npcWorld->people, 2, &SessionNpcPerson::status); };
+        const auto oldLosses = losses();
+        const auto oldNewsCount = reopenedWorld.news->size();
+        reopenedWorld.date = followUp.date;
+        reopenedWorld.worldNextUpdate = followUp.date - 1;
+        auto atDeadline = settling.prepareWorldUpdate();
+        settling.commitSecurity(atDeadline);
+        require(losses() == oldLosses && reopenedWorld.news->size() == oldNewsCount,
+                "Directory follow-up ran on the equal-date tick");
+        reopenedWorld.date = followUp.date + 1;
+        reopenedWorld.worldNextUpdate = followUp.date;
+        const auto beforeFollowUp = reopenedWorld;
+        auto followUpUpdate = settling.prepareWorldUpdate();
+        require(reopenedWorld.sameWorld(beforeFollowUp), "Directory follow-up published before acceptance");
+        settling.commitSecurity(followUpUpdate);
+        require(losses() == oldLosses + 5 && reopenedWorld.news->size() == oldNewsCount + 1,
+                "Directory follow-up did not publish five status changes and one news item");
+        const auto &administrator = reopenedWorld.companyWorld->companies.front().administrator;
+        const auto owner = administrator ? reopenedWorld.findActor(*administrator) : std::nullopt;
+        require(owner && reopenedWorld.actorFacts(*owner)->status == 0 &&
+                    administrator != beforeFollowUp.companyWorld->companies.front().administrator,
+                "Directory follow-up did not replace the affected administrator");
+        const auto &news = reopenedWorld.news->front();
+        require(news.date == reopenedWorld.date && news.type == 0 &&
+                    std::get<SessionText>(news.headline).key == "org.hackerelite.base:plot.directory.losses-headline" &&
+                    reopenedWorld.account.balance == paidBalance && reopenedWorld.plotPhase == phase &&
+                    std::ranges::none_of(reopenedWorld.worldSchedule->events, matchesFollowUp) &&
+                    reopenedWorld.worldSchedule->pendingPlots == before.pendingPlots,
+                "Directory follow-up lost its five status changes, news, or saved queue state");
+        settling.save(*f.shared->sessions, *f.shared->content);
+        const auto afterFollowUp = prepareSession(*f.shared->sessions, *f.shared->content, reopenedWorld.profile, {}, {},
+                                                nullptr, f.shared->resources->reader());
+        require(afterFollowUp.state()->sameWorld(reopenedWorld), "Directory follow-up changed after reopening");
     }
 }
 

@@ -884,6 +884,9 @@ rating and active status, and generates an Agent if its pool is empty.
 `Person::SetStatus` `0x08164a20` calls administrator replacement for each
 nonzero status. Those changes can therefore affect the next draw. After the
 fifth change the script publishes one news item through Uplink.
+`News::News` at `0x08106a40` initializes type 0, and `Script72` only sets
+its headline and details. `CompanyUplink::CreateNews` at `0x08103730`
+assigns the current date when missing and prepends the item.
 
 Selected scenes already support direct [assignments](../content/sessions.md#special-assignments),
 and news. The [scene status host](../content/sessions.md#campaign-agent-status)
@@ -893,7 +896,8 @@ two selections, an Agent birth on the second, failure rollback and reopening.
 The [directory launch rule](../content/tasks.md#agent-directory-launch-rule)
 captures the type-12 deadline as scene (12, 1). The selected scene rule
 publishes the mission and grants without advancing the main campaign phase.
-Type-13 dispatch remains open.
+The default type-13 scene applies five selected status changes and publishes
+the dated news item after reopening the paid delivery.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`

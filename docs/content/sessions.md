@@ -112,7 +112,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v26` that omits the admission feature
 continues to admit every queued scene. The default policy admits the
-directory notification (12, 1).
+directory assignment (12, 1) and follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -311,7 +311,10 @@ selected Agent factory. The next call sees the updated status, any
 administrator replacements and any new people. A new Agent appends to an
 already enumerated scene cohort, so previously returned Agent indices stay
 valid. Selection, births and status changes use the scene's shared RNG and
-publish with the whole scene. Runtime v395 adds the host.
+publish with the whole scene. On the directory follow-up (13, 1), the
+default rule makes five status-2 changes in sequence and publishes one
+type-0 news item. That event leaves the campaign phase and delivery award
+as saved. Runtime v395 adds the status host.
 [Native due callback](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 ### Campaign computer logs

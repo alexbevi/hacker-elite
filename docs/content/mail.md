@@ -1022,9 +1022,9 @@ retry. The reader alone gets its own retry. The rule uses the runtime's
 extended arithmetic for the two native truncations, credits the account, and
 applies a −200 Neuromancer delta with zero Uplink change. It leaves the files
 in place. Settlement removes the assignment, sets its completion bit, replies
-to the Player and schedules scene (13, 1) seven days later. The base scene
-provider retains that deadline until its handler exists. Runtime v400 adds
-the claim query and the extended arithmetic bindings to v13 replies.
+to the Player and schedules [scene (13, 1)](sessions.md#campaign-agent-status)
+seven days later. Runtime v400 adds the claim query and the extended
+arithmetic bindings to v13 replies.
 [Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs

@@ -2,8 +2,8 @@
 local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
-local function directory_scene(act, scene)
-    return act == 12 and scene == 1
+local function admits(act, scene)
+    return scene == 1 and (act == 12 or act == 13)
 end
 
 local function delivery_company()
@@ -42,7 +42,13 @@ local function account_password()
 end
 
 local function run(date, act, scene)
-    if not directory_scene(act, scene) then error("Scene handler is unavailable") end
+    if not admits(act, scene) then error("Scene handler is unavailable") end
+    if act == 13 then
+        for _ = 1, 5 do host.set_random_person_status(2) end
+        host.news(0, "org.hackerelite.base:plot.directory.losses-headline",
+            "org.hackerelite.base:plot.directory.losses-details")
+        return nil
+    end
     if host.special_completed(10) ~= 0 or host.special_assigned(10) then return nil end
     local company = delivery_company()
     if not company then return nil end
@@ -58,4 +64,4 @@ local function run(date, act, scene)
     return nil
 end
 
-return {admits=directory_scene, run=run}
+return {admits=admits, run=run}

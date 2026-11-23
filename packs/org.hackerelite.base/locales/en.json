@@ -107,6 +107,8 @@
     "plot.directory.paid-with-reader": "The fragments and reader were accepted. Your account statement shows the delivery credit.",
     "plot.directory.paid-without-reader": "The fragments were accepted. Your account statement shows the credit for the data received.",
     "plot.directory.receipt": "Directory delivery award",
+    "plot.directory.losses-headline": "Uplink reports five deaths",
+    "plot.directory.losses-details": "Uplink has marked five more people deceased after an internal review.",
     "plot.directory.assignment": "Directory file delivery",
     "plot.directory.briefing": {"format": "icu-mf1", "text": "Copy readable directory fragments to the file bank at {address}. The reader executable can be included. Use the access code saved for this server. Correspondence goes to {contact}.", "arguments": {"address": "string", "contact": "string"}},
     "plot.launch.headline.first": "First report of the infection program",

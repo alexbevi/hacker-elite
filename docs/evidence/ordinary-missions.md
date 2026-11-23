@@ -3558,8 +3558,9 @@ fragment when integer conversion fails. The native branch uses the parsed
 integer without checking the conversion result. The directory check covers a
 malformed title, an encrypted first copy, a readable duplicate and a
 reader-only retry. It checks 33,700 credits without the reader and 46,200
-with it after reopening the pending report. The scheduled notification's
-effects remain open.
+with it after reopening the pending report. The journey then reopens the
+paid save and checks the five status changes, an affected company's new
+administrator, one news item and the consumed deadline.
 
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
