@@ -153,7 +153,9 @@ and [test-selection policy](TESTING.md).
   the stream through New Game with two seeds. The [standalone draw
   comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
-  complex-password variant. Later construction and warm-up remain open.
+  complex-password variant. The [population
+  comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
+  checks constructor order separately. Remaining record and warm-up draws are open.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

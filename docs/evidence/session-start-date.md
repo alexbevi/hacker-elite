@@ -243,9 +243,39 @@ in fixed-service generation for the game site's owning company. The
 native run made 1,794 draws before the Player and random-world constructors.
 
 This compares requested ranges along one captured path. The diagnostic
-changes were confined to the temporary probe and pack copy. Comparisons
-after the level-two LAN fork need to align at constructor or update
-boundaries because the layouts consume different draw sequences.
+changes were confined to the temporary probe and pack copy. After the
+level-two LAN fork, the different layouts require comparisons at
+constructor or update boundaries.
+
+#### Comparing person and Agent construction
+
+In the macOS 1.6.9 binary at revision `1792887617858:2b0e7620:3`,
+the repeat capture at seed 123456 brackets the first ordinary person
+(`0x10012e7e0` to `0x10012e92f`) and the first Agent
+(`0x10012e980` to `0x10012eb00`). Each endpoint is the call to the common
+record generator. The capture reproduced the prior 86,354 draws. A
+standalone run with the same data and the portable RNG marked the
+corresponding boundaries for all 50 people and 30 Agents.
+
+Both builds draw a name, home location and address, phone location and
+ten digits, then age, photo and voice. Agent rank follows voice. The
+standalone run verified that sequence for all 80 constructors. In the macOS
+sample the first person's home and phone needed four and three placement
+attempts, and the first Agent's needed five and three. The standalone sample
+needed two and three for its first person, and one and eleven for its first
+Agent. The samples use different RNG algorithms and reach different
+occupied maps before these births.
+
+The macOS Agent constructor draws one person name and one alias. The pinned
+Linux constructor at `0x08156780` consumes a separate name and alias for
+length checks on its valid path. Standalone follows that Linux sequence.
+At the start of record generation, macOS draws birth day then month.
+The Linux and standalone paths draw month then day. [Social Security record
+evidence](social-security.md#database-and-population)
+
+The record generator then processes social, criminal, academic and
+financial records before the next birth. Comparison of the remaining
+record draws and warm-up callbacks is open.
 
 ### Opening notifications and object updates
 

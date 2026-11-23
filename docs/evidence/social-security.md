@@ -38,7 +38,11 @@ These accounts and personal data share one bank.
 
 For an ordinary person, the native calls are R(12), R(28), R(99999999), R(5),
 R(5), where R(n) is the existing recovered RandomNumber range 0 through n-1.
-The first draw chooses month, the second day. Raw fields are:
+The first draw chooses month, the second day. macOS 1.6.9 at `0x10012b350`
+draws day before month. Standalone keeps the pinned Linux order.
+[Recorded constructor and record draws](session-start-date.md#comparing-person-and-agent-construction)
+
+Raw fields:
 
 | Field | Default value |
 | --- | --- |
