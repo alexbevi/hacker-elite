@@ -15,10 +15,16 @@ local function words()
     passwords = result
     return result
 end
-local function password()
+local function password_word()
     local pool = words()
-    if #pool[host.random(1, #pool)] > 8 then error("Discarded password exceeds native capacity") end
-    local value, buffer = pool[host.random(1, #pool)], {}
+    local capacity = ((#pool + 99) // 100) * 100
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #pool
+    return pool[slot]
+end
+local function password()
+    if #password_word() > 8 then error("Discarded password exceeds native capacity") end
+    local value, buffer = password_word(), {}
     for i = 1, 8 do buffer[i] = string.byte(value, i) or 0 end
     for _ = 1, host.random(0, 4) do
         local index = host.random(1, 8)
@@ -52,8 +58,7 @@ local function initialize(registered_name)
     host.cypher(address, 180)
     host.account(address, "admin", password(), 1)
     host.account(address, "readwrite", password(), 2)
-    local pool = words()
-    host.account(address, "readonly", pool[host.random(1, #pool)], 4)
+    host.account(address, "readonly", password_word(), 4)
     host.criminal(address)
     for i = 0, host.person_count() - 1 do host.criminal_record(host.person_id(i), "Name") end
     if not host.registration_pending then

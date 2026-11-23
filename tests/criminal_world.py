@@ -9,21 +9,18 @@ import tempfile
 
 from catalog_fixture import write_json
 from criminal_record import reference as criminal
+from fixtures.internal_services import ConstructorRandom
 from gameplay_pack_fixture import gameplay_pack
 
 PEOPLE = [('Zed Human', 0, 8), ('Ada Human', 21, 16), ('Zoë Human', 150, 1)]
 
 
 def reference(seed, collide=False, short=False):
-    state = seed
+    random = ConstructorRandom(seed)
     pool = [b'a', b'bravo', b'charlie'] if short else [b'alpha', b'bravo', b'charlie']
 
     def draw(count):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return random.draw(0, count - 1)
 
     first = draw(593), draw(314)
     occupied = first if collide else (2, 2)
@@ -36,9 +33,9 @@ def reference(seed, collide=False, short=False):
 
     def password(complex):
         if not complex:
-            return pool[draw(len(pool))].decode()
-        assert len(pool[draw(len(pool))]) <= 8
-        word = pool[draw(len(pool))]
+            return random.password_word(pool).decode()
+        assert len(random.password_word(pool)) <= 8
+        word = random.password_word(pool)
         buffer = bytearray(word[:8].ljust(8, b'\0'))
         for _ in range(draw(5)):
             index = draw(8)
@@ -48,8 +45,8 @@ def reference(seed, collide=False, short=False):
     records = [{'id': i + 1, 'fields': {'Name': name, 'Password': password(i < 2), 'Security': str(level)}}
                for i, (name, level) in enumerate([('admin', 1), ('readwrite', 2), ('readonly', 4)])]
     for i, (name, age, rating) in enumerate(PEOPLE):
-        result = criminal(state, age, rating)
-        state = result['after']
+        result = criminal(random.state, age, rating)
+        random.state = result['after']
         fields = result['fields']; fields['Name'] = name
         entry = {'id': i + 4, 'fields': fields}
         index = next((j for j, r in enumerate(records) if r['fields']['Name'] > name), len(records))
@@ -57,7 +54,7 @@ def reference(seed, collide=False, short=False):
     player = {'id': 7, 'fields': {'Name': 'Agent', 'Convictions': 'None'}}
     index = next((i for i, r in enumerate(records) if r['fields']['Name'] > 'Agent'), len(records))
     records.insert(index, player)
-    return {'seed': seed, 'occupied': occupied, 'x': x, 'y': y, 'after': state, 'short': short, 'records': records}
+    return {'seed': seed, 'occupied': occupied, 'x': x, 'y': y, 'after': random.state, 'short': short, 'records': records}
 
 
 def fixtures(root, base):

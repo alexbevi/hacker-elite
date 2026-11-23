@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
+from fixtures.internal_services import ConstructorRandom
 from gameplay_pack_fixture import gameplay_pack
 from social_security_record import expected as social
 
@@ -15,14 +16,9 @@ PEOPLE = [('Zed Human', 0), ('Ada Human', 21), ('Zoë Human', 150)]
 
 
 def reference(seed, collide=False):
-    state = seed
-
-    def draw(low, high):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+    random = ConstructorRandom(seed)
+    draw = random.draw
+    words = ['alpha', 'bravo', 'charlie']
 
     first = draw(0, 592), draw(0, 313)
     occupied = first if collide else (2, 2)
@@ -35,11 +31,11 @@ def reference(seed, collide=False):
     records = []
     for name, security in [('admin', 1), ('readwrite', 2), ('readonly', 4)]:
         records.append({'id': len(records) + 1, 'fields': {'Name': name,
-                        'Password': ['alpha', 'bravo', 'charlie'][draw(0, 2)],
+                        'Password': random.password_word(words),
                         'Security': str(security), 'Social Security': '-1'}})
     for name, age in PEOPLE:
-        expected = social(state, age)
-        state = expected['after']
+        expected = social(random.state, age)
+        random.state = expected['after']
         fields = expected['fields']; fields['Name'] = name
         entry = {'id': len(records) + 1, 'fields': fields}
         index = next((i for i, r in enumerate(records)
@@ -49,7 +45,7 @@ def reference(seed, collide=False):
               'Social Security': '14011401', 'Marital Status': 'Single', 'Personal Status': 'Self-Employed'}}
     index = next((i for i, r in enumerate(records) if r['fields']['Name'] > 'Agent'), len(records))
     records.insert(index, player)
-    return {'seed': seed, 'occupied': occupied, 'x': x, 'y': y, 'after': state, 'records': records}
+    return {'seed': seed, 'occupied': occupied, 'x': x, 'y': y, 'after': random.state, 'records': records}
 
 
 def fixtures(root, base):

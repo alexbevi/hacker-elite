@@ -11,22 +11,18 @@ import tempfile
 from academic_record import expected as academic
 from catalog_fixture import write_json
 from extended_float import rounded
+from fixtures.internal_services import ConstructorRandom
 from gameplay_pack_fixture import gameplay_pack
 
 
 def reference(seed):
-    state, occupied = seed, [(2, 2)]
+    random = ConstructorRandom(seed)
+    draw = random.draw
+    occupied = [(2, 2)]
     people, computers, records = [], [], []
     surnames = [f'Surname{i}' for i in range(160)]
     aliases = [f'Alias{i}' for i in range(80)]
     words = ['alpha', 'bravo', 'charlie']
-
-    def draw(lo, hi):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return lo + ((state * 0xDEADBF03) & 0xffffffff) % (hi - lo + 1)
 
     def normal(mean, variation):
         e = lambda x: rounded(F(x), 64)
@@ -58,7 +54,7 @@ def reference(seed):
         return value
 
     def account(name, security):
-        fields = dict(Name=name, Password=words[draw(0, 2)], Security=str(security))
+        fields = dict(Name=name, Password=random.password_word(words), Security=str(security))
         records.append(dict(id=len(records) + 1, fields=fields))
 
     public, x, y = location()
@@ -68,7 +64,7 @@ def reference(seed):
     machine = computer(internal, x, y, 'Government Internal Services Machine', 'Government', 2,
                        normal(15, F(3, 2)), 5, normal(45, F(27, 4)), True, True)
     machine['capacity'] = normal(100, 40)
-    machine['password'] = words[draw(0, 2)]
+    machine['password'] = random.password_word(words)
     x, y = position()
     computer('443.65.765.2', x, y, 'International Academic Database', 'Government', 0, 35, 3, 90, True, False)
     for name, level in [('admin', 1), ('readwrite', 2), ('readonly', 4)]: account(name, level)
@@ -95,8 +91,8 @@ def reference(seed):
         rank = normal(7, 7) if agent else None
         people.append(dict(id=index + 1, name=human, home=home, phone=phone, age=age,
                            photo=photo, voice=voice, handle=handle, rank=rank))
-        fields = academic(state, age)
-        state = fields['after']
+        fields = academic(random.state, age)
+        random.state = fields['after']
         fields = fields['fields']
         fields['Name'] = human
         entry = dict(id=index + 4, fields=fields)
@@ -106,7 +102,7 @@ def reference(seed):
                   University='Computer Science, Class 1', Other='Registered Uplink Agent')
     before = next((i for i, r in enumerate(records) if r['fields']['Name'] > 'Agent'), len(records))
     records.insert(before, dict(id=84, fields=fields))
-    return dict(seed=seed, after=state, people=people, computers=computers, records=records,
+    return dict(seed=seed, after=random.state, people=people, computers=computers, records=records,
                 pools=dict(forenames='Ada\nRobin', surnames='\n'.join(surnames), aliases='\n'.join(aliases)))
 
 

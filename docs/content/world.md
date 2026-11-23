@@ -172,8 +172,9 @@ can retain older bytes. Normal opening preserves this authority boundary.
 
 Default Lua chooses Government, retail endpoint/name/security, independent
 password/cypher difficulties and the wordlist path. It creates admin/readwrite
-complex passwords, then a simple readonly password, ordinary records in captured
-person order and the registered record, sorted by Name. Missing Government yields
+complex passwords, then a simple readonly password. Each word selection retries
+vacant slots in the allocated wordlist blocks. Ordinary records in captured person
+order and the registered record use Name sorting. Missing Government yields
 prepared absence without mask/resource access or RNG. Sources, password algorithms
 and cohort/order are replaceable; custom providers may use Lua tables alone.
 The supported phase follows existing population/social preparation instead of

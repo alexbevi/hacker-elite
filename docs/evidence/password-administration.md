@@ -82,6 +82,17 @@ The company vector compares successive births and their final RNG. The
 Internal Services, mainframe and LAN constructor checks also compare
 credentials and RNG with an independent model of the vacant-slot draws.
 
+### Record database password draws
+
+In the same Linux x86 program, `GenerateInternationalAcademicDatabase`
+`0x0815cf60` and `GenerateInternationalSocialSecurityDatabase` `0x0815dbe0`
+each call `GeneratePassword` for admin, readwrite and readonly in that order.
+`GenerateGlobalCriminalDatabase` `0x0815e470` calls `GenerateComplexPassword`
+for admin and readwrite, then `GeneratePassword` for readonly. Each simple and
+complex word selection uses the same array extent and vacant-slot check. The
+population, social-security-world and criminal-world vectors compare the
+account records, subsequent record generation and final RNG.
+
 ## Password screen mechanism
 
 PasswordScreen::PasswordScreen at 0x08111180 initializes next page -1, difficulty

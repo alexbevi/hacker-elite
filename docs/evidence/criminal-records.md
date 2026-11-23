@@ -71,9 +71,9 @@ the last land position. GenerateComplexPassword 0x0813fe10 consumes a discarded
 pool word for the eight-byte length check, a second copied word, R(5), then
 R(8)/R(26) mutation pairs. Its padded eight-byte buffer ends at the first NUL;
 mutations beyond an earlier NUL remain invisible. GeneratePassword 0x0813fd80
-selects a valid pool index. The supported dense pool has no index holes.
-[Shared password recovery](proxy-disable.md#ms8d3a3a-selected-reset-candidates)
-records the disassembly and exceptional assertion path.
+samples the allocated wordlist extent and retries vacant slots. The selected
+criminal constructor retains those retries.
+[Record database password draws](password-administration.md#record-database-password-draws)
 
 The welcome enters HighSecurity page 1. It lists UserID/password page 2 and
 elliptic-curve cypher page 3, then proceeds to main menu page 4. Both challenges

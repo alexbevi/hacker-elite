@@ -1281,8 +1281,10 @@ The default Lua provider selects fornames.txt, surnames.txt, agentaliases.txt an
 wordlist.txt under data/. Lua owns parsing, final-token removal, surname/alias
 consumption/reload, composed names and device suffixes. It declares a Government
 public/internal pair, the International Academic Database with three login
-accounts, 50 ordinary humans, 30 agents and two devices per human. It invokes
-selected qualifications per person. The full opening defers the registered
+accounts, 50 ordinary humans, 30 agents and two devices per human. The database
+draws a simple word for admin, readwrite and readonly in that order, retrying
+vacant wordlist slots. The provider invokes selected qualifications per person.
+The full opening defers the registered
 handle record to [Player registration](sessions.md#opening-player-registration).
 The original standalone population phase adds 81 companies, 163 hosts/computers,
 80 people and 84 academic bank records including accounts. Custom providers may choose other pools, paths,
@@ -1346,7 +1348,8 @@ The default Lua export creates no role if Government is absent, consuming no RNG
 or source reads. Otherwise it chooses data/wordlist.txt, a valid map position,
 the native social name/address, type 0, trace 15/action 5, login difficulty 120,
 enabled level-1 Proxy/Monitor and admin/readwrite/readonly accounts at 1/2/4.
-It adds each account's Social Security=-1 field, binds the protected role, generates
+Each account draws a simple word with vacant-slot retries. The provider adds
+each account's Social Security=-1 field, binds the protected role and generates
 each captured person in saved order with Social Security sorting. The full
 opening defers the Name-sorted Player record to registration. A standalone
 80-person world adds one host/computer

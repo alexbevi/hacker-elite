@@ -23,6 +23,13 @@ local function resource_tokens(path, remove_last)
     return result
 end
 
+local function password_word(words)
+    local capacity = ((#words + 99) // 100) * 100
+    local slot
+    repeat slot = host.random(1, capacity) until slot <= #words
+    return words[slot]
+end
+
 local function normal(mean, variation)
     local sum, last = 0.0
     local scale = number(0x1p-31)
@@ -118,7 +125,7 @@ local function initialize(registered_name)
     host.world()
     local name, alias, devices, computer, capture = creation_context(false)
     local passwords = resource_tokens("data/wordlist.txt", false)
-    local function password() return passwords[host.random(1, #passwords)] end
+
     local government = "Government"
     local public, px, py = location()
     computer(public, government .. " Public Access Server", government, px, py, true, true,
@@ -134,7 +141,7 @@ local function initialize(registered_name)
             2, speed, 5, difficulty)
         host.system(internal, 4, 1, true)
         host.bank(internal, truncate(normal(100.0, 40.0)))
-        host.account(internal, "admin", password(), 1)
+        host.account(internal, "admin", password_word(passwords), 1)
     end
     if host.create_mainframe then host.create_mainframe(government) end
     if host.create_lan then host.create_lan(government) end
@@ -145,9 +152,9 @@ local function initialize(registered_name)
     local ax, ay = position()
     computer(academic, "International Academic Database", government, ax, ay, true, false, 0, 35, 3, 90)
     host.system(academic, 4, 1, true)
-    host.account(academic, "admin", password(), 1)
-    host.account(academic, "readwrite", password(), 2)
-    host.account(academic, "readonly", password(), 4)
+    host.account(academic, "admin", password_word(passwords), 1)
+    host.account(academic, "readwrite", password_word(passwords), 2)
+    host.account(academic, "readonly", password_word(passwords), 4)
     host.academic(academic)
 
     if host.open_companies then host.open_companies() end
@@ -191,7 +198,7 @@ local function social_security(registered_name)
     host.system(address, 1, 1, true)
     host.system(address, 4, 1, true)
     for _, account in ipairs({{"admin", 1}, {"readwrite", 2}, {"readonly", 4}}) do
-        host.account(address, account[1], passwords[host.random(1, #passwords)], account[2])
+        host.account(address, account[1], password_word(passwords), account[2])
         host.account_field(address, account[1], "Social Security", "-1")
     end
     host.social(address)
