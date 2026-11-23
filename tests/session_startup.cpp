@@ -956,7 +956,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(modemsFile);
         const auto dualFile = authoredFile.parent_path() / "dual.txt";
         constexpr auto dualAddress = "111.402.77.12";
-        {
+        const auto writeHarbour = [&](bool parallelLink) {
             std::ofstream definition(dualFile);
             definition << "NAME Harbour Servers\nCOMPANY Harbour Workshop\nIP " << dualAddress
                        << "\nXPOS 22\nYPOS 19\n"
@@ -968,20 +968,37 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           "5 ROUTER 30 30 2 -1 -1 -1\n.\n"
                           "LINK 0 1 0.5 1 0 0.5 1\n"
                           "LINK 0 0.5 1 2 0.5 0 1\n"
-                          "LINK 99 0 0 0 0 0 1\n"
-                          "LINK 2 0 0.25 0 1 0.75 4\n"
-                          "LINK 0 0.25 0 0 0.75 0 2\n"
+                          "LINK 99 0 0 0 0 0 1\n";
+            if (parallelLink) definition << "LINK 2 0 0.25 0 1 0.75 4\n";
+            definition << "LINK 0 0.25 0 0 0.75 0 2\n"
                           "LINK 0 1 1 5 0 0 0\n.\n.\n"
                           "DATA 5 Harbour secondary router.\n.\n";
-            require(bool(definition), "Could not write a dual main-server LAN");
-        }
+            require(bool(definition), "Could not write the Harbour LAN");
+        };
+        writeHarbour(false);
         Resources dual;
         dual.load(root, ResourceVariant::MacOS);
         const CompanyWorldSource dualSource{
             [&] { return loadSessionMask(dual, state.profile.gateway.defcon); },
             [&](std::string_view key) { return dual.read(key); }};
+        const auto smallerWorld = prepareAuthoredLans(*shared->content, precisionWorld, dualSource, dual.reader());
+        writeHarbour(true);
         auto dualWorld = prepareAuthoredLans(*shared->content, precisionWorld, dualSource, dual.reader());
-        require(dualWorld.findComputer(dualAddress), "Authored file with two main servers was skipped");
+        const auto *smaller = smallerWorld.findComputer(dualAddress);
+        const auto *expanded = dualWorld.findComputer(dualAddress);
+        require(smaller && smaller->lanTopology && expanded && expanded->lanTopology,
+                "An authored Harbour LAN was skipped");
+        const auto &originalLan = *smaller->lanTopology;
+        const auto &expandedLan = *expanded->lanTopology;
+        require(originalLan.nodes == expandedLan.nodes && originalLan.links.size() == 4 && expandedLan.links.size() == 5,
+                "Adding a parallel link changed node generation or displaced a link");
+        // One extra cluster draw precedes the entire sequence of saved merge thresholds.
+        for (std::size_t i = 1; i < originalLan.links.size(); ++i) {
+            const auto &original = originalLan.links[i].probe;
+            const auto &extra = expandedLan.links[i - 1].probe;
+            require(original && extra && original->threshold == extra->threshold,
+                    "The parallel link failed to shift the merge draw sequence by one");
+        }
         const auto dualProfiles = root / "dual-profiles";
         fs::copy(root / "active", dualProfiles, fs::copy_options::recursive);
         verifyHarbourLan(SessionStorage(dualProfiles), *shared->content, std::move(dualWorld), dualAddress);

@@ -2350,7 +2350,10 @@ The standalone applies those fractions to its own LAN button rectangles.
 four fractions. The router-entry journey checks the rendered line and both
 one-sided marker cases before and after a fresh-process restore. The startup
 fixture checks ordered parallel and loopback links with distinct anchors and
-difficulty. The Probe journey discovers both parallel links and reveals the
+difficulty. From the same seed, adding one parallel row leaves node generation
+unchanged and shifts the sequence of saved link thresholds by one draw. The
+three overlapping thresholds verify that the extra cluster draw comes before
+the merge draws. The Probe journey discovers both parallel links and reveals the
 shared neighbor in one tick, then checks the saved link observations in a fresh
 process. [Import contract](../content/world.md#mounted-lan-definitions)
 
