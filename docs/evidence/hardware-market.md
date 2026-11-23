@@ -109,6 +109,23 @@ The market rule owns the checks and outcomes through
 `hardware-market-v2`. Body 117 retains the distinct model and paid price
 in the scheduled order. The Drivers menu lists the installed file.
 
+### Security device drivers
+
+| Native entry | Address | Observation |
+| --- | --- | --- |
+| `TaskManager::RunSoftware` | `0x080dbd50` | Dispatches both installed driver titles through the ordinary task factory. |
+| `MotionSensor::CreateInterface` | `0x080d5540` | Registers a 40×5 indicator at (280, 20). Clicking it removes the task. |
+| `MotionSensor::Tick`, `SensorDraw` | `0x080d5640`, `0x080d59b0` | On a changed proximity reading while visible and running, selects speed 1 and updates the tooltip. Grey, yellow and red represent proximity 0, 1 and 2 or higher. |
+| `GatewayNuke::CreateInterface`, `YesClick`, `NoClick` | `0x080c55e0`, `0x080c5a00`, `0x080c59d0` | Registers the Yes/title/No controls at y=20. Two Yes releases reach the installed-device check. Confirmation and failure captions reveal at 50 ms per character through `EclRegisterCaptionChange` (`0x08178780`). No closes. Missing hardware changes the title and the next Yes closes. |
+| `GatewayNuke::NukeGateway`, `Gateway::Nuke` | `0x080c5910`, `0x081152c0` | Replaces the gateway, then disconnects and resets the route. The reset formats memory, clears hardware and HUD flags, advances the instance ID and sets the saved flag at 0x3c. |
+| `Gateway::SetGatewayStart`, `GiveStartingHardware`, `GiveStartingSoftware` | `0x08114af0`, `0x08114c00`, `0x08113b20` | Selects Gateway ALPHA or the first definition. Restores one 60 GHz CPU, bandwidth 1, 24 Gq and File Copier, File Deleter and Tutorial at slots 14, 15 and 17. |
+
+The [driver contract](../content/services.md#gateway-device-drivers) maps the
+controls to `GatewayDeviceWindow` and `gateway.devices.ui.*`. The selected
+`gateway.devices` provider supplies the slowdown and starter inventory.
+Body 118 saves the native self-destruct flag. Unknown older instance IDs
+stay unknown. The confirmation uses the standalone theme.
+
 The [hardware-market page check](../../tests/hardware_market_page.cpp) exercises
 the authenticated selector's grid, three bitmap states and passive captions,
 icon clicks, tooltip requests and the rendered bottom tooltip, market header
@@ -116,6 +133,9 @@ and row alignment, the scroll rail, side action labels and offer tooltips,
 offer dimming, timed model descriptions, bounded scrolling, both return levels, cleared
 selection, retired controls, declined orders, the charge and paired deadlines,
 warning and delivery after reopening, memory contention/refund, preserved file
-identity and CPU/modem changes. A synthetic provider extends the CPU list past
-twelve rows and changes the CPU price and both deadlines. See the
+identity and CPU/modem changes. A synthetic gateway with security slots checks
+both installations, a contending order refund, driver launches after
+reopening, the motion indicator, both confirmation outcomes and replacement of
+the gateway during a live connection. A replacement changes market offers and
+deadlines, the sensor speed and the replacement CPU. See the
 [runtime contract](../content/services.md#hardware-upgrades).

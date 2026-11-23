@@ -200,6 +200,14 @@ void HudToolbar::installConnectionAnalysis(const ContentSet &content, std::strin
     state.analysis = std::move(control);
     state.analysisStart = now;
 }
+void HudToolbar::removeConnectionAnalysis() {
+    auto &state = *_state;
+    state.buttons->remove(state.analysis);
+    state.analysis.reset();
+    state.analysisStart.reset();
+    if (state.request == HudAction::ConnectionAnalysis) state.request.reset();
+    if (state.selected == HudAction::ConnectionAnalysis) state.selected = HudAction::None;
+}
 bool HudToolbar::animating() const {
     return !_state->stopped() &&
            ((_state->analysisStart && _state->buttons->contains(_state->analysis)) ||

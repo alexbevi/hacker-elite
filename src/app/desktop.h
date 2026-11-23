@@ -39,6 +39,7 @@
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
 #include "ui/trace_tracker_window.h"
+#include "ui/gateway_device_window.h"
 #include "ui/ip_lookup_window.h"
 #include "ui/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
@@ -275,6 +276,8 @@ private:
     void presentPasswordBreaker(TaskHandle task);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
+    void presentGatewayDevice(TaskHandle task);
+    void serviceGatewayDevices();
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProgressTool(TaskHandle task, std::uint32_t now);
@@ -387,6 +390,7 @@ private:
     std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
     std::vector<std::unique_ptr<VoiceAnalyserWindow>> _voiceAnalysers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
+    std::vector<std::unique_ptr<GatewayDeviceWindow>> _gatewayDevices;
     std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
     std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;
     std::vector<std::unique_ptr<DecypherWindow>> _decyphers;

@@ -14,6 +14,7 @@
 #include "game/cypher_target.h"
 #include "game/software_market.h"
 #include "game/hardware_market.h"
+#include "game/gateway_device.h"
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
 #include "game/session_clock.h"
@@ -518,6 +519,9 @@ public:
     void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
     void playVoiceAnalyser(TaskHandle handle);
     void selectVoiceAnalyser(TaskHandle handle);
+    const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
+    void setGatewayDeviceVisible(TaskHandle handle, bool visible);
+    std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
@@ -759,6 +763,8 @@ private:
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
+    class GatewayDeviceTask;
+    TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content);
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;

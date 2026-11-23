@@ -24,7 +24,7 @@ Pending escapes now use the selected mail policy described below. Saved obituary
 | Gateway::GenerateNewID | `0x081135d0` | Increments that counter by one. |
 | Gateway::Save | `0x08113810` | Writes those four bytes independently of the gateway definition and hardware. |
 | Gateway::Load | `0x081143b0` | Reads the saved four-byte counter; failed reads fail loading. |
-| Gateway::Nuke | `0x081152c0` | Restores starting gateway/hardware, advances the ID, then resets proximity. |
+| Gateway::Nuke | `0x081152c0` | Restores starting gateway/hardware, advances the ID and sets the saved byte at 0x3c. The proximity field at 0x40 stays in place. |
 | Gateway::ExchangeGatewayComplete | `0x08114cc0` | Advances the ID during completed exchange and resets proximity. |
 
 GenerateNewID's recovered callers are Nuke and ExchangeGatewayComplete. The ID

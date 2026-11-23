@@ -35,6 +35,129 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
         return std::pair{event.date, event.sequence};
     });
 }
+void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
+                   GameSession &session, bool custom) {
+    auto &state = *session.state();
+    state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    require(bool(desktop.buttons().get("hud_analyser")), "Installed HUD upgrade was unavailable");
+    std::uint32_t now = 1000;
+    const auto click = [&](std::string_view id, bool hover = false) {
+        const auto button = desktop.buttons().get(id);
+        if (!button) throw std::runtime_error("Missing gateway device control: " + std::string(id));
+        SDL_Event event{};
+        float x = 0, y = 0;
+        sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
+        if (hover) {
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(&window);
+            event.motion.x = x;
+            event.motion.y = y;
+        } else {
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(&window);
+            event.button.button = SDL_BUTTON_LEFT;
+            event.button.x = x;
+            event.button.y = y;
+        }
+        desktop.event(event, ++now);
+    };
+    const auto launch = [&](std::string_view program) {
+        click("hud_software");
+        desktop.update(now += 600);
+        click("hud_swmenu 2", true);
+        desktop.update(now += 600);
+        for (const auto id : {"hud_software 0", "hud_software 1"}) {
+            const auto button = desktop.buttons().get(id);
+            if (button && button->caption.starts_with(program)) {
+                click(id);
+                const auto task = session.tasks()->first(program);
+                require(bool(task), "Driver did not launch from the Drivers menu");
+                return std::to_string(task.instance);
+            }
+        }
+        throw std::runtime_error(std::string(program) + " was absent from the Drivers menu");
+    };
+
+    click("okbutton 0 0 127.0.0.1");
+    desktop.update(now += 1000);
+    const auto sensor = "motionsensor_main " + launch("Motion_Sensor");
+    const auto sensorButton = desktop.buttons().get(sensor);
+    require(sensorButton && sensorButton->bounds.w == 40 && sensorButton->bounds.h == 5,
+            "Motion Sensor did not open its status indicator");
+    state.speed = 3;
+    state.gateway.proximity = 2;
+    desktop.update(now += 150);
+    require(state.speed == (custom ? 2u : 1u) &&
+                sensorButton->tooltip == "There is more than one person near your gateway",
+            "Motion change did not update the indicator and restore Normal speed");
+    desktop.draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
+                                                                      SDL_DestroySurface);
+    require(bool(pixels), "Could not read the motion indicator");
+    Uint8 r, g, b, a;
+    sdl(SDL_ReadSurfacePixel(pixels.get(), 283, 22, &r, &g, &b, &a));
+    require(r == 255 && g == 77 && b == 77, "Busy motion indicator did not render red");
+    sdl(SDL_RenderPresent(&renderer));
+    click(sensor);
+    require(!desktop.buttons().get(sensor) && !session.tasks()->first("Motion_Sensor"),
+            "Closing the indicator left the sensor driver running");
+
+    const auto before = state.gateway;
+    auto nuke = launch("Gateway_Nuke");
+    click("gatenuke_yes " + nuke);
+    desktop.update(now += 700);
+    require(state.gateway == before && desktop.buttons().get("gatenuke_title " + nuke)->caption == "Are you sure?",
+            "The first confirmation changed the gateway");
+    click("gatenuke_no " + nuke);
+    require(state.gateway == before && !session.tasks()->first("Gateway_Nuke"), "No did not cancel the driver");
+
+    const auto installed = std::ranges::find(state.gateway.security, "Gateway Self Destruct");
+    require(installed != state.gateway.security.end(), "Gateway Nuke driver opened without the test device");
+    state.gateway.security.erase(installed);
+    nuke = launch("Gateway_Nuke");
+    click("gatenuke_yes " + nuke);
+    click("gatenuke_yes " + nuke);
+    desktop.update(now += 1000);
+    require(desktop.buttons().get("gatenuke_title " + nuke)->caption == "No explosives found" &&
+                !state.gateway.selfDestructed && state.gateway.files == before.files,
+            "A driver without the physical device changed the gateway");
+    click("gatenuke_yes " + nuke);
+    require(!session.tasks()->first("Gateway_Nuke"), "Missing-device confirmation did not close");
+
+    state.gateway.security = before.security;
+    const auto services = std::ranges::find(state.links, "128.185.0.8");
+    require(services != state.links.end(), "Missing Internal Services link for the disconnect check");
+    click("linksscreen_link " + std::to_string(services - state.links.begin()));
+    for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
+        desktop.update(now += 110);
+    require(state.connected, "Gateway self destruct fixture could not dial Internal Services");
+    state.gateway.instanceId = 7;
+    const auto balance = state.account.balance;
+    const auto oldFiles = state.gateway.files.entries();
+    nuke = launch("Gateway_Nuke");
+    click("gatenuke_yes " + nuke);
+    click("gatenuke_yes " + nuke);
+    const auto atSlot = [&](std::int32_t slot, std::string_view title) {
+        const auto *file = state.gateway.files.atMemory(slot);
+        return file && file->data.title == title;
+    };
+    require(state.gateway.selfDestructed && state.gateway.instanceId == 8 && state.account.balance == balance &&
+                !state.connected && state.route == std::vector<std::string>{"127.0.0.1"} &&
+                state.gateway.security.empty() && state.gateway.upgrades.empty() &&
+                state.gateway.definition == "Gateway ALPHA       " &&
+                state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
+                state.gateway.memory == 24 && state.gateway.modem == 1 &&
+                atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
+                !session.tasks()->first("Gateway_Nuke") && !desktop.buttons().get("hud_analyser"),
+            "Confirmed self destruct did not replace the gateway and restore starter files");
+    for (const auto &file : oldFiles)
+        require(!file || !state.gateway.files.find(file->id), "Replacement reused an old file identity");
+    require(decodeSessionRecord(encodeSessionRecord(state, *shared.content), state.profile, *shared.content).sameWorld(state),
+            "Replacement gateway state did not round trip");
+    require(!desktop.takeError(), "Gateway device reported a controller error");
+}
 void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::path &root,
              const std::filesystem::path &icu, const std::filesystem::path &base,
              const std::filesystem::path &font, bool custom) {
@@ -478,7 +601,17 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(state.messages.size() == mailCount + count, "A delivered order replayed");
         require(decodeSessionRecord(encodeSessionRecord(state, content), profile, content).sameWorld(state),
                 "Installed hardware and notices did not round trip");
+        if (custom) {
+            state.gateway.security = {"Gateway Motion Sensor", "Gateway Self Destruct"};
+            require(state.gateway.files.insert({"Motion_Sensor", 2, 1, 0, 0, 1.f, 2}) &&
+                        state.gateway.files.insert({"Gateway_Nuke", 2, 1, 0, 0, 1.f, 2}),
+                    "Could not stage the installed drivers for the replacement rule check");
+        }
+        session.save(*shared->sessions, content);
     }
+    GameSession devices;
+    restore(devices);
+    deviceJourney(window, renderer, *shared, devices, custom);
 }
 } // namespace
 

@@ -224,7 +224,33 @@ still installs and the driver is absent. Warning and completion use the
 same queue and proximity rules. Legacy version 1 providers keep their
 original hosts. Body 117 carries pending security orders.
 
-Full gateway exchange remains open.
+The retail starter Gateway ALPHA has no security slots. The market uses the
+mounted definition to determine capacity. Full gateway exchange remains open.
+
+### Gateway device drivers
+
+Software → Drivers launches the installed `Motion_Sensor` and `Gateway_Nuke`
+files through the task registry. The C++ controller owns the indicator,
+confirmations and close actions. Motion Sensor reports the current gateway
+proximity after a visible task observes a change. Its indicator uses grey
+for zero, yellow for one and red for higher values.
+
+The stateless `org.hackerelite.base:gateway.devices` behavior requires
+`gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed
+signed proximity value. It returns a speed from 0 through 4 or -1 to leave
+speed alone. The default returns Normal speed. `destruct(installed) -> boolean`
+runs after the second Yes. True requires an installed device and one
+`replace_gateway(name, cpu, modem, memory)` call. The host looks up the
+preferred definition and otherwise uses the first mounted definition. The
+rule may then place executable files using `gateway_file(title, size,
+category, slot)`. The default returns false when the device is missing.
+
+Successful replacement clears the old hardware and HUD upgrades, installs the
+starting hardware and selected starter files, advances the known instance ID and
+records the self-destruct flag. File IDs continue from the prior bank's next ID.
+The same candidate clears the live route through the checked disconnect path.
+Pending orders and legal events retain their saved payloads. [Native driver
+evidence](../evidence/hardware-market.md#security-device-drivers)
 
 ## Gateway catalogue recovery
 

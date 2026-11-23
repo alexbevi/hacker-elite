@@ -22,6 +22,7 @@ public:
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(HudAction action);
     void installConnectionAnalysis(const ContentSet &content, std::string_view locale, std::uint32_t now);
+    void removeConnectionAnalysis();
     bool animating() const;
     std::optional<HudAction> takeRequest();
     void cancel();

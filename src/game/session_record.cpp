@@ -1397,6 +1397,7 @@ Json stateJson(const SessionState &state, unsigned version) {
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
+    if (state.gateway.selfDestructed) result["gateway"]["self_destructed"] = true;
     if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
     if (state.news) result["news"] = newsJson(*state.news);
     if (!state.stockHoldings.empty()) {
@@ -1600,7 +1601,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"},
         version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr,
         version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr,
-        version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr);
+        version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
+        version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr);
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
@@ -1610,6 +1612,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.gateway.proximity = signed32(gateway.at("proximity"));
     if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
         result.gateway.definitionValue = signed32(gateway.at("definition_value"));
+    if (gateway.contains("self_destructed")) result.gateway.selfDestructed = boolean(gateway.at("self_destructed"));
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), signed32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = accountLogsValue(account.at("logs"), version);
@@ -1839,6 +1842,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
                 return event.hardware && event.hardware->kind == HardwareKind::Security;
             })) version = 117;
+        if (value.gateway.selfDestructed) version = 118;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1861,7 +1865,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 117))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 118))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

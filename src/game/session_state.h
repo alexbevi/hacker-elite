@@ -362,6 +362,7 @@ struct SessionGateway {
     std::optional<std::int32_t> instanceId = {};
     std::optional<std::int32_t> proximity = {};
     std::optional<std::int32_t> definitionValue = {};
+    bool selfDestructed = false;
     bool operator==(const SessionGateway &) const = default;
 };
 struct SessionMissionContact {

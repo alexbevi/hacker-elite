@@ -6,6 +6,8 @@
 #include "scripts/program.h"
 #include "debug/log.h"
 #include "game/game_session.h"
+#include "resources/gateway_definitions.h"
+#include <bit>
 #include "game/access_codes.h"
 #include "game/high_security.h"
 #include "game/gateway_seizure.h"
@@ -1354,6 +1356,93 @@ std::vector<std::string> GameSession::preparePlayerDisconnect(SessionSecurityCha
     data.connection.reset();
     return lost;
 }
+std::optional<SessionSecurityChange> GameSession::prepareGatewayDestruction(TaskHandle handle, const ContentSet &content) {
+    const auto *device = gatewayDevice(handle);
+    if (!device || device->kind != GatewaySecurityDevice::SelfDestruct || !_state || !_state->bootComplete ||
+        _state->obituary || !usesGameplay(content) || !_security || !_authentication ||
+        (_state->connected && !security()) || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
+        throw std::logic_error("Gateway self destruct requires a live driver and session");
+
+    using Kind = ScriptKind;
+    const auto selected = content.behavior(gatewayDeviceTarget);
+    if (!selected.requirements.contains("gateway-devices-v1") || selected.declaration.stateSchema)
+        throw std::runtime_error("Gateway self destruct requires a stateless gateway-devices-v1 provider");
+
+    const auto cancellation = _security->_cancellation;
+    auto gateway = _state->gateway;
+    bool running = false, replaced = false;
+    auto instance = content.activate(gatewayDeviceTarget, {
+        {"replace_gateway", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer}, Kind::Nil,
+         [&](auto args) -> ScriptValue {
+            const auto cpu = std::get<std::int64_t>(args[1]), modem = std::get<std::int64_t>(args[2]),
+                       memory = std::get<std::int64_t>(args[3]);
+            if (!running || replaced || cpu < 1 || cpu > 100000 || modem < 1 || modem > 100000 ||
+                memory < 1 || memory > static_cast<std::int64_t>(FileBank::maxCapacity))
+                throw std::runtime_error("Invalid replacement gateway");
+            GatewayDefinitions definitions;
+            definitions.load(_security->_resources.read("data/gatewaydefs.txt"));
+            const auto *definition = definitions.find(std::get<std::string>(args[0]));
+            if (!definition) definition = &definitions.entries().front();
+            gateway.definition = definition->name;
+            gateway.definitionValue = definition->cost;
+            gateway.cpus = {static_cast<std::uint32_t>(cpu)};
+            gateway.modem = static_cast<std::uint32_t>(modem);
+            gateway.memory = static_cast<std::uint32_t>(memory);
+            gateway.files = FileBank::restore({}, std::vector<std::int32_t>(gateway.memory, -1), true, gateway.files.nextId());
+            gateway.security.clear();
+            gateway.upgrades.clear();
+            if (gateway.instanceId)
+                gateway.instanceId = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(*gateway.instanceId) + 1u);
+            gateway.selfDestructed = true;
+            replaced = true;
+            return {};
+        }},
+        {"gateway_file", {Kind::String, Kind::Integer, Kind::Integer, Kind::Integer}, Kind::Nil,
+         [&](auto args) -> ScriptValue {
+            const auto size = std::get<std::int64_t>(args[1]), category = std::get<std::int64_t>(args[2]),
+                       slot = std::get<std::int64_t>(args[3]);
+            if (!running || !replaced || size < 1 || size > gateway.memory || category < 1 || category > 10 ||
+                slot < 0 || slot >= gateway.memory || !gateway.files.insert({std::get<std::string>(args[0]),
+                    2, static_cast<std::int32_t>(size), 0, 0, 1.f, static_cast<std::int32_t>(category)},
+                    static_cast<std::int32_t>(slot)))
+                throw std::runtime_error("Replacement gateway file cannot be placed");
+            return {};
+        }}
+    }, cancellation);
+    const auto installed = gatewayDeviceInstalled(_state->gateway, GatewaySecurityDevice::SelfDestruct);
+    const std::array<ScriptValue, 1> args{installed};
+    running = true;
+    const auto changed = std::get<bool>(instance->invoke("destruct", args, cancellation));
+    running = false;
+    if (changed != replaced || (changed && !installed))
+        throw std::runtime_error("Gateway self destruct returned an invalid outcome");
+    if (!changed) return {};
+
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this;
+    data->owner = _security;
+    data->event = SecurityEvent::SystemsChanged;
+    data->revision = _revision;
+    data->epoch = _security->_epoch;
+    data->access = _accessEpoch;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->before = std::make_unique<SessionState>(*_state);
+    data->after = std::make_unique<SessionState>(*_state);
+    data->after->gateway = std::move(gateway);
+    data->world = true;
+    data->outcome = SecurityCaughtOutcome::Disconnect;
+    std::vector<std::string> lost;
+    if (_state->connected) {
+        data->terminalTrace = _security->_connection->snapshot;
+        lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);
+    }
+    data->after->validate(content);
+    SessionSecurityChange change(std::move(data));
+    prepareComputerPublication(change, cancellation, false);
+    change._data->computers->lostLogins = std::move(lost);
+    if (!currentSecurity(change)) throw std::runtime_error("Gateway self destruct became stale");
+    return change;
+}
 SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !security() || !permitsRemote(RemoteOperation::OpenConsole) ||
         !_authentication->checkActive() || !_security->_console.checkActive() ||
@@ -2086,6 +2175,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->plotInfectionAttempts = d.after->plotInfectionAttempts;
         _state->plotTracerAddress.swap(d.after->plotTracerAddress);
         _state->personalMail.swap(d.after->personalMail);
+        if (_state->gateway.definition != d.after->gateway.definition)
+            _state->gateway.definition.swap(d.after->gateway.definition);
+        _state->gateway.definitionValue = d.after->gateway.definitionValue;
+        _state->gateway.instanceId = d.after->gateway.instanceId;
+        _state->gateway.selfDestructed = d.after->gateway.selfDestructed;
+        if (_state->gateway.upgrades != d.after->gateway.upgrades)
+            _state->gateway.upgrades.swap(d.after->gateway.upgrades);
         _state->gateway.proximity = d.after->gateway.proximity;
         if (_state->gateway.cpus != d.after->gateway.cpus)
             _state->gateway.cpus.swap(d.after->gateway.cpus);

@@ -31,6 +31,7 @@
     "mission-board-v6",
     "gateway-catalogue-v1",
     "hardware-market-v2",
+    "gateway-devices-v1",
     "bank-loan-interest-v3",
     "debug-log-v1",
     "company-world-v1",
@@ -859,6 +860,15 @@
         "host_calls": 512,
         "heap_bytes": 1048576
       }
+    },
+    "gateway.devices": {
+      "script": "scripts/gateway_devices.lua",
+      "exports": {
+        "motion": {"function": "motion", "arguments": ["integer", "integer"], "result": "integer"},
+        "destruct": {"function": "destruct", "arguments": ["boolean"], "result": "boolean"}
+      },
+      "state_schema": null,
+      "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
     },
     "gateway.catalogue": {
       "script": "scripts/gateway_catalogue.lua",

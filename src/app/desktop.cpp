@@ -121,6 +121,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
     _voiceAnalysers.reserve(TaskCpuPolicy::maxTasks);
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
+    _gatewayDevices.reserve(TaskCpuPolicy::maxTasks);
     _ipLookups.reserve(TaskCpuPolicy::maxTasks);
     _progressTools.reserve(TaskCpuPolicy::maxTasks);
     _decyphers.reserve(TaskCpuPolicy::maxTasks);
@@ -163,6 +164,7 @@ Desktop::~Desktop() {
     _fileTools.clear();
     _voiceAnalysers.clear();
     _traceTrackers.clear();
+    _gatewayDevices.clear();
     _ipLookups.clear();
     _progressTools.clear();
     _decyphers.clear();
@@ -3829,6 +3831,8 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _gatewayDevices)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _decyphers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _progressTools)
@@ -3915,6 +3919,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
+        else if (_session->gatewayDevice(handle)) presentGatewayDevice(handle);
         else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
@@ -3925,6 +3930,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_fileTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_gatewayDevices, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
@@ -4044,6 +4050,12 @@ void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
         _taskClock ? _taskClock : TaskClock([this] { return _now; })));
     _taskViewOrder.push_back(task);
 }
+void Desktop::presentGatewayDevice(TaskHandle task) {
+    _gatewayDevices.push_back(std::make_unique<GatewayDeviceWindow>(
+        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
+        _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
     _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
@@ -4094,6 +4106,18 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         } else raiseTask(handle);
         return;
     }
+    if (_session->tasks()->active() && _session->gatewayDevice(handle)) {
+        try {
+            if (std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == handle; }))
+                presentGatewayDevice(handle);
+            else
+                raiseTask(handle);
+        } catch (const std::exception &error) {
+            record("gateway.device", error.what());
+            _taskFailure = true;
+        }
+        return;
+    }
     if (_session->tasks()->active() && _session->traceTracker(handle)) {
         if (std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == handle; })) {
             try {
@@ -4126,7 +4150,49 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         _taskFailure = true;
     }
 }
+void Desktop::serviceGatewayDevices() {
+    for (const auto &view : _gatewayDevices) {
+        if (!view->active()) continue;
+        try {
+            view->update(_now);
+            if (_messages.visible()) continue;
+            const auto request = view->takeRequest(!_worldUpdates.backgroundPending());
+            if (!request) continue;
+            if (*request == GatewayDeviceWindow::Request::Confirm && !view->dismissed()) {
+                if (!view->armed()) {
+                    view->arm(_now);
+                    continue;
+                }
+                auto change = _session->prepareGatewayDestruction(view->task(), *_shared->content);
+                if (!change) {
+                    view->showMissingDevice(_now);
+                    continue;
+                }
+                const auto &after = change->state();
+                const auto commit = [&] {
+                    prepareDisconnect(&after, change->lostLogins());
+                    installDisconnection([&] { _session->commitSecurity(*change); });
+                };
+                if (_memory) _memory->publishWorld(after, commit);
+                else commit();
+                _layout.reset();
+                _software.reset();
+                if (_analysis || _hardware) installLocal("none");
+                _toolbar->removeConnectionAnalysis();
+            }
+            _session->tasks()->remove(view->task(), TaskRetirement::Closed);
+        } catch (const std::exception &error) {
+            record("gateway.device", error.what());
+            _taskFailure = true;
+        }
+        _nextDisconnect.reset();
+        _nextGateway.reset();
+        _effect = Effect::None;
+    }
+    std::erase_if(_gatewayDevices, [](const auto &view) { return !view->active(); });
+}
 void Desktop::serviceTasks(std::uint32_t now) {
+    serviceGatewayDevices();
     for (const auto &view : _fileTools) {
         try {
             view->synchronize(sessionFileToolInteraction(*_session, view->task()));
@@ -4192,6 +4258,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
                std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
@@ -4238,6 +4305,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         for (const auto &view : _ipLookups)
             if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _gatewayDevices)
             if (view->task() == task) view->raise();
         for (const auto &view : _progressTools)
             if (view->task() == task) view->raise();

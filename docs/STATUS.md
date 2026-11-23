@@ -26,8 +26,8 @@ and [test-selection policy](TESTING.md).
 
 - Internal Services orders CPUs, memory, modems and security devices. Installation
   and refunds continue from a saved order. Security installations add a driver
-  to gateway memory when space permits. Driver execution and gateway exchange
-  remain open. [Hardware upgrades](content/services.md#hardware-upgrades).
+  to gateway memory when space permits. The Drivers menu launches Motion Sensor
+  and Gateway Nuke. Full gateway exchange remains open. [Hardware upgrades](content/services.md#hardware-upgrades).
 - The Connection Analysis HUD upgrade opens live security inspection. Bypass
   tasks and targeting remain open. [Analyser evidence](evidence/software-market.md#connection-analysis-hud).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.

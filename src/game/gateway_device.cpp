@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "game/gateway_device.h"
+#include "game/game_session.h"
+#include "game/session_command.h"
+
+#include <algorithm>
+#include <array>
+
+namespace HackerElite {
+bool gatewayDeviceInstalled(const SessionGateway &gateway, GatewaySecurityDevice device) {
+    const auto title = device == GatewaySecurityDevice::SelfDestruct ? "Gateway Self Destruct" : "Gateway Motion Sensor";
+    return std::ranges::find(gateway.security, title) != gateway.security.end();
+}
+namespace {
+std::optional<unsigned> motionSpeed(const ContentSet &content, std::int32_t before, std::int32_t after) {
+    const auto selected = content.behavior(gatewayDeviceTarget);
+    if (!selected.requirements.contains("gateway-devices-v1") || selected.declaration.stateSchema)
+        throw std::runtime_error("Motion Sensor requires a stateless gateway-devices-v1 provider");
+    auto rule = content.activate(gatewayDeviceTarget, {});
+    const std::array<ScriptValue, 2> inputs{std::int64_t(before), std::int64_t(after)};
+    const auto speed = std::get<std::int64_t>(rule->invoke("motion", inputs));
+    if (speed == -1) return {};
+    if (speed < 0 || speed > 4) throw std::runtime_error("Motion Sensor returned an unsupported game speed");
+    return static_cast<unsigned>(speed);
+}
+}
+
+class GameSession::GatewayDeviceTask final : public Task {
+public:
+    GatewayDeviceTask(GameSession &session, const ContentSet &content, GatewaySecurityDevice kind)
+        : state{kind}, _session(session), _content(content) {}
+
+    void tick(std::int32_t) override {
+        if (state.kind != GatewaySecurityDevice::MotionSensor || !_visible) return;
+        const auto proximity = _session.state()->gateway.proximity;
+        if (!proximity || *proximity == state.proximity) return;
+        if (const auto speed = motionSpeed(_content, state.proximity, *proximity))
+            prepareSessionCommand(_session, SetSessionSpeed{*speed}).commit(_session);
+        state.proximity = *proximity;
+    }
+
+    void cancel() noexcept override { _visible = false; }
+
+    GatewayDeviceState state;
+    bool _visible = false;
+
+private:
+    GameSession &_session;
+    const ContentSet &_content;
+};
+
+TaskHandle GameSession::addGatewayDeviceTask(GatewaySecurityDevice device, const ContentSet &content) {
+    const auto title = device == GatewaySecurityDevice::SelfDestruct ? "Gateway_Nuke" : "Motion_Sensor";
+    return _tasks->add(title, 1.f, std::make_unique<GatewayDeviceTask>(*this, content, device));
+}
+
+const GatewayDeviceState *GameSession::gatewayDevice(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto *task = entry ? dynamic_cast<const GatewayDeviceTask *>(entry->task.get()) : nullptr;
+    return task ? &task->state : nullptr;
+}
+
+void GameSession::setGatewayDeviceVisible(TaskHandle handle, bool visible) {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    if (auto *task = entry ? dynamic_cast<GatewayDeviceTask *>(entry->task.get()) : nullptr)
+        task->_visible = visible;
+}
+} // namespace HackerElite

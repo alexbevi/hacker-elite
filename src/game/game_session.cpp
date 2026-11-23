@@ -884,6 +884,11 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
                                    title == "LAN_Spoof" ? LanDiscoveryKind::Spoof : LanDiscoveryKind::Force);
     if (title == "Log_UnDeleter") return addLogUndeleterTask(content, (*found)->data.version);
     if (title == "Log_Modifier") return addLogModifierTask(content, (*found)->data.version);
+    if (title == "Motion_Sensor" || title == "Gateway_Nuke") {
+        if (version != 1.f || (*found)->data.softwareType != 2) return {};
+        return addGatewayDeviceTask(title == "Motion_Sensor" ? GatewaySecurityDevice::MotionSensor :
+            GatewaySecurityDevice::SelfDestruct, content);
+    }
     if (title == "Trace_Tracker") {
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};
         return addTraceTrackerTask(version);

@@ -46,11 +46,17 @@ def fixture(root, base):
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
-    manifest["requires"].append("hardware-market-v2")
+    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1"))
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
-    manifest["behaviors"] = {"market": base_manifest["behaviors"]["hardware.market"]}
-    manifest["replacements"] = {"org.hackerelite.base:hardware.market": "market"}
+    manifest["behaviors"] = {
+        "market": base_manifest["behaviors"]["hardware.market"],
+        "devices": base_manifest["behaviors"]["gateway.devices"],
+    }
+    manifest["replacements"] = {
+        "org.hackerelite.base:hardware.market": "market",
+        "org.hackerelite.base:gateway.devices": "devices",
+    }
     write_json(custom / "manifest.json", manifest)
     script = (base / "scripts/hardware_market.lua").read_text()
     script = script.replace("{60, 1000}", "{60, 777}")
@@ -61,6 +67,10 @@ def fixture(root, base):
         "    return nil\nend\n\nlocal function order",
     )
     (custom / "scripts/hardware_market.lua").write_text(script)
+    device_script = (base / "scripts/gateway_devices.lua").read_text()
+    (custom / "scripts/gateway_devices.lua").write_text(
+        device_script.replace("return 1", "return 2").replace(", 60, 1, 24", ", 80, 1, 24")
+    )
 
 
 if __name__ == "__main__":
