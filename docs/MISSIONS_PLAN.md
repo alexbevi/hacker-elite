@@ -43,10 +43,9 @@ follows the staged path and can send a saved trace-user investigation to an NPC.
 use a node password and wake pursuit when entered.
 [Fax printers and session key servers](content/authentication.md#captured-fax-printers-and-session-key-servers)
 show authored status, including catalog-backed fax clues. The pinned Linux
-binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot),
-but the inspected constructors and retail LAN data provide no playable
-example. Recover its screens and permissions from a captured native instance
-before adding its entry behavior.
+binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot).
+The Linux, macOS and Windows retail inspections still leave its playable
+screens and permissions to recover from a captured native instance.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem. Modems reached from LAN View use a separate password challenge.
 [Captured terminals](content/authentication.md#captured-lan-terminals) support

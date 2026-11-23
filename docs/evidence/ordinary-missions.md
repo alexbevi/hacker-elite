@@ -2400,6 +2400,17 @@ generated factories write kinds 1, 2, 4, 5 and 8 through 16 at node offset
 `0x10000af10` and the typed insertion function at `0x100103ad0`, which
 has no direct caller in the inspected program.
 
+The GOG Windows x86 reference `/Windows/uplink.exe` at revision
+`1792874248630:d5580f73:3` has imported and on-disk SHA-256
+`806bf0015e88bb61ecd390f9f51b8590adae08024852cb6e17d5a87328a3d1da`.
+The authored loader at `0x004567b0` calls 13 node generators. All 13
+direct calls to cluster insertion at `0x00453d60` supply kinds 1, 2, 4, 5
+and 8 through 16. The modem disassembly at `0x00455431` supplies kind 11.
+The generator at `0x004546b0` refers to File Server screen text and inserts
+kind 5, a main server. The Windows resource mount resolves the same
+`data/lans/sample.txt` hash as Linux. Its 16 nodes consist of routers,
+hubs, locks, authentication servers, main servers, modems and terminals.
+
 `CreateUplinkObject` `0x080572b0` can allocate a generic
 `LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind
 at `+0x04` and the entry and note screen IDs at `+0x1c` and `+0x20`.
