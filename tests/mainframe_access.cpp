@@ -1130,10 +1130,16 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(std::ranges::equal(game.lanPath(), wirelessPath) && game.currentLanNode()->id == receiver &&
             network().find(receiver)->visibility == 2,
             "Radio did not reveal and enter the receiver");
-    require(!t.button("lan_title")->bounds.w && t.button("messagescreen_message")->bounds.w &&
-            t.button("messagescreen_subtitle")->caption == "Radio receiver" &&
-            t.button("messagescreen_message")->caption.ends_with(receiverNote),
+    const auto receiverBody = t.button("messagescreen_message");
+    require(!t.button("lan_title")->bounds.w && receiverBody->bounds.w &&
+            t.button("messagescreen_subtitle")->caption == "Radio receiver",
             "Radio hop did not open the receiver status page with LAN View closed");
+    require(receiverBody->caption.empty(), "Receiver status appeared before its reveal began");
+    t.frame(true, 1000);
+    require(!receiverBody->caption.empty() && !receiverBody->caption.ends_with(receiverNote),
+            "Receiver status did not reveal gradually");
+    t.frame(true, 1000);
+    require(receiverBody->caption.ends_with(receiverNote), "Receiver status omitted its authored note");
     t.click("hud_lanview");
     require(t.button("lansystem 5")->bounds.w, "Reopened LAN View did not show the discovered receiver");
     node(relay);
@@ -1159,6 +1165,7 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
             "Connecting to the selected receiver kept the wrong occurrence");
+    require(receiverBody->caption.empty(), "Reentry did not restart the receiver caption reveal");
     t.click("hud_lanview");
     t.click("lan_cancel");
     require(game.currentLanNode()->id == router && !game.stageLanPath(wirelessPath),

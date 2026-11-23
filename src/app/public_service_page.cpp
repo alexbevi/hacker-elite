@@ -139,7 +139,6 @@ struct PublicServicePage::State {
             enum Status { Ready, Testing, Miss } current = Ready;
         };
         std::optional<RadioPage> transmitter;
-        std::optional<std::pair<RemoteText, RemoteText>> receiver;
         using LockCommands = std::array<std::pair<RemoteText, std::shared_ptr<Button>>, 2>;
         LockCommands lockCommands;
         struct BridgePage {
@@ -739,7 +738,6 @@ struct PublicServicePage::State {
             return lockControlsAvailable() ? lan->authentication->subtitle : lan->mainServer[0];
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
         if (kind == LanNodeKind::RadioTransmitter) return lan->transmitter->subtitle;
-        if (kind == LanNodeKind::RadioReceiver) return lan->receiver->first;
         if (kind == LanNodeKind::LogServer) return (*lan->logServer)[0];
         if (const auto status = lan->informationalNodes.find(lan->current); status != lan->informationalNodes.end())
             return status->second.subtitle;
@@ -755,12 +753,12 @@ struct PublicServicePage::State {
         case LanNodeKind::Authentication: return lan->authentication->visibleBody;
         case LanNodeKind::IsolationBridge: return lan->bridge->body;
         case LanNodeKind::RadioTransmitter: return lan->transmitter->body;
-        case LanNodeKind::RadioReceiver: return lan->receiver->second;
         case LanNodeKind::Lock: return *lan->lockStatus;
         case LanNodeKind::Modem:
             return modemPasswordPending() ? *lan->guarded : lan->modems.at(lan->current);
         case LanNodeKind::MainServer: return lan->mainServer[1];
         case LanNodeKind::LogServer: return (*lan->logServer)[1];
+        case LanNodeKind::RadioReceiver:
         case LanNodeKind::FaxPrinter:
         case LanNodeKind::SessionKeyServer: return lan->informationalNodes.at(lan->current).visibleBody;
         case LanNodeKind::Hub: return lan->hub[1];
@@ -768,10 +766,10 @@ struct PublicServicePage::State {
         }
         throw std::logic_error("Unknown LAN node");
     }
-    RemoteText statusText(const CatalogSelection &selection, bool authoredNote = false) const {
+    RemoteText statusText(const CatalogSelection &selection, bool authoredNote = false,
+                          SDL_Rect bounds = {54, 163, 395, 200}) const {
         const auto style = authoredNote ? RemoteTextStyle::ClippedBody : RemoteTextStyle::Body;
-        return prepareRemoteText(shared.data, shared.assets->fonts, selection, style,
-                                 {54, 163, 395, 200}, reference);
+        return prepareRemoteText(shared.data, shared.assets->fonts, selection, style, bounds, reference);
     }
     const LanView::NodeStatusPage *nodeStatusPage() const {
         if (!lan) return nullptr;
@@ -797,8 +795,10 @@ struct PublicServicePage::State {
         auto value = nodeStatusBody(page);
         if (page.reveal) value.message.text = page.reveal->text();
         const auto &node = *lan->topology.find(lan->current);
-        const bool authoredNote = node.authoredNote && (node.kind == LanNodeKind::FaxPrinter || nodeStatusAccepted());
-        page.visibleBody = statusText(value, authoredNote);
+        const bool authoredNote = node.authoredNote &&
+            (lan->informationalNodes.contains(node.id) || nodeStatusAccepted());
+        const auto bounds = page.visibleBody.bounds;
+        page.visibleBody = bounds.w ? statusText(value, authoredNote, bounds) : statusText(value, authoredNote);
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
     }
     void syncLanPage() {
@@ -941,14 +941,14 @@ struct PublicServicePage::State {
             case LanNodeKind::Router: key = "body"; break;
             case LanNodeKind::Hub: key = "hub.body"; break;
             case LanNodeKind::Lock: key = "lock.body"; break;
-            case LanNodeKind::RadioReceiver: key = "radio.receiver.body"; break;
             default: continue;
             }
             lan->authoredStatus.emplace(node.id, lanStatus(lookup(key), &node, text[2].bounds));
         }
         for (const auto &node : lan->topology.nodes) {
             const std::string_view prefix = node.kind == LanNodeKind::FaxPrinter ? "fax-printer" :
-                node.kind == LanNodeKind::SessionKeyServer ? "session-key-server" : "";
+                node.kind == LanNodeKind::SessionKeyServer ? "session-key-server" :
+                node.kind == LanNodeKind::RadioReceiver ? "radio.receiver" : "";
             if (prefix.empty()) continue;
             const std::string key(prefix);
             auto entry = lookup(key + ".body");
@@ -959,7 +959,9 @@ struct PublicServicePage::State {
             }
             if (node.authoredNote) entry.message.text += "\n\n" + *node.authoredNote;
             auto subtitle = prepare(key + ".subtitle", RemoteTextStyle::Subtitle, text[1].bounds);
-            auto body = statusText(entry, node.authoredNote.has_value());
+            auto body = node.kind == LanNodeKind::RadioReceiver && !node.authoredNote
+                ? statusText(entry, false, text[2].bounds)
+                : statusText(entry, node.authoredNote.has_value());
             lan->informationalNodes.emplace(node.id,
                 LanView::NodeStatusPage{std::move(entry), {}, std::move(subtitle), {}, std::move(body), {}});
         }
@@ -1017,9 +1019,6 @@ struct PublicServicePage::State {
             lanAction(lan->terminalGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
         if (hasNode(LanNodeKind::RadioTransmitter)) presentRadio();
-        if (hasNode(LanNodeKind::RadioReceiver))
-            lan->receiver.emplace(prepare("radio.receiver.subtitle", RemoteTextStyle::Subtitle, text[1].bounds),
-                                  prepare("radio.receiver.body", RemoteTextStyle::Body, text[2].bounds));
         const auto lockCommands = [&](LanView::LockCommands &commands, std::string_view kind, std::string_view suffix,
                                       PublicServiceRequest enable, PublicServiceRequest disable) {
             const std::array actions{std::pair{"enable", enable}, std::pair{"disable", disable}};

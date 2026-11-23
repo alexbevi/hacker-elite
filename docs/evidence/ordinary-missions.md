@@ -2880,9 +2880,13 @@ receiver status page. The synthetic `lan-radio-contract` covers the selected
 factory, terminal gate, delay, cancellation, miss, replacement refusal,
 invalid result and saved discovery. It checks that the HUD reopens the view
 at the receiver and that a hit closes a view opened while the signal is
-pending. It visits the same
-receiver from two transmitters, extends the route, and checks Back and Connect
-at the second receiver visit.
+pending. The receiver uses `MessageScreenInterface::Create` `0x080a5400`,
+which registers a 2,000 ms reveal for its body. Standalone uses the shared
+status-page controller for the same duration, including authored notes. The
+check verifies partial and complete captions, then enters the receiver again
+through LAN View and checks that the reveal starts over. The route visits the
+same receiver from two transmitters and checks Back and Connect at the second
+visit.
 
 #### Default radio layouts
 
