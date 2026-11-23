@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_toolbar.h"
-#include "ui/button_background.h"
 #include <algorithm>
 #include <utility>
 
@@ -18,39 +17,6 @@ constexpr std::array items{
     Item{"hud_finance", "finance", "finance", HudAction::Finance},
     Item{"hud_sendmail", "newmail", "send-mail", HudAction::SendMail}};
 constexpr int analysisSize = 24;
-struct AnalysisPalette {
-    ThemeColor light, dark;
-    Rgb rimLight, rimShadow, ink, inkShadow;
-};
-constexpr std::array analysisPalettes{
-    AnalysisPalette{{.31f, .48f, .86f}, {.10f, .16f, .48f}, {93, 138, 224}, {24, 36, 112}, {132, 179, 244}, {35, 67, 156}},
-    AnalysisPalette{{.39f, .57f, .95f}, {.16f, .23f, .59f}, {119, 167, 246}, {35, 54, 142}, {174, 210, 255}, {50, 86, 174}},
-    AnalysisPalette{{.24f, .37f, .72f}, {.08f, .13f, .38f}, {47, 71, 150}, {75, 117, 201}, {115, 155, 222}, {27, 47, 124}}
-};
-Image makeAnalysisIcon(const AnalysisPalette &palette) {
-    auto icon = makeButtonBackground(analysisSize, analysisSize, palette.light, palette.dark);
-    const auto fill = [&](SDL_Rect area, Rgb ink) {
-        const std::array rgb{ink.r, ink.g, ink.b};
-        for (int y = area.y; y < area.y + area.h; ++y)
-            for (int x = area.x; x < area.x + area.w; ++x)
-                std::ranges::copy(rgb, icon.rgba.begin() + 4 * (y * analysisSize + x));
-    };
-    fill({0, 0, analysisSize, 1}, palette.rimLight);
-    fill({0, 1, 1, analysisSize - 2}, palette.rimLight);
-    fill({0, analysisSize - 1, analysisSize, 1}, palette.rimShadow);
-    fill({analysisSize - 1, 1, 1, analysisSize - 2}, palette.rimShadow);
-
-    constexpr std::array signal{SDL_Rect{5, 17, 14, 1}, SDL_Rect{6, 13, 3, 3},
-                                SDL_Rect{11, 10, 3, 6}, SDL_Rect{16, 6, 3, 10}};
-    for (auto bar : signal) {
-        ++bar.x;
-        ++bar.y;
-        fill(bar, palette.inkShadow);
-    }
-    for (const auto &bar : signal)
-        fill(bar, palette.ink);
-    return icon;
-}
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -60,7 +26,8 @@ struct HudToolbar::State {
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
-    std::array<std::array<Image, 3>, 6> images;
+    std::array<std::array<Image, 3>, items.size()> images;
+    std::array<Image, 3> analysisImages;
     std::array<std::shared_ptr<Button>, 6> controls;
     std::shared_ptr<Button> analysis;
     std::optional<std::uint32_t> analysisStart;
@@ -99,20 +66,24 @@ HudToolbar::HudToolbar(const ContentSet &content, std::string locale, ButtonMana
         _state->durations[i] = 200 + i * 100;
         _state->rates[i] = static_cast<float>(static_cast<double>(i * 27) / _state->durations[i]);
     }
-    std::array<std::string, 6> captions, tips;
+    const auto loadImages = [&](std::string_view asset, std::array<Image, 3> &images) {
+        constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
+        for (std::size_t i = 0; i < images.size(); ++i) {
+            const auto path = "graphics/hud/" + std::string(asset) + suffixes[i];
+            images[i] = decodeTiff(resources.read(path), path);
+            images[i].setAlpha(0.85f);
+        }
+    };
+    std::array<std::string, items.size()> captions, tips;
     for (unsigned i = 0; i < items.size(); ++i) {
         const std::string key = std::string("org.hackerelite.base:hud.toolbar.") + items[i].key;
         if (i)
             captions[i] = content.catalogs().lookup(locale, key + ".label").message.text;
         tips[i] = content.catalogs().lookup(locale, key + ".tooltip").message.text;
         buttons.validateTooltip(tips[i]);
-        for (unsigned j = 0; j < 3; ++j) {
-            const std::string path =
-                std::string("graphics/hud/") + items[i].asset + std::array{".tif", "_h.tif", "_c.tif"}[j];
-            _state->images[i][j] = decodeTiff(resources.read(path), path);
-            _state->images[i][j].setAlpha(0.85f);
-        }
+        loadImages(items[i].asset, _state->images[i]);
     }
+    loadImages("analyser", _state->analysisImages);
     if (_state->stopped())
         throw std::runtime_error("Toolbar preparation cancelled");
     for (unsigned i = 0; i < items.size(); ++i) {
@@ -221,8 +192,8 @@ HudToolbarView::HudToolbarView(SDL_Renderer &renderer, const HudToolbar &toolbar
     for (unsigned i = 0; i < _images.size(); ++i)
         for (unsigned j = 0; j < _images[i].size(); ++j)
             _images[i][j] = std::make_unique<ImageTexture>(renderer, toolbar._state->images[i][j]);
-    for (std::size_t i = 0; i < analysisPalettes.size(); ++i)
-        _analysisImages[i] = std::make_unique<ImageTexture>(renderer, makeAnalysisIcon(analysisPalettes[i]));
+    for (std::size_t i = 0; i < _analysisImages.size(); ++i)
+        _analysisImages[i] = std::make_unique<ImageTexture>(renderer, toolbar._state->analysisImages[i]);
 }
 void HudToolbarView::draw(const HudToolbar &toolbar) {
     const auto &state = *toolbar._state;

@@ -149,8 +149,13 @@ these images from the mounted graphics archive. The standalone panel uses a
 animated white route with a red outline for the monitored device. State
 tooltips pair names with active, disabled or bypassed status. The pane reads
 the selected security description and monitor snapshot and uses the SDL
-presentation clock for the whole-second scan boundary. The toolbar retains
-Hacker Elite's signal-bar art. Bypass targeting remains open.
+presentation clock for the whole-second scan boundary. Bypass targeting remains
+open.
+
+[HudToolbar](../../src/ui/hud_toolbar.cpp) loads the three analyser bitmaps
+through the same archive and opaque drawing path as the other toolbar controls.
+The [toolbar fixture](../../tests/hud_toolbar.cpp) checks normal, hovered,
+pressed and selected pixels with distinct images and checks the click action.
 
 The [software market fixture](../../tests/software_market_page.cpp) checks
 purchase, pane replacement, scan reveal, decoded image pixels, disconnect

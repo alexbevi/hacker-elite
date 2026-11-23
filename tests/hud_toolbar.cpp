@@ -166,16 +166,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(analysis && analysis->bounds.w == 24 && analysis->bounds.h == 24 &&
                     analysis->bounds.x - mail->bounds.x - mail->bounds.w == 3 &&
                     analysis->bounds.y == mail->bounds.y, "Analyser left the toolbar grid");
-        const auto iconPixel = [&](SDL_Point offset) { return readPixel(view, toolbar, buttons, "hud_analyser", offset); };
-        const auto normal = iconPixel({0, 1});
-        require(normal.b > normal.r && normal.b > iconPixel({23, 1}).b,
-                "Analyser is missing its raised blue edge");
+        pixel(view, toolbar, buttons, "hud_analyser", {230, 10, 10});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_MOTION);
-        require(iconPixel({0, 1}).b > normal.b, "Analyser hover did not select the brighter image");
-        toolbar.setSelection(HudAction::ConnectionAnalysis);
-        require(iconPixel({0, 1}).b < normal.b, "Analyser selection did not select the inset image");
+        pixel(view, toolbar, buttons, "hud_analyser", {10, 10, 230});
         pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
-        require(iconPixel({0, 1}).b == normal.b, "Selected analyser press did not restore the normal image");
+        pixel(view, toolbar, buttons, "hud_analyser", {10, 230, 10});
+        click(toolbar, buttons, "hud_analyser");
+        require(toolbar.takeRequest() == HudAction::ConnectionAnalysis, "Analyser did not request its local pane");
+        toolbar.setSelection(HudAction::ConnectionAnalysis);
+        pixel(view, toolbar, buttons, "hud_analyser", {10, 230, 10});
+        pointer(toolbar, buttons, "hud_analyser", SDL_EVENT_MOUSE_BUTTON_DOWN);
+        pixel(view, toolbar, buttons, "hud_analyser", {230, 10, 10});
         click(toolbar, buttons, "hud_analyser");
         require(toolbar.takeRequest() == HudAction::None, "Selected analyser did not request local close");
         rejects([&] { toolbar.setSelection(static_cast<HudAction>(99)); });

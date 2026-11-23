@@ -14,13 +14,15 @@ from tiff_probe import tiff
 
 def fixtures(root, base):
     header_fixtures(root, base)
-    for name in ["software", "hardware", "memory", "status", "finance", "newmail"]:
+    for name in ["software", "hardware", "memory", "status", "finance", "newmail", "analyser"]:
         size = 53 if name == "software" else 24
         for suffix, color in [
             ("", (220, 0, 0)),
             ("_h", (0, 0, 220)),
             ("_c", (0, 220, 0)),
         ]:
+            if name == "analyser":
+                color = tuple(channel + 10 for channel in color)
             (root / f"graphics/hud/{name}{suffix}.tif").write_bytes(
                 tiff(size, size, 3, bytes(color) * size * size)
             )

@@ -15,6 +15,7 @@ def desktop_assets(root):
                 "status",
                 "finance",
                 "newmail",
+                "analyser",
                 "email",
                 "mission",
             ]
