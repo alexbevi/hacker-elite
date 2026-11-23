@@ -127,6 +127,12 @@ that deadline and records news using the saved alias.
 
 #### Parallel campaign scenes
 
+In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Scene`
+at `0x081503d0` has 39 distinct named scene callees. Acts 1 through 6
+contribute 7, 3, 4, 15, 7 and 3 respectively. Act 1 dispatches scenes
+1–5, 7 and 8. This count covers dispatcher entries and excludes reply
+and objective rules.
+
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
 `PlotGenerator::Run_Act5Scene2` `0x0814d700` has branches that allocate and
 insert two distinct `RunPlotSceneEvent` entries before returning. Each receives
@@ -152,8 +158,8 @@ scene publishes its news after the status call. This read used the pinned
 Linux program at revision `1792877132011:57ded7a6:3`.
 
 Selected scenes can request the status change through the existing
-administrator-replacement owner. The selected scene owns the eligibility
-and order. The built-in scene still needs its story and mail delivery sequence.
+administrator-replacement owner. The shipped scene uses it after the file
+and mail rows are staged. The later delivery remains open.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
 
 <a id="campaign-computer-logs"></a>
@@ -207,6 +213,10 @@ private scene if placement fails. Selected scenes supply their own file
 metadata and growth. The native success path installs the two mail rows,
 sets the lead's status to 2, publishes a bulletin using the lead's alias,
 then schedules Act 1 scene 7 for five days plus a single hour draw below 12.
+The shipped scene uses original story text and the file name `r7-manifest.dat`.
+An unavailable personal computer or file bank produces the compatibility
+notice after the route and copy logs. The startup check exercises this branch
+and the successful dispatch after reopening scene 4's save.
 [Selected Agent action hosts](../content/sessions.md#campaign-agent-actions)
 
 <a id="campaign-personal-mail"></a>
@@ -228,11 +238,16 @@ list, message viewer and checked cancellation.
 `PlotGenerator+0x18d`. A nonzero flag skips delivery. Otherwise the scene
 checks the saved Agent and target mainframe, generates an access code and
 sends a message with the mainframe link and code through `Message::Send`
-at `0x08163620`. It resolves the Agent's home and removes the three
-outgoing-row controls. Both the cancelled and successful paths schedule
-the successor using the world date plus `2 + RandomNumber(12)` hours.
-A failed native compatibility check exits before that successor. The
-standalone selected scene controls its own delay and uses the checked
+at `0x08163620`. The overload of `Computer::GenerateAccessCode` at
+`0x08109bd0` formats the saved lead's alias as the name and the lead's
+previously assigned personal password as the code. The grant is keyed to
+the ARC mainframe. Delivery precedes the home lookup that removes the
+three controls for the second outgoing row. Both the cancelled and
+successful paths schedule Act 1 scene 8 at the world date plus
+`2 + RandomNumber(12)` hours. A failed native compatibility check exits
+before scheduling, including when the home lookup fails after delivery.
+These branches were checked in Linux revision `1792877132011:57ded7a6:8`.
+The standalone selected scene controls its own delay and uses the checked
 notice path. It publishes the sent marker, grants and successor on the
 same candidate.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)

@@ -3,7 +3,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and scene >= 2 and scene <= 4) or (scene == 1 and (act == 12 or act == 13))
+    return (act == 1 and scene >= 2 and scene <= 5) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -67,6 +67,33 @@ local function record_inquiry_logs(date)
     host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 1, 5)
 end
 
+local function record_inquiry_loss(date)
+    host.set_campaign_phase(1, 5)
+    local lead = host.remembered_agent("opening-lead")
+    if lead == 0 then
+        inquiry_unavailable()
+        return
+    end
+    local mainframe = host.scene_log_address("ARC Central Mainframe")
+    if mainframe == "" then
+        inquiry_unavailable()
+        return
+    end
+    host.connect_agent(lead, mainframe)
+    host.append_scene_log(mainframe, "unknown", "unknown", inquiry .. "copied-manifest")
+    local home = host.agent_personal_address(lead)
+    if home == "" then
+        inquiry_unavailable()
+        return
+    end
+    host.deposit_agent_file(lead, "r7-manifest.dat", 3, 5, 0.7, 5)
+    host.queue_personal_mail(home, 1, "internal@ARC.net", inquiry .. "handover-subject", inquiry .. "handover-body")
+    host.queue_personal_mail(home, 2, "all-agents@Uplink.net", inquiry .. "alert-subject", inquiry .. "alert-body")
+    host.set_agent_status(lead, 2)
+    host.agent_news(0, inquiry .. "loss-headline", inquiry .. "loss-details", "opening-lead")
+    host.schedule_scene(date + 5 * 86400 + 3600 * host.random(0, 11), 1, 7)
+end
+
 local function delivery_company()
     local pool, eligible = {}, false
     for position = 1, host.company_count() do
@@ -114,6 +141,10 @@ local function run(date, act, scene)
     end
     if act == 1 and scene == 4 then
         record_inquiry_logs(date)
+        return nil
+    end
+    if act == 1 and scene == 5 then
+        record_inquiry_loss(date)
         return nil
     end
     if act == 13 then

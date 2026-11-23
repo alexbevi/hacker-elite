@@ -137,9 +137,9 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v29` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v30` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 4, the directory assignment (12, 1), and its follow-up (13, 1).
+scenes 2 through 5, the directory assignment (12, 1), and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -404,7 +404,9 @@ Body 106 preserves pending and cancelled rows with a boolean cancellation
 field. Body 107 stores the explicit `pending`, `cancelled` or `sent` status
 for every row when the queue contains a sent message. Both retain row order
 and catalog references. Older bodies start with an empty queue.
-The built-in campaign still needs its delivery handlers.
+Act 1 scene 5 queues two rows with IDs 1 and 2 at the lead's home. The
+warning uses row 2, which the Player can cancel from Mail Settings. Its
+scene 7 delivery handler remains open.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions
@@ -420,8 +422,21 @@ The scene chooses the Agent, target, metadata and order. Both operations
 prepare against the scene's private world. An invalid target, rejected route
 or failed file insertion rejects the scene. Publication preserves the
 Player's connection and the existing file bank and IDs. The existing save
-fields retain the Agent's final route, logs and file. The built-in campaign
-still needs its scene handlers.
+fields retain the Agent's final route, logs and file.
+
+`plot-scene-v30` adds `agent_personal_address(index) -> string`. It returns
+the indexed Agent's own captured personal computer address when the computer
+and its file bank are available. An unavailable home returns an empty string.
+Runtime v404 adds this host.
+
+In Act 1 scene 5 the default rule connects the saved lead to ARC and appends
+a separate paired copy log before checking the lead's home. A missing home
+keeps those changes and sends the inquiry notice. Success grows the home
+bank by five units and deposits `r7-manifest.dat` with size 3, encryption 5
+and binary32 version 0.7. The rule queues both personal mail rows, sets the
+lead's status to 2 through administrator replacement, and publishes a
+bulletin with the saved alias. It schedules scene 7 for five days plus one
+drawn hour from 0 through 11.
 [Native connection and deposit](../evidence/ordinary-missions.md#campaign-agent-actions)
 
 ### Campaign program versions
