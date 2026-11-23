@@ -471,8 +471,8 @@ and 30 percent in standalone. The macOS dispatcher entered its kind-1
 theft branch (`0x1001043b0`) and took the all-files path (`0x100106d80`).
 The standalone rule entered its kind-2 deletion branch and took the
 single-file path. The different draw totals include those different target
-and file decisions. Each NPC uptake callback made one selection draw, from
-28 eligible Agents in macOS (`0x10013a630`) and 29 in standalone.
+and file decisions. The first NPC uptake callback in each run made one
+selection draw and assigned no offer.
 
 Full callback outcome replay still requires matching worlds at the start
 of the sweep.
@@ -483,6 +483,38 @@ the recorded tick dates matched all 59 attempts using the pinned Linux
 scheduler's two-pass limit and the type-2 callback's 43,200-second advance
 from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
 on each of its 31 ticks.
+
+#### Comparing NPC uptake during warm-up
+
+In macOS 1.6.9, type 6 at `0x100144310` calls the Agent selector at
+`0x10013a630` before scanning board offers. After an ordinary handoff it
+schedules an attempt one to four hours after the notification's due date.
+The priority path schedules one to two hours after that date. The callback
+adds 480 minutes to the prior deadline for its successor. The pinned Linux
+x86 `NotificationEvent::GiveMissionToNPC` at `0x0816bcf0` has the same
+branch structure. Revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:8`.
+
+The seed-123456 macOS trace has one Agent-selection draw per warm-up tick at
+return address `0x10013a897`, always with bound 28. The first four callbacks
+have no handoff. Each of the next 27 has twelve variance draws immediately
+after selection, followed by the ordinary attempt-delay draw at
+`0x100144d6f` with bound 4. None has the priority delay draw at
+`0x100144a2b`. That accounts for 382 draws across all 31 callbacks.
+
+The standalone opening probe captured the selected Agent's rating and the
+board seen by the [checked uptake rule](../content/npc.md#checked-npc-uptake).
+It reproduced the earlier standalone opening trace. The two-pass scheduler
+ran 59 dispatches, each with a selection draw from 29 eligible Agents and
+no Agent birth. The first seven dispatches left the board alone. The other
+52 took an ordinary offer, including the twelve variance draws and the
+attempt delay. None took a priority offer. That accounts for 735 draws.
+An independent calculation from the captured boards and starting RNG states
+matched every selected offer ID, attempt date, successor deadline and final
+RNG state. The first dispatch had 17 otherwise eligible offers, all within
+the seven-day gate. The macOS trace establishes draw branches and delays.
+Comparing the chosen Agents and offers across builds requires matched boards
+and actor cohorts.
 
 ### Opening notifications and object updates
 
