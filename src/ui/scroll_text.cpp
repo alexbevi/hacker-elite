@@ -2,7 +2,6 @@
 
 #include "ui/scroll_text.h"
 #include "ui/legacy_text.h"
-#include "resources/image.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -44,14 +43,7 @@ ScrollText::ScrollText(SDL_Renderer &renderer, const IcuData &data, const FontSe
       _highlight(theme.color("ButtonHighlightedB").rgb()), _pressed(theme.color("ButtonClickedB").rgb()) {
     validateLayout(_layout);
     const int count = itemCount(_layout, _editable), window = std::max(1, bounds.h / _layout.lineHeight);
-    auto images = std::make_shared<ScrollBarImages>();
-    constexpr std::array suffixes{"", "_h", "_c"};
-    for (unsigned i = 0; i < 3; ++i)
-        for (unsigned direction = 0; direction < 2; ++direction) {
-            const auto path = std::string("graphics/") + (direction ? "down" : "up") + suffixes[i] + ".tif";
-            (direction ? images->down : images->up)[i] =
-                std::make_shared<const Image>(decodeTiff(resources.read(path), path));
-        }
+    auto images = loadScrollBarImages(resources);
     ButtonManager::Replacement transaction(buttons, {});
     if (buttons.get(name + " box"))
         throw std::runtime_error("Scroll text is already owned");

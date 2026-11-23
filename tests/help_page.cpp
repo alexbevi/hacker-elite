@@ -216,12 +216,28 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
                 return formatSessionText(*shared->content, shared->locale, std::get<SessionText>(value));
             };
-            require(button("news_item_0")->caption == caption(story.headline), "News changed saved headline order");
+            const auto first = button("news_item_0");
+            const auto last = button("news_item_5");
+            const auto rail = button("scrollup news_scroll");
+            const auto body = button("news_details box");
+            const auto exit = button("news_exit");
+            const auto label = [&](std::string_view key) {
+                return shared->content->catalogs().lookup("en", "org.hackerelite.base:remote.news." + std::string(key)).message.text;
+            };
+            require(first->caption == caption(story.headline), "News changed saved headline order");
+            require(label("date") == "Date" && label("subject") == "Subject" && exit->caption == "Exit News",
+                    "The News column or exit labels changed");
+            require(first->bounds.x == body->bounds.x && first->bounds.y == rail->bounds.y &&
+                        first->bounds.x + first->bounds.w <= rail->bounds.x &&
+                        last->bounds.y + last->bounds.h <= body->bounds.y &&
+                        body->bounds.y + body->bounds.h <= exit->bounds.y,
+                    "News did not stack the scrolling headlines above the article and exit");
             auto unselected = frame();
             click("news_item_0");
-            const auto body = button("news_details box");
             require(body->caption == caption(*story.details), "Reader did not display the selected deletion report");
             auto selected = frame();
+            if (test == "default")
+                check(SDL_SaveBMP(selected.get(), utf8(root / "news-reader.bmp").c_str()));
             Uint8 red, green, blue, a;
             Uint8 oldRed, oldGreen, oldBlue, oldA;
             unsigned changes = 0;
@@ -232,13 +248,19 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     changes += red != oldRed || green != oldGreen || blue != oldBlue;
                 }
             require(changes > 100, "Selecting the report did not draw the article");
-            click("news_older");
-            require(button("news_item_0")->caption == "Archive report 5", "Reader changed archive order");
-            click("news_item_0");
+            click("scrolldown news_scroll");
+            require(first->caption == "Archive report 0" && body->caption == caption(*story.details),
+                    "Scrolling one row reordered the archive or displaced the open article");
+            click("scrolldown news_scroll");
+            click("scrolldown news_scroll");
+            require(first->caption == "Archive report 1" && last->caption == "Archive report 6",
+                    "Reader did not stop at the last full list of headlines");
+            click("news_item_4");
             require(body->caption == "This report has no article text.", "Missing article text was fabricated");
-            click("news_item_1");
+            click("news_item_5");
             require(body->caption == "Résumé du dernier rapport.", "Reader lost a literal Unicode article");
-            click("news_newer");
+            click("scrollup news_scroll");
+            click("scrollup news_scroll");
             require(button("news_item_0")->caption == caption(story.headline) && snapshot() == before &&
                         diskSnapshot(home) == disk && !desktop.takeError(),
                     "Reading changed the news, world or saved profile");
@@ -267,8 +289,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("news_item_0");
                 require(body->caption == "New article text", "The reader lost the scheduled scene's article");
             }
-            click("news_older");
-            require(button("news_item_2")->caption == (test == "news-custom" ? "Archive report 6" : ""),
+            for (int i = 0; i < 3; ++i) click("scrolldown news_scroll");
+            require(last->caption == (test == "news-custom" ? "Archive report 6" : "Archive report 5"),
                     "The reader did not reflect the archived news after housekeeping");
             if (test == "news-custom") key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             else click("news_exit");
@@ -626,9 +648,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 } // namespace
 int main(int argc, char **argv) {
     try {
-        const bool newsMode = argc == 7 && std::string_view(argv[6]) == "--news";
-        require(argc == 6 || argc == 8 || newsMode, "Expected root, ICU, base, font, ledger and optional mode");
-        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos", argc == 8 ? argv[7] : "", newsMode);
+        const bool newsMode = argc > 6 && std::string_view(argv[6]) == "--news";
+        const int assetArgument = newsMode ? 7 : 6;
+        const bool retail = argc == assetArgument + 2;
+        require(argc == assetArgument || retail, "Expected root, ICU, base, font, ledger, optional mode and retail assets");
+        run(argv[1], argv[2], argv[3], argv[4], argv[5],
+            retail ? argv[assetArgument] : "macos", retail ? argv[assetArgument + 1] : "", newsMode);
         std::cout << (newsMode ? "News display, saved reports and menu permissions passed\n" :
             "Help pages, checked receipts, localized reload, native input and rollback passed\n");
         return 0;

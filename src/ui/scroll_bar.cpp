@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/scroll_bar.h"
+#include "resources/image.h"
+#include "resources/resources.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -19,6 +21,17 @@ void validateBounds(SDL_Rect bounds, int window) {
         throw std::invalid_argument("Scrollbar requires width 15, height 31..16384 and a positive window");
 }
 } // namespace
+std::shared_ptr<const ScrollBarImages> loadScrollBarImages(const Resources &resources) {
+    auto images = std::make_shared<ScrollBarImages>();
+    constexpr std::array suffixes{"", "_h", "_c"};
+    for (unsigned i = 0; i < 3; ++i)
+        for (unsigned direction = 0; direction < 2; ++direction) {
+            const auto path = std::string("graphics/") + (direction ? "down" : "up") + suffixes[i] + ".tif";
+            (direction ? images->down : images->up)[i] =
+                std::make_shared<const Image>(decodeTiff(resources.read(path), path));
+        }
+    return images;
+}
 struct ScrollBar::State {
     ButtonManager *buttons;
     SDL_Rect bounds;

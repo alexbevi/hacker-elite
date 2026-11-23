@@ -4,9 +4,11 @@
 #include <functional>
 
 namespace HackerElite {
+class Resources;
 struct ScrollBarImages {
     std::array<std::shared_ptr<const Image>, 3> up, down;
 };
+std::shared_ptr<const ScrollBarImages> loadScrollBarImages(const Resources &resources);
 struct ScrollBarText {
     // Already resolved by the caller's selected catalog provider.
     std::string up, track, down;

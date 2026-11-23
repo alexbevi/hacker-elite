@@ -10,22 +10,25 @@
 namespace HackerElite {
 namespace {
 using Style = RemoteTextStyle;
-constexpr std::size_t pageSize = 6;
+constexpr int visibleStories = 6;
 constexpr SDL_Rect titleBounds{24, 53, 611, 32};
-constexpr SDL_Rect storyTitleBounds{247, 93, 388, 43};
-constexpr SDL_Rect articleBounds{247, 144, 388, 369};
+constexpr SDL_Rect columnsBounds{24, 94, 611, 23};
+constexpr SDL_Rect listBounds{24, 120, 611, 258};
+constexpr SDL_Rect articleBounds{24, 393, 611, 128};
+constexpr SDL_Rect exitBounds{505, 535, 130, 25};
+constexpr int dateWidth = 140;
+constexpr int rowPitch = listBounds.h / visibleStories;
 
-SDL_Rect rowBounds(std::size_t index) { return {24, 93 + 66 * static_cast<int>(index), 211, 58}; }
+SDL_Rect rowBounds(int index) {
+    return {listBounds.x, listBounds.y + rowPitch * index, listBounds.w - 20, rowPitch - 3};
+}
 } // namespace
 
 struct NewsPage::State {
     struct Report {
         SessionNews story;
-        RemoteText headline, date;
-    };
-    struct Action {
-        std::shared_ptr<Button> button;
-        RemoteText text;
+        RemoteText date, headline;
+        std::optional<RemoteText> preview;
     };
 
     SDL_Renderer &renderer;
@@ -37,13 +40,16 @@ struct NewsPage::State {
     const std::uint64_t revision, access;
     const std::vector<std::string> route;
     RemotePrincipal principal;
-    std::array<std::shared_ptr<Button>, pageSize> headlines;
+    std::array<std::shared_ptr<Button>, visibleStories> headlines;
     std::vector<Report> reports;
-    std::vector<Action> actions;
+    std::shared_ptr<Button> exit;
     std::optional<SessionNews> selected;
-    RemoteText title, storyTitle;
+    RemoteText title, exitLabel;
+    std::array<RemoteText, 2> columns;
+    std::unique_ptr<ScrollBar> archive;
+    std::unique_ptr<ScrollBarView> archiveView;
     std::unique_ptr<ScrollText> article;
-    std::size_t offset = 0, observedCount = 0;
+    int offset = 0, observedCount = 0;
     bool observedHistory = false, refreshFailed = false, started = false, returning = false;
     std::optional<std::string> error;
 
@@ -54,7 +60,11 @@ struct NewsPage::State {
           revision(game.revision()), access(game.remoteAccessEpoch()),
           route(game.state() ? game.state()->route : std::vector<std::string>{}),
           title(text(catalog("title"), Style::Subtitle, titleBounds)),
-          storyTitle(text(catalog("select"), Style::ClippedBody, storyTitleBounds)) {
+          exitLabel(text(catalog("return"), Style::Button, exitBounds)),
+          columns{text(catalog("date"), Style::ClippedText,
+                       {columnsBounds.x, columnsBounds.y + 5, dateWidth, 18}),
+                  text(catalog("subject"), Style::ClippedText,
+                       {columnsBounds.x + dateWidth, columnsBounds.y + 5, columnsBounds.w - dateWidth, 18})} {
         const auto *active = game.remotePrincipal();
         const auto *state = game.state();
         if (!active || !state || !state->bootComplete || !state->connected || route.size() < 2 ||
@@ -88,56 +98,62 @@ struct NewsPage::State {
     }
     void prepare(const std::shared_ptr<State> &owner) {
         const auto weak = std::weak_ptr(owner);
-        for (std::size_t i = 0; i < headlines.size(); ++i) {
+        for (int i = 0; i < visibleStories; ++i) {
             headlines[i] = controls.add("news_item_" + std::to_string(i), rowBounds(i));
             headlines[i]->on(PointerAction::Up, [weak, i](Button &) {
                 if (auto s = weak.lock()) s->perform([&] { s->open(i); });
             });
         }
-        addAction("news_newer", "newer", {24, 496, 100, 25}, weak, [](State &s) {
-            s.show(s.offset < pageSize ? 0 : s.offset - pageSize);
+        exit = controls.add("news_exit", exitBounds);
+        exit->caption = exitLabel.text;
+        exit->on(PointerAction::Up, [weak](Button &) {
+            if (auto s = weak.lock()) s->perform([&] { s->returning = true; });
         });
-        addAction("news_older", "older", {135, 496, 100, 25}, weak, [](State &s) {
-            if (s.offset + pageSize < s.observedCount) s.show(s.offset + pageSize);
-        });
-        addAction("news_exit", "return", {505, 535, 130, 25}, weak, [](State &s) { s.returning = true; });
-        const auto scroll = [&](std::string_view key) {
-            return catalog("scroll." + std::string(key)).message.text;
-        };
+        const auto scroll = [&](std::string_view key) { return catalog(key).message.text; };
+        archive = std::make_unique<ScrollBar>(controls.buttons(), "news_scroll",
+            SDL_Rect{listBounds.x + listBounds.w - 15, listBounds.y, 15, listBounds.h},
+            visibleStories, loadScrollBarImages(*shared.resources), [weak](int index) {
+                if (auto s = weak.lock(); s && index != s->offset) {
+                    s->perform([&] { s->show(index); });
+                    if (index != s->offset) s->archive->setIndex(s->offset);
+                }
+            }, ScrollBarText{scroll("archive.up"), scroll("archive.track"), scroll("archive.down")});
+        archiveView = std::make_unique<ScrollBarView>(renderer, shared.assets->theme, *archive);
         article = std::make_unique<ScrollText>(renderer, shared.data, shared.assets->fonts, shared.assets->theme,
             controls.buttons(), *shared.resources, "news_details", articleBounds,
-            wrappedTextInput(catalog("select"), reference()), ScrollBarText{scroll("up"), scroll("track"), scroll("down")});
+            wrappedTextInput(catalog("select"), reference()),
+            ScrollBarText{scroll("scroll.up"), scroll("scroll.track"), scroll("scroll.down")});
         show(0);
-    }
-    void addAction(std::string id, std::string_view key, SDL_Rect bounds, std::weak_ptr<State> weak,
-                   void (*action)(State &)) {
-        auto label = text(catalog(key), Style::Button, bounds);
-        auto control = controls.add(std::move(id), bounds);
-        control->caption = label.text;
-        control->on(PointerAction::Up, [weak, action](Button &) {
-            if (auto s = weak.lock()) s->perform([&] { action(*s); });
-        });
-        actions.push_back({std::move(control), std::move(label)});
     }
     template<class F> void perform(F operation) {
         if (!current() || controls.messages().visible()) return;
         try { operation(); }
         catch (const std::exception &why) { error = why.what(); }
     }
-    void show(std::size_t first) {
+    void show(int first) {
         const auto &news = session.state()->news;
-        const auto count = news ? news->size() : 0;
-        first = count ? std::min(first, ((count - 1) / pageSize) * pageSize) : 0;
+        const int count = news ? static_cast<int>(news->size()) : 0;
+        first = std::clamp(first, 0, std::max(0, count - visibleStories));
         std::vector<Report> next;
-        for (std::size_t i = 0; i < pageSize && first + i < count; ++i) {
+        for (int i = 0; i < visibleStories && first + i < count; ++i) {
             const auto &story = (*news)[first + i];
             const auto bounds = rowBounds(i);
+            const int subjectX = bounds.x + dateWidth;
+            const int subjectWidth = bounds.w - dateWidth;
             auto headline = caption(story.headline);
             if (headline.message.text.empty()) headline = catalog("untitled");
             auto date = formatGameDate(shared.content->catalogs(), shared.locale, GameDate(story.date)).shortText;
-            next.push_back({story,
-                text(headline, Style::ClippedText, {bounds.x, bounds.y + 29, bounds.w, 24}),
-                text(date, Style::ClippedText, {bounds.x, bounds.y + 10, bounds.w, 18})});
+            std::optional<RemoteText> preview;
+            if (story.details) {
+                auto details = caption(*story.details);
+                const auto end = details.message.text.find('\n');
+                if (end != std::string::npos && end > 0) {
+                    details.message.text.resize(end);
+                    preview = text(details, Style::ClippedText, {subjectX, bounds.y + 22, subjectWidth, 18});
+                }
+            }
+            next.push_back({story, text(date, Style::ClippedText, {bounds.x, bounds.y + 6, dateWidth, 18}),
+                text(headline, Style::ClippedText, {subjectX, bounds.y + 6, subjectWidth, 18}), std::move(preview)});
         }
         if (!selected) {
             const auto instruction = catalog(count ? "select" : news ? "empty" : "unknown");
@@ -145,32 +161,29 @@ struct NewsPage::State {
         }
         for (std::size_t i = 0; i < headlines.size(); ++i) {
             headlines[i]->caption = i < next.size() ? next[i].headline.text : std::string{};
-            headlines[i]->bounds = i < next.size() ? rowBounds(i) : SDL_Rect{-2,-2,0,0};
+            headlines[i]->bounds = i < next.size() ? rowBounds(static_cast<int>(i)) : SDL_Rect{-2,-2,0,0};
         }
         reports = std::move(next);
         offset = first;
         observedCount = count;
         observedHistory = bool(news);
         refreshFailed = false;
+        archive->setNumItems(count);
     }
     void open(std::size_t index) {
         if (index >= reports.size()) return;
         auto story = reports[index].story;
-        auto headline = caption(story.headline);
-        if (headline.message.text.empty()) headline = catalog("untitled");
-        auto next = text(headline, Style::ClippedBody, storyTitleBounds);
         article->setText(wrappedTextInput(story.details ? caption(*story.details) : catalog("no-details"), reference()));
         article->scrollToTop();
-        storyTitle = std::move(next);
         selected = std::move(story);
     }
     void update() {
         if (!current()) return;
         const auto &news = session.state()->news;
-        const auto count = news ? news->size() : 0;
+        const int count = news ? static_cast<int>(news->size()) : 0;
         if (observedHistory == bool(news) && observedCount == count &&
             (!news || refreshFailed ||
-             (offset <= count && reports.size() <= count - offset &&
+             (offset <= count && reports.size() <= static_cast<std::size_t>(count - offset) &&
               std::equal(reports.begin(), reports.end(), news->begin() + offset,
                          [](const Report &report, const SessionNews &story) { return report.story == story; })))) return;
         try { show(offset); }
@@ -194,6 +207,9 @@ struct NewsPage::State {
         if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
         backgrounds.panel(titleBounds);
         painter.draw(title);
+        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+        backgrounds.panel(columnsBounds);
+        for (const auto &column : columns) painter.draw(column);
         for (std::size_t i = 0; i < reports.size(); ++i) {
             const auto &entry = reports[i];
             if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
@@ -201,13 +217,12 @@ struct NewsPage::State {
                 ButtonState::Highlighted : controls.buttons().state(headlines[i]));
             painter.draw(entry.date);
             painter.draw(entry.headline);
+            if (entry.preview) painter.draw(*entry.preview, 175);
         }
-        for (const auto &action : actions) {
-            if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
-            backgrounds.button(action.button->bounds, controls.buttons().state(action.button));
-            painter.draw(action.text);
-        }
-        if (selected) painter.draw(storyTitle);
+        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+        archiveView->draw(*archive);
+        backgrounds.button(exit->bounds, controls.buttons().state(exit));
+        painter.draw(exitLabel);
         if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
         article->draw();
     }
@@ -227,6 +242,7 @@ bool NewsPage::event(const SDL_Event &event) {
         _state->returning = true;
         return true;
     }
+    _state->archive->event(_state->renderer, event);
     _state->article->event(event);
     return false;
 }
@@ -236,6 +252,8 @@ bool NewsPage::takeMenuRequest() { return std::exchange(_state->returning, false
 std::optional<std::string> NewsPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> NewsPage::registrations() const {
     auto values = _state->article->registrations();
+    const auto &archive = _state->archive->registrations();
+    values.insert(values.end(), archive.begin(), archive.end());
     const auto &buttons = _state->controls.registrations();
     values.insert(values.end(), buttons.begin(), buttons.end());
     return values;

@@ -158,7 +158,8 @@ if __name__ == "__main__":
         if "--capture" in sys.argv:
             destination = Path(sys.argv[sys.argv.index("--capture") + 1])
             destination.mkdir(parents=True, exist_ok=True)
-            for capture in root.glob("*-help.bmp"):
-                shutil.copy2(capture, destination / capture.name)
+            for pattern in ("news-reader.bmp", "*-help.bmp"):
+                for capture in root.glob(pattern):
+                    shutil.copy2(capture, destination / capture.name)
         if result.returncode:
             raise RuntimeError(result.stderr)
