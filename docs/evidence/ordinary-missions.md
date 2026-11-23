@@ -2401,6 +2401,8 @@ resolving the retained note ID to revised text.
 with a 20-byte stride. Kind 7's name pointer at `0x08204b0c` points to the
 File Server label. `LanMonitor::Update` includes 7 in the administrator wake
 test. The label and wake test establish recognition of the numeric kind.
+The same table supplies the labels Switch for kind 3 and Mail Server for
+kind 6.
 
 In the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`, the
 13 callers of typed `LanCluster::AddLanSystem` `0x081264d0` pass kinds 1, 2,
@@ -2423,10 +2425,12 @@ disassembly identify 13 direct calls to the typed cluster overload
 call references. The loader at `0x004caf20` calls the named generators for
 authored node types, with no File Server path in that dispatch.
 
-The macOS retail 1.6.9 application and its bundled Mac demo also returned
-empty `data/lans/*.txt` listings through the macOS resource mount. The
-retail application's decoded LAN list was empty. Ghidra's `/macOS/Uplink`
-program and the retail Mach-O both have SHA-256
+The macOS retail 1.6.9 application has no decoded `data/lans/*.txt`
+member. The six-archive macOS mount also returns an empty result for the
+bundled Mac demo. A direct read of the demo's eight archives finds the
+same `sample.txt` in `patch.dat`, outside that mount. The bundled Linux
+demo's seven archives have the same single member and hash.
+Ghidra's `/macOS/Uplink` program and the retail Mach-O both have SHA-256
 `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
 In saved revision `1792887617858:2b0e7620:3`, the loader at `0x1000f95b0`
 dispatches the same 13 tags and has no File Server branch. The node
@@ -2446,6 +2450,17 @@ The generator at `0x004546b0` refers to File Server screen text and inserts
 kind 5, a main server. The Windows resource mount resolves the same
 `data/lans/sample.txt` hash as Linux. Its 16 nodes consist of routers,
 hubs, locks, authentication servers, main servers, modems and terminals.
+
+Read-only ELF disassembly of the bundled Linux x86 1.31 demo extends the
+search to an earlier build. Its SHA-256 is
+`74b6f135b90d0ae23e7a3b6ec9ff3808955aff9c396c127a4665e107cfc0c08d`.
+The typed cluster insertion at `0x08108d20` has 13 direct calls with
+kinds 1, 2, 4, 5 and 8 through 16. The typed computer overload at
+`0x080f40b0` has no direct call or jump reference. The LAN builder
+references the File Server menu text and reaches typed insertion at
+`0x08107aae` with kind 5. The generic object factory at `0x08055975`
+allocates a node without supplying its kind. These checks cover
+constructor call sites and archived LAN definitions.
 
 `CreateUplinkObject` `0x080572b0` can allocate a generic
 `LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind

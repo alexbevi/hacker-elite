@@ -56,6 +56,7 @@ show authored status, including catalog-backed fax clues. The pinned Linux
 binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot).
 The Linux, macOS and Windows retail inspections still leave its playable
 screens and permissions to recover from a captured native instance.
+The bundled 1.31 Linux demo calls the same set of typed constructors.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes
 use generated numbers.
