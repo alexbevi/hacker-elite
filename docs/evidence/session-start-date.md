@@ -355,9 +355,23 @@ order 1, 2, 3, 4, 6, 8 and 9 after the computer and person updates.
 | Type 6, NPC uptake | 1 | 1 |
 | Types 3, 4, 8 and 9 combined | 0 | 0 |
 
-The runs reached warm-up with different generated worlds and RNG states.
-These totals locate the draw differences by callback. Comparing the
-draws and outcomes within each callback still requires equivalent inputs.
+The computer update in macOS (`0x1000dadf0`) drew 128 times for the
+background-file check and 387 times for the log check. Only a log check
+succeeded, drawing once from 397 locations. Standalone made 517 combined
+checks. Only a file check succeeded, drawing a filename suffix and size.
+The resulting file and log activity depends on the generated hosts and RNG
+state when the sweep starts.
+
+The rank draw for the first mission attempt mapped to 3 percent in macOS
+and 30 percent in standalone. The macOS dispatcher entered its kind-1
+theft branch (`0x1001043b0`) and took the all-files path (`0x100106d80`).
+The standalone rule entered its kind-2 deletion branch and took the
+single-file path. The different draw totals include those different target
+and file decisions. Each NPC uptake callback made one selection draw, from
+28 eligible Agents in macOS (`0x10013a630`) and 29 in standalone.
+
+Full callback outcome replay still requires matching worlds at the start
+of the sweep.
 
 Across the 30 standalone ticks, the mission-generation callback ran once
 on the first tick and twice on each later tick. An independent count from
