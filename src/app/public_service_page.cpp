@@ -105,6 +105,15 @@ struct PublicServicePage::State {
             LanNode *node; // Borrowed from this view's captured topology.
             RemoteText known, unknown, preview;
             std::shared_ptr<Button> button;
+            std::optional<std::array<RemoteText, 3>> bridgeLabels;
+
+            const RemoteText *bridgeLabel(const std::optional<LanIsolationBridge> &bridge) const {
+                if (!bridge || !bridgeLabels) return nullptr;
+                const bool first = bridge->locks[0] == node->id;
+                const bool second = bridge->locks[1] == node->id;
+                if (!first && !second) return nullptr;
+                return &(*bridgeLabels)[first && second ? 2 : first ? 0 : 1];
+            }
         };
         LanView(LanTopology captured, std::uint32_t entry)
             : topology(std::move(captured)), root(entry), current(root), selected(root), inspected(root) {
@@ -707,9 +716,13 @@ struct PublicServicePage::State {
         if (lan->open) buttons.bringToFront(lan->overlay->id());
         lan->previewLabel->bounds = hidden;
         lan->previewLabel->caption.clear();
+        const auto &bridge = lan->topology.find(lan->inspected)->isolationBridge;
         for (const auto &node : lan->nodes) {
-            const bool visible = lan->open && lan->visibility(*node.node);
+            const auto level = lan->visibility(*node.node);
+            const bool visible = lan->open && level;
             node.button->bounds = visible ? node.known.bounds : hidden;
+            const auto *role = visible ? node.bridgeLabel(bridge) : nullptr;
+            node.button->caption = role ? role->text : level == 2 ? node.known.text : level == 1 ? node.unknown.text : "";
             if (!visible) continue;
             buttons.bringToFront(node.button->id());
             if (node.node->id == lan->inspected) {
@@ -737,9 +750,7 @@ struct PublicServicePage::State {
         for (auto &control : lan->nodes) {
             const auto *saved = computer->lanTopology->find(control.node->id);
             if (!saved || saved->visibility == control.node->visibility) continue;
-            const auto level = saved->visibility;
-            control.button->caption = level == 2 ? control.known.text : level == 1 ? control.unknown.text : "";
-            control.node->visibility = level;
+            control.node->visibility = saved->visibility;
             changed = true;
         }
         if (changed) setLanControls();
@@ -1124,8 +1135,6 @@ struct PublicServicePage::State {
             auto preview = prepare(key, RemoteTextStyle::Button, previewBounds);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
-            const auto level = lan->visibility(node);
-            button->caption = level == 2 ? known.text : level == 1 ? unknown.text : "";
             lanAction(button, [id = node.id](State &s) {
                 const auto previous = s.lan->path.size();
                 s.lan->select(*s.lan->topology.find(id));
@@ -1142,7 +1151,15 @@ struct PublicServicePage::State {
                     s.session.targetLanTool(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
                 s.setLanControls();
             });
-            lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(preview), std::move(button)});
+            std::optional<std::array<RemoteText, 3>> bridgeLabels;
+            if (node.lock && lan->bridge) {
+                bridgeLabels.emplace(std::array{
+                    prepare("view.bridge-lock-a", RemoteTextStyle::Button, bounds),
+                    prepare("view.bridge-lock-b", RemoteTextStyle::Button, bounds),
+                    prepare("view.bridge-lock-both", RemoteTextStyle::Button, bounds)});
+            }
+            lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(preview),
+                                  std::move(button), std::move(bridgeLabels)});
         }
         syncLanPage();
     }
@@ -1220,7 +1237,8 @@ struct PublicServicePage::State {
                 (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
             const auto id = node.node->id;
             const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
-            const bool related = controller || guard || authLock == id;
+            const auto *bridgeLabel = node.bridgeLabel(inspected.isolationBridge);
+            const bool related = controller || guard || authLock == id || bridgeLabel;
             if (!visibility && !related) continue;
             const auto bounds = node.known.bounds;
             check(SDL_SetRenderClipRect(&renderer, &bounds));
@@ -1228,8 +1246,9 @@ struct PublicServicePage::State {
                 const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
                                    lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
                 backgrounds.button(bounds, style);
-                painter.draw(visibility == 2 ? node.known : node.unknown);
+                if (!bridgeLabel) painter.draw(visibility == 2 ? node.known : node.unknown);
             }
+            if (bridgeLabel) painter.draw(*bridgeLabel);
             const bool administrator = visibility && pursuit.administrator == node.node->id;
             if (administrator || related) {
                 if (administrator) check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));

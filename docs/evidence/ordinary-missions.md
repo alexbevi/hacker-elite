@@ -2720,6 +2720,10 @@ dispatch `Script82` `0x0805d410` and `Script83` `0x0805d070`.
 Both require the current node to be kind 10 on the active LAN. They read the
 first and second lock indices at offsets 0x24 and 0x28. Enable writes 1 to
 the first lock's primary flag and 0 to the second's. Disable writes 0 then 1.
+In revision `1792877132011:57ded7a6:8`, `SelectSystem` `0x08077fe0` builds
+distinct lock markers from those two offsets, before any command runs.
+The standalone preview uses slot labels so it stays accurate with a replacement
+rule. The bridge journey checks both markers before using Enable.
 Invalid sparse indices are skipped. Each command tests the lock it closes via
 `LanMonitor::IsInConnection` `0x08119310`.
 

@@ -1279,7 +1279,10 @@ The selected `org.hackerelite.base:world.lan-isolation` provider uses
 lan-isolation-v1, behaviors-v1, API 1 and null state_schema. Its `apply(enable)`
 operation shares the [lock hosts](#captured-lan-authentication-servers-and-locks).
 Only slots 0 and 1 are available, and the only writable field is `enabled`.
-Each slot is a nullable lock node reference on the same computer.
+Each slot is a nullable lock node reference on the same computer. Inspecting
+the bridge in LAN View marks the assigned nodes as Lock A and Lock B. If both
+slots point to one node, it receives one combined marker. Inspecting the bridge
+does not discover the locks or change their state.
 
 The default Enable closes the first lock and opens the second. Disable opens
 the first and closes the second. The provider reports whether the staged path

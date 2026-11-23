@@ -1969,6 +1969,16 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(pixels && lanRelationshipMarker(*pixels, bounds.x, bounds.y + 10) && game.lanPath().back() == first,
             "Inspecting the bridge's lock did not mark its controller on the staged route");
     clickNode(bridge);
+    const auto lockA = t.button("lansystem " + std::to_string(first));
+    const auto lockB = t.button("lansystem " + std::to_string(second));
+    require(lockA->caption == "Lock A" && lockB->caption == "Lock B" &&
+            !lockEnabled(first) && lockEnabled(second) && game.currentLanNode()->id == router,
+            "Bridge inspection did not show the ordered lock slots without operating them");
+    t.desktop.draw();
+    pixels.reset(SDL_RenderReadPixels(&renderer, nullptr));
+    require(pixels && lanRelationshipMarker(*pixels, lockA->bounds.x, lockA->bounds.y + 10) &&
+            lanRelationshipMarker(*pixels, lockB->bounds.x, lockB->bounds.y + 10),
+            "Bridge inspection did not outline both lock slots");
     t.click("lan_connect");
     require(game.currentLanNode()->id == bridge && !game.remoteIdentity() &&
             t.button("lan_enable_bridge")->bounds.w > 0 && !game.canOperateLanLocks(),
