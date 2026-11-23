@@ -59,6 +59,13 @@ establishes this opening order:
    subsequent dispatch.
 2. `WorldGenerator::GenerateAll` `0x08162650` generates the specific world,
    the Player and the random world, then loads dynamic assets.
+   `GeneratePlayer` `0x08155e70` resets the Player route, appends the Uplink
+   public server and calls `Connection::Connect` `0x08120520` before random-world
+   generation. Connect sets the remote host and appends a local route log
+   (type 4) and a remote connection log (type 2) at the opening date.
+   These calls were rechecked in Linux revision `1792877132011:57ded7a6:8`.
+   Standalone runs warm-up on a disconnected candidate, so that sweep does
+   not see those opening connection logs.
    The [fixed-site phase](initialized-computers.md#remaining-fixed-site-births)
    constructs the fixed game site's company and services before its computer.
    `GenerateLocalMachine` `0x081557a0` creates localhost at `(284, 73)`.
@@ -103,6 +110,15 @@ establishes this opening order:
    A on zero. Draw again only after that call returns, then run starter B
    on zero. Compare the date with midnight on 24 March. Equality or overshoot
    exits the loop after both gates. There is no final world update in this loop.
+
+The macOS 1.6.9 reference `/macOS/Uplink` at revision
+`1792887617858:2b0e7620:3` matches the Linux draw order at New Game entry.
+`0x100010b00` draws four times with bound 254 before constructing the world.
+Its warm-up calls the world update before draws with bounds 12, 60, 5 and 5,
+with the first optional starter call between the two gates. The bounded
+draw routine at `0x10011ac10` calls the platform `rand`. Startup
+`0x1000cdb80` seeds it from wall-clock time. The draws inside world
+generation and the update callbacks remain unverified end to end.
 
 `GenerateSimpleStartingMissionA` `0x0815a520` and B `0x0815a450` draw
 an employer and a low-security type-2 target. If they share an owner, the
