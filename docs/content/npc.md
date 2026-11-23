@@ -760,8 +760,10 @@ RNG and queue removal together after complete-world guards. Existing person,
 mailbox, host and record owners keep their addresses. Stale, discarded and failed
 commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
-committed hop/retirement diagnostics. Opening preserves known queues
-and does not replay attempts. Checked uptake supplies new named attempts.
+committed hop/retirement diagnostics. New-session warm-up dispatches due
+attempts. Reopening retains the saved queues and pending attempts for the
+next eligible world update. Checked uptake supplies new named attempts.
+[Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.
 Active tracing composes the same caught phases without
 this caller's selected status admission.

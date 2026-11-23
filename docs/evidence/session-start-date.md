@@ -636,6 +636,38 @@ the seven-day gate. The macOS trace establishes draw branches and delays.
 Comparing the chosen Agents and offers across builds requires matched boards
 and actor cohorts.
 
+#### Comparing NPC attempts during warm-up
+
+In macOS 1.6.9, the scheduled attempt at `0x100140900` resolves the saved
+Agent name and calls the queue-head dispatcher at `0x1000d0cc0`. The
+dispatcher consumes the head after its case runs. Its kind-1 and kind-2
+handlers at `0x1000d0e40` and `0x1000d0f70` establish a connection only for
+raw ALL objectives. Their shared connection draws the relay count at
+`0x1000d1bbb` and later chooses the cleanup segment at `0x1000d1c65`.
+The theft and deletion consequence draws return to `0x1000f7294` and
+`0x1000f7188`, respectively. Revision `1792887617858:2b0e7620:3`.
+
+The seed-123456 macOS trace shows three such connections during warm-up.
+One ALL deletion used two relays. The two ALL thefts used four and two
+relays. The four-relay theft drew 21 at the consequence gate and entered
+investigation generation. The other two drew 56 and 69, above the gate.
+The draw trace reveals the active connection cases. Native no-op
+attempts and resulting file and log banks remain unverified.
+
+The standalone probe matched 51 attempts to the Agents and deadlines
+from the earlier uptake capture. All 51 consumed their current queue head.
+The 29 named-file jobs and 14 financial or record jobs did so without
+other world changes or RNG draws. Three ALL thefts preserved their target
+file banks and published three news items. Five ALL deletions cleared 96
+files while retaining their banks' capacities. The eight connections
+appended 46 route logs. Three attempts published investigation offers.
+Together the active attempts used 130 draws.
+
+The final second pass queued one already-due attempt after detaching its
+due prefix. A separate probe published the first save, reopened it in a
+fresh process, and verified the same event sequence, deadline, Agent and
+queue head. The first live world update consumed that event and its head.
+
 #### Comparing housekeeping and interest during warm-up
 
 The macOS type-8 handler at `0x100145630` visits computer logs through

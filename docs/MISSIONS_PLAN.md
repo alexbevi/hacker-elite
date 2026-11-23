@@ -33,7 +33,8 @@ and [financial missions](evidence/financial-missions.md).
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference and replays the captured draw
   sequence on controlled company histories. The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
-  counts dispatches and handoffs across the full warm-up in each run. The
+  counts dispatches and handoffs across the full warm-up. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
+  checks the resulting queue heads, ALL-file effects and the first-save carryover. The
   [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
   [housekeeping and interest comparison](evidence/session-start-date.md#comparing-housekeeping-and-interest-during-warm-up)
