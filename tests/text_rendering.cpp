@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/text_renderer.h"
+#include "debug/log.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -66,6 +67,8 @@ void expectFrame(SDL_Renderer &renderer, const Canvas &expected) {
 }
 
 void run(const std::filesystem::path &path, bool native) {
+    const auto graphics = std::uint64_t{1} << static_cast<unsigned>(HackerElite::Debug::Component::Graphics);
+    HackerElite::Debug::configure({3, graphics});
     HackerElite::Font font(HackerElite::Detail::readFile(path, HackerElite::Detail::maxResourceBytes), 12);
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
         native ? SDL_CreateWindow("Hacker Elite text check", 64, 64, 0) : nullptr, SDL_DestroyWindow);
@@ -166,6 +169,19 @@ void run(const std::filesystem::path &path, bool native) {
     paint(expected, {40, 33, 4, 6}, background);
     expectFrame(*previewRenderer, expected);
     std::cout << "Text preview canvas: software, 1024x768\n";
+
+    HackerElite::Debug::configure({});
+    check(SDL_SetNumberProperty(SDL_GetRendererProperties(previewRenderer.get()),
+                                SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, 1));
+    HackerElite::TextRenderer uncachedText(*previewRenderer, font);
+    try {
+        uncachedText.drawLegacy("A", 20, 40, red);
+    } catch (const std::runtime_error &error) {
+        if (!std::string_view(error.what()).starts_with("Create image texture (HE-"))
+            throw;
+        return;
+    }
+    throw std::runtime_error("Expected SDL to reject a glyph larger than its texture limit");
 }
 
 } // namespace

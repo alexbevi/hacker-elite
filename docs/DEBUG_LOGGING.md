@@ -69,7 +69,7 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | general | Startup, shutdown and slow frame phases. |
 | resources | Mounts, precedence, resource origins and decode failures. |
 | content | Dependencies, replacements, selected providers, catalogs and identity. |
-| graphics | Renderer/viewport, texture/font preparation and layout bounds. |
+| graphics | Renderer/viewport, SDL texture failures, font setup and layout bounds. |
 | sound | Output setup, track/effect transitions and playback failures. |
 | scripts | VM preparation, failed loads/exports/contracts, cancellation and budgets. |
 | ui | Published frontend views, control replacement and modal lifetime. |
@@ -81,6 +81,12 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
 | world | Initialization, time changes, purchases, mail and recurring interest. |
 | mission | Admission, Contact negotiation, assignment, progress, outcomes and stats. |
+
+Successful texture uploads stay quiet at every verbosity. If SDL fails a
+texture operation, the graphics error identifies the failed step, texture
+type (image, glyph mask or button background), source dimensions, sampling
+mode, renderer and SDL reason. Glyph mask diagnostics omit the glyph ID and
+the text being rendered.
 
 Use `./hacker-elite -vv --debug mission` for admission and Contact decisions.
 Level 1 distinguishes published outcomes from rejected or interrupted actions.

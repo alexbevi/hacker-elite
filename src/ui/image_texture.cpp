@@ -1,26 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/image_texture.h"
-#include "debug/log.h"
+#include "debug/error_report.h"
 
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace HackerElite {
 namespace {
 
-void checkSdl(bool success, const char *operation) {
-    if (!success) {
-        HE_DEBUG(1, Debug::Component::Graphics, "Texture operation failed stage=%s", operation);
-        throw std::runtime_error(std::string(operation) + ": " + SDL_GetError());
+const char *purposeName(TexturePurpose purpose) {
+    switch (purpose) {
+    case TexturePurpose::Image: return "image";
+    case TexturePurpose::GlyphMask: return "glyph-mask";
+    case TexturePurpose::ButtonBackground: return "button-background";
     }
+    return "unknown";
 }
 
 } // namespace
 
-ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image, ImageSampling sampling)
+void ImageTexture::checkSdl(bool success, const char *operation, std::source_location origin) const {
+    if (success)
+        return;
+
+    const std::string reason = SDL_GetError();
+    const auto *rendererName = SDL_GetRendererName(_renderer);
+    auto detail = std::string("texture=") + purposeName(_purpose) + " size=" +
+        std::to_string(_width) + "x" + std::to_string(_height) +
+        " sampling=" + (_sampling == ImageSampling::Nearest ? "nearest" : "linear") +
+        " renderer=" + (rendererName ? rendererName : "unknown") + " sdl=" + reason;
+    Debug::ErrorReport report(Debug::Component::Graphics, "texture.sdl-failed", std::move(detail), 0, origin);
+    report.frames.emplace_back(operation);
+    report.log();
+    throw std::runtime_error(std::string(operation) + " (" + Debug::errorReferenceText(report.reference) + "): " + reason);
+}
+
+ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image, ImageSampling sampling, TexturePurpose purpose)
     : _renderer(&renderer), _texture(nullptr, SDL_DestroyTexture),
-      _width(static_cast<int>(image.width)), _height(static_cast<int>(image.height)) {
+      _width(static_cast<int>(image.width)), _height(static_cast<int>(image.height)),
+      _sampling(sampling), _purpose(purpose) {
     image.validate();
     if (sampling!=ImageSampling::Nearest && sampling!=ImageSampling::Linear)
         throw std::invalid_argument("Unknown image sampling mode");
@@ -29,7 +49,6 @@ ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image, ImageSamp
         checkSdl(false, "Create image texture");
     checkSdl(SDL_UpdateTexture(_texture.get(), nullptr, image.rgba.data(), _width * 4), "Upload image pixels");
     checkSdl(SDL_SetTextureScaleMode(_texture.get(), sampling==ImageSampling::Nearest?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR), "Set image sampling");
-    HE_DEBUG(3, Debug::Component::Graphics, "Texture prepared size=%dx%d sampling=%u", _width, _height, static_cast<unsigned>(sampling));
 }
 
 void ImageTexture::draw(int x, int y, ImageDrawMode mode, Rgb tint, std::uint8_t opacity) const {

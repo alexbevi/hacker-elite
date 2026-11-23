@@ -96,7 +96,7 @@ void TextRenderer::drawGlyph(std::size_t font, const Glyph &glyph, std::int64_t 
         Image image{glyph.width, glyph.height, {}};
         image.rgba.assign(Detail::imageByteCount(image.width, image.height, "Glyph texture"), 255);
         for (std::size_t i = 0; i < glyph.mask.size(); ++i) image.rgba[i * 4 + 3] = glyph.mask[i];
-        entry = cache.try_emplace(glyph.index, *_renderer, image).first;
+        entry = cache.try_emplace(glyph.index, *_renderer, image, ImageSampling::Nearest, TexturePurpose::GlyphMask).first;
     }
     // Per-draw opacity multiplies glyph coverage; every draw resets the cached texture modulation.
     entry->second.draw(static_cast<int>(x), static_cast<int>(y), ImageDrawMode::Blend, color, opacity);

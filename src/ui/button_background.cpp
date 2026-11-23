@@ -6,6 +6,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace HackerElite {
 Image makeButtonBackground(int width, int height, ThemeColor a, ThemeColor b) {
@@ -44,7 +45,8 @@ void ButtonBackgrounds::background(SDL_Rect bounds, int palette) {
     auto found = _backgrounds.find(key);
     if (found == _backgrounds.end()) {
         auto image = makeButtonBackground(bounds.w, bounds.h, _palettes[palette][0], _palettes[palette][1]);
-        found = _backgrounds.emplace(key, std::make_unique<ImageTexture>(*_renderer, image)).first;
+        auto texture = std::make_unique<ImageTexture>(*_renderer, image, ImageSampling::Nearest, TexturePurpose::ButtonBackground);
+        found = _backgrounds.emplace(key, std::move(texture)).first;
     }
     found->second->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
 }
