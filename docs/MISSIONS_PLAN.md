@@ -11,7 +11,9 @@ and [financial missions](evidence/financial-missions.md).
   actions, objectives, replies, outbreak and recovery responses, and endings.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
-- Verify the full native opening RNG draw sequence and finish the remaining
+- Compare standalone opening draws with the [recorded macOS
+  opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
+  world construction and the warm-up callbacks. Finish the remaining
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
   cover the four pre-world RNG draws, warm-up, the nine opening notification

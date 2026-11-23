@@ -119,8 +119,7 @@ The macOS 1.6.9 reference `/macOS/Uplink` at revision
 Its warm-up calls the world update before draws with bounds 12, 60, 5 and 5,
 with the first optional starter call between the two gates. The bounded
 draw routine at `0x10011ac10` calls the platform `rand`. Startup
-`0x1000cdb80` seeds it from wall-clock time. The draws inside world
-generation and the update callbacks remain unverified end to end.
+`0x1000cdb80` seeds it from wall-clock time.
 
 `GenerateSimpleStartingMissionA` `0x0815a520` and B `0x0815a450` draw
 an employer and a low-security type-2 target. If they share an owner, the
@@ -169,6 +168,41 @@ top-down yields zero there and would require another pair of coordinates. A dire
 comparison of both orders with the same filter found zero red-channel
 differences for the original and DEFCON masks from the Humble Linux x86
 and macOS 1.6.9 datasets. All four source rasters were 256×256.
+
+### Recorded macOS opening draws
+
+Local captures recorded calls to `rand()` from the macOS 1.6.9 game
+executable, from entry to `Game::NewGame` at `0x100010b00` through its
+return to `0x100013d55`. LLDB delimited the capture and redirected the
+game's writable paths to a temporary profile directory. A trace library
+recorded the game call sites, integer bounds where present, and raw libc
+results for the controlled run. The re-signed test copy retained the retail
+`__TEXT,__text` section byte for byte. Its section SHA-256 was
+`a28f6a89a9955bbec74e193401b6245d36be41598076587dbab1a29b36200fe5`.
+
+| Measurement | Native wall-clock seed | Seed 123456 at New Game entry |
+| --- | ---: | ---: |
+| Observed calls to `rand()` | 84,348 | 86,354 |
+| Calls through the bounded wrapper at `0x10011ac10` | 40,713 | 41,771 |
+| Normal draws of 12 calls each at `0x10011ac70` | 3,632 | 3,711 |
+| Rank-weighted mission draws at `0x10000a510` | 51 | 51 |
+| Calls before the first warm-up hour draw | 59,114 | 60,670 |
+| Warm-up iterations | 31 | 31 |
+| Calls after the final starter gate | 0 | 174 |
+
+All 86,354 raw outputs in the controlled run matched an independent replay
+of macOS libc from seed 123456. A second run at that seed reproduced the
+same call sites, bounds and raw values. Both seeds began with four draws of
+bound 254 and used the order 12, 60, 5, 5 at the four direct warm-up call sites.
+Each made 21 rank-weighted mission draws by the first hour draw. The controlled
+repeat placed 20 of them before the first `World::Update` call and one inside
+it. That update used 4,755 draws and advanced the date from midnight to
+00:00:01 on 24 February. `Date::Update` can advance the date using elapsed
+time in retail. Standalone warm-up uses deterministic dates.
+The controlled run advanced the stream through the final starter candidate
+before returning. These runs cover the retail New Game path before
+registration. The standalone comparison across world construction and
+update callbacks remains open.
 
 ### Opening notifications and object updates
 
@@ -498,7 +532,9 @@ The case runs through scheduled delivery-server births using the opening's
 supplied world source.
 On synthetic assets, `session-startup-contract` checks
 the warm-up, the first-save deadlines and insertion order for all nine
-ordinary notifications, and saved world reopening. The complete native RNG
-draw sequence and remaining campaign notification outcomes are still open.
+ordinary notifications, and saved world reopening. [Recorded macOS opening
+draws](#recorded-macos-opening-draws) provide a retail reference. The
+standalone draw comparison and remaining campaign notification outcomes are
+still open.
 [Session opening](../content/sessions.md#session-starting-date-and-world-warm-up),
 [startup driver](../../tests/session_startup.py).
