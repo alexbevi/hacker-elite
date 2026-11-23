@@ -381,8 +381,10 @@ returns elapsed game seconds when both the date and plot list are known, or
 -1 otherwise. `shutdown_infected(computer)` requires a captured positive
 version, date and file and log banks on a running computer. It puts the computer
 offline, empties both banks and removes the address from the plot list if
-present. The computer retains its version and date for later offline recovery.
-The shutdown preserves the deletion flag that was already recorded.
+present. Formatting the file bank marks deletion pending. The computer retains
+that flag, its infection version and date until
+[offline recovery](security.md#selected-offline-recovery). Runtime v394 records
+the pending deletion on timed shutdown.
 
 The default invokes this operation for versions above 1.0 strictly after
 180 seconds. After emptying the banks and updating the plot list, the

@@ -3199,6 +3199,12 @@ Body 101 captures the date when a scene starts a new infection. The
 bank clearing, selected plot notification and disconnect. The sweep resumes
 ordinary log activity after those effects.
 
+On Linux revision `1792877132011:57ded7a6:8`, timed shutdown calls
+`DataBank::Format` `0x08112ca0` after clearing the running flag. Format sets
+`DataBank+0x24`, the pending deletion byte at `Computer+0x114`. The timed
+shutdown leaves it set. The later infected-offline branch of
+`Computer::CheckForSecurityBreaches` `0x0810aec0` clears it after disinfection.
+
 The running branch draws computer masks 2 and 6 before it calls either
 transmission. `GetRandomComputer` `0x0815a0d0` keeps ordered name occurrences
 and filters by the running, targetable, type and company facts. Both masks

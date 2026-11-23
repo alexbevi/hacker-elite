@@ -217,10 +217,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
                 stopped.running = false;
-                auto &bank = *candidate.hosts[update.host].files;
-                const bool deletionPending = bank.formatted();
-                bank.format();
-                if (!deletionPending) bank.acknowledgeDeletion();
+                candidate.hosts[update.host].files->format();
                 stopped.logs.emplace();
                 std::erase(*candidate.plotInfections, stopped.address);
                 if (hasPlotRecoveryAfterShutdown(content)) {

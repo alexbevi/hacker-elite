@@ -153,10 +153,11 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     require(draws.draw(0, 999) != 0 && draws.draw(0, 999) != 0, "Infection fixture must avoid ambient insertion");
     const auto &stopped = *state.findComputer(active);
     const auto &receiver = *state.findComputer(empty);
+    require(state.findHost(active)->files->entries().empty() && state.findHost(active)->files->formatted(),
+            "Timed infection did not format the source bank and mark deletion pending");
     require(!stopped.running && stopped.revelationVersion == 1.25f && stopped.revelationDate == 100 &&
                 *state.plotInfections == std::vector<std::string>{empty} && stopped.logs->entries().empty() &&
                 receiver.running && receiver.revelationVersion == 1.25f && receiver.revelationDate == state.date &&
-                state.findHost(active)->files->entries().empty() && !state.findHost(active)->files->formatted() &&
                 state.randomSeed == draws.state() && state.plotInfectionAttempts == 1,
             "Transmission changed the singleton draw order or counted an already infected target");
     for (const auto trace : {PlotTrace::Tracing, PlotTrace::Traced}) {
@@ -325,6 +326,8 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
     require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.caught() && !change.state().connected &&
                 state.sameWorld(before), "Infected shutdown did not precede the due physical trace hop");
     const auto &preview = change.state();
+    require(!host.files->formatted() && preview.findHost(authoredAddress)->files->formatted(),
+            "Timed shutdown must stage the pending deletion flag before publication");
     const auto &logs = preview.findComputer(authoredAddress)->logs->entries();
     require(logs.size() == 2 && logs.front().visible && logs.front().visible->type == 3 &&
                 logs.back().visible && logs.back().visible->type == 1,
@@ -340,12 +343,16 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
                 state.plotInfections->empty() && state.findHost(authoredAddress)->files->entries().empty() &&
                 state.sameWorld(expected),
             "Infected shutdown did not publish the offline host, empty bank and disconnected route");
+    const auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+    require(saved.sameWorld(state) && saved.findHost(authoredAddress)->files->formatted(),
+            "Timed shutdown lost its pending deletion on reopen");
     auto recovery = session.prepareSecurityReset();
     session.commitSecurity(recovery);
     const auto &reopened = *state.findComputer(authoredAddress);
     require(reopened.running && reopened.revelationVersion == 0.0f && !reopened.revelationDate &&
+                !state.findHost(authoredAddress)->files->formatted() &&
                 state.news->size() == before.news->size() + 2 && state.news->front().type == 999998,
-            "Offline sweep did not deliver the second callback with its own phase");
+            "Offline sweep did not consume pending deletion and deliver its callback without a destruction report");
 }
 void verifyTransmissionFallback(GameSession &session, const ContentSet &content) {
     auto &state = *session.state();
