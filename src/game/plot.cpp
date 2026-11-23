@@ -28,6 +28,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
 constexpr std::string_view admissionTarget = "org.hackerelite.base:world.plot-scene-admission";
+constexpr std::string_view visitTarget = "org.hackerelite.base:world.plot-site-visit";
 constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
 constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
@@ -74,7 +75,7 @@ void shutdownInfectedComputer(SessionState &candidate, SessionComputer &computer
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion && !state.plotFaction &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
-                state.worldSchedule->pendingPlots.empty(),
+                !state.plotSiteVisited && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -132,6 +133,26 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         return candidate;
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Plot opening failed: " + selected.provider);
+    }
+}
+void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
+                         ScriptCancellation cancellation) {
+    if (candidate.plotSiteVisited || !candidate.plotRevelationVersion || !content.providers().contains(visitTarget)) return;
+    const auto *computer = candidate.findComputer(destination);
+    if (!computer) return;
+    const auto selected = content.behavior(visitTarget);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-site-visit-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && exports.contains("visits") &&
+                exports.at("visits").arguments == std::vector{String} && exports.at("visits").result == Boolean,
+            "Plot site visits require stateless visits(company) -> boolean");
+    try {
+        auto rule = content.activate(visitTarget, {}, cancellation);
+        const std::array<ScriptValue, 1> args{computer->company};
+        candidate.plotSiteVisited = std::get<bool>(rule->invoke("visits", args, cancellation));
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Plot site visit failed: " + selected.provider);
     }
 }
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule) {

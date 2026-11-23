@@ -61,11 +61,16 @@ def fixtures(root, base):
     manifest = gameplay_pack(scene_pack)
     manifest["id"] = "org.example.opening-scene"
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-    manifest["requires"].append("plot-scene-v4")
+    manifest["requires"].extend(("plot-scene-v4", "plot-site-visit-v1"))
     scene = copy.deepcopy(model["behaviors"]["world.plot-scene"])
     scene["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"scene": scene}
-    manifest["replacements"] = {"org.hackerelite.base:world.plot-scene": "scene"}
+    visit = copy.deepcopy(model["behaviors"]["world.plot-site-visit"])
+    visit["script"] = scene["script"]
+    manifest["behaviors"] = {"scene": scene, "visit": visit}
+    manifest["replacements"] = {
+        "org.hackerelite.base:world.plot-scene": "scene",
+        "org.hackerelite.base:world.plot-site-visit": "visit",
+    }
     write_json(scene_pack / "manifest.json", manifest)
     write_json(scene_pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
         "audit-headline": "Relay audit begins",
@@ -93,7 +98,7 @@ def fixtures(root, base):
         error("Unexpected opening scene")
     end
     return nil
-end}''')
+end, visits=function(company) return company == "Uplink" end}''')
     for name in ("activity-custom", "activity-error", "activity-infection-error"):
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)

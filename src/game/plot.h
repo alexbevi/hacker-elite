@@ -8,6 +8,8 @@ inline constexpr std::string_view plotSceneTarget = "org.hackerelite.base:world.
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 ScriptCancellation cancellation = {});
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
+void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
+                         ScriptCancellation cancellation = {});
 struct PlotEffects {
     bool computersChanged = false;
     bool playerGrants = false;

@@ -285,6 +285,12 @@ compatibility notice. It replaces the home under the same name and IP
 with a non-targetable type-16 computer, trace speed zero, trace action 1,
 and a single message screen. It then sets Revelation to `1.0f` and checks
 for the copied research file by exact name in the Player's own file bank.
+`Computer::Computer` at `0x0810b920` constructs new file, log and record
+banks. `World::CreateComputer` at `0x08170b00` binds the new computer to
+the existing virtual location. `MessageScreen::MessageScreen` at
+`0x08110c60` initializes the next page to -1, which the scene leaves in
+place. The file lookup uses `strcmp` through `DataBank::GetData` at
+`0x08112f40`.
 With the file present, ARC sends one message. With the file absent, a
 cancelled warning leads to a saved-lead lookup and a different ARC message;
 a missing lead exits before scheduling. If the warning was uncancelled
@@ -299,8 +305,16 @@ monitors. Owner `PLAYER` and company `ARC` call `PlayerVisitsPlotSites`
 at `0x08143f10`, which sets byte `+0x18c`. This happens at connection,
 before authentication. Plot Save at `0x08144340` writes this byte and
 the following cancellation byte separately. Load at `0x081446f0` reads
-them in the same order. The built-in Act 2 scene and visit trigger remain
-open in standalone.
+them in the same order. The [standalone visit rule](../content/sessions.md#campaign-site-visits)
+records an admitted Player connection before login. The startup test checks
+the default ARC match at the public Andromeda terminal, a refused direct
+dial to the private mainframe and a replacement rule that selects Uplink.
+The Act 2 scene and its mail branches remain open.
+
+The Linux instruction scan for byte operands at `+0x18c` and `+0x18d`
+found the visit branch in Act 2 scene 1 and the cancellation branches in
+Act 1 scenes 7–8 and Act 2 scene 1. Those are the gameplay reads of the two
+bytes identified by the scan. Save and Load also retain them.
 
 ### Company and computer facts
 

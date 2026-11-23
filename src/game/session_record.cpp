@@ -1431,6 +1431,7 @@ Json stateJson(const SessionState &state, unsigned version) {
     if (state.plotFaithVersion) result["plot_faith_version"] = *state.plotFaithVersion;
     if (state.plotFaction) result["plot_faction"] = static_cast<std::int32_t>(*state.plotFaction);
     if (state.plotPhase) result["plot_phase"] = {{"act", state.plotPhase->act}, {"scene", state.plotPhase->scene}};
+    if (state.plotSiteVisited) result["plot_site_visited"] = true;
     if (state.plotVictory) {
         const auto &victory = *state.plotVictory;
         result["plot_victory"] = {{"description", textJson(victory.description)},
@@ -1485,7 +1486,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 110 && value.contains("plot_faction") ? "plot_faction" : nullptr,
             version >= 111 && value.contains("plot_phase") ? "plot_phase" : nullptr,
             version >= 112 && value.contains("plot_victory") ? "plot_victory" : nullptr,
-            version >= 113 && value.contains("plot_recovery_gate") ? "plot_recovery_gate" : nullptr);
+            version >= 113 && value.contains("plot_recovery_gate") ? "plot_recovery_gate" : nullptr,
+            version >= 121 && value.contains("plot_site_visited") ? "plot_site_visited" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1523,6 +1525,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     if (version >= 113 && value.contains("plot_recovery_gate"))
         result.plotRecoveryGate = boolean(value.at("plot_recovery_gate"));
+    if (version >= 121 && value.contains("plot_site_visited"))
+        result.plotSiteVisited = boolean(value.at("plot_site_visited"));
     if (version >= 99 && value.contains("plot_agents")) {
         const auto &roles = value.at("plot_agents");
         require(roles.is_array() && !roles.empty() && roles.size() <= maxPlotRoles);
@@ -1869,6 +1873,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
                     &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
         if (mixedPlotScenes) version = 120;
+        if (value.plotSiteVisited) version = 121;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1891,7 +1896,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 120))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 121))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

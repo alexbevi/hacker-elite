@@ -450,6 +450,56 @@ void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t f
                 (plot.date - first) % 3600 == 0 && plot.sequence < state.worldSchedule->nextSequence,
             "Startup lost the Act 1 scene 2 date or insertion identity");
 }
+
+void verifyPlotSiteVisit(const fs::path &root, const ContentSet &content, const OnboardingProfile &profile,
+                        const Resources::Reader &reader, std::string_view qualifyingCompany) {
+    const auto path = root / ("plot-site-visit-" + std::string(qualifyingCompany));
+    fs::copy(root / "active", path, fs::copy_options::recursive);
+    const SessionStorage storage(path);
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    auto &world = *game.state();
+    world.bootComplete = true;
+    require(!world.plotSiteVisited, "An older record inferred a campaign visit");
+
+    const auto &computers = world.companyWorld->computers;
+    const auto mainframe = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
+    const auto terminal = std::ranges::find(computers, "Andromeda Access Terminal", &SessionComputer::name);
+    require(mainframe != computers.end() && terminal != computers.end() && terminal->company == "ARC",
+            "The startup world is missing ARC's private or public endpoint");
+    const auto privateArc = mainframe->address;
+    const auto arc = terminal->address;
+    const auto uplink = world.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
+    const auto &ignored = qualifyingCompany == "ARC" ? uplink : arc;
+    const auto &qualifying = qualifyingCompany == "ARC" ? arc : uplink;
+
+    auto outside = game.prepareConnection({"127.0.0.1", ignored}, true, content);
+    require(outside.connected() && outside.state() && !outside.state()->plotSiteVisited,
+            "An unrelated connection staged a campaign visit");
+    game.commitConnection(outside);
+    require(!world.plotSiteVisited, "An unrelated connection recorded a campaign visit");
+
+    auto denied = game.prepareConnection({"127.0.0.1", privateArc}, true, content);
+    require(denied.outcome() == ConnectionOutcome::Private && denied.state() && !denied.state()->plotSiteVisited,
+            "A refused direct dial to the ARC mainframe staged a visit");
+    auto inside = game.prepareConnection({"127.0.0.1", qualifying}, true, content);
+    require(inside.connected(), "The startup fixture could not dial the qualifying public endpoint");
+    require(inside.state() && inside.state()->plotSiteVisited && !world.plotSiteVisited,
+            "The qualifying dial did not stage the visit on its private candidate");
+    game.commitConnection(inside);
+    require(world.plotSiteVisited && world.connected && world.route.back() == qualifying && !game.remotePrincipal(),
+            "The qualifying visit required authentication or was lost on connection commit");
+
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    require(world.plotSiteVisited && !world.connected, "Disconnect erased the saved campaign visit");
+    game.save(storage, content);
+    const auto restored = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    require(restored.state()->sameWorld(world) && restored.state()->plotSiteVisited,
+            "A reopened session lost the recorded campaign visit");
+}
+
 void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, const IcuData &data,
                                     const SessionState &firstSave, Resources::Reader resources) {
     const auto providers = ContentSet::load({base, root / "boot-fixtures/opening-scene"}, &data);
@@ -518,6 +568,7 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     require(resumed.state()->plotPhase == report &&
                 hasStory(*resumed.state(), "org.example.opening-scene:report-headline"),
             "Reopening failed to dispatch the follow-up with the saved role");
+    verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
 void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -1466,6 +1517,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyAgentDirectoryBank(state);
         const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
+        verifyPlotSiteVisit(root, *shared->content, state.profile, shared->resources->reader(), "ARC");
         verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
         verifyFirstSaveCampaignHandoff(root, base, shared->data, state, shared->resources->reader());
         auto plotInput = state;

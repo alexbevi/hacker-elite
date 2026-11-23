@@ -155,6 +155,7 @@
     "plot-opening-v1",
     "agent-directory-launch-v1",
     "plot-scene-v31",
+    "plot-site-visit-v1",
     "plot-scene-admission-v1",
     "plot-reply-v13"
   ],
@@ -3110,6 +3111,13 @@
       "script": "scripts/plot_scene.lua",
       "exports": {
         "admits": {"function": "admits", "arguments": ["integer", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "world.plot-site-visit": {
+      "script": "scripts/plot_scene.lua",
+      "exports": {
+        "visits": {"function": "visits", "arguments": ["string"], "result": "boolean"}
       },
       "state_schema": null
     },

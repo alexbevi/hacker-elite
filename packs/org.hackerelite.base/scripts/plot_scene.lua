@@ -222,4 +222,8 @@ local function run(date, act, scene)
     return nil
 end
 
-return {admits=admits, run=run}
+local function visits(company)
+    return company == "ARC"
+end
+
+return {admits=admits, run=run, visits=visits}

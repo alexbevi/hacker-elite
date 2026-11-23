@@ -207,6 +207,8 @@ and [test-selection policy](TESTING.md).
   [warning scene](content/sessions.md#personal-computer-mail) honors saved
   cancellation or delivers the ARC link and code. Scene 8 reads that same
   cancellation for its bulletin and saves the first Act 2 deadline.
+  A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
+  before authentication. The visit survives reopening for the next scene.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

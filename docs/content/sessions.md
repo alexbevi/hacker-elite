@@ -522,6 +522,21 @@ pair. A failed callback or rejected publication leaves the phase, queue and
 other effects intact.
 [Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
 
+### Campaign site visits
+
+`plot-site-visit-v1` selects `org.hackerelite.base:world.plot-site-visit`.
+Its host-free `visits(company) -> boolean` receives the admitted Player
+connection's destination company. The base rule checks the raw name `ARC`.
+The connection candidate activates the selected provider through
+`ContentSet::activate`. The visit publishes only on connection commit,
+before authentication. Once recorded, the flag stays set for the session.
+
+Body 121 stores a recorded visit as `plot_site_visited`. Older records start
+without a recorded visit. Only the saved flag or a newly committed visit can
+set the value. Act 2 scene 1 uses the flag in the native game. Its branch
+remains open in standalone.
+[Native visit and branch](../evidence/ordinary-missions.md#act-2-inquiry-transition)
+
 ### Selected campaign endings
 
 `plot-scene-v19` inherits version 18 and adds
@@ -1565,7 +1580,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 120. Body 120 supports [campaign queues
+conversion accepts bodies 1 through 121. Body 121 retains the [campaign site
+visit](#campaign-site-visits). Body 120 supports [campaign queues
 with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
 the selected gateway definition, capacity and value in a scheduled exchange or
 ready transfer.

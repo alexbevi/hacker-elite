@@ -577,6 +577,7 @@ struct SessionState {
     std::optional<float> plotFaithVersion{};
     std::optional<PlotFaction> plotFaction{};
     std::optional<PlotScene> plotPhase{};
+    bool plotSiteVisited = false;
     std::optional<SessionCampaignVictory> plotVictory{};
     std::optional<bool> plotRecoveryGate{};
     std::map<std::string, PersonId, std::less<>> plotAgents;

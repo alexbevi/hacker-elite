@@ -1597,6 +1597,8 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
         outcome = admit(*_authentication);
     }
     if (outcome != ConnectionOutcome::Allowed) { candidate.route = {"127.0.0.1"}; candidate.connected = false; }
+    if (candidate.connected)
+        recordPlotSiteVisit(content, candidate, candidate.computerAddressAt(candidate.route.back()), _security->_cancellation);
     candidate.validate(content);
     if (securityChange) {
         *securityChange->_data->after = candidate;
@@ -2356,6 +2358,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
         }
     }
+    if (d.event == SecurityEvent::Connect && d.after)
+        _state->plotSiteVisited |= d.after->plotSiteVisited;
     if (d.actorChanges || d.generated) appendOwners(_state->hosts, d.after->hosts);
     if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",

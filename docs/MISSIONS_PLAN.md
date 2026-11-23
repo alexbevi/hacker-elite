@@ -161,8 +161,10 @@ records the lead's connection and copy log, deposits an encrypted file,
 queues two outgoing messages and schedules scene 7. [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
 Both paths schedule scene 8, which publishes the bulletin only for an
-uncancelled warning and saves the transition into Act 2. Finish [Act 2's
-opening](evidence/ordinary-missions.md#act-2-inquiry-transition) and the
+uncancelled warning and saves the transition into Act 2. The [campaign visit
+rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
+used in [Act 2's opening](evidence/ordinary-missions.md#act-2-inquiry-transition).
+Finish the home replacement and mail branches in that scene, then the
 remaining campaign handlers.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and

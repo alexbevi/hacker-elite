@@ -26,7 +26,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.plotRevelationVersion, s.plotFaithVersion, s.plotFaction, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
-                        s.plotAgents,
+                        s.plotSiteVisited, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -342,6 +342,7 @@ void SessionState::validate(const ContentSet &content) const {
                                           *plotFaction == PlotFaction::Arunmor));
     if (plotPhase)
         require(plotRevelationVersion && (plotPhase->act == 0) == (plotPhase->scene == 0));
+    require(!plotSiteVisited || plotRevelationVersion.has_value());
     require(!plotRecoveryGate || plotRevelationVersion.has_value());
     if (plotVictory) {
         require(plotRevelationVersion.has_value());
