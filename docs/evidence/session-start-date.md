@@ -673,9 +673,46 @@ The successor uses the previous deadline's time of day and day one of
 its following month. Revision `1792877132011:57ded7a6:3`.
 
 The [selected recurrence](../content/world.md#monthly-company-growth)
-uses saved histories and the session's RNG. Native fixed-service and
-plot birth work is still needed to reproduce the entire company cohort
-and RNG position before the first warm-up event.
+uses saved histories and the session's RNG.
+
+#### Comparing the first growth callback
+
+In the macOS 1.6.9 build, type 1 calls `0x1001439b0`. It extracts the
+company tree in left-root-right order through `0x100070b00`, then calls
+`Grow(30)` at `0x1000d3560` and `VaryGrowth` at `0x1000d3670` for each row.
+Both read the signed growth at +0x184. The quote and growth variation each
+consume 12 draws through `0x10011ae30`. Between them, `Grow` fills preceding
+zero quotes backwards, wrapping at January, with one size-bounded draw per
+slot through `0x10011ac10`. The current month's quote is always positive,
+so the scan fills at most 11 slots. Revision `1792887617858:2b0e7620:3`.
+
+At seed 123456, all draws 56,432–60,385 in the macOS opening trace split into
+127 quote and growth pairs with intervening backfill draws. A standalone
+probe bracketed the same phases for each company. Its opening matched the
+earlier standalone trace's requested draw ranges and phase boundaries.
+
+| Companies by backfill during type 1 | macOS | Standalone |
+| --- | ---: | ---: |
+| No preceding quotes filled | 41 | 37 |
+| One quote filled for positive size | 4 | 6 |
+| Three quotes filled for positive size | 0 | 1 |
+| Eleven quotes filled for positive size | 0 | 1 |
+| Eleven quotes filled at size zero | 82 | 82 |
+| **Total backfill draws** | **906** | **922** |
+
+Backfill accounts for the entire 16-draw difference. Both runs made 3,048
+quote and growth draws. The four positive macOS backfill bounds were 3,
+5, 5 and 11.
+
+A separate probe replayed all 3,954 macOS draws through the standalone
+monthly rule on 127 synthetic company states in captured draw order. The
+fixtures used the known backfill bounds and preceding zero runs. For rows
+without backfill, the fixture used an arbitrary positive size and filled
+history. The resulting size, growth, month and all 12 quotes matched an
+independent calculation of the captured macOS routine on those same inputs.
+This verifies the observed backfill shapes and their numeric results on the
+fixtures. Matching the original pre-event company histories and traversal
+positions remains open.
 
 ### Recent-hack notification
 
