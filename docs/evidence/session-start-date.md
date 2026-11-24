@@ -618,13 +618,13 @@ starter gates.
 | Total | 31 / 31 | 59 / 58 |
 
 The comparison verifies branch selection and whether the attempt reached
-offer insertion. Matching specific employers, targets, files and payment
-terms requires supplying each factory with the captured inputs. The
+offer insertion. Separate replays match the employers, targets, objectives
+and payment terms for all 31 scheduled offers. See the
 [ALL-file theft replay](#matching-scheduled-all-file-theft-offers),
 [ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers),
-[record offer replay](#matching-scheduled-record-change-offers) and
-[financial offer replay](#matching-scheduled-financial-offers) compare
-those offers on matched inputs.
+[record offer replay](#matching-scheduled-record-change-offers),
+[financial offer replay](#matching-scheduled-financial-offers) and
+[single-file offer replay](#matching-scheduled-single-file-offers).
 
 #### Matching scheduled ALL-file theft offers
 
@@ -708,9 +708,10 @@ Retail macOS drew 128 shuffle indices in each of these five banks and swapped
 only pairs of occupied slots. The probe calculated the permutation from those
 draws, then supplied equivalent swaps to the standalone's dense Linux
 loop. This changed the five constructor streams from 1,464 native draws
-to 1,056 replay inputs. The comparison establishes the offers and file
-banks on matched inputs. Opening-wide construction and the remaining
-mission families still need their own matching inputs.
+to 1,056 replay inputs. The comparison establishes the five scheduled
+ALL-file deletion offers and file banks on matched inputs. Initial
+ALL-file deletion offers and opening-wide construction still need
+matched inputs.
 
 #### Matching scheduled record change offers
 
@@ -784,6 +785,46 @@ replay used empty preexisting histories to isolate the new entries. It
 covers scheduled offer generation from matched inputs. Initial offers,
 declines and the full scheduler and account-history replay remain
 separate checks. See the [type-3 financial contract](financial-missions.md#type-3-offer-generation).
+
+#### Matching scheduled single-file offers
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draw records.
+The eight scheduled single-file attempts reached the theft constructor at
+`0x100106220` or the deletion constructor at `0x100107c40`. The probe read
+the company and mask-2 target pools at `0x10012f221` and `0x10013a3d7`.
+The company draws rejected 19 entries in total. The target pool held 38
+computers, and all 31 target rejections took the enabled-proxy branch at
+`0x10012f3bf`. Each accepted target passed the proxy, firewall and
+trace-action checks and belonged to a company other than the employer.
+Ghidra macOS revision `1792887617858:2b0e7620:3`.
+
+| Kind | Sweeps | File sizes (GQ) | Payment range | Viewing rank |
+| --- | --- | --- | --- | ---: |
+| Theft | 8, 12, 21, 31 | 2–3 | 1,600–1,800 | 2 |
+| Deletion | 14, 20, 25, 28 | 2–3 | 1,200–1,900 | 2 |
+
+The probe captured each file at insertion `0x10010641e` or `0x100107dd3`
+and read the bank before and after the shuffle. All eight insertion
+draws selected a vacant slot in a 64-slot array. Each bank kept its
+capacity. The published offers kept the current date and a single
+source link. Five went at the head of the board and three followed one
+or two equal-date offers.
+
+The standalone `MissionGeneration::generate` replay used the captured
+source banks and projected company and computer indexes. It preserved the
+selected employer and target identities, the draw bounds and all observed
+rejection positions. Each 128-draw macOS shuffle was converted into
+equivalent swaps for the dense Linux loop. The eight constructor streams
+went from 1,360 native draws to 524 replay inputs, with 82 dispatcher
+draws in either case.
+
+The replay matched all eight unencrypted objective files and 86 existing
+file entries, including final order, memory placement and capacity. It
+also matched each description variant, source link, payment, Contact
+maximum, viewing and acceptance ranks, date and board position. This
+comparison covers the captured scheduled single-file path. Encrypted
+files, occupied insertion slots and initial or starter offers need
+separate matched inputs.
 
 #### Comparing the starter gates during warm-up
 

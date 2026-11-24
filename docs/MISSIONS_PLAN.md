@@ -41,8 +41,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the eleven scheduled academic, social security and criminal offers.
   The [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
   matches all four scheduled type-3 offers and both transfers seeded by them.
-  The eight scheduled single-file theft and deletion offers still need
-  matched inputs.
+  The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
+  matches the four theft and four deletion offers and their file banks.
+  All 31 scheduled offers now have matched replays. The initial offers
+  and full callback outcomes still need matched inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

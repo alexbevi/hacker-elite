@@ -197,7 +197,10 @@ and [test-selection policy](TESTING.md).
   matches eleven scheduled offers on their captured record banks. The
   [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
   matches four type-3 offers, including two transfers and their paired
-  receipts. Opening financial-record replay covers all 80 records after
+  receipts. The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
+  matches all eight scheduled single-file offers and file banks, completing
+  matched generation replays for the 31 scheduled offers in the macOS capture.
+  Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the empty assigned-deadline and interest callbacks. The
