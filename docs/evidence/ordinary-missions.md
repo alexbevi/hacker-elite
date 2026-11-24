@@ -4054,6 +4054,28 @@ The replacement console fixture exercises the version-41 speed and offline
 equipment operations. The launch checks stop before the later scenes and
 the interactive Revelation Tracker.
 
+<a id="revelation-aftermath"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`
+`0x081495d0` publishes the containment story and `Run_Act5Scene4`
+`0x08149440` publishes the widespread-damage story. Each constructs a
+type-0 article and calls `CompanyUplink::CreateNews` `0x08103730` before
+adding two days and `RandomNumber(12)` hours to the current date.
+Both queue `(6, 1)`. The dispatcher sets the corresponding phase.
+These scene bodies do not read or change infections, factions or rewards.
+
+The unaligned branch of `Run_Act5Scene2` `0x0814d700` schedules scene 4.
+The native containment deadline comes from `Disinfected` `0x0814e8a0`
+after it removes the last infection with the endgame gate set and the
+Player allied with Arunmor. If objective 4 was still incomplete, that
+callback pays it, records the win and queues scene 3 three hours later.
+Those effects belong to the recovery rule.
+
+The [base scenes](../content/sessions.md#revelation-aftermath) use the
+existing phase, news and queue operations. The campaign check reopens
+the unaligned launch's deadline and a supplied containment deadline.
+It checks strict admission, the two dated articles and their saved
+Act 6 successors. CounterAttack's recovery callback is still open.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

@@ -636,6 +636,46 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyRevelationAftermath(const ContentSet &content, SessionState candidate, WorldSchedule schedule,
+                                PlotScene scene, std::string_view outcome) {
+    candidate.worldSchedule = std::move(schedule);
+    auto saved = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+    selectPlotSceneDispatch(content, *saved.worldSchedule);
+    const auto deadline = campaignEvent(saved, scene);
+    auto due = std::move(*saved.worldSchedule);
+    saved.worldSchedule.reset();
+    auto dispatch = due;
+    std::erase_if(dispatch.events, [&](const auto &event) { return event.sequence != deadline.sequence; });
+    require(dispatch.detachDue(deadline.date).empty(), "The Revelation aftermath ran at an equal-date tick");
+    saved.date = deadline.date + 1;
+    require(dispatch.detachDue(saved.date) == std::vector{deadline}, "The saved Revelation aftermath was not admitted");
+    std::erase_if(due.events, [&](const auto &event) { return event.sequence == deadline.sequence; });
+    const auto before = saved;
+    const auto sequence = due.nextSequence;
+    const auto retained = due.pendingPlots;
+    SessionRandom random(saved.randomSeed);
+    const auto next = saved.date + 2 * 86400 + 3600 * random.draw(0, 11);
+    (void)runPlotScene(content, saved, due, scene, {});
+    const auto &article = saved.news->front();
+    const auto *headline = std::get_if<SessionText>(&article.headline);
+    const auto *details = article.details ? std::get_if<SessionText>(&*article.details) : nullptr;
+    const auto prefix = "org.hackerelite.base:plot.revelation-launch." + std::string(outcome);
+    auto pending = retained;
+    pending.push_back({next, sequence, 6, 1});
+    std::ranges::sort(pending, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+    require(saved.plotPhase == scene && saved.news->size() == before.news->size() + 1 &&
+                article.type == 0 && article.date == saved.date && article.data1.empty() && article.data2.empty() &&
+                headline && headline->key == prefix + "-headline" && details && details->key == prefix + "-details" &&
+                saved.randomSeed == random.state() && due.pendingPlots == pending && due.nextSequence == sequence + 1 &&
+                saved.missions == before.missions && saved.messages == before.messages && saved.plotInfections == before.plotInfections &&
+                saved.campaignState == before.campaignState && saved.campaignPrograms == before.campaignPrograms &&
+                saved.speed == before.speed,
+            "The Revelation aftermath lost its article, Act 6 deadline or preserved state");
+    saved.worldSchedule = std::move(due);
+    const auto reopened = decodeSessionRecord(encodeSessionRecord(saved, content), saved.profile, content);
+    require(reopened.sameWorld(saved), "The Revelation aftermath or its deadline changed on reopen");
+}
+
 void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -663,7 +703,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     const auto run = [&](SessionState &candidate) {
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
-        (void)schedule.detachDue(candidate.date);
+        std::erase_if(schedule.events, [&](const auto &event) { return event.sequence == deadline.sequence; });
         auto effects = runPlotScene(content, candidate, schedule, {5, 2}, {});
         require(candidate.plotPhase == PlotScene{5, 2}, "The launch did not set Act 5 scene 2");
         return std::pair{std::move(schedule), std::move(effects)};
@@ -707,8 +747,17 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     require(neutralEffects.expiredSpecialAssignments == expired && neutral.missions == world.missions &&
                 neutral.missionBoard->offers == world.missionBoard->offers && neutral.messages == world.messages &&
                 neutral.account == world.account && neutral.speed == 3 && neutral.randomSeed == neutralRandom.state() &&
-                deadlines(neutralQueue, neutralDeadline, sequence, 4) && neutralQueue.nextSequence == sequence + 1,
+                std::ranges::any_of(neutralQueue.events, [&](const auto &event) {
+                    return event.plot == PlotScene{5, 4} && event.date == neutralDeadline && event.sequence == sequence;
+                }) && neutralQueue.nextSequence == sequence + 1,
             "The neutral launch did not retire only the six active objectives before its sole successor");
+
+    verifyRevelationAftermath(content, std::move(neutral), neutralQueue, {5, 4}, "outbreak");
+    auto contained = world;
+    auto containmentQueue = std::move(*contained.worldSchedule);
+    std::erase_if(containmentQueue.events, [&](const auto &event) { return event.sequence == deadline.sequence; });
+    containmentQueue.insertPlotScene(contained.date + 3 * 3600, {5, 3});
+    verifyRevelationAftermath(content, std::move(contained), std::move(containmentQueue), {5, 3}, "contained");
 
     auto arc = world;
     arc.setCampaignProgramVersion("faith", 6.75f);

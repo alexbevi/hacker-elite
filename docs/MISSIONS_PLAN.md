@@ -205,8 +205,9 @@ publishes the bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-wa
 publishes the launch warning and saves the separate launch deadline.
 [Scene 2](content/sessions.md#revelation-launch) retires active Act 4
 assignments and starts GrandTour, CounterAttack or the unaligned path.
-Recover the remaining Acts 5 and 6 scenes and make the Revelation Tracker
-usable in the endgame.
+[Scenes 3 and 4](content/sessions.md#revelation-aftermath) publish the two
+aftermath reports and queue Act 6. Recover the Act 5 outbreak loop,
+CounterAttack recovery, the ending scenes, and the Revelation Tracker.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

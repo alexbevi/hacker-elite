@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and (scene == 1 or scene == 2)) or
+        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 4) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -698,6 +698,13 @@ local function run(date, act, scene)
     end
     if act == 5 and scene == 2 then
         launch_revelation(date)
+        return nil
+    end
+    if act == 5 and (scene == 3 or scene == 4) then
+        host.set_campaign_phase(5, scene)
+        local outcome = scene == 3 and "contained" or "outbreak"
+        host.news(0, launch .. outcome .. "-headline", launch .. outcome .. "-details")
+        host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 6, 1)
         return nil
     end
     if act == 13 then

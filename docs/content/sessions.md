@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 and 2, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 15, Act 5 scenes 1 through 4, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -786,7 +786,8 @@ scene 6 independently after 10 minutes.
 Both allied branches keep signed minute offsets. An absent Arunmor
 File Server produces two compatibility notices before equipment, speed
 or further deadlines. A save lacking required program versions receives a
-compatibility notice. The follow-up scenes and the playable tracker remain
+compatibility notice. The [aftermath scenes](#revelation-aftermath) can
+publish the resulting news. The outbreak cycle and playable tracker remain
 open.
 
 `plot-scene-v41` inherits version 40 in runtime v431 and uses the shared extended arithmetic hosts.
@@ -801,6 +802,20 @@ Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
 [Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch)
+
+### Revelation aftermath
+
+Act 5 scene 3 advances the phase and publishes the containment report.
+Scene 4 publishes the widespread-damage report and advances to its own
+phase. Both add a single type-0 article and queue Act 6 scene 1 two days
+later plus a draw of 0 to 11 hours. These scenes leave awards and
+infection state to the rules that scheduled them.
+
+The unaligned launch already schedules scene 4. The native CounterAttack
+recovery schedules scene 3. The base recovery transition and Act 6 scene 1
+remain open.
+
+[Native aftermath dispatch](../evidence/ordinary-missions.md#revelation-aftermath)
 
 ### Campaign faction
 
