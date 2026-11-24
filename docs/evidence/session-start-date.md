@@ -983,8 +983,10 @@ match through all assigned-deadline and interest visits. The
 [housekeeping replay](#matched-retail-housekeeping-replay) uses the captured
 native board, news and log dates. The
 [growth replay](#matched-retail-company-growth-replay) matches both monthly
-passes on the retail company histories and draw order. Comparing the other
-callback effects still requires matching their starting worlds.
+passes on the retail company histories and draw order. The
+[recent-hack replay](#matched-retail-recent-hack-replay) compares all four
+visits on the captured computer counters. Comparing the other callback
+effects still requires matching their starting worlds.
 
 ### Opening notifications and object updates
 
@@ -1319,6 +1321,31 @@ It checks the occurrence text selected for deletion news. The
 [Internal Services reader](../content/services.md#internal-services-news-reader)
 renders a saved deletion report after either the default decay or a
 replacement that retains the higher count.
+
+#### Matched retail recent-hack replay
+
+A windowed macOS 1.6.9 capture at seed 123456 read the signed counters at
+computer offsets `+0x08`, `+0x0c` and `+0x10` immediately before the call
+to `0x1000da9f0` at `0x1001441c2` and after its return at `0x1001441c7`.
+The routine uses the current world day for the rollover. The parent
+`0x1001440c0` uses its stored deadline for scheduling. Ghidra revision
+`1792887617858:2b0e7620:3` confirms both reads. The capture reproduced
+the earlier 86,354 raw random draws byte for byte.
+
+The four callbacks visited 389, 389, 390 and 390 computers. Across those
+1,558 visits, ten input rows were nonzero and belonged to three computers.
+On March 1 one row changed from `(1, 1, 0)` to `(1, 0, 1)`, in recent,
+current-period, previous-period order. The later weekly passes kept their
+counter values because every previous-period count was zero or one. All
+four events consumed zero draws. The queued successor after the final
+pass was April 1 at 01:01:01.
+
+A temporary standalone probe supplied those counters and actual world dates
+to `updateRecentHacks` and used `recentHackDeadline` with the stored
+deadlines. The base rule matched all output counters and all four successors
+and left the RNG unchanged. The separate standalone opening had no counter
+changes on its own inputs. The upstream causes of the different starting
+counters remain open.
 
 ### Monthly membership fee
 

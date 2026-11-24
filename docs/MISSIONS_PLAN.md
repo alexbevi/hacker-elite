@@ -57,6 +57,8 @@ and [financial missions](evidence/financial-missions.md).
   matches the 30 assigned-deadline checks and the first interest callback.
   The [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and paired log retention across all five passes.
+  The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
+  matches the counter updates and successor deadlines from all four passes.
   The other callback state effects still require matched inputs.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).

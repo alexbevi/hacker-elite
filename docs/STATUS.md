@@ -196,7 +196,9 @@ and [test-selection policy](TESTING.md).
   matches the offer, news and log retention. The
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
   matches both monthly passes on the captured company histories and draws.
-  Other callback outcomes still need matched inputs.
+  The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
+  matches all four callbacks on the captured counters. Other callback
+  outcomes still need matched inputs.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due
