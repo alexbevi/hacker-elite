@@ -921,13 +921,9 @@ already due by those dates. The campaign scene has yet to reach its deadline,
 25 March at 11:00 in macOS and 10:00 in standalone. The observed native
 campaign event uses the scene dispatcher at `0x100147c30`.
 
-At the March membership event the macOS probe counts thirty distinct
-positive-rank recipients at the 300-credit debit call `0x10014524d`
-and thirty notice sends at `0x1001453bb`. None is the Player. The capture
-measures the calls, and the earlier standalone comparison checks the
-balances and paired logs. The generated worlds start these callbacks with
-different banks and actor cohorts. Matching their state effects still
-requires matched callback inputs.
+The [monthly fee replay](#monthly-membership-fee) compares the March
+balances, paired logs and delivered notices under matched inputs. Comparing
+the other callback effects still requires matching their starting worlds.
 
 ### Opening notifications and object updates
 
@@ -1259,10 +1255,33 @@ date and resolves the recipient by name. `Person::GiveMessage` at
 `0x081645f0` appends to the recipient's queue. The Player and Agent wrappers
 process attachments and links, which the fee notice does not carry.
 
+At seed 123456, a macOS 1.6.9 capture inspected all 127 rank checks at
+`0x100145230`. The March event was due on 1 March at 01:01:01 and ran
+at 04:43:01. Thirty non-Player recipients with positive rank had a
+current account. Each balance fell by 300 credits at `0x1000d7d80`.
+The log append at `0x1000ea880` added one visible and one original
+type-1 entry dated at dispatch. Both copies had source `unknown`,
+the account holder as owner, zero suspicion and the fee receipt.
+`Message::Send` at `0x10013b8d0` stamped the same dispatch date and
+reached the Agent handler at `0x1000d0070`. That handler called the
+inbox append at `0x10013c300`. The capture checked the new tail and
+one additional message for each recipient. The Player's rank was zero.
+The event consumed no draws and its successor was 1 April at 01:01:01.
+These reads used revision `1792887617858:2b0e7620:3`.
+
 [The standalone rule](../content/financial-world.md#monthly-membership-fee)
 uses the saved actor order to reconstruct the native name traversal. It
 uses existing C++ account and inbox owners. The English notice uses standalone
 wording, with the charged amount as a catalog argument.
+
+A temporary standalone probe used each captured payer's rank, starting
+balance, prior log counts and inbox length, with standalone identities and
+placeholder prior entries. At the captured date, the default callback
+matched all 30 ending balances, paired log counts, appended log fields
+and notice delivery counts and dates. The Player account and inbox stayed
+unchanged. The probe confirmed that the default rule preserved the RNG
+state and computed the same successor deadline. All captured payers had
+funded accounts.
 
 [The membership check](../../tests/membership_fee.py) compares default and
 replacement charges across two due dates and a fresh process. It verifies

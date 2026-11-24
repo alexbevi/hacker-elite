@@ -164,6 +164,8 @@ and [test-selection policy](TESTING.md).
   now updates saved per-computer counters and retains its deadline on reload.
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
   debits selected accounts and delivers notices through the saved scheduler.
+  A [matched replay](evidence/session-start-date.md#monthly-membership-fee)
+  checks all 30 native March debits, paired logs and delivered notices.
   Government, ordinary and bank company births
   [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
