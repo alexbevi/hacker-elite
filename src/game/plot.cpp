@@ -347,6 +347,7 @@ struct PlotHosts {
     bool publishVersionReport = false;
     bool campaignContact = false;
     bool *deferredReply = nullptr;
+    bool *continueReply = nullptr;
 };
 struct PlotRun {
     ScriptValue result;
@@ -425,6 +426,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.mail = std::move(credited.mail);
             candidate.messages = std::move(credited.messages);
             random = SessionRandom(credited.randomSeed);
+            return {};
+        }});
+    }
+    if (capabilities.continueReply) {
+        hosts.push_back({"continue_reply", {}, Nil, [&](auto) -> ScriptValue {
+            active();
+            *capabilities.continueReply = true;
+            return {};
+        }});
+        hosts.push_back({"change_player_score", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto &score = std::get<std::string>(args[0]);
+            require(score == "uplink" || score == "neuromancer", "Unknown campaign rating score");
+            candidate.randomSeed = random.state();
+            auto rated = prepareRatingChange(content, candidate, PlayerActor{},
+                score == "uplink" ? RatingScore::Uplink : RatingScore::Neuromancer, integer(args[1]), cancellation);
+            candidate.uplinkRating = rated.uplinkRating;
+            candidate.neuromancerRating = rated.neuromancerRating;
+            candidate.creditRating = rated.creditRating;
+            candidate.mail = std::move(rated.mail);
+            candidate.messages = std::move(rated.messages);
+            random = SessionRandom(rated.randomSeed);
             return {};
         }});
     }
@@ -646,6 +669,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto number = specialNumber(args[0]);
             return candidate.progress ? std::int64_t(finished(number)) : std::int64_t(-1);
         }});
+        if (capabilities.continueReply) {
+            hosts.push_back({"record_special_completed", {Integer}, Nil, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
+                const auto number = specialNumber(args[0]);
+                require(candidate.progress && findSpecial(number) == candidate.missions.end(),
+                        "Cannot directly complete an assigned special objective");
+                candidate.progress->completedObjectives.insert(number);
+                return {};
+            }});
+        }
         if (capabilities.specialAssignments) {
             if (capabilities.readSpecialAssignment) {
                 hosts.push_back({"special_assigned", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
@@ -1743,7 +1775,7 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
-        requirements.contains("plot-reply-v15");
+        requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1754,7 +1786,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool campaignContact = selected.requirements.contains("plot-reply-v15");
+    const bool acceptsCampaignProgram = selected.requirements.contains("plot-reply-v16");
+    const bool campaignContact = acceptsCampaignProgram || selected.requirements.contains("plot-reply-v15");
     const bool controlsRouting = campaignContact || selected.requirements.contains("plot-reply-v14");
     const bool scopedDelivery = controlsRouting || selected.requirements.contains("plot-reply-v13");
     const bool specialAward = scopedDelivery || selected.requirements.contains("plot-reply-v12");
@@ -1782,6 +1815,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     auto &schedule = *candidate.worldSchedule;
     auto before = controlsRouting || retainOnDecline ? std::optional(candidate) : std::nullopt;
     bool deferred = false;
+    bool continueReply = false;
     try {
         if (readAttachment && draft.attachment) draft.attachment->validate();
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
@@ -1796,11 +1830,13 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .deliveryClaim = scopedDelivery ? std::optional(PlotDeliveryClaim{draft, recipient}) :
                                          std::nullopt,
                                      .campaignContact = campaignContact,
-                                     .deferredReply = controlsRouting ? &deferred : nullptr},
+                                     .deferredReply = controlsRouting ? &deferred : nullptr,
+                                     .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));
         const auto handled = std::get<bool>(result.result);
         require(!handled || !deferred, "Plot reply cannot both handle and defer a submission");
-        if (!handled && before) {
+        require(!continueReply || (!handled && !deferred), "Plot reply fallthrough conflicts with its submission outcome");
+        if (!handled && before && !continueReply) {
             candidate = std::move(*before);
             return {false, {}, deferred || retainOnDecline};
         }

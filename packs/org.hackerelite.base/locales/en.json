@@ -167,6 +167,9 @@
       "arguments": {"contact": "string"}
     },
     "plot.maiden-flight.arunmor-sender": "Arunmor Operations",
+    "plot.maiden-flight.arunmor-receipt": "Arunmor Faith project payment",
+    "plot.maiden-flight.arunmor-accepted": "Revelation received",
+    "plot.maiden-flight.arunmor-thanks": "We received the program and transferred 15,000 credits to your account. Our Faith team can now study the copy you sent. We will contact you when we have another assignment.",
     "plot.maiden-flight.counteroffer-subject": "An offer from Arunmor",
     "plot.maiden-flight.counteroffer-body": {
       "format": "icu-mf1",

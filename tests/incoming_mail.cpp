@@ -99,6 +99,15 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.campaignState.get("org.example.flow", "site-visited") == -4 &&
                 resumed.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
             "A verified report did not settle with the reward chosen by the pack");
+    const auto settled = resumed;
+    send("Deliver the survey records");
+    update();
+    require(resumed.mail->pending.empty() && resumed.missions == settled.missions &&
+                resumed.account.balance == settled.account.balance + 71 &&
+                resumed.mail->uplinkScore == settled.mail->uplinkScore + 3 &&
+                resumed.mail->neuromancerScore == settled.mail->neuromancerScore + 5 &&
+                resumed.progress->completedObjectives.contains(18),
+            "The selected campaign credit, scores or objective were discarded on ordinary mail fallthrough");
     const auto completed = resumed;
     send("Hold this request");
     const auto held = resumed.mail->pending;

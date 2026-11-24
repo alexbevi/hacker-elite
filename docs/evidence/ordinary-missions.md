@@ -297,6 +297,20 @@ Arunmor counteroffer for 15,000 credits in exchange for the ARC attachment.
 It schedules no successor. The [standalone reply and scene](../content/mail.md#maiden-flight-contact-and-counteroffer)
 use the same effects and timing with original English text.
 
+`PlayerContactsARUNMOR` at `0x08151950` in the same revision accepts the
+executable during `(2, 3)`. It stores the version in Faith, credits 15,000,
+adds 10 to Uplink and Neuromancer scores in that order, and sends its reply.
+It sets bit 0 in the completion mask and the signed faction to +1, then sets
+phase `(2, 4)` and schedules `(3, 1)` after `RandomNumber(12)` hours. The
+pending ARC assignment survives. In Act 2 the callback returns zero for
+both accepted and unmatched mail. `Player::Update` at `0x08163a20` then
+checks ordinary claims before removing the message. `plot-reply-v16` preserves
+that ordering. The startup check covers missing and mismatched attachments,
+the copied binary32 version, the one-draw deadline, the saved payment and
+faction, and replay after reopening. The incoming-mail check verifies that a
+replacement reply can publish its own credit, scores and completed objective
+while continuing through ordinary mail handling.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act2Scene1` at
@@ -3812,7 +3826,8 @@ This read used the pinned Linux program at revision
 
 The selected reply receives the already saved attachment by value through
 the recipient submission. Its hosts expose presence, title, type and
-version to the selected rule. The built-in branches remain open.
+version to the selected rule. The shipped Act 2 reply uses these hosts.
+The later submission branch remains open.
 [Attachment query contract](../content/mail.md#attached-programs)
 
 <a id="campaign-notice-attachments"></a>

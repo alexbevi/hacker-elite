@@ -174,8 +174,9 @@ at Uplink Internal Services. [Act 3 scene 3](content/sessions.md#arunmors-findin
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC and saves the opening Act 4 deadline. An
 [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
-issues Maiden Flight and schedules the separate scene 3 counteroffer. Finish
-both faction responses and Act 4 onward.
+issues Maiden Flight and schedules the separate scene 3 counteroffer. Replying
+to Arunmor with the executable records the partnership and schedules Act 3.
+Finish the ARC settlement, later submissions and Act 4 onward.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

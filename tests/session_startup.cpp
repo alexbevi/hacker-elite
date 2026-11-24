@@ -980,6 +980,64 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     verifyAct3Opening(game, content, storage, reader);
 }
 
+void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const FileData &program) {
+    auto &world = *game.state();
+    const auto launch = campaignEvent(world, {2, 2});
+    const std::string mailbox = "internal@Arunmor.net";
+    const auto acknowledgement = [&](const SessionMessage &message) {
+        return message.sender == mailbox && message.subject.key == "org.hackerelite.base:plot.maiden-flight.arunmor-accepted";
+    };
+    const SessionDraft reply{mailbox, "Counteroffer reply", "Here is the program.", program};
+    auto wrongType = program;
+    wrongType.type = 1;
+    auto wrongName = program;
+    wrongName.title += " copy";
+    for (const auto &attachment : {std::optional<FileData>{}, std::optional(wrongType), std::optional(wrongName)}) {
+        auto rejected = world;
+        auto draft = reply;
+        draft.attachment = attachment;
+        const auto result = runPlotReply(content, rejected, mailbox, draft, {});
+        require(!result.handled && !result.retain && rejected.sameWorld(world),
+                "Arunmor accepted a missing attachment, wrong type or wrong title");
+    }
+
+    auto direct = world;
+    auto newer = reply;
+    newer.attachment->version = 1.25f;
+    SessionRandom random(world.randomSeed);
+    const auto deadline = world.date + 3600 * random.draw(0, 11);
+    const auto disposition = runPlotReply(content, direct, mailbox, newer, {});
+    require(!disposition.handled && !disposition.retain && direct.campaignProgramVersion("faith") == 1.25f &&
+                direct.randomSeed == random.state() && campaignEvent(direct, {3, 1}).date == deadline,
+            "Arunmor lost ordinary reply handling, the attached version or its one-hour draw");
+
+    auto queued = game.prepareMailSend(reply, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Arunmor counteroffer reply was not queued");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto accepted = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Arunmor's acceptance published before commit");
+    game.commitSecurity(accepted);
+    require(world.plotPhase == PlotScene{2, 4} && world.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
+                world.campaignProgramVersion("faith") == program.version && world.account.balance == before.account.balance + 15000 &&
+                world.mail->uplinkScore == before.mail->uplinkScore + 10 &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore + 10 && world.missions == before.missions &&
+                world.progress->completedObjectives.contains(0) && !world.progress->completedObjectives.contains(5) &&
+                std::ranges::count_if(world.messages, acknowledgement) == 1 &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &item) { return item.id == submission; }) &&
+                campaignEvent(world, {2, 2}) == launch,
+            "Arunmor did not publish the payment, scores, acceptance and objective with the consumed submission");
+    auto restored = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
+    selectPlotSceneDispatch(content, *restored.worldSchedule);
+    require(restored.sameWorld(world) && campaignEvent(restored, {3, 1}) == campaignEvent(world, {3, 1}),
+            "Arunmor's acceptance or next deadline changed on reopen");
+    const auto replay = runPlotReply(content, restored, mailbox, reply, {});
+    require(!replay.handled && !replay.retain && restored.sameWorld(world), "Arunmor paid the same offer twice");
+}
+
 void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
@@ -1053,6 +1111,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
                 std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{2, 3}; }) &&
                 campaignEvent(world, {2, 2}) == arunmorLaunch,
             "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
+    verifyArunmorAcceptance(game, content, program);
 }
 
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,

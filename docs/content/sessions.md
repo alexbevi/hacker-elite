@@ -570,7 +570,8 @@ owns the objective and phase checks for selecting a side.
 The value publishes with the reply's other effects and the consumed
 submission. A rejected candidate leaves the saved faction and submission
 intact. A later scene can use the result when it chooses its own effects.
-The shipped faction-selection and follow-up rules remain open.
+The [Arunmor counteroffer reply](mail.md#maiden-flight-contact-and-counteroffer)
+can select Arunmor. The ARC faction-selection reply remains open.
 [Native faction evidence](../evidence/ordinary-missions.md#campaign-faction)
 
 ### Current campaign phase

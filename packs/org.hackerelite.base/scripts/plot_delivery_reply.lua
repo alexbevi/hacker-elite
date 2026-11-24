@@ -73,9 +73,29 @@ local function start_maiden_flight(date)
     return true
 end
 
+local function accept_arunmor_counteroffer(date, arunmor)
+    if host.campaign_scene() ~= 3 or not host.attachment_present() or
+        host.attachment_type() ~= 2 or host.attachment_title() ~= "Revelation" then
+        return false
+    end
+    local contact = "org.hackerelite.base:plot.maiden-flight."
+    host.set_campaign_program_version("faith", host.attachment_version())
+    host.credit_player(15000, contact .. "arunmor-receipt")
+    host.change_player_score("uplink", 10)
+    host.change_player_score("neuromancer", 10)
+    host.notice(0, arunmor, contact .. "arunmor-sender", contact .. "arunmor-accepted", contact .. "arunmor-thanks")
+    host.record_special_completed(0)
+    host.set_campaign_faction("arunmor")
+    host.set_campaign_phase(2, 4)
+    host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
+    host.continue_reply()
+    return false
+end
+
 local function handle(date, recipient, body)
-    if recipient == "internal@ARC.net" and host.campaign_act() == 2 and host.campaign_scene() == 1 then
-        return start_maiden_flight(date)
+    if host.campaign_act() == 2 then
+        if recipient == "internal@Arunmor.net" then return accept_arunmor_counteroffer(date, recipient) end
+        if recipient == "internal@ARC.net" and host.campaign_scene() == 1 then return start_maiden_flight(date) end
     end
     local address = delivery_address(recipient, body)
     if not address then

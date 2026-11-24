@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v15`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v16`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -915,8 +915,9 @@ return `false`. A deferral still lets other recipients proceed on the same
 tick. Explicitly deferring and returning `true` rejects the update. All three
 outcomes use the existing mail and scheduler save records.
 
-The shipped rule handles the first ARC contact during Act 2 scene 1 and
-matching Directory claims. It defers unhandled ARC and Arunmor mail in Lua.
+The shipped rule handles the first ARC contact during Act 2 scene 1, Arunmor's
+Act 2 submission and matching Directory claims. Other unhandled campaign mail
+can still be deferred in Lua.
 `plot-reply-v13` providers keep their assignment gate and reserved-recipient
 handling. Sessions without a world schedule retain
 reserved mail through the legacy path. Runtime v410 adds the reply disposition
@@ -940,10 +941,25 @@ leaves the current faction and the existing scene 2 deadline intact.
 
 A missing Arunmor computer leaves the welcome and credit and publishes both
 compatibility notices. That branch leaves the phase and schedule as saved.
-Scene 3 sends the Player Arunmor's 15,000 credit offer. The deposit, attachment,
-assignment and deadlines use the existing saved forms. Maiden Flight settlement
-and Arunmor's response to the attached program are still open.
-[Native ARC contact](../evidence/ordinary-missions.md#maiden-flight-contact)
+Scene 3 sends the Player Arunmor's 15,000 credit offer. A reply during that
+scene qualifies when it carries a type-2 executable named exactly `Revelation`.
+Arunmor adopts its version for Faith, deposits the payment, adds 10 to each
+of the Player's Uplink and Neuromancer scores, and sends an acknowledgement.
+The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
+and schedules `(3, 1)` after one draw of 0 to 11 hours. Objective 5 remains
+assigned until the scene's expiry check. A missing or mismatched attachment
+falls through to ordinary delivery without these effects. The ARC settlement
+and later Arunmor submissions remain open.
+
+`plot-reply-v16` inherits version 15. It adds
+`change_player_score(score, delta) -> nil` for `uplink` and `neuromancer`
+through the selected rating rule, and `record_special_completed(id) -> nil`
+to record an objective without an active assignment. Calling
+`continue_reply() -> nil` and returning `false` keeps the campaign effects in
+the candidate for ordinary mail evaluation. This outcome cannot defer or
+claim the head. Any failure in either evaluation discards the whole update.
+Runtime v422 exposes these hosts.
+[Native contact and acceptance](../evidence/ordinary-missions.md#maiden-flight-contact)
 
 #### Delivery-bank evidence
 

@@ -165,7 +165,7 @@
     "campaign-infection-effects-v1",
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
-    "plot-reply-v15"
+    "plot-reply-v16"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",
