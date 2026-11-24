@@ -46,7 +46,10 @@ and [financial missions](evidence/financial-missions.md).
   All 31 scheduled offers now have matched replays. The
   [initial offer replay](evidence/session-start-date.md#matching-initial-offer-dates-and-single-file-offers)
   checks the native dates and order of all 19 initial offers and matches
-  four single-file offers and the same-owner decline. The other 15 initial
+  four single-file offers and the same-owner decline. The
+  [initial ALL-file replay](evidence/session-start-date.md#matching-initial-all-file-offers)
+  matches five theft and four deletion offers, including source growth
+  and all five delivery servers. The six initial financial and record
   offers and full callback outcomes still need matched inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.

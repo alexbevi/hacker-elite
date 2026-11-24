@@ -618,9 +618,50 @@ positions, and the placement and capacity for four new files and 42
 existing file entries. The same-owner case consumed all six captured
 draws and left the board and world intact.
 
-The other 15 published offers have native timestamps and positions from
-this batch. Their generated objectives and world changes still need
-matched replays, as does the complete batch on a common starting world.
+The [initial ALL-file replay](#matching-initial-all-file-offers) covers
+nine more offers. The three financial and three record change offers
+still need matched replays of their objectives and world changes. The
+full batch still needs a replay on a common starting world.
+
+#### Matching initial ALL-file offers
+
+A windowed macOS 1.6.9 run reproduced all 86,354 opening draws and the
+previous capture's publication dates and board positions for all 19
+offers. The probe followed the five successful ALL theft attempts at
+`0x100106d80` and four ALL deletion attempts at `0x1001086f0`. It read
+their source file banks on entry, at insertion `0x100107113` or
+`0x100108c46`, and before and after the shuffle. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+| Path | Attempt numbers | New files | Existing file entries |
+| --- | --- | ---: | ---: |
+| ALL theft | 2, 6, 10, 11, 17 | 49 | 51 |
+| ALL deletion | 4, 5, 9, 20 | 33 | 42 |
+
+The standalone initializer used the captured source banks, a 127-entry
+company index, and a 114-entry source pool. Projected names retained the
+selected identities and all 23 rejected employer draws. Each captured
+attempt ran at its original position, with earlier offers staged by date
+and synthetic no-op academic attempts in the other 19 iterations.
+The replay matched the backdated offer terms, objectives, source links
+and board positions. It also matched the 82 new files and 93 existing
+entries, including order, memory placement and growth in all nine
+source banks.
+
+Each theft attempt built a delivery server and added one temporary
+security-3 account. Attempt 6 enlarged its empty delivery bank from
+100 to 101 GQ to fit the requested total. The other four kept 100 GQ.
+The replay used a synthetic mask to preserve the recorded placement
+attempts and final coordinates, and a synthetic wordlist to preserve
+the selected password slot. It matched the server addresses, names,
+capacities, usernames and security levels. Each grant resolved to the
+corresponding synthetic login.
+
+The replay reversed the four address and temporary username draws for
+the Linux-based rule and used equivalent dense Linux shuffle swaps.
+The nine constructor streams went from 2,687 native draws to 1,885
+replay inputs, with 59 dispatcher draws in either case. The five theft
+cases cover new delivery servers. Reuse requires a different capture.
 
 #### Comparing scheduled mission generation during warm-up
 
@@ -713,8 +754,9 @@ address, name, temporary username and security level, and the empty
 delivery bank. The offer grant resolved to that account using the
 synthetic word. The typed objective, terms, links, date and board
 position matched in every case. This covers the three scheduled offers
-and their server births. Reuse, delivery-bank growth and separate initial
-offers need their own matched inputs.
+and their server births. The [initial replay](#matching-initial-all-file-offers)
+checks five more births and one case of delivery-bank growth. Delivery-server
+reuse requires a different capture.
 
 #### Matching scheduled ALL-file deletion offers
 
@@ -754,9 +796,9 @@ only pairs of occupied slots. The probe calculated the permutation from those
 draws, then supplied equivalent swaps to the standalone's dense Linux
 loop. This changed the five constructor streams from 1,464 native draws
 to 1,056 replay inputs. The comparison establishes the five scheduled
-ALL-file deletion offers and file banks on matched inputs. Initial
-ALL-file deletion offers and opening-wide construction still need
-matched inputs.
+ALL-file deletion offers and file banks on matched inputs. The
+[initial replay](#matching-initial-all-file-offers) covers all four
+pre-warm-up offers in this family.
 
 #### Matching scheduled record change offers
 

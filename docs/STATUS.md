@@ -203,6 +203,9 @@ and [test-selection policy](TESTING.md).
   The [initial offer replay](evidence/session-start-date.md#matching-initial-offer-dates-and-single-file-offers)
   verifies native backdating and board order, and matches the four initial
   single-file cases and the same-owner decline in the standalone initializer.
+  The [initial ALL-file replay](evidence/session-start-date.md#matching-initial-all-file-offers)
+  matches nine more offers, including source-bank growth in each and
+  delivery-bank growth in one of the five theft cases.
   Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
