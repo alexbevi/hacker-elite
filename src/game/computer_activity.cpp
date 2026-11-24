@@ -213,9 +213,9 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 flushBanks(candidate);
                 candidate.randomSeed = random.state();
                 if (mask & spread) {
-                    require(!candidate.connected || bool(context.trace), "Transmission requires captured Player trace state");
-                    const auto trace = candidate.connected ? context.trace() : PlotTrace::Idle;
-                    runPlotTransmission(content, candidate, version, trace, context.world, cancellation);
+                    require(!candidate.connected || bool(context.security), "Transmission requires captured Player security");
+                    const auto security = candidate.connected ? context.security() : PlotSecurityContext{};
+                    runPlotTransmission(content, candidate, version, security, context.world, cancellation);
                 }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
                 applyInfectionEffects(candidate, stopped, mask);

@@ -409,8 +409,11 @@ before locally shutting down an infection above 1.0. Versions
 The `computer_count` and `computer_index` hosts expose the current computer
 name index. By slot, the rule can query `computer_name`, `computer_company`,
 `computer_type`, `available` (running and targetable), `clean` (captured zero),
-`system_count` and `running_systems`. The analogous company count, index,
-name and type queries support `internal_services(company)`, which stages a
+`system_count` and `running_systems`. The running count uses enabled systems
+whose bypass flag is clear. Runtime v445 supplies the live systems for the
+connected computer and the saved systems for other targets. The analogous
+company count, index, name and type queries support
+`internal_services(company)`, which stages a
 new computer through the selected factory and returns its slot. `random`
 uses the shared session stream. Version 2 adds `attempt(computer, succeeded)`
 for a running computer with captured zero. Every call increments a known
@@ -433,7 +436,7 @@ The selector follows the computer-name index, keeps duplicate name
 weighting and excludes Government, offline and untargetable computers.
 An empty pool uses the ordered company draw and Internal Services factory.
 A completed trace resists either transfer. An active trace resists a computer
-whose security systems are all enabled. A repeated draw can count twice
+whose security systems are all running. A repeated draw can count twice
 when resistance keeps the target clean. Draws of an already infected computer
 or one whose version is unknown leave its history alone. New infections and
 births publish with the source shutdown and later effects. Activity version 3

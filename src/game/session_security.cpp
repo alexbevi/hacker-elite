@@ -1894,11 +1894,17 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             data->terminalTrace = connection->snapshot;
             lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
         };
-        const auto trace = [&] {
+        const auto security = [&] {
             const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
-            if (!connection || !connection->snapshot.progress.tracing) return PlotTrace::Idle;
-            return std::size_t(connection->snapshot.progress.cursor) == connection->route.size() - 1
-                ? PlotTrace::Traced : PlotTrace::Tracing;
+            if (!connection) return PlotSecurityContext{};
+            auto trace = PlotTrace::Idle;
+            if (connection->snapshot.progress.tracing)
+                trace = std::size_t(connection->snapshot.progress.cursor) == connection->route.size() - 1
+                    ? PlotTrace::Traced : PlotTrace::Tracing;
+            const auto address = input.computerAddressAt(connection->route.back());
+            const auto description = owner->_computers.find(address);
+            return PlotSecurityContext{trace, description != owner->_computers.end() && description->second
+                ? &*description->second : nullptr};
         };
         std::optional<Image> mask;
         const CompanyWorldSource activitySource{[&] {
@@ -1906,7 +1912,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             return *mask;
         }, [read = owner->_resources](std::string_view key) { return read.read(key); }};
         auto activity = prepareComputerActivity(*owner->_content, input, seed,
-            owner->_cancellation, {.disconnect = disconnectInfected, .trace = trace, .world = &activitySource});
+            owner->_cancellation, {.disconnect = disconnectInfected, .security = security, .world = &activitySource});
         activityPrepared = true;
         if (!activity.requested()) {
             const auto stagedDeadline = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;

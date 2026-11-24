@@ -3666,14 +3666,20 @@ The running branch draws computer masks 2 and 6 before it calls either
 transmission. `GetRandomComputer` `0x0815a0d0` keeps ordered name occurrences
 and filters by the running, targetable, type and company facts. Both masks
 choose Internal Services in `GenerateComputer` `0x0815a050` when an empty pool
-requires a birth. `RunRevelation` `0x0814e470` checks the target's version,
-counts enabled systems and consults the Player trace before calling
-`0x0814d5d0`. A reached trace
-resists either transfer. An active trace resists a target with every system
-enabled. Successful high-version transfers set the version and current date
+requires a birth. Both attempts call `RunRevelation` `0x0814e470`, the
+same wrapper used by Console. In revision `1792877132011:57ded7a6:28`
+it calls `Security::NumRunningSystems` `0x0811e420`, which counts enabled
+systems whose bypass flag is clear, and checks the Player trace before
+calling `0x0814d5d0`. A reached trace resists either transfer. An active
+trace resists a target with every system running. Successful high-version
+transfers set the version and current date
 in `InfectWithRevelation` `0x08109d00` and append the target address in
 `PlotGenerator::Infected` `0x081451b0`. The selected transmission rule covers
-that spread and fallback creation.
+that spread and fallback creation. The campaign startup check runs the
+timed sweep during an active trace. With the firewall bypass paused, the
+selected target resists both attempts. With it active, the first attempt
+infects the target and the source shuts down with its files marked for
+deletion. Reopening the save preserves the infection and clears the bypass.
 
 <a id="campaign-infection-attempts"></a>
 `PlotGenerator` constructors `0x081515d0` and `0x08151790` initialize the

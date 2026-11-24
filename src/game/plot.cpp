@@ -40,13 +40,17 @@ constexpr std::string_view outbreakTarget = "org.hackerelite.base:world.plot-out
 constexpr std::string_view programTarget = "org.hackerelite.base:world.plot-program";
 struct PlotPropagation {
     float version;
-    PlotTrace trace;
+    PlotSecurityContext context;
+    std::string connectedComputer;
 };
 std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
                                     std::variant<PlotPropagation, std::int32_t> action, SessionRandom &random,
                                     const CompanyWorldSource *source, ScriptCancellation cancellation);
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
+}
+std::int64_t runningSystems(std::span<const SecuritySystemState> systems) {
+    return std::ranges::count_if(systems, [](const auto &system) { return system.enabled && !system.bypassed; });
 }
 void appendCampaignStateHosts(std::vector<ScriptHostFunction> &hosts, CampaignState &state,
                               const ResolvedBehavior &selected, std::function<void()> active) {
@@ -416,7 +420,7 @@ struct PlotRun {
 struct PlotProgramInvocation {
     std::string_view address, title;
     float version;
-    PlotProgramContext context;
+    PlotSecurityContext context;
     bool sceneFaith = false;
 };
 std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
@@ -1549,9 +1553,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
             hosts.push_back({"infection_running_systems", {}, Integer, [&, systems](auto) -> ScriptValue {
                 active();
-                return std::int64_t(std::ranges::count_if(systems, [](const auto &system) {
-                    return system.enabled && !system.bypassed;
-                }));
+                return runningSystems(systems);
             }});
             const auto launchInfection = [&, target](bool succeeded, unsigned mask) {
                 active();
@@ -2239,7 +2241,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
         target = &*found;
     }
     return runPlot(content, programTarget, "execute", candidate, *schedule, args,
-                   {.programComputer = target, .programSecurity = invocation.context.security, .sceneFaith = invocation.sceneFaith,
+                   {.programComputer = target, .programSecurity = invocation.context.liveComputer, .sceneFaith = invocation.sceneFaith,
                     .recordTracer = tracer && !invocation.sceneFaith,
                     .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
                     .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,
@@ -2248,7 +2250,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
 }
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                                 const FileData &program, PlotProgramContext context, ScriptCancellation cancellation) {
+                                 const FileData &program, PlotSecurityContext context, ScriptCancellation cancellation) {
     auto *schedule = candidate.worldSchedule ? &*candidate.worldSchedule : nullptr;
     const auto result = invokePlotProgram(content, candidate, schedule, {address, program.title, program.version, context},
                                           std::move(cancellation));
@@ -2582,14 +2584,19 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                 return std::int64_t(result - entries.begin() + 1);
             }}};
         if (spread) {
+            const auto security = [spread](const SessionComputer &target) -> const SecurityComputer & {
+                if (spread->context.liveComputer && target.address == spread->connectedComputer)
+                    return *spread->context.liveComputer;
+                return target.security;
+            };
             hosts.push_back({"clean", {Integer}, Boolean, [&](auto a) -> ScriptValue {
                 return computer(a[0]).revelationVersion == 0.0f;
             }});
-            hosts.push_back({"system_count", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return std::int64_t(computer(a[0]).security.systems.size());
+            hosts.push_back({"system_count", {Integer}, Integer, [&, security](auto a) -> ScriptValue {
+                return std::int64_t(security(computer(a[0])).systems.size());
             }});
-            hosts.push_back({"running_systems", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return std::int64_t(std::ranges::count(computer(a[0]).security.systems, true, &SecuritySystemState::enabled));
+            hosts.push_back({"running_systems", {Integer}, Integer, [&, security](auto a) -> ScriptValue {
+                return runningSystems(security(computer(a[0])).systems);
             }});
             hosts.push_back({"infect", {Integer}, Nil, [&](auto a) -> ScriptValue {
                 attempt(computer(a[0]), true);
@@ -2604,7 +2611,7 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
         }
         auto rule = content.activate(transmissionTarget, std::move(hosts), cancellation);
         invoking = true;
-        const auto value = spread ? std::int64_t(spread->trace) : std::int64_t(std::get<std::int32_t>(action));
+        const auto value = spread ? std::int64_t(spread->context.trace) : std::int64_t(std::get<std::int32_t>(action));
         const std::array<ScriptValue, 1> args{value};
         const auto result = rule->invoke(spread ? "spread" : "choose", args, cancellation);
         active();
@@ -2615,9 +2622,12 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
     }
 }
 }
-void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
+void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation) {
     SessionRandom random(candidate.randomSeed);
-    (void)runPlotTransmissionRule(content, candidate, PlotPropagation{version, trace}, random, source, std::move(cancellation));
+    const auto destination = context.liveComputer && candidate.connected
+        ? candidate.computerAddressAt(candidate.route.back()) : std::string_view{};
+    (void)runPlotTransmissionRule(content, candidate, PlotPropagation{version, context, std::string(destination)},
+                                  random, source, std::move(cancellation));
 }
 }

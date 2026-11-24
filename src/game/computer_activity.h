@@ -11,10 +11,10 @@ namespace HackerElite {
 class ContentSet;
 struct SessionState;
 struct CompanyWorldSource;
-enum class PlotTrace;
+struct PlotSecurityContext;
 struct ComputerActivityContext {
     std::function<void(SessionState &)> disconnect{};
-    std::function<PlotTrace()> trace{};
+    std::function<PlotSecurityContext()> security{};
     const CompanyWorldSource *world = nullptr;
 };
 

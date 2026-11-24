@@ -205,7 +205,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
         for (const bool enabled : {true, false}) {
             auto traced = beforeInfection;
             traced.companyWorld->computers.back().security.systems.push_back({1, 1, enabled});
-            runPlotTransmission(content, traced, 1.25f, trace, nullptr);
+            runPlotTransmission(content, traced, 1.25f, {trace}, nullptr);
             const bool eligible = trace == PlotTrace::Tracing && !enabled;
             require(traced.findComputer(empty)->revelationVersion == (eligible ? 1.25f : 0.0f),
                     "Transmission did not respect the selected trace-resistance policy");
@@ -225,19 +225,19 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     outbreakDraws.draw(1, 1);
     outbreakDraws.draw(1, 1);
     const auto newsType = outbreakDraws.draw(100, 999);
-    runPlotTransmission(outbreak, observed, 1.25f, PlotTrace::Idle, nullptr);
+    runPlotTransmission(outbreak, observed, 1.25f, {}, nullptr);
     require(observed.plotInfectionAttempts == 1 && observed.randomSeed == outbreakDraws.state() &&
                 observed.news->size() == 1 && observed.news->front().type == newsType &&
                 observed.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{observed.date + 10, 1, 7, 1}},
             "Selected outbreak callback lost an attempt, RNG draw, story or follow-up scene");
     observed = beforeOutbreak;
     observed.plotInfectionAttempts.reset();
-    runPlotTransmission(outbreak, observed, 1.25f, PlotTrace::Idle, nullptr);
+    runPlotTransmission(outbreak, observed, 1.25f, {}, nullptr);
     require(!observed.plotInfectionAttempts && observed.news->size() == 1,
             "Selected outbreak callback invented a count for an older save");
     auto failedCandidate = beforeOutbreak;
     rejected = false;
-    try { runPlotTransmission(failedOutbreak, failedCandidate, 1.25f, PlotTrace::Idle, nullptr); }
+    try { runPlotTransmission(failedOutbreak, failedCandidate, 1.25f, {}, nullptr); }
     catch (const ScriptError &) { rejected = true; }
     require(rejected && failedCandidate.plotInfectionAttempts == 1 && failedCandidate.news->size() == 1 &&
                 failedCandidate.worldSchedule->events.size() == 1,
@@ -259,7 +259,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     SessionRandom maskDraws(1);
     maskDraws.draw(1, 1);
     require(maskDraws.draw(1, 2) == 2, "Fixture must choose the mainframe from the mask-6 pool");
-    runPlotTransmission(content, mixed, 1.25f, PlotTrace::Idle, nullptr);
+    runPlotTransmission(content, mixed, 1.25f, {}, nullptr);
     require(*mixed.plotInfections == std::vector<std::string>{active, empty, offline} &&
                 mixed.randomSeed == maskDraws.state(),
             "The mask-6 draw omitted the mainframe or reordered the two transfers");
@@ -3244,6 +3244,67 @@ SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkp
     return storage;
 }
 
+void verifyTimedTransmissionWithBypass(const ContentSet &content, const Resources::Reader &reader,
+                                       const SessionState &firstSave) {
+    auto fixture = firstSave;
+    isolateComputerActivity(fixture);
+    auto &computers = fixture.companyWorld->computers;
+    const auto source = std::ranges::find(computers, "ARC Internal Services Machine", &SessionComputer::name);
+    const auto target = std::ranges::find(computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+    require(source != computers.end() && target != computers.end() && source->running && target->running &&
+                target->revelationVersion == 0.0f &&
+                std::ranges::all_of(target->security.systems, &SecuritySystemState::enabled),
+            "The transmission fixture lacks a running source and fully protected target");
+    const auto origin = source->address;
+    const auto destination = target->address;
+    // Both native target masks draw the same computer in this fixture.
+    for (auto &host : fixture.hosts)
+        host.targetable = host.address == destination;
+    constexpr float version = 1.25f;
+    source->revelationVersion = version;
+    source->revelationDate = fixture.date - 181;
+    fixture.plotInfections = std::vector{origin};
+    fixture.plotInfectionAttempts = 0;
+    const auto storage = saveCampaignBranch(content, std::move(fixture), "timed-transmission");
+    auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    connectCampaignConsole(game, content, destination, "Arunmor Public Access Server");
+    require(game.security()->progress.tracing && game.security()->progress.cursor == 0,
+            "The timed transmission did not start under an active trace");
+    auto &world = *game.state();
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    const auto bypass = game.tasks()->first("Firewall_Bypass");
+    require(bool(bypass), "The transmission fixture lost its firewall bypass");
+    game.toggleSecurityBypass(bypass);
+    {
+        auto resisted = game.prepareLiveWorldUpdate();
+        require(resisted.state().findComputer(destination)->revelationVersion == 0.0f &&
+                    resisted.state().plotInfectionAttempts == 2 && world.sameWorld(before),
+                "A fully protected computer did not resist both timed transmissions");
+    }
+    game.toggleSecurityBypass(bypass);
+    auto sweep = game.prepareLiveWorldUpdate();
+    require(world.sameWorld(before), "The timed transmission changed the live world before commit");
+    game.commitSecurity(sweep);
+    const auto *infected = world.findComputer(destination);
+    require(world.connected && !world.findComputer(origin)->running &&
+                world.findHost(origin)->files->formatted() &&
+                infected->running && infected->revelationVersion == version && infected->revelationDate == world.date &&
+                world.plotInfections == std::optional{std::vector{destination}} && world.plotInfectionAttempts == 1,
+            "The timed transmission did not infect the bypassed target before stopping the source");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world) &&
+                std::ranges::all_of(saved.state()->findComputer(destination)->security.systems, [](const auto &system) {
+                    return system.enabled && !system.bypassed;
+                }),
+            "Saved transmission changed the infection or captured a transient bypass");
+}
+
 void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, FileId issuedProgram) {
     for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
@@ -4665,6 +4726,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
+            verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
             std::cout << "Shipped campaign from generated first save through the ARC defeat passed\n";
