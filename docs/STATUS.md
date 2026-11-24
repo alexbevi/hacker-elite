@@ -232,6 +232,8 @@ and [test-selection policy](TESTING.md).
   [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
   [Scene 4](content/sessions.md#federal-investigation-bulletin) names the saved
   lead Agent in the investigation report and retains the first Act 4 deadline.
+  [Act 4 scene 1](content/sessions.md#tracer-assignment) issues Tracer with
+  its File Server executable, direct or board assignment, grants and follow-up deadlines.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

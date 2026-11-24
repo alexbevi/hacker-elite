@@ -5,6 +5,7 @@
 #include "game/company_administrators.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
+#include "game/mission_board.h"
 #include "game/npc_connection.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/obituary.h"
@@ -264,7 +265,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
-        requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34");
+        requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
+        requirements.contains("plot-scene-v35");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -345,6 +347,7 @@ struct PlotHosts {
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
     bool publishVersionReport = false;
+    bool specialProgramDelivery = false;
     bool campaignContact = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
@@ -712,6 +715,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 mission.details = sceneText(args[6], 16383, std::move(briefArgs));
                 return mission;
             };
+            const auto publishOffer = [&](SessionMission mission, const ScriptValue &overview,
+                                          const ScriptValue &minimumRank, const ScriptValue &acceptRank) {
+                const auto minimum = integer(minimumRank);
+                const auto acceptance = integer(acceptRank);
+                require(candidate.missionBoard && candidate.missionBoard->offers.size() < 256 &&
+                            minimum >= 0 && minimum <= 65535 && acceptance >= -1 && acceptance <= 65535,
+                        "Invalid special offer capacity or ranks");
+                auto &offers = candidate.missionBoard->offers;
+                const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
+                offers.insert(position, {std::move(mission), candidate.date, sceneText(overview, 16383), minimum, acceptance});
+            };
             hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
                     [&, newSpecial](auto args) -> ScriptValue {
                 require(candidate.missions.size() < 256, "Special assignment list is full");
@@ -719,32 +733,62 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return {};
             }});
             if (capabilities.specialDelivery) {
-                hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
-                        String, String, String, String}, Nil, [&, newSpecial](auto args) -> ScriptValue {
-                    const auto &address = grantAddress(args[7]);
-                    const auto *computer = candidate.findComputer(address);
-                    const auto &login = std::get<std::string>(args[8]);
-                    const auto &password = std::get<std::string>(args[9]);
+                const auto deliveryAccount = [&](std::span<const ScriptValue> args) -> const SessionComputer & {
+                    const auto *computer = candidate.findComputer(grantAddress(args[0]));
+                    const auto &login = std::get<std::string>(args[1]);
+                    const auto &password = std::get<std::string>(args[2]);
                     const auto *account = computer ? computer->records.first("Name", login) : nullptr;
                     require(computer && computer->layout == ComputerLayout::FileServer && account &&
-                            account->field("Password") && *account->field("Password") == password,
+                                account->field("Password") && *account->field("Password") == password,
                             "Special delivery requires the issued File Server account");
+                    return *computer;
+                };
+                const auto giveDelivery = [&](SessionMission mission) {
                     require(candidate.missions.size() < 256, "Special assignment list is full");
-
-                    auto mission = newSpecial(args, {{"company", computer->company}}, {{"address", address}});
-                    mission.links.push_back(address);
-                    mission.codes.push_back(grantCode(args.subspan(7)));
-                    if (std::ranges::find(candidate.links, address) == candidate.links.end()) {
-                        require(candidate.links.size() < 256, "Player link bank is full");
-                        candidate.links.insert(candidate.links.begin(), address);
-                    }
-                    auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
-                    if (!host->display) host->display = 1;
-                    (void)candidate.rememberCode(mission.codes.front());
+                    grantPlayerMissionAccess(candidate, mission);
                     candidate.missions.push_back(std::move(mission));
                     effects.playerGrants = true;
+                };
+                hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
+                        String, String, String, String}, Nil, [&, newSpecial, deliveryAccount, giveDelivery](auto args) -> ScriptValue {
+                    const auto &computer = deliveryAccount(args.subspan(7));
+                    auto mission = newSpecial(args, {{"company", computer.company}}, {{"address", computer.address}});
+                    mission.links.push_back(computer.address);
+                    mission.codes.push_back(grantCode(args.subspan(7)));
+                    giveDelivery(std::move(mission));
                     return {};
                 }});
+                if (capabilities.specialProgramDelivery) {
+                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
+                            String, String, String, String, String, String, Integer, Integer}, Nil,
+                            [&, newSpecial, deliveryAccount, giveDelivery, publishOffer](auto args) -> ScriptValue {
+                        const auto &targetAddress = grantAddress(args[7]);
+                        const auto *target = candidate.findComputer(targetAddress);
+                        const auto &source = deliveryAccount(args.subspan(8));
+                        require(target && targetAddress != source.address, "Program delivery requires a separate target");
+                        auto mission = newSpecial(args, {}, {{"source", source.address}, {"target", targetAddress}, {"computer", target->name}});
+                        mission.links = {targetAddress, source.address};
+                        mission.codes.push_back(grantCode(args.subspan(8)));
+                        if (std::get<std::string>(args[11]).empty()) giveDelivery(std::move(mission));
+                        else publishOffer(std::move(mission), args[11], args[12], args[13]);
+                        return {};
+                    }});
+                    hosts.push_back({"special_contact_terms", {Integer, Integer, String, String, String}, Nil,
+                            [&, specialNumber, findSpecial, findOffer](auto args) -> ScriptValue {
+                        const auto objective = specialNumber(args[0]);
+                        require(candidate.missionBoard.has_value(), "Special assignment Contact requires a mission board");
+                        const auto assignment = findSpecial(objective);
+                        const auto offer = findOffer(objective);
+                        auto *mission = assignment != candidate.missions.end() ? &*assignment :
+                            offer != candidate.missionBoard->offers.end() ? &offer->mission : nullptr;
+                        const auto maximum = integer(args[1]);
+                        require(mission && !mission->contactTerms && maximum >= mission->payment,
+                                "Invalid special assignment Contact terms");
+                        mission->contactTerms = SessionMissionContact{maximum, sceneText(args[2], 4096),
+                            sceneText(args[3], 4096), sceneText(args[4], 4096)};
+                        return {};
+                    }});
+                }
             }
             if (capabilities.specialExpiry) {
                 hosts.push_back({"expire_special", {Integer}, Boolean, [&, specialNumber, findSpecial](auto args) -> ScriptValue {
@@ -757,17 +801,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }
             if (capabilities.specialOffers) {
                 hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
-                        Nil, [&, newSpecial](auto args) -> ScriptValue {
-                    const auto minimum = integer(args[8]);
-                    const auto acceptance = integer(args[9]);
-                    require(candidate.missionBoard && candidate.missionBoard->offers.size() < 256 &&
-                                minimum >= 0 && minimum <= 65535 && acceptance >= -1 && acceptance <= 65535,
-                            "Invalid special offer capacity or ranks");
+                        Nil, [newSpecial, publishOffer](auto args) -> ScriptValue {
                     auto mission = newSpecial(args);
                     mission.contactTerms = SessionMissionContact{mission.payment, {}, {}, {}};
-                    auto &offers = candidate.missionBoard->offers;
-                    const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
-                    offers.insert(position, {std::move(mission), candidate.date, sceneText(args[7], 16383), minimum, acceptance});
+                    publishOffer(std::move(mission), args[7], args[8], args[9]);
                     return {};
                 }});
                 const auto offeredSpecial = [&, specialNumber, findOffer](const ScriptValue &value) -> SessionMission & {
@@ -894,7 +931,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
     }
-    if (capabilities.inspectInfection || capabilities.agentPersonalDelivery) {
+    if (capabilities.inspectInfection || capabilities.agentPersonalDelivery || capabilities.specialProgramDelivery) {
         hosts.push_back({"campaign_computer_address", {String}, String, [&](auto args) -> ScriptValue {
             const auto *computer = computerNamed(args[0]);
             return computer ? computer->address : std::string{};
@@ -1703,7 +1740,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool publishVersionReport = selected.requirements.contains("plot-scene-v34");
+    const bool specialProgramDelivery = selected.requirements.contains("plot-scene-v35");
+    const bool publishVersionReport = specialProgramDelivery || selected.requirements.contains("plot-scene-v34");
     const bool sceneInfectionNews = publishVersionReport || selected.requirements.contains("plot-scene-v33");
     const bool closeAgentHome = sceneInfectionNews || selected.requirements.contains("plot-scene-v32");
     const bool agentPersonalDelivery = closeAgentHome || selected.requirements.contains("plot-scene-v31");
@@ -1759,7 +1797,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
-                    .publishVersionReport = publishVersionReport},
+                    .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].append('plot-scene-v6')
+        delivery['requires'].extend(('plot-scene-v35', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -139,11 +139,18 @@ end}''')
         delivery['replacements'] = {'org.hackerelite.base:world.plot-scene': 'delivery'}
         write_json(folder / 'manifest.json', delivery)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
-            'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.'}})
+            'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.',
+            'briefing': {'format': 'icu-mf1', 'text': 'Collect the utility at {source}, use it on {computer} at {target}, and write to {contact}.',
+                         'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')}}})
         (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
     assert(act == 7)
     local server = host.delivery_server("Fixture Company")
-    if scene == 2 then
+    if scene == 4 then
+        local field = "org.example.flow:"
+        host.issue_special_program_delivery(16, 5, 550, "internal@Fixture.net", field .. "sender", field .. "subject",
+            field .. "briefing", "10.20.30.41", server, "collector", "field-test", field .. "body", 2, -1)
+        host.special_contact_terms(16, 640, field .. "body", field .. "subject", field .. "sender")
+    elseif scene == 2 then
         host.format_delivery_bank(server)
         host.delivery_program(server, "Faith", 3, 2.25, 10)
     else

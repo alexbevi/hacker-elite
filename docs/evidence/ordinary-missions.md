@@ -3643,12 +3643,34 @@ the slot. Its caller is the campaign reply handler `0x08151950`.
 The console transaction records the latest address. Body 103 captures it and
 `plot-reply-v3` exposes it to the selected reply. The console, codec and mail
 checks cover replacement, rollback, reopening and a reply that checks the
-saved location. The shipped objective, reply text and follow-up remain open.
+saved location. The base campaign issues the objective in Act 4 scene 1.
+Its completion reply and follow-up remain open.
 
 <a id="campaign-program-delivery"></a>
-`GenerateMission_Tracer` `0x08148b50` calls `GenerateEmptyFileServer`
-`0x081572e0` before placing the version-1.0 type-2 program. The generated
-assignment grants the source link and code. `GenerateMission_CounterAttack`
+In Linux revision `1792877132011:57ded7a6:15`, `GenerateMission_Tracer`
+`0x08148b50` calls `GenerateEmptyFileServer` `0x081572e0` for Arunmor before
+placing `RevelationTracer` with `Data::SetDetails(2, 3, 0, 0, 1.0, 0)`.
+Four `RandomNumber(26)` draws supply the reversed four-letter suffix on
+`temp`, with `tracer` and security 3 in the account record. After that write
+the factory looks up ARC Internal Services by name. A missing target leaves
+the source site, program and account in place and the factory and caller
+each publish a compatibility notice. Success gives objective 1 difficulty
+10, payment fields 10,000 and 11,000, minimum rank 10 and acceptance rank 99.
+`Mission::GiveLink` `0x08105220` appends ARC first and the File Server second.
+The only code belongs to the File Server.
+
+`Run_Act4Scene1` `0x0814aee0` calls `Agent::GiveMission` `0x08101cf0` for
+faction +1, which grants the mission's links and code. Other factions use
+`CompanyUplink::CreateMission` `0x08103920` and queue `(4, 13)` after seven
+days plus `RandomNumber(2)` hours. Both then queue `(4, 7)` after four days
+plus `RandomNumber(5)` hours. The [shipped scene](../content/sessions.md#tracer-assignment)
+uses selected File Server generation, existing assignment grants and board
+Contact. Startup checks the partial setup for a missing target, both delivery
+paths, the four letter draws, both deadlines, and access and reopening after
+Contact acceptance. The console fixture issues different terms and an offer
+from a replacement scene.
+
+`GenerateMission_CounterAttack`
 `0x08147850` resolves the existing file server, formats its bank and inserts
 two executable rows. The first has version 1.0 and the second takes the
 campaign version from `PlotGenerator+0x254`. Grants reference that same server.

@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v34` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v35` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4, the
-directory assignment (12, 1) and its follow-up (13, 1).
+scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
+Act 4 scene 1, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -224,8 +224,8 @@ file-server address directly to the following hosts.
 A scene can then grant the link and credentials using its notice hosts.
 The host, files, account, mail, RNG and queue publish together. The existing
 File Server and File Copier can retrieve the program after save and reopen.
-Delivery uses the existing save fields. The shipped campaign still needs its
-authored program handoffs.
+Delivery uses the existing save fields. The base campaign uses it for the
+[Tracer assignment](#tracer-assignment).
 [File-server factory](world.md#selected-empty-file-servers)
 
 ### Special assignments
@@ -547,6 +547,33 @@ saves without that role get a general investigation report. Both paths draw
 one hour from 0 through 11 and schedule Act 4 scene 1 for that offset after
 two days.
 [Native scene](../evidence/ordinary-missions.md#act-3-federal-investigation)
+
+### Tracer assignment
+
+Act 4 scene 1 creates or reuses the Arunmor File Server. It puts a 3 Gq
+RevelationTracer 1.0 executable in its bank and adds the issued account.
+The mission links to ARC Internal Services and the delivery server in that
+order. Only the delivery server gets a code. An Arunmor ally receives the
+assignment and both grants immediately. Other players receive a board offer
+with visibility rank 10 and automatic acceptance rank 99. Its base payment
+is 10,000 credits and the saved Contact ceiling is 11,000.
+
+The board path queues `(4, 13)` for seven days plus 0 or 1 hour. Both paths
+queue `(4, 7)` for four days plus 0 through 4 hours, consuming this draw
+after the board-only draw when both apply. These deadlines stay saved for
+their future handlers. A missing ARC computer leaves the delivery server,
+program and account in place and publishes the two compatibility notices.
+The assignment, grants and deadlines use their existing saved forms.
+
+`plot-scene-v35` inherits version 34 and exposes `campaign_computer_address`
+and two delivery hosts in runtime v423.
+
+| Host | Result |
+| --- | --- |
+| `issue_special_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue a two-link objective using the known target and verified File Server account. The briefing receives `contact`, `computer`, `source` and `target`. Pass an empty overview for a direct assignment with immediate grants. Otherwise publish a board offer with the given overview and ranks, and grant access only on acceptance. |
+| `special_contact_terms(id, maximum_payment, money_key, target_key, security_key)` | Add the negotiated payment ceiling and three catalog answers to the current offer or assignment. |
+
+[Native scene and factory](../evidence/ordinary-missions.md#campaign-program-delivery)
 
 ### Campaign faction
 

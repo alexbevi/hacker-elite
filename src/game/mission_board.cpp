@@ -325,6 +325,18 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
         throw std::runtime_error("Mission-board admission failed: " + _instance->provider());
     }
 }
+void grantPlayerMissionAccess(SessionState &state, const SessionMission &mission) {
+    for (const auto &address : mission.links) {
+        const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+        require(host != state.hosts.end(), "Mission grant references an unknown host");
+        if (std::ranges::find(state.links, address) == state.links.end()) {
+            require(state.links.size() < 256, "Player link bank is full");
+            state.links.insert(state.links.begin(), address);
+        }
+        if (!host->display) host->display = 1;
+    }
+    for (const auto &code : mission.codes) (void)state.rememberCode(code);
+}
 void assignMissionOffer(const ContentSet &content, SessionState &state, std::uint32_t id,
                         std::optional<std::int32_t> upfront, SessionText paymentDescription,
                         ScriptCancellation cancellation) {
@@ -340,14 +352,7 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
     state.missions.push_back(mission);
     if (upfront)
         state = preparePlayerBalanceChange(content, state, *upfront, paymentDescription, std::move(cancellation));
-    for (const auto &address : mission.links) {
-        if (std::ranges::find(state.links, address) == state.links.end())
-            state.links.insert(state.links.begin(), address);
-        const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
-        require(host != state.hosts.end(), "Mission grant references an unknown host");
-        if (!host->display) host->display = 1;
-    }
-    for (const auto &code : mission.codes) (void)state.rememberCode(code);
+    grantPlayerMissionAccess(state, mission);
 }
 struct SessionMissionAdmission::Data {
     const GameSession *session;

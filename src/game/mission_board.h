@@ -4,6 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
+void grantPlayerMissionAccess(SessionState &state, const SessionMission &mission);
 inline constexpr std::string_view missionBoardTarget = "org.hackerelite.base:missions.board";
 SessionState prepareMissionBoard(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation = {});

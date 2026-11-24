@@ -171,6 +171,13 @@
     "plot.maiden-flight.arunmor-sender": "Arunmor Operations",
     "plot.maiden-flight.arunmor-receipt": "Arunmor Faith project payment",
     "plot.maiden-flight.arunmor-accepted": "Revelation received",
+    "plot.tracer.employer": "Arunmor",
+    "plot.tracer.assignment": "Tracer",
+    "plot.tracer.overview": "Arunmor offers 10,000 credits for this difficulty-10 assignment. Contact us to apply.",
+    "plot.tracer.briefing": {"format": "icu-mf1", "text": "ARC is preparing several launch systems. Get RevelationTracer from the Arunmor File Server at {source} and run it on {computer} at {target}. Report back to {contact} when you have the result. Payment is 10,000 credits.", "arguments": {"source": "string", "computer": "string", "target": "string", "contact": "string"}},
+    "plot.tracer.money": "We need the results before ARC is ready to launch.",
+    "plot.tracer.target": "Andromeda Research Corporation operates the target system.",
+    "plot.tracer.security": "Expect the system to be heavily guarded.",
     "plot.maiden-flight.arunmor-thanks": "We received the program and transferred 15,000 credits to your account. Our Faith team can now study the copy you sent. We will contact you when we have another assignment.",
     "plot.maiden-flight.counteroffer-subject": "An offer from Arunmor",
     "plot.maiden-flight.counteroffer-body": {

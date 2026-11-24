@@ -696,6 +696,21 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     require(state.hosts.size() == hostCount && state.randomSeed == random && &*state.findHost(address)->files == bank &&
                 bank->formatted() && !bank->find(fileId) && replacement && replacement->data.version == 2.25f,
             "The successor failed to reuse and replace the existing delivery server");
+
+    state.progress.emplace();
+    schedule(4);
+    const auto beforeOffers = state;
+    auto offered = game.prepareWorldUpdate();
+    game.commitSecurity(offered);
+    const auto offer = std::ranges::find_if(state.missionBoard->offers, [](const auto &row) {
+        return row.mission.specialMission == 16;
+    });
+    require(offer != state.missionBoard->offers.end() && offer->minimumRating == 2 && offer->acceptRating == -1 &&
+                offer->mission.contactTerms && offer->mission.contactTerms->maximumPayment == 640 &&
+                offer->mission.links == std::vector<std::string>{Test::companyInternal, address} &&
+                offer->mission.codes == std::vector{grant} && state.hosts.size() == hostCount &&
+                state.links == beforeOffers.links && state.codes == beforeOffers.codes,
+            "The replacement scene lost its offer terms, existing server or deferred access grants");
 }
 } // namespace
 #ifdef _WIN32

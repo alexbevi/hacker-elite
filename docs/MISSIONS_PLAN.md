@@ -177,7 +177,10 @@ reports the inquiry into ARC and saves the opening Act 4 deadline. An
 issues Maiden Flight and schedules the scene 3 counteroffer. An ARC reply
 after a successful launch settles objective 5. An eligible reply to Arunmor
 pays for the executable and records objective 0. Both paths save the faction
-and queue Act 3. Finish later submissions and Act 4 onward.
+and queue Act 3. [Act 4 scene 1](content/sessions.md#tracer-assignment)
+delivers Tracer directly to Arunmor allies and through the board for other
+players. Finish later submissions, Tracer settlement and follow-ups, and
+the remaining campaign scenes.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

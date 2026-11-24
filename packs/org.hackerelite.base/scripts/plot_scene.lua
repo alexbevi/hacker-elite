@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (scene == 1 and (act == 12 or act == 13))
+        (scene == 1 and (act == 4 or act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -240,6 +240,31 @@ local function report_arc_investigation(date)
     host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 4, 1)
 end
 
+local function issue_tracer(date)
+    host.set_campaign_phase(4, 1)
+    local source = host.delivery_server("Arunmor")
+    host.delivery_program(source, "RevelationTracer", 3, 1.0, 0)
+    local letters = {}
+    for i = 4, 1, -1 do letters[i] = string.char(97 + host.random(0, 25)) end
+    local login = "temp" .. table.concat(letters)
+    local password = "tracer"
+    host.delivery_account(source, login, password, 3)
+    local target = host.campaign_computer_address("ARC Internal Services Machine")
+    if target == "" then
+        inquiry_unavailable()
+        inquiry_unavailable()
+        return
+    end
+    local tracer = "org.hackerelite.base:plot.tracer."
+    local direct = faction() == arunmor
+    host.issue_special_program_delivery(1, 10, 10000, "internal@Arunmor.net", tracer .. "employer",
+        tracer .. "assignment", tracer .. "briefing", target, source, login, password,
+        direct and "" or tracer .. "overview", 10, 99)
+    host.special_contact_terms(1, 11000, tracer .. "money", tracer .. "target", tracer .. "security")
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 13) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
+end
+
 local function delivery_company()
     local pool, eligible = {}, false
     for position = 1, host.company_count() do
@@ -330,6 +355,10 @@ local function run(date, act, scene)
     end
     if act == 3 and scene == 4 then
         report_arc_investigation(date)
+        return nil
+    end
+    if act == 4 and scene == 1 then
+        issue_tracer(date)
         return nil
     end
     if act == 13 then
