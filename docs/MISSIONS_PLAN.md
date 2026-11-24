@@ -199,6 +199,8 @@ issues objective 7 to ARC or reduces Faith for the other factions.
 arrest, settles the objective and queues the scene 11 bulletin.
 The separate [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
 issues the Revelation research assignment and saves the faction deadlines.
+The [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
+checks copying, decryption and upload with the issued File Server login.
 The [reply](content/mail.md#revelation-research-delivery-reply) settles
 readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
 queue the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)

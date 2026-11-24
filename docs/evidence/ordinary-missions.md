@@ -3972,8 +3972,22 @@ The [scene provider](../content/sessions.md#arunmors-revelation-research-assignm
 uses the shared checked deposit and credentialed assignment hosts. Campaign
 startup verifies the faction split, offline account insertion, full-bank growth
 and reopening. The replacement console fixture verifies offline account insertion
-through the version-40 host. These checks exercise issuance and storage. The
-interactive LAN collection still needs verification.
+through the version-40 host.
+
+In revision `1792877132011:57ded7a6:28`, `GenerateMainServer` `0x08127f30`
+adds the Files page to the same LAN computer that holds the deposited
+research. `FileServerScreenInterface::FileClick` `0x0809af70` passes the
+selected bank and memory index to the targeted task. `FileCopier::SetTarget`
+`0x080c1be0` clones the file into a valid destination. The research reply
+later checks the delivery bank and counts readable files.
+
+The [LAN main-server journey](../../tests/mainframe_access.cpp) issues the
+default scene against a synthetic captured LAN and a generated Arunmor File
+Server. It authenticates at the LAN main server, downloads three fragments
+into gateway memory and uses Decrypter on the local copies. It uses the
+assignment's login to upload the copies through the delivery bank's free-space
+row. The checked mail send and world update settle 30 Gq for 30,000 credits
+and a one-point Faith increase. The paid state is verified on reopen.
 
 <a id="arc-infiltration-reply"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARUNMOR`

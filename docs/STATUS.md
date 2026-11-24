@@ -256,7 +256,9 @@ and [test-selection policy](TESTING.md).
   report from either branch. [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
   deposits the nine encrypted Revelation files in the ARC LAN and issues
   Arunmor's research assignment with the saved File Server account. The
-  [delivery reply](content/mail.md#revelation-research-delivery-reply) settles
+  [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
+  verifies the tool and login path from encrypted research to a paid claim.
+  The [delivery reply](content/mail.md#revelation-research-delivery-reply) settles
   readable research, and scene 15 expires an unaccepted offer. Both outcomes
   can publish the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
   deposits ten Faith files and issues ShinyHammer to ARC allies. Other

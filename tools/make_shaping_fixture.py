@@ -91,7 +91,7 @@ def make_font(path, profile="full"):
             cmap.update({ord(char): "A" for char in "éóáë·"})
             cmap.update({0x301: "acuteComb", 0x27E6: "parenleft", 0x27E7: "parenright"})
     if profile == "calendar-fallback":
-        cmap.update({ord(char): "A" for char in "úçí"})
+        cmap.update({ord(char): "A" for char in "úçí’"})
     font.setupCharacterMap(cmap)
     suffix = "" if profile == "full" else "-" + profile
     font.setupNameTable(

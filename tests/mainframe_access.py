@@ -274,7 +274,7 @@ if __name__ == '__main__':
             write_json(root / name / 'manifest.json', manifest)
         for suffix in ['', '_h', '_c']:
             (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
-        if '--lan-locks' in sys.argv or '--lan-generated' in sys.argv:
+        if any(flag in sys.argv for flag in ('--lan', '--lan-locks', '--lan-generated')):
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
         if '--lan-locks' in sys.argv:
             for name, script in {
@@ -420,6 +420,7 @@ if __name__ == '__main__':
                               for path in profiles.iterdir() if path.is_file()})
             run('lan-restore')
             assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
+            run('lan-infiltration')
             if '--capture' in sys.argv:
                 captures = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
                 captures.mkdir(parents=True, exist_ok=True)
