@@ -3661,6 +3661,50 @@ FileId retrieveInquiryManifest(GameSession &game, const ContentSet &content, con
     return copied;
 }
 
+void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &reader, const SessionState &source) {
+    const auto storage = saveCampaignBranch(content, source, "inquiry-visit");
+    auto opening = prepareSession(storage, content, source.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto &beforeVisit = *game.state();
+    require(!recordedCampaignVisit(beforeVisit) && std::ranges::none_of(beforeVisit.gateway.files.entries(), [](const auto &file) {
+                return file && file->data.title == inquiryManifest.title;
+            }), "The inquiry visit must begin without a visit or a manifest copy");
+    const auto &computers = beforeVisit.companyWorld->computers;
+    const auto terminal = std::ranges::find(computers, "Andromeda Access Terminal", &SessionComputer::name);
+    require(terminal != computers.end(), "The inquiry visit could not find the public ARC terminal");
+    auto visit = game.prepareConnection({"127.0.0.1", terminal->address}, true, content);
+    require(visit.connected(), "The inquiry visit could not dial the public ARC terminal");
+    game.commitConnection(visit);
+    require(recordedCampaignVisit(beforeVisit) && !game.remotePrincipal(), "The public dial did not record an unauthenticated visit");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, source.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(beforeVisit), "The admitted inquiry visit changed on reopen");
+    game.publish(saved, content);
+
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {2, 1});
+    const auto messageCount = world.messages.size();
+    const auto home = world.findPerson(world.plotAgents.at("opening-lead"))->localHost;
+    world.date = deadline.date + 1;
+    world.worldNextUpdate = deadline.date;
+    auto update = game.prepareWorldUpdate();
+    game.commitSecurity(update);
+    require(world.plotPhase == PlotScene{2, 1} && world.messages.size() == messageCount + 1 &&
+                world.messages.back().sender == "internal@ARC.net" &&
+                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-visit-subject" &&
+                world.messages.back().body.key == "org.hackerelite.base:plot.inquiry.arc-visit-body" &&
+                world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
+                publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
+                campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
+            "The saved visit did not lead to ARC's recruitment message and the closed home");
+    game.save(storage, content);
+    const auto closed = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(closed.state()->sameWorld(world), "ARC's visit-only recruitment or the next scene changed on reopen");
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, FileId copiedManifest) {
     auto &world = *game.state();
@@ -3831,6 +3875,7 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     require(world.plotPhase == PlotScene{1, 8} && world.worldSchedule->pendingPlots.empty() &&
                 campaignEvent(world, {2, 1}).date >= world.date + 3 * 86400,
             "The inquiry bulletin did not preserve the transition to Act 2");
+    verifyInquiryVisit(content, reader, world);
     const auto copied = retrieveInquiryManifest(game, content, reader);
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);

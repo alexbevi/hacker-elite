@@ -359,7 +359,7 @@ reopens the settled result with both earlier deadlines still queued.
 
 ### Act 2 inquiry transition
 
-In Linux revision `1792877132011:57ded7a6:8`, `Run_Act2Scene1` at
+In Linux revision `1792877132011:57ded7a6:28`, `Run_Act2Scene1` at
 `0x0814b4e0` first finds the lead's named home or exits through the
 compatibility notice. It replaces the home under the same name and IP
 with a non-targetable type-16 computer, trace speed zero, trace action 1,
@@ -391,6 +391,11 @@ them in the same order. The [standalone visit rule](../content/sessions.md#campa
 records an admitted Player connection before login. The startup test checks
 the default ARC match at the public Andromeda terminal, a refused direct
 dial to the private mainframe and a replacement rule that selects Uplink.
+The inquiry journey branches after the warning bulletin and dials the public
+terminal while the manifest is still at the lead's home. It disconnects,
+saves, reopens and dispatches Act 2 scene 1 through the world scheduler.
+The visit-only message from `internal@ARC.net`, the closed home and the
+scene 2 deadline survive another reopen.
 The [shipped Act 2 scene](../content/sessions.md#closing-the-inquiry-home)
 uses authored notice and mail text and looks up the base pack's
 `r7-manifest.dat`. The startup check authenticates to the lead's home with
