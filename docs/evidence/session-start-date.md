@@ -1497,6 +1497,24 @@ the native events. The draw and callback traces, mission board and
 source banks still passed the first-save comparison. This replay used
 temporary address projections and providers.
 
+##### Comparing the saved warm-up report text
+
+The windowed [registration capture](#matching-the-macos-registration-draw)
+saved the retail profile with the three warm-up reports. The macOS news
+serializer at `0x1000d6680` writes the date, kind, headline, two data fields
+and body in that order. It writes the strings with their terminated lengths
+through `0x10000f1d0`. This record layout identified the three reports in
+the test save by kind and linked computer. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+The standalone session probe reopened the generated first save and
+resolved each saved report through the English catalog. The two
+first-occurrence software theft reports and the first-occurrence Customer
+deletion report matched their retail headlines and bodies byte for byte.
+The comparison joined them by kind and computer, checked their stored
+order and verified the dates to the minute. The two captures used
+different sweep seconds. The check covers these three generated reports.
+
 ##### Carrying accounts, company histories and the schedule through the first save
 
 The continuous candidate matched all 80 captured NPC account holders,
@@ -1523,7 +1541,7 @@ All 127 closing histories and the 11 pending event kinds and deadlines
 matched the retail New Game snapshot in the saved record. Generation 1
 reopened with identical world state. The
 [registration capture](#matching-the-macos-registration-draw) checks the
-separate registration boundary. Report text still needs comparison.
+separate registration boundary.
 
 #### Replaying the complete warm-up board
 

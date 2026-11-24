@@ -52,7 +52,8 @@ and [financial missions](evidence/financial-missions.md).
   histories and 11 pending events at first save. The [retail registration comparison](evidence/session-start-date.md#matching-the-macos-registration-draw)
   isolates the account draw from the live updates while the retail form
   is open and checks the account, welcome grant and test assignment.
-  Report text still needs comparison.
+  The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
+  matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
