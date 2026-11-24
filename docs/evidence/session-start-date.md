@@ -1158,9 +1158,39 @@ attempt delay. None took a priority offer. That accounts for 735 draws.
 An independent calculation from the captured boards and starting RNG states
 matched every selected offer ID, attempt date, successor deadline and final
 RNG state. The first dispatch had 17 otherwise eligible offers, all within
-the seven-day gate. The macOS trace establishes draw branches and delays.
-Comparing the chosen Agents and offers across builds requires matched boards
-and actor cohorts.
+the seven-day gate.
+
+#### Matching the retail NPC uptake decisions
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draw records.
+At `0x10013a878` and `0x10013a892`, the probe read the 127 person keys
+and the 28 eligible Agents before the selection draw. It recorded the
+chosen Agent at `0x100144330` and the board at `0x100144367`. The board
+snapshot included each offer's date, type, difficulty, minimum rating,
+priority flag and type-6 target name. The handoff at `0x100144bbf` took
+the exact board object. Comparing state at `0x100144ed1` confirmed that
+the same object left the board and joined the Agent's queue tail in all
+27 handoffs. The other four calls changed neither list.
+
+macOS enumerates the name tree in order at `0x10013b190` and compares
+keys with `strcasecmp` at `0x10000fbc0`. The Linux selector
+`WorldGenerator::GetRandomAgent` at `0x08156aa0` calls the index
+enumerator at `0x081627f0`, whose routine at `0x08162770` emits each root
+before its children. The base rule follows the Linux preorder. The
+matched replay supplies the eligible Agents in captured order, preserving
+the selection pool without assuming equivalent trees. Ghidra revisions
+`1792887617858:2b0e7620:3` and `1792877132011:57ded7a6:28`.
+
+The replay called `NpcMissionDispatchRule` with the captured board, Agent
+ranks and calendar inputs. It supplied the macOS bounded selection and
+delay results and all twelve raw variance draws per handoff. The base rule
+matched all 31 Agent selections, all 27 exact offer positions and the four
+no-offer results. It requested assignment at the captured draw boundary,
+consumed all 382 draws and matched each attempt and successor deadline
+captured at `0x100144dcb` and `0x100144e65`. This comparison covers the
+selected decisions on matched inputs. The coupled replay still needs
+actor and board construction, assignment grants and the ensuing attempts
+on one evolving world.
 
 #### Comparing NPC attempts during warm-up
 
@@ -1532,8 +1562,9 @@ native board, news and log dates. The
 [growth replay](#matched-retail-company-growth-replay) matches both monthly
 passes on the retail company histories and draw order. The
 [recent-hack replay](#matched-retail-recent-hack-replay) compares all four
-visits on the captured computer counters. Comparing the other callback
-effects still requires matching their starting worlds.
+visits on the captured computer counters. The [NPC uptake replay](#matching-the-retail-npc-uptake-decisions)
+matches the Agent, offer and dates on each captured board. Comparing the
+coupled callback effects still requires matching their starting worlds.
 
 ### Opening notifications and object updates
 

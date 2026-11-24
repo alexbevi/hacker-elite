@@ -65,7 +65,10 @@ and [financial missions](evidence/financial-missions.md).
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
   matches the stock histories, growth and deadlines on both captured passes.
   The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
-  counts dispatches and handoffs across the full warm-up. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
+  counts dispatches and handoffs across the full warm-up. The
+  [matched uptake replay](evidence/session-start-date.md#matching-the-retail-npc-uptake-decisions)
+  matches all 31 retail Agent and offer decisions with their captured pools,
+  boards, variance draws and deadlines. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs.
