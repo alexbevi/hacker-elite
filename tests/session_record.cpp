@@ -2511,6 +2511,27 @@ void progressRecords(SessionState state, const ContentSet &content) {
     bad["version"] = 127;
     reject(bad);
 }
+void winningCodeRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto legacy = encodeSessionRecord(state, content);
+    require(!decodeSessionRecord(legacy, state.profile, content).winningCodeMask,
+            "A legacy save invented a winning-code mask");
+    auto captured = state;
+    captured.winningCodeMask = 0x78563412u;
+    const auto saved = encodeSessionRecord(captured, content);
+    const auto wire = Json::parse(saved.begin() + 8, saved.end() - 4);
+    require(wire["version"] == 129 && wire["state"]["winning_code_mask"] == 0x78563412u &&
+                !state.sameWorld(captured) && decodeSessionRecord(saved, state.profile, content).sameWorld(captured),
+            "The saved winning-code mask was changed or ignored");
+    for (const auto &invalid : std::vector<Json>{nullptr, "0x78563412", -1, 0x78563400u, 0xff563412u, 1ull << 32}) {
+        auto bad = wire;
+        bad["state"]["winning_code_mask"] = invalid;
+        rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
+    auto older = wire;
+    older["version"] = 128;
+    rejects([&] { decodeSessionRecord(wireFrame(older), state.profile, content); }, SessionRecordCode::InvalidFields);
+}
 void seizureRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto unknownBytes = encodeSessionRecord(state, content);
@@ -3418,6 +3439,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     actorRecords(state, content);
     gatewayValueRecords(state, content);
     progressRecords(state, content);
+    winningCodeRecords(state, content);
     seizureRecords(state, content);
     personNameRecords(state, content);
     gatewayInstanceRecords(state, content);

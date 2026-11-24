@@ -34,7 +34,7 @@ std::int32_t SessionProgress::legacySpecialMask() const {
 
 bool SessionState::sameWorld(const SessionState &other) const {
     const auto facts = [](const SessionState &s) {
-        return std::tie(s.randomSeed, s.date, s.speed, s.age, s.uplinkRating, s.neuromancerRating,
+        return std::tie(s.randomSeed, s.date, s.winningCodeMask, s.speed, s.age, s.uplinkRating, s.neuromancerRating,
                         s.creditRating, s.bootComplete, s.connected, s.remoteFilesInitialized,
                         s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account, s.pendingPlayerBank,
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
@@ -389,6 +389,12 @@ void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
+    if (winningCodeMask) {
+        for (unsigned shift = 0; shift < 32; shift += 8) {
+            const auto lane = static_cast<std::uint8_t>(*winningCodeMask >> shift);
+            require(lane >= 1 && lane <= 254);
+        }
+    }
     require(!loanInterestNext || *loanInterestNext != 0);
     if (campaignPrograms) {
         require(campaignPrograms->size() <= maxCampaignPrograms);

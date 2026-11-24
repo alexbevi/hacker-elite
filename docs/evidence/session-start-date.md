@@ -48,7 +48,9 @@ establishes this opening order:
    `Game::Save` `0x0805acd0` writes the four bytes, `Game::Load`
    `0x0805af20` restores them, and `Game::GetWinningCode` `0x0805a680`
    reads the mask when revealing a winning code. Full standalone creation
-   advances its portable RNG by the same four draws before initialization.
+   retains the four portable draws in the same byte order before initialization.
+   [Winning-code storage](../content/sessions.md#campaign-victory) uses those
+   saved bytes when a victory records a code.
    New Game then creates the world at midnight on 24 February 2010, loads
    dynamic gateway definitions, and calls
    `NotificationEvent::ScheduleStartingEvents` `0x0816b5a0`.

@@ -143,7 +143,7 @@ replacement to a selected scene and C++ notice page.
 maps two independent successor insertions to the saved scene queue.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
-[Campaign victory](docs/evidence/ordinary-missions.md#campaign-victory)
+[Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)
 maps the saved result and optional code independently of terminal state.
 [Campaign recovery reward](docs/evidence/ordinary-missions.md#campaign-recovery-reward)
 maps the saved gate and assignment settlement to selected recovery.

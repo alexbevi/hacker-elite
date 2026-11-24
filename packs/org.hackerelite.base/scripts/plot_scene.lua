@@ -568,7 +568,7 @@ local function finish_grand_tour()
     host.campaign_state_set("revelation-released", 1)
     local victory = "org.hackerelite.base:plot.revelation-victory."
     host.complete_special(9, true, victory .. "receipt")
-    host.record_campaign_victory(victory .. "description", "ARC")
+    host.record_campaign_win_code(victory .. "description", "ARC")
     host.end_campaign(victory .. "ending")
 end
 

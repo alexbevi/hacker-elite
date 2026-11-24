@@ -16,6 +16,7 @@
 #include "game/world_limits.h"
 #include "game/world_name_index.h"
 #include "game/world_population.h"
+#include "i18n/utf8.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
@@ -71,6 +72,31 @@ std::uint32_t positive(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value);
     require(number > 0 && number <= UINT32_MAX, "Invalid plot date or scene identity");
     return static_cast<std::uint32_t>(number);
+}
+std::string winningCode(std::uint32_t mask, std::string_view suffix) {
+    constexpr std::string_view key = "UPLI";
+    std::vector<std::uint8_t> bytes(suffix.begin(), suffix.end());
+    for (unsigned i = 0; i < key.size(); ++i)
+        bytes.push_back(static_cast<std::uint8_t>(key[i] ^ (mask >> (i * 8))));
+    const auto payloadSize = bytes.size();
+    // Each check byte can incorporate the check bytes already calculated.
+    for (unsigned offset = 0; offset < 4; ++offset) {
+        unsigned stride = 1;
+        std::uint8_t check = 0;
+        std::size_t index = offset;
+        while (index < payloadSize + offset) {
+            check ^= static_cast<std::uint8_t>(bytes[index] >> offset);
+            index += stride;
+            stride = std::min(4u, stride * 2);
+        }
+        bytes.push_back(check);
+    }
+    std::string code(suffix);
+    for (auto byte : std::span(bytes).subspan(suffix.size())) {
+        code.push_back(static_cast<char>('A' + (byte >> 4)));
+        code.push_back(static_cast<char>('A' + (byte & 15)));
+    }
+    return code;
 }
 void recordInfection(SessionState &candidate, SessionComputer &computer, float version) {
     if (!candidate.plotInfections) candidate.plotInfections.emplace();
@@ -530,15 +556,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.recordVictory) {
-        hosts.push_back({"record_campaign_victory", {String, String}, Nil, [&](auto args) -> ScriptValue {
+        const auto recordVictory = [&](const ScriptValue &description, std::string code) {
             active();
             require(candidate.campaignPrograms.has_value(), "Campaign victory requires an initialized campaign");
-            const auto &code = std::get<std::string>(args[1]);
-            SessionCampaignVictory victory{sceneText(args[0], 16383), code.empty() ? std::nullopt : std::optional(code)};
+            SessionCampaignVictory victory{sceneText(description, 16383),
+                code.empty() ? std::nullopt : std::optional(std::move(code))};
             victory.validate(content);
             candidate.plotVictory = std::move(victory);
+        };
+        hosts.push_back({"record_campaign_victory", {String, String}, Nil, [recordVictory](auto args) -> ScriptValue {
+            recordVictory(args[0], std::get<std::string>(args[1]));
             return {};
         }});
+        if (content.behavior(behavior).requirements.contains("campaign-winning-code-v1")) {
+            hosts.push_back({"record_campaign_win_code", {String, String}, Nil, [&, recordVictory](auto args) -> ScriptValue {
+                const auto &suffix = std::get<std::string>(args[1]);
+                require(suffix.size() <= 111 && suffix.find('\0') == suffix.npos && validUtf8(suffix),
+                        "Invalid campaign code suffix");
+                recordVictory(args[0], candidate.winningCodeMask ? winningCode(*candidate.winningCodeMask, suffix)
+                                                                 : std::string{});
+                return {};
+            }});
+        }
     }
     if (capabilities.endCampaign) {
         hosts.push_back({"end_campaign", {String}, Nil, [&](auto args) -> ScriptValue {

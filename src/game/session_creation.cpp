@@ -376,12 +376,14 @@ NewSessionCandidate createOpeningSession(const ContentSet &content, const Onboar
                                          const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
     if (!usesWorldWarmup(content))
         return createSession(content, profile, mask, random, std::move(cancellation), SessionCreationFacts::PendingWorld);
-    // New Game fills the saved winning-code mask from the shared RNG before creating the world.
-    for (unsigned byte = 0; byte < 4; ++byte)
-        (void)random.draw(1, 254);
+    std::uint32_t winningCodeMask = 0;
+    for (unsigned shift = 0; shift < 32; shift += 8)
+        winningCodeMask |= static_cast<std::uint32_t>(random.draw(1, 254)) << shift;
     const auto opening = openingWorldFacts(content, cancellation);
-    return {createSessionCandidate(content, profile, mask, random, std::move(cancellation),
-                                  SessionCreationFacts::PendingWorld, opening.date), opening.playerRank};
+    auto candidate = createSessionCandidate(content, profile, mask, random, std::move(cancellation),
+                                            SessionCreationFacts::PendingWorld, opening.date);
+    candidate.winningCodeMask = winningCodeMask;
+    return {std::move(candidate), opening.playerRank};
 }
 
 SessionState prepareOpeningDelivery(const ContentSet &content, const SessionState &state,

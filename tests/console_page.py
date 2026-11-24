@@ -50,11 +50,14 @@ if __name__ == '__main__':
     host.schedule_scene(date + 10, 8, 1)
     return nil
 end}''')
-        for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-error', 'error("late cleanup error")')]:
+        for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-encoded', 'return nil'),
+                              ('cleanup-error', 'error("late cleanup error")')]:
             folder = root / name
             recovery = gameplay_pack(folder)
             recovery['requires'] += ['messageformat-v1', 'plot-scene-v21',
-                                     'plot-recovery-v6' if name == 'cleanup-notice' else 'plot-recovery-v5']
+                                     'plot-recovery-v5' if name == 'cleanup-error' else 'plot-recovery-v6']
+            if name == 'cleanup-encoded':
+                recovery['requires'].append('campaign-winning-code-v1')
             recovery['dependencies'] = {'org.hackerelite.base': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
             declaration['script'] = 'scripts/flow.lua'
@@ -91,7 +94,11 @@ end}''')
     assert(host.special_completed(23) == 0 and host.complete_special(23, false, "org.example.flow:receipt"))
     assert(host.special_completed(23) == 1 and not host.complete_special(23, false, "org.example.flow:receipt"))
     host.news(host.random(100, 999), "org.example.flow:headline", "org.example.flow:details")
-    host.record_campaign_victory("org.example.flow:victory", "FIELD-7")
+    if host.record_campaign_win_code then
+        host.record_campaign_win_code("org.example.flow:victory", "")
+    else
+        host.record_campaign_victory("org.example.flow:victory", "FIELD-7")
+    end
     local notice = host.notice(0, "Field Office", "org.example.flow:office", "org.example.flow:victory", "org.example.flow:award")
     if host.publish_notice then host.publish_notice(notice) end
     host.schedule_scene(date + 7, 8, 2)

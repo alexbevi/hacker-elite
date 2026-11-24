@@ -4481,8 +4481,34 @@ flag at `+0x24` independently of the obituary. `GetWinningCode` at
 There are no internal call sites for the two getters in the inspected Linux
 program at revision `1792877132011:57ded7a6:3`.
 
-Standalone stores an authored description and optional code in the campaign
-result. Selected recovery mail can make the result visible during play.
+`Game::WinCode` compares the saved version string at `+0x20` to `SAV58`
+and sets the eligibility latch for current saves. `Game::NewGame`
+`0x0805b6f0` sets `SAV62` and writes four draws in 1..254 to the mask
+at `+0x30` in increasing byte order. The getter returns an empty string if
+the latch is clear.
+
+For an eligible result, the getter appends four mask bytes XORed with
+`UPLI` to the suffix. It then appends four check bytes. Check byte `i`
+starts at offset `i`, visits the earlier bytes with strides 1, 2, then 4
+repeatedly, and XORs each sampled byte shifted right by `i`. Traversal
+stops at the destination check byte. It can therefore sample checks
+already computed. The getter leaves the suffix verbatim at the start
+and maps each nibble of the appended eight bytes to `A` through `P`,
+high nibble first.
+
+The Linux x86 disassembly at revision `1792877132011:57ded7a6:15` and
+read-only Ghidra emulation agree. With mask `0x78563412`, the emulated
+getter returned `ARCEHGEBKDBFEDKAHAC`, `ARUEHGEBKDBFEDBACAC` and
+`EHGEBKDBBCDGAHAE` for `ARC`, `ARU` and an absent suffix. The
+emulator supplied synthetic object fields and stubs for allocation,
+deallocation and string length. The encoding instructions ran from
+the original binary.
+
+Standalone uses the presence of the full-opening mask for eligibility
+and saves the derived code with the victory. Existing authored codes
+are restored verbatim. No code display was found in the pinned binary.
+The fixtures cover both faction outcomes, a replacement provider with
+an empty suffix, and the unknown-mask save path.
 [Victory and recovery contract](../content/sessions.md#campaign-victory)
 
 <a id="campaign-recovery-reward"></a>
@@ -4502,7 +4528,7 @@ mission, pays its recorded amount, applies both score changes, removes the
 assignment and sets the completion bit. An absent assignment causes the
 settlement helper to return without changing those values. The enclosing
 recovery path sends mail before settlement, then records the `ARU` win
-suffix and schedules scene 3 after three hours. Native
+prefix and schedules scene 3 after three hours. Native
 `Computer::Update` `0x08109de0` also calls `Disinfected` after timed
 shutdown. `Computer::CheckForSecurityBreaches` `0x0810aec0` invokes
 `DisinfectRevelation` from offline recovery. These reads used the pinned

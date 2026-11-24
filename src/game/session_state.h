@@ -556,6 +556,7 @@ inline constexpr std::string_view campaignFactionKey = "faction";
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
+    std::optional<std::uint32_t> winningCodeMask;
     unsigned speed = 0, age = 0, uplinkRating = 0, neuromancerRating = 0, creditRating = 0;
     bool bootComplete = false, connected = false;
     bool remoteFilesInitialized = false;

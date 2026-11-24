@@ -19,10 +19,10 @@ declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
 Earlier replacements keep the date-only path. The opening does not fall back
 to another provider if an opted-in rule fails.
 
-Full new-game creation advances the portable RNG by four draws in 1..254
-before the initializer. This preserves the position of the native draws for
-the saved winning-code mask. Selected victories store their own result and
-code. Date-only creation and reopening keep their existing RNG paths.
+Full new-game creation captures four portable RNG draws in 1..254 before
+the initializer. The first draw occupies the least significant byte of the
+winning-code mask. Body 129 retains this mask. Date-only creation and
+reopening keep their existing RNG paths.
 
 During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
 records the opening route from localhost to the Uplink public server after
@@ -855,7 +855,7 @@ The native interstitial timing remains open.
 After a tracked disinfection, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it
 publishes Arunmor's notice before settling the active assignment, then
-records the victory with the opaque `ARU` suffix and queues the containment
+records the victory using the `ARU` code prefix and queues the containment
 report three hours later. An absent assignment leaves balance, ratings and
 the completion bit alone. The victory leaves the session playable.
 
@@ -869,11 +869,11 @@ state. Each eligible append queues its own deadline. The observer checks
 the count regardless of faction and consumes no RNG. The release flag
 persists as soon as the outbreak update publishes.
 
-Scene 7 sets the same flag, settles objective 9 with its saved award and
-ARC scoring, records the `ARC` victory suffix and then captures the terminal
-report. The report includes the settlement. Multiple queued copies can
-reach the scene, while only the first can settle the assigned objective.
-The checked terminal save retains the victory and frozen report.
+Scene 7 sets the same flag and settles objective 9 with its saved award
+and ARC scoring. It records the victory using the `ARC` code prefix before
+capturing the terminal report with the settlement included. When multiple
+queued copies run, the first settles the assigned objective. The checked
+terminal save retains the victory and frozen report.
 
 The release task animation and native victory interstitial remain open.
 [Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
@@ -1052,9 +1052,16 @@ scene on the same candidate. A scene can also request an
 [ending](#selected-campaign-endings) with a victory already recorded.
 Body 112 saves the result in `plot_victory` with a typed description and a
 nullable code. It restores separately from the terminal report. Earlier
-records leave the victory unknown. The base CounterAttack recovery stores
-the native suffix `ARU`, and GrandTour stores `ARC`. The original
-winning-code derivation remains open.
+records leave the victory unknown.
+
+Runtime v435 adds `campaign-winning-code-v1` to the scene and recovery
+victory contracts. `record_campaign_win_code(description_key, suffix) -> nil`
+records the description and derives the code from the saved mask. The
+suffix appears first in the result and accepts up to 111 UTF-8 bytes without
+NUL. An empty string produces the code alone. An unknown mask records the
+victory with an absent code and consumes no draws. CounterAttack and
+GrandTour use `ARU` and `ARC` respectively. Authored and previously saved
+codes retain their stored values.
 [Native victory storage and continuation](../evidence/ordinary-missions.md#campaign-victory)
 
 ### Campaign recovery rewards
@@ -2104,7 +2111,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 128. Body 128 stores
+conversion accepts bodies 1 through 129. Body 129 stores the optional
+`winning_code_mask` as an unsigned 32-bit value with each byte in 1..254.
+Older bodies leave the mask unknown. Body 128 stores
 [extended objective IDs](#current-progress-storage). Body 127 stores
 [Lua-selected report rows](#publishing-the-program-version-report). Body 126 stores [named campaign
 program versions](#campaign-program-versions). Body 125 stores faction in the

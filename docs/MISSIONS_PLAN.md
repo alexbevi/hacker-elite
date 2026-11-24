@@ -9,7 +9,7 @@ and [financial missions](evidence/financial-missions.md).
 
 - Finish built-in campaign parity. Verify the remaining NPC actions,
   objectives, replies and program handoffs. Recover the Revelation release
-  presentation, ending interstitials and winning code.
+  presentation and ending interstitials.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
 - Compare standalone opening draws with the [recorded macOS
@@ -215,9 +215,9 @@ stops the recurring action and publishes ARC's defeat or arms CounterAttack
 recovery. Clearing the last infection can settle objective 4 and queue
 the containment report. [GrandTour](content/sessions.md#grandtour-victory)
 queues the ARC victory when an append leaves 20 or more tracked infections.
-The victory saves objective 9, the ARC suffix and Uplink's closure report.
-Recover the release task presentation, native ending interstitials and
-winning-code derivation. The [Revelation Tracker](content/tasks.md#revelation-tracker)
+The victory saves objective 9, the [derived code](content/sessions.md#campaign-victory)
+and Uplink's closure report. Recover the release task presentation and
+native ending interstitials. The [Revelation Tracker](content/tasks.md#revelation-tracker)
 opens the delivered executable and follows saved infections as they change.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and

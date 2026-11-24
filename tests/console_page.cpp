@@ -327,10 +327,11 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
         check({}, {}, false, false);
         check(0.25f, {}, true, false);
     }
-    for (const std::string_view name : {"cleanup-notice", "cleanup-error"}) {
+    for (const std::string_view name : {"cleanup-notice", "cleanup-encoded", "cleanup-error"}) {
         Fixture f(root, data, base, font, std::string(name), {.programs = true, .extraPack = name});
         auto &state = *f.game.state();
         state.progress = SessionProgress{};
+        if (name == "cleanup-encoded") state.winningCodeMask = 0x78563412u;
         state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         const auto originalMissions = state.missions;
         state.worldSchedule->insertPlotScene(state.date - 1, {8, 1});
@@ -368,7 +369,11 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                     state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     state.mail->neuromancerScore == before.mail->neuromancerScore + 3,
                 "Cleanup lost or repeated the assigned objective reward");
-        require(state.connected && !state.obituary && state.plotVictory && state.plotVictory->code == "FIELD-7" &&
+        const auto code = name == "cleanup-encoded" ? "EHGEBKDBBCDGAHAE" : "FIELD-7";
+        require(state.plotVictory && state.plotVictory->code == code,
+                std::string(name) + " expected " + code + ", got " +
+                    (state.plotVictory ? state.plotVictory->code.value_or("(absent)") : "(no victory)"));
+        require(state.connected && !state.obituary &&
                     formatSessionText(*f.shared->content, "en", state.plotVictory->description) == "All field stations are clean." &&
                     std::ranges::count(state.messages, "Field Office", &SessionMessage::sender) ==
                         std::ranges::count(before.messages, "Field Office", &SessionMessage::sender) + 1 &&
@@ -415,6 +420,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         const auto &storage = *fixture.shared->sessions;
         auto &world = *game.state();
         prepare(world, 1);
+        world.winningCodeMask = 0x78563412u;
         world.uplinkRating = 1;
         world.mail->uplinkScore = 1;
         const std::string producer(plotSceneTarget);
@@ -487,7 +493,8 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         });
         require(resumed.connected && !resumed.obituary && resumed.plotInfections->empty() &&
                     resumed.findComputer(address)->revelationVersion == 0.0f && resumed.plotVictory &&
-                    resumed.plotVictory->description.key == prefix + "victory" && resumed.plotVictory->code == "ARU" &&
+                    resumed.plotVictory->description.key == prefix + "victory" &&
+                    resumed.plotVictory->code == "ARUEHGEBKDBFEDBACAC" &&
                     resumed.account.balance == before.account.balance + mission.payment &&
                     resumed.mail->uplinkScore == before.mail->uplinkScore + 20 &&
                     resumed.mail->neuromancerScore == before.mail->neuromancerScore + 20 &&
@@ -503,6 +510,15 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         auto queue = *repeat.worldSchedule;
         runPlotRecovery(content, repeat, queue, address, 1.5f, PlotRecoveryPhase::OfflineSweep);
         require(repeat.sameWorld(resumed) && queue == *resumed.worldSchedule, "Completed CounterAttack paid twice");
+
+        auto legacy = before;
+        legacy.winningCodeMask.reset();
+        legacy.plotInfections->clear();
+        auto oldQueue = std::move(*legacy.worldSchedule);
+        legacy.worldSchedule.reset();
+        runPlotRecovery(content, legacy, oldQueue, address, 1.5f, PlotRecoveryPhase::OfflineSweep);
+        require(legacy.plotVictory && !legacy.plotVictory->code && legacy.progress->completedObjectives.contains(4),
+                "A recovery on a legacy save invented a code or withheld the victory");
 
         game.save(storage, content);
         const auto saved = storage.load(resumed.profile, content);
@@ -552,6 +568,7 @@ void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs:
     const auto &storage = *fixture.shared->sessions;
     auto &world = *game.state();
     world.gateway.definitionValue = 15000;
+    world.winningCodeMask = 0x78563412u;
     world.progress.emplace();
     world.setCampaignProgramVersion("revelation", 2.5f);
     world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
@@ -631,7 +648,7 @@ void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs:
     require(resumed.sameWorld(before), "ARC victory published before the checked save");
     (void)game.completeTerminal(ending, storage, content);
     const std::string victory = "org.hackerelite.base:plot.revelation-victory.";
-    require(resumed.plotPhase == PlotScene{5, 7} && resumed.plotVictory && resumed.plotVictory->code == "ARC" &&
+    require(resumed.plotPhase == PlotScene{5, 7} && resumed.plotVictory && resumed.plotVictory->code == "ARCEHGEBKDBFEDKAHAC" &&
                 resumed.plotVictory->description.key == victory + "description" &&
                 resumed.obituary && resumed.obituary->reason.key == victory + "ending" &&
                 (resumed.obituary->specialMissions & (1 << 9)) != 0 && resumed.speed == 0 &&

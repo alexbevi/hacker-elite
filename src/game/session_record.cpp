@@ -1423,6 +1423,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
         {"draft", draftJson(state.draft)}};
+    if (state.winningCodeMask) result["winning_code_mask"] = *state.winningCodeMask;
     if (state.npcWorld) result["npc_world"] = npcWorldJson(*state.npcWorld);
     if (state.actorWorld) result["actor_world"] = actorWorldJson(*state.actorWorld);
     if (state.personNames) result["person_names"] = {{"forenames", state.personNames->forenames},
@@ -1519,7 +1520,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 123 && version < 127 && value.contains("plot_versions_published") ? "plot_versions_published" : nullptr,
             version >= 124 && value.contains("campaign_state") ? "campaign_state" : nullptr,
             version >= 126 && value.contains("campaign_programs") ? "campaign_programs" : nullptr,
-            version >= 127 && value.contains("campaign_version_report") ? "campaign_version_report" : nullptr);
+            version >= 127 && value.contains("campaign_version_report") ? "campaign_version_report" : nullptr,
+            version >= 129 && value.contains("winning_code_mask") ? "winning_code_mask" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1538,6 +1540,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
+    if (value.contains("winning_code_mask")) result.winningCodeMask = unsigned32(value.at("winning_code_mask"));
     if (value.contains("plot_revelation_version"))
         result.setCampaignProgramVersion("revelation", binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max()));
     if (value.contains("plot_faith_version")) {
@@ -1964,6 +1967,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
                 [&](const auto &offer) { return extendedObjective(offer.mission); })))
             version = 128;
+        if (value.winningCodeMask) version = 129;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1986,7 +1990,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 128))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 129))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

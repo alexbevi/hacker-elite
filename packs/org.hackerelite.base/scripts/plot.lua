@@ -50,7 +50,7 @@ local function recover(date, address, version, remaining)
         deadline .. "recovered", deadline .. "recovered-details")
     host.publish_notice(notice)
     host.complete_special(4, false, deadline .. "receipt")
-    host.record_campaign_victory(deadline .. "victory", "ARU")
+    host.record_campaign_win_code(deadline .. "victory", "ARU")
     host.schedule_scene(date + 3 * 3600, 5, 3)
     return nil
 end

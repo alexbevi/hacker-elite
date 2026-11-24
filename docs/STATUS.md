@@ -272,6 +272,8 @@ and [test-selection policy](TESTING.md).
   cleanup pays objective 4 and saves the playable victory and aftermath deadline.
   [GrandTour](content/sessions.md#grandtour-victory) queues ARC's victory
   after a qualifying infection and saves its objective award and terminal report.
+  Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)
+  from the four saved New Game draws.
   The [Revelation Tracker](content/tasks.md#revelation-tracker) opens from Software
   and shows the current tracked infections after its listening delay.
   [Act 6](content/sessions.md#revelation-investigation-reports) publishes
