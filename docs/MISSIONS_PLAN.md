@@ -33,7 +33,10 @@ and [financial missions](evidence/financial-missions.md).
   The [continuous population replay](evidence/session-start-date.md#carrying-the-opening-trace-through-population-records)
   accounts for record and Agent draw-order variants and matches all 80
   opening account numbers, balances and loans on that generated candidate.
-  It stops at the first ordinary mission's employer retry. The
+  The [first offer on the generated world](evidence/session-start-date.md#generating-the-first-offer-on-the-continuous-opening-world)
+  matches the captured theft and file placements after accounting for
+  name ordering and the sparse shuffle. The next fork is the second
+  attempt's ALL-file shuffle. The
   [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)

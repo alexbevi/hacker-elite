@@ -545,7 +545,7 @@ The separate replay below covers receipt contents.
 At draw 49,277 the macOS employer selector at `0x10012f130` drew again
 from its 124 company names after rejecting the first selection. The base
 mission rule had already accepted an employer and requested the two-way
-financial subtype draw. Reinspection used macOS revision
+file-theft subtype draw. Reinspection used macOS revision
 `1792887617858:2b0e7620:3` and Linux revision `1792877132011:57ded7a6:28`.
 This probe stops before first-save publication.
 
@@ -804,6 +804,36 @@ The [ALL-file replay](#matching-initial-all-file-offers) and
 [financial and record replay](#matching-initial-financial-and-record-offers)
 cover the other 15 published offers. The [combined replay](#replaying-the-complete-initial-batch)
 runs all 20 captured attempts in one initializer.
+
+##### Generating the first offer on the continuous opening world
+
+A probe at `9f54f05f` continued from the generated population and account
+banks. The macOS employer selector walks the company tree in order through
+`0x10013b090`. Case-insensitive ordering matched all 124 captured
+company-index entries. It reproduced the rejection of the type-0
+entry at index 3 and selected FourCom Corporation at index 43. Bytewise
+sorting puts the lowercase `e-trade Technology` later and selects FreeService
+Software at index 43. The same case-insensitive traversal of the computer
+index through `0x10013b110` selected the captured Adelphi Internal Services
+Machine from the 38 mask-2 candidates. Keeping the Linux computer order
+required another target draw at 49,280.
+
+The source bank started with capacity 100 and ten generated files. The
+probe exposed 64 table slots for native insertion at draw 49,318 and used
+the captured slot 57. The macOS shuffle at `0x1000e0d30` packs the eleven
+live entries before drawing 64 pairs. It applies a pair only when both
+slots are occupied. The temporary comparison used those rules with the
+generated bank. The insertion and shuffle were rechecked in Ghidra at
+macOS revision `1792887617858:2b0e7620:3`.
+
+The first offer matched the captured contact, target after address-component
+conversion, filename, backdate, 1,800-credit payment, difficulty and both
+rank thresholds. The new file matched every stored field. All eleven files
+matched in order and memory placement, with the same three inherited
+encryption and compression field differences before and after generation.
+The next mismatch at draw 49,639 is the second attempt's ALL-file bank
+shuffle, which uses 64 slots in macOS and 19 in the standalone candidate.
+The probe stopped before first-save publication.
 
 #### Matching initial ALL-file offers
 
