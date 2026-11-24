@@ -981,8 +981,10 @@ balances, paired logs and delivered notices under matched inputs. The
 [empty Player lists](#comparing-unregistered-player-deadlines-and-interest)
 match through all assigned-deadline and interest visits. The
 [housekeeping replay](#matched-retail-housekeeping-replay) uses the captured
-native board, news and log dates. Comparing the other callback effects still
-requires matching their starting worlds.
+native board, news and log dates. The
+[growth replay](#matched-retail-company-growth-replay) matches both monthly
+passes on the retail company histories and draw order. Comparing the other
+callback effects still requires matching their starting worlds.
 
 ### Opening notifications and object updates
 
@@ -1255,14 +1257,40 @@ without backfill, the fixture used an arbitrary positive size and filled
 history. The resulting size, growth, month and all 12 quotes matched an
 independent calculation of the captured macOS routine on those same inputs.
 This verifies the observed backfill shapes and their numeric results on the
-fixtures. Matching the original pre-event company histories and traversal
-positions remains open.
+fixtures. The [retail replay below](#matched-retail-company-growth-replay)
+uses the actual histories at both monthly callbacks.
 
 The next macOS growth sequence uses draws 65,762–68,809. Those 3,048 draws
 repeat the variance call sites for 127 quote and growth pairs without any
 backfill call. The standalone March callback uses draws 63,450–66,497
 with the same counts. The newly positive February quotes stop the backward
 scan at its first slot in both runs.
+
+#### Matched retail company growth replay
+
+A windowed LLDB capture at seed 123456 reproduced all 86,354 macOS 1.6.9
+draw records. At `0x100143ac7`, `0x100143acc` and `0x100143af0`, the probe
+read each company immediately before Grow, after Grow and after VaryGrowth.
+The twelve quotes start at object `+0x08`. The month index, size and growth
+are at `+0x38`, `+0x17c` and `+0x184`. The probe associated the three
+reads with the same company and draw cursor. Ghidra revision
+`1792887617858:2b0e7620:3` confirms the call order and field accesses.
+
+Both events visited the same 127 company objects in the same order. Every
+company's February size, growth, month index and quote table carried over
+to the March callback. The February event took 3,954 draws, including 906
+backfills. The March event took 3,048 draws, with each preceding February
+quote already nonzero.
+
+A standalone probe replayed the captured input fields and raw draws through
+the base stock and monthly growth rules. The individual replays matched
+the size and quote table after Grow and the growth field after VaryGrowth
+for all 254 visits. The batch replay used synthetic names to preserve each
+captured macOS traversal position. It consumed both complete draw streams
+and matched every final row. The base cadence produced the March 1 and
+April 1 midnight deadlines found in the native queue. Normal standalone
+scheduling still uses the Linux name-tree traversal, and the two openings
+can reach these callbacks with different starting company histories.
 
 ### Recent-hack notification
 

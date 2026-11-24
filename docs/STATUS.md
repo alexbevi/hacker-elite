@@ -193,8 +193,10 @@ and [test-selection policy](TESTING.md).
   difference. The [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the empty assigned-deadline and interest callbacks. The
   [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
-  matches the offer, news and log retention. Other callback outcomes still
-  need matched inputs.
+  matches the offer, news and log retention. The
+  [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
+  matches both monthly passes on the captured company histories and draws.
+  Other callback outcomes still need matched inputs.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due
