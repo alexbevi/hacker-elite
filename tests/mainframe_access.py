@@ -421,6 +421,7 @@ if __name__ == '__main__':
             run('lan-restore')
             assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             run('lan-infiltration')
+            run('lan-darwin')
             if '--capture' in sys.argv:
                 captures = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
                 captures.mkdir(parents=True, exist_ok=True)

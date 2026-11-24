@@ -33,6 +33,25 @@ constexpr auto lockNote = "Release the annex shutter before delivery.";
 constexpr auto modemNote = "The evening shift uses this line.";
 constexpr auto receiverNote = "The eastern relay is staffed until dawn.";
 
+struct ResearchMission {
+    std::string_view mode;
+    std::string_view sourceCompany;
+    std::string_view employer;
+    std::string_view fragmentPrefix;
+    std::string_view upgradedProgram;
+    std::string_view confirmation;
+    std::uint32_t objective;
+    std::uint32_t scene;
+    int faction;
+    unsigned fragments;
+};
+constexpr ResearchMission researchMissions[]{
+    {"lan-infiltration", "ARC", "Arunmor", "ARC-REVELATION", "faith",
+        "org.hackerelite.base:plot.infiltration.confirmed", 3, 3, 1, 3},
+    {"lan-darwin", "Darwin Research Associates", "ARC", "Darw-DARWIN", "revelation",
+        "org.hackerelite.base:plot.darwin.confirmed", 6, 7, -1, 5},
+};
+
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
@@ -40,12 +59,15 @@ struct Fixture {
     std::string address, name;
     std::uint32_t now = 0;
     bool custom;
+    const ResearchMission *research = nullptr;
     bool lan() const { return name.starts_with("lan-"); }
     bool pursuit() const { return name.starts_with("lan-pursuit-"); }
     bool modem() const { return name.starts_with("lan-modem-"); }
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             std::string mode, bool restore = false) : home(root / (mode + "-profiles")), name(mode), custom(mode == "custom" || mode == "lan-custom") {
         stage = mode; fs::create_directory(home);
+        const auto matchingResearch = std::ranges::find(researchMissions, mode, &ResearchMission::mode);
+        if (matchingResearch != std::end(researchMissions)) research = matchingResearch;
         std::vector<std::string> args{"test","--login","macos",root.string(),data.string(),base.string(),
             "--profiles",home.string(),"--fallback",font.string()};
         if (custom || mode.starts_with("bad-") || mode == "review-error" ||
@@ -127,7 +149,7 @@ struct Fixture {
                     {7, LanNodeKind::Hub, 100, 0, 2},
                     {15, LanNodeKind::MainServer, 200, 0, 2}
                 }, {{3, 7, 3}, {7, 15, 3}}};
-                if (mode == "lan-default" || mode == "lan-custom" || mode == "lan-infiltration") {
+                if (mode == "lan-default" || mode == "lan-custom" || research) {
                     target.lanTopology->find(3)->authoredNote = routerNote;
                     target.lanTopology->find(7)->authoredNote = hubNote;
                 }
@@ -240,25 +262,32 @@ struct Fixture {
             for (const auto &file:std::array{FileData{"Voice_Analyser",2,5,0,0,2,10},
                 FileData{"Password_Breaker",2,2,0,0,1,4}, FileData{std::string(phone)+" sample",1,1,0,0,1,0}})
                 require(state.gateway.files.insert(file).has_value(),"Cannot install tools/sample");
-            if (mode == "lan-infiltration") {
+            if (research) {
                 auto &network = *std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
-                network.name = "ARC Local Area Network";
+                network.name = std::string(research->sourceCompany) + " Local Area Network";
+                if (research->objective == 6) {
+                    // Darwin's fragment prefix comes from the LAN's company field.
+                    network.company = research->sourceCompany;
+                    state.companyWorld->companies.push_back({.name = network.company, .type = 4,
+                        .administrator = "Speaker", .managingDirector = "Speaker"});
+                }
                 std::ranges::find(state.hosts, address, &SessionHost::address)->files.emplace(0);
                 const std::string employerHost = "10.20.30.43";
-                state.companyWorld->companies.push_back({"Arunmor", "internal@Arunmor.net", employerHost, 2, 3, 0, 0});
-                state.companyWorld->computers.push_back({employerHost, "Arunmor Public Access Server", "Arunmor",
+                const std::string employer(research->employer);
+                state.companyWorld->companies.push_back({employer, "internal@" + employer + ".net", employerHost, 2, 3, 0, 0});
+                state.companyWorld->computers.push_back({employerHost, employer + " Public Access Server", employer,
                     {1, -1, 0, {}}, 0, true, true, {}});
                 auto publicAccess = *state.findHost(Test::companyPublic);
                 publicAccess.address = employerHost;
                 state.hosts.push_back(std::move(publicAccess));
-                state = prepareFileServer(*shared->content, state, "Arunmor", source, token).state;
+                state = prepareFileServer(*shared->content, state, employer, source, token).state;
                 state.setCampaignProgramVersion("revelation", 1.0f);
                 state.setCampaignProgramVersion("faith", 1.0f);
-                state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+                state.campaignState.set(baseCampaignOwner, campaignFactionKey, research->faction);
                 state.gateway.cpus = {200};
                 state.gateway.modem = 8;
                 require(state.gateway.files.insert({"Decrypter", 2, 2, 0, 0, 7, 4}).has_value(),
-                        "Cannot install the Revelation research Decrypter");
+                        "Cannot install the research Decrypter");
             }
             if (mode.starts_with("agent-directory")) {
                 if (mode != "agent-directory-legacy") state.setCampaignProgramVersion("revelation", 0.2f);
@@ -461,7 +490,7 @@ void journey(Fixture &f,SDL_Renderer &renderer,bool restore) {
     require(!f.session.remotePrincipal()&&!f.session.state()->connected,"Disconnect kept authority");
     if(!restore)std::cout<<f.name<<" mainframe gate/menu/files/logs/console/save passed\n";
 }
-void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
+void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMission &research) {
     auto &game = t.f.session;
     auto &world = *game.state();
     const auto &content = *t.f.shared->content;
@@ -469,11 +498,19 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     const auto destination = mission.links.back();
     const auto original = *world.findHost(source)->files;
     const auto clickFileRow = [&](std::string_view label) {
-        for (const auto &entry : t.desktop.buttons().drawing()) {
-            if (entry.button->id().starts_with("fileserverscreen_file ") && entry.button->caption.starts_with(label)) {
-                t.click(entry.button->id());
-                return;
+        constexpr auto down = "scrolldown fileserverscreen_scroll";
+        constexpr auto first = "fileserverscreen_file 0";
+        while (true) {
+            for (const auto &entry : t.desktop.buttons().drawing()) {
+                if (entry.button->id().starts_with("fileserverscreen_file ") && entry.button->caption.starts_with(label)) {
+                    t.click(entry.button->id());
+                    return;
+                }
             }
+            if (!t.desktop.buttons().get(down)) break;
+            const auto previous = t.button(first)->caption;
+            t.click(down);
+            if (t.button(first)->caption == previous) break;
         }
         throw std::runtime_error("The current file bank has no row for " + std::string(label));
     };
@@ -481,8 +518,21 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
         for (unsigned i = 0; i < 256 && !ready(); ++i) t.frame();
         require(ready(), std::string(failure));
     };
-    const auto fragment = [](std::size_t index) { return "ARC-REVELATION " + std::to_string(index) + ".dat"; };
-    std::array<std::int32_t, 3> memory{};
+    const auto fragment = [&](std::size_t index) {
+        return std::string(research.fragmentPrefix) + " " + std::to_string(index) + ".dat";
+    };
+    const auto targetMemorySlot = [&](int slot) {
+        if (research.objective == 3) {
+            t.click("memory_block " + std::to_string(slot));
+            return;
+        }
+        const auto *file = world.gateway.files.atMemory(slot);
+        auto target = game.prepareGatewayFileTarget({file ? std::optional(file->id) : std::nullopt, slot});
+        require(target.outcome() == FileTargetOutcome::Copier || target.outcome() == FileTargetOutcome::Decrypter,
+                "The selected research tool did not accept its gateway target");
+        game.commitFileTarget(target);
+    };
+    std::vector<std::int32_t> memory(research.fragments);
     world.speed = 1;
     const auto copier = t.launch("File_Copier", 1);
     t.click("hud_memory");
@@ -496,13 +546,15 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     for (std::size_t index = 0; index < memory.size(); ++index) {
         game.tasks()->select(copier);
         const auto title = fragment(index);
+        const FileData expected{title, 1, 10, 5, 0, 1.0f, 0};
+        require(std::ranges::any_of(original.entries(), [&](const auto &file) { return file && file->data == expected; }),
+                "The campaign mission did not deposit the expected encrypted fragment");
         clickFileRow(title);
         until(atDestination, "Research download never reached its destination phase");
-        const FileData expected{title, 1, 10, 5, 0, 1.0f, 0};
         const auto slot = world.gateway.files.findPlacement(expected);
         require(slot.has_value(), "The gateway has no room for a research fragment");
         memory[index] = *slot;
-        t.click("memory_block " + std::to_string(*slot));
+        targetMemorySlot(*slot);
         const auto *copied = world.gateway.files.atMemory(*slot);
         require(copied && copied->data == expected, "The LAN Files click lost encrypted research metadata");
         until(atSource, "File Copier did not reset after the download");
@@ -511,7 +563,7 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     const auto decrypter = t.launch("Decrypter", 4);
     for (const auto slot : memory) {
         game.tasks()->select(decrypter);
-        t.click("memory_block " + std::to_string(slot));
+        targetMemorySlot(slot);
         until([&] { return world.gateway.files.atMemory(slot)->data.encrypted == 0; },
               "Decrypter did not make the copied fragment readable");
         t.frames(2);
@@ -537,7 +589,7 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     }
     for (std::size_t index = 0; index < memory.size(); ++index) {
         game.tasks()->select(copier);
-        t.click("memory_block " + std::to_string(memory[index]));
+        targetMemorySlot(memory[index]);
         until(atDestination, "Research upload never reached its destination phase");
         clickFileRow("Free space");
         const auto &rows = world.findHost(destination)->files->entries();
@@ -551,7 +603,7 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     t.frames(10);
     require(!world.connected, "The delivery connection did not close");
     const auto balance = world.account.balance;
-    const auto faith = world.campaignProgramVersion("faith").value();
+    const auto version = world.campaignProgramVersion(research.upgradedProgram).value();
     const SessionDraft claim{mission.contact, "Research delivery", formatSessionText(content, "en", mission.description), {}};
     auto queued = game.prepareMailSend(claim, "en");
     require(queued.outcome() == MailAdmission::Queued, "The research claim did not reach the employer mailbox");
@@ -559,12 +611,13 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
     world.date = std::max(world.date, world.worldNextUpdate) + 1;
     auto settlement = game.prepareWorldUpdate();
     game.commitSecurity(settlement);
-    require(world.progress->completedObjectives.contains(3) && world.account.balance == balance + mission.payment &&
-                world.campaignProgramVersion("faith") == faith + 1.0f &&
-                std::ranges::any_of(world.messages, [](const auto &message) {
-                    return message.subject.key == "org.hackerelite.base:plot.infiltration.confirmed" &&
-                           message.body.arguments.at("units") == MessageArgument{std::int64_t(30)};
-                }), "The three delivered fragments did not earn their payment and Faith upgrade");
+    require(world.progress->completedObjectives.contains(research.objective) &&
+                world.account.balance == balance + mission.payment &&
+                world.campaignProgramVersion(research.upgradedProgram) == version + 1.0f &&
+                std::ranges::any_of(world.messages, [&](const auto &message) {
+                    return message.subject.key == research.confirmation &&
+                           message.body.arguments.at("units") == MessageArgument{std::int64_t(research.fragments) * 10};
+                }), "The delivered fragments did not earn the saved payment and program upgrade");
     const auto &storage = *t.f.shared->sessions;
     game.save(storage, content);
     const auto saved = storage.load(world.profile, content);
@@ -574,7 +627,7 @@ void deliverRevelationResearch(Tour &t, const SessionMission &mission) {
 void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     std::optional<SessionMission> research;
     auto &game = f.session;
-    if (f.name == "lan-infiltration") {
+    if (f.research) {
         auto &world = *game.state();
         for (auto &event : world.worldSchedule->events) {
             if (!event.plot) event.date = world.date + 86400;
@@ -583,13 +636,13 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         std::ranges::sort(world.worldSchedule->events, {}, [](const WorldEvent &event) {
             return std::pair{event.date, event.sequence};
         });
-        world.worldSchedule->insertPlotScene(world.date - 1, {4, 3});
+        world.worldSchedule->insertPlotScene(world.date - 1, {4, f.research->scene});
         world.worldNextUpdate = world.date - 1;
         auto issue = game.prepareWorldUpdate();
         game.commitSecurity(issue);
-        const auto mission = std::ranges::find(world.missions, std::optional<std::uint32_t>{3}, &SessionMission::specialMission);
+        const auto mission = std::ranges::find(world.missions, std::optional{f.research->objective}, &SessionMission::specialMission);
         require(mission != world.missions.end() && mission->links.size() == 2 && mission->links.front() == f.address &&
-                    mission->codes.size() == 1, "Scene 4/3 did not issue the research assignment and server login");
+                    mission->codes.size() == 1, "The campaign scene did not issue the research assignment and server login");
         research = *mission;
     }
     Tour t(f, renderer);
@@ -705,8 +758,8 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     require(t.button("fileserverscreen_maintitle")->caption == "Main Server" &&
             t.button("fileserverscreen_subtitle")->caption == "File server", "LAN file authority did not open Files");
     if (research) {
-        deliverRevelationResearch(t, *research);
-        std::cout << "ARC research collection, decryption, upload and settlement passed\n";
+        deliverResearch(t, *research, *f.research);
+        std::cout << f.name << " collection, decryption, upload and settlement passed\n";
         return;
     }
     t.click("fileserverscreen_click 3 " + f.address); t.frames(10);
@@ -3093,7 +3146,7 @@ int main(int argc,char **argv) {
             guardedMainServerJourney(f, *renderer);
             return 0;
         }
-        if (mode == "lan-infiltration") {
+        if (std::ranges::find(researchMissions, mode, &ResearchMission::mode) != std::end(researchMissions)) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             lanJourney(f, *renderer, argv[3], false);
             return 0;

@@ -286,7 +286,9 @@ keeps Tracer and its grant on the board during ordinary NPC uptake.
 [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin to ARC
 allies and advances Revelation for other players. The [delivery reply](content/mail.md#darwin-delivery-reply)
 settles objective 6 from the saved delivery bank. Both paths can publish the
-scene 10 bulletin. [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
+scene 10 bulletin. The [Darwin delivery check](evidence/ordinary-missions.md#darwin-delivery-reply)
+downloads, decrypts and uploads five issued fragments before claiming payment.
+[Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,
 and scene 14 can expire an unaccepted offer. Both paths can schedule the
