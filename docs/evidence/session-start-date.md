@@ -1840,6 +1840,43 @@ visits on the captured computer counters. The [NPC uptake replay](#matching-the-
 matches the Agent, offer and dates on each captured board. Comparing the
 coupled callback effects still requires matching their starting worlds.
 
+##### Isolating the second warm-up pass
+
+A local probe linked the standalone session at `6fff3d3a` against the
+macOS resource set with portable seed 123456. In its diagnostic run it
+limited `SessionSecurity::prepareEvents` to one pass during warm-up. Both
+runs used the same base pack, world construction, calendar and callbacks.
+The traces agree through 11 callbacks and 58,648 RNG range requests.
+The first differing callback was the security reset due on 24 February
+at 16:00. The default ran it on its second pass on 25 February at
+05:10:01. The diagnostic reached it in the next sweep, on 26 February
+at 08:51:01. Draw 58,649 had range 1 through 29 in the two-pass NPC
+dispatch and range −6 through 5 in the one-pass run.
+
+| Standalone measurement | Default two passes | Diagnostic one pass |
+| --- | ---: | ---: |
+| Warm-up sweeps | 30 | 31 |
+| Scheduled callbacks | 266 | 162 |
+| Scheduler draws | 14,926 | 10,360 |
+| Total draws through first save | 84,858 | 80,809 |
+| Computers at first save | 400 | 393 |
+| Board offers at first save | 37 | 30 |
+
+An independent replay reconstructed both callback sequences and all
+eleven pending deadlines. Both runs wrote and reopened the first save
+with the same world and RNG cursor as at publication. The diagnostic
+one-pass run saved at 22:15:01 on 24 March. The default saved at 08:14:01
+that day.
+
+The one-pass run matched every per-kind callback count in the macOS
+capture. Kind and scheduled deadline matched at 47 of the 162 dispatch
+positions. Ten of the eleven pending events matched in order and
+deadline, including all six overdue events. The campaign deadline was
+10:00 on 25 March in the probe and 11:00 in the capture. Mission
+generation used 2,949 scheduler draws in the probe and 4,348 in the
+capture. The earlier construction differences and the callback state
+and timing differences remain part of the continuous comparison.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

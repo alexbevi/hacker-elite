@@ -121,7 +121,11 @@ and [financial missions](evidence/financial-missions.md).
   accounts for its opening draw and verifies the warm-up boundary.
   The [full callback comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)
   checks both scheduler variants, including zero-draw attempts and the
-  pending queue at the end of warm-up. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
+  pending queue at the end of warm-up. The [second-pass comparison](evidence/session-start-date.md#isolating-the-second-warm-up-pass)
+  isolates the second pass from the same generated standalone world.
+  The one-pass diagnostic matches macOS callback counts and ten pending
+  deadlines. Callback order, draw spans and world effects still require
+  matched starting inputs. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
   matches the account and inbox effects for all 30 native payers. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the 30 assigned-deadline checks and the first interest callback.
