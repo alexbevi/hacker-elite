@@ -3970,6 +3970,32 @@ notice mechanisms. Campaign startup verifies the scoring boundaries, sparse
 deliveries, notice order, unaccepted and accepted expiry, and bulletin
 publication after reopening.
 
+<a id="shiny-hammer-assignment"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene9`
+`0x0814a3e0` sends faction -1 to `GenerateMission_ShinyHammer`
+`0x08146930`. The factory derives Arunmor's LAN name and resolves the
+existing computer. A missing LAN emits a compatibility notice in the
+factory and another in the caller before the caller returns.
+
+The factory uses the first four bytes of the raw owner at computer
+`+0x54` for ten `-FAITH <index>.dat` entries, 0 through 9. It draws
+`RandomNumber(10) + 1` for size and then `RandomNumber(5)` for encryption.
+Each entry has type 1, compression zero, version 1.0 and software type
+zero. A placement miss grows the bank by the file's size before insertion.
+The factory creates a type-0 mission with description slot 8, difficulty
+15 and a 30,000-credit payment with no second term. It gives no links
+or codes. The scene assigns it directly to the Player.
+
+Other factions set the resolution byte at `+0x199` and reduce Faith by
+1.0 with a 0.2 minimum. That branch queues `(4, 12)` after
+`RandomNumber(3)` hours. Both successful paths queue `(5, 1)` after
+ten days and `RandomNumber(12)` hours.
+
+The [default scene](../content/sessions.md#shinyhammer-assignment) uses
+the existing deposit and direct-assignment hosts. The campaign fixture
+checks exact file draws, retention of existing contents, both faction
+outcomes and reopening. It does not traverse the interactive Arunmor LAN.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

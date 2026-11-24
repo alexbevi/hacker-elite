@@ -197,7 +197,10 @@ The separate [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-as
 issues the Revelation research assignment and saves the faction deadlines.
 The [reply](content/mail.md#revelation-research-delivery-reply) settles
 readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
-queue the scene 6 bulletin. Recover scheduled scene 9 and the later campaign.
+queue the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
+issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
+first Act 5 deadline. Recover the ShinyHammer reply, its scene 12 bulletin
+and the later campaign.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

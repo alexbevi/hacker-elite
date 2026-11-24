@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 2 or scene == 3 or scene == 4 or scene == 5 or scene == 6 or scene == 7 or scene == 8 or scene == 10 or scene == 11 or scene == 13 or scene == 14 or scene == 15)) or
+        (act == 4 and ((scene >= 1 and scene <= 11) or (scene >= 13 and scene <= 15))) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -382,6 +382,12 @@ local function jury_bank()
     return host.create_scene_public_bank(company)
 end
 
+local function reduce_faith(resolution)
+    host.campaign_state_set(resolution, 1)
+    local faith = host.campaign_program_version("faith")
+    if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
+end
+
 local function issue_jury(date)
     host.set_campaign_phase(4, 8)
     if faction() == arc then
@@ -403,12 +409,36 @@ local function issue_jury(date)
         host.assign_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
             jury .. "assignment", jury .. "briefing", person, bank)
     else
-        host.campaign_state_set("jury-resolved", 1)
-        local faith = host.campaign_program_version("faith")
-        if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
+        reduce_faith("jury-resolved")
         host.schedule_scene(date + 3600 * host.random(0, 2), 4, 11)
     end
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 3)
+end
+
+local function issue_shiny_hammer(date)
+    host.set_campaign_phase(4, 9)
+    if faction() == arc then
+        local target = host.campaign_computer_address("Arunmor Local Area Network")
+        if target == "" then
+            inquiry_unavailable()
+            inquiry_unavailable()
+            return
+        end
+        local company = host.campaign_computer_company(target)
+        for index = 0, 9 do
+            local title = company:sub(1, 4) .. "-FAITH " .. index .. ".dat"
+            local size = host.random(1, 10)
+            local encryption = host.random(0, 4)
+            host.deposit_mission_data(target, title, size, encryption)
+        end
+        local hammer = "org.hackerelite.base:plot.shiny-hammer."
+        host.assign_special(8, 15, 30000, "internal@ARC.net", hammer .. "employer",
+            hammer .. "assignment", hammer .. "briefing")
+    else
+        reduce_faith("shiny-hammer-resolved")
+        host.schedule_scene(date + 3600 * host.random(0, 2), 4, 12)
+    end
+    host.schedule_scene(date + 10 * 86400 + 3600 * host.random(0, 11), 5, 1)
 end
 
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
@@ -548,6 +578,10 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 8 then
         issue_jury(date)
+        return nil
+    end
+    if act == 4 and scene == 9 then
+        issue_shiny_hammer(date)
         return nil
     end
     if act == 4 and scene == 10 then
