@@ -36,6 +36,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all five retail offers and the contents and placement of their files.
   The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
   matches the eleven scheduled academic, social security and criminal offers.
+  The [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
+  matches all four scheduled type-3 offers and both transfers seeded by them.
+  The scheduled ALL-file theft, single-file theft and single-file deletion
+  offers still need matched inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

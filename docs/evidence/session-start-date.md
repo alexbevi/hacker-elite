@@ -620,9 +620,10 @@ starter gates.
 The comparison verifies branch selection and whether the attempt reached
 offer insertion. Matching specific employers, targets, files and payment
 terms requires supplying each factory with the captured inputs. The
-[ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers)
-and [record offer replay](#matching-scheduled-record-change-offers)
-compare those offers on matched inputs.
+[ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers),
+[record offer replay](#matching-scheduled-record-change-offers) and
+[financial offer replay](#matching-scheduled-financial-offers) compare
+those offers on matched inputs.
 
 #### Matching scheduled ALL-file deletion offers
 
@@ -697,6 +698,46 @@ banks and unrelated world state intact.
 This replay covers the scheduled offers in the captured opening. Academic
 degree creation and downgrade, criminal record clearance and the
 pre-warm-up record offers have separate inputs to verify.
+
+#### Matching scheduled financial offers
+
+A windowed macOS 1.6.9 run reproduced the 86,354 opening draw records.
+The rank-0 dispatcher selected type 3 on four scheduled sweeps.
+`Generate_FindData_FinancialRecord` at `0x1001092d0` received the chosen
+employer and source bank. The probe read the seven-bank candidate pool at
+`0x10013a3d7` and the account arrays at `0x1000d8ec6`. It captured the
+source and receiver accounts at returns `0x1001093c7` and `0x100109c78`,
+the balance changes across `TransferMoney` at `0x100109dfd`, and both
+copies of each new receipt at the insertions starting at `0x1000d7bbd` and
+`0x1000d7c40`. The offer was published at `0x100109c44`. Ghidra macOS
+revision `1792887617858:2b0e7620:3`.
+
+| Sweep | Objective | Payment | Contact maximum | Viewing / acceptance rank | Draws |
+| --- | --- | ---: | ---: | --- | ---: |
+| 4 | Balance | 5,500 | 6,050 | 5 / 5 | 37 |
+| 6 | TraceTransfer | 6,100 | 6,710 | 5 / 6 | 47 |
+| 16 | Loan | 4,900 | 5,390 | 5 / 5 | 32 |
+| 19 | TraceTransfer | 5,600 | 6,160 | 5 / 5 | 47 |
+
+The standalone `MissionGeneration::generate` replay used the captured
+account keys, owners, balances and loans in the observed order. It used
+synthetic names to preserve the company and bank selection positions,
+keeping the chosen employer, source bank name and both bank addresses.
+It consumed all 163 draws at the observed bounds, including seven rejected
+employer draws and both backdate draws per offer. The typed objectives,
+terms, single source-bank link and current-date stamp matched. Three
+offers went at the head of the board and sweep 6 followed an equal-date
+offer.
+
+Balance and Loan left the financial world intact. The two trace offers
+transferred 800,000 and 1,000,000 credits. The source returned to its
+pre-credit balance, the receiver gained the transfer amount, and both
+standalone copies of each type-6 and type-7 receipt matched the captured
+date, source address, actor, flags, counterpart, amount and owner. The
+replay used empty preexisting histories to isolate the new entries. It
+covers scheduled offer generation from matched inputs. Initial offers,
+declines and the full scheduler and account-history replay remain
+separate checks. See the [type-3 financial contract](financial-missions.md#type-3-offer-generation).
 
 #### Comparing the starter gates during warm-up
 

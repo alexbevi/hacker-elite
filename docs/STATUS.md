@@ -192,9 +192,12 @@ and [test-selection policy](TESTING.md).
   [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches the five offers and file banks on the captured inputs. The
   [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
-  matches eleven scheduled offers on their captured record banks. Financial
-  replay covers all 80 records after accounting for the macOS/Linux account
-  traversal difference. The [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
+  matches eleven scheduled offers on their captured record banks. The
+  [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
+  matches four type-3 offers, including two transfers and their paired
+  receipts. Opening financial-record replay covers all 80 records after
+  accounting for the macOS/Linux account traversal difference. The
+  [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the empty assigned-deadline and interest callbacks. The
   [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and log retention. The
