@@ -329,6 +329,9 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
                     reopened.plotInfectionAttempts == 5 &&
                     reopened.plotInfections == std::vector<std::string>{Test::companyInternal, "10.20.30.42"},
                 "Scene launch changed the route, attempt count or tracked target order");
+        require(reopened.campaignState.get("org.example.recovery", "reported") == 2 &&
+                    !reopened.campaignState.get(baseCampaignOwner, "reported"),
+                "The outbreak provider lost its saved state or wrote to the base campaign");
         require(reopened.news->size() == 2 && reopened.news->front().type == 2 && reopened.news->back().type == 1,
                 "Scene launch skipped, repeated or reordered outbreak notifications");
         const auto successor = std::ranges::find(reopened.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);

@@ -7,8 +7,9 @@ and [financial missions](evidence/financial-missions.md).
 
 ## Open work
 
-- Finish built-in campaign progression, including the remaining scene and NPC
-  actions, objectives, replies, outbreak and recovery responses, and endings.
+- Finish built-in campaign parity. Verify the remaining NPC actions,
+  objectives, replies and program handoffs. Recover the Revelation release
+  presentation, ending interstitials, winning code and playable Tracker.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
 - Compare standalone opening draws with the [recorded macOS
@@ -212,8 +213,11 @@ publishes the statement, verdict and retrospective on their saved deadlines.
 faction-specific Revelation or Faith action. The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
 stops the recurring action and publishes ARC's defeat or arms CounterAttack
 recovery. Clearing the last infection can settle objective 4 and queue
-the containment report. Recover the outbreak threshold, ARC success scene,
-native ending presentation and the Revelation Tracker.
+the containment report. [GrandTour](content/sessions.md#grandtour-victory)
+queues the ARC victory when an append leaves 20 or more tracked infections.
+The victory saves objective 9, the ARC suffix and Uplink's closure report.
+Recover the release task presentation, native ending interstitials,
+winning-code derivation and the Revelation Tracker.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
@@ -266,9 +270,9 @@ retain a result and optional code. Recovery can send the result and queue
 a follow-up that runs after reopening the playable session. A
 [selected recovery rule](content/sessions.md#campaign-recovery-rewards)
 can settle an assigned objective after the last tracked infection clears.
-The remaining campaign NPC actions and built-in objective checks,
-program and mail handoffs, replies, outbreak and recovery responses, and
-ending rules remain open. The [directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)
+The remaining campaign NPC actions, built-in objective checks, program and
+mail handoffs, and replies still need native verification. The
+[directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)
 covers its source files, name projection and delayed launch trigger.
 [Agent Directory](content/tasks.md#agent-directory) opens from a saved
 executable and displays the decrypted groups. New worlds stock the

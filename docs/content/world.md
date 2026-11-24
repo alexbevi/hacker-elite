@@ -440,15 +440,16 @@ births publish with the source shutdown and later effects. Activity version 3
 also exposes `location_count()` so the ordinary log draw includes locations
 created earlier in the sweep.
 
-A selected replacement for `org.hackerelite.base:world.plot-outbreak` can
-declare `plot-outbreak-v1` and export a stateless
+The selected `org.hackerelite.base:world.plot-outbreak` provider declares
+`plot-outbreak-v1` or `plot-outbreak-v2` and exports a stateless
 `observe(date: integer, address: string, active: integer, attempts: integer) -> nil`.
-It runs after a successful transmission or a scene that starts a new infection.
-`active` includes the new address, and `attempts` is `-1` when the total is
-unknown. The rule has `random`, `news` and `schedule_scene` with the same
-arguments and queue limits as scene rules. It decides when to act. Its
-effects and RNG draws publish with the parent update. Built-in outbreak
-outcomes and endings remain open.
+It runs after a successful transmission, console launch or scene that starts
+a new infection. `active` includes the new address, and `attempts` is `-1` when
+the total is unknown. The rule has `random`, `news` and `schedule_scene` with
+the same arguments and queue limits as scene rules. Its effects and RNG draws
+publish with the parent update. Version 2 requires `campaign-state-v1` and
+adds the provider-owned state hosts in runtime v434. The base rule uses them
+to set its release flag and queue [GrandTour victory](sessions.md#grandtour-victory).
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named

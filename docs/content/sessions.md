@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 through 6, Act 6 scenes 1 through 3,
+Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes 1 through 3,
 the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -861,6 +861,23 @@ the completion bit alone. The victory leaves the session playable.
 
 [Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward)
 
+### GrandTour victory
+
+A new tracked infection that leaves at least 20 hosts queues Act 5 scene 7
+after ten game seconds and sets `revelation-released` in the base campaign
+state. Each eligible append queues its own deadline. The observer checks
+the count regardless of faction and consumes no RNG. The release flag
+persists as soon as the outbreak update publishes.
+
+Scene 7 sets the same flag, settles objective 9 with its saved award and
+ARC scoring, records the `ARC` victory suffix and then captures the terminal
+report. The report includes the settlement. Multiple queued copies can
+reach the scene, while only the first can settle the assigned objective.
+The checked terminal save retains the victory and frozen report.
+
+The release task animation and native victory interstitial remain open.
+[Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
+
 ### Revelation investigation reports
 
 Act 6 publishes the Andromeda leader's statement, the federal verdict and a
@@ -1017,8 +1034,8 @@ reason. The caption begins after the first whole-second gate and Return
 appears after the second. Return opens Login. Reopening the terminal save
 opens its [frozen report](#saved-obituary-presentation). Scene failure,
 presentation failure or a rejected save keep the live session and queue.
-[Act 5 scene 6](#revelation-deadline-and-counterattack-recovery) uses this
-path for the loss on the ARC deadline. The ARC success scene remains open.
+[ARC defeat](#revelation-deadline-and-counterattack-recovery) and
+[GrandTour victory](#grandtour-victory) both use this path.
 [Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)
 
 ### Campaign victory
@@ -1036,7 +1053,8 @@ scene on the same candidate. A scene can also request an
 Body 112 saves the result in `plot_victory` with a typed description and a
 nullable code. It restores separately from the terminal report. Earlier
 records leave the victory unknown. The base CounterAttack recovery stores
-the native suffix `ARU`. The original winning-code derivation remains open.
+the native suffix `ARU`, and GrandTour stores `ARC`. The original
+winning-code derivation remains open.
 [Native victory storage and continuation](../evidence/ordinary-missions.md#campaign-victory)
 
 ### Campaign recovery rewards

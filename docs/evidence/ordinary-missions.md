@@ -3556,9 +3556,8 @@ trace resistance blocks the infection. Positive targets skip the increment.
 `PlotGenerator::Save` `0x08144340` writes the counter and `Load` `0x081446f0`
 reads it. Body 102 captures known totals. `Infected` calls
 `Revelation_ReleaseUncontrolled` `0x081450b0` after each append that leaves
-more than 19 entries. This calls the built-in response, including a scene ten
-seconds later. The selected outbreak hook receives the count after append so
-a campaign can supply its response. The shipped outbreak sequence remains open.
+more than 19 entries. The [selected outbreak rule](#grand-tour-victory)
+receives the count after append and queues the base victory response.
 
 <a id="scene-infection-launch"></a>
 The direct `PlotGenerator::RunRevelation` overload at `0x0814d5d0` accepts an
@@ -4389,6 +4388,33 @@ These reads used the pinned Linux program at revision
 dispatch and gives selected replies a separate phase update.
 [Phase hosts and save field](../content/sessions.md#current-campaign-phase)
 
+<a id="grand-tour-victory"></a>
+At pinned Linux revision `1792877132011:57ded7a6:15`,
+`PlotGenerator::Infected` `0x081451b0` appends its address before checking the
+list length. For every result over 19, it calls
+`Revelation_ReleaseUncontrolled` `0x081450b0`. That routine schedules
+`(5, 7)` at the current world date plus ten seconds, sets `+0x26c` and
+calls `TaskManager::RunSoftware` `0x080dbd50` with Revelation and its saved
+version. It does not test faction, previous release or objective completion.
+
+`Revelation::Tick` `0x080d8ab0` registers bursts through `DrawRevelation`
+`0x080d8a00` when the accurate clock is more than 50 ms past the previous
+burst. Each item draws two coordinates and a text index that selects its
+sound. The separate gateway loss branch uses a strict ten-second wall
+clock and can run only while the release flag is clear. The outbreak caller
+has already set the flag before starting the task. The task overlay and
+audio remain open.
+
+`Run_Act5Scene7` `0x08150370` sets the same flag and calls
+`PlayerCompletesSpecialMission` `0x0814e6d0` for objective 9 before
+`WinCode` `0x0805aa70` with the `ARC` suffix and `GameOver` `0x0805b5d0`.
+An absent objective leaves the award untouched. The base rule publishes
+the same queue, flag and settlement through the existing checked save.
+The fixture makes transmissions that leave 19, 20 and 21 tracked hosts,
+reopens both equal-date victory deadlines, verifies one settlement and
+reloads the frozen report. The replacement outbreak fixture checks
+provider-owned state through two infection callbacks and a codec round trip.
+
 <a id="campaign-endings"></a>
 `PlotGenerator::Disinfected` at `0x0814e8a0` can complete an objective,
 call `Game::WinCode` and schedule a later scene. `WinCode` at `0x0805aa70`
@@ -4409,9 +4435,9 @@ narrative strictly after four whole seconds and register Return after
 another such interval. These reads used the pinned Linux program at
 revision `1792877132011:57ded7a6:3`.
 
-The base ARC defeat uses the checked terminal save and frozen report.
-Its presentation uses the existing campaign message. The native
-interstitial cadence and ARC success branch remain open.
+The base ARC endings use the checked terminal save and frozen report.
+Their presentation uses the existing campaign message. The native
+interstitial cadence remains open.
 [Selected endings](../content/sessions.md#selected-campaign-endings)
 
 <a id="campaign-victory"></a>

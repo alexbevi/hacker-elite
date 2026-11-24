@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <ranges>
 
 namespace {
 using namespace HackerElite;
@@ -543,6 +544,107 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
     }
 }
 
+void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "GrandTour outbreak";
+    Fixture fixture(root, data, base, font, "arc-victory", {.financial = true});
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    const auto &storage = *fixture.shared->sessions;
+    auto &world = *game.state();
+    world.gateway.definitionValue = 15000;
+    world.progress.emplace();
+    world.setCampaignProgramVersion("revelation", 2.5f);
+    world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    world.plotInfectionAttempts = 0;
+    world.plotInfections.emplace();
+
+    const std::string producer(plotSceneTarget);
+    const std::string launch = "org.hackerelite.base:plot.revelation-launch.";
+    auto &assignment = world.missions.emplace_back();
+    assignment.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
+    assignment.specialMission = 9;
+    assignment.contact = "internal@ARC.net";
+    assignment.difficulty = 20;
+    assignment.payment = 50000;
+    assignment.employer = {producer, launch + "arc-sender", {}};
+    assignment.description = {producer, launch + "grand-tour", {}};
+    assignment.details = {producer, launch + "grand-tour-brief",
+        {{"contact", assignment.contact}, {"player", world.profile.registration.name}}};
+    const auto mission = assignment;
+
+    const auto computer = *world.findComputer(Test::companyPublic);
+    const auto location = *world.findHost(Test::companyPublic);
+    for (int i = 1; i <= 21; ++i) {
+        auto site = computer;
+        site.address = "30.50.60." + std::to_string(i);
+        site.name = "Outbreak fixture " + std::to_string(i);
+        site.security.type = 2;
+        site.running = i > 18;
+        site.revelationVersion = site.running ? 0.0f : 2.5f;
+        if (!site.running) {
+            site.revelationDate = world.date;
+            world.plotInfections->push_back(site.address);
+        }
+        auto host = location;
+        host.address = site.address;
+        host.targetable = false;
+        world.hosts.push_back(std::move(host));
+        world.companyWorld->computers.push_back(std::move(site));
+    }
+    world.worldSchedule->insertPlotScene(world.date + 900, {5, 6});
+    const auto firstSequence = world.worldSchedule->nextSequence;
+    const auto deadline = world.date + 10;
+    const auto victoryEvent = [](const WorldEvent &event) { return event.plot == PlotScene{5, 7}; };
+    SessionRandom random(world.randomSeed);
+    for (const int count : {19, 20, 21}) {
+        const auto target = "30.50.60." + std::to_string(count);
+        for (auto &host : world.hosts) host.targetable = host.address == target;
+        (void)random.draw(1, 1);
+        (void)random.draw(1, 1);
+        runPlotTransmission(content, world, 2.5f, PlotTrace::Idle, nullptr);
+        require(world.plotInfections->size() == static_cast<std::size_t>(count) &&
+                    world.plotInfections->back() == target && world.randomSeed == random.state() &&
+                    world.plotInfectionAttempts == static_cast<unsigned>(count - 18) &&
+                    std::ranges::count_if(world.worldSchedule->events, victoryEvent) == count - 19 &&
+                    world.campaignState.get(baseCampaignOwner, "revelation-released").value_or(0) == (count >= 20) &&
+                    !world.plotVictory && !world.obituary,
+                "Outbreak observation used the wrong threshold, RNG or release order");
+    }
+    for (const auto &event : world.worldSchedule->events | std::views::filter(victoryEvent))
+        require(event.date == deadline && event.sequence >= firstSequence && event.sequence < firstSequence + 2,
+                "The victory deadline lost its ten-second delay or insertion order");
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+    require(saved.state()->sameWorld(world), "The queued victory changed on reopen");
+    game.publish(saved, content);
+    auto &resumed = *game.state();
+    resumed.date = deadline;
+    resumed.worldNextUpdate = deadline - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(!resumed.obituary && std::ranges::count_if(resumed.worldSchedule->events, victoryEvent) == 2,
+            "ARC victory ran at the equal-date tick");
+    ++resumed.date;
+    resumed.worldNextUpdate = deadline;
+    const auto before = resumed;
+    auto ending = game.prepareWorldUpdate();
+    require(resumed.sameWorld(before), "ARC victory published before the checked save");
+    (void)game.completeTerminal(ending, storage, content);
+    const std::string victory = "org.hackerelite.base:plot.revelation-victory.";
+    require(resumed.plotPhase == PlotScene{5, 7} && resumed.plotVictory && resumed.plotVictory->code == "ARC" &&
+                resumed.plotVictory->description.key == victory + "description" &&
+                resumed.obituary && resumed.obituary->reason.key == victory + "ending" &&
+                (resumed.obituary->specialMissions & (1 << 9)) != 0 && resumed.speed == 0 &&
+                resumed.account.balance == before.account.balance + mission.payment &&
+                resumed.mail->uplinkScore == before.mail->uplinkScore + 20 &&
+                resumed.mail->neuromancerScore == before.mail->neuromancerScore - 20 &&
+                resumed.progress->completedObjectives.contains(9) &&
+                std::ranges::find(resumed.missions, mission.id, &SessionMission::id) == resumed.missions.end(),
+            "GrandTour lost its one-time award, saved victory or terminal report");
+    const auto terminal = storage.load(resumed.profile, content);
+    require(terminal && terminal->state.sameWorld(resumed), "The frozen GrandTour result changed on reload");
+}
+
 void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     phase = "campaign Faith";
     const auto run = [](Fixture &fixture, std::int64_t faction, float infection, bool skip, bool custom) {
@@ -992,6 +1094,7 @@ int main(int argc,char **argv) {
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
+        outbreakVictoryChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);

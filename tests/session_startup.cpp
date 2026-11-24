@@ -140,6 +140,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     state.hosts[2].targetable = true;
     state.randomSeed = 1;
     state.setCampaignProgramVersion("revelation", 0.2f);
+    state.worldSchedule.emplace();
     state.plotInfectionAttempts = 0;
     infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
     const auto beforeInfection = state;

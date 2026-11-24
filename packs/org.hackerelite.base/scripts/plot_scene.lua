@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 6) or
+        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 7) or
         (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -563,6 +563,15 @@ local function close_outbreak_window()
     end
 end
 
+local function finish_grand_tour()
+    host.set_campaign_phase(5, 7)
+    host.campaign_state_set("revelation-released", 1)
+    local victory = "org.hackerelite.base:plot.revelation-victory."
+    host.complete_special(9, true, victory .. "receipt")
+    host.record_campaign_victory(victory .. "description", "ARC")
+    host.end_campaign(victory .. "ending")
+end
+
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
     host.set_campaign_phase(4, scene)
     if not host.expire_special_offer(objective) then return end
@@ -759,6 +768,10 @@ local function run(date, act, scene)
     end
     if act == 5 and scene == 6 then
         close_outbreak_window()
+        return nil
+    end
+    if act == 5 and scene == 7 then
+        finish_grand_tour()
         return nil
     end
     if act == 6 then

@@ -84,7 +84,10 @@ return {run=function(date, act, scene)
 end}''')
         folder = root / name
         manifest = json.loads((folder / 'manifest.json').read_text())
-        manifest['requires'].append('plot-outbreak-v1')
+        if failure:
+            manifest['requires'].append('plot-outbreak-v1')
+        else:
+            manifest['requires'].extend(('plot-outbreak-v2', 'campaign-state-v1'))
         observer = copy.deepcopy(model['behaviors']['world.plot-outbreak'])
         observer['script'] = 'scripts/observe.lua'
         manifest['behaviors']['outbreak'] = observer
@@ -94,6 +97,10 @@ end}''')
     assert(count == 5)
     assert((active == 1 and address == "10.20.30.41") or
            (active == 2 and address == "10.20.30.42"))
+    if host.campaign_state_get then
+        assert(host.campaign_state_get("reported", 0) == active - 1)
+        host.campaign_state_set("reported", active)
+    end
     host.news(active, "org.example.recovery:headline", "org.example.recovery:details")
     return nil
 end}''')

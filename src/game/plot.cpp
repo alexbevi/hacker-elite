@@ -308,6 +308,7 @@ struct PlotHosts {
     std::optional<PlotRecoveryPhase> recovery{};
     bool recoveryPhaseQuery = false;
     bool orderedRecoveryNotices = false;
+    bool outbreakState = false;
     SessionComputer *programComputer = nullptr;
     bool sceneFaith = false;
     bool recordTracer = false;
@@ -2036,7 +2037,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         auto bindings = math->bindings();
         hosts.insert(hosts.end(), std::make_move_iterator(bindings.begin()), std::make_move_iterator(bindings.end()));
     }
-    if (behavior == plotSceneTarget || behavior == replyTarget)
+    if (behavior == plotSceneTarget || behavior == replyTarget || capabilities.outbreakState)
         appendCampaignStateHosts(hosts, candidate.campaignState, content.behavior(behavior), active);
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
     invoking = true;
@@ -2052,7 +2053,8 @@ void observeInfection(const ContentSet &content, SessionState &candidate, WorldS
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(outbreakTarget)) return;
     const auto selected = content.behavior(outbreakTarget);
-    if (!selected.requirements.contains("plot-outbreak-v1")) return;
+    const bool outbreakState = selected.requirements.contains("plot-outbreak-v2");
+    if (!outbreakState && !selected.requirements.contains("plot-outbreak-v1")) return;
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(schedule && !selected.declaration.stateSchema &&
@@ -2063,7 +2065,8 @@ void observeInfection(const ContentSet &content, SessionState &candidate, WorldS
         std::int64_t(candidate.plotInfections->size()),
         candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : -1};
     candidate.randomSeed = random.state();
-    (void)runPlot(content, outbreakTarget, "observe", candidate, *schedule, args, {}, cancellation);
+    (void)runPlot(content, outbreakTarget, "observe", candidate, *schedule, args,
+                  {.outbreakState = outbreakState}, cancellation);
     selectPlotSceneDispatch(content, *schedule);
     random = SessionRandom(candidate.randomSeed);
 }
