@@ -4,21 +4,38 @@
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <optional>
 #include <stdexcept>
 
 namespace HackerElite {
 namespace {
+std::optional<int> directoryPart(std::string_view title) {
+    if (title.find("Uplink_Agent_Data") == std::string_view::npos) return {};
+    constexpr std::string_view space = " \t\n\r\v\f";
+    const auto first = title.find_first_not_of(space);
+    const auto separator = title.find_first_of(space, first);
+    const auto number = title.find_first_not_of(space, separator);
+    if (number == std::string_view::npos) return {};
+    title.remove_prefix(number);
+    if (title.front() == '+') {
+        title.remove_prefix(1);
+        if (title.empty() || title.front() == '-') return {};
+    }
+    int part;
+    // Native assigns the integer before attempting to match the literal suffix.
+    const auto parsed = std::from_chars(title.data(), title.data() + title.size(), part);
+    if (parsed.ec != std::errc{} || part < 0 || part >= 10) return {};
+    return part;
+}
+
 std::vector<AgentDirectoryRow> readDirectory(const SessionState &world) {
     enum class Part { Missing, Encrypted, Readable };
     std::array<Part, 10> parts{};
-    constexpr std::string_view prefix = "Uplink_Agent_Data ";
     for (const auto &entry : world.gateway.files.entries()) {
         if (!entry) continue;
-        const std::string_view title = entry->data.title;
-        if (!title.starts_with(prefix) || !title.ends_with(".dat") || title.size() != prefix.size() + 5) continue;
-        const char digit = title[prefix.size()];
-        if (digit >= '0' && digit <= '9')
-            parts[digit - '0'] = entry->data.encrypted ? Part::Encrypted : Part::Readable;
+        if (const auto part = directoryPart(entry->data.title))
+            parts[*part] = entry->data.encrypted ? Part::Encrypted : Part::Readable;
     }
 
     std::vector<AgentDirectoryRow> rows;

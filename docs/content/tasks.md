@@ -248,11 +248,15 @@ in that ordered list. A readable numbered data part reveals the real names in
 its group. An encrypted part displays Encrypted. Missing data and the
 Player's own identity display Unavailable.
 
-Only canonical titles `Uplink_Agent_Data N.dat` with a single digit identify
-a part. A later matching file slot supplies the displayed state when a part
-occurs more than once. The view pages through the snapshot. Closing and
-relaunching picks up any newly copied or decrypted files. Ordinary saves
-retain the files and actor facts. The task and its page position are transient.
+The reader recognizes the case-sensitive `Uplink_Agent_Data` marker
+anywhere in a title and reads a signed decimal integer from the start of
+its second whitespace-delimited field. Values 0 through 9 identify parts,
+including titles with leading zeros or a different suffix. A title without
+a valid part number is ignored. A later matching file slot supplies the
+displayed state when a part occurs more than once. The view pages through
+the snapshot. Closing and relaunching picks up any newly copied or
+decrypted files. Ordinary saves retain the files and actor facts. The task
+and its page position are transient.
 
 The default Internal Services file bank supplies the reader and nine encrypted
 parts. File access uses the existing administrator permission.

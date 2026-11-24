@@ -4190,7 +4190,13 @@ and compression 0. It formats the name for index 4, then skips insertion
 and continues at 5. macOS revision `1792887617858:2b0e7620:3` does the same
 at `0x1001343f0`, formatting 5 into the buffer immediately after 4 and
 before allocating the next file. The constructors furnish indices 0–3 and
-5–9. A separate source for part 4 remains unverified.
+5–9. In Linux revision `1792877132011:57ded7a6:28` and macOS revision
+`1792887617858:2b0e7620:3`, all direct references to the numbered
+format string lead back to these constructors. References to the bare
+marker lead to the directory reader and settlement checker. A literal
+scan of the mounted retail archive members and Linux `world.dat` found
+no additional marker. A separate playable source for part 4 remains
+unverified.
 
 `TaskManager::RunSoftware` `0x080dbd50` takes the exact raw executable
 name, stores its installed version and registers its task. The task's
@@ -4201,16 +4207,21 @@ tree and orders them by bytewise handle. For a zero-based row it truncates
 at `0x080e4222..0x080e423b` confirms truncation. A pass over the Player's
 file slots records a part as absent, encrypted or readable. Later matching
 slots replace earlier ones. A readable part supplies the real name for
-that row. The Player's own row always keeps the name hidden. macOS list
-preparation at `0x100094020` uses the same partition and overwrite order.
+that row. The Player's own row always keeps the name hidden. Linux
+`UpdateLists` at `0x080e3e40` and macOS `0x100094020` look for the raw
+marker with `strstr` and parse the whole title with `%s %d.dat`.
+The integer assignment precedes the suffix match. Both readers accept
+0–9 and use the encryption field to choose the displayed state.
+The standalone reader rejects failed conversions instead of using
+the native routine's unchecked temporary integer.
 
 The opening script `0x0805e4c0` schedules a seven-day callback while the
 objective is incomplete. The [notification mapping](session-start-date.md#opening-notifications-and-object-updates)
 covers the objective and pending-assignment checks at callback time. The
 [standalone directory](../content/tasks.md#agent-directory) reads the saved
-fragments through a paged view. Its checked title parser requires the full
-canonical filename. `agent-directory-contract` checks normal software
-launch, disclosure, close and reconstruction from the saved files. The
+fragments through a paged view. `agent-directory-contract` checks
+software launch, recognition of renamed fragments, last-slot precedence,
+rejection of malformed numbers, and reconstruction from the saved files. The
 [default file initializer](../content/files.md#remote-banks-and-one-time-file-initialization)
 creates the Internal Services bank before warm-up. The startup check verifies
 the executable, nine fragments and absent part 4 in a new world and after

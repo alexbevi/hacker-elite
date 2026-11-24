@@ -279,8 +279,9 @@ mail handoffs, and replies still need native verification. The
 [directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)
 covers its source files, name projection and delayed launch trigger.
 [Agent Directory](content/tasks.md#agent-directory) opens from a saved
-executable and displays the decrypted groups. New worlds stock the
-Internal Services file bank with the reader and nine encrypted parts.
+executable and uses the native part-number scan to display decrypted
+groups. New worlds stock the Internal Services file bank with the reader
+and nine encrypted parts. The source for part 4 remains unverified.
 The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
 the seven-day deadline across saves. The default dispatch now issues the
 delivery assignment, server and access grant. [Delivery settlement](content/mail.md#directory-delivery-claims)

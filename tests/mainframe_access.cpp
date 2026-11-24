@@ -267,10 +267,15 @@ struct Fixture {
                 }
                 for (const auto &file : std::array{
                          FileData{agentDirectoryProgram, 2, 2, 0, 0, 1, 10},
-                         FileData{"Uplink_Agent_Data 0.dat", 1, 5, 0, 0, 1, 0},
+                         FileData{"Copy_of_Uplink_Agent_Data   +000.backup", 1, 5, 0, 0, 1, 0},
                          FileData{"Uplink_Agent_Data 3.dat", 1, 5, 0, 0, 1, 0},
                          FileData{"Uplink_Agent_Data 6.dat", 1, 5, 7, 0, 1, 0},
-                         FileData{"Uplink_Agent_Data 6.dat.invalid", 1, 5, 0, 0, 1, 0}})
+                         FileData{"Uplink_Agent_Data 6.dat.invalid", 1, 5, 0, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data unknown", 1, 5, 7, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data -6.dat", 1, 5, 7, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data +-0.dat", 1, 5, 7, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data 10.dat", 1, 5, 7, 0, 1, 0},
+                         FileData{"Uplink_Agent_Data 8.dat", 1, 5, 7, 0, 1, 0}})
                     require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
             }
             return state;
@@ -1179,7 +1184,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     if (f.name == "agent-directory-many") {
         require(cell(2, 1) == "Unavailable", "A missing fragment disclosed an Agent's identity");
         t.click("agent_directory_next" + suffix);
-        require(cell(0, 0) == "Zulu5" && cell(2, 0) == "Zulu7" && cell(3, 0).empty() &&
+        require(cell(0, 0) == "Zulu5" && cell(1, 1) == "Encrypted" && cell(2, 0) == "Zulu7" && cell(3, 0).empty() &&
                     t.button("agent_directory_next" + suffix)->bounds.w == 0,
                 "The final directory page retained entries or navigation from the previous page");
         t.desktop.draw();
@@ -1187,7 +1192,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(cell(0, 0) == "Aardvark" && cell(0, 1) == "Speaker",
                 "Returning to the first page changed its snapshot");
     } else {
-        require(cell(2, 1) == "Encrypted", "A malformed title overrode the encrypted fragment");
+        require(cell(2, 1) == state.population->people[1].name,
+                "The last readable part did not override its encrypted predecessor");
     }
     t.desktop.draw();
     t.click("agent_directory_close" + suffix);
