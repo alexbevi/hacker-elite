@@ -129,6 +129,17 @@ missing-computer branch and guards the successor draw. The
 [scene 3 check](../content/sessions.md#first-campaign-scene) resumes
 that deadline and records news using the saved alias.
 
+The macOS 1.6.9 handler at `0x10011c200` in `/macOS/Uplink`, revision
+`1792887617858:2b0e7620:3`, uses a different traversal. Its converter
+`0x10006ac40` visits the left branch, the node, then the right branch.
+The handler scans those entries forward and inserts a later status-zero Agent
+ahead of an equal score, using a signed comparison at Agent offset `+0x264`.
+It saves the runner-up at plot offset `+0x10` and the lead at `+0x90`.
+The successful home lookup still installs difficulty 50 and schedules Act 1
+scene 3 after four days and one draw with bound 12. The default pack follows
+the Linux preorder. Its startup check gives two Agents equal top scores in
+a case where the traversal changes the selected roles.
+
 #### Parallel campaign scenes
 
 In Linux revision `1792877132011:57ded7a6:28`, `PlotGenerator::Run_Scene`

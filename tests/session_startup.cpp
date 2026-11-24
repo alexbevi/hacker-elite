@@ -4318,6 +4318,12 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
             rank.push_back(person->person);
     }
     require(rank.size() >= 2, "The generated save lacks the two opening candidates");
+    // Pick a tie where preorder and in-order traversal choose different leads.
+    const auto tied = std::ranges::adjacent_find(rank, std::ranges::less{},
+        [&](PersonId id) -> const std::string & { return world.findPerson(id)->name; });
+    require(tied != rank.end(), "The generated save lacks an order-sensitive Agent pair");
+    const auto tiedLead = *tied;
+    const auto tiedRunnerUp = *std::next(tied);
     std::ranges::stable_sort(rank, std::greater{}, [&](PersonId id) { return *world.findPerson(id)->ratings.uplinkScore; });
     const auto home = world.findPerson(rank[0])->localHost;
     const auto files = world.findHost(home)->files.value_or(FileBank(0));
@@ -4339,13 +4345,25 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
 
     world.date = deadline.date + 1;
     world.worldNextUpdate = deadline.date;
+    auto tiedWorld = world;
+    const auto topScore = *world.findPerson(rank.front())->ratings.uplinkScore + 1;
+    tiedWorld.findPerson(tiedLead)->ratings.uplinkScore = topScore;
+    tiedWorld.findPerson(tiedRunnerUp)->ratings.uplinkScore = topScore;
+    auto tiedSchedule = std::move(*tiedWorld.worldSchedule);
+    tiedWorld.worldSchedule.reset();
+    (void)tiedSchedule.detachDue(tiedWorld.date);
+    const CompanyWorldSource unused{};
+    (void)runPlotScene(content, tiedWorld, tiedSchedule, {1, 2}, unused);
+    require(tiedWorld.plotAgents.at("opening-lead") == tiedLead &&
+                tiedWorld.plotAgents.at("opening-runner-up") == tiedRunnerUp,
+            "The shipped opening lost its later-preorder Agent tie break");
+
     auto missing = world;
     auto &computers = missing.companyWorld->computers;
     std::erase_if(computers, [&](const auto &computer) { return computer.address == home; });
     auto detached = std::move(*missing.worldSchedule);
     missing.worldSchedule.reset();
     (void)detached.detachDue(missing.date);
-    const CompanyWorldSource unused{};
     (void)runPlotScene(content, missing, detached, {1, 2}, unused);
     require(missing.plotPhase == PlotScene{1, 2} && missing.plotAgents.at("opening-lead") == rank[0] &&
                 missing.plotAgents.at("opening-runner-up") == rank[1] && missing.randomSeed == world.randomSeed &&
