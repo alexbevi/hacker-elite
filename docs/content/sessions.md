@@ -150,7 +150,8 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 through 4, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 15, Act 5 scenes 1 through 4, Act 6 scenes 1 through 3,
+the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -811,11 +812,21 @@ phase. Both add a single type-0 article and queue Act 6 scene 1 two days
 later plus a draw of 0 to 11 hours. These scenes leave awards and
 infection state to the rules that scheduled them.
 
-The unaligned launch already schedules scene 4. The native CounterAttack
-recovery schedules scene 3. The base recovery transition and Act 6 scene 1
-remain open.
+The unaligned launch schedules scene 4. The native CounterAttack recovery
+schedules scene 3. Implementing that recovery transition remains open.
 
 [Native aftermath dispatch](../evidence/ordinary-missions.md#revelation-aftermath)
+
+### Revelation investigation reports
+
+Act 6 publishes the Andromeda leader's statement, the federal verdict and a
+retrospective in that order. Each scene sets the campaign phase and adds a
+dated type-0 article. Scene 1 queues scene 2 after seven days and a draw of
+0 to 11 hours. Scene 2 queues scene 3 after four days and a separate draw
+from the same range. Scene 3 adds only its article and phase. The reports
+use the same schedule for all factions.
+
+[Native investigation reports](../evidence/ordinary-missions.md#revelation-investigation-reports)
 
 ### Campaign faction
 

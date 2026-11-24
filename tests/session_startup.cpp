@@ -639,41 +639,46 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
 void verifyRevelationAftermath(const ContentSet &content, SessionState candidate, WorldSchedule schedule,
                                 PlotScene scene, std::string_view outcome) {
     candidate.worldSchedule = std::move(schedule);
-    auto saved = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
-    selectPlotSceneDispatch(content, *saved.worldSchedule);
-    const auto deadline = campaignEvent(saved, scene);
-    auto due = std::move(*saved.worldSchedule);
-    saved.worldSchedule.reset();
-    auto dispatch = due;
-    std::erase_if(dispatch.events, [&](const auto &event) { return event.sequence != deadline.sequence; });
-    require(dispatch.detachDue(deadline.date).empty(), "The Revelation aftermath ran at an equal-date tick");
-    saved.date = deadline.date + 1;
-    require(dispatch.detachDue(saved.date) == std::vector{deadline}, "The saved Revelation aftermath was not admitted");
-    std::erase_if(due.events, [&](const auto &event) { return event.sequence == deadline.sequence; });
-    const auto before = saved;
-    const auto sequence = due.nextSequence;
-    const auto retained = due.pendingPlots;
-    SessionRandom random(saved.randomSeed);
-    const auto next = saved.date + 2 * 86400 + 3600 * random.draw(0, 11);
-    (void)runPlotScene(content, saved, due, scene, {});
-    const auto &article = saved.news->front();
-    const auto *headline = std::get_if<SessionText>(&article.headline);
-    const auto *details = article.details ? std::get_if<SessionText>(&*article.details) : nullptr;
-    const auto prefix = "org.hackerelite.base:plot.revelation-launch." + std::string(outcome);
-    auto pending = retained;
-    pending.push_back({next, sequence, 6, 1});
-    std::ranges::sort(pending, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
-    require(saved.plotPhase == scene && saved.news->size() == before.news->size() + 1 &&
-                article.type == 0 && article.date == saved.date && article.data1.empty() && article.data2.empty() &&
-                headline && headline->key == prefix + "-headline" && details && details->key == prefix + "-details" &&
-                saved.randomSeed == random.state() && due.pendingPlots == pending && due.nextSequence == sequence + 1 &&
-                saved.missions == before.missions && saved.messages == before.messages && saved.plotInfections == before.plotInfections &&
-                saved.campaignState == before.campaignState && saved.campaignPrograms == before.campaignPrograms &&
-                saved.speed == before.speed,
-            "The Revelation aftermath lost its article, Act 6 deadline or preserved state");
-    saved.worldSchedule = std::move(due);
-    const auto reopened = decodeSessionRecord(encodeSessionRecord(saved, content), saved.profile, content);
-    require(reopened.sameWorld(saved), "The Revelation aftermath or its deadline changed on reopen");
+    const auto reopen = [&](const SessionState &state) {
+        return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+    };
+    auto saved = reopen(candidate);
+    const auto verifyReport = [&](PlotScene report, std::string article, int waitDays, PlotScene successor) {
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        const auto deadline = campaignEvent(saved, report);
+        auto due = std::move(*saved.worldSchedule);
+        saved.worldSchedule.reset();
+        auto dispatch = due;
+        std::erase_if(dispatch.events, [&](const auto &event) { return event.sequence != deadline.sequence; });
+        require(dispatch.detachDue(deadline.date).empty(), "The Revelation report ran at an equal-date tick");
+        saved.date = deadline.date + 1;
+        require(dispatch.detachDue(saved.date) == std::vector{deadline}, "The saved Revelation report was not admitted");
+        std::erase_if(due.events, [&](const auto &event) { return event.sequence == deadline.sequence; });
+
+        auto expected = saved;
+        expected.worldSchedule = due;
+        expected.plotPhase = report;
+        constexpr auto producer = "org.hackerelite.base:world.plot-scene";
+        expected.news->insert(expected.news->begin(), SessionNews{saved.date, 0, {}, {},
+            SessionText{producer, article + "-headline", {}},
+            SessionNewsText{SessionText{producer, article + "-details", {}}}});
+        SessionRandom random(saved.randomSeed);
+        if (waitDays > 0)
+            expected.worldSchedule->insertPlotScene(saved.date + waitDays * 86400 + 3600 * random.draw(0, 11), successor);
+        expected.randomSeed = random.state();
+
+        (void)runPlotScene(content, saved, due, report, {});
+        saved.worldSchedule = std::move(due);
+        require(saved.sameWorld(expected), "The Revelation report changed its article, successor or unrelated world state");
+        auto reopened = reopen(saved);
+        require(reopened.sameWorld(saved), "The Revelation report or its deadline changed on reopen");
+        saved = std::move(reopened);
+    };
+    verifyReport(scene, "org.hackerelite.base:plot.revelation-launch." + std::string(outcome), 2, {6, 1});
+    const std::string prefix = "org.hackerelite.base:plot.revelation-investigation.";
+    verifyReport({6, 1}, prefix + "statement", 7, {6, 2});
+    verifyReport({6, 2}, prefix + "verdict", 4, {6, 3});
+    verifyReport({6, 3}, prefix + "retrospective", 0, {});
 }
 
 void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,

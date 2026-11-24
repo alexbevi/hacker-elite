@@ -264,7 +264,8 @@ and [test-selection policy](TESTING.md).
   [Scene 2](content/sessions.md#revelation-launch) starts the selected
   faction path with its equipment, infection seeds and independent deadlines.
   [Scenes 3 and 4](content/sessions.md#revelation-aftermath) report containment
-  or widespread damage and save the Act 6 deadline.
+  or widespread damage and save the Act 6 deadline. [Act 6](content/sessions.md#revelation-investigation-reports)
+  publishes the statement, verdict and retrospective through the same saved queue.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

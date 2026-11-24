@@ -6,7 +6,7 @@ local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
         (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 4) or
-        (scene == 1 and (act == 12 or act == 13))
+        (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -442,6 +442,11 @@ local function issue_shiny_hammer(date)
 end
 
 local launch = "org.hackerelite.base:plot.revelation-launch."
+local investigation = {
+    {article="statement", days=7},
+    {article="verdict", days=4},
+    {article="retrospective"}
+}
 
 local function assign_grand_tour(revelation)
     local sender = "internal@ARC.net"
@@ -705,6 +710,16 @@ local function run(date, act, scene)
         local outcome = scene == 3 and "contained" or "outbreak"
         host.news(0, launch .. outcome .. "-headline", launch .. outcome .. "-details")
         host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 6, 1)
+        return nil
+    end
+    if act == 6 then
+        host.set_campaign_phase(6, scene)
+        local report = investigation[scene]
+        local article = "org.hackerelite.base:plot.revelation-investigation." .. report.article
+        host.news(0, article .. "-headline", article .. "-details")
+        if report.days then
+            host.schedule_scene(date + report.days * 86400 + 3600 * host.random(0, 11), 6, scene + 1)
+        end
         return nil
     end
     if act == 13 then

@@ -4076,6 +4076,28 @@ the unaligned launch's deadline and a supplied containment deadline.
 It checks strict admission, the two dated articles and their saved
 Act 6 successors. CounterAttack's recovery callback is still open.
 
+<a id="revelation-investigation-reports"></a>
+The pinned Linux x86 program at revision `1792877132011:57ded7a6:15`
+contains `PlotGenerator::Run_Act6Scene1` at `0x081492b0`,
+`Run_Act6Scene2` at `0x08149120` and `Run_Act6Scene3` at
+`0x08145950`. Each constructs a type-0 article and publishes it through
+`CompanyUplink::CreateNews` `0x08103730`. The articles cover Andromeda's
+leader issuing a statement through counsel, the two defendants'
+convictions and sentences, and the network's survival after the outbreak. The last article
+also reports ARC's closure and Faith's commercial release.
+
+The scene 1 and scene 2 bodies publish before advancing the current date
+by seven and four days respectively. Each draws `RandomNumber(12)` once
+for the added hours and queues the following scene. Scene 3 ends after
+publication. The dispatcher records each phase. The bodies run for all
+factions and leave infections, awards and ending state alone.
+
+The [base rule](../content/sessions.md#revelation-investigation-reports)
+uses the existing phase, news and queue operations and the English
+`plot.revelation-investigation.*` captions. The campaign fixture follows
+both aftermath reports into Act 6. It checks the strict deadline, article,
+phase, exact RNG state and queue across a save/reopen after every report.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its
