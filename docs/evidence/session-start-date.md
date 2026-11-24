@@ -874,6 +874,14 @@ server's link and access code and attaches directly through
 `Agent::GiveMission` at `0x08101cf0`, which appends the mission and imports
 its grants. `SetPayment` at `0x081040e0` sets the current and maximum payment
 to 10. Settlement calculates the delivery award separately.
+At Linux revision `1792877132011:57ded7a6:28`, `Script71` formats the File
+Server address and generated access code into the assignment briefing. It
+states the 50,000-credit maximum for the full data and reader, a smaller
+payment for partial delivery, and the absence of a rating penalty on
+abandonment. The default scene supplies these facts through the existing
+credentialed assignment host and `plot.directory.credentialed-briefing`.
+The directory check compares the rendered credentials with the File Server
+record and access grant, reopens the assignment, and checks abandonment.
 The [selected assignment query](../content/sessions.md#special-assignments)
 uses the saved objective number in place of the raw title. The scheduled scene
 test reopens with the first assignment and a pending repeat, then checks that
@@ -907,8 +915,7 @@ ordering. A synthetic scene provider checks an equal-date ordinary event, the
 fast clock shifting the scene head, an already due successor on pass two, and
 restore before and after execution. A failing provider checks rollback after
 requesting news, RNG and a successor. The Internal Services news reader shows
-the scheduled headline and article from a selected provider. The original
-scene's gameplay remains open.
+the scheduled headline and article from a selected provider.
 
 `World::Update` calls `UpdateBTree` `0x08058860` for each tree in order.
 `UpdateBTree` converts the current tree into a value array before invoking

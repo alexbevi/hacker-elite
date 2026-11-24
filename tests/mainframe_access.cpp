@@ -1407,8 +1407,11 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     account->field("Security") && *account->field("Security") == "3" &&
                     credentials->key.starts_with("temp") && credentials->key.size() == 8,
                 "Directory delivery credentials or bank do not match the assignment");
-        require(formatSessionText(*f.shared->content, "en", mission.details).find(deliveryAddress) != std::string::npos,
-                "Directory briefing omitted the destination");
+        const auto briefing = formatSessionText(*f.shared->content, "en", mission.details);
+        require(briefing.find(deliveryAddress) != std::string::npos && briefing.find(mission.contact) != std::string::npos &&
+                    briefing.find("Login " + std::string(credentials->key) + "\nPassword " + std::string(credentials->code)) != std::string::npos &&
+                    briefing.find("50,000 credits") != std::string::npos && briefing.find("partial deliveries") != std::string::npos,
+                "Directory briefing omitted the File Server credentials or delivery terms");
         auto duplicate = world;
         auto duplicateSchedule = *duplicate.worldSchedule;
         const CompanyWorldSource unused{};
@@ -1421,6 +1424,12 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(assigned.state()->missions == world.missions && assigned.state()->links == world.links &&
                     assigned.state()->codes == world.codes && assigned.state()->worldSchedule == world.worldSchedule,
                 "Reopening lost the assignment, its grants or the retained scene");
+        const auto abandoned = SessionMail(*f.shared->content).prepareAbandonment(*assigned.state(), mission.id);
+        require(abandoned.outcome == MailAdmission::MissionAbandoned &&
+                    std::ranges::none_of(abandoned.state.missions, directoryAssignment) &&
+                    abandoned.state.account == world.account && abandoned.state.mail->uplinkScore == world.mail->uplinkScore &&
+                    abandoned.state.mail->neuromancerScore == world.mail->neuromancerScore,
+                "Abandoning the optional directory assignment changed the account or ratings");
 
         const std::string login(credentials->key), contact = mission.contact;
         const auto claim = formatSessionText(*f.shared->content, "en", mission.description);

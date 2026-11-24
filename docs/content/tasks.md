@@ -311,9 +311,11 @@ while objective 10 is incomplete. It consumes no random draws. The scene
 pair identifies native notification type 12 in the standalone queue.
 Multiple launches retain separate insertion IDs, including at the same
 game date. The default scene rule dispatches once the deadline is strictly due.
-It adds the assignment to the Player's mission list and grants the delivery
-server's link and login. Later callbacks skip the assignment before drawing
-an employer if it is already active or complete. [Delivery settlement](mail.md#directory-delivery-claims)
+It adds the assignment and grants the delivery server's link and credentials.
+Its briefing lists that same address, login and password, the 50,000-credit
+ceiling and the terms for partial delivery and abandonment. Later callbacks
+skip the employer draw if the assignment is already active or complete.
+[Delivery settlement](mail.md#directory-delivery-claims)
 runs when the Player sends the employer a matching claim. The successful
 award schedules the [status and news follow-up](sessions.md#campaign-agent-status).
 [Native program and launch callback](../evidence/ordinary-missions.md#agent-directory-program-and-data)

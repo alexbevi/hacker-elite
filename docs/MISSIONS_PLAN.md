@@ -292,8 +292,9 @@ executable and uses the native part-number scan to display decrypted
 groups. New worlds stock the Internal Services file bank with the reader
 and nine encrypted parts. The source for part 4 remains unverified.
 The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
-the seven-day deadline across saves. The default dispatch now issues the
-delivery assignment, server and access grant. [Delivery settlement](content/mail.md#directory-delivery-claims)
+the seven-day deadline across saves. The default dispatch issues the delivery
+assignment with the File Server credentials and payment terms in the briefing.
+[Delivery settlement](content/mail.md#directory-delivery-claims)
 checks the saved bank when the employer receives a matching claim. The receipt
 reports coverage, reader delivery and payment before settlement. The
 [seven-day follow-up](content/sessions.md#campaign-agent-status)

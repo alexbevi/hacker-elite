@@ -167,6 +167,11 @@
     "plot.directory.losses-details": "Uplink has marked five more people deceased after an internal review.",
     "plot.directory.assignment": "Directory file delivery",
     "plot.directory.briefing": {"format": "icu-mf1", "text": "Copy readable directory fragments to the file bank at {address}. The reader executable can be included. Use the access code saved for this server. Correspondence goes to {contact}.", "arguments": {"address": "string", "contact": "string"}},
+    "plot.directory.credentialed-briefing": {
+      "format": "icu-mf1",
+      "text": "Upload the readable directory fragments and the reader program to our File Server. The complete delivery earns 50,000 credits. We pay less for partial deliveries. You can abandon this assignment without a rating penalty.\n\nFile Server {address}\nLogin {login}\nPassword {password}\n\nSend your delivery report to {contact}.",
+      "arguments": {"address": "string", "login": "string", "password": "string", "contact": "string"}
+    },
     "plot.launch.headline.first": "First report of the infection program",
     "plot.launch.headline.second": "Second report of the infection program",
     "plot.launch.headline.later": "Another infection attempt reported",

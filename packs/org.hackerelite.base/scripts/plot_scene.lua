@@ -803,9 +803,9 @@ local function run(date, act, scene)
     local password = account_password()
     local login = delivery_login()
     host.delivery_account(address, login, password, 3)
-    host.assign_special_delivery(10, 0, 10, "internal@" .. company .. ".net",
+    host.assign_special_delivery_with_credentials(10, 0, 10, "internal@" .. company .. ".net",
         "org.hackerelite.base:world.company.name", "org.hackerelite.base:plot.directory.assignment",
-        "org.hackerelite.base:plot.directory.briefing", address, login, password)
+        "org.hackerelite.base:plot.directory.credentialed-briefing", address, login, password)
     return nil
 end
 
