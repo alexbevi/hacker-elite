@@ -1664,15 +1664,43 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     auto empty = world;
     for (auto &person : empty.population->people) person.targetable = false;
     for (auto &host : empty.hosts) host.targetable = false;
+    const auto hasBankName = [&](const SessionCompany &company) {
+        const auto name = company.name + " International Bank";
+        return std::ranges::find(world.companyWorld->computers, name, &SessionComputer::name) !=
+            world.companyWorld->computers.end();
+    };
+    auto shadowed = empty;
+    // The person's financial record needs a bank before the mission selects one.
+    for (auto &company : empty.companyWorld->companies)
+        if (hasBankName(company)) company.type = 0;
+    for (auto &company : shadowed.companyWorld->companies)
+        if (!hasBankName(company)) company.type = 0;
+
     const auto population = empty.population->people.size();
     const auto bankCount = empty.financial->banks.size();
     const auto fallback = run(empty);
     const auto assignment = missionFor(empty);
+    const auto born = empty.population->people.back().id;
+    const auto account = std::ranges::find(empty.financial->people, born, &SessionPersonFinancial::person);
     require(empty.population->people.size() == population + 1 && empty.financial->banks.size() == bankCount + 1 &&
                 assignment != empty.missions.end() && !empty.population->people.back().agent &&
+                account != empty.financial->people.end() && account->accounts.size() == 1 &&
+                account->accounts.front().bank == assignment->links.front() &&
                 empty.findComputer(assignment->links.front())->security.type == 8 && fallback.nextSequence == sequence + 1,
             "The empty jury pools did not create a person and a usable bank");
-    checkAssignment(empty, empty.population->people.back().id, assignment->links.front());
+    checkAssignment(empty, born, assignment->links.front());
+
+    const auto beforeCollision = shadowed;
+    bool rejected = false;
+    try { (void)run(shadowed); }
+    catch (const ScriptError &error) {
+        rejected = error.reason == ScriptFailure::Runtime &&
+            std::string_view(error.what()).find("host.create_scene_person") != std::string_view::npos;
+    }
+    require(rejected && shadowed.population == beforeCollision.population && shadowed.financial == beforeCollision.financial &&
+                shadowed.companyWorld == beforeCollision.companyWorld && shadowed.hosts == beforeCollision.hosts &&
+                shadowed.missions == beforeCollision.missions,
+            "A shadowed bank published a birth, account or Jury assignment");
 
     const auto before = world;
     auto issued = game.prepareWorldUpdate();

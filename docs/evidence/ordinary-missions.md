@@ -3902,7 +3902,13 @@ four days and a separate `RandomNumber(12)` hour draw.
 The [default scene](../content/sessions.md#arcs-jury-assignment) selects
 through ordered facts and stores the person ID and bank address under the
 base campaign owner. The startup check covers the three faction paths,
-selection order, missing home, empty pools and reopening the assignment.
+selection order, missing home and reopening the assignment. Its empty-pool
+success case admits owners free to create a named bank. The born person's account
+and the Jury target share that bank. The collision case only admits owners
+whose bank name already exists and checks that the rejected person factory
+leaves the population, banks and assignments intact. The person factory calls
+the same [financial-record path](financial-missions.md#financial-account-selection)
+before the scene chooses the mission bank.
 The console fixture verifies ordered computer queries in a replacement scene.
 
 <a id="arc-jury-reply"></a>
