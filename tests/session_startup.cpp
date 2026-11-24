@@ -3478,6 +3478,70 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryLoss(game, content, storage, reader, address);
 }
 
+void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
+                              const Resources::Reader &reader) {
+    const auto path = root / "campaign-queued-opening";
+    fs::copy(root / "active", path, fs::copy_options::recursive);
+    const SessionStorage storage(path);
+    const auto midnight = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
+    const auto original = campaignEvent(firstSave, {1, 2});
+    const PlotScene opening{1, 1};
+    auto saved = firstSave;
+    saved.bootComplete = true;
+    saved.date = midnight - 2;
+    saved.worldNextUpdate = saved.date - 1;
+    saved.setCampaignProgramVersion("revelation", 1.0f);
+    saved.setCampaignProgramVersion("faith", 1.25f);
+    saved.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    auto &queue = *saved.worldSchedule;
+    for (auto &event : queue.events) {
+        if (!event.plot) event.date = original.date + 16 * 86400;
+        if (event.kind == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
+    }
+    std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+    const auto openingSequence = queue.nextSequence;
+    queue.insertPlotScene(saved.date, opening);
+    queue.selectPlotScenes([&](PlotScene scene) { return scene != opening; });
+    storage.save(saved, content);
+
+    auto prepared = prepareSession(storage, content, saved.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(prepared, content);
+    auto &world = *game.state();
+    require(campaignEvent(world, opening).sequence == openingSequence && world.worldSchedule->pendingPlots.empty(),
+            "Reopening failed to admit the retained Act 1 scene 1 with its original insertion ID");
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(world.plotPhase == saved.plotPhase && campaignEvent(world, opening).date == saved.date,
+            "Act 1 scene 1 ran at its equal-date tick");
+
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto direct = before;
+    auto schedule = std::move(*direct.worldSchedule);
+    direct.worldSchedule.reset();
+    (void)schedule.detachDue(direct.date);
+    const auto sequence = schedule.nextSequence;
+    SessionRandom random(before.randomSeed);
+    const auto deadline = midnight + 3600 * random.draw(0, 11);
+    (void)runPlotScene(content, direct, schedule, opening, {});
+    const auto successor = std::ranges::find(schedule.events, sequence, &WorldEvent::sequence);
+    require(successor != schedule.events.end() && successor->plot == PlotScene{1, 2} &&
+                successor->date == deadline && direct.randomSeed == random.state(),
+            "Act 1 scene 1 lost its single hour draw or fixed calendar deadline");
+
+    auto update = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Act 1 scene 1 published before commit");
+    game.commitSecurity(update);
+    const auto &events = world.worldSchedule->events;
+    require(world.plotPhase == opening && world.campaignProgramVersion("revelation") == 0.2f &&
+                world.campaignProgramVersion("faith") == 1.25f && world.campaignState == before.campaignState &&
+                std::ranges::find(events, openingSequence, &WorldEvent::sequence) == events.end() &&
+                std::ranges::find(events, original) != events.end() && std::ranges::count(events, original.plot, &WorldEvent::plot) == 2,
+            "Act 1 scene 1 lost its phase, isolated Revelation reset or parallel scene 2 deadline");
+}
+
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
                              const Resources::Reader &reader) {
     const auto deadline = campaignEvent(firstSave, {1, 2});
@@ -3972,6 +4036,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
+            verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
             std::cout << "Shipped campaign from generated first save through the Act 5 launch passed\n";
             return;

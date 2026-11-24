@@ -80,6 +80,8 @@ A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
 for 25 March 2010 at an hour
 drawn from 0 through 11. The hour draw advances the same portable
 RNG used by the subsequent warm-up.
+New Game applies this opening directly and queues scene 2. An explicit
+scene 1 deadline uses the [campaign scene queue](#campaign-scene-queue).
 
 Opening versions 1 through 3 capture Revelation once with
 `revelation_version(number)` and seed Faith to zero. Version 4 starts with
@@ -149,7 +151,7 @@ when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
-scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
+scenes 1 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
 Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes 1 through 3,
 the directory assignment (12, 1) and its follow-up (13, 1).
 
@@ -167,6 +169,13 @@ scene only after the deadline. A separate replacement-provider journey
 checks both dispatches and uses the first scene's saved Agent role in a
 successor after reopening. Runtime v376 records the parallel scheduling hosts.
 [Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
+
+Runtime v436 adds `plot-scene-calendar-v1` for providers with `plot-scene-v41`.
+It exposes the opening's checked `date(year, month, day, hour)` conversion
+during a scheduled scene. Act 1 scene 1 sets the phase and resets Revelation
+to `0.2f`. It draws one hour from 0 through 11 on 25 March 2010 and queues
+scene 2 at that date. Each dispatch inserts a separate deadline, including
+when scene 2 is already queued.
 
 `plot-scene-v2` adds one-based Agent queries during a scene. `agent_count()`
 and `agent_name(index)` enumerate saved non-Player Agents in actor-name tree

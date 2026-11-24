@@ -95,7 +95,11 @@ walks past existing equal-date events. The draw and event precede the
 [world warm-up](session-start-date.md#native-world-warm-up). The [standalone opening](../content/sessions.md#opening-campaign-state)
 saves the version and event identity before warm-up.
 `PlotGenerator::Run_Scene` at `0x081503d0` saves the act and scene before
-dispatching. `Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
+dispatching. Revision `1792877132011:57ded7a6:28` confirms that its Act 1
+scene 1 arm calls `Run_Act1Scene1`. The handler writes only Revelation
+and inserts a scene 2 deadline on every call. `PlotGenerator::Initialise`
+`0x081514f0` calls it directly, bypassing the phase write in `Run_Scene`.
+`Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
 status-zero agents in descending [raw Uplink score](gateway-seizure.md#terminal-calculation)
 at `+0x210`. `BTree<Person*>::RecursiveConvertToDArray` `0x080ac8b0` visits the
 node, then its left and right branches. A later visited agent precedes an

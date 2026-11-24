@@ -148,7 +148,9 @@ their own account codes during opening and later births.
 Andromeda's terminal, Arunmor and Darwin before warm-up. The terminal opens
 the [Andromeda bulletin](content/authentication.md#andromeda-bulletin).
 [Campaign opening](content/sessions.md#opening-campaign-state) now saves the
-initial Revelation and Faith versions and Act 1 scene 2 deadline. The
+initial Revelation and Faith versions and Act 1 scene 2 deadline. A restored
+[Act 1 scene 1](content/sessions.md#campaign-scene-queue) resets Revelation
+and adds a scene 2 deadline at the fixed campaign date. The
 [personal-computer layout](content/authentication.md#plot-personal-computer)
 supports the scene's password, Files and Mail settings pages.
 [Act 1 scene 2](content/sessions.md#first-campaign-scene) now dispatches from

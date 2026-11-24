@@ -203,7 +203,9 @@ and [test-selection policy](TESTING.md).
   and stock quotes. The saved Andromeda terminal opens its
   [public bulletin](content/authentication.md#andromeda-bulletin). [Campaign opening](content/sessions.md#opening-campaign-state)
   stores the initial program versions and opening deadlines selected by Lua.
-  The scheduler retains each deadline's queue identity. The default scene
+  The scheduler retains each deadline's queue identity. A restored
+  [Act 1 scene 1](content/sessions.md#campaign-scene-queue) resets Revelation
+  and adds a scene 2 deadline. The default scene 2
   publishes its bulletin, records the two
   ranked Agents and protects the lead's home. Scene 3 uses the saved
   runner-up's alias. Scene 4 publishes both aliases, appends three ARC

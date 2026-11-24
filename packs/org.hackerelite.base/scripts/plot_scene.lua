@@ -3,7 +3,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
 local function admits(act, scene)
-    return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
+    return (act == 1 and ((scene >= 1 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
         (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 7) or
         (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
@@ -618,6 +618,12 @@ end
 
 local function run(date, act, scene)
     if not admits(act, scene) then error("Scene handler is unavailable") end
+    if act == 1 and scene == 1 then
+        host.set_campaign_phase(1, 1)
+        host.set_campaign_program_version("revelation", 0.2)
+        host.schedule_scene(host.date(2010, 3, 25, host.random(0, 11)), 1, 2)
+        return nil
+    end
     if act == 1 and scene == 2 then
         open_inquiry(date)
         return nil

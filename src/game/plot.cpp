@@ -68,6 +68,15 @@ std::int32_t integer(const ScriptValue &value) {
     require(number >= INT32_MIN && number <= INT32_MAX, "Plot argument is out of range");
     return static_cast<std::int32_t>(number);
 }
+ScriptHostFunction plotDateHost(std::function<void()> active) {
+    using enum ScriptKind;
+    return {"date", {Integer, Integer, Integer, Integer}, Integer, [active = std::move(active)](auto args) -> ScriptValue {
+        active();
+        const auto date = GameDate::fromFields({integer(args[0]), integer(args[1]), integer(args[2]), integer(args[3]), 0, 0});
+        require(date.has_value(), "Plot calendar date is unavailable");
+        return std::int64_t(date->seconds());
+    }};
+}
 std::uint32_t positive(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value);
     require(number > 0 && number <= UINT32_MAX, "Invalid plot date or scene identity");
@@ -184,12 +193,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                 active();
                 return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
             }},
-            {"date", {Integer, Integer, Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
-                active();
-                const auto date = GameDate::fromFields({integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), 0, 0});
-                require(date.has_value(), "Plot opening date is unavailable");
-                return std::int64_t(date->seconds());
-            }},
+            plotDateHost(active),
         };
         if (namedPrograms) {
             appendCampaignProgramHosts(hosts, candidate, true, active);
@@ -389,6 +393,7 @@ struct PlotHosts {
     bool offlineDeliveryAccount = false;
     bool sceneLaunchPreparation = false;
     bool sceneFaithDispatch = false;
+    bool calendarDate = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -476,6 +481,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             appendNews(args);
             return {};
         }}};
+    if (capabilities.calendarDate) hosts.push_back(plotDateHost(active));
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
@@ -2236,7 +2242,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
                     .offlineDeliveryAccount = offlineDeliveryAccount, .sceneLaunchPreparation = sceneLaunchPreparation,
-                    .sceneFaithDispatch = sceneFaithDispatch},
+                    .sceneFaithDispatch = sceneFaithDispatch,
+                    .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
