@@ -532,8 +532,8 @@ incoming receipts matched in account order, date, type, suspicion,
 source bank, counterparty bank and exact account number, amount and
 both actor fields. All 694 pairs were present in the standalone first
 save, and the reopened world matched the published state. The native
-capture ends before the warm-up transfers and fee. Those effects have
-a separate [shared account replay](#carrying-account-history-through-warm-up).
+capture ends before the warm-up transfers and fee. The [shared account replay](#carrying-account-history-through-warm-up)
+continues from the generated receipt histories.
 
 ##### Social Security birth dates
 
@@ -1216,10 +1216,11 @@ membership debit at `0x1000d7d80`. The two captured mission transfers
 and 30 charges account for every change in those snapshots. Ghidra
 revision `1792887617858:2b0e7620:3`.
 
-The shared replay starts with those 80 accounts and 694 existing log
-pairs. Twenty-eight fee payers are the Agents already in the NPC
-replay. It projects the other account holders into the same state and
-checks 65 account visits across the six pools used by the four
+The shared replay starts with those 80 accounts and imports the 694
+receipt pairs produced by the [opening replay](#matching-opening-bank-receipts).
+Twenty-eight fee payers are the Agents already in the NPC replay. The
+replay projects the other account holders into the same state and checks
+65 account visits across the six pools used by the four
 [scheduled financial offers](#matching-scheduled-financial-offers).
 At each transfer publication it applies the captured temporary source
 credit and calls `prepareNpcBankTransfer` on the carried accounts.
@@ -1231,16 +1232,23 @@ The replay runs `prepareMembershipFee` at the captured dispatch time.
 All 30 charges and notices match their recorded recipients and dates.
 The rule schedules its next deadline for 1 April at 01:01:01. All
 80 balances, loans and paired log counts match before and after
-collection and at the first save. Each of the 34 new receipt pairs
-follows the earlier entries in its account. The save round trip
-preserves the account state alongside the mission board and pending
-attempt.
+collection and at the first save.
 
-The probe uses projected identities and account ordering, placeholders
-for the earlier log contents, and the standalone fee wording. It
-imports the already verified typed offers from their separate generation
-replays. A continuous opening still needs to produce the first
-account snapshot and run the financial offer selectors in that same world.
+A second windowed macOS run reproduced all 86,354 draws and read both
+copies of all 728 final receipts in account order. It captured the world
+clock at the two transfer calls at `0x100109dfd` and at the fee callback
+at `0x1001450e0`. The seconds at the transfer calls can vary between runs.
+The shared replay at `bcefb659` supplied the dates from the same run as
+the final receipt capture. All 694 opening pairs and 34 later pairs
+matched the final receipt order and fields after projecting bank and
+actor identities and mapping the native fee caption to the authored
+catalog entry. Save and reopen preserved the full histories alongside
+the mission board and pending attempt.
+
+The probe imports the verified typed offers from their separate
+generation replays. Continuous opening still needs to construct the
+matched world and run the financial offer selectors and scheduled
+callbacks together.
 
 #### Comparing background computer activity during warm-up
 
