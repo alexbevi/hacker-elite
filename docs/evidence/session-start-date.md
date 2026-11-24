@@ -1521,8 +1521,9 @@ The replay also matched the size, growth, quote month and all twelve
 prices for the 127 companies before and after both growth callbacks.
 All 127 closing histories and the 11 pending event kinds and deadlines
 matched the retail New Game snapshot in the saved record. Generation 1
-reopened with identical world state. Report text and retail registration
-still need comparison.
+reopened with identical world state. The
+[registration capture](#matching-the-macos-registration-draw) checks the
+separate registration boundary. Report text still needs comparison.
 
 #### Replaying the complete warm-up board
 
@@ -2637,6 +2638,39 @@ warm-up. Its allocation uses the portable generator. The default then adds
 the Internal Services record with the current date and calls the existing
 selected Player record constructors. Registration and welcome delivery publish
 through the first-save candidate.
+
+#### Matching the macOS registration draw
+
+The windowed macOS 1.6.9 test profile reproduced all 86,354 draws through
+New Game return and registered through the public-server form. The
+registration callback at `0x100013df0` invokes the Player vtable slot
+`+0x48` at `0x100014148`, passing zero cash and a 3,000-credit loan.
+The slot resolved to `0x1000d04e0`. It calls the account-creation function
+at `0x10013ca00`, which passes cash plus loan as the balance and sets
+bank login security 3. The allocator at `0x1000d88f0` adds a draw below
+999,999 to the signed cursor at bank `+0x268` and repeats on a collision.
+Ghidra revision `1792887617858:2b0e7620:3`.
+
+The captured callback consumed one draw. The bank had seeded its cursor
+to 24,052 at draw 1,792. The registration draw added 399,417 and produced
+account 423,469. Internal Services registration used security 5. The
+Player record function at `0x10012d1c0` inserted the social, criminal and
+academic records. The welcome send at `0x10013b8d0` stamped the current
+world date and carried the Internal Services link and access code. The
+subsequent type-1, difficulty-1 test assignment carried the separate
+Test Machine link. Neither the records nor the delivery drew randomness.
+The retail profile completed gateway setup and reopened its saved gateway.
+
+The callback began after 18,560 intervening draws, including 13,993
+computer file and log checks while the registration menus were open.
+The standalone diagnostic replayed the isolated registration draw
+immediately after the matched New Game prefix. Its first save and
+reopen preserved the matching account and terms, registered records,
+welcome grant and test assignment. Its welcome message used the
+standalone candidate's cutover date. The intervening retail menu
+time accounts for a later retail welcome date. The comparison covers
+the callback and registration effects using the isolated draw. The
+menu-time simulation falls outside the replay.
 
 ### Monthly company growth
 

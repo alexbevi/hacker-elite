@@ -49,8 +49,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all three active routes, the 23 ambient-bank log pairs and
   the three news events. The [continuous account and growth comparison](evidence/session-start-date.md#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
   checks all 80 opening NPC accounts, 728 receipt pairs, 127 company
-  histories and 11 pending events at first save. Report text and retail
-  registration still need comparison.
+  histories and 11 pending events at first save. The [retail registration comparison](evidence/session-start-date.md#matching-the-macos-registration-draw)
+  isolates the account draw from the live updates while the retail form
+  is open and checks the account, welcome grant and test assignment.
+  Report text still needs comparison.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
