@@ -675,6 +675,93 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
     }
 }
 
+void unalignedAftermathChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "unaligned campaign aftermath";
+    Fixture fixture(root, data, base, font, "unaligned-aftermath");
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    const auto &storage = *fixture.shared->sessions;
+    auto &world = *game.state();
+    world.setCampaignProgramVersion("revelation", 0.2f);
+    world.setCampaignProgramVersion("faith", 0.0f);
+    world.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    world.plotInfections.emplace();
+    const auto quietThrough = world.date + 20 * 86400;
+    for (auto &event : world.worldSchedule->events) {
+        event.date = std::max(event.date, quietThrough);
+        if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+    }
+    std::ranges::sort(world.worldSchedule->events, {}, [](const WorldEvent &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    world.worldSchedule->insertPlotScene(world.date - 1, {5, 2});
+    world.worldNextUpdate = world.date - 1;
+    auto launch = game.prepareWorldUpdate();
+    game.commitSecurity(launch);
+    require(world.plotPhase == PlotScene{5, 2} && !world.obituary && !world.plotVictory && world.news->empty(),
+            "The unaligned launch published an unrelated outcome");
+    const auto balance = world.account.balance;
+    const auto missions = world.missions;
+
+    const auto reopen = [&] {
+        const auto &saved = *game.state();
+        game.save(storage, content);
+        auto opening = prepareSession(storage, content, saved.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(opening.state()->sameWorld(saved), "The report or campaign queue changed on reopen");
+        game.publish(opening, content);
+    };
+    struct Report {
+        PlotScene scene;
+        std::string_view key;
+        unsigned waitDays;
+        unsigned latestHour;
+    };
+    constexpr Report reports[]{
+        {{5, 4}, "revelation-launch.outbreak", 0, 1},
+        {{6, 1}, "revelation-investigation.statement", 2, 11},
+        {{6, 2}, "revelation-investigation.verdict", 7, 11},
+        {{6, 3}, "revelation-investigation.retrospective", 4, 11},
+    };
+    for (const auto &report : reports) {
+        reopen();
+        auto &live = *game.state();
+        const auto event = std::ranges::find(live.worldSchedule->events, std::optional{report.scene}, &WorldEvent::plot);
+        require(event != live.worldSchedule->events.end(), "An unaligned campaign report was not scheduled");
+        const auto deadline = event->date;
+        const auto earliest = live.date + report.waitDays * 86400;
+        require(deadline >= earliest && deadline <= earliest + report.latestHour * 3600 && (deadline - earliest) % 3600 == 0,
+                "The unaligned report lost its day and hour delay");
+        const auto previousPhase = live.plotPhase;
+        const auto previousNews = live.news->size();
+        live.date = deadline;
+        live.worldNextUpdate = deadline - 1;
+        auto equal = game.prepareWorldUpdate();
+        game.commitSecurity(equal);
+        require(live.plotPhase == previousPhase && live.news->size() == previousNews,
+                "The unaligned report ran at its equal-date tick");
+
+        ++live.date;
+        live.worldNextUpdate = deadline;
+        auto publish = game.prepareWorldUpdate();
+        game.commitSecurity(publish);
+        require(live.plotPhase == report.scene && live.news->size() == previousNews + 1,
+                "The unaligned campaign did not publish one report for its saved scene");
+        const auto &news = live.news->front();
+        const std::string key = "org.hackerelite.base:plot." + std::string(report.key);
+        require(news.date == live.date && news.type == 0 &&
+                    std::get<SessionText>(news.headline).key == key + "-headline" && news.details &&
+                    std::get<SessionText>(*news.details).key == key + "-details",
+                "An unaligned report published the wrong dated article");
+    }
+    reopen();
+    const auto &finished = *game.state();
+    require(finished.plotPhase == PlotScene{6, 3} && finished.plotInfections->empty() &&
+                finished.account.balance == balance && finished.missions == missions && !finished.obituary &&
+                !finished.plotVictory && finished.worldSchedule->pendingPlots.empty() &&
+                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+            "The final report added a new scene or changed the unaligned player's outcome");
+}
+
 void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                            const fs::path &base, const fs::path &font) {
     phase = "GrandTour outbreak";
@@ -1306,6 +1393,7 @@ int main(int argc,char **argv) {
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakVictoryChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
+        unalignedAftermathChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);

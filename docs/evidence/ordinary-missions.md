@@ -4311,6 +4311,10 @@ uses the existing phase, news and queue operations and the English
 `plot.revelation-investigation.*` captions. The campaign fixture follows
 both aftermath reports into Act 6. It checks the strict deadline, article,
 phase, exact RNG state and queue across a save/reopen after every report.
+The console fixture follows the unaligned launch's saved deadline through
+the damage report and all three Act 6 articles using world updates. It
+advances the clock to each deadline and reopens between reports. The last
+report leaves the session playable with no further campaign scene queued.
 
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
