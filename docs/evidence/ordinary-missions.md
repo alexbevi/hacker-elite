@@ -462,6 +462,11 @@ saved attachments, uses adjacent binary32 versions, and checks payment,
 ratings, refusal and silent consumption through the recipient update.
 It checks purchases with an unaligned Player in scene 2 and an ARC ally
 in scene 3, each with a pending successor.
+The campaign startup check follows the saved Maiden Flight settlement to
+Act 3 scene 2. It queues ARC's issued Revelation from gateway memory,
+reopens the pending submission and verifies the purchase. Submitting the
+same file after reopening the paid save produces the equal-version refusal.
+Both replies preserve the scheduled scene 3 deadline.
 
 ### Act 3 services update
 

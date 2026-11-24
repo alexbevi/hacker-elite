@@ -3244,6 +3244,73 @@ SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkp
     return storage;
 }
 
+void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                             const Resources::Reader &reader, FileId issuedProgram) {
+    for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
+        auto &world = *game.state();
+        const auto deadline = campaignEvent(world, scene);
+        world.date = deadline.date + 1;
+        world.worldNextUpdate = deadline.date;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+        require(world.plotPhase == scene, "The ARC branch did not reach its scheduled scene before the submission");
+    }
+    const auto &world = *game.state();
+    const auto *issued = world.gateway.files.find(issuedProgram);
+    require(issued && issued->data.title == "Revelation" && issued->data.type == 2 &&
+                issued->data.version == 1.0f && world.campaignProgramVersion("faith") == 0.1f &&
+                world.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1,
+            "Act 3 lost ARC's original program or the eligible purchase terms");
+    const SessionDraft draft{"internal@Arunmor.net", "Program submission", "For the Faith project.", issued->data};
+    const auto successor = campaignEvent(world, {3, 3});
+
+    for (const bool purchase : {true, false}) {
+        auto queued = game.prepareMailSend(draft, "en");
+        require(queued.outcome() == MailAdmission::Queued, "Arunmor's program submission was not queued");
+        game.commitMailSend(queued);
+        const auto submission = game.state()->mail->pending.back();
+        require(submission.mailbox == draft.to && submission.draft.attachment == draft.attachment,
+                "The queued submission lost its recipient or the issued attachment");
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, game.state()->profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(*game.state()), "Arunmor's queued submission changed on reopen");
+        game.publish(saved, content);
+
+        auto &active = *game.state();
+        ++active.date;
+        active.worldNextUpdate = active.date - 1;
+        const auto before = active;
+        auto delivery = game.prepareWorldUpdate();
+        require(active.sameWorld(before), "Arunmor's reply was published before the mail commit");
+        game.commitSecurity(delivery);
+        const auto body = purchase ? "org.hackerelite.base:plot.revelation-submission.purchased"
+                                   : "org.hackerelite.base:plot.revelation-submission.already-known";
+        require(active.messages.size() > before.messages.size(), "Arunmor's submission reply was missing");
+        const auto replies = std::span(active.messages).subspan(before.messages.size());
+        require(std::ranges::count_if(replies, [&](const auto &message) {
+                    return message.sender == "Arunmor" &&
+                        message.subject.key == "org.hackerelite.base:plot.revelation-submission.subject" &&
+                        message.body.key == body;
+                }) == 1 &&
+                    std::ranges::none_of(active.mail->pending, [&](const auto &item) { return item.id == submission.id; }),
+                "Arunmor did not publish the expected reply and consume the saved submission");
+        require(active.account.balance == before.account.balance + (purchase ? 25000 : 0) &&
+                    active.mail->uplinkScore == before.mail->uplinkScore + (purchase ? 10 : 0) &&
+                    active.mail->neuromancerScore == before.mail->neuromancerScore + (purchase ? 10 : 0) &&
+                    active.campaignProgramVersion("faith") == draft.attachment->version &&
+                    active.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation") &&
+                    active.gateway.files == before.gateway.files && active.campaignState == before.campaignState &&
+                    active.progress == before.progress && active.missions == before.missions &&
+                    active.plotPhase == PlotScene{3, 2} && active.worldSchedule == before.worldSchedule &&
+                    campaignEvent(active, {3, 3}) == successor,
+                "Arunmor changed the wrong payment, program, score or campaign deadline");
+        game.save(storage, content);
+        auto settled = prepareSession(storage, content, active.profile, {}, {}, nullptr, reader);
+        require(settled.state()->sameWorld(active), "Arunmor's settled submission changed on reopen");
+        game.publish(settled, content);
+    }
+}
+
 void verifyArcSettlement(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
                          const FileData &program) {
     const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
@@ -3296,6 +3363,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
         return file && file->data == program;
     });
     require(issued != gatewayFiles.entries().end(), "The ARC attachment is missing from gateway memory");
+    const auto issuedId = (*issued)->id;
     const auto slot = gatewayFiles.memoryIndex(static_cast<std::int32_t>(issued - gatewayFiles.entries().begin()));
     require(slot >= 0, "The ARC attachment has no gateway memory slot");
     copier->upload(target, slot);
@@ -3366,6 +3434,8 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
                 unassigned.progress == infected.progress && std::ranges::count_if(unassigned.messages, ack) == 1 &&
                 campaignEvent(unassigned, {3, 1}).date == successor,
             "A positive target without an assignment failed to advance the story or received a reward");
+    game.publish(saved, content);
+    verifyArunmorSubmission(game, content, storage, reader, issuedId);
 }
 
 void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
