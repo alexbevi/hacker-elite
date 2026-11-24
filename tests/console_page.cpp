@@ -687,23 +687,10 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     world.winningCodeMask = 0x78563412u;
     world.progress.emplace();
     world.setCampaignProgramVersion("revelation", 2.5f);
+    world.setCampaignProgramVersion("faith", 0.2f);
     world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
     world.plotInfectionAttempts = 0;
     world.plotInfections.emplace();
-
-    const std::string producer(plotSceneTarget);
-    const std::string launch = "org.hackerelite.base:plot.revelation-launch.";
-    auto &assignment = world.missions.emplace_back();
-    assignment.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
-    assignment.specialMission = 9;
-    assignment.contact = "internal@ARC.net";
-    assignment.difficulty = 20;
-    assignment.payment = 50000;
-    assignment.employer = {producer, launch + "arc-sender", {}};
-    assignment.description = {producer, launch + "grand-tour", {}};
-    assignment.details = {producer, launch + "grand-tour-brief",
-        {{"contact", assignment.contact}, {"player", world.profile.registration.name}}};
-    const auto mission = assignment;
 
     const auto computer = *world.findComputer(Test::companyPublic);
     const auto location = *world.findHost(Test::companyPublic);
@@ -711,22 +698,38 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
         auto site = computer;
         site.address = "30.50.60." + std::to_string(i);
         site.name = "Outbreak fixture " + std::to_string(i);
-        site.security.type = 2;
-        site.running = i > 18;
-        site.revelationVersion = site.running ? 0.0f : 2.5f;
-        if (!site.running) {
-            site.revelationDate = world.date;
-            world.plotInfections->push_back(site.address);
-        }
+        site.security = {2, 10, 0, {}};
+        site.revelationVersion = 0.0f;
+        site.records = Test::accountRecords({{"admin", "outbreak-fixture", 1}});
+        site.logs.emplace();
         auto host = location;
         host.address = site.address;
         host.targetable = false;
+        host.files.emplace(20);
         world.hosts.push_back(std::move(host));
         world.companyWorld->computers.push_back(std::move(site));
     }
-    world.worldSchedule->insertPlotScene(world.date + 900, {5, 6});
-    const auto firstSequence = world.worldSchedule->nextSequence;
-    const auto deadline = world.date + 10;
+    world.worldSchedule->insertPlotScene(world.date - 1, {5, 2});
+    world.worldNextUpdate = world.date - 1;
+    game.save(storage, content);
+    auto opening = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+    game.publish(opening, content);
+    auto &launched = *game.state();
+    auto launch = game.prepareWorldUpdate();
+    game.commitSecurity(launch);
+    const auto assignment = std::ranges::find(launched.missions, std::optional{9u}, &SessionMission::specialMission);
+    require(assignment != launched.missions.end() && launched.plotInfections->empty(),
+            "GrandTour did not start with the issued assignment and a clean infection list");
+    const auto mission = *assignment;
+    const FileData payload{"Revelation", 2, 3, 0, 0, 2.5f, 10};
+    const auto program = std::ranges::find_if(launched.gateway.files.entries(), [&](const auto &slot) {
+        return slot && slot->data == payload;
+    });
+    require(program != launched.gateway.files.entries().end(), "The GrandTour launch did not deliver its executable");
+    const auto issued = (*program)->data;
+    launched.speed = 0;
+    const auto firstSequence = launched.worldSchedule->nextSequence;
+    const auto deadline = launched.date + 10;
     const auto victoryEvent = [](const WorldEvent &event) { return event.plot == PlotScene{5, 7}; };
     const auto releaseCues = [](Desktop &desktop) {
         return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
@@ -739,27 +742,34 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             [](const TaskRecord &task) { return task.title == "Revelation"; });
     };
     std::uint32_t now = 1000;
-    Desktop desktop(renderer, *fixture.shared, game, world, now, Desktop::Entry::Restored);
+    Desktop desktop(renderer, *fixture.shared, game, launched, now, Desktop::Entry::Restored);
     desktop.start(now);
-    SessionRandom random(world.randomSeed);
-    for (const int count : {19, 20, 21}) {
+    constexpr ConsoleRequest execute{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "revelation"};
+    for (int count = 1; count <= 21; ++count) {
         const auto target = "30.50.60." + std::to_string(count);
-        for (auto &host : world.hosts) host.targetable = host.address == target;
-        (void)random.draw(1, 1);
-        (void)random.draw(1, 1);
-        auto draft = world;
-        runPlotTransmission(content, draft, 2.5f, PlotTrace::Idle, nullptr);
+        auto &bank = *std::ranges::find(launched.hosts, target, &SessionHost::address)->files;
+        require(bank.insert(issued).has_value(), "Cannot stage the issued GrandTour executable at the target");
+        auto route = game.prepareConnection({"127.0.0.1", target}, true, content);
+        require(route.connected(), "Could not connect to the GrandTour target");
+        game.commitConnection(route);
+        auto login = game.prepareAuthentication("admin", "outbreak-fixture");
+        require(login.has_value(), "Could not authenticate at the GrandTour target");
+        game.commitAuthentication(*login);
+        auto command = game.prepareConsole(execute);
+        require(command.outcome() == ConsoleOutcome::Disconnected &&
+                    launched.plotInfections->size() == static_cast<std::size_t>(count - 1),
+                "The prepared GrandTour launch changed the live infection list");
         if (count == 20) {
             desktop.update(++now);
             require(releaseCues(desktop) == 0 && releaseTasks().empty(),
                     "An unpublished outbreak started the effect");
         }
-        world = std::move(draft);
+        game.commitConsole(command);
         desktop.update(++now);
         require(!desktop.takeError() && releaseCues(desktop) == (count >= 20 ? 1 : 0),
                 "A published infection raised the wrong number of release cues");
         auto tasks = releaseTasks();
-        require(std::ranges::distance(tasks) == count - 19,
+        require(std::ranges::distance(tasks) == std::max(0, count - 19),
                 "A published infection registered the wrong number of release tasks");
         if (count >= 20) {
             const auto selected = game.tasks()->record(game.tasks()->selected());
@@ -771,20 +781,20 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             require(!releaseCues(desktop) && std::ranges::distance(releaseTasks()) == count - 19,
                     "An unchanged queue replayed a release");
         }
-        require(world.plotInfections->size() == static_cast<std::size_t>(count) &&
-                    world.plotInfections->back() == target && world.randomSeed == random.state() &&
-                    world.plotInfectionAttempts == static_cast<unsigned>(count - 18) &&
-                    std::ranges::count_if(world.worldSchedule->events, victoryEvent) == count - 19 &&
-                    world.campaignState.get(baseCampaignOwner, "revelation-released").value_or(0) == (count >= 20) &&
-                    !world.plotVictory && !world.obituary,
-                "Outbreak observation used the wrong threshold, RNG or release order");
+        require(launched.plotInfections->size() == static_cast<std::size_t>(count) &&
+                    launched.plotInfections->back() == target && !launched.connected &&
+                    launched.plotInfectionAttempts == static_cast<unsigned>(count) &&
+                    std::ranges::count_if(launched.worldSchedule->events, victoryEvent) == std::max(0, count - 19) &&
+                    launched.campaignState.get(baseCampaignOwner, "revelation-released").value_or(0) == (count >= 20) &&
+                    !launched.plotVictory && !launched.obituary,
+                "GrandTour applied the wrong threshold, attempt count or release order");
     }
-    for (const auto &event : world.worldSchedule->events | std::views::filter(victoryEvent))
+    for (const auto &event : launched.worldSchedule->events | std::views::filter(victoryEvent))
         require(event.date == deadline && event.sequence >= firstSequence && event.sequence < firstSequence + 2,
                 "The victory deadline lost its ten-second delay or insertion order");
     game.save(storage, content);
-    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
-    require(saved.state()->sameWorld(world), "The queued victory changed on reopen");
+    auto saved = prepareSession(storage, content, launched.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+    require(saved.state()->sameWorld(launched), "The queued victory changed on reopen");
     game.publish(saved, content);
     auto &resumed = *game.state();
     Desktop restored(renderer, *fixture.shared, game, resumed, now, Desktop::Entry::Restored);

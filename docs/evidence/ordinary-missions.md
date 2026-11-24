@@ -4723,10 +4723,14 @@ absence of launch effects from unpublished and restored events.
 `WinCode` `0x0805aa70` with the `ARC` suffix and `GameOver` `0x0805b5d0`.
 An absent objective leaves the award untouched. The base rule publishes
 the same queue, flag and settlement through the existing checked save.
-The fixture makes transmissions that leave 19, 20 and 21 tracked hosts,
-reopens both equal-date victory deadlines, verifies one settlement and
-reloads the frozen report. The replacement outbreak fixture checks
-provider-owned state through two infection callbacks and a codec round trip.
+The console fixture dispatches the Act 5 launch, takes the issued
+assignment and uses copies of the delivered executable staged on 21
+clean synthetic computers. It earns each infection through Console RUN
+under a paused game clock. The twentieth and twenty-first launches queue
+two equal-date victory deadlines. The fixture reopens both, verifies one
+settlement and reloads the frozen report. The replacement outbreak fixture
+checks provider-owned state through two infection callbacks and a codec
+round trip.
 
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of

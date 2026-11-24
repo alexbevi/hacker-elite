@@ -324,7 +324,9 @@ uses the saved File Server login and copies the issued Faith to the target
 before completing recovery. [GrandTour](content/sessions.md#grandtour-victory)
 queues the ARC victory when an append leaves 20 or more tracked infections.
 The victory saves objective 9, the [derived code](content/sessions.md#campaign-victory)
-and Uplink's closure report. The published deadline starts the
+and Uplink's closure report. The [GrandTour check](evidence/ordinary-missions.md#grand-tour-victory)
+runs the issued executable on 21 clean targets and reopens both victory
+deadlines before verifying one settlement. The published deadline starts the
 [Revelation release task](content/tasks.md#revelation-release). The installed
 program also opens from Software and can reset the gateway after its wall-clock
 deadline. [Local Faith](content/tasks.md#local-faith-executable) can purge that
