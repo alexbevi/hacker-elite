@@ -75,6 +75,9 @@ and [financial missions](evidence/financial-missions.md).
   comparison accounts for its draw difference. The
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
   matches the stock histories, growth and deadlines on both captured passes.
+  The [shared growth replay](evidence/session-start-date.md#carrying-company-histories-through-warm-up)
+  carries all 127 named histories through those callbacks and checks
+  the first save and its April growth deadline.
   The [NPC uptake comparison](evidence/session-start-date.md#comparing-npc-uptake-during-warm-up)
   counts dispatches and handoffs across the full warm-up. The
   [matched uptake replay](evidence/session-start-date.md#matching-the-retail-npc-uptake-decisions)

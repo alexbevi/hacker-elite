@@ -2139,6 +2139,35 @@ April 1 midnight deadlines found in the native queue. Normal standalone
 scheduling still uses the Linux name-tree traversal, and the two openings
 can reach these callbacks with different starting company histories.
 
+##### Carrying company histories through warm-up
+
+A windowed macOS 1.6.9 run reproduced all 86,354 random draw records.
+The probe identified each company by the name at object `+0x3c` and
+read the same 127 histories again on return from New Game. The world
+company tree starts at `+0x3c0`. The growth callback at `0x1001439b0`
+passes its root at `+0x3c8` to `0x100070b00`, which reads the company
+pointer at node `+0x20`. Ghidra revision `1792887617858:2b0e7620:3`.
+
+The shared opening replay seeded each named company once, before the
+February growth callback. At each recorded dispatch it applied
+`applyMonthlyCompanyGrowth` in the observed macOS order and checked
+size, growth, quote month and all twelve prices for every company.
+All 127 February results supplied the March inputs. The two calls
+consumed the full 7,002 captured draws. After March, the retained
+histories matched the native snapshot on return from New Game.
+The shared save and reopen preserved those histories, the 1 April
+midnight successor, and the previously matched board, files, logs,
+accounts and pending NPC attempt.
+
+The replay uses a captured starting stock state and projects the
+127-company cohort into the macOS traversal order for each callback.
+Companies used only by the shared fixture keep placeholder stock
+slots. The native snapshot was taken one second after the cutover in
+the shared replay. This comparison covers the carried histories and
+growth deadlines. The continuous opening comparison still needs
+to produce the starting stock state and dispatch both callbacks
+from normal world construction.
+
 ### Recent-hack notification
 
 In `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`
