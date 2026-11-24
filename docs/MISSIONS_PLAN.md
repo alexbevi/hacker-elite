@@ -19,8 +19,10 @@ and [financial missions](evidence/financial-missions.md).
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. Both retail builds draw a level-zero
   subcluster there. The base pack's original layout draws a node threshold.
-  The comparison resumes at the next fixed site and checks the remaining
-  eight constructor sequences. The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
+  The [rejoined trace](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
+  matches 386 draw requests after the LAN graph through the last fixed
+  service. The next fork is the second Linux company-name request.
+  The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
   identifies the affected file suffixes, bank account increments and social
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,

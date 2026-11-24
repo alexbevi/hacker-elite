@@ -256,11 +256,36 @@ standalone run reaches the end of opening at 84,858 draws with 400
 computers. `lan-factory-contract` checks the four base-pack choices.
 These checks cover one captured opening path and the original layouts.
 
-The comparison resumes after the game site's company and computer finish.
-The remaining eight fixed-site constructors follow the same order in
-the macOS capture and the portable standalone trace. The probe marked
-each standalone location, stock update, completed password and bank cursor.
-Both traces use X then Y for each placement attempt.
+##### Rejoining after the fixed-service LAN graph
+
+A diagnostic run at `7bea04c7` used the captured macOS draws through
+the shared choice at 1,336. The temporary provider kept the authored
+choice-3 graph and used 59 portable draws to build its nodes and links.
+The corresponding macOS graph used 72 draws at indices 1,337–1,408,
+including three level-zero selections and 20 final link thresholds.
+The macOS factory at `0x1000fd730` calls the graph builder at
+`0x1000fdb30` before drawing the file-bank capacity. The last captured
+link draw returns to `0x1000e762f`. Both functions were checked at
+revision `1792887617858:2b0e7620:3`.
+
+The probe resumed reading the capture at 1,409, using the same
+password and stock adjustments as the prefix comparison. All 386
+requests matched through LAN file and log generation, the administrator
+password, and the remaining fixed services. The first ordinary company
+then made the same prefix and suffix requests at 1,795 and 1,796.
+At 1,797 the base pack requested another prefix from the 123 remaining
+entries, as in Linux `GenerateCompany` at `0x0815aab0`. The macOS
+constructor at `0x10012db00` started its normal draw for company size.
+[Company naming comparison](#comparing-ordinary-and-bank-company-construction)
+
+The replay checks draw ranges across the boundary on one session candidate.
+It uses the original standalone graph and stops at the second company-name
+request, before first-save publication.
+
+In the portable standalone run, the eight sites after the game site's
+company and computer follow the same constructor order as macOS.
+The probe marked each standalone location, stock update, completed
+password and bank cursor. Both traces use X then Y for each placement attempt.
 
 | Fixed site | macOS draws | Standalone portable draws |
 | --- | ---: | ---: |
