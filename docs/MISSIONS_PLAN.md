@@ -103,7 +103,8 @@ their status page and node-local password. [Captured lock controls](content/auth
 use the authentication server's password and cypher, and independently retain
 the three assigned lock slots. [LAN Force](content/tasks.md#lan-force) opens a
 selected lock and wakes a dormant administrator. A visible incompatible
-node consumes the armed target selection. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
+node consumes the armed selection. Reselection can replace a pending target
+before the first work tick. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages all seven
 level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#lan-spoof)

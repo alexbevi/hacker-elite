@@ -65,8 +65,11 @@ public:
         const auto *system = lan ? lan->find(node) : nullptr;
         if (!system || (system->visibility == 0 && node != _session.lanEntryNode()->id))
             return LanTargetResult::Ignored;
-        if (working() || (_spoof && !system->scan) ||
-            (_force && (system->kind != LanNodeKind::Lock || !system->lock))) return LanTargetResult::Declined;
+        if (scanning() || (_spoof && !system->scan)) return LanTargetResult::Declined;
+        if (_force && (system->kind != LanNodeKind::Lock || !system->lock)) {
+            if (_state.phase == LanDiscoveryPhase::Targeted) clearTarget();
+            return LanTargetResult::Declined;
+        }
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
@@ -120,9 +123,16 @@ private:
             return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
         });
     }
+    bool scanning() const {
+        return _state.phase == LanDiscoveryPhase::Scanning || _state.phase == LanDiscoveryPhase::ScanningLinks;
+    }
     bool working() const {
-        return _state.phase == LanDiscoveryPhase::Targeted || _state.phase == LanDiscoveryPhase::Scanning ||
-               _state.phase == LanDiscoveryPhase::ScanningLinks;
+        return _state.phase == LanDiscoveryPhase::Targeted || scanning();
+    }
+    void clearTarget() {
+        _state = {};
+        _node = 0;
+        _access.reset();
     }
     std::int32_t required(LanDiscoveryPhase phase) const {
         const auto script = _content.activate(_behavior, {}, _cancel);
@@ -243,9 +253,7 @@ private:
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
                std::optional<std::uint64_t> access) {
         if (next.phase == LanDiscoveryPhase::Finished) {
-            _state = {};
-            _node = 0;
-            _access.reset();
+            clearTarget();
             return;
         }
         const auto *lan = topology();

@@ -805,9 +805,23 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lansystem 24");
     require(work()->phase == LanDiscoveryPhase::Idle && lock(24) == LanLock{true, true},
             "Force started on a subsequent click without being selected again");
-    t.click("lanforce_border" + suffix, 2);
-    t.frame();
-    require(game.tasks()->selected() == tool, "Force could not be selected again after the declined click");
+    const auto selectForce = [&] {
+        t.click("lanforce_border" + suffix, 2);
+        t.frame();
+        require(game.tasks()->selected() == tool, "Force could not be reselected");
+    };
+    game.state()->speed = 0;
+    selectForce();
+    t.click("lansystem 26");
+    require(work()->phase == LanDiscoveryPhase::Targeted, "Could not target the first lock while paused");
+    selectForce();
+    t.click("lansystem 7");
+    require(work()->phase == LanDiscoveryPhase::Idle && !game.tasks()->selected(),
+            "A hub click did not clear the pending Force target");
+    selectForce();
+    t.click("lansystem 26");
+    require(work()->phase == LanDiscoveryPhase::Targeted, "Could not target a lock after clearing the pending target");
+    selectForce();
     t.click("lansystem 24");
     const bool denied = f.name == "lan-force-denied";
     const bool error = f.name == "lan-force-error";
@@ -816,9 +830,16 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             game.lanPath().back() == 7 && lock(24) == LanLock{true, true}, "Force selection traversed or changed the lock");
     (void)sirens();
     game.state()->randomSeed = 42;
+    game.state()->speed = 1;
     t.frame();
     require(work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 0,
             "Targeting tick consumed work or failed to start");
+    game.state()->speed = 0;
+    selectForce();
+    t.click("lansystem 26");
+    require(work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 0 && !game.tasks()->selected(),
+            "A target click did not consume the selection while Force was working");
+    game.state()->speed = 1;
     for (auto completed = 10; completed < required; completed += 10) {
         t.frame();
         require(work()->completed == completed && lock(24) == LanLock{true, true} &&

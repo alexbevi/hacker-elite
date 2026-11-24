@@ -361,8 +361,9 @@ first identification tick. A changed connection retires active work. Completed
 probes can be picked up again for another visible node.
 
 A click on a visible node consumes the current LAN Probe, Spoof or Force
-selection even when the tool declines the target. Select the tool again to
-offer another node.
+selection even when the tool declines the target. Reselect the tool to replace
+its pending target before the first work tick. Once work starts, it continues
+on the accepted target. A visible non-lock clears a pending Force target.
 
 The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports

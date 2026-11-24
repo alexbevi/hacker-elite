@@ -3099,6 +3099,16 @@ new work. Standalone records the submitted target separately from whether
 work starts. The Force fixture clicks a visible hub, verifies that the next
 lock click starts no work, then selects Force again and opens the lock.
 
+In that revision, the Force, Probe and Spoof target setters at `0x080c8820`,
+`0x080ca360` and `0x080ccfc0` accept phase zero even when the task already
+stores a LAN and target. Each setter replaces the node and zeros its work.
+The first visible tick in `0x080c8250`, `0x080c9910` or `0x080cc980` changes
+that pending target to phase one. At that point the setters decline a new
+target. A non-lock offered to Force in phase zero clears its stored LAN
+and node. The Force journey exercises cancellation and replacement before
+the first tick, then checks that a click during work leaves the job on the
+original lock.
+
 `LanForce::Tick` `0x080c8250` works while the interface is visible. The first
 tick changes the caption and enters the working phase. Subsequent ticks clamp
 CPU work to the requirement and scale the strip to 120 pixels. A disconnected
