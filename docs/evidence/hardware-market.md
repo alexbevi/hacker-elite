@@ -59,6 +59,18 @@ and `(355, 387, 72, 15)`. The up arrow, track and down arrow are always
 registered at x=412, each 15 pixels wide, at y=50, 67 and 270 respectively.
 Only the arrows have input callbacks.
 
+In Linux revision `1792877132011:57ded7a6:15`, the first word of each
+24-byte hardware entry is the title pointer. `GenerateCompanyUplink` gives
+it to `Sale::SetTitle`. `DrawHWButton` at `0x0809df90` draws that title from
+`Sale+4` and formats the version 1 price separately. The six type-2 entries
+at `0x08190488` through `0x08190500` point to `0x0818f9c5`, `0x0818f9d8`,
+`0x0818f9eb`, `0x0818f9fe`, `0x0818fa11` and `0x0818fa24`. The title bytes
+follow `Modem ( N Gq / s )` for bandwidths 1, 2, 4, 6, 8 and 10 in that order.
+The macOS `/macOS/Uplink` image stores the same titles at `0x1002bd397`
+through `0x1002bd59c`. Its 32-byte records at `0x100341d20` through
+`0x100341dc0` point to those titles with the same category, prices and
+bandwidths.
+
 The sixth word of each hardware entry at `0x081903e0` points to the description
 passed to `Sale::AddVersion` for version 1. `ClickHWButton` passes that whole
 caption to the details panel. The processor, modem and memory captions start

@@ -366,12 +366,26 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(desktop.buttons().get("hardware_market_modem_4") && !desktop.buttons().get("hardware_market_cpu_60") &&
                     !desktop.buttons().get("hardware_market_memory_8"),
                 "Modem listing contains another category");
+        constexpr std::array modemRows{
+            std::pair{1, "Modem ( 1 Gq / s )  1000c"},
+            std::pair{2, "Modem ( 2 Gq / s )  2000c"},
+            std::pair{4, "Modem ( 4 Gq / s )  4000c"},
+            std::pair{6, "Modem ( 6 Gq / s )  6000c"},
+            std::pair{8, "Modem ( 8 Gq / s )  8000c"},
+            std::pair{10, "Modem ( 10 Gq / s )  10000c"},
+        };
+        for (const auto &[bandwidth, caption] : modemRows) {
+            const auto row = desktop.buttons().get("hardware_market_modem_" + std::to_string(bandwidth));
+            require(row && row->caption == caption, "The modem row differs from the native sale title or cost");
+        }
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Order without selection changed the world");
         click("hardware_market_modem_4");
         advance(2000);
-        require(desktop.buttons().get("hardware_market_details")->caption.ends_with("A midrange modem with a modest price."),
-                "The selected modem did not reveal its model description");
+        const auto &modemDetails = desktop.buttons().get("hardware_market_details")->caption;
+        require(modemDetails.starts_with("Modem ( 4 Gq / s )\n\n") &&
+                    modemDetails.ends_with("A midrange modem with a modest price."),
+                "The selected modem did not reveal its sale title and model description");
         click("hardware_market_order");
         require(encodeSessionRecord(state, content) == start, "Over-capacity modem changed the world");
         const auto retiredOffer = desktop.buttons().get("hardware_market_modem_4");
