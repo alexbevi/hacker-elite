@@ -25,7 +25,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
-                        s.plotRevelationVersion, s.plotFaithVersion, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
+                        s.campaignPrograms, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
                         s.campaignState, s.plotVersionsPublished, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
@@ -352,43 +352,58 @@ CatalogSelection formatSessionTextSelection(const ContentSet &content, std::stri
 std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &value) {
     return formatSessionTextSelection(content, locale, value).message.text;
 }
+std::optional<float> SessionState::campaignProgramVersion(std::string_view name) const {
+    if (!campaignPrograms) return {};
+    const auto found = campaignPrograms->find(name);
+    if (found == campaignPrograms->end()) return {};
+    return found->second;
+}
+void SessionState::setCampaignProgramVersion(std::string_view name, float version) {
+    require(validPlotRole(name) && std::isfinite(version) && version >= 0);
+    if (!campaignPrograms) campaignPrograms.emplace();
+    require(campaignPrograms->size() < maxCampaignPrograms || campaignPrograms->contains(name));
+    campaignPrograms->insert_or_assign(std::string(name), version);
+}
 void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     require(!loanInterestNext || *loanInterestNext != 0);
-    require(!plotRevelationVersion || (std::isfinite(*plotRevelationVersion) && *plotRevelationVersion >= 0));
-    require(!plotFaithVersion || (plotRevelationVersion && std::isfinite(*plotFaithVersion) && *plotFaithVersion >= 0));
+    if (campaignPrograms) {
+        require(campaignPrograms->size() <= maxCampaignPrograms);
+        for (const auto &[name, version] : *campaignPrograms)
+            require(validPlotRole(name) && std::isfinite(version) && version >= 0);
+    }
     if (plotPhase)
-        require(plotRevelationVersion && (plotPhase->act == 0) == (plotPhase->scene == 0));
-    require(!plotVersionsPublished || plotRevelationVersion.has_value());
-    require(!plotRecoveryGate || plotRevelationVersion.has_value());
+        require(campaignPrograms && (plotPhase->act == 0) == (plotPhase->scene == 0));
+    require(!plotVersionsPublished || campaignPrograms.has_value());
+    require(!plotRecoveryGate || campaignPrograms.has_value());
     if (plotVictory) {
-        require(plotRevelationVersion.has_value());
+        require(campaignPrograms.has_value());
         plotVictory->validate(content);
     }
-    require(plotAgents.size() <= maxPlotRoles && (plotAgents.empty() || (plotRevelationVersion && actorWorld)));
+    require(plotAgents.size() <= maxPlotRoles && (plotAgents.empty() || (campaignPrograms && actorWorld)));
     for (const auto &[role, id] : plotAgents) {
         const auto *person = findPerson(id);
         require(validPlotRole(role) && person && person->agent);
     }
     if (plotInfections) {
-        require(plotRevelationVersion && plotInfections->size() <= maxWorldHosts);
+        require(campaignPrograms && plotInfections->size() <= maxWorldHosts);
         std::set<std::string_view> affected;
         for (const auto &address : *plotInfections) {
             const auto *computer = findComputer(address);
             require(affected.insert(address).second && computer && computer->revelationVersion > 0.0f);
         }
     }
-    require(!plotInfectionAttempts || plotRevelationVersion);
+    require(!plotInfectionAttempts || campaignPrograms);
     require(!plotTracerAddress || (plotTracerAddress->size() <= 23 && findComputer(*plotTracerAddress)));
     if (worldSchedule) {
         worldSchedule->validate();
-        require(worldSchedule->pendingPlots.empty() || plotRevelationVersion.has_value());
+        require(worldSchedule->pendingPlots.empty() || campaignPrograms.has_value());
         unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::PlotScene) {
-                require(plotRevelationVersion.has_value());
+                require(campaignPrograms.has_value());
             } else if (event.kind == WorldEventKind::LoanInterest) {
                 require(loanInterestNext == event.date);
                 ++interest;

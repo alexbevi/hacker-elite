@@ -360,8 +360,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             label("campaign-versions-" + std::string(name), prepareRemoteText(shared->data, shared->assets->fonts,
                 formatted, RemoteTextStyle::Subtitle, {260, y, 175, 25}, reference));
         };
-        version("faith", snapshot.plotFaithVersion, 145);
-        version("revelation", snapshot.plotRevelationVersion, 201);
+        version("faith", snapshot.campaignProgramVersion("faith"), 145);
+        version("revelation", snapshot.campaignProgramVersion("revelation"), 201);
         revealedBody = lookup("versions.body");
         (void)prepareRemoteText(shared->data, shared->assets->fonts, revealedBody, RemoteTextStyle::Body, versionReportBody, reference);
         auto empty = revealedBody;

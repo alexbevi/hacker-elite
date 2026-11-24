@@ -69,7 +69,7 @@ struct Fixture {
                 const auto first=bank.entries()[0]->id;require(bank.insert({"Zoë's {file}%s",1,2}).has_value()&&bank.erase(first),"Cannot prepare sparse files");
             }
             if (options.programs) {
-                state.plotRevelationVersion = 0.2f;
+                state.setCampaignProgramVersion("revelation", 0.2f);
                 auto &bank = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
                 for (const auto name : {"Calibration Probe", "Broken Sensor"})
                     require(bank.insert({name, 2, 2, 0, 0, 1.25f}).has_value(), "Cannot add a fixture program");
@@ -598,7 +598,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     auto &content = *f.shared->content;
     const auto schedule = [&](std::uint32_t scene) {
         auto &state = *game.state();
-        state.plotRevelationVersion = 0.2f;
+        state.setCampaignProgramVersion("revelation", 0.2f);
         state.worldSchedule->insertPlotScene(state.date - 1, {7, scene});
         state.worldNextUpdate = state.date - 1;
     };

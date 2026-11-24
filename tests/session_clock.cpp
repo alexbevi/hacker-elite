@@ -222,7 +222,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto initialScene = prepareSession(sceneStorage, selected, sceneProfile, createScene);
         running.publish(initialScene, selected);
         auto &captured = *running.state();
-        captured.plotRevelationVersion = 0.1f;
+        captured.setCampaignProgramVersion("revelation", 0.1f);
         captured.worldSchedule.emplace();
         captured.worldSchedule->missionDueEnabled = false;
         captured.worldSchedule->retainPlotScene(captured.date + 10, 1, 2);

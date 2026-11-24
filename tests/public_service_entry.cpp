@@ -1379,7 +1379,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         auto &state = *f.session.state();
         const auto *bank = &*state.findHost(personalAddress)->files;
         const auto retained = *bank;
-        state.plotRevelationVersion = 0.1f;
+        state.setCampaignProgramVersion("revelation", 0.1f);
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 99});
         state.worldNextUpdate = state.date - 1;
         const auto before = state;

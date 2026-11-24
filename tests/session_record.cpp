@@ -1541,12 +1541,12 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
                 old.date == state.date, "Legacy schedule decoding ran selected initialization");
     auto plot = state;
-    plot.plotRevelationVersion = 0.2f;
+    plot.setCampaignProgramVersion("revelation", 0.2f);
     plot.worldSchedule->retainPlotScene(*state.loanInterestNext, 1, 2);
     const auto plotBytes = encodeSessionRecord(plot, content);
     const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
     const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
-    require(plotBody["version"] == 95 && !reopenedPlot.plotFaithVersion && !reopenedPlot.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
+    require(plotBody["version"] == 95 && !reopenedPlot.campaignProgramVersion("faith") && !reopenedPlot.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                 !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
@@ -1607,7 +1607,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     auto forgedPlot = plotBody;
     for (const auto faith : {0.0f, std::nextafter(2.25f, 3.0f)}) {
         auto faction = plot;
-        faction.plotFaithVersion = faith;
+        faction.setCampaignProgramVersion("faith", faith);
         const auto bytes = encodeSessionRecord(faction, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         auto reloaded = decodeSessionRecord(bytes, state.profile, content);
@@ -2753,7 +2753,7 @@ void actorRecords(SessionState state, const ContentSet &content) {
             restored.actorFacts(MailboxActor{"Fixture Company"})->localHost == Test::companyInternal,
             "Actor binding duplicated Player or inferred the mailbox's public host");
     auto campaign = state;
-    campaign.plotRevelationVersion = 0.2f;
+    campaign.setCampaignProgramVersion("revelation", 0.2f);
     campaign.findPerson(7)->agent = SessionAgentFacts{"Saved alias"};
     campaign.findPerson(7)->ratings.uplink = 0;
     campaign.plotAgents.emplace("station-manager", 7);
@@ -3135,7 +3135,7 @@ void accountLogRecords(SessionState state, const ContentSet &content) {
 
 void campaignStateRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
-    state.plotRevelationVersion = 0.2f;
+    state.setCampaignProgramVersion("revelation", 0.2f);
     const auto original = encodeSessionRecord(state, content);
     auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
     legacy["version"] = 121;
@@ -3237,7 +3237,7 @@ void revelationRecords(SessionState state, const ContentSet &content) {
         bad.companyWorld->computers[0].revelationVersion = value;
         rejects([&] { encodeSessionRecord(bad, content); }, SessionRecordCode::InvalidFields);
     }
-    state.plotRevelationVersion = 0.2f;
+    state.setCampaignProgramVersion("revelation", 0.2f);
     state.companyWorld->computers[0].revelationVersion = 1.25f;
     const auto host = state.companyWorld->computers[0].address;
     state.plotInfections = std::vector{host};

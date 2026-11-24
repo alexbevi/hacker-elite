@@ -240,7 +240,7 @@ struct Fixture {
                 FileData{"Password_Breaker",2,2,0,0,1,4}, FileData{std::string(phone)+" sample",1,1,0,0,1,0}})
                 require(state.gateway.files.insert(file).has_value(),"Cannot install tools/sample");
             if (mode.starts_with("agent-directory")) {
-                if (mode != "agent-directory-legacy") state.plotRevelationVersion = 0.2f;
+                if (mode != "agent-directory-legacy") state.setCampaignProgramVersion("revelation", 0.2f);
                 state.population->people[0].agent = SessionAgentFacts{"Aardvark"};
                 state.population->people[1].agent = SessionAgentFacts{"Zebra"};
                 for (auto &person : state.population->people) person.ratings.uplink = 1;

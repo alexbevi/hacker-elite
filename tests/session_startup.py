@@ -61,7 +61,7 @@ def fixtures(root, base):
     manifest = gameplay_pack(custom_start)
     manifest["id"] = "org.example.opening-deadlines"
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
-    manifest["requires"] += ["plot-opening-v3", "campaign-state-v1", "plot-scene-admission-v1", "plot-scene-v26"]
+    manifest["requires"] += ["plot-opening-v4", "campaign-program-versions-v1", "campaign-state-v1", "plot-scene-admission-v1", "plot-scene-v26"]
     for name in ("world.plot-opening", "world.plot-scene", "world.plot-scene-admission"):
         declaration = copy.deepcopy(model["behaviors"][name])
         declaration["script"] = "scripts/flow.lua"
@@ -71,7 +71,7 @@ def fixtures(root, base):
     write_json(custom_start / "manifest.json", manifest)
     (custom_start / "scripts/flow.lua").write_text("""return {
     initialize=function()
-        host.revelation_version(0.0)
+        host.set_campaign_program_version("survey", 2.5)
         if host.campaign_state_get("skip", 0) ~= 0 then return nil end
         local deadline = host.date(2010, 3, 26, 7)
         host.schedule_scene(deadline + 60, 8, 3)
@@ -81,6 +81,8 @@ def fixtures(root, base):
     admits=function(act, scene) return act == 7 and scene == 4 end,
     run=function(date, act, scene)
         assert(act == 7 and scene == 4)
+        assert(host.campaign_program_version("survey") == 2.5)
+        host.set_campaign_program_version("survey", 3.25)
         host.campaign_state_set("scene-ran", date)
         return nil
     end

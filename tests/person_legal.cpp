@@ -101,7 +101,7 @@ void plotStatus(const ContentSet &content, const fs::path &home, Resources::Read
     initial.companyWorld->companies.back().administrator = "";
     for (auto &computer : initial.companyWorld->computers)
         if (computer.address == initial.criminal->host) computer.cypherDifficulty = 300;
-    initial.plotRevelationVersion = 0.1f;
+    initial.setCampaignProgramVersion("revelation", 0.1f);
     initial.worldSchedule->insertPlotScene(initial.date - 1, {8, 1});
     initial.generation = 0;
     auto checkpoint = initial.profile;

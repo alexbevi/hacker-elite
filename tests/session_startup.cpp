@@ -135,7 +135,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     state.companyWorld->computers.back().revelationVersion = 0.0f;
     state.hosts[2].targetable = true;
     state.randomSeed = 1;
-    state.plotRevelationVersion = 0.2f;
+    state.setCampaignProgramVersion("revelation", 0.2f);
     state.plotInfectionAttempts = 0;
     infected.logs->append({state.date - 1, relay, "fixture", 1, 0, {}});
     const auto beforeInfection = state;
@@ -459,7 +459,7 @@ void verifyAgentDirectoryBank(const SessionState &state) {
 }
 
 void verifyOpeningPlot(const SessionState &state, float version, std::uint32_t first, std::uint32_t last) {
-    require(state.plotRevelationVersion == version && state.plotFaithVersion == 0.0f &&
+    require(state.campaignProgramVersion("revelation") == version && state.campaignProgramVersion("faith") == 0.0f &&
                 state.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0 && state.plotPhase == PlotScene{0, 0} &&
                 state.plotRecoveryGate == false &&
                 state.worldSchedule && state.worldSchedule->pendingPlots.empty(),
@@ -715,8 +715,8 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
         });
         require(candidate.plotPhase == PlotScene{3, 2} && published != news.end() && std::next(published) != news.end() &&
                     bulletin(*std::next(published), "org.hackerelite.base:plot.version-report.research-headline") &&
-                    candidate.plotFaithVersion == before.plotFaithVersion &&
-                    candidate.plotRevelationVersion == before.plotRevelationVersion,
+                    candidate.campaignProgramVersion("faith") == before.campaignProgramVersion("faith") &&
+                    candidate.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation"),
                 "The version report did not publish both stories in order with the existing versions");
     };
     auto direct = [&](SessionState candidate, bool missingService) {
@@ -907,7 +907,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     const auto successor = world.date + 3600 * random.draw(0, 11);
     const auto checkDeadline = [&](const SessionState &candidate, const WorldSchedule &queue) {
         const auto next = std::ranges::find(queue.events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot);
-        require(candidate.plotFaithVersion == 0.2f && candidate.randomSeed == random.state() &&
+        require(candidate.campaignProgramVersion("faith") == 0.2f && candidate.randomSeed == random.state() &&
                     queue.pendingPlots.empty() && next != queue.events.end() && next->date == successor && next->sequence == sequence,
                 "The launch did not initialize Faith and use one Act 3 deadline draw");
     };
@@ -942,7 +942,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
         signedUp.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         const auto queue = run(signedUp);
         require(signedUp.randomSeed == world.randomSeed && signedUp.plotInfectionAttempts == world.plotInfectionAttempts &&
-                    signedUp.plotFaithVersion == world.plotFaithVersion && signedUp.news == world.news &&
+                    signedUp.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && signedUp.news == world.news &&
                     signedUp.plotInfections == world.plotInfections && *signedUp.findComputer(target) == *world.findComputer(target) &&
                     queue.pendingPlots.empty() && queue.nextSequence == sequence,
                 "An aligned campaign ran the unsigned-player effects");
@@ -951,7 +951,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Missing Arunmor target";
     const auto missingQueue = run(missing);
     require(missing.randomSeed == world.randomSeed && missing.plotInfectionAttempts == world.plotInfectionAttempts &&
-                missing.plotFaithVersion == world.plotFaithVersion && missing.news == world.news &&
+                missing.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && missing.news == world.news &&
                 missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty() && missingQueue.nextSequence == sequence,
@@ -966,7 +966,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     require(world.sameWorld(liveBefore), "The Arunmor launch published before commit");
     game.commitSecurity(update);
     checkInfection(world, "first");
-    require(world.connected && world.route == route && world.plotPhase == PlotScene{2, 2} && world.plotFaithVersion == 0.2f &&
+    require(world.connected && world.route == route && world.plotPhase == PlotScene{2, 2} && world.campaignProgramVersion("faith") == 0.2f &&
                 world.plotInfectionAttempts == 1 && world.news->size() == liveBefore.news->size() + 1 &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {3, 1}).date >= world.date,
             "The live launch did not preserve the connection and save Act 3 scene 1");
@@ -1054,7 +1054,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         checkHome(candidate);
         checkMail(candidate, branch);
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plot);
-        require(candidate.plotRevelationVersion == 1.0f && candidate.gateway.files == gatewayBank &&
+        require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
                     candidate.randomSeed == random.state() && schedule.pendingPlots.empty() && next != schedule.events.end() &&
                     next->date == date && next->sequence == sequence,
                 "The inquiry home replacement altered the Player files or skipped the saved version and one-hour draw");
@@ -1064,7 +1064,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     std::erase_if(missing.companyWorld->computers, [&](const auto &computer) { return computer.address == home; });
     std::erase_if(missing.personalMail, [&](const auto &row) { return row.computer == home; });
     const auto missingQueue = dispatch(missing);
-    require(missing.plotRevelationVersion == world.plotRevelationVersion && missing.randomSeed == world.randomSeed &&
+    require(missing.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation") && missing.randomSeed == world.randomSeed &&
                 missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty(), "A missing home did not stop the Act 2 transition before drawing");
@@ -1075,7 +1075,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     require(world.sameWorld(before), "The inquiry home changed before world publication");
     game.commitSecurity(pending);
     checkHome(world);
-    require(&*world.findHost(home)->files == bank && world.plotRevelationVersion == 1.0f &&
+    require(&*world.findHost(home)->files == bank && world.campaignProgramVersion("revelation") == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
                 world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-manifest-subject" &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
@@ -2045,8 +2045,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
         verifyFirstSaveCampaignHandoff(root, base, shared->data, state, shared->resources->reader());
         auto plotInput = state;
-        plotInput.plotRevelationVersion.reset();
-        plotInput.plotFaithVersion.reset();
+        plotInput.campaignPrograms.reset();
         plotInput.campaignState = {};
         plotInput.plotPhase.reset();
         plotInput.plotRecoveryGate.reset();
@@ -2075,6 +2074,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         runPlotScene(customStart, customOpening, *customOpening.worldSchedule, {7, 4}, {});
         require(customOpening.campaignState.get("org.example.opening-deadlines", "scene-ran") == customOpening.date,
                 "The opening deadline did not reach its replacement scene");
+        const auto restoredOpening = decodeSessionRecord(encodeSessionRecord(customOpening, customStart),
+                                                         customOpening.profile, customStart);
+        require(restoredOpening.sameWorld(customOpening) &&
+                    restoredOpening.campaignProgramVersion("survey") == 3.25f &&
+                    !restoredOpening.campaignProgramVersion("revelation"),
+                "The custom version did not survive scene dispatch and save/reload");
         plotInput.campaignState.set("org.example.opening-deadlines", "skip", 1);
         const auto noScene = prepareOpeningPlot(customStart, plotInput);
         require(noScene.worldSchedule == plotInput.worldSchedule && noScene.randomSeed == plotInput.randomSeed,
@@ -2220,8 +2225,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         verifyAuthoredLan(*resumed.state(), 5);
         verifyPlotCompanies(*resumed.state(), -100, false);
         verifyAgentDirectoryBank(*resumed.state());
-        require(resumed.state()->plotRevelationVersion == state.plotRevelationVersion &&
-                    resumed.state()->plotFaithVersion == state.plotFaithVersion &&
+        require(resumed.state()->campaignProgramVersion("revelation") == state.campaignProgramVersion("revelation") &&
+                    resumed.state()->campaignProgramVersion("faith") == state.campaignProgramVersion("faith") &&
                     resumed.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) ==
                         state.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                     resumed.state()->plotPhase == state.plotPhase &&

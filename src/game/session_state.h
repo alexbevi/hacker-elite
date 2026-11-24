@@ -595,9 +595,11 @@ struct SessionState {
     std::optional<std::int32_t> highSecurityHacks{};
     // Current raw counters/mask, independent of a captured terminal result.
     std::optional<SessionProgress> progress{};
-    // Global plot version, separate from each computer's infection observation.
-    std::optional<float> plotRevelationVersion{};
-    std::optional<float> plotFaithVersion{};
+    // An empty registry is an initialized campaign with no program versions.
+    static constexpr std::size_t maxCampaignPrograms = 64;
+    std::optional<std::map<std::string, float, std::less<>>> campaignPrograms;
+    std::optional<float> campaignProgramVersion(std::string_view name) const;
+    void setCampaignProgramVersion(std::string_view name, float version);
     std::optional<PlotScene> plotPhase{};
     CampaignState campaignState;
     bool plotVersionsPublished = false;

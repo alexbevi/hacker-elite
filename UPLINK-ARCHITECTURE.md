@@ -129,7 +129,7 @@ map the native file checks to the queued attachment snapshot.
 [Campaign notice attachments](docs/evidence/ordinary-missions.md#campaign-notice-attachments)
 map Player message delivery to an automatic first-fit gateway copy and the mail reader.
 [Campaign program versions](docs/evidence/ordinary-missions.md#campaign-program-versions)
-map Revelation and Faith to separate saved facts.
+map Revelation and Faith to Lua-defined IDs in the saved program registry.
 [Campaign faction](docs/evidence/ordinary-missions.md#campaign-faction)
 maps reply-driven side selection to one saved field shared with scenes.
 [Current campaign phase](docs/evidence/ordinary-missions.md#campaign-phase)

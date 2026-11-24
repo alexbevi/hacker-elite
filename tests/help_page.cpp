@@ -120,8 +120,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             state.news->back().date = state.date - 40 * 86400;
         }
         if (!newsMode && test == "default") {
-            state.plotFaithVersion = 0.2f;
-            state.plotRevelationVersion = 1.0f;
+            state.setCampaignProgramVersion("faith", 0.2f);
+            state.setCampaignProgramVersion("revelation", 1.0f);
             state.plotVersionsPublished = true;
         }
         shared->sessions->save(state, *shared->content);
@@ -321,7 +321,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             auto &news = *world.news;
             const auto beforeCount = news.size();
             if (test == "news-custom") {
-                world.plotRevelationVersion = 0.1f;
+                world.setCampaignProgramVersion("revelation", 0.1f);
                 world.worldSchedule->insertPlotScene(world.date - 1, {2, 1});
             } else news.insert(news.begin(), {world.date, 0, "", "", "New report", "New article text"});
             auto &events = world.worldSchedule->events;
@@ -373,7 +373,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(1000);
             require(!desktop.buttons().contains(faith) && session.remotePrincipal() && *session.remotePrincipal() == principal,
                     "Closing the report displaced the authenticated principal");
-            session.state()->plotFaithVersion = 0.4f;
+            session.state()->setCampaignProgramVersion("faith", 0.4f);
             click(reportRow);
             require(button("campaign-versions-faith")->caption == "Version 0.4", "Reopening the report kept a stale version");
             key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));

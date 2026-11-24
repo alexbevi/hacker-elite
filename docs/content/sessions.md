@@ -72,19 +72,23 @@ pack version 0.1.0 and the current save schema.
 After plot-company startup and initial notification scheduling, the new
 session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`
-through `plot-opening-v3`, API 1 and `behaviors-v1`. Versions 2 and 3 add the
-scoped `campaign-state-v1` hosts. The default stores the Revelation version as
+through `plot-opening-v4`, API 1 and `behaviors-v1`. Versions 2 through 4
+expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named
+[program version registry](#campaign-program-versions). The default stores the Revelation version as
 binary32 `0.2f` and writes the opening alignment to its pack-owned state.
 A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
 for 25 March 2010 at an hour
 drawn from 0 through 11. The hour draw advances the same portable
 RNG used by the subsequent warm-up.
 
-`revelation_version(number)` captures the version once. `date(year, month,
+Opening versions 1 through 3 capture Revelation once with
+`revelation_version(number)` and seed Faith to zero. Version 4 starts with
+an empty registry and lets Lua seed the program versions. `date(year, month,
 day, hour)` converts checked calendar fields to a serial with zero minutes
 and seconds. `random(minimum, maximum)` uses inclusive int32 bounds.
-`schedule_scene(date, act, scene)` requires a captured version and positive
-identifiers. Version 3 providers can submit any number of opening scenes
+`schedule_scene(date, act, scene)` requires positive identifiers.
+Version 3 also requires a captured Revelation version. Versions 3 and 4
+can submit any number of opening scenes
 within the scheduler's capacity, including zero. The selected scene
 admission rule determines which saved deadlines run. The older
 `schedule_scene_two(date)` host requires exactly one Act 1 scene 2 deadline.
@@ -477,7 +481,10 @@ drawn hour from 0 through 11.
 ### Campaign program versions
 
 `plot-scene-v15` and `plot-reply-v7` inherit their previous contracts and
-add these hosts. The program argument is `revelation` or `faith`.
+add these hosts. `campaign-program-versions-v1` allows any program ID
+using 1–64 ASCII letters, digits, periods, underscores or hyphens.
+The registry can hold up to 64 entries. Earlier scene and reply providers
+accept `revelation` and `faith`. Opening version 4 uses the same hosts.
 
 | Host | Result |
 | --- | --- |
@@ -487,10 +494,13 @@ add these hosts. The program argument is `revelation` or `faith`.
 Each value is immediately visible to the current callback. Accepted
 versions publish with the assignment, mail and any other scene effects.
 A failed callback leaves both the prior version and the pending work intact.
-Body 108 adds `plot_faith_version`. Body 95 and later retain the existing
-`plot_revelation_version` field. Earlier saves with a Revelation version
-leave Faith unknown. Reopening reads the captured values without calling
-the campaign initializer.
+Body 126 saves the named registry, including an initialized campaign with
+no versions. The reader also accepts the dedicated Revelation and Faith
+fields from bodies 95 and 108. The writer can use those fields when the
+registry contains Revelation and has no other IDs besides Faith. A
+missing Faith value stays unknown. Reopening preserves the registry
+without calling the campaign initializer. Runtime v418 adds named IDs
+and Lua-owned initial versions.
 [Native version fields](../evidence/ordinary-missions.md#campaign-program-versions)
 
 ### Publishing the program version report
@@ -1720,7 +1730,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 125. Body 125 stores faction in the
+conversion accepts bodies 1 through 126. Body 126 stores [named campaign
+program versions](#campaign-program-versions). Body 125 stores faction in the
 expanded [pack-owned campaign state](#pack-owned-campaign-state) introduced
 by Body 124. Body 123 retains the [program version
 report unlock](#publishing-the-program-version-report). Body 122 retains the

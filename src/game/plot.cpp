@@ -99,22 +99,47 @@ void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, u
     if (files) files->format();
     if (mask & clearLogs) computer.logs.emplace();
 }
+namespace {
+void appendCampaignProgramHosts(std::vector<ScriptHostFunction> &hosts, SessionState &state, bool named,
+                                std::function<void()> active) {
+    using enum ScriptKind;
+    const auto program = [named, active](const ScriptValue &value) -> const std::string & {
+        active();
+        const auto &name = std::get<std::string>(value);
+        require(named ? validPlotRole(name) : (name == "revelation" || name == "faith"), "Invalid campaign program ID");
+        return name;
+    };
+    hosts.push_back({"campaign_program_version", {String}, Number, [&state, program](auto args) -> ScriptValue {
+        return double(state.campaignProgramVersion(program(args[0])).value_or(-1.0f));
+    }});
+    hosts.push_back({"set_campaign_program_version", {String, Number}, Nil, [&state, program](auto args) -> ScriptValue {
+        const auto &name = program(args[0]);
+        const auto version = std::get<double>(args[1]);
+        require(state.campaignPrograms && std::isfinite(version) && version >= 0 &&
+                version <= std::numeric_limits<float>::max(), "Invalid campaign program version");
+        state.setCampaignProgramVersion(name, static_cast<float>(version));
+        return {};
+    }});
+}
+}
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    require(state.worldSchedule && !state.plotRevelationVersion && !state.plotFaithVersion &&
+    require(state.worldSchedule && !state.campaignPrograms &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
                 !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool choosesScenes = selected.requirements.contains("plot-opening-v3");
+    const bool namedPrograms = selected.requirements.contains("plot-opening-v4");
+    const bool choosesScenes = namedPrograms || selected.requirements.contains("plot-opening-v3");
     const bool ownsState = choosesScenes || selected.requirements.contains("plot-opening-v2");
     require((ownsState || selected.requirements.contains("plot-opening-v1")) && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("initialize") && exports.at("initialize").arguments.empty() &&
             exports.at("initialize").result == Nil, "Plot opening requires stateless initialize() -> nil");
     auto candidate = state;
     candidate.plotInfectionAttempts = 0;
-    candidate.plotFaithVersion = 0.0f;
+    candidate.campaignPrograms.emplace();
+    if (!namedPrograms) candidate.setCampaignProgramVersion("faith", 0.0f);
     if (!ownsState) candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     candidate.plotPhase = PlotScene{0, 0};
     candidate.plotRecoveryGate = false;
@@ -137,19 +162,23 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
                 require(date.has_value(), "Plot opening date is unavailable");
                 return std::int64_t(date->seconds());
             }},
-            {"revelation_version", {Number}, Nil, [&](auto a) -> ScriptValue {
+        };
+        if (namedPrograms) {
+            appendCampaignProgramHosts(hosts, candidate, true, active);
+        } else {
+            hosts.push_back({"revelation_version", {Number}, Nil, [&](auto a) -> ScriptValue {
                 active();
                 const auto value = std::get<double>(a[0]);
-                require(!candidate.plotRevelationVersion && std::isfinite(value) && value >= 0 &&
+                require(!candidate.campaignProgramVersion("revelation") && std::isfinite(value) && value >= 0 &&
                         value <= std::numeric_limits<float>::max(), "Invalid or repeated plot Revelation version");
-                candidate.plotRevelationVersion = static_cast<float>(value);
+                candidate.setCampaignProgramVersion("revelation", static_cast<float>(value));
                 return {};
-            }},
-        };
+            }});
+        }
         if (choosesScenes) {
             hosts.push_back({"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
                 active();
-                require(candidate.plotRevelationVersion.has_value(), "Plot deadline requires an initialized campaign");
+                require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(), "Plot deadline requires an initialized campaign");
                 const auto date = positive(a[0]);
                 const PlotScene scene{positive(a[1]), positive(a[2])};
                 auto &schedule = *candidate.worldSchedule;
@@ -160,7 +189,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         } else {
             hosts.push_back({"schedule_scene_two", {Integer}, Nil, [&](auto a) -> ScriptValue {
                 active();
-                require(candidate.plotRevelationVersion.has_value(), "Plot deadline requires an initialized campaign");
+                require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(), "Plot deadline requires an initialized campaign");
                 candidate.worldSchedule->retainPlotScene(positive(a[0]), 1, 2);
                 return {};
             }});
@@ -170,7 +199,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
         invoking = true;
         (void)instance->invoke("initialize", {}, cancellation);
         active();
-        require(candidate.plotRevelationVersion.has_value(), "Plot opening did not initialize the campaign");
+        require(namedPrograms || candidate.campaignProgramVersion("revelation").has_value(), "Plot opening did not initialize the campaign");
         if (!choosesScenes)
             require(candidate.worldSchedule->pendingPlots.size() == 1, "Plot opening omitted its first scene");
         candidate.randomSeed = random.state();
@@ -182,7 +211,7 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
 }
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
                          ScriptCancellation cancellation) {
-    if (!candidate.plotRevelationVersion || !content.providers().contains(visitTarget)) return;
+    if (!candidate.campaignPrograms || !content.providers().contains(visitTarget)) return;
     const auto *computer = candidate.findComputer(destination);
     if (!computer) return;
     const auto selected = content.behavior(visitTarget);
@@ -404,7 +433,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.armRecoveryGate) {
         hosts.push_back({"arm_campaign_recovery", {}, Nil, [&](auto) -> ScriptValue {
             active();
-            require(candidate.plotRevelationVersion.has_value(), "Recovery gate requires an initialized campaign");
+            require(candidate.campaignPrograms.has_value(), "Recovery gate requires an initialized campaign");
             candidate.plotRecoveryGate = true;
             return {};
         }});
@@ -412,7 +441,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.recordVictory) {
         hosts.push_back({"record_campaign_victory", {String, String}, Nil, [&](auto args) -> ScriptValue {
             active();
-            require(candidate.plotRevelationVersion.has_value(), "Campaign victory requires an initialized campaign");
+            require(candidate.campaignPrograms.has_value(), "Campaign victory requires an initialized campaign");
             const auto &code = std::get<std::string>(args[1]);
             SessionCampaignVictory victory{sceneText(args[0], 16383), code.empty() ? std::nullopt : std::optional(code)};
             victory.validate(content);
@@ -443,7 +472,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             const auto &address = std::get<std::string>(args[0]);
             if (!candidate.findComputer(address) || !candidate.isInternalServices(address)) return false;
-            require(candidate.plotRevelationVersion.has_value(), "Version report requires an initialized campaign");
+            require(candidate.campaignPrograms.has_value(), "Version report requires an initialized campaign");
             candidate.plotVersionsPublished = true;
             return true;
         }});
@@ -451,7 +480,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.setPhase) {
         hosts.push_back({"set_campaign_phase", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
             active();
-            require(candidate.plotRevelationVersion.has_value(), "Campaign phase requires an initialized campaign");
+            require(candidate.campaignPrograms.has_value(), "Campaign phase requires an initialized campaign");
             candidate.plotPhase = PlotScene{positive(args[0]), positive(args[1])};
             return {};
         }});
@@ -470,32 +499,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"set_campaign_faction", {String}, Nil, [&](auto args) -> ScriptValue {
             active();
             const auto &faction = std::get<std::string>(args[0]);
-            require(candidate.plotRevelationVersion && (faction == "arc" || faction == "arunmor"),
+            require(candidate.campaignPrograms && (faction == "arc" || faction == "arunmor"),
                     "Invalid campaign faction selection");
             candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction == "arc" ? -1 : 1);
             return {};
         }});
     }
-    if (capabilities.campaignVersions) {
-        const auto programVersion = [&](const ScriptValue &program) -> std::optional<float> & {
-            active();
-            const auto &name = std::get<std::string>(program);
-            if (name == "revelation") return candidate.plotRevelationVersion;
-            require(name == "faith", "Unknown campaign program");
-            return candidate.plotFaithVersion;
-        };
-        hosts.push_back({"campaign_program_version", {String}, Number, [programVersion](auto args) -> ScriptValue {
-            return static_cast<double>(programVersion(args[0]).value_or(-1.0f));
-        }});
-        hosts.push_back({"set_campaign_program_version", {String, Number}, Nil, [&, programVersion](auto args) -> ScriptValue {
-            auto &version = programVersion(args[0]);
-            const auto value = std::get<double>(args[1]);
-            require(candidate.plotRevelationVersion && std::isfinite(value) && value >= 0 &&
-                        value <= std::numeric_limits<float>::max(), "Invalid campaign program version");
-            version = static_cast<float>(value);
-            return {};
-        }});
-    }
+    if (capabilities.campaignVersions)
+        appendCampaignProgramHosts(hosts, candidate,
+            content.behavior(behavior).requirements.contains("campaign-program-versions-v1"), active);
     using MailStatus = SessionPersonalMail::Status;
     const auto findMail = [&](std::string_view address, std::uint32_t id) {
         return std::ranges::find_if(candidate.personalMail, [&](const auto &message) {
@@ -1024,7 +1036,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
             const auto launchInfection = [&, target](bool succeeded, unsigned mask) {
                 active();
-                require(candidate.plotRevelationVersion && target->running && target->revelationVersion == 0.0f && !launched,
+                require(candidate.campaignPrograms && target->running && target->revelationVersion == 0.0f && !launched,
                         "Console infection launch requires a running, known clean computer");
                 launched = true;
                 if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
@@ -1098,7 +1110,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             const auto &address = std::get<std::string>(a[0]);
             const auto version = std::get<double>(a[1]);
-            require(candidate.plotRevelationVersion && candidate.companyWorld &&
+            require(candidate.campaignPrograms && candidate.companyWorld &&
                     std::isfinite(version) && version > 0 && version <= 1000,
                     "Invalid plot infection");
             const auto stored = static_cast<float>(version);
@@ -1116,7 +1128,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.sceneInfectionLaunch) {
         hosts.push_back({"count_infection_attempt", {}, Nil, [&](auto) -> ScriptValue {
             active();
-            require(candidate.plotRevelationVersion.has_value(), "Infection attempt requires an initialized campaign");
+            require(candidate.campaignPrograms.has_value(), "Infection attempt requires an initialized campaign");
             if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
             return {};
         }});
@@ -1124,7 +1136,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             const auto &address = std::get<std::string>(args[0]);
             const auto version = std::get<double>(args[1]);
-            require(candidate.plotRevelationVersion && candidate.companyWorld && std::isfinite(version) &&
+            require(candidate.campaignPrograms && candidate.companyWorld && std::isfinite(version) &&
                         version > 0 && version <= 1000,
                     "Invalid scene infection");
             const auto stored = static_cast<float>(version);
@@ -1166,7 +1178,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"choose_infection_target", {Integer}, String, [&](auto args) -> ScriptValue {
             active();
             const auto mask = integer(args[0]);
-            require(candidate.plotRevelationVersion && (mask == 2 || mask == 6),
+            require(candidate.campaignPrograms && (mask == 2 || mask == 6),
                     "Invalid campaign infection target mask");
             return runPlotTransmissionRule(content, candidate, mask, random, capabilities.sceneSource, cancellation);
         }});
@@ -1276,7 +1288,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"remember_agent", {String, Integer}, Nil, [&](auto a) -> ScriptValue {
             const auto &role = plotRole(a[0]);
             const auto &person = agent(a[1]);
-            require(candidate.plotRevelationVersion.has_value(), "Plot state is unavailable");
+            require(candidate.campaignPrograms.has_value(), "Plot state is unavailable");
             require(candidate.plotAgents.contains(role) || candidate.plotAgents.size() < maxPlotRoles,
                     "Plot role table is full");
             candidate.plotAgents.insert_or_assign(role, person.id);
@@ -1618,7 +1630,7 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
     }
     const auto result = runPlot(content, programTarget, "execute", candidate, schedule, args,
                                 {.programComputer = target, .recordTracer = tracer,
-                                 .launchVersion = launch && candidate.plotRevelationVersion ? program.version : 0.0f,
+                                 .launchVersion = launch && candidate.campaignPrograms ? program.version : 0.0f,
                                  .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
                                 std::move(cancellation));
     selectPlotSceneDispatch(content, schedule);

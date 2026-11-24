@@ -76,7 +76,7 @@ void GameSession::openAgentDirectory(TaskHandle handle, const ContentSet &conten
     auto *task = entry ? dynamic_cast<AgentDirectoryTask *>(entry->task.get()) : nullptr;
     if (!task || task->opened) throw std::logic_error("Directory opening requires a new task");
     constexpr std::string_view target = "org.hackerelite.base:world.agent-directory-launch";
-    if (_state->plotRevelationVersion && _state->worldSchedule && content.providers().contains(target)) {
+    if (_state->campaignPrograms && _state->worldSchedule && content.providers().contains(target)) {
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;
         using enum ScriptKind;

@@ -34,7 +34,7 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
-    input.plotRevelationVersion = 0.1f;
+    input.setCampaignProgramVersion("revelation", 0.1f);
     input.progress = SessionProgress{};
     input.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
     input.bootComplete = true;
@@ -121,7 +121,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
-    input.plotRevelationVersion = 0.1f;
+    input.setCampaignProgramVersion("revelation", 0.1f);
     if (attachment) input.progress = SessionProgress{};
     auto &inbox = **input.findIncomingMail(mailbox);
     inbox.messages.push_back({inbox.nextMessageId++, input.date, contact, authoredMailText("Agent"),
@@ -205,7 +205,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     }
     if (attachment)
         require(world.missions.size() == before.missions.size() + 1 && world.missions.back().specialMission == 27 &&
-                    world.account == before.account && world.progress == before.progress && world.plotFaithVersion == 0.25f,
+                    world.account == before.account && world.progress == before.progress && world.campaignProgramVersion("faith") == 0.25f,
                 "An inbox head without an attachment settled the campaign assignment");
     else require(world.missions == before.missions, "Captured campaign reply changed its assignments");
     running.save(storage, selected);
@@ -221,7 +221,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(restored.mail->pending.size() == 1 && restored.mail->pending.front().draft.attachment == program &&
                     restored.missions.back().specialMission == 27 && restored.account == before.account &&
                     restored.progress == before.progress &&
-                    restored.plotFaithVersion == 0.25f && !restored.campaignState.get(baseCampaignOwner, campaignFactionKey) && restored.plotPhase == PlotScene{7, 3} &&
+                    restored.campaignProgramVersion("faith") == 0.25f && !restored.campaignState.get(baseCampaignOwner, campaignFactionKey) && restored.plotPhase == PlotScene{7, 3} &&
                     formatSessionText(selected, "en", restored.messages.back().subject) == "Executable required",
                 "A non-executable attachment settled the assignment or lost the next submission");
     }
@@ -239,7 +239,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
                     restored.account.logs.size() == before.account.logs.size() + 1 &&
                     restored.progress->specialMissions == (1 << 27) && restored.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
                     restored.plotPhase == PlotScene{7, 4} &&
-                    restored.plotFaithVersion == program.version && restored.plotRevelationVersion == before.plotRevelationVersion &&
+                    restored.campaignProgramVersion("faith") == program.version && restored.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation") &&
                     restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     restored.mail->neuromancerScore == before.mail->neuromancerScore + 3,
                 "The saved program did not settle the selected campaign objective");
@@ -262,7 +262,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         running.state()->worldNextUpdate = running.state()->date - 1;
         auto replay = running.prepareWorldUpdate();
         running.commitSecurity(replay);
-        require(running.state()->mail->pending.empty() && running.state()->plotFaithVersion == settled.plotFaithVersion &&
+        require(running.state()->mail->pending.empty() && running.state()->campaignProgramVersion("faith") == settled.campaignProgramVersion("faith") &&
                     running.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 && running.state()->account == settled.account &&
                     running.state()->missions == settled.missions && running.state()->progress == settled.progress &&
                     formatSessionText(selected, "en", running.state()->messages.back().subject) == "Executable required",
@@ -288,7 +288,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
-    input.plotRevelationVersion = 0.1f;
+    input.setCampaignProgramVersion("revelation", 0.1f);
     input.progress = SessionProgress{2, 3, 1 << 11};
     input.mail->uplinkScore = 20;
     input.mail->neuromancerScore = 20;
@@ -434,7 +434,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
             "The award follow-up did not dispatch after reopening");
 }
 void campaignInfectionEffects(const ContentSet &selected, SessionState seed) {
-    seed.plotRevelationVersion = 0.25f;
+    seed.setCampaignProgramVersion("revelation", 0.25f);
     auto &computers = seed.companyWorld->computers;
     auto &target = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
     target.revelationVersion = 0.0f;
@@ -472,8 +472,8 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     auto input = seed;
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
-    input.plotRevelationVersion = 0.25f;
-    input.plotFaithVersion = 2.5f;
+    input.setCampaignProgramVersion("revelation", 0.25f);
+    input.setCampaignProgramVersion("faith", 2.5f);
     input.progress = SessionProgress{};
     input.news.emplace();
     auto target = Test::companyFacts().computers[1];
@@ -580,7 +580,7 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
         if (!pending) bank.acknowledgeDeletion();
         const auto checked = candidate;
         require(runPlotReply(selected, candidate, contact, damage).handled &&
-                    candidate.plotFaithVersion == faith && *candidate.findComputer(address) == *checked.findComputer(address) &&
+                    candidate.campaignProgramVersion("faith") == faith && *candidate.findComputer(address) == *checked.findComputer(address) &&
                     candidate.findHost(address)->files == checked.findHost(address)->files,
                 "Reply read the wrong combination of running and deletion facts");
         if (running && !pending) {
@@ -607,7 +607,7 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     game.commitSecurity(confirmed);
     const auto &settled = *game.state();
     require(settled.account.balance == originalBalance + 370 && settled.missions == originalMissions &&
-                settled.plotPhase == PlotScene{7, 3} && settled.plotFaithVersion == 1.25f &&
+                settled.plotPhase == PlotScene{7, 3} && settled.campaignProgramVersion("faith") == 1.25f &&
                 settled.progress->specialMissions == ((1 << 26) | (1 << 25)),
             "Saved console damage did not settle with the version and phase changes");
 }
@@ -616,7 +616,7 @@ void campaignNotice(const ContentSet &selected, const SessionState &seed, const 
     const FileData oversized{"Survey Archive", 2, 65536, 0, 0, 2.0f, 25};
     auto input = seed;
     input.generation = 0;
-    input.plotRevelationVersion = 0.25f;
+    input.setCampaignProgramVersion("revelation", 0.25f);
     fs::create_directory(home);
     auto checkpoint = input.profile;
     checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
@@ -676,7 +676,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     Test::addUplinkInternalServices(input);
     input.generation = 0;
     input.companyWorld->companies.front().mailbox = contact;
-    input.plotRevelationVersion = 0.1f;
+    input.setCampaignProgramVersion("revelation", 0.1f);
     input.progress = SessionProgress{};
     input.playerConvictions = "None";
     input.uplinkRating = 1;
@@ -714,7 +714,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
                 listed[1].date == before.date && listed[2].date == before.date &&
                 listed[1].mission.links == std::vector<std::string>{Test::companyInternal} &&
                 listed[1].mission.codes == std::vector{code} && game.state()->missions == before.missions &&
-                game.state()->plotRevelationVersion == 0.625f &&
+                game.state()->campaignProgramVersion("revelation") == 0.625f &&
                 game.state()->links == before.links && game.state()->codes == before.codes,
             "Campaign listing lost its identity, order, or deferred grants");
     game.save(storage, selected);

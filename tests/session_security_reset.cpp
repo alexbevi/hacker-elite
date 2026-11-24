@@ -294,7 +294,7 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (std::string(name) + "-profile"), root, {.peer=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
-        state.plotRevelationVersion = 1.0f;
+        state.setCampaignProgramVersion("revelation", 1.0f);
         state.plotInfectionAttempts = 4;
         fixture.connect();
         computer(state).logs.emplace();
@@ -341,7 +341,7 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         Fixture fixture(content, root / (std::string(name) + "-profile"), root,
                         {.peer=true, .offline=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
-        state.plotRevelationVersion = 1.25f;
+        state.setCampaignProgramVersion("revelation", 1.25f);
         state.plotInfectionAttempts = 4;
         resetCalendar(state, state.date + 1000);
         state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
@@ -434,7 +434,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto content = ContentSet::load({base, root / "plot-cleanup"}, &data);
         Fixture fixture(content, root / "plot-cleanup-unlisted", root, {.offline=true, .revelationVersion=1.25f});
         auto &state = *fixture.session.state();
-        state.plotRevelationVersion = 0.2f;
+        state.setCampaignProgramVersion("revelation", 0.2f);
         state.plotInfections.emplace();
         auto recovery = fixture.session.prepareSecurityReset();
         fixture.session.commitSecurity(recovery);
@@ -447,7 +447,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.offline=true, .revelationVersion=1.25f});
         auto &state = *fixture.session.state();
-        state.plotRevelationVersion = 0.2f;
+        state.setCampaignProgramVersion("revelation", 0.2f);
         state.plotInfections = std::vector<std::string>{Test::companyInternal};
         computer(state).revelationDate = state.date;
         auto host = std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address);
@@ -472,7 +472,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (name + "-saved"), root, {.peer=true, .offline=true, .revelationVersion=0.0f});
         auto &state = *fixture.session.state();
-        state.plotRevelationVersion = 0.2f;
+        state.setCampaignProgramVersion("revelation", 0.2f);
         state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         state.progress = SessionProgress{};
         resetCalendar(state, state.date + 1000);
