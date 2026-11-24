@@ -211,6 +211,9 @@ and [test-selection policy](TESTING.md).
   same-owner decline have individual replays. The [combined initial replay](evidence/session-start-date.md#replaying-the-complete-initial-batch)
   also matches the final board and banks across all 20 attempts on one
   starting fixture.
+  The [starter replay](evidence/session-start-date.md#matching-the-retail-starter-offers)
+  matches the fourteen offers and file banks, including both offers on
+  one board when the two gates fire on tick 19.
   Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)

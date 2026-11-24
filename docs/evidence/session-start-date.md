@@ -981,10 +981,11 @@ The replay matched all eight unencrypted objective files and 86 existing
 file entries, including final order, memory placement and capacity. It
 also matched each description variant, source link, payment, Contact
 maximum, viewing and acceptance ranks, date and board position. This
-comparison covers the captured scheduled single-file path. Encrypted
-files, occupied insertion slots and starter offers need separate matched
-inputs. The [initial replay](#matching-initial-offer-dates-and-single-file-offers)
-covers the four single-file offers before warm-up.
+comparison covers the captured scheduled single-file path. The
+[initial replay](#matching-initial-offer-dates-and-single-file-offers)
+covers the four single-file offers before warm-up. The
+[starter replay](#matching-the-retail-starter-offers) covers occupied
+insertion slots and one encrypted theft.
 
 #### Comparing the starter gates during warm-up
 
@@ -1025,6 +1026,37 @@ The final macOS gates returned 1 and 0. The deletion constructor used
 174 draws through the end of the New Game trace. The final standalone
 gates both returned 4. Both final iterations evaluated the deletion
 gate before the date test ended warm-up.
+
+#### Matching the retail starter offers
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draws.
+All fourteen zero gates published offers, eight theft and six deletion.
+An independent calculation using the 30-day calendar matched the
+constructor dates. The probe captured the selected employers at
+`0x10012f085` and `0x10012f415`, the target pools at `0x10013a3d7`,
+and the offers before and after the viewing-rank setter. The
+127-entry company pool produced 34 rejected draws. The 38-entry target
+pool produced 37 enabled-proxy rejections. All accepted targets had a
+different owner from the employer. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+The standalone `MissionGeneration::starter` replays used the captured
+source banks and earlier board dates. Projected indexes preserved the
+selected employers, targets and rejection outcomes. Equivalent dense
+Linux swaps reduced the 2,491 native draws after the gates to 1,037 replay
+inputs. The replays matched all fourteen offer terms, current-date stamps,
+description variants, file objectives and board positions. The 14 new
+files and 155 existing entries matched in final order, memory placement
+and capacity. Five inserted into occupied slots and displaced the
+existing file. Tick 19's theft generated a level-2 encrypted file.
+
+Both gates fired on tick 19, with the deletion gate following the theft
+constructor. A second replay ran the two constructors on one starting
+board. It matched both source banks and kept the deletion offer behind
+the theft at their shared timestamp. The two offers had difficulty 3
+and a viewing rank of 2 after the starter override. The deletion offer
+on tick 31 also matched, including its file and board insertion before
+warm-up ended.
 
 #### Comparing background computer activity during warm-up
 

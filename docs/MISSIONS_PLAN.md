@@ -57,6 +57,9 @@ and [financial missions](evidence/financial-missions.md).
   inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
+  The [starter replay](evidence/session-start-date.md#matching-the-retail-starter-offers)
+  matches all fourteen offers and their file banks, including the
+  same-tick pair and final deletion.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference. The
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
