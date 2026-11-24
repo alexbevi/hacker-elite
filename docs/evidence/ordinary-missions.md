@@ -294,7 +294,11 @@ fields set to 10,000. It supplies no link or code. Success gives the mission
 to the Player, sets phase `(2, 2)` and schedules `(2, 3)` using `AdvanceMinute(2)`.
 The two failed target assertions at `0x08146780` and `0x08151e90` each send a
 compatibility message through `0x08145050`. The welcome and credit precede
-both failures.
+both failures. Revision `1792877132011:57ded7a6:28` confirms that the failed
+assertion in `PlayerContactsARC` reaches its zero return. `Person::Update`
+`0x08163a20` then checks ordinary claims for the same submission. The campaign
+startup check verifies a matching ordinary deletion claim pays after the
+welcome and two compatibility notices.
 
 `Run_Act2Scene3` at `0x081463c0` addresses the Player by name and sends an
 Arunmor counteroffer for 15,000 credits in exchange for the ARC attachment.
@@ -307,7 +311,7 @@ adds 10 to Uplink and Neuromancer scores in that order, and sends its reply.
 It sets bit 0 in the completion mask and the signed faction to +1, then sets
 phase `(2, 4)` and schedules `(3, 1)` after `RandomNumber(12)` hours. The
 pending ARC assignment survives. In Act 2 the callback returns zero for
-both accepted and unmatched mail. `Player::Update` at `0x08163a20` then
+both accepted and unmatched mail. `Person::Update` at `0x08163a20` then
 checks ordinary claims before removing the message. `plot-reply-v16` preserves
 that ordering. The startup check covers missing and mismatched attachments,
 the copied binary32 version, the one-draw deadline, the saved payment and

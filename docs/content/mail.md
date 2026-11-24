@@ -939,8 +939,10 @@ completion. It grants no links or codes. On success the reply advances the
 phase to Act 2 scene 2 and queues scene 3 for two minutes later. The reply
 leaves the current faction and the existing scene 2 deadline intact.
 
-A missing Arunmor computer leaves the welcome and credit and publishes both
-compatibility notices. That branch leaves the phase and schedule as saved.
+A missing Arunmor computer triggers the welcome, credit and both compatibility
+notices before passing the same message to ordinary mission evaluation through
+`continue_reply()`.
+
 Scene 3 sends the Player Arunmor's 15,000 credit offer. A reply during that
 scene qualifies when it carries a type-2 executable named exactly `Revelation`.
 Arunmor adopts its version for Faith, deposits the payment, adds 10 to each

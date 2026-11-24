@@ -83,7 +83,8 @@ local function start_maiden_flight(date)
         for _ = 1, 2 do
             host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
         end
-        return true
+        host.continue_reply()
+        return false
     end
     host.assign_special(5, 6, 10000, arc, maiden .. "employer", maiden .. "assignment", maiden .. "briefing")
     host.set_campaign_phase(2, 2)

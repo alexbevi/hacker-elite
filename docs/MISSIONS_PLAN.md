@@ -176,10 +176,12 @@ at Uplink Internal Services. [Act 3 scene 3](content/sessions.md#arunmors-findin
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC and saves the opening Act 4 deadline. An
 [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
-issues Maiden Flight and schedules the scene 3 counteroffer. An ARC reply
-after a successful launch settles objective 5. An eligible reply to Arunmor
-pays for the executable and records objective 0. Both paths save the faction
-and queue Act 3. [Act 3 submissions](content/mail.md#act-3-revelation-submissions)
+issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
+missing, the welcome, credit and compatibility notices precede ordinary mail
+evaluation. An ARC reply after a successful launch settles objective 5. An
+eligible reply to Arunmor pays for the executable and records objective 0.
+Both paths save the faction and queue Act 3.
+[Act 3 submissions](content/mail.md#act-3-revelation-submissions)
 let Arunmor buy a newer Revelation attachment and save the new Faith version.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other

@@ -2954,14 +2954,47 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
     const auto site = std::ranges::find(missing.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
     require(site != missing.companyWorld->computers.end(), "The Act 2 fixture has no Arunmor service");
     site->name = "Unavailable Arunmor site";
-    const auto result = runPlotReply(content, missing, reply.to, reply, {});
-    require(result.handled && missing.plotPhase == world.plotPhase && missing.account.balance == world.account.balance + 10000 &&
-                missing.missions == world.missions && missing.worldSchedule == world.worldSchedule &&
-                missing.messages.size() == world.messages.size() + 3 &&
-                isSubject(missing.messages[world.messages.size()], welcomeKey) &&
-                isSubject(missing.messages[world.messages.size() + 1], "org.hackerelite.base:plot.inquiry.unavailable") &&
-                isSubject(missing.messages.back(), "org.hackerelite.base:plot.inquiry.unavailable"),
+    auto direct = missing;
+    const auto result = runPlotReply(content, direct, reply.to, reply, {});
+    const auto welcomeAndNotices = [&](const SessionState &state) {
+        const auto index = world.messages.size();
+        return state.messages.size() >= index + 3 && isSubject(state.messages[index], welcomeKey) &&
+               state.messages[index].attachment == program &&
+               isSubject(state.messages[index + 1], "org.hackerelite.base:plot.inquiry.unavailable") &&
+               isSubject(state.messages[index + 2], "org.hackerelite.base:plot.inquiry.unavailable");
+    };
+    require(!result.handled && !result.retain && direct.plotPhase == world.plotPhase &&
+                direct.account.balance == world.account.balance + 10000 && direct.missions == world.missions &&
+                direct.worldSchedule == world.worldSchedule && direct.messages.size() == world.messages.size() + 3 &&
+                welcomeAndNotices(direct),
             "Missing Arunmor service did not retain the welcome and credit without issuing Maiden Flight");
+
+    const std::string producer = "org.hackerelite.base:missions.generate";
+    const std::string filename = "maiden-flight-fallback.dat";
+    const auto ordinaryId = static_cast<std::uint32_t>(missing.missionBoard->nextMissionId++);
+    constexpr std::int32_t ordinaryPayment = 125;
+    require(missing.findHost(site->address)->files.has_value(), "The ordinary claim fixture has no known bank");
+    missing.missions.push_back(SessionMission{.id = ordinaryId, .type = 2, .difficulty = 2, .payment = ordinaryPayment,
+        .employer = {producer, "org.hackerelite.base:world.company.name", {{"company", "ARC"}}},
+        .description = {producer, "org.hackerelite.base:missions.deletion.description.key-files", {}},
+        .details = {producer, "org.hackerelite.base:missions.deletion.details", {{"employer", "ARC"}, {"location", site->name},
+            {"address", site->address}, {"target_file", filename}, {"storage", std::int64_t(1)}, {"contact", reply.to}}},
+        .contact = reply.to, .target = site->address, .data = filename, .displayFile = filename, .links = {site->address}});
+    auto claim = reply;
+    claim.body += "\n" + formatSessionText(content, "en", missing.missions.back().description);
+    SessionMail mail(content);
+    auto sent = mail.prepareSend(missing, claim, "en");
+    require(sent.outcome == MailAdmission::Queued, "The ordinary ARC claim was not queued");
+    const auto claimId = sent.state.mail->pending.back().id;
+    const auto fallback = mail.prepare(sent.state);
+    require(fallback.completed == 1 && fallback.state.missions == world.missions &&
+                fallback.state.account.balance == world.account.balance + 10000 + ordinaryPayment &&
+                fallback.state.plotPhase == world.plotPhase && fallback.state.worldSchedule == world.worldSchedule &&
+                welcomeAndNotices(fallback.state) && std::ranges::none_of(fallback.state.mail->pending,
+                    [&](const auto &item) { return item.id == claimId; }) &&
+                std::ranges::any_of(fallback.state.messages | std::views::drop(world.messages.size() + 3),
+                    [&](const auto &message) { return isSubject(message, "org.hackerelite.base:mail.completed.subject"); }),
+            "ARC compatibility notices did not precede and preserve ordinary claim settlement");
 
     auto queued = game.prepareMailSend(reply, "en");
     require(queued.outcome() == MailAdmission::Queued, "ARC did not accept an ordinary Player reply");

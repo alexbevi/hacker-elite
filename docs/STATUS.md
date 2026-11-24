@@ -222,8 +222,10 @@ and [test-selection policy](TESTING.md).
   selects ARC's mail from the saved facts and retains
   the scene 2 deadline. The [Maiden Flight reply](content/mail.md#maiden-flight-contact-and-counteroffer)
   delivers the program, deposit, assignment and two-minute deadline for
-  Arunmor's counteroffer. An eligible reply pays the reward, copies the
-  attached version into Faith, records objective 0 and schedules Act 3.
+  Arunmor's counteroffer. A missing target triggers the program, deposit and
+  two compatibility notices before ordinary claim evaluation. An eligible
+  Arunmor reply pays the reward, copies the attached version into Faith,
+  records objective 0 and schedules Act 3.
   ARC's settlement now pays and records objective 5 after a positive infection,
   selects ARC, and schedules the same Act 3 entry through its own deadline draw.
   The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
