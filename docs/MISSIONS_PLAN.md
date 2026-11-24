@@ -104,11 +104,13 @@ use the authentication server's password and cypher, and independently retain
 the three assigned lock slots. [LAN Force](content/tasks.md#lan-force) opens a
 selected lock and wakes a dormant administrator. A visible incompatible
 node consumes the armed selection. Reselection can replace a pending target
-before the first work tick. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
+before the first work tick. Force and Probe reset for reuse on the next visible
+tick after finishing. The [native layout dispatch](evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the seven level-zero choices and the guard and subnet prerequisites.
 The [selected factory](content/world.md#selected-lan-creation) stages all seven
 level-zero layouts with their computer contents. [LAN Spoof](content/tasks.md#lan-spoof)
 can admit staged traversal and probing at choice 5's subnet-restricted terminal.
+Each Spoof task runs one attempt and keeps the result until retired.
 All six level-one choices generate playable layouts. The two [radio choices](evidence/ordinary-missions.md#default-radio-layouts)
 use original routes with password-gated frequency clues. The radio journey
 checks retuning during a signal and confirms the receiver stays gated on its

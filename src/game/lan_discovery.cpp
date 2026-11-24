@@ -15,7 +15,7 @@ std::string_view probeStage(LanDiscoveryPhase phase) {
     return phase == LanDiscoveryPhase::ScanningLinks ? "links" : "system";
 }
 bool incident(const LanLink &link, std::uint32_t node) { return link.from == node || link.to == node; }
-enum class LanTargetResult { Ignored, Declined, Started };
+enum class LanTargetResult { Ignored, Declined, Accepted };
 }
 
 class GameSession::LanDiscoveryTask final : public Task {
@@ -73,14 +73,17 @@ public:
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
-        const LanDiscoveryState next{LanDiscoveryPhase::Targeted, required(LanDiscoveryPhase::Scanning), 0};
+        const bool retainResult = _state.phase == LanDiscoveryPhase::Finished ||
+                                  (_spoof && _state.phase == LanDiscoveryPhase::Failed);
+        const auto phase = retainResult ? _state.phase : LanDiscoveryPhase::Targeted;
+        const LanDiscoveryState next{phase, required(LanDiscoveryPhase::Scanning), 0};
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, placement);
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         _node = node;
         _state = next;
         _access = access;
         presentation->publish();
-        return LanTargetResult::Started;
+        return LanTargetResult::Accepted;
     }
 
 private:
@@ -252,10 +255,6 @@ private:
     }
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
                std::optional<std::uint64_t> access) {
-        if (next.phase == LanDiscoveryPhase::Finished) {
-            clearTarget();
-            return;
-        }
         const auto *lan = topology();
         const auto *node = lan ? lan->find(_node) : nullptr;
         require(node && node->kind == LanNodeKind::Lock && node->lock);
@@ -307,7 +306,10 @@ private:
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
         }
-        if (!start && !working() && !(_force && _state.phase == LanDiscoveryPhase::Finished)) return;
+        if (!start && !working()) {
+            if ((_probe || _force) && _state.phase == LanDiscoveryPhase::Finished) clearTarget();
+            return;
+        }
         require(!_busy && units >= 0);
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
@@ -425,6 +427,6 @@ bool GameSession::targetLanTool(TaskHandle handle, std::uint32_t node, LanProbeP
     if (!task) return false;
     const auto result = task->target(node, placement);
     if (result != LanTargetResult::Ignored) _tasks->completeTarget(handle);
-    return result == LanTargetResult::Started;
+    return result == LanTargetResult::Accepted;
 }
 } // namespace HackerElite

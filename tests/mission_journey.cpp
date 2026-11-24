@@ -1912,7 +1912,10 @@ void enterMissionLanFiles(Tour &t, const std::string &address) {
     for (const auto id : {router, hub, terminal}) {
         t.click("lanprobe_border" + probeId);
         t.click(node(id));
+        require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
+                "Mission LAN probe did not take the next target");
         finish(probe);
+        t.frame();
     }
     t.click("lanprobe_close" + probeId);
     t.click("lan_cancel");

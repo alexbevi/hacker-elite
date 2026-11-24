@@ -159,8 +159,13 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
                                                std::optional<LanProbePlacement> placement) override {
         if (!active()) throw std::runtime_error("LAN discovery view is inactive");
         const bool links = after.phase == LanDiscoveryPhase::ScanningLinks;
-        const auto width = after.required ? int(std::int64_t(after.completed) * (lanProbe ? 60 : 120) / after.required)
-                                           + (links || (lanProbe && after.phase == LanDiscoveryPhase::Finished) ? 60 : 0) : 0;
+        const bool finished = after.phase == LanDiscoveryPhase::Finished;
+        const auto width = [&] {
+            if (placement && (finished || after.phase == LanDiscoveryPhase::Failed)) return controls[2]->bounds.w;
+            if (!after.required) return 0;
+            const int work = int(std::int64_t(after.completed) * (lanProbe ? 60 : 120) / after.required);
+            return work + (links || (lanProbe && finished) ? 60 : 0);
+        }();
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         if (after.phase != LanDiscoveryPhase::Targeted && after.phase != session.lanDiscovery(handle)->phase) {
             const auto key = after.phase == LanDiscoveryPhase::Scanning ? "status.scanning" :

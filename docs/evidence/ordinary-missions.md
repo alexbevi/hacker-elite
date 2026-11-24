@@ -2345,6 +2345,10 @@ and raises the far node to at least 1. `LanComputerLink::IncreaseVisibility`
 opposite ends at insufficient version therefore keep the higher one-sided value.
 Full link visibility allows path extension after the far node is identified.
 
+After completion, the next visible tick clears the target and work and
+returns the probe to idle. A target submitted in the completed phase moves
+the strip but is discarded at that reset. See the [shared targeting lifecycle](#lan-force).
+
 The selected [LAN Probe rule](../content/tasks.md#lan-probe) stages discoveries
 against the current connection epoch. The graph retains those observations in
 body 67 and consumes them for navigation. A stale or failed dispatch publishes
@@ -3057,12 +3061,16 @@ terminal leads to the main server. Rotation and merge use the common sequence.
 `LanSpoof::BorderClick` `0x080cd220` selects the target tool.
 `LanInterface::LanSystemClick` `0x08078fe0` first attempts selection, then
 offers the visible node to the selected tool. `LanSpoof::SetTarget`
-`0x080ccfc0` accepts an idle, failed or finished tool, starts a 300 ms move
-and sets work to 70. The first `Tick` `0x080cc980` enters the working state.
+`0x080ccfc0` accepts an idle, failed or finished tool, starts a 300 ms move,
+and initializes progress to 0 of 70 while retaining the phase. From idle the
+first `Tick` `0x080cc980` enters the working state.
 Later ticks clamp CPU work to the requirement and compare the installed
 version to the target's difficulty. On success `SetCurrentSpoof` `0x08119270`
 stores the node index. Failure and `RemoveInterface` `0x080cc350` leave the
-previous identity alone. `LanMonitor::ResetAll` `0x08119420` and
+previous identity alone. Subsequent ticks in the failed and finished phases
+only check the connection. Selecting another node in either phase moves the
+strip with its existing result. A fresh task is needed for another attempt.
+`LanMonitor::ResetAll` `0x08119420` and
 `BeginAttack` `0x0811a070` clear it.
 
 `LanMonitor::IsAccessable` `0x08119ad0` rejects a restricted node if the
@@ -3077,8 +3085,8 @@ from lock and controller outlines. The provider
 identity and enforces the captured references. Body 73 stores the lists.
 `lan-factory-contract` checks all four rotations and the draw order for all
 seven choices. `lan-subnet-contract` checks the subnet preview, an unmatched
-spoof, matched traversal and probing, reset and a replacement that refuses
-the spoof.
+spoof, preserved results after retargeting, matched traversal and probing
+with a fresh task, reset and a replacement that refuses the spoof.
 
 #### LAN Force
 
@@ -3109,6 +3117,21 @@ and node. The Force journey exercises cancellation and replacement before
 the first tick, then checks that a click during work leaves the job on the
 original lock.
 
+The same setters can accept a target in finished phase 3. Their move
+functions at `0x080c8530`, `0x080ca070` and `0x080cccd0` reposition the
+widgets without replacing the caption or changing the displayed progress.
+The setters reset the logical work and preserve the phase. The next visible
+Force or Probe tick clears the target and returns to idle. Spoof keeps its
+completed phase and checks the connection on later ticks.
+The retail macOS 1.6.9 program `/macOS/Uplink` at revision
+`1792887617858:2b0e7620:3` agrees on those completion transitions. Its
+SHA-256 is `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+Force and Probe tick at `0x100081690` and `0x1000824b0`. Spoof targets at
+`0x1000840d0` and ticks at `0x100084330`.
+After clearing its target, macOS Probe also selects itself through
+`0x10008eac0`, the same setter called by its strip click at `0x1000821f0`.
+Standalone follows Linux and requires the player to pick up the strip again.
+
 `LanForce::Tick` `0x080c8250` works while the interface is visible. The first
 tick changes the caption and enters the working phase. Subsequent ticks clamp
 CPU work to the requirement and scale the strip to 120 pixels. A disconnected
@@ -3122,9 +3145,10 @@ clears the work and returns the tool to idle.
 The [standalone task](../content/tasks.md#lan-force) uses the selected rule
 and binds work to the live LAN connection. The existing Desktop alert cue
 accompanies a transition to alert. `lan-force-contract` checks the work
-boundary, lock fields, traversal, alert time and RNG, repeat forcing,
-close and disconnect cancellation, replacement denial, wake failure and fresh-process restore
-on a synthetic LAN.
+boundary, lock fields, traversal, alert time and RNG. It also checks a target
+discarded before the reset, repeat forcing after the reset, close and
+disconnect cancellation, replacement denial, wake failure and fresh-process
+restore on a synthetic LAN.
 
 #### Level-one guarded LAN layouts
 

@@ -836,11 +836,14 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
         const auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
         t.click("hud_lanview");
-        const auto target = [&](std::uint32_t id, int budget) {
+        const auto offerTarget = [&](std::uint32_t id) {
             t.click("lanprobe_border" + suffix);
             require(f.session.tasks()->selected() == task, "Probe border did not pick up the tool");
             const auto button = t.button("lansystem " + std::to_string(id));
             t.click(button->id());
+        };
+        const auto target = [&](std::uint32_t id, int budget) {
+            offerTarget(id);
             require(progress() && progress()->phase == LanDiscoveryPhase::Targeted && progress()->required == budget &&
                     !f.session.tasks()->selected(), "LAN View did not stage a selected probe target");
         };
@@ -852,6 +855,13 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             target(20, 70); finish();
             require(link(2) == 0 && link(4) == 2,
                     "Probe used the far endpoint to reach the target and read missing link parameters");
+            offerTarget(3);
+            require(progress()->phase == LanDiscoveryPhase::Finished && progress()->completed == 0 &&
+                    t.button("lanprobe_progress" + suffix)->bounds.w == 120,
+                    "Retargeting finished Probe cleared the displayed result");
+            t.frame();
+            require(progress()->phase == LanDiscoveryPhase::Idle && link(0) == 0,
+                    "Finished Probe did not discard its replacement target");
         }
         target(blocked ? 20 : 3, custom || failing ? 20 : 70);
         if (failing) {
@@ -890,6 +900,7 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(link(1) == (custom ? 3 : 2) && link(0) == (custom ? 0 : 3) &&
                     visibility(17) == (custom ? 1 : 0), "Probe confused partial discovery with a full link");
             if (!custom && !partial) {
+                t.frame();
                 target(7, 70);
                 for (unsigned i = 0; i < 5; ++i) t.frame();
                 require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && visibility(7) == 1,
@@ -899,6 +910,7 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                         "Probe lost system identification, forward mask or late link");
                 t.desktop.draw();
                 desktopCapture(renderer, t, root / "lan-probe-entry-finished.bmp");
+                t.frame();
                 target(20, 70);
                 t.wait(5);
                 require(progress() && progress()->phase == LanDiscoveryPhase::Unavailable && link(4) == 2,

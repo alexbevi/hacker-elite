@@ -863,8 +863,16 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto alarm = game.lanPursuit();
     require(alarm == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} && game.state()->randomSeed == 0x45a3c485 &&
             sirens() == 1, "Force did not arm the native delay and publish one alert");
+    game.state()->speed = 0;
+    selectForce();
+    t.click("lansystem 26");
+    require(work()->phase == LanDiscoveryPhase::Finished && work()->completed == 0 && !game.tasks()->selected() &&
+            t.button("lanforce_progress" + suffix)->caption == "Lock opened" &&
+            t.button("lanforce_progress" + suffix)->bounds.w == 120, "Retargeting finished Force changed its result");
+    game.state()->speed = 1;
     t.frame();
-    require(work()->phase == LanDiscoveryPhase::Idle && work()->completed == 0, "Finished Force did not return to idle");
+    require(work()->phase == LanDiscoveryPhase::Idle && work()->completed == 0 && lock(26) == LanLock{true, false},
+            "Finished Force did not discard its replacement target");
     t.click("lanforce_border" + suffix, 2);
     t.frame();
     t.click("lansystem 24");
@@ -2337,6 +2345,7 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
         require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
                 "LAN View did not stage the generated probe target");
         finish(probe);
+        t.frame();
     };
     probeNode(router);
     probeNode(hub);
@@ -2635,6 +2644,7 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Bridge probe could not target node " + std::to_string(id));
         finish(probe);
         require(network().find(id)->visibility == 2, "Bridge probe missed its node");
+        t.frame();
     }
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
@@ -2757,6 +2767,7 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(game.lanDiscovery(probe) && game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Targeted,
                 "Probe could not target node " + std::to_string(id));
         finishDiscovery(probe);
+        t.frame();
     }
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
@@ -2822,15 +2833,21 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lanscan_close " + std::to_string(scanner.instance));
     t.click("hud_lanview");
     const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
-    const auto target = [&](TaskHandle task, std::string_view prefix, unsigned id) {
+    const auto offerTarget = [&](TaskHandle task, std::string_view prefix, unsigned id) {
         t.click(std::string(prefix) + "_border " + std::to_string(task.instance));
         clickNode(id);
+    };
+    const auto target = [&](TaskHandle task, std::string_view prefix, unsigned id) {
+        offerTarget(task, prefix, id);
         require(game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Targeted,
                 "LAN tool failed to target node " + std::to_string(id));
         finish(task);
     };
     auto probe = t.launch("LAN_Probe", 6);
-    for (const auto id : {router, hub, guarded}) target(probe, "lanprobe", id);
+    for (const auto id : {router, hub, guarded}) {
+        target(probe, "lanprobe", id);
+        t.frame();
+    }
     require(network().find(guarded)->visibility == 2 && network().links.back().visibility == 0,
             "Probe found protected outgoing links without an allowed subnet");
     t.click("lanprobe_close " + std::to_string(probe.instance));
@@ -2865,6 +2882,10 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
         target(spoof, "lanspoof", subnets[1]);
         require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Failed &&
                 game.lanDiscovery(spoof)->completed == 113, "Replacement spoof duration or refusal was ignored");
+        offerTarget(spoof, "lanspoof", subnets[2]);
+        t.frames(15);
+        require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Failed &&
+                game.lanDiscovery(spoof)->completed == 0, "Failed Spoof began new work");
         t.click("lanspoof_close " + std::to_string(spoof.instance));
         t.frame();
         t.click("lan_back");
@@ -2877,9 +2898,23 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
             game.lanDiscovery(spoof)->completed == 70, "Default spoof did not finish at 70 units");
     clickNode(guarded);
     require(game.lanPath().back() == hub, "An unrelated spoof admitted the protected route");
-    target(spoof, "lanspoof", subnets[1]);
-    require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Finished, "Allowed subnet impersonation failed");
+    const auto display = t.button("lanspoof_progress " + std::to_string(spoof.instance));
+    const auto caption = display->caption;
+    offerTarget(spoof, "lanspoof", subnets[1]);
+    t.frames(9);
+    require(game.lanDiscovery(spoof)->phase == LanDiscoveryPhase::Finished &&
+            game.lanDiscovery(spoof)->completed == 0 && display->caption == caption && display->bounds.w == 120,
+            "Retargeting finished Spoof changed its result");
+    t.click("lan_back");
+    require(game.lanPath().back() == hub, "Retargeting did not leave a route back to the hub");
+    clickNode(guarded);
+    require(game.lanPath().back() == hub, "Retargeting finished Spoof admitted the protected route");
     t.click("lanspoof_close " + std::to_string(spoof.instance));
+    t.frame();
+    const auto nextSpoof = t.launch("LAN_Spoof", 6);
+    target(nextSpoof, "lanspoof", subnets[1]);
+    require(game.lanDiscovery(nextSpoof)->phase == LanDiscoveryPhase::Finished, "Allowed subnet impersonation failed");
+    t.click("lanspoof_close " + std::to_string(nextSpoof.instance));
     t.frame();
     t.click("lan_back");
     probe = t.launch("LAN_Probe", 6);
