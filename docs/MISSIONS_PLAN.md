@@ -27,9 +27,11 @@ and [financial missions](evidence/financial-missions.md).
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. The [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-through-ordinary-companies)
-  completes 22 ordinary company constructors after accounting for name and
-  graph draws. The next company has one extra native modem location, which
-  changes the LAN log-source pool. The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
+  isolates the first native-only modem location at company 23. With both
+  [captured modem placements](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record),
+  the probe reaches all 37 company constructors and the first person.
+  The next fork is the Social Security birth-date draw order. The
+  [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)

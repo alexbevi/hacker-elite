@@ -405,6 +405,39 @@ builds also traverse their location trees differently, so equal bounds
 alone leave individual log sources unchecked. The probe stopped before
 the first save.
 
+##### Carrying the opening trace into the first person record
+
+A probe at `4c6f2bf9` inserted an unlisted location at the captured modem
+coordinates after company 23's graph. The extra location restored the
+seven log-source requests there. With that placement alone the next
+mismatch was the first LAN log at company 27, where the authored graph
+offered 145 sources and macOS offered 146. The captured level-two graph
+at draw 23,385 calls the modem builder again, with placement draws at
+23,406–23,407 and its ten phone-digit draws starting at 23,408.
+
+With both locations, the replay reached the end of all 30 ordinary and
+seven bank companies at draw 31,627. It kept all authored LAN graphs,
+using portable draws in the 20 graph spans identified by their entries
+and final link draws. The temporary financial provider used the same
+one-name and one-word adjustments as ordinary generation. The native
+bank wrapper at `0x1001153c0` calls the shared name selector once, while
+Linux `GenerateCompany_Bank` at `0x0815a9a0` draws a separate name for the
+length check. The replay reached the retained bank password after each
+of the seven allocation cursors.
+
+The first ordinary person's name, home, phone, age, photo and voice draw
+requests matched at 31,628–31,671. The next request was the known Social
+Security birth-date ordering difference. At 31,672 the base rule drew
+the month with bound 12, while macOS `0x10012b350` drew the day with bound
+28. Linux `GenerateRecord_SocialSecurity` at `0x08153260` draws month
+before day. Ghidra revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:28`.
+
+The probe matched 30,436 draw requests outside the 20 graph spans. The
+added locations model placement and source-pool membership. They have
+synthetic identifiers and no dial-up routes. The comparison stops during
+construction, before first-save publication.
+
 ##### Comparing generated computer contents
 
 The macOS capture and the standalone run with matched company dimensions
