@@ -53,8 +53,10 @@ and [financial missions](evidence/financial-missions.md).
   [initial financial and record replay](evidence/session-start-date.md#matching-initial-financial-and-record-offers)
   matches the other six published offers. The [combined initial batch](evidence/session-start-date.md#replaying-the-complete-initial-batch)
   matches all 20 attempts, the final board and their shared world
-  changes in one initializer. Full callback outcomes still need matched
-  inputs.
+  changes in one initializer. The [generated board replay](evidence/session-start-date.md#carrying-the-generated-board-into-npc-uptake)
+  carries the initial 19 offers and the first scheduled theft into the shared
+  NPC replay. Ten generated offers reach handoff, including all three active
+  attempts.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [starter replay](evidence/session-start-date.md#matching-the-retail-starter-offers)

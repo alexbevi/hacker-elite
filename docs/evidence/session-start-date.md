@@ -734,6 +734,33 @@ matched final capacity, file order and memory placement for 86 new and
 This verifies the initial batch on a common fixture. Whole-world
 construction and the warm-up callback sequence have separate checks.
 
+#### Carrying the generated board into NPC uptake
+
+The first scheduled type-2 callback runs before the first NPC dispatch
+in the captured warm-up. Its ALL-file theft sees the 19 initial offers.
+The standalone replay kept the initializer's output and supplied the
+first scheduled callback's company facts and source bank. Its company
+pool grew from 124 to 127 after the captured growth callback. The 114
+mask-`0x46` candidates kept the same membership. The replay projected
+the captured draws onto the standalone name indexes.
+
+`MissionGeneration::generate` consumed all 186 projected draws for the
+scheduled callback. The new offer matched the captured terms, source
+files and delivery site. It inserted at the head and preserved the
+earlier 19 offers unchanged. The resulting 20 rows matched the first
+captured NPC board in order.
+
+The [shared NPC replay](#matching-retail-npc-grants-and-queue-carryover)
+loaded that private generated checkpoint. It mapped the offers' host
+references to the replay fixture and retained their standalone mission
+IDs and typed objectives. It also carried the six generated delivery
+sites, accounts and matching codes. Across 416 board appearances the
+replay used those generated offers. Ten reached handoff, including both
+initial active objectives and the active theft from the first scheduled
+callback. All three executed in the shared session. The remaining
+ordinary board changes and later source-bank snapshots still come from
+captures.
+
 #### Comparing scheduled mission generation during warm-up
 
 The macOS initializer at `0x100103f40` reads the rank weights from the table
@@ -1269,10 +1296,11 @@ attempts. The formatted bank carried its flag into
 The probe encoded the shared world at the captured final date and
 decoded it with the same head and already-due event. The next dispatch
 used that event's Agent and consumed the retained head. The recurring
-uptake deadline also survived decoding. The replay supplies the eligible
-cohort, ordinary board snapshots and the relay and file-bank inputs.
-World construction and ordinary offer generation still need to supply
-those inputs in the full opening.
+uptake deadline also survived decoding. The
+[generated checkpoint](#carrying-the-generated-board-into-npc-uptake)
+supplies the first 20 ordinary offers. The replay still supplies the
+eligible cohort, the later ordinary board changes and the relay and
+file-bank inputs.
 
 #### Retail attempt effects and breach counters
 
