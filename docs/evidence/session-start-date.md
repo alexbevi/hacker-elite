@@ -1914,6 +1914,42 @@ dispatch and pending deadline. The comparison isolates calendar and
 scheduler effects. Matching the NPC deadlines and callback state changes
 requires the same world, offer and RNG inputs.
 
+##### Matching NPC attempt deadlines during warm-up
+
+A probe at `d3315cda` repeated the captured-calendar, one-pass run.
+The macOS capture and this standalone run left the first four NPC
+dispatches without an assignment and took one offer on each of the next
+27. Seven of those 27 delays matched, including the attempt still queued
+at the end of warm-up.
+
+The probe joined the 27 productive notifications to their original
+one-to-four-hour delay draws at macOS address `0x100144d6f` and checked
+the resulting dates against the [captured assignment edges](#matching-retail-npc-grants-and-queue-carryover).
+It supplied each captured delay to a temporary copy of the standalone
+uptake rule. The rule still consumed its own attempt-delay draw. It chose
+the Agent and offer and let the scheduler run the resulting attempt.
+A separate run also used the captured Act 1 opening hour from
+`0x10011be8d` while consuming the standalone draw at that site. Read-only
+reinspection of Linux `NotificationEvent::GiveMissionToNPC` at
+`0x0816bcf0`, revision `1792877132011:57ded7a6:28`, confirmed that the
+ordinary branch schedules one to four hours after the notification deadline.
+
+| Captured inputs supplied | Dispatches matching by position, sweep, kind and deadline | Pending entries matching by position, kind and deadline |
+| --- | ---: | ---: |
+| Calendar | 142 of 162 | 10 of 11 |
+| Calendar and NPC delays | 162 of 162 | 10 of 11 |
+| Calendar, NPC delays and opening campaign hour | 162 of 162 | 11 of 11 |
+
+All three runs retained the same 80,809 standalone draw requests and RNG
+state. Each published and reopened its first save. An independent schedule
+replay checked all dispatches and pending entries in each run. Their
+dispatch and pending comparisons cover event kinds and times. The same
+mission type appeared in 10 of the 27 corresponding handoffs. The first
+assignment, from the 25 February 08:00 notification, took a type-2 deletion
+offer in standalone and a type-1 theft offer in macOS. Standalone attempts
+used six draws in one callback. macOS used 47 in three. The remaining
+coupled comparison needs matched Agent, offer and attempt inputs.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

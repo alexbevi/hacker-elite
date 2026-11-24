@@ -125,8 +125,11 @@ and [financial missions](evidence/financial-missions.md).
   isolates the second pass from the same generated standalone world.
   The [captured-calendar comparison](evidence/session-start-date.md#matching-the-macos-warm-up-dates)
   matches all 136 recurring notifications in order and by sweep and deadline
-  with one pass. Six of 26 NPC attempt deadlines match. The NPC deadlines,
-  callback draw spans and world effects still require matched starting inputs. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
+  with one pass. Supplying the [captured NPC delays and opening campaign hour](evidence/session-start-date.md#matching-npc-attempt-deadlines-during-warm-up)
+  matches all 162 dispatch positions and all 11 pending kind-and-deadline
+  entries. Only 10 of the 27 handoffs agree on mission type. The coupled
+  callback state and draw spans still require matched starting inputs.
+  The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
   matches the account and inbox effects for all 30 native payers. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the 30 assigned-deadline checks and the first interest callback.
