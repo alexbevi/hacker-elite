@@ -4421,13 +4421,30 @@ list length. For every result over 19, it calls
 calls `TaskManager::RunSoftware` `0x080dbd50` with Revelation and its saved
 version. It does not test faction, previous release or objective completion.
 
-`Revelation::Tick` `0x080d8ab0` registers bursts through `DrawRevelation`
-`0x080d8a00` when the accurate clock is more than 50 ms past the previous
-burst. Each item draws two coordinates and a text index that selects its
-sound. The separate gateway loss branch uses a strict ten-second wall
-clock and can run only while the release flag is clear. The outbreak caller
-has already set the flag before starting the task. The task overlay and
-audio remain open.
+The launch path was rechecked at Linux revision `1792877132011:57ded7a6:28`.
+`RunSoftware` installs the Revelation vtable at `0x081a4248`, assigns the
+version, registers a unique task through `SvbRegisterTask` `0x0817bd00`
+and selects it through `SetTargetProgram` `0x080dba10`. Registration adds
+a CPU row and calls `Revelation::CreateInterface` `0x080d8980` when the
+CPU interface is visible. Creation captures its clocks, initializes four
+burst slots and plays `sounds/revelation.wav`.
+
+`Revelation::Tick` `0x080d8ab0` checks `IsInterfaceVisible` `0x080d87f0`
+before the greater-than-50-ms burst branch. Visibility requires an
+existing `revelation <pid> 0 0` button. Creation registers no buttons,
+`ShowInterface` `0x080d8770` is empty, and only the gated tick inserts
+the burst buttons. The inspected cold launch therefore reaches the CPU
+row and launch sound. The gated branch contains `DrawRevelation`
+`0x080d8a00` and numbered sound selection. The two World constructors
+(`0x08171c30`, `0x081715f0`) place the plot generator at `World+0x64`.
+The ten-second wall-clock gateway loss branch tests `World+0x2d0`, the
+same release flag the outbreak caller has already set before launching.
+
+The [standalone release task](../content/tasks.md#revelation-release)
+tracks new published queue insertion IDs for the built-in campaign.
+It adds the CPU row and queues the launch sound. The console fixture
+covers the threshold, repeat insertions, the selected version and the
+absence of launch effects from unpublished and restored events.
 
 `Run_Act5Scene7` `0x08150370` sets the same flag and calls
 `PlayerCompletesSpecialMission` `0x0814e6d0` for objective 9 before

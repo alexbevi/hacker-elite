@@ -222,6 +222,23 @@ The fixed scrollable panel keeps all rows accessible. It uses
 existing world state and uses no additional save fields.
 [Native Tracker](../evidence/ordinary-missions.md#revelation-tracker)
 
+## Revelation release
+
+The built-in outbreak queues [GrandTour's terminal scene](sessions.md#grandtour-victory)
+after a qualifying infection. Once that insertion publishes, Desktop starts
+a transient Revelation task at the saved campaign version, selects it in
+the CPU panel and queues `sounds/revelation.wav`. Each new insertion has
+its own task, including entries with the same deadline. Desktop starts its
+cursor at the loaded queue's next identity, so pending deadlines reopen
+without reviving their launch tasks or sounds. Teardown owns the tasks
+with the rest of the session.
+
+The CPU label uses `org.hackerelite.base:revelation-release.ui.task.title`.
+This path recognizes scene 5/7 with the built-in outbreak and scene
+providers selected. The inspected Linux launch had a gated burst renderer
+whose visibility button was never created on cold launch.
+[Native release path](../evidence/ordinary-missions.md#grand-tour-victory)
+
 ## Agent Directory
 
 The installed `Uplink_Agent_List` executable opens Agent Directory from the

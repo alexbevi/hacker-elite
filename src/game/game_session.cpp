@@ -71,6 +71,11 @@ public:
     void tick(std::int32_t) override {}
     void cancel() noexcept override {}
 };
+class RevelationReleaseTask final : public Task {
+public:
+    void tick(std::int32_t) override {}
+    void cancel() noexcept override {}
+};
 class TutorialTask final : public Task {
 public:
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
@@ -873,6 +878,14 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
         throw std::logic_error("Tutorial requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+}
+void GameSession::startRevelationRelease() {
+    if (!_state || !_state->bootComplete || _state->obituary || !_tasks)
+        throw std::logic_error("Revelation release requires an active booted session");
+    const auto version = _state->campaignProgramVersion("revelation");
+    if (!version)
+        throw std::logic_error("Revelation release has no campaign version");
+    _tasks->add("Revelation", *version, std::make_unique<RevelationReleaseTask>());
 }
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,

@@ -875,7 +875,8 @@ capturing the terminal report with the settlement included. When multiple
 queued copies run, the first settles the assigned objective. The checked
 terminal save retains the victory and frozen report.
 
-The release task animation and native victory interstitial remain open.
+Each new deadline starts the [Revelation release task](tasks.md#revelation-release)
+when its insertion publishes. The native victory interstitial remains open.
 [Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
 
 ### Revelation investigation reports

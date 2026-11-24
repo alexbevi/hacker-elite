@@ -536,6 +536,7 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
+    void startRevelationRelease();
     // File Copier and Voice Analyser copy the supplied gateway catalog.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr);

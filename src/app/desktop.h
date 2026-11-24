@@ -249,6 +249,7 @@ private:
     void publishConsoleDisconnection(SessionConsoleChange &change);
     void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
+    void serviceRevelationRelease();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
@@ -306,6 +307,7 @@ private:
     const SessionState *_candidate = nullptr;
     Effect _effect = Effect::None;
     std::unique_ptr<Gateway> _gateway, _nextGateway;
+    std::optional<std::uint64_t> _nextReleaseSequence;
     std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;

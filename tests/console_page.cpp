@@ -560,7 +560,8 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
     }
 }
 
-void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                           const fs::path &base, const fs::path &font) {
     phase = "GrandTour outbreak";
     Fixture fixture(root, data, base, font, "arc-victory", {.financial = true});
     auto &game = fixture.game;
@@ -612,13 +613,49 @@ void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs:
     const auto firstSequence = world.worldSchedule->nextSequence;
     const auto deadline = world.date + 10;
     const auto victoryEvent = [](const WorldEvent &event) { return event.plot == PlotScene{5, 7}; };
+    const auto releaseCues = [](Desktop &desktop) {
+        return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
+            const auto *sound = std::get_if<PlaySound>(&command);
+            return sound && sound->resource == "sounds/revelation.wav";
+        });
+    };
+    const auto releaseTasks = [&] {
+        return game.tasks()->snapshot() | std::views::filter(
+            [](const TaskRecord &task) { return task.title == "Revelation"; });
+    };
+    std::uint32_t now = 1000;
+    Desktop desktop(renderer, *fixture.shared, game, world, now, Desktop::Entry::Restored);
+    desktop.start(now);
     SessionRandom random(world.randomSeed);
     for (const int count : {19, 20, 21}) {
         const auto target = "30.50.60." + std::to_string(count);
         for (auto &host : world.hosts) host.targetable = host.address == target;
         (void)random.draw(1, 1);
         (void)random.draw(1, 1);
-        runPlotTransmission(content, world, 2.5f, PlotTrace::Idle, nullptr);
+        auto draft = world;
+        runPlotTransmission(content, draft, 2.5f, PlotTrace::Idle, nullptr);
+        if (count == 20) {
+            desktop.update(++now);
+            require(releaseCues(desktop) == 0 && releaseTasks().empty(),
+                    "An unpublished outbreak started the effect");
+        }
+        world = std::move(draft);
+        desktop.update(++now);
+        require(!desktop.takeError() && releaseCues(desktop) == (count >= 20 ? 1 : 0),
+                "A published infection raised the wrong number of release cues");
+        auto tasks = releaseTasks();
+        require(std::ranges::distance(tasks) == count - 19,
+                "A published infection registered the wrong number of release tasks");
+        if (count >= 20) {
+            const auto selected = game.tasks()->record(game.tasks()->selected());
+            require(selected && selected->title == "Revelation" && selected->version == 2.5f,
+                    "A release did not select Revelation at the saved campaign version");
+            const auto row = desktop.buttons().get("svb_priority " + std::to_string(count - 20));
+            require(row && row->caption == "Revelation", "The running Revelation task did not reach the CPU panel");
+            desktop.update(++now);
+            require(!releaseCues(desktop) && std::ranges::distance(releaseTasks()) == count - 19,
+                    "An unchanged queue replayed a release");
+        }
         require(world.plotInfections->size() == static_cast<std::size_t>(count) &&
                     world.plotInfections->back() == target && world.randomSeed == random.state() &&
                     world.plotInfectionAttempts == static_cast<unsigned>(count - 18) &&
@@ -635,6 +672,11 @@ void outbreakVictoryChecks(const fs::path &root, const fs::path &data, const fs:
     require(saved.state()->sameWorld(world), "The queued victory changed on reopen");
     game.publish(saved, content);
     auto &resumed = *game.state();
+    Desktop restored(renderer, *fixture.shared, game, resumed, now, Desktop::Entry::Restored);
+    restored.start(now);
+    restored.update(now + 100);
+    require(releaseCues(restored) == 0 && releaseTasks().empty(),
+            "Saved queue entries replayed a live release");
     resumed.date = deadline;
     resumed.worldNextUpdate = deadline - 1;
     auto equal = game.prepareWorldUpdate();
@@ -1111,7 +1153,7 @@ int main(int argc,char **argv) {
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
-        outbreakVictoryChecks(argv[3],argv[1],argv[2],argv[4]);
+        outbreakVictoryChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);

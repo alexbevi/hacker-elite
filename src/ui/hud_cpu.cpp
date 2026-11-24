@@ -101,6 +101,7 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
                 task.title == "File_Copier"        ? "org.hackerelite.base:file-copier.ui.task.title"
                 : task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
                 : task.title == "Trace_Tracker"    ? "org.hackerelite.base:trace-tracker.ui.task.title"
+                : task.title == "Revelation"      ? "org.hackerelite.base:revelation-release.ui.task.title"
                 : task.title == "Tutorial"         ? "org.hackerelite.base:tutorial.ui.task.title"
                                                    : "";
             if (!taskKey.empty()) {

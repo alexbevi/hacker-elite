@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "debug/log.h"
+#include "game/plot.h"
 #include "ui/caption_reveal.h"
 #include <utility>
 
@@ -151,6 +152,12 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
+    constexpr std::string_view outbreak = "org.hackerelite.base:world.plot-outbreak";
+    const auto selected = content.providers().find(outbreak);
+    const auto scene = content.providers().find(plotSceneTarget);
+    if (initial.worldSchedule && selected != content.providers().end() && selected->second == outbreak &&
+        scene != content.providers().end() && scene->second == plotSceneTarget)
+        _nextReleaseSequence = initial.worldSchedule->nextSequence;
     _candidate = &initial;
     try {
         dispatch("entry", entry == Entry::GatewayExchanged ? "upgrade" :
@@ -3406,6 +3413,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
     if (_composer) _composer->synchronizeInput();
     consume(now);
+    serviceRevelationRelease();
     serviceErrors(now);
     serviceTasks(now);
 }
@@ -3486,6 +3494,7 @@ void Desktop::update(std::uint32_t now) {
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
+    serviceRevelationRelease();
     serviceErrors(now);
     updateDialler(now);
     updateGateway(now);
@@ -3510,6 +3519,28 @@ void Desktop::update(std::uint32_t now) {
     serviceTasks(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
+}
+void Desktop::serviceRevelationRelease() {
+    if (!_nextReleaseSequence || !live()) return;
+    const auto &state = *_session->state();
+    if (state.obituary || !state.worldSchedule) return;
+    const auto &schedule = *state.worldSchedule;
+    // The initial cursor skips restored events. New entries can share a deadline.
+    const auto firstNew = std::exchange(*_nextReleaseSequence, schedule.nextSequence);
+    if (firstNew >= schedule.nextSequence) return;
+    for (const auto &event : schedule.events) {
+        if (event.sequence < firstNew || event.plot != PlotScene{5, 7}) continue;
+        try {
+            _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
+            _sounds.preparePublication();
+            _session->startRevelationRelease();
+            _sounds.publish();
+        } catch (const std::exception &error) {
+            _sounds.discardStaged();
+            record("desktop.revelation-release", error.what());
+            break;
+        }
+    }
 }
 std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
     const auto &before = *_session->state();
