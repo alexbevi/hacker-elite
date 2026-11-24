@@ -620,9 +620,8 @@ draws and left the board and world intact.
 
 The [ALL-file replay](#matching-initial-all-file-offers) and
 [financial and record replay](#matching-initial-financial-and-record-offers)
-cover the other 15 published offers. All 20 attempts, including the
-decline, now have individual replays. The full batch still needs a
-replay on a common starting world.
+cover the other 15 published offers. The [combined replay](#replaying-the-complete-initial-batch)
+runs all 20 captured attempts in one initializer.
 
 #### Matching initial ALL-file offers
 
@@ -639,7 +638,7 @@ their source file banks on entry, at insertion `0x100107113` or
 | ALL theft | 2, 6, 10, 11, 17 | 49 | 51 |
 | ALL deletion | 4, 5, 9, 20 | 33 | 42 |
 
-The standalone initializer used the captured source banks, a 127-entry
+The standalone initializer used the captured source banks, a 124-entry
 company index, and a 114-entry source pool. Projected names retained the
 selected identities and all 23 rejected employer draws. Each captured
 attempt ran at its original position, with earlier offers staged by date
@@ -700,6 +699,40 @@ insertion position. Generating the offers left the financial and
 record banks intact. The capture contains three Balance offers.
 The [scheduled financial replay](#matching-scheduled-financial-offers)
 also covers Loan and successful TraceTransfer offers.
+
+#### Replaying the complete initial batch
+
+The three windowed macOS captures reproduced the same 3,676 draws from
+the initial batch and covered all twenty attempts. A single standalone
+`MissionGeneration::generate(state, true)` call started with an empty
+board and ran those attempts in order. The fixture used the first
+captured state of each affected file bank, two observed financial
+account pools, the three record banks and one synthetic map and
+wordlist for the five delivery births.
+
+The company index had 124 entries. The fixture retained every observed
+company selection and remapped its position to the standalone name
+tree. It did the same for the 38 mask-2 targets, 114 mask-`0x46` targets
+and seven banks. Unobserved host facts used fixture values. Each rejected
+draw still selected the same company or host. The existing
+shuffle and address-order conversions reduced the native stream to
+2,454 replay draws.
+
+Attempts 1 and 18 used the same source bank. The native bank after
+attempt 1 matched the bank read on entry to attempt 18. The replay used
+the packed 11-entry standalone array in place of the native 64-slot
+array and kept the observed index 3. Both displaced the occupied entry
+before installing the new file. The two Balance offers in attempts 15
+and 16 shared one account pool, which remained intact.
+
+The final board matched all 19 published offers in order, including
+objectives, terms, backdates and links. The same-owner decline left no
+offer, consumed no ID and created no server. The five delivery births
+and their temporary accounts and links matched. The 12 source banks
+matched final capacity, file order and memory placement for 86 new and
+124 existing file entries. Financial and record banks stayed intact.
+This verifies the initial batch on a common fixture. Whole-world
+construction and the warm-up callback sequence have separate checks.
 
 #### Comparing scheduled mission generation during warm-up
 

@@ -51,8 +51,9 @@ and [financial missions](evidence/financial-missions.md).
   matches five theft and four deletion offers, including source growth
   and all five delivery servers. The
   [initial financial and record replay](evidence/session-start-date.md#matching-initial-financial-and-record-offers)
-  matches the other six published offers. The full initial batch on a
-  common starting world and full callback outcomes still need matched
+  matches the other six published offers. The [combined initial batch](evidence/session-start-date.md#replaying-the-complete-initial-batch)
+  matches all 20 attempts, the final board and their shared world
+  changes in one initializer. Full callback outcomes still need matched
   inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.

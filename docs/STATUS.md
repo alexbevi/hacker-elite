@@ -208,7 +208,9 @@ and [test-selection policy](TESTING.md).
   delivery-bank growth in one of the five theft cases.
   The [initial financial and record replay](evidence/session-start-date.md#matching-initial-financial-and-record-offers)
   matches the last six offers. All 19 published initial offers and the
-  same-owner decline have individual replays.
+  same-owner decline have individual replays. The [combined initial replay](evidence/session-start-date.md#replaying-the-complete-initial-batch)
+  also matches the final board and banks across all 20 attempts on one
+  starting fixture.
   Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
