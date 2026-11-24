@@ -4072,6 +4072,8 @@ addresses and the selected log trace rule. The campaign fixture checks
 a failed trace that restores relay evidence, both retry notices, exact news
 fields, paired clearing on the first good trace and the bulletin after
 reopening. The received outcome uses the existing checked mail publication.
+Both log restoration and suspicion clearing flag their results for publication.
+Relay restoration commits even when the claim produces retry mail.
 
 <a id="arc-infiltration-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene3`

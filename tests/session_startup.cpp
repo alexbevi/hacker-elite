@@ -1645,11 +1645,13 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     const SessionDraft claim{mission.contact, "Bank evidence", formatSessionText(content, "en", mission.description), {}};
     const auto retry = [&](SessionState &candidate, std::string_view subject) {
         const auto before = candidate;
-        require(runPlotReply(content, candidate, claim.to, claim).handled &&
+        const auto reply = runPlotReply(content, candidate, claim.to, claim);
+        require(reply.handled &&
                     candidate.messages.size() == before.messages.size() + 1 && candidate.messages.back().subject.key == subject &&
                     candidate.account == before.account && candidate.missions == before.missions && candidate.campaignState == before.campaignState &&
                     candidate.worldSchedule == before.worldSchedule && candidate.randomSeed == before.randomSeed,
                 "A jury retry lost its feedback or advanced the assignment");
+        return reply.effects.computerLogsChanged;
     };
     auto missing = world;
     site(missing, home).name = "Unavailable home";
@@ -1667,8 +1669,8 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     site(wrong, bank).logs.emplace();
     logs(wrong, bank).append(suspicious(relayAddress));
     route(wrong, 4);
-    retry(wrong, "org.hackerelite.base:plot.jury.wrong-person");
-    require(logs(wrong, relayAddress).entries().front().visible->type == 4 &&
+    require(retry(wrong, "org.hackerelite.base:plot.jury.wrong-person") &&
+                logs(wrong, relayAddress).entries().front().visible->type == 4 &&
                 logs(wrong, bank).entries().front().visible->suspicious == 9,
             "A failed jury trace lost its relay recovery or cleared the bank suspicion");
     auto arrest = wrong;
@@ -1700,7 +1702,8 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     auto direct = before;
     SessionRandom random(world.randomSeed);
     const auto expected = world.date + 3600 * (2 + random.draw(0, 5));
-    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+    const auto checked = runPlotReply(content, direct, claim.to, claim);
+    require(checked.handled && checked.effects.computerLogsChanged && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 11}).date == expected &&
                 campaignEvent(direct, {4, 11}).sequence == before.worldSchedule->nextSequence,
             "The jury reply changed the exact bulletin draw");

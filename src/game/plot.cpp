@@ -1279,6 +1279,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(log.has_value(), "Cannot trace an invisible campaign log");
             LogTraceRule rule(content, cancellation);
             auto trace = rule.trace(candidate, log->source, std::get<std::string>(args[0]), log->date, integer(args[2]));
+            effects.computerLogsChanged |= !trace.banks.empty();
             for (auto &edit : trace.banks) {
                 auto &computers = candidate.companyWorld->computers;
                 auto entry = std::ranges::find(computers, edit.address, &SessionComputer::address);
@@ -1287,10 +1288,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }
             return std::move(trace.endpoint);
         }});
-        hosts.push_back({"campaign_clear_suspicion", {String, Integer}, Nil, [logBank, logSlot](auto args) -> ScriptValue {
+        hosts.push_back({"campaign_clear_suspicion", {String, Integer}, Nil, [&, logBank, logSlot](auto args) -> ScriptValue {
             auto *bank = logBank(args[0]);
             const auto slot = logSlot(bank, args[1]);
             bank->setSuspicious(slot, 0);
+            effects.computerLogsChanged = true;
             return {};
         }});
         hosts.push_back({"campaign_has_news", {Integer, String, String}, Boolean, [&](auto args) -> ScriptValue {
