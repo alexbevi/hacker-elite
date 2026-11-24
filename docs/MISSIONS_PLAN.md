@@ -38,8 +38,10 @@ and [financial missions](evidence/financial-missions.md).
   name ordering and the sparse shuffle. The [full board replay on that world](evidence/session-start-date.md#generating-the-full-initial-board-on-the-continuous-world)
   matches all 20 attempts and 19 offers. The [first two sweeps on that world](evidence/session-start-date.md#carrying-the-generated-world-through-the-first-two-sweeps)
   match the first growth results and both scheduled offers. The second
-  pass first diverges during sweep 2. With one pass the next fork is a
-  starter-offer file insertion. The
+  pass first diverges during sweep 2. The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
+  reaches the seventh computer sweep, matches six scheduled offers and
+  four starters, and isolates a different objective at the second NPC
+  attempt. The
   [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)

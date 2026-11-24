@@ -1366,6 +1366,41 @@ and a viewing rank of 2 after the starter override. The deletion offer
 on tick 31 also matched, including its file and board insertion before
 warm-up ended.
 
+##### Carrying starter offers into the first NPC attempts
+
+A one-pass probe at `1b784147` kept the [generated world from the first two sweeps](#carrying-the-generated-world-through-the-first-two-sweeps)
+and extended the sparse insertion and shuffle comparison to starter
+offers. It matched the first starter at draw 61,234 through publication
+at 61,412. With the standalone computer order, the zero at 61,731 ran
+the log branch and requested a source from 398 locations. Retail ran the
+file branch and requested a suffix with bound 99,999.
+
+The macOS world update at `0x10014be20` walks the computer tree through
+`0x10000b9a0` and the in-order converter at `0x10000f540`. Each computer
+checks the file bank before the log gate in `0x1000dadf0`. Case-insensitive
+computer order matched the file-check eligibility at every position in
+the first seven sweeps. The first ambient log then matched the destination
+computer. Its source still differed under the standalone location index.
+The first ambient file matched its destination, filename, size, placement
+and bank capacity. Reinspection used macOS revision `1792887617858:2b0e7620:3`.
+
+The probe published six scheduled offers and four starters on the carried board.
+Their contacts, objective fields, payments, difficulty, rank thresholds and
+links matched. The financial selector needed the captured decimal account
+order for the first TraceTransfer. The 800,000-credit transfer matched
+both account references, resulting balances and the named receiver.
+Seven publication timestamps differed in seconds across captures. At
+sweep 4 the native Balance offer was one second newer than the preceding
+starter. The replay's timestamps tied and the Balance offer followed it.
+
+The replay reached the second NPC attempt at the same deadline during
+sweep 7. Its rank-4 Agent held a single-file deletion on Diagnostic Labs
+and consumed no draws. The native attempt held an ALL deletion on Signal
+Solutions. Its connection at `0x1000d1b70` requested the relay count with
+bound 3 at draw 64,989. The replay had already advanced to the next NPC
+dispatch. The remaining comparison needs to align the handoff before that
+attempt. The probe stopped before first-save publication.
+
 #### Replaying the complete warm-up board
 
 A windowed macOS 1.6.9 capture reproduced all 86,354 draw records.
