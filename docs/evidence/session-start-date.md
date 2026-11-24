@@ -499,13 +499,41 @@ loans at the end of population. Every account's paired receipt count
 matched the first-sweep snapshot, for 694 pairs in all. The probe finished
 opening and verified all 80 bank and number references after first-save
 publication and reopening. The banks and people used projected identities.
-Receipt contents and continuous whole-world seed parity remain open.
+Continuous whole-world seed parity remains open.
 
 Applying [Linux bounded arithmetic](#bounded-draw-arithmetic-across-builds)
 to the mapped banks keeps their initial cursors and changes three
 allocation increments by one. The changes carry into 17 of the 80 account
 numbers in two banks. The two arithmetic replays agree on the 362
 counterparty selections, including the 15 self-account skips.
+
+##### Matching opening bank receipts
+
+A windowed macOS 1.6.9 run with a temporary profile matched the first
+55,915 draw records. LLDB dispatched the existing New Game menu action,
+then stopped before the first computer sweep at `0x10014be53`. The probe
+read the visible and original receipt entries in each of the 80 accounts,
+in stored order. The two entries of each pair had equal fields.
+
+The macOS financial generator at `0x10012cbe0` and Linux
+`GenerateRecord_Financial` at `0x08152980` build a type-6 receipt on
+the sending account and a type-7 receipt on the receiving account.
+Both use the transaction date, the sending bank and the sending actor.
+Data 1 is the other bank and account number, data 2 is the amount, and
+data 3 repeats the sending actor. The selected financial rule creates
+the same fields. Ghidra revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:28`.
+
+The standalone replay at `ce409c46` used the resolved bank cursors,
+captured financial draws and counterparties from the opening account
+replay. It joined accounts by projected bank and exact number and
+mapped the actor names by account holder. All 347 outgoing and 347
+incoming receipts matched in account order, date, type, suspicion,
+source bank, counterparty bank and exact account number, amount and
+both actor fields. All 694 pairs were present in the standalone first
+save, and the reopened world matched the published state. The native
+capture ends before the warm-up transfers and fee. Those effects have
+a separate [shared account replay](#carrying-account-history-through-warm-up).
 
 ##### Social Security birth dates
 

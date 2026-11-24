@@ -30,7 +30,8 @@ and [financial missions](evidence/financial-missions.md).
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
   that follow each birth. The [opening account replay](evidence/session-start-date.md#matching-opening-account-numbers)
   resolves the seven bank cursors and checks all 80 account numbers through
-  first-save reopen. The [plot-company comparison](evidence/session-start-date.md#comparing-plot-company-officers-and-stock)
+  first-save reopen. The [opening receipt replay](evidence/session-start-date.md#matching-opening-bank-receipts)
+  matches all 694 receipt pairs on those account inputs. The [plot-company comparison](evidence/session-start-date.md#comparing-plot-company-officers-and-stock)
   covers six officer draws, computer creation order and initial stock histories.
   The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
