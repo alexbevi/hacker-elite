@@ -318,7 +318,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
         require(!runPlotReply(selected, absent, contact, {contact, {}, "Captured {weather}", {}}).handled &&
                     absent.sameWorld(*sender.state()),
                 "A campaign reply treated an uncaptured tracer address as a match");
-        require(runPlotProgram(base, *sender.state(), Test::companyInternal, {"RevelationTracer", 2, 1}, PlotTrace::Idle).ran &&
+        require(runPlotProgram(base, *sender.state(), Test::companyInternal, {"RevelationTracer", 2, 1}, {PlotTrace::Idle}).ran &&
                     sender.state()->plotTracerAddress == Test::companyInternal,
                 "Tracer failed to record a computer for the saved campaign reply");
     }

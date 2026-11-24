@@ -1737,7 +1737,8 @@ Version 4 adds the following launch hosts when the global campaign version
 is known.
 
 - `infection_systems()` and `infection_running_systems()` return the target's
-  total and enabled system counts.
+  total system count and the count of enabled systems with no active bypass.
+  Runtime v444 reads the live security description at Console dispatch.
 - `infection_attempts()` returns the known attempt total or `-1` for an
   absent observation.
 - `launch_infection(succeeded, immediate)` accepts one attempt on a running,
@@ -1754,7 +1755,7 @@ is known.
   and `company` arguments.
 
 The default uses those hosts for `revelation`. Full trace and active trace
-with every system enabled resist it. A version at or below 1.0 takes a
+with every system running resist it. A version at or below 1.0 takes a
 successfully infected computer offline immediately and reports the attempt
 even when resisted. Higher versions leave the computer running for the timed
 sweep. Either attempted outcome prepares a disconnect after the program effects.

@@ -1511,7 +1511,8 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
             auto trace = PlotTrace::Idle;
             if (progress.tracing)
                 trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
-            const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data, trace, cancellation);
+            const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data,
+                                                {trace, description}, cancellation);
             if (program.disconnect) {
                 data->terminalTrace = data->connection->snapshot;
                 lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);

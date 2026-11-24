@@ -114,6 +114,7 @@ cover clean-target resistance, the saved counter and the selected outbreak callb
 [Console program entry](docs/evidence/ordinary-missions.md#console-program-entry)
 maps the delayed executable, infection launch and disconnection,
 version-dependent disinfection and tracer installation to selected campaign rules.
+Revelation reads the live count of enabled systems whose bypass flag is clear.
 Console presents the Faith result from the computer's post-run infection version.
 [Revelation Tracker](docs/evidence/ordinary-missions.md#revelation-tracker)
 reads the saved infection list after its presentation delay.

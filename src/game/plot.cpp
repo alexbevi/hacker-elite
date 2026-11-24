@@ -340,6 +340,7 @@ struct PlotHosts {
     bool orderedRecoveryNotices = false;
     bool outbreakState = false;
     SessionComputer *programComputer = nullptr;
+    const SecurityComputer *programSecurity = nullptr;
     bool sceneFaith = false;
     bool recordTracer = false;
     bool installTracer = false;
@@ -415,7 +416,7 @@ struct PlotRun {
 struct PlotProgramInvocation {
     std::string_view address, title;
     float version;
-    PlotTrace trace;
+    PlotProgramContext context;
     bool sceneFaith = false;
 };
 std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
@@ -1540,13 +1541,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     }
     if (auto *target = capabilities.programComputer) {
         if (capabilities.launchVersion > 0.0f) {
-            hosts.push_back({"infection_systems", {}, Integer, [&, target](auto) -> ScriptValue {
+            const std::span systems = capabilities.programSecurity ? capabilities.programSecurity->systems
+                                                                   : target->security.systems;
+            hosts.push_back({"infection_systems", {}, Integer, [&, systems](auto) -> ScriptValue {
                 active();
-                return std::int64_t(target->security.systems.size());
+                return std::int64_t(systems.size());
             }});
-            hosts.push_back({"infection_running_systems", {}, Integer, [&, target](auto) -> ScriptValue {
+            hosts.push_back({"infection_running_systems", {}, Integer, [&, systems](auto) -> ScriptValue {
                 active();
-                return std::int64_t(std::ranges::count(target->security.systems, true, &SecuritySystemState::enabled));
+                return std::int64_t(std::ranges::count_if(systems, [](const auto &system) {
+                    return system.enabled && !system.bypassed;
+                }));
             }});
             const auto launchInfection = [&, target](bool succeeded, unsigned mask) {
                 active();
@@ -1734,7 +1739,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto address = (*candidate.plotInfections)[index - 1];
             candidate.randomSeed = random.state();
             const auto result = invokePlotProgram(content, candidate, &schedule,
-                {address, "Faith", static_cast<float>(version), PlotTrace::Idle, true}, cancellation);
+                {address, "Faith", static_cast<float>(version), {PlotTrace::Idle}, true}, cancellation);
             require(result.has_value(), "No selected Faith program rule");
             effects.merge(result->effects);
             random = SessionRandom(candidate.randomSeed);
@@ -2224,7 +2229,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
             exports.at("execute").arguments == std::vector{Integer, String, String, Number, Integer} &&
             exports.at("execute").result == Nil, "Plot program requires a schedule and stateless execute callback");
     const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(invocation.address),
-        std::string(invocation.title), double(invocation.version), std::int64_t(invocation.trace)};
+        std::string(invocation.title), double(invocation.version), std::int64_t(invocation.context.trace)};
     SessionComputer *target = nullptr;
     if (supportsCleanup) {
         require(candidate.companyWorld.has_value(), "Program execution requires a computer world");
@@ -2234,7 +2239,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
         target = &*found;
     }
     return runPlot(content, programTarget, "execute", candidate, *schedule, args,
-                   {.programComputer = target, .sceneFaith = invocation.sceneFaith,
+                   {.programComputer = target, .programSecurity = invocation.context.security, .sceneFaith = invocation.sceneFaith,
                     .recordTracer = tracer && !invocation.sceneFaith,
                     .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
                     .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,
@@ -2243,9 +2248,9 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
 }
 }
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
+                                 const FileData &program, PlotProgramContext context, ScriptCancellation cancellation) {
     auto *schedule = candidate.worldSchedule ? &*candidate.worldSchedule : nullptr;
-    const auto result = invokePlotProgram(content, candidate, schedule, {address, program.title, program.version, trace},
+    const auto result = invokePlotProgram(content, candidate, schedule, {address, program.title, program.version, context},
                                           std::move(cancellation));
     if (!result) return {};
     selectPlotSceneDispatch(content, *schedule);

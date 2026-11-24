@@ -1059,7 +1059,7 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                 candidate.plotInfectionAttempts = 0;
                 const auto file = FileData{"Revelation", 2, 2, 0, 0, version};
                 const auto before = candidate;
-                const auto result = runPlotProgram(*f.shared->content, candidate, address, file, trace);
+                const auto result = runPlotProgram(*f.shared->content, candidate, address, file, {trace});
                 const int exposure = trace == PlotTrace::Traced ? 0 : int(3 - enabled) - (trace == PlotTrace::Tracing ? 1 : 0);
                 const bool infected = exposure > 0;
                 const bool stopped = infected && version <= 1;
@@ -1083,7 +1083,7 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                 } else require(candidate.news->empty(), "Timed infection produced an immediate report");
                 if (infected) {
                     const auto accepted = candidate;
-                    require(!runPlotProgram(*f.shared->content, candidate, address, file, trace).disconnect && candidate.sameWorld(accepted),
+                    require(!runPlotProgram(*f.shared->content, candidate, address, file, {trace}).disconnect && candidate.sameWorld(accepted),
                             "Already infected computer acquired a second launch attempt");
                 }
             }

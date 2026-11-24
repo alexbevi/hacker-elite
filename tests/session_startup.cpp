@@ -2371,13 +2371,87 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     verifyDarwinDelivery(game, content, storage, reader, mission);
 }
 
-struct TracerCopierView final : FileCopierPresentation {
+class CampaignCopier final : public FileCopierPresentation {
+public:
+    CampaignCopier(GameSession &game, const ContentSet &content, const Resources::Reader &reader)
+        : _game(game) {
+        GatewayDefinitions definitions;
+        definitions.load(reader.read("data/gatewaydefs.txt"));
+        const auto handle = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
+        require(handle.has_value(), "Could not launch File Copier for the campaign program");
+        _handle = *handle;
+    }
+    void select() { _game.tasks()->select(_handle); }
+    TaskHandle handle() const { return _handle; }
+    void waitFor(FileCopierPhase phase) {
+        for (unsigned ticks = 0; ticks < 512; ++ticks) {
+            const auto *work = _game.fileCopier(_handle);
+            require(work, "Campaign transfer lost File Copier");
+            if (work->phase == phase) return;
+            _now += 100;
+            _game.updateTasks([&] { return _now; });
+        }
+        require(false, "Campaign transfer stalled");
+    }
+    FileId upload(std::string_view target, std::int32_t localSlot) {
+        auto &world = *_game.state();
+        const auto local = *world.gateway.files.atMemory(localSlot);
+        select();
+        auto source = _game.prepareGatewayFileTarget({local.id, localSlot});
+        _game.commitFileTarget(source);
+        waitFor(FileCopierPhase::Destination);
+        const auto remoteSlot = world.findHost(target)->files->findPlacement(local.data);
+        require(remoteSlot.has_value(), "The campaign target could not fit the program");
+        auto install = _game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
+        require(install.outcome() == FileTargetOutcome::Copier, "File Copier could not target the campaign file bank");
+        _game.commitFileTarget(install);
+        const auto *installed = world.findHost(target)->files->atMemory(*remoteSlot);
+        require(installed && installed->data == local.data && world.gateway.files.find(local.id),
+                "The upload lost the program or removed the gateway copy");
+        return installed->id;
+    }
+
+private:
     struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
     bool active() const noexcept override { return true; }
     std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
         return std::make_unique<Commit>();
     }
+    GameSession &_game;
+    TaskHandle _handle;
+    std::uint32_t _now = 0;
 };
+
+void connectCampaignConsole(GameSession &game, const ContentSet &content, const std::string &target,
+                            std::string_view relayName) {
+    auto &world = *game.state();
+    const auto &computers = world.companyWorld->computers;
+    const auto relay = std::ranges::find(computers, relayName, &SessionComputer::name);
+    require(relay != computers.end(), "The fixture lacks the campaign target's public relay");
+    auto route = game.prepareConnection({"127.0.0.1", relay->address, target}, true, content);
+    require(route.connected(), "The campaign target was unreachable");
+    game.commitConnection(route);
+    const auto accounts = world.findComputer(target)->accounts();
+    const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
+    require(admin != accounts.end(), "The campaign target lacks its administrator");
+    auto login = game.prepareAuthentication(admin->name, admin->password);
+    require(login.has_value(), "The fixture credentials could not open the campaign Console");
+    game.commitAuthentication(*login);
+
+    // Supply the equipment for the guarded upload without changing the target's security settings.
+    const auto &systems = world.findComputer(target)->security.systems;
+    const auto firewall = std::ranges::find(systems, 2, &SecuritySystemState::type);
+    require(firewall != systems.end() && firewall->enabled, "The campaign target lacks an enabled firewall");
+    world.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    require(world.gateway.files.insert({"Firewall_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
+            "The gateway could not fit Firewall Bypass");
+    const auto bypass = game.runInstalledSoftware("Firewall_Bypass", 5, content, "en");
+    require(bypass.has_value(), "Could not launch Firewall Bypass for the campaign transfer");
+    game.tasks()->select(*bypass);
+    require(game.targetSecurityBypass(*bypass, target, static_cast<std::size_t>(firewall - systems.begin())) &&
+                game.securityBypass(*bypass)->effective,
+            "Firewall Bypass could not open the campaign file bank");
+}
 
 void installIssuedTracer(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
                          const SessionMission &mission) {
@@ -2394,78 +2468,26 @@ void installIssuedTracer(GameSession &game, const ContentSet &content, const Res
     require(login.has_value(), "The reopened Tracer File Server grant did not authenticate");
     game.commitAuthentication(*login);
 
-    GatewayDefinitions definitions;
-    definitions.load(reader.read("data/gatewaydefs.txt"));
-    const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
-    require(copier.has_value(), "Could not launch File Copier for Tracer");
-    auto view = std::make_shared<TracerCopierView>();
-    game.attachFileCopier(*copier, view);
-    game.tasks()->select(*copier);
-    std::uint32_t now = 0;
-    const auto waitForPhase = [&](FileCopierPhase phase) {
-        for (unsigned ticks = 0; ticks < 512; ++ticks) {
-            const auto *work = game.fileCopier(*copier);
-            require(work, "Tracer transfer lost File Copier");
-            if (work->phase == phase) return;
-            now += 100;
-            game.updateTasks([&] { return now; });
-        }
-        require(false, "Tracer transfer stalled");
-    };
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    copier->select();
     auto download = game.prepareRemoteFileTarget(FileSelection{issued.id, 0, FileTargetPosition{15, 140}});
     require(download.outcome() == FileTargetOutcome::Copier, "File Copier could not target the issued Tracer");
     game.commitFileTarget(download);
-    waitForPhase(FileCopierPhase::Destination);
+    copier->waitFor(FileCopierPhase::Destination);
     const auto localSlot = world.gateway.files.findPlacement(issued.data);
     require(localSlot.has_value(), "The gateway could not fit Tracer");
     auto store = game.prepareGatewayFileTarget({{}, *localSlot});
     game.commitFileTarget(store);
-    waitForPhase(FileCopierPhase::Source);
+    copier->waitFor(FileCopierPhase::Source);
     const auto *localFile = world.gateway.files.atMemory(*localSlot);
     require(localFile && localFile->data == issued.data && world.findHost(source)->files->find(issued.id),
             "The download lost the issued Tracer or removed its source");
-    const auto localId = localFile->id;
 
-    const auto &computers = world.companyWorld->computers;
-    const auto relay = std::ranges::find(computers, "ARC Public Access Server", &SessionComputer::name);
-    require(relay != computers.end(), "The Tracer fixture lacks the ARC public relay");
-    auto arcDial = game.prepareConnection({"127.0.0.1", relay->address, target}, true, content);
-    require(arcDial.connected(), "The Tracer assignment target was unreachable");
-    game.commitConnection(arcDial);
-    const auto accounts = world.findComputer(target)->accounts();
-    const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
-    require(admin != accounts.end(), "The Tracer assignment target lacks its administrator");
-    auto arcLogin = game.prepareAuthentication(admin->name, admin->password);
-    require(arcLogin.has_value(), "The fixture credentials could not open the ARC Console");
-    game.commitAuthentication(*arcLogin);
-
-    // Supply the equipment for the guarded upload without changing the target's security settings.
-    const auto &systems = world.findComputer(target)->security.systems;
-    const auto firewall = std::ranges::find(systems, 2, &SecuritySystemState::type);
-    require(firewall != systems.end() && firewall->enabled, "The ARC fixture lacks an enabled firewall");
-    world.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
-    require(world.gateway.files.insert({"Firewall_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
-            "The gateway could not fit Firewall Bypass");
-    const auto bypass = game.runInstalledSoftware("Firewall_Bypass", 5, content, "en");
-    require(bypass.has_value(), "Could not launch Firewall Bypass for Tracer");
-    game.tasks()->select(*bypass);
-    require(game.targetSecurityBypass(*bypass, target, static_cast<std::size_t>(firewall - systems.begin())) &&
-                game.securityBypass(*bypass)->effective,
-            "Firewall Bypass could not open the ARC file bank");
-    game.tasks()->select(*copier);
-    auto upload = game.prepareGatewayFileTarget({localId, *localSlot});
-    game.commitFileTarget(upload);
-    waitForPhase(FileCopierPhase::Destination);
-    const auto remoteSlot = world.findHost(target)->files->findPlacement(issued.data);
-    require(remoteSlot.has_value(), "The ARC target could not fit Tracer");
-    auto install = game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
-    require(install.outcome() == FileTargetOutcome::Copier, "File Copier could not target the ARC file bank");
-    game.commitFileTarget(install);
-    const auto *installed = world.findHost(target)->files->atMemory(*remoteSlot);
-    require(installed && installed->data == issued.data && world.gateway.files.find(localId),
-            "The upload lost Tracer or removed the gateway copy");
+    connectCampaignConsole(game, content, target, "ARC Public Access Server");
+    const auto installed = copier->upload(target, *localSlot);
     auto concealedBank = *world.findHost(target)->files;
-    require(concealedBank.erase(installed->id), "The expected concealment lost the uploaded file");
+    require(concealedBank.erase(installed), "The expected concealment lost the uploaded file");
 
     constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User,
                                     .program = "revelationtracer"};
@@ -2492,7 +2514,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     };
     const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
     auto wrongAddress = world;
-    require(runPlotProgram(content, wrongAddress, source, program, PlotTrace::Idle).ran && wrongAddress.plotTracerAddress == source,
+    require(runPlotProgram(content, wrongAddress, source, program, {PlotTrace::Idle}).ran && wrongAddress.plotTracerAddress == source,
             "The issued program did not record the wrong test destination");
     auto unrelated = claim;
     unrelated.body = "I ran RevelationTracer.";
@@ -3199,7 +3221,8 @@ void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const
     require(!replay.handled && !replay.retain && restored.sameWorld(world), "Arunmor paid the same offer twice");
 }
 
-void verifyArcSettlement(const ContentSet &content, const SessionState &world, const FileData &program) {
+void verifyArcSettlement(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
+                         const FileData &program) {
     const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
     const auto site = std::ranges::find(world.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
     const auto assignment = std::ranges::find(world.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission);
@@ -3235,14 +3258,74 @@ void verifyArcSettlement(const ContentSet &content, const SessionState &world, c
                 unavailable.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
             "ARC did not report a missing target before settlement");
 
-    auto infected = world;
-    require(runPlotProgram(content, infected, site->address, program, PlotTrace::Idle).ran &&
-                infected.findComputer(site->address)->revelationVersion == program.version,
-            "The delivered ARC program did not produce the settlement evidence");
+    // The launcher runs in a private fixture directory. Keep this branch separate
+    // so its paid save cannot replace the checkpoint for the Arunmor counteroffer.
+    const auto directory = fs::current_path() / "maiden-flight-arc";
+    require(fs::create_directory(directory), "Could not create the Maiden Flight save branch");
+    auto profile = world.profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles profiles(directory);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Could not write the Maiden Flight profile checkpoint");
+    const SessionStorage storage(directory);
+    auto checkpoint = world;
+    checkpoint.generation = 0;
+    storage.save(checkpoint, content);
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(world), "Maiden Flight's issued program changed on reopen");
+    GameSession game;
+    game.publish(opening, content);
+    auto &active = *game.state();
+    const auto target = site->address;
+    connectCampaignConsole(game, content, target, "Arunmor Public Access Server");
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    const auto &gatewayFiles = active.gateway.files;
+    const auto issued = std::ranges::find_if(gatewayFiles.entries(), [&](const auto &file) {
+        return file && file->data == program;
+    });
+    require(issued != gatewayFiles.entries().end(), "The ARC attachment is missing from gateway memory");
+    const auto slot = gatewayFiles.memoryIndex(static_cast<std::int32_t>(issued - gatewayFiles.entries().begin()));
+    require(slot >= 0, "The ARC attachment has no gateway memory slot");
+    copier->upload(target, slot);
+    const auto &trace = game.security()->progress;
+    require(trace.tracing && trace.cursor == 0, "Maiden Flight did not reach the launch with an active trace");
+
+    constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User,
+                                    .program = "revelation"};
+    auto run = game.prepareConsole(launch);
+    require(run.outcome() == ConsoleOutcome::Disconnected &&
+                active.connected && active.findComputer(target)->revelationVersion == 0.0f,
+            "The Arunmor Console did not stage the ARC launch and disconnect");
+    game.commitConsole(run);
+    const auto *host = active.findComputer(target);
+    require(!active.connected && !host->running && host->revelationVersion == program.version &&
+                host->revelationDate == active.date && active.findHost(target)->files->formatted() &&
+                std::ranges::count(*active.plotInfections, target) == 1,
+            "The issued Revelation did not produce the saved Maiden Flight infection");
+    game.save(storage, content);
+    auto infectedSave = prepareSession(storage, content, active.profile, {}, {}, nullptr, reader);
+    require(infectedSave.state()->sameWorld(active), "The Maiden Flight infection changed on reopen");
+    game.publish(infectedSave, content);
+    auto &paid = *game.state();
+    ++paid.date;
+    paid.worldNextUpdate = paid.date - 1;
+    auto infected = paid;
+    auto queued = game.prepareMailSend(reply, "en");
+    require(queued.outcome() == MailAdmission::Queued, "The Maiden Flight claim was not queued");
+    game.commitMailSend(queued);
+    const auto claimId = paid.mail->pending.back().id;
     SessionRandom random(infected.randomSeed);
     const auto successor = infected.date + 3600 * (2 + random.draw(0, 5));
+    const auto mailOnly = deliver(infected);
+    require(mailOnly.randomSeed == random.state() && campaignEvent(mailOnly, {3, 1}).date == successor,
+            "The Maiden Flight reply changed its one-draw deadline");
     const auto scoreDelta = static_cast<std::int32_t>(assignment->difficulty);
-    const auto paid = deliver(infected);
+    auto payment = game.prepareWorldUpdate();
+    require(paid.account == infected.account && paid.missions == infected.missions,
+            "Maiden Flight settled before the mail commit");
+    game.commitSecurity(payment);
+    const auto next = campaignEvent(paid, {3, 1}).date;
     require(paid.plotPhase == PlotScene{2, 4} && paid.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
                 paid.campaignProgramVersion("revelation") == 1.0f && paid.campaignProgramVersion("faith") == 0.1f &&
                 paid.account.balance == infected.account.balance + assignment->payment &&
@@ -3250,12 +3333,15 @@ void verifyArcSettlement(const ContentSet &content, const SessionState &world, c
                 paid.mail->neuromancerScore == infected.mail->neuromancerScore - scoreDelta &&
                 paid.progress->completedObjectives.contains(5) && paid.missions.size() + 1 == infected.missions.size() &&
                 std::ranges::none_of(paid.missions, [&](const auto &mission) { return mission.id == assignment->id; }) &&
-                std::ranges::count_if(paid.messages, ack) == 1 && paid.randomSeed == random.state() &&
-                campaignEvent(paid, {3, 1}).date == successor && campaignEvent(paid, {2, 2}) == arunmorLaunch &&
+                std::ranges::none_of(paid.mail->pending, [&](const auto &item) { return item.id == claimId; }) &&
+                std::ranges::count_if(paid.messages, ack) == 1 &&
+                next >= paid.date + 2 * 3600 && next <= paid.date + 7 * 3600 &&
+                campaignEvent(paid, {2, 2}) == arunmorLaunch &&
                 campaignEvent(paid, {2, 3}) == counteroffer,
             "ARC did not settle the earned objective and save its one-draw successor alongside the pending scenes");
-    auto restored = decodeSessionRecord(encodeSessionRecord(paid, content), paid.profile, content);
-    selectPlotSceneDispatch(content, *restored.worldSchedule);
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, paid.profile, {}, {}, nullptr, reader);
+    const auto &restored = *saved.state();
     require(restored.sameWorld(paid), "ARC settlement changed on reload");
     const auto replay = deliver(restored);
     require(replay.plotPhase == restored.plotPhase && replay.account == restored.account &&
@@ -3271,7 +3357,7 @@ void verifyArcSettlement(const ContentSet &content, const SessionState &world, c
             "A positive target without an assignment failed to advance the story or received a reward");
 }
 
-void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
+void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
     const SessionDraft reply{"internal@ARC.net", "Inquiry reply", "I received your message.", {}};
@@ -3355,7 +3441,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
     selectPlotSceneDispatch(content, *restored.worldSchedule);
     require(restored.sameWorld(world) && campaignEvent(restored, {2, 3}) == deadline,
             "The Maiden Flight delivery or counteroffer deadline changed on reload");
-    verifyArcSettlement(content, restored, program);
+    verifyArcSettlement(content, reader, restored, program);
 
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
@@ -3488,7 +3574,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     auto arcOpening = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     GameSession arc;
     arc.publish(arcOpening, content);
-    verifyMaidenFlight(arc, content);
+    verifyMaidenFlight(arc, content, reader);
     game.publish(reopened, content);
     verifyAct2Launch(game, content, storage, reader);
 }

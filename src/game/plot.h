@@ -47,6 +47,11 @@ bool revelationReleased(const ContentSet &content, const SessionState &state);
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation = {});
 enum class PlotTrace { Idle, Tracing, Traced };
+struct PlotProgramContext {
+    PlotTrace trace;
+    // Borrowed for the command. The active connection can have transient bypasses.
+    const SecurityComputer *security = nullptr;
+};
 void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotTrace trace,
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 struct PlotProgramResult {
@@ -55,5 +60,5 @@ struct PlotProgramResult {
     bool tracerInstalled = false;
 };
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation = {});
+                                 const FileData &program, PlotProgramContext context, ScriptCancellation cancellation = {});
 }

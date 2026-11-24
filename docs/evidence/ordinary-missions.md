@@ -344,9 +344,13 @@ assignment, adds its difficulty to Uplink, removes the assignment, records
 bit 5 and subtracts the difficulty from Neuromancer for the ARC contact.
 The caller acknowledges the operation whether or not an assignment paid.
 It sets faction -1, phase `(2, 4)`, Revelation 1.0 and Faith 0.1, and inserts
-`(3, 1)` after `RandomNumber(6) + 2` hours. It leaves prior events queued. The
-startup check earns the infection through the shipped program, submits the
-claim through mail, and checks both earlier deadlines and the saved result.
+`(3, 1)` after `RandomNumber(6) + 2` hours. It leaves prior events queued.
+The startup check reopens a separate ARC campaign branch with the issued
+mail attachment in gateway memory. The fixture supplies Arunmor credentials,
+Connection Analysis and Firewall Bypass. File Copier uploads the attachment
+through the public relay, and Console RUN shuts down the target and disconnects.
+After reopening the infected save, the check claims payment through mail and
+reopens the settled result with both earlier deadlines still queued.
 
 ### Act 2 inquiry transition
 
@@ -3709,7 +3713,10 @@ file and trace facts on this checked world candidate.
 
 For a clean target, `RunRevelation` `0x0814e470` computes exposure 1 when
 all systems run, 2 when some run and 3 when none run and at least one exists.
-An active trace subtracts one. A completed trace sets it to zero. The wrapper
+`Security::NumRunningSystems` `0x0811e420` counts slots with enabled byte
+`+0x0c` set and bypass byte `+0x0d` clear in Linux revision
+`1792877132011:57ded7a6:28`. An active trace subtracts one. A completed
+trace sets it to zero. The wrapper
 increments `+0x24c` before calling `0x0814d5d0`. Positive exposure calls
 `Computer::InfectWithRevelation` `0x08109d00` and then records the address in
 `Infected`. At version 1.0 or below, the computer mutation stops the host,
@@ -3720,7 +3727,9 @@ headline group using the signed attempt counter and the details using exposure.
 The wrapper then disconnects and resets the matching Player route.
 
 The default launch rule uses those outcomes and original catalog text.
-The checked console candidate stages the report and infection before using the
+Console supplies the live security description to the rule. The Maiden Flight
+check reaches the launch with an active trace and a bypassed firewall. The
+checked console candidate stages the report and infection before using the
 shared disconnect publisher. Desktop preflights the destination screen.
 The default offline recovery clears a tracked infection on the later sweep.
 
