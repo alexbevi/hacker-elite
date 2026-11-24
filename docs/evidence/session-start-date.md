@@ -620,10 +620,56 @@ starter gates.
 The comparison verifies branch selection and whether the attempt reached
 offer insertion. Matching specific employers, targets, files and payment
 terms requires supplying each factory with the captured inputs. The
+[ALL-file theft replay](#matching-scheduled-all-file-theft-offers),
 [ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers),
 [record offer replay](#matching-scheduled-record-change-offers) and
 [financial offer replay](#matching-scheduled-financial-offers) compare
 those offers on matched inputs.
+
+#### Matching scheduled ALL-file theft offers
+
+A windowed macOS 1.6.9 run reproduced all 86,354 opening draw records.
+Three scheduled rank-0 attempts took the ALL-file branch from
+`0x1001043b0` to `0x100106d80`. Each used a 127-entry company index and
+114-entry mask-`0x46` target pool. The company draws rejected seven entries
+before accepting the three employers. Each selected source had a different
+owner from its employer. Ghidra macOS revision `1792887617858:2b0e7620:3`.
+
+| Sweep | Source | Category | Files / size (GQ) | Payment | Viewing / acceptance rank |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | Internal Services | Software | 7 / 71 | 6,500 | 5 / 6 |
+| 3 | LAN | Corporate | 7 / 71 | 10,100 | 7 / 8 |
+| 17 | Internal Services | Corporate | 8 / 77 | 7,500 | 5 / 6 |
+
+The delivery factory at `0x100139b70` created an empty type-0 server with
+100 GQ for each offer. The caller added one security-3 temporary account
+at `0x100106f73` and attached one grant at `0x100107a4e`. The probe read
+source files at insertion `0x100107113` and before the shuffle at
+`0x100107170`. After board insertion at `0x100107a75`, all three offers
+had the current date and linked the source first. Sweeps 1 and 17
+inserted at the head. Sweep 3 followed an equal-date offer.
+
+The standalone `MissionGeneration::generate` dispatcher used the captured
+selected hosts, source files, and employer and target positions, with
+synthetic names elsewhere in the candidate indexes. A synthetic mask
+accepted each captured final delivery coordinate after the observed number
+of attempts. A synthetic 2,500-word list preserved the password draw
+bound and selected slot.
+
+macOS used the four address and username draws in forward order. The
+replay supplied them in reverse to the Linux-based rule. It also translated
+each set of 128 macOS shuffle draws into equivalent dense Linux swaps.
+These adaptations mapped 845 native constructor draws to 559 replay
+inputs, in addition to the 19 dispatcher draws.
+
+The replay matched 22 new and 27 retained source files, including order,
+memory placement and capacity. It matched the delivery coordinates,
+address, name, temporary username and security level, and the empty
+delivery bank. The offer grant resolved to that account using the
+synthetic word. The typed objective, terms, links, date and board
+position matched in every case. This covers the three scheduled offers
+and their server births. Reuse, delivery-bank growth and separate initial
+offers need their own matched inputs.
 
 #### Matching scheduled ALL-file deletion offers
 

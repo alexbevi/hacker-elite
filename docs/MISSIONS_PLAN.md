@@ -32,14 +32,17 @@ and [financial missions](evidence/financial-missions.md).
   identifies which callbacks consume draws and checks the Linux mission cadence
   across standalone warm-up. The [generation comparison](evidence/session-start-date.md#comparing-scheduled-mission-generation-during-warm-up)
   counts family and subtype selections and resulting offers for both runs.
+  The [ALL-file theft replay](evidence/session-start-date.md#matching-scheduled-all-file-theft-offers)
+  matches all three retail offers, their source files and delivery-server
+  births.
   The [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches all five retail offers and the contents and placement of their files.
   The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
   matches the eleven scheduled academic, social security and criminal offers.
   The [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
   matches all four scheduled type-3 offers and both transfers seeded by them.
-  The scheduled ALL-file theft, single-file theft and single-file deletion
-  offers still need matched inputs.
+  The eight scheduled single-file theft and deletion offers still need
+  matched inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

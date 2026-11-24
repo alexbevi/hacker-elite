@@ -189,6 +189,8 @@ and [test-selection policy](TESTING.md).
   comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)
   checks the dispatched deadlines, measured draw spans and final queues,
   including standalone's Linux-style second pass. The
+  [ALL-file theft replay](evidence/session-start-date.md#matching-scheduled-all-file-theft-offers)
+  matches all three offers, source banks and delivery-server births. The
   [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches the five offers and file banks on the captured inputs. The
   [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
