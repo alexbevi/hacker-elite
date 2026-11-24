@@ -182,6 +182,8 @@
     },
     "plot.launch.headline.first": "First report of the infection program",
     "plot.launch.headline.second": "Second report of the infection program",
+    "plot.launch.headline.company.first": {"format": "icu-mf1", "text": "Unidentified infection reported at {company}", "arguments": {"company": "string"}},
+    "plot.launch.headline.company.second": {"format": "icu-mf1", "text": "Second Revelation incident reported at {company}", "arguments": {"company": "string"}},
     "plot.launch.headline.later": "Another infection attempt reported",
     "plot.launch.details.blocked": {"format": "icu-mf1", "text": "Administrators at {company} contained the infection on {computer} before it caused significant damage.", "arguments": {"computer": "string", "company": "string"}},
     "plot.launch.details.protected": {"format": "icu-mf1", "text": "The infection wiped most of the files and logs on {computer} at {company}. Administrators stopped it there.", "arguments": {"computer": "string", "company": "string"}},

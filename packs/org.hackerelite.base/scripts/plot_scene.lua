@@ -176,6 +176,15 @@ local function faction()
     return host.campaign_state_get("faction", unaligned)
 end
 
+local function infect_and_report(address, version)
+    local attempts = host.infection_attempts()
+    local headline = attempts >= 0 and attempts < 2 and "company.first" or attempts == 2 and "company.second" or "later"
+    local report = "org.hackerelite.base:plot.launch."
+    local stop_computer, format_files, clear_logs = 1, 2, 4
+    host.infect_computer_effects_with_news(address, version, stop_computer | format_files | clear_logs,
+        report .. "headline." .. headline, report .. "details.partial", headline ~= "later")
+end
+
 local function launch_arunmor_infection(date)
     host.set_campaign_phase(2, 2)
     local alignment = faction()
@@ -186,12 +195,7 @@ local function launch_arunmor_infection(date)
         return
     end
     host.count_infection_attempt()
-    local attempts = host.infection_attempts()
-    local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
-    local report = "org.hackerelite.base:plot.launch."
-    local stop_computer, format_files, clear_logs = 1, 2, 4
-    host.infect_computer_effects_with_news(target, 1.0, stop_computer | format_files | clear_logs,
-        report .. "headline." .. order, report .. "details.partial")
+    infect_and_report(target, 1.0)
     host.set_campaign_program_version("faith", 0.2)
     host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
 end
@@ -477,12 +481,7 @@ end
 local function launch_revelation_at_random_site(version)
     local target = host.choose_infection_target(6)
     if version <= 1.0 then
-        local attempts = host.infection_attempts()
-        local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
-        local report = "org.hackerelite.base:plot.launch."
-        local stop_computer, format_files, clear_logs = 1, 2, 4
-        host.infect_computer_effects_with_news(target, version, stop_computer | format_files | clear_logs,
-            report .. "headline." .. order, report .. "details.partial")
+        infect_and_report(target, version)
     else
         host.infect_computer_effects(target, version, 0)
     end

@@ -13,9 +13,9 @@ local function launch(version, trace)
     host.launch_infection_effects(exposure > 0, effects)
     if version <= 1 then
         local attempts = host.infection_attempts()
-        local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
-        host.infection_news("org.hackerelite.base:plot.launch.headline." .. order,
-            "org.hackerelite.base:plot.launch.details." .. launch_details[exposure + 1])
+        local headline = attempts >= 0 and attempts < 2 and "company.first" or attempts == 2 and "company.second" or "later"
+        host.infection_news("org.hackerelite.base:plot.launch.headline." .. headline,
+            "org.hackerelite.base:plot.launch.details." .. launch_details[exposure + 1], headline ~= "later")
     end
 end
 

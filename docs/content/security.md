@@ -1768,6 +1768,22 @@ File Servers. The [CounterAttack recovery](sessions.md#revelation-deadline-and-c
 settles eligible cleanup and queues the later report.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)
 
+### Revelation report headlines
+
+`campaign-infection-headlines-v1` requires `plot-program-v4` or
+`plot-scene-v41`. It adds `include_company: boolean` as the last argument to
+`infection_news` and to the scene's infection-with-news host. When true,
+the headline key must accept the target's `company` as a named string.
+When false, the headline takes no arguments. Runtime v446 adds these
+bindings. Providers without the feature use the two-argument Console host
+and the five-argument scene host.
+
+The base rules name the company at attempt totals zero, one and two.
+Totals zero and one use the first-report title. Later reports and reports
+from saves with unknown totals use the general title. The first and second
+company titles have distinct catalog keys. The earlier plain keys still
+render saved reports and support providers with the earlier bindings.
+
 ### Tracer installation
 
 `plot-tracer-install-v1` requires `plot-program-v4` and adds

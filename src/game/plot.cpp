@@ -391,6 +391,7 @@ struct PlotHosts {
     bool agentHomeEffects = false;
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
+    bool infectionHeadlines = false;
     bool publishVersionReport = false;
     bool specialProgramDelivery = false;
     bool expireSpecialOffer = false;
@@ -473,10 +474,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         candidate.news->insert(candidate.news->begin(), {candidate.date, integer(args[0]), {}, {},
             sceneText(args[1], 127), sceneText(args[2], 16383, std::move(details))});
     };
-    const auto appendInfectionNews = [&](const SessionComputer &target, const ScriptValue &headline, const ScriptValue &details) {
+    const auto appendInfectionNews = [&](const SessionComputer &target, std::span<const ScriptValue> args) {
         require(candidate.news && candidate.news->size() < 4096, "Infection news history is unavailable or full");
+        MessageArguments headline;
+        if (args.size() == 3 && std::get<bool>(args[2])) headline.emplace("company", target.company);
         candidate.news->insert(candidate.news->begin(), {candidate.date, 6, target.address, {},
-            sceneText(headline, 127), sceneText(details, 16383, {{"company", target.company}, {"computer", target.name}})});
+            sceneText(args[0], 127, std::move(headline)),
+            sceneText(args[1], 16383, {{"company", target.company}, {"computer", target.name}})});
     };
     std::vector<ScriptHostFunction> hosts{
         {"random", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -1578,11 +1582,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     return {};
                 }});
             }
-            hosts.push_back({"infection_news", {String, String}, Nil, [&, target](auto args) -> ScriptValue {
+            std::vector headlineArgs{String, String};
+            if (capabilities.infectionHeadlines) headlineArgs.push_back(Boolean);
+            hosts.push_back({"infection_news", std::move(headlineArgs), Nil, [&, target](auto args) -> ScriptValue {
                 active();
                 require(launched && !launchReported, "Infection news requires one unreported launch");
                 launchReported = true;
-                appendInfectionNews(*target, args[0], args[1]);
+                appendInfectionNews(*target, args);
                 return {};
             }});
         }
@@ -1707,12 +1713,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return infectComputer(args, mask(args[2])) != nullptr;
         }});
         if (capabilities.sceneInfectionNews) {
+            std::vector infectionArgs{String, Number, effectsArgument, String, String};
+            if (capabilities.infectionHeadlines) infectionArgs.push_back(Boolean);
             hosts.push_back({explicitEffects ? "infect_computer_effects_with_news" : "infect_computer_with_news",
-                    {String, Number, effectsArgument, String, String}, Boolean,
+                    std::move(infectionArgs), Boolean,
                     [&, infectComputer, mask](auto args) -> ScriptValue {
                 const auto *target = infectComputer(args, mask(args[2]));
                 if (!target) return false;
-                appendInfectionNews(*target, args[3], args[4]);
+                appendInfectionNews(*target, args.subspan(3));
                 return true;
             }});
         }
@@ -2245,7 +2253,8 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
                     .recordTracer = tracer && !invocation.sceneFaith,
                     .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
                     .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,
-                    .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
+                    .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
+                    .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1")},
                    std::move(cancellation));
 }
 }
@@ -2328,6 +2337,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
+                    .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,

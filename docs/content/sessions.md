@@ -1169,7 +1169,9 @@ to clear the log bank. `0` starts an infection without those immediate
 changes. The engine validates the selected banks and applies the effects
 before the outbreak callback. The same effect mask applies to the
 [console launch](security.md#selected-console-programs). Runtime v412
-adds these bindings.
+adds these bindings. With `campaign-infection-headlines-v1`, the
+infection-with-news host takes the same trailing company flag as
+[Console](security.md#revelation-report-headlines).
 
 Act 2 scene 2 counts one attempt and launches Revelation 1.0 at Arunmor
 Internal Services when the Player has no saved faction choice. An existing

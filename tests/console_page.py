@@ -128,8 +128,13 @@ end}''')
                                      messages={disconnect_body: message('')}, replaces=[disconnect_body])
         bad['dependencies'] = {'org.hackerelite.base': model['version']}
         write_json(root / 'bad-disconnect/manifest.json', bad)
-        for name, outcome in [('launch-custom', 'host.launch_infection(false, true); return nil'),
-                              ('launch-error', 'host.launch_infection(true, true); error("late launch failure")')]:
+        for name, outcome in [
+            ('launch-custom', 'host.launch_infection(false, true); return nil'),
+            ('launch-legacy-news', 'host.launch_infection(false, true); '
+             'host.infection_news("org.hackerelite.base:plot.launch.headline.first", '
+             '"org.hackerelite.base:plot.launch.details.blocked"); return nil'),
+            ('launch-error', 'host.launch_infection(true, true); error("late launch failure")'),
+        ]:
             folder = root / name
             launch = gameplay_pack(folder)
             launch['requires'].append('plot-program-v4')

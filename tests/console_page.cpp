@@ -1078,9 +1078,12 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                 if (version <= 1) {
                     require(candidate.news->size() == 1, "Immediate launch omitted its report");
                     const auto &report = candidate.news->front();
+                    const auto &headline = std::get<SessionText>(report.headline);
                     require(report.type == 6 && report.data1 == address && report.details &&
-                                std::get<SessionText>(report.headline).key.ends_with(".first"),
-                            "Immediate launch published the wrong report metadata");
+                                headline.key == "org.hackerelite.base:plot.launch.headline.company.first" &&
+                                headline.arguments == MessageArguments{{"company", target.company}} &&
+                                formatSessionText(*f.shared->content, "en", headline).ends_with(target.company),
+                            "Immediate launch did not name the company in the first report");
                     const auto &details = std::get<SessionText>(*report.details);
                     const auto caption = formatSessionText(*f.shared->content, "en", details);
                     require(details.key.ends_with(reportDetails[std::size_t(exposure)]) &&
@@ -1201,7 +1204,7 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
 }
 void selectedLaunchChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     phase = "selected console infection";
-    for (const std::string_view pack : {"launch-custom", "launch-error"}) {
+    for (const std::string_view pack : {"launch-custom", "launch-legacy-news", "launch-error"}) {
         Fixture f(root, data, base, font, std::string(pack), {.programs = true, .extraPack = pack});
         f.connect();
         auto &state = *f.game.state();
@@ -1213,6 +1216,18 @@ void selectedLaunchChecks(const fs::path &root, const fs::path &data, const fs::
             try { (void)f.game.prepareConsole(request); }
             catch (const ScriptError &) { rejected = true; }
             require(rejected && state.sameWorld(before), "Late launch failure published staged infection or disconnect");
+            continue;
+        }
+        if (pack == "launch-legacy-news") {
+            auto command = f.game.prepareConsole(request);
+            f.game.commitConsole(command);
+            require(state.news->size() == 1, "The legacy launch host lost its report");
+            const auto &headline = std::get<SessionText>(state.news->front().headline);
+            require(headline.key == "org.hackerelite.base:plot.launch.headline.first" && headline.arguments.empty(),
+                    "The legacy provider's headline acquired company arguments");
+            f.game.save(*f.shared->sessions, *f.shared->content);
+            const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+            require(saved && saved->state.sameWorld(state), "The legacy headline failed to reopen");
             continue;
         }
         auto stale = f.game.prepareConsole(request);

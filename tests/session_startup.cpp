@@ -861,6 +861,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         candidate.setCampaignProgramVersion("faith", 2.0f);
         candidate.setCampaignProgramVersion("revelation", version);
+        candidate.plotInfectionAttempts = 1;
         candidate.speed = 3;
         const bool immediate = version <= 1.0f;
         const auto eligible = immediate ? std::span(targets) : std::span(targets).first(1);
@@ -897,15 +898,18 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             if (story.type != 6 || story.date != candidate.date || std::ranges::find(eligible, story.data1) == eligible.end())
                 return false;
             const auto *site = candidate.findComputer(story.data1);
+            const auto &headline = std::get<SessionText>(story.headline);
             const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
-            require(details && details->key == "org.hackerelite.base:plot.launch.details.partial" &&
+            require(headline.key == "org.hackerelite.base:plot.launch.headline.company.first" &&
+                        headline.arguments == MessageArguments{{"company", site->company}} &&
+                        details && details->key == "org.hackerelite.base:plot.launch.details.partial" &&
                         details->arguments == MessageArguments{{"company", site->company}, {"computer", site->name}},
                     "CounterAttack seed did not report damage to the named site and its neighbors");
             return true;
         });
         const auto delay = immediate ? 240u : 120u;
         require(candidate.plotInfections && candidate.plotInfections->size() == world.plotInfections.value_or(std::vector<std::string>{}).size() + eligible.size() &&
-                    stories == (immediate ? 3 : 0) && candidate.plotInfectionAttempts == world.plotInfectionAttempts &&
+                    stories == (immediate ? 3 : 0) && candidate.plotInfectionAttempts == 1 &&
                     candidate.randomSeed == draws.state() && deadlines(queue, world.date + delay, sequence, 5) &&
                     deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
                 "CounterAttack changed seeding attempts, news, draws or independent deadlines");
@@ -3085,9 +3089,11 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
         require(candidate.plotInfections && std::ranges::count(*candidate.plotInfections, target) == 1,
                 "The Arunmor launch did not track the target exactly once");
         const auto &story = candidate.news->front();
-        constexpr std::string_view headline = "org.hackerelite.base:plot.launch.headline.";
+        const auto &headline = std::get<SessionText>(story.headline);
+        const auto expected = ordinal == "later" ? MessageArguments{} : MessageArguments{{"company", "Arunmor"}};
         require(story.date == candidate.date && story.type == 6 && story.data1 == target && story.data2.empty() && story.details &&
-                    std::get<SessionText>(story.headline).key == std::string(headline) + std::string(ordinal) &&
+                    headline.key == std::string("org.hackerelite.base:plot.launch.headline.") + std::string(ordinal) &&
+                    headline.arguments == expected &&
                     std::get<SessionText>(*story.details).key == "org.hackerelite.base:plot.launch.details.partial" &&
                     std::get<SessionText>(*story.details).arguments ==
                         MessageArguments{{"company", "Arunmor"}, {"computer", "Arunmor Internal Services Machine"}},
@@ -3113,7 +3119,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     auto second = world;
     second.plotInfectionAttempts = 1;
     checkDeadline(second, run(second));
-    checkInfection(second, "second");
+    checkInfection(second, "company.second");
     require(second.plotInfectionAttempts == 2 && second.news->size() == world.news->size() + 1,
             "The report did not use the incremented attempt count");
 
@@ -3164,7 +3170,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     auto update = game.prepareWorldUpdate();
     require(world.sameWorld(liveBefore), "The Arunmor launch published before commit");
     game.commitSecurity(update);
-    checkInfection(world, "first");
+    checkInfection(world, "company.first");
     require(world.connected && world.route == route && world.plotPhase == PlotScene{2, 2} && world.campaignProgramVersion("faith") == 0.2f &&
                 world.plotInfectionAttempts == 1 && world.news->size() == liveBefore.news->size() + 1 &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {3, 1}).date >= world.date,

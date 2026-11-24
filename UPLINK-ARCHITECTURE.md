@@ -116,7 +116,8 @@ maps the delayed executable, infection launch and disconnection,
 version-dependent disinfection and tracer installation to selected campaign rules.
 Revelation launches and timed transmissions count enabled systems whose live
 bypass flag is clear. Low-version scene launches and Console share the
-exposure-specific [damage reports](docs/evidence/ordinary-missions.md#console-program-entry).
+[Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
+with exposure-specific details and company names in the first two headline groups.
 Console presents the Faith result from the computer's post-run infection version.
 [Revelation Tracker](docs/evidence/ordinary-missions.md#revelation-tracker)
 reads the saved infection list after its presentation delay.
