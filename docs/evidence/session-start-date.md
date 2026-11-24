@@ -374,6 +374,37 @@ Internal Services, mainframe, LAN, access terminals and stock before the
 bank wrapper adds its public bank. The standalone trace verified that
 order.
 
+##### Carrying the opening trace through ordinary companies
+
+A diagnostic probe at `f09acb4b` carried one candidate forward from the
+[fixed services](#rejoining-after-the-fixed-service-lan-graph). It removed
+the extra Linux name selection from the temporary ordinary-company rule
+and used the capture for the retained prefix and suffix. The first ordinary
+company matched all 761 draw requests, including its level-one LAN.
+
+The second company chose level-one radio layout 4 at draw 3,122. At
+3,125 the authored graph requested an easy password from five slots.
+The macOS level-one builder at `0x1000ff2c0` used the word selector at
+`0x1001153e0` with a bound of 2,500. Using portable draws for this graph
+and resuming at its file bank matched the rest of the second company.
+The third selected level-two choice 3 and repeated the fixed-site fork.
+
+The extended run used portable draws in 14 graph spans, including the
+fixed-site graph and the encountered authored level-one radio and upper
+layouts. After each graph the probe resumed reading the capture at the
+file-bank capacity draw. It matched 19,493 requests outside those spans
+and completed 22 ordinary companies. At draw 20,335, the first LAN log in
+company 23 requested a source from 126 locations. The macOS selector at `0x1001399e0`
+drew from 127. Its level-two layout selected a level-one dial-up subcluster.
+The modem builder at `0x1000fca30` placed the dial-up entry and inserted it
+in the location index through `0x10014b430`. The authored split route has
+no modem. Reinspection used macOS revision `1792887617858:2b0e7620:3`.
+
+The comparison reaches the log-source count on one candidate. The two
+builds also traverse their location trees differently, so equal bounds
+alone leave individual log sources unchecked. The probe stopped before
+the first save.
+
 ##### Comparing generated computer contents
 
 The macOS capture and the standalone run with matched company dimensions
