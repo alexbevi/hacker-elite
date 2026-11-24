@@ -1188,9 +1188,8 @@ matched all 31 Agent selections, all 27 exact offer positions and the four
 no-offer results. It requested assignment at the captured draw boundary,
 consumed all 382 draws and matched each attempt and successor deadline
 captured at `0x100144dcb` and `0x100144e65`. This comparison covers the
-selected decisions on matched inputs. The coupled replay still needs
-actor and board construction, assignment grants and the ensuing attempts
-on one evolving world.
+selected decisions on matched inputs. The [coupled replay](#matching-retail-npc-grants-and-queue-carryover)
+follows the resulting assignments and attempts.
 
 #### Comparing NPC attempts during warm-up
 
@@ -1226,6 +1225,38 @@ The final second pass queued one already-due attempt after detaching its
 due prefix. A separate probe published the first save, reopened it in a
 fresh process, and verified the same event sequence, deadline, Agent and
 queue head. The first live world update consumed that event and its head.
+
+#### Matching retail NPC grants and queue carryover
+
+A windowed macOS 1.6.9 capture at revision `1792887617858:2b0e7620:3`
+reproduced all 86,354 draw records. Around the call to `Agent::GiveMission`
+at `0x100144bbf`, the probe read the Agent's queue, links, codes and
+current-account selector. It captured link and code requests at
+`0x1000cee60` and `0x1000cf010`, and watched for a balance change at
+`0x10013c440`. The 27 assignments went to 16 Agents. Every recipient had
+one account at index zero. All offers had payment status zero and made no
+balance-change call. The 29 link requests added 28 entries. All requested
+locations were already visible and stayed visible. The two code requests
+added two entries.
+
+The attempt event at `0x100140900` resolves its stored Agent name before
+calling the queue-head dispatcher at `0x1000d0cc0`. For every attempt,
+the captured owner and deadline resolve to an earlier assignment. Readback
+at the scheduler return `0x100142973` shows 26 consumed heads. The remaining
+assignment's deadline matches the only attempt in the captured final queue.
+
+The standalone probe replayed those 53 transitions on one set of Agent
+queues. It used synthetic identities and accounts, retaining the matched
+mission kinds, grants and payment status. The production assignment code
+matched all 27 queue appends, link order and code entries. It kept the
+accounts and RNG intact. The production attempt entry point consumed
+the same 23 named-file, financial and record heads with no other state
+changes. For the three ALL-file jobs the probe applied the captured head
+removal. The [route replay](#matching-the-retail-npc-routes-and-cleanup)
+checks those jobs' connections and cleanup separately. One head and its
+scheduled attempt remained on the same Agent. Rebuilding the initial
+actor and board construction and running the three active attempts in
+that shared world remain open.
 
 #### Retail attempt effects and breach counters
 

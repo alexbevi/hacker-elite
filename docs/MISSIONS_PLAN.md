@@ -70,6 +70,9 @@ and [financial missions](evidence/financial-missions.md).
   matches all 31 retail Agent and offer decisions with their captured pools,
   boards, variance draws and deadlines. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
+  The [grant and queue replay](evidence/session-start-date.md#matching-retail-npc-grants-and-queue-carryover)
+  matches 27 assignments, 23 no-op attempts and the carryover on shared
+  queues, using the captured head removals for the three active attempts.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs.
   The [route replay](evidence/session-start-date.md#matching-the-retail-npc-routes-and-cleanup)
