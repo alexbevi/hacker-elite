@@ -330,8 +330,8 @@ An objective number can appear once across the board and Player assignments.
 The selected board and Contact rules move the full mission to the Player on
 acceptance, including its grants. Grants remain private to the offer until
 this transfer. Campaign reply rules can settle an accepted objective through
-the same host used for direct assignments. The default NPC dispatch rule skips
-these offers and NPC campaign assignment remains open.
+the same host used for direct assignments. The default NPC dispatch rule
+leaves type-0 offers on the board before considering priority or age.
 
 Body 105 retains type-0 offers and their terms and grants. Body 104 handles
 the transferred assignment. Reopening restores either owner without

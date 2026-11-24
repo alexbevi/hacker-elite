@@ -21,6 +21,7 @@
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
 #include "game/mission_generation.h"
+#include "game/npc_mission_dispatch.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -2510,6 +2511,40 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     verifyArunmorExpiry(content, world, 1, 13, 4, "tracer-resolved", 1.0f, true);
     checkMission(world, offer->mission);
     const auto mission = offer->mission;
+
+    auto uptake = world;
+    require(uptake.population && uptake.npcWorld && uptake.worldSchedule, "Tracer fixture needs NPC dispatch state");
+    const auto investigator = std::ranges::find_if(uptake.population->people, [](const auto &person) {
+        return person.agent && person.ratings.uplink.has_value();
+    });
+    require(investigator != uptake.population->people.end(), "Tracer fixture needs an NPC investigator");
+    for (auto &person : uptake.population->people) person.targetable = false;
+    investigator->targetable = true;
+    investigator->ratings.uplink = offer->minimumRating;
+    const auto npc = std::ranges::find(uptake.npcWorld->people, investigator->id, &SessionNpcPerson::person);
+    require(npc != uptake.npcWorld->people.end(), "Tracer fixture needs the investigator's queue");
+    npc->status = 0;
+    auto retained = *offer;
+    retained.mission.npcPriority = true;
+    require(!uptake.missions.empty() && uptake.missions.front().type == 1, "Tracer fixture needs an ordinary control assignment");
+    auto ordinary = uptake.missions.front();
+    ordinary.id = static_cast<std::uint32_t>(uptake.missionBoard->nextMissionId++);
+    ordinary.npcPriority = true;
+    ordinary.paymentStatus = 0;
+    uptake.missionBoard->offers = {retained, {ordinary, retained.date, ordinary.details, 0, 0}};
+    auto uptakeSchedule = std::move(*uptake.worldSchedule);
+    uptake.worldSchedule.reset();
+    std::erase_if(uptakeSchedule.events, [](const auto &event) { return event.kind == WorldEventKind::NpcMissionDispatch; });
+    const auto dispatched = prepareNpcMissionDispatch(content, uptake, uptakeSchedule, uptake.date - 1, source);
+    const auto assigned = std::ranges::find(dispatched.state.npcWorld->people, investigator->id, &SessionNpcPerson::person);
+    require(dispatched.observation.investigator == investigator->id && dispatched.observation.mission == ordinary.id &&
+                dispatched.state.missionBoard->offers == std::vector{retained} &&
+                assigned != dispatched.state.npcWorld->people.end() && !assigned->missions.empty() &&
+                assigned->missions.back().id == ordinary.id &&
+                std::ranges::find(assigned->codes, mission.codes.front()) == assigned->codes.end() &&
+                dispatched.state.missions == uptake.missions && dispatched.state.codes == uptake.codes,
+            "NPC dispatch did not retain the campaign offer and its private grant while assigning the ordinary offer");
+
     world.uplinkRating = 11;
     const auto service = std::ranges::find(world.companyWorld->computers, "Uplink Internal Services System", &SessionComputer::name);
     require(service != world.companyWorld->computers.end(), "The Tracer fixture lacks Uplink Internal Services");

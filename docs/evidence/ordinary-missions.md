@@ -3816,8 +3816,9 @@ variant `default`, at revision `1792877132011:57ded7a6:3`.
 Standalone settlement uses a unique saved objective number so localized
 descriptions can change. It accepts explicit numbers 0 through 31 and lets
 the selected rule specify the Neuromancer direction. Direct Player assignment
-and settlement are available to selected scenes and replies. NPC assignment
-and the built-in campaign predicates remain open.
+and settlement are available to selected scenes and replies. The
+[board ownership check](#campaign-board-placement) covers the separation
+from ordinary NPC uptake.
 [Host and save contract](../content/sessions.md#special-assignments)
 
 <a id="darwin-assignment"></a>
@@ -4820,10 +4821,21 @@ The selected scene factory stamps the current world date and uses that
 placement order. The existing board and Contact paths own Player admission.
 [Authoring and storage contract](../content/sessions.md#campaign-board-offers)
 
-`NotificationEvent::GiveMissionToNPC` at `0x0816bcf0` excludes type 0 from
-both NPC selection paths. The inspected Act 4 scene calls and
-`Run_Act5Scene2` give the mission to the Player. NPC campaign actions need
-their own evidence from the scenes that produce them.
+`NotificationEvent::GiveMissionToNPC` branches past type-0 offers at
+`0x0816bda7` in Linux and `0x1001445dc` in macOS. The branch precedes the
+priority and seven-day age checks. The direct `Agent::GiveMission` calls
+among the 39 Linux scene handlers occur in Act 4 scenes 1–3 and 7–9, and
+Act 5 scene 2. All take their recipient from `World::GetPlayer`. The
+direct calls in the ARC reply handler and Agent Directory delivery
+script use the same recipient. Revisions `1792877132011:57ded7a6:28`
+and `1792887617858:2b0e7620:3`.
+
+The campaign startup check takes the actual Tracer board offer from
+Act 4 scene 1. It marks that offer and an ordinary control as priority
+on a private fixture, with an NPC whose rank meets the Tracer viewing
+requirement. The dispatch assigns the control and retains Tracer with
+its private grant. The Player's Contact path separately takes Tracer
+from the board and uses the granted File Server account.
 
 <a id="campaign-assignment-abandonment"></a>
 `MissionInterface::AbandonClick` at `0x0807c890` checks the captured assignment

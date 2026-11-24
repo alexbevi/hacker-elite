@@ -244,6 +244,8 @@ delivers Tracer directly to Arunmor allies and through the board for other
 players. [A matching reply](content/mail.md#tracer-confirmation) settles the
 assignment from the saved run address. Scene 13 handles expiry on the board.
 Both outcomes schedule the scene 4 bulletin about ARC Internal Services.
+The [campaign board ownership check](evidence/ordinary-missions.md#campaign-board-placement)
+keeps Tracer and its grant on the board during ordinary NPC uptake.
 [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin to ARC
 allies and advances Revelation for other players. The [delivery reply](content/mail.md#darwin-delivery-reply)
 settles objective 6 from the saved delivery bank. Both paths can publish the
