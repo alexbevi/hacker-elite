@@ -1105,6 +1105,32 @@ when there is no assignment to pay. A resolved claim has no further effects.
 
 [Native reply, expiry and bulletin](../evidence/ordinary-missions.md#arc-infiltration-reply)
 
+#### ShinyHammer reply
+
+During Act 4, an ARC ally can claim objective 8 in a reply to
+`internal@ARC.net`. The body must contain the captured mission
+description or its current English catalog form. Darwin and the jury
+assignment have priority if their descriptions also appear. A resolved
+claim is consumed without further effects.
+
+A missing Arunmor LAN produces a compatibility notice. Otherwise the
+reply reads the running flag and the pending file deletion flag.
+
+| Running | Deletion pending | Outcome |
+| --- | --- | --- |
+| Yes | No | Send a retry and retain the assignment. |
+| Yes | Yes | Confirm deletion and reduce Faith by 1.0. |
+| No | No | Confirm the shutdown and reduce Faith by 0.5. |
+| No | Yes | Confirm both effects and reduce Faith by 2.0. |
+
+All reports use the same subject. A successful reply keeps known Faith
+at or above 0.2, records `shiny-hammer-resolved` and pays any active
+assignment in full. Its report precedes the rating notices. Settlement
+increases Uplink score and decreases Neuromancer score. It queues
+Act 4 scene 12 after 2 to 4 drawn hours independently of Act 5.
+
+[Native outcome matrix and bulletin](../evidence/ordinary-missions.md#campaign-disruption-objective)
+
 #### Delivery-bank evidence
 
 `plot-reply-v5` inherits version 4 and adds read-only queries for captured
@@ -1186,7 +1212,8 @@ The deletion query reads the flag consumed by the
 after the sweep has cleared its flag. An unknown computer or a missing bank
 for the deletion query rejects the callback. The reply chooses the outcome
 for each combination and can publish the assignment result, version change,
-phase and notice together. The built-in objective handler remains open.
+phase and notice together. The base [ShinyHammer reply](#shinyhammer-reply)
+uses both flags.
 [Native disruption objective](../evidence/ordinary-missions.md#campaign-disruption-objective)
 
 #### Variable awards for delivery replies

@@ -257,6 +257,9 @@ and [test-selection policy](TESTING.md).
   can publish the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
   deposits ten Faith files and issues ShinyHammer to ARC allies. Other
   factions reduce Faith and queue a bulletin. Both branches schedule Act 5.
+  The [ShinyHammer reply](content/mail.md#shinyhammer-reply) settles the
+  successful shutdown and deletion outcomes. Scene 12 publishes the
+  disruption bulletin.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

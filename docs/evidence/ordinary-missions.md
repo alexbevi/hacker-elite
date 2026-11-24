@@ -4138,12 +4138,18 @@ computer back online. [File deletion evidence](file-deleter.md#all-generation-an
 
 The successful branches clamp Faith to at least 0.2, send their outcome
 message, set byte `PlotGenerator+0x199`, settle objective 8 and schedule
-Act 4 scene 12 after `R(3)+2` hours. These reads used the pinned Linux
-program at revision `1792877132011:57ded7a6:3`.
+Act 4 scene 12 after `RandomNumber(3) + 2` hours. The message subject is
+assigned before the flag tests, including on retry.
+`PlayerContactsARC` `0x08151e90` checks faction -1 in Act 4 and matches
+objective 8 after Darwin and the jury assignment. It skips an already
+resolved objective. `Run_Act4Scene12` `0x08145a10` publishes a type-0
+story about the Arunmor LAN disruption with no draws or successor.
+These reads used Linux revision `1792877132011:57ded7a6:15`.
 
-Standalone reads the existing running and file-bank flags and lets a
-selected reply choose the outcome, version change and settlement.
-[Reply hosts](../content/mail.md#computer-disruption-evidence)
+The [base reply](../content/mail.md#shinyhammer-reply) reads the existing
+running and file-bank flags. The campaign fixture tests all four states,
+the empty bank with no pending deletion, faction and claim priority,
+mail order and the bulletin after reopening.
 
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.

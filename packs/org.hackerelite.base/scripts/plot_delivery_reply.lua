@@ -5,6 +5,7 @@ local inquiry = "org.hackerelite.base:plot.inquiry."
 local tracer = "org.hackerelite.base:plot.tracer."
 local darwin = "org.hackerelite.base:plot.darwin."
 local jury = "org.hackerelite.base:plot.jury."
+local hammer = "org.hackerelite.base:plot.shiny-hammer."
 local leader = "org.hackerelite.base:plot.leader."
 local infiltration = "org.hackerelite.base:plot.infiltration."
 local arc = "internal@ARC.net"
@@ -263,6 +264,37 @@ local function finish_jury(date, body)
     return true
 end
 
+local function finish_shiny_hammer(date, body)
+    if not claims_assignment(body, 8, hammer .. "assignment") then return false end
+    if host.campaign_state_get("shiny-hammer-resolved", 0) ~= 0 then return true end
+    local target = host.campaign_computer_address("Arunmor Local Area Network")
+    if target == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        return true
+    end
+    local running = host.campaign_computer_running(target)
+    local deleted = host.campaign_deletion_pending(target)
+    if running and not deleted then
+        host.notice(0, arc, hammer .. "employer", hammer .. "report", hammer .. "retry-details")
+        return true
+    end
+    local loss, outcome
+    if running then
+        loss, outcome = 1.0, "deletion-details"
+    elseif deleted then
+        loss, outcome = 2.0, "complete-details"
+    else
+        loss, outcome = 0.5, "shutdown-details"
+    end
+    local faith = host.campaign_program_version("faith")
+    if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - loss, 0.2)) end
+    host.publish_notice(host.notice(0, arc, hammer .. "employer", hammer .. "report", hammer .. outcome))
+    host.campaign_state_set("shiny-hammer-resolved", 1)
+    host.complete_special(8, true, hammer .. "receipt")
+    host.schedule_scene(date + 3600 * (2 + host.random(0, 2)), 4, 12)
+    return true
+end
+
 local function handle(date, recipient, body)
     local act = host.campaign_act()
     if act == 2 then
@@ -277,7 +309,8 @@ local function handle(date, recipient, body)
     if act == 4 then
         if recipient == arunmor and
             (finish_tracer(date, body) or finish_leader(date, body) or finish_infiltration(date, body)) then return true end
-        if recipient == arc and host.campaign_faction() == "arc" and (finish_darwin(date, body) or finish_jury(date, body)) then return true end
+        if recipient == arc and host.campaign_faction() == "arc" and
+            (finish_darwin(date, body) or finish_jury(date, body) or finish_shiny_hammer(date, body)) then return true end
     end
     local address = delivery_address(recipient, body)
     if not address then

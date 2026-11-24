@@ -636,6 +636,121 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                           const Resources::Reader &reader, const SessionMission &mission, std::string_view address) {
+    auto &world = *game.state();
+    const auto site = [&](SessionState &state) -> SessionComputer & {
+        return *std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
+    };
+    const auto bank = [&](SessionState &state) -> FileBank & {
+        return *std::ranges::find(state.hosts, address, &SessionHost::address)->files;
+    };
+    const SessionDraft claim{mission.contact, "ShinyHammer report", formatSessionText(content, "en", mission.description), {}};
+    const auto retry = [&](SessionState &candidate, std::string_view subject, std::string_view body) {
+        const auto before = candidate;
+        require(runPlotReply(content, candidate, claim.to, claim).handled && candidate.messages.size() == before.messages.size() + 1 &&
+                    candidate.messages.back().subject.key == subject && candidate.messages.back().body.key == body &&
+                    candidate.account == before.account && candidate.missions == before.missions && candidate.progress == before.progress &&
+                    candidate.campaignState == before.campaignState && candidate.worldSchedule == before.worldSchedule &&
+                    candidate.campaignProgramVersion("faith") == before.campaignProgramVersion("faith") &&
+                    candidate.randomSeed == before.randomSeed,
+                "A failed ShinyHammer claim advanced the campaign");
+    };
+    auto missing = world;
+    site(missing).name = "Unavailable Faith site";
+    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable", "org.hackerelite.base:plot.inquiry.unavailable-details");
+    auto empty = world;
+    bank(empty) = FileBank(bank(empty).memory().size());
+    retry(empty, "org.hackerelite.base:plot.shiny-hammer.report", "org.hackerelite.base:plot.shiny-hammer.retry-details");
+
+    world.setCampaignProgramVersion("faith", 2.5f);
+    const auto checkReport = [&](const SessionMessage &message, std::string_view key) {
+        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.shiny-hammer.report" &&
+               message.body.key == key;
+    };
+    for (const auto [running, deleted, expected, key] : {
+             std::tuple{false, false, 2.0f, "org.hackerelite.base:plot.shiny-hammer.shutdown-details"},
+             std::tuple{true, true, 1.5f, "org.hackerelite.base:plot.shiny-hammer.deletion-details"},
+             std::tuple{false, true, 0.5f, "org.hackerelite.base:plot.shiny-hammer.complete-details"}}) {
+        auto candidate = world;
+        site(candidate).running = running;
+        if (deleted) bank(candidate).format();
+        SessionRandom random(world.randomSeed);
+        const auto deadline = world.date + 3600 * (2 + random.draw(0, 2));
+        require(runPlotReply(content, candidate, claim.to, claim).handled &&
+                    candidate.account.balance == world.account.balance + mission.payment &&
+                    candidate.campaignProgramVersion("faith") == expected &&
+                    candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
+                    candidate.progress->completedObjectives.contains(8) && candidate.randomSeed == random.state() &&
+                    campaignEvent(candidate, {4, 12}).date == deadline &&
+                    campaignEvent(candidate, {4, 12}).sequence == world.worldSchedule->nextSequence &&
+                    std::ranges::any_of(candidate.messages, [&](const auto &m) { return checkReport(m, key); }),
+                "ShinyHammer chose the wrong report, Faith loss or deadline for the saved flags");
+    }
+
+    bank(world).format();
+    auto unaligned = world;
+    unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    const auto unalignedBefore = unaligned;
+    require(runPlotReply(content, unaligned, claim.to, claim).handled && unaligned.sameWorld(unalignedBefore),
+            "An unaligned player could claim ShinyHammer");
+    auto both = claim;
+    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.jury.assignment").message.text;
+    auto competing = world;
+    require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
+            "A ShinyHammer claim ran before the resolved jury claim");
+
+    world.setCampaignProgramVersion("faith", 0.75f);
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not queue the ShinyHammer reply");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto paid = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "ShinyHammer paid before world commit");
+    game.commitSecurity(paid);
+    const auto followup = campaignEvent(world, {4, 12});
+    const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return checkReport(message, "org.hackerelite.base:plot.shiny-hammer.deletion-details");
+    });
+    const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
+    require(world.account.balance == before.account.balance + mission.payment && world.progress->completedObjectives.contains(8) &&
+                world.mail->uplinkScore == before.mail->uplinkScore + difficulty &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore - difficulty &&
+                confirmation != world.messages.end() && promotion != world.messages.end() && confirmation->id < promotion->id &&
+                world.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 && world.campaignProgramVersion("faith") == 0.2f &&
+                std::ranges::none_of(world.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                followup.date >= before.date + 2 * 3600 && followup.date <= before.date + 4 * 3600 &&
+                world.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
+            "The live ShinyHammer settlement lost its payment, Faith floor or Act 5 deadline");
+
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "ShinyHammer settlement changed on reopen");
+    auto replay = *saved.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(world),
+            "Repeating the ShinyHammer claim paid again");
+    game.publish(saved, content);
+    auto &report = *game.state();
+    report.date = followup.date + 1;
+    report.worldNextUpdate = followup.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(report.plotPhase == PlotScene{4, 12} && std::ranges::any_of(*report.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == report.date && headline && headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline";
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 12}; }),
+            "The saved ShinyHammer bulletin did not publish once");
+}
+
 void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -700,7 +815,9 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
         require(candidate.missions == world.missions && candidate.missionBoard == world.missionBoard && candidate.hosts == world.hosts &&
                     candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
                     candidate.campaignProgramVersion("faith") == expected && candidate.randomSeed == random.state() &&
-                    pending(schedule, {4, 12}, bulletin, sequence) && pending(schedule, {5, 1}, act5, sequence + 1),
+                    std::ranges::any_of(schedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 12} && event.date == bulletin && event.sequence == sequence;
+                    }) && pending(schedule, {5, 1}, act5, sequence + 1),
                 "The non-ARC branch lost its Faith reduction or changed deadline order");
     }
 
@@ -742,9 +859,12 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     for (int index = 0; index < 10; ++index)
         require(std::ranges::any_of(bank(world).entries(), [&](const auto &row) { return row && row->data.title == title(index); }),
                 "The live ShinyHammer assignment lost a Faith file");
+    const auto mission = *assignment(world);
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The saved ShinyHammer files, mission or deadline changed on reopen");
+    game.publish(saved, content);
+    verifyShinyHammerReply(game, content, storage, reader, mission, address);
 }
 
 void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -3525,7 +3645,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the ShinyHammer assignment passed\n";
+            std::cout << "Shipped campaign from generated first save through the ShinyHammer bulletin passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

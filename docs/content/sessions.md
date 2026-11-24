@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v40` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 11 and 13 through 15, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 15, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -741,7 +741,10 @@ before any draws or deadlines.
 For other factions, the scene records `shiny-hammer-resolved`, subtracts
 1.0 from known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 12.
 Both successful paths queue Act 5 scene 1 ten days later plus a separate
-draw of 0 to 11 hours. The reply, scene 12 and Act 5 remain pending.
+draw of 0 to 11 hours. The [ShinyHammer reply](mail.md#shinyhammer-reply)
+can also queue scene 12. That scene advances the phase and publishes a
+type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
+Act 5 scene 1 remains pending.
 
 [Native scene and factory](../evidence/ordinary-missions.md#shiny-hammer-assignment)
 
