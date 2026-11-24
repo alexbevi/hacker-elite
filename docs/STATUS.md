@@ -197,8 +197,10 @@ and [test-selection policy](TESTING.md).
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
   matches both monthly passes on the captured company histories and draws.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
-  matches all four callbacks on the captured counters. Other callback
-  outcomes still need matched inputs.
+  matches all four callbacks on the captured counters. The
+  [native attempt capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
+  traces all three counter increments to separate breach checks of NPC logs.
+  The two openings still need a matched replay of NPC and breach effects.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

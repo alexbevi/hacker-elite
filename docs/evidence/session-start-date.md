@@ -756,8 +756,9 @@ relays. The four-relay theft drew 21 at the consequence gate and entered
 investigation generation. The other two drew 56 and 69, above the gate.
 The draw trace reveals the active connection cases. The
 [scheduler trace](#comparing-all-warm-up-callbacks-and-carryover) also counts
-the attempts that consumed no draws. Native file and log bank outcomes
-remain unverified.
+the attempts that consumed no draws. The
+[retail attempt capture](#retail-attempt-effects-and-breach-counters) follows
+the resulting head removal, format and breach evidence.
 
 The standalone probe matched 51 attempts to the Agents and deadlines
 from the earlier uptake capture. All 51 consumed their current queue head.
@@ -772,6 +773,39 @@ The final second pass queued one already-due attempt after detaching its
 due prefix. A separate probe published the first save, reopened it in a
 fresh process, and verified the same event sequence, deadline, Agent and
 queue head. The first live world update consumed that event and its head.
+
+#### Retail attempt effects and breach counters
+
+A windowed macOS 1.6.9 capture at seed 123456 reproduced all 86,354 draw
+records. At the entry of `0x1000d0cc0` and the return to the scheduler at
+`0x100142973`, the probe read the Agent mission queue at `+0x2c0`. All
+26 attempts removed exactly one head and kept the remaining missions in order.
+The 23 attempts outside the ALL branches consumed no draws and added no
+news or offers. The three ALL attempts wrote 17 connection and
+disconnect log rows. The two ALL thefts added two stories and one
+investigation offer in total.
+
+The ALL deletion called the DataBank format routine `0x1000e0b90` from
+`0x1000d1089`. At that call and its return, the file bank went from 18
+occupied file slots to zero. It kept 132 memory slots, cleared all 127
+occupied memory references and set the pending deletion flag. The attempt
+added no immediate story or offer.
+
+The probe recorded the visible row passed to the log append at
+`0x1000ea880`, then matched the same row in the same bank at each later
+breach call to `0x1000f6e80`. All three ALL attempts wrote a type-2 row
+that the breach scheduler later visited with suspicion 2 in both copies.
+The breach increment at `0x1000da9e0` raised the recent and current-period
+counters from zero to one. Both log copies then had suspicion 3. The
+capture registered three calls to the increment routine. The first came from
+the deletion target in the March 1 sweep, before that sweep's
+[monthly rollover](#matched-retail-recent-hack-replay). The two later
+increments came from the theft targets. These reads used macOS revision
+`1792887617858:2b0e7620:3`.
+
+The capture traces the native counter changes back to their originating
+attempts. The two openings still need a matched replay of the NPC and
+breach inputs to compare complete effects.
 
 #### Comparing housekeeping and interest during warm-up
 
@@ -1344,8 +1378,9 @@ A temporary standalone probe supplied those counters and actual world dates
 to `updateRecentHacks` and used `recentHackDeadline` with the stored
 deadlines. The base rule matched all output counters and all four successors
 and left the RNG unchanged. The separate standalone opening had no counter
-changes on its own inputs. The upstream causes of the different starting
-counters remain open.
+changes on its own inputs. The
+[native counter origins](#retail-attempt-effects-and-breach-counters) trace
+all three increments to breach processing of NPC attempt logs.
 
 ### Monthly membership fee
 
