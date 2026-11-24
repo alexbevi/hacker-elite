@@ -1877,6 +1877,43 @@ generation used 2,949 scheduler draws in the probe and 4,348 in the
 capture. The earlier construction differences and the callback state
 and timing differences remain part of the continuous comparison.
 
+##### Matching the macOS warm-up dates
+
+A probe at `336162ae` repeated the one- and two-pass comparisons with a
+temporary copy of the start-date provider. It used the 31 scheduler dates in the
+second macOS capture, including the elapsed seconds recorded by the game.
+For each sweep it reconstructed the date of the starter checks from the
+two captured calendar draws and the time at scheduler return. Together
+they reproduced the captured opening endpoint, 25 March at 01:17:07.
+The probe still made the standalone hour and minute requests. The
+temporary provider supplied the recorded dates and left the starter
+gates, world construction and callback RNG on the standalone stream.
+
+| Calendar | Passes | Total callbacks | Recurring notifications matching the macOS sweep, kind and deadline | Scheduler draws |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone | 1 | 162 | 113 of 136 | 10,360 |
+| Standalone | 2 | 266 | 30 of 136 | 14,926 |
+| Captured macOS | 1 | 162 | 136 of 136 | 10,360 |
+| Captured macOS | 2 | 278 | 23 of 136 | 13,949 |
+
+The captured-date, one-pass run also matched the order of all 136 recurring
+notifications. Its first difference in the full queue came at dispatch 23
+on sweep 6. Both runs assigned the first NPC attempt from the 25 February
+08:00 notification. The variance draw in the standalone callback at draw
+60,432 added one hour, while macOS's bound-4 draw at `0x100144d6f`, index
+63,494, added three. Six of the 26 NPC attempt deadlines matched. The
+pending queues still agreed on ten entries, with the campaign deadline
+one hour earlier in standalone.
+
+The two one-pass runs requested the same 80,809 draw ranges, in order, and
+saved the same RNG state. Their boards retained 30 offers with generated
+dates and 29 with captured dates. Two offer IDs appeared only with the
+generated calendar and one only with captured dates. All four probes saved
+and reopened the world, and an independent queue replay checked every
+dispatch and pending deadline. The comparison isolates calendar and
+scheduler effects. Matching the NPC deadlines and callback state changes
+requires the same world, offer and RNG inputs.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

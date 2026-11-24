@@ -123,9 +123,10 @@ and [financial missions](evidence/financial-missions.md).
   checks both scheduler variants, including zero-draw attempts and the
   pending queue at the end of warm-up. The [second-pass comparison](evidence/session-start-date.md#isolating-the-second-warm-up-pass)
   isolates the second pass from the same generated standalone world.
-  The one-pass diagnostic matches macOS callback counts and ten pending
-  deadlines. Callback order, draw spans and world effects still require
-  matched starting inputs. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
+  The [captured-calendar comparison](evidence/session-start-date.md#matching-the-macos-warm-up-dates)
+  matches all 136 recurring notifications in order and by sweep and deadline
+  with one pass. Six of 26 NPC attempt deadlines match. The NPC deadlines,
+  callback draw spans and world effects still require matched starting inputs. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
   matches the account and inbox effects for all 30 native payers. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the 30 assigned-deadline checks and the first interest callback.
