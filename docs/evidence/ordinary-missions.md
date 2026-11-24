@@ -3812,6 +3812,38 @@ faction split, missing sites, full bank, credentialed briefing, draw order
 and reopening. The console fixture checks optional placement and a
 credentialed offer from a replacement provider.
 
+<a id="arunmor-controlled-test-reply"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARUNMOR`
+`0x08151950` handles the objective 2 description in an Act 4 mail body
+after checking objective 1. It checks the objective 2 resolution byte at
+`+0x195` before calling `IsMissionComplete_TakeMeToYourLeader`
+`0x0814ff20`. The check resolves Arunmor Internal Services by name and
+sends a compatibility notice when it cannot find the site.
+At `0x0814ff82..0x0814ff91`, the x87 compare against zero branches on
+carry for below or unordered, so a known zero qualifies. It reads the
+computer's infection float at `+0xb8`. The branch has no faction, file,
+attachment or log requirement.
+
+The successful reply calls `PlayerCompletesSpecialMission(2)` before the
+Arunmor confirmation. It sets the resolution byte, raises Faith by 1.0 and
+queues `(4, 5)` after `RandomNumber(6) + 2` hours. Settlement uses the active
+assignment's saved payment and difficulty and increases both ratings.
+Confirmation and progression also run when there is no assignment to settle.
+
+`Run_Act4Scene14` `0x08146120` searches the board through
+`RemoveSpecialMission(2)`. Only a removed offer causes it to queue
+`(4, 5)` after `RandomNumber(6)` hours, set the resolution byte and add
+1.0 to Faith. The dispatcher changes the phase even if there is no offer.
+`Run_Act4Scene5` `0x08145d10` publishes one news article about the arrest
+of ARC's chief through `CompanyUplink::CreateNews`. It uses the news
+constructor's default type 0 and draws no random value or successor.
+
+The [default reply](../content/mail.md#arunmors-controlled-test-reply) and
+[scene provider](../content/sessions.md#arunmors-controlled-test) use the
+existing hosts. The campaign fixture checks the known-zero and unknown
+values, missing site, Tracer priority, board removal, mail settlement order
+and bulletin after reopening.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

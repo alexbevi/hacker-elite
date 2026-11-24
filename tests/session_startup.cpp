@@ -596,42 +596,135 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
-void verifyTracerExpiry(const ContentSet &content, const SessionState &world, bool offered) {
+void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, std::uint32_t objective,
+                         std::uint32_t scene, std::uint32_t bulletin, std::string_view resolution, bool offered) {
     auto candidate = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
     selectPlotSceneDispatch(content, *candidate.worldSchedule);
-    const auto expiry = campaignEvent(candidate, {4, 13});
+    const auto expiry = campaignEvent(candidate, {4, scene});
     auto schedule = std::move(*candidate.worldSchedule);
     candidate.worldSchedule.reset();
     std::erase_if(schedule.events, [&](const auto &event) { return event.sequence != expiry.sequence; });
-    require(schedule.detachDue(expiry.date).empty(), "Tracer expiry was due at equality");
+    require(schedule.detachDue(expiry.date).empty(), "Arunmor expiry was due at equality");
     candidate.date = expiry.date + 1;
     const auto events = schedule.detachDue(candidate.date);
-    require(events == std::vector{expiry}, "The Tracer expiry fixture lost its scheduled event");
+    require(events == std::vector{expiry}, "The Arunmor expiry fixture lost its scheduled event");
     const auto sequence = schedule.nextSequence;
-    (void)runPlotScene(content, candidate, schedule, {4, 13}, {});
+    (void)runPlotScene(content, candidate, schedule, {4, scene}, {});
     auto expectedBoard = *world.missionBoard;
-    std::erase_if(expectedBoard.offers, [](const auto &row) { return row.mission.specialMission == 1; });
-    require(candidate.plotPhase == PlotScene{4, 13} && candidate.missionBoard == expectedBoard &&
+    std::erase_if(expectedBoard.offers, [=](const auto &row) { return row.mission.specialMission == objective; });
+    require(candidate.plotPhase == PlotScene{4, scene} && candidate.missionBoard == expectedBoard &&
                 candidate.account == world.account && candidate.missions == world.missions &&
                 candidate.progress == world.progress && candidate.messages == world.messages,
-            "Tracer expiry changed an assignment, paid a reward or lost the expired offer");
+            "Arunmor expiry changed an assignment, paid a reward or lost the expired offer");
     SessionRandom random(world.randomSeed);
     auto expectedFaith = world.campaignProgramVersion("faith");
-    require(expectedFaith.has_value(), "The Tracer expiry fixture has no Faith history");
+    require(expectedFaith.has_value(), "The Arunmor expiry fixture has no Faith history");
     const auto pending = world.worldSchedule->pendingPlots;
     if (offered) {
         const auto followup = candidate.date + 3600 * random.draw(0, 5);
-        require(candidate.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 && schedule.events.size() == 1 &&
-                    schedule.events.front().plot == PlotScene{4, 4} && schedule.events.front().date == followup &&
+        require(candidate.campaignState.get(baseCampaignOwner, resolution) == 1 && schedule.events.size() == 1 &&
+                    schedule.events.front().plot == PlotScene{4, bulletin} && schedule.events.front().date == followup &&
                     schedule.events.front().sequence == sequence && schedule.pendingPlots == pending,
                 "A board expiry did not record the separate resolution flag and follow-up");
         *expectedFaith += 1.0f;
     } else {
-        require(candidate.campaignState == world.campaignState && schedule.pendingPlots == pending,
-                "A previously accepted Tracer advanced Faith at board expiry");
+        require(candidate.campaignState == world.campaignState && schedule.events.empty() && schedule.pendingPlots == pending,
+                "A previously accepted assignment advanced Faith at board expiry");
     }
     require(candidate.campaignProgramVersion("faith") == expectedFaith && candidate.randomSeed == random.state(),
-            "Tracer expiry changed Faith or the deadline draw without a removed offer");
+            "Arunmor expiry changed Faith or the deadline draw without a removed offer");
+}
+
+void verifyLeaderReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                       const Resources::Reader &reader, const SessionMission &mission) {
+    auto &world = *game.state();
+    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", true);
+    assignMissionOffer(content, world, mission.id, std::nullopt, {});
+    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", false);
+
+    const auto expiry = campaignEvent(world, {4, 14});
+    const auto &target = mission.links.front();
+    const auto site = [&](SessionState &state) -> SessionComputer & {
+        return *std::ranges::find(state.companyWorld->computers, target, &SessionComputer::address);
+    };
+    site(world).revelationVersion = 0.0f;
+    site(world).revelationDate.reset();
+    if (world.plotInfections) std::erase(*world.plotInfections, target);
+    const SessionDraft claim{mission.contact, "Controlled test report", formatSessionText(content, "en", mission.description), {}};
+    auto unknown = world;
+    site(unknown).revelationVersion.reset();
+    const auto unknownBefore = unknown;
+    require(runPlotReply(content, unknown, claim.to, claim).handled && unknown.sameWorld(unknownBefore),
+            "The controlled test accepted an unknown infection value");
+    auto missing = world;
+    site(missing).name = "Unavailable Arunmor site";
+    require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.account == world.account && missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
+            "A missing controlled test site did not produce only the compatibility notice");
+    auto both = claim;
+    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.tracer.assignment").message.text;
+    auto competing = world;
+    require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
+            "The controlled test claim ran before the resolved Tracer claim in the same reply");
+
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not send the controlled test claim");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto direct = before;
+    SessionRandom random(before.randomSeed);
+    const auto expectedDeadline = before.date + 3600 * (2 + random.draw(0, 5));
+    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+                campaignEvent(direct, {4, 5}).date == expectedDeadline &&
+                campaignEvent(direct, {4, 5}).sequence == before.worldSchedule->nextSequence,
+            "The controlled test did not draw once for its exact follow-up deadline");
+    auto payment = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The controlled test settled before the live mail commit");
+    game.commitSecurity(payment);
+    const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.leader.confirmed";
+    });
+    const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
+    const auto bulletin = campaignEvent(world, {4, 5});
+    require(confirmation != world.messages.end() && promotion != world.messages.end() && promotion->id < confirmation->id &&
+                world.account.balance == before.account.balance + mission.payment &&
+                world.mail->uplinkScore == before.mail->uplinkScore + difficulty &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore + difficulty &&
+                world.progress->completedObjectives.contains(2) && world.campaignState.get(baseCampaignOwner, "leader-resolved") == 1 &&
+                world.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
+                std::ranges::none_of(world.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                bulletin.date >= before.date + 2 * 3600 && bulletin.date <= before.date + 7 * 3600 &&
+                campaignEvent(world, {4, 14}) == expiry && world.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
+            "The controlled test lost its settlement, ordered confirmation or parallel deadlines");
+
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "The controlled test settlement changed on reopen");
+    auto replay = *saved.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(world),
+            "The controlled test paid or scheduled a second time for a repeated claim");
+    game.publish(saved, content);
+    auto &report = *game.state();
+    report.date = bulletin.date + 1;
+    report.worldNextUpdate = bulletin.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(report.plotPhase == PlotScene{4, 5} && std::ranges::any_of(*report.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == report.date && headline &&
+                       headline->key == "org.hackerelite.base:plot.leader.news-headline";
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 5}; }),
+            "The saved controlled test follow-up did not publish its bulletin");
 }
 
 void verifyLeaderIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -715,7 +808,13 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
         auto expected = world.worldSchedule->pendingPlots;
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Leader offer lost the native rank gates");
-            expected.push_back({world.date + 7 * 86400 + 3600 * random.draw(0, 1), sequence, 4, 14});
+            const auto expiry = world.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            require(std::ranges::any_of(schedule.events, [&](const auto &event) {
+                return event.plot == PlotScene{4, 14} && event.date == expiry && event.sequence == sequence;
+            }), "Leader did not schedule board expiry");
+        } else {
+            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 14}; }),
+                    "A direct Leader assignment scheduled board expiry");
         }
         expected.push_back({world.date + 4 * 86400 + 3600 * random.draw(0, 4), sequence + (direct ? 0 : 1), 4, 8});
         std::ranges::sort(expected, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -737,9 +836,12 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto offer = locateOffer(world);
     require(offer != world.missionBoard->offers.end() && world.plotPhase == PlotScene{4, 2}, "The saved leader deadline did not issue the offer");
     verifyMission(world, offer->mission);
+    const auto mission = offer->mission;
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "Leader terms, payload or parallel deadlines changed on reopen");
+    game.publish(saved, content);
+    verifyLeaderReply(game, content, storage, reader, mission);
 }
 
 void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -1187,7 +1289,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     game.commitSecurity(issued);
     const auto offer = offerFor(world);
     require(world.plotPhase == PlotScene{4, 1} && offer != world.missionBoard->offers.end(), "The Act 4 deadline did not issue Tracer");
-    verifyTracerExpiry(content, world, true);
+    verifyArunmorExpiry(content, world, 1, 13, 4, "tracer-resolved", true);
     checkMission(world, offer->mission);
     const auto mission = offer->mission;
     world.uplinkRating = 11;
@@ -1228,7 +1330,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Tracer terms or parallel deadlines changed on reopen");
-    verifyTracerExpiry(content, *reopened.state(), false);
+    verifyArunmorExpiry(content, *reopened.state(), 1, 13, 4, "tracer-resolved", false);
     game.publish(reopened, content);
     verifyTracerReply(game, content, storage, reader, mission);
 }
@@ -2784,7 +2886,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through Act 4 scene 2 passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 4 arrest bulletin passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

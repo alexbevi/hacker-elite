@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 7 or scene == 10 or scene == 13)) or
+        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 10 or scene == 13 or scene == 14)) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -321,11 +321,11 @@ local function issue_darwin(date)
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 2)
 end
 
-local function expire_tracer(date)
-    host.set_campaign_phase(4, 13)
-    if not host.expire_special_offer(1) then return end
-    host.schedule_scene(date + 3600 * host.random(0, 5), 4, 4)
-    host.campaign_state_set("tracer-resolved", 1)
+local function expire_arunmor_offer(date, scene, objective, bulletin, resolution)
+    host.set_campaign_phase(4, scene)
+    if not host.expire_special_offer(objective) then return end
+    host.schedule_scene(date + 3600 * host.random(0, 5), 4, bulletin)
+    host.campaign_state_set(resolution, 1)
     local faith = host.campaign_program_version("faith")
     if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
 end
@@ -436,6 +436,12 @@ local function run(date, act, scene)
         host.news(0, tracer .. "news-headline", tracer .. "news-details")
         return nil
     end
+    if act == 4 and scene == 5 then
+        host.set_campaign_phase(4, 5)
+        local leader = "org.hackerelite.base:plot.leader."
+        host.news(0, leader .. "news-headline", leader .. "news-details")
+        return nil
+    end
     if act == 4 and scene == 7 then
         issue_darwin(date)
         return nil
@@ -447,7 +453,11 @@ local function run(date, act, scene)
         return nil
     end
     if act == 4 and scene == 13 then
-        expire_tracer(date)
+        expire_arunmor_offer(date, 13, 1, 4, "tracer-resolved")
+        return nil
+    end
+    if act == 4 and scene == 14 then
+        expire_arunmor_offer(date, 14, 2, 5, "leader-resolved")
         return nil
     end
     if act == 13 then

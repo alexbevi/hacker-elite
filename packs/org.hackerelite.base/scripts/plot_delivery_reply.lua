@@ -4,6 +4,7 @@ local maiden = "org.hackerelite.base:plot.maiden-flight."
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local tracer = "org.hackerelite.base:plot.tracer."
 local darwin = "org.hackerelite.base:plot.darwin."
+local leader = "org.hackerelite.base:plot.leader."
 local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
@@ -125,6 +126,12 @@ local function claims_assignment(body, objective, key)
     return (description ~= "" and host.contains_literal(body, description)) or host.contains_literal(body, host.reply_text(key))
 end
 
+local function advance_faith(resolution)
+    host.campaign_state_set(resolution, 1)
+    local faith = host.campaign_program_version("faith")
+    if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
+end
+
 local function finish_tracer(date, body)
     if not claims_assignment(body, 1, tracer .. "assignment") then return false end
     if host.campaign_state_get("tracer-resolved", 0) ~= 0 then return true end
@@ -135,11 +142,24 @@ local function finish_tracer(date, body)
         host.notice(0, arunmor, tracer .. "employer", tracer .. "retry", tracer .. "retry-details")
     else
         host.publish_notice(host.notice(0, arunmor, tracer .. "employer", tracer .. "confirmed", tracer .. "confirmed-details"))
-        host.campaign_state_set("tracer-resolved", 1)
-        local faith = host.campaign_program_version("faith")
-        if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
+        advance_faith("tracer-resolved")
         host.complete_special(1, false, tracer .. "receipt")
         host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 4)
+    end
+    return true
+end
+
+local function finish_leader(date, body)
+    if not claims_assignment(body, 2, leader .. "assignment") then return false end
+    if host.campaign_state_get("leader-resolved", 0) ~= 0 then return true end
+    local target = host.campaign_computer_address(arunmor_services)
+    if target == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+    elseif host.campaign_infection_version(target) >= 0 then
+        host.complete_special(2, false, leader .. "receipt")
+        host.notice(0, arunmor, leader .. "employer", leader .. "confirmed", leader .. "confirmed-details")
+        advance_faith("leader-resolved")
+        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 5)
     end
     return true
 end
@@ -178,7 +198,7 @@ local function handle(date, recipient, body)
         end
     end
     if act == 4 then
-        if recipient == arunmor and finish_tracer(date, body) then return true end
+        if recipient == arunmor and (finish_tracer(date, body) or finish_leader(date, body)) then return true end
         if recipient == arc and host.campaign_faction() == "arc" and finish_darwin(date, body) then return true end
     end
     local address = delivery_address(recipient, body)

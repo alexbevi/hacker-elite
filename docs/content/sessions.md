@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v38` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 2, 4, 7, 10 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 2, 4, 5, 7, 10, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -638,7 +638,15 @@ That path schedules `(4, 14)` seven days later plus 0 or 1 drawn hour. Both
 paths then schedule `(4, 8)` four days later plus 0 through 4 drawn hours.
 An absent target or delivery server produces two compatibility notices before
 the deposit, account or draws. A full existing bank still allows the account,
-objective and deadlines. The reply and follow-up scenes remain open.
+objective and deadlines.
+
+[The reply](mail.md#arunmors-controlled-test-reply) can settle objective 2
+and queue scene 5. Scene 14 advances the phase and removes a matching board
+offer if it remains unaccepted. A removal records `leader-resolved`, adds
+1.0 to known Faith and queues scene 5 after a draw of 0 to 5 hours. It pays
+nothing and leaves accepted assignments and objective credit alone. Scene 5
+advances the phase and publishes the arrest bulletin as type-0 news.
+The separate scene 8 remains pending.
 
 `plot-scene-v38` inherits version 37 in runtime v427.
 

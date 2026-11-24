@@ -1021,6 +1021,25 @@ arguments in the body. It returns an ordinary notice ID, including for use
 with `publish_notice`. Runtime v426 adds the host.
 [Native Darwin reply](../evidence/ordinary-missions.md#darwin-delivery-reply)
 
+#### Arunmor's controlled test reply
+
+During Act 4, a reply to `internal@Arunmor.net` claims objective 2 when its
+body contains the captured mission description or the current English
+catalog description. The handler checks Tracer first. Any faction can make
+the claim. The target is Arunmor Internal Services. An absent target produces
+the compatibility notice. An unknown infection value consumes the claim
+without settlement. A known value of zero or greater qualifies.
+
+The rule settles an active assignment at its saved payment and difficulty,
+with increases to both ratings. Arunmor's confirmation is appended after
+any rating notices. The confirmation still goes out when there is no active
+assignment. The rule records `leader-resolved`, raises known Faith by 1.0 and
+queues Act 4 scene 5 after one draw of 2 to 7 hours. A repeated claim after
+resolution has no further effect. The existing `plot-reply-v18` hosts cover
+the reply.
+
+[Native reply and expiry](../evidence/ordinary-missions.md#arunmor-controlled-test-reply)
+
 #### Delivery-bank evidence
 
 `plot-reply-v5` inherits version 4 and adds read-only queries for captured
