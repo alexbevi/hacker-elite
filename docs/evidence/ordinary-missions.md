@@ -232,7 +232,8 @@ private scene if placement fails. Selected scenes supply their own file
 metadata and growth. The native success path installs the two mail rows,
 sets the lead's status to 2, publishes a bulletin using the lead's alias,
 then schedules Act 1 scene 7 for five days plus a single hour draw below 12.
-The shipped scene uses original story text and the file name `r7-manifest.dat`.
+Retail names the deposit `RevelationCoreV0.7` in Linux revision
+`1792877132011:57ded7a6:28`. The base pack names it `r7-manifest.dat`.
 An unavailable personal computer or file bank produces the compatibility
 notice after the route and copy logs. The startup check exercises this branch
 and the successful dispatch after reopening scene 4's save.
@@ -365,8 +366,9 @@ banks and clears its three recent-hack counters at `+0x04`, `+0x08` and
 `+0x0c`. `World::CreateComputer` at `0x08170b00` binds the new computer to
 the existing virtual location. `MessageScreen::MessageScreen` at
 `0x08110c60` initializes the next page to -1, which the scene leaves in
-place. The file lookup uses `strcmp` through `DataBank::GetData` at
-`0x08112f40`.
+place. The lookup calls `DataBank::GetData` at `0x08112f40` for
+`RevelationCoreV0.7`. The exact `strcmp` compares the file title and
+ignores encryption.
 With the file present, ARC sends one message. With the file absent, a
 cancelled warning leads to a saved-lead lookup and a different ARC message;
 a missing lead exits before scheduling. If the warning was uncancelled
@@ -386,9 +388,12 @@ records an admitted Player connection before login. The startup test checks
 the default ARC match at the public Andromeda terminal, a refused direct
 dial to the private mainframe and a replacement rule that selects Uplink.
 The [shipped Act 2 scene](../content/sessions.md#closing-the-inquiry-home)
-uses original notice and mail text and the original file title `r7-manifest.dat`.
-Its startup check covers the exact filename and the message precedence,
-the missing home branch, fresh banks, and reopening into the closed site.
+uses authored notice and mail text and looks up the base pack's
+`r7-manifest.dat`. The startup check authenticates to the lead's home with
+the fixture password, copies the deposited file with File Copier and saves
+it while encrypted. After reopening, the scene recognizes the copy, sends
+the manifest reply and replaces the home. Separate branches check exact
+filename matching, mail precedence and the missing home.
 
 The Linux instruction scan for byte operands at `+0x18c` and `+0x18d`
 found the visit branch in Act 2 scene 1 and the cancellation branches in

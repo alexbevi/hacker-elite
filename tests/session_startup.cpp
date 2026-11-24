@@ -2381,17 +2381,27 @@ public:
         require(handle.has_value(), "Could not launch File Copier for the campaign program");
         _handle = *handle;
     }
-    void select() { _game.tasks()->select(_handle); }
     TaskHandle handle() const { return _handle; }
-    void waitFor(FileCopierPhase phase) {
-        for (unsigned ticks = 0; ticks < 512; ++ticks) {
-            const auto *work = _game.fileCopier(_handle);
-            require(work, "Campaign transfer lost File Copier");
-            if (work->phase == phase) return;
-            _now += 100;
-            _game.updateTasks([&] { return _now; });
-        }
-        require(false, "Campaign transfer stalled");
+    std::int32_t download(std::string_view address, std::int32_t remoteSlot) {
+        auto &world = *_game.state();
+        const auto &remote = *world.findHost(address)->files;
+        const auto *source = remote.atMemory(remoteSlot);
+        require(source, "The issued campaign file is missing from its remote slot");
+        const auto issued = *source;
+        select();
+        auto download = _game.prepareRemoteFileTarget(FileSelection{issued.id, remoteSlot, FileTargetPosition{15, 140}});
+        require(download.outcome() == FileTargetOutcome::Copier, "File Copier could not target the issued file");
+        _game.commitFileTarget(download);
+        waitFor(FileCopierPhase::Destination);
+        const auto localSlot = world.gateway.files.findPlacement(issued.data);
+        require(localSlot.has_value(), "The gateway could not fit the issued file");
+        auto store = _game.prepareGatewayFileTarget({{}, *localSlot});
+        _game.commitFileTarget(store);
+        waitFor(FileCopierPhase::Source);
+        const auto *local = world.gateway.files.atMemory(*localSlot);
+        require(local && local->data == issued.data && remote.find(issued.id),
+                "The download changed the issued file or removed its source");
+        return *localSlot;
     }
     FileId upload(std::string_view target, std::int32_t localSlot) {
         auto &world = *_game.state();
@@ -2412,6 +2422,17 @@ public:
     }
 
 private:
+    void select() { _game.tasks()->select(_handle); }
+    void waitFor(FileCopierPhase phase) {
+        for (unsigned ticks = 0; ticks < 512; ++ticks) {
+            const auto *work = _game.fileCopier(_handle);
+            require(work, "Campaign transfer lost File Copier");
+            if (work->phase == phase) return;
+            _now += 100;
+            _game.updateTasks([&] { return _now; });
+        }
+        require(false, "Campaign transfer stalled");
+    }
     struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
     bool active() const noexcept override { return true; }
     std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
@@ -2458,7 +2479,6 @@ void installIssuedTracer(GameSession &game, const ContentSet &content, const Res
     auto &world = *game.state();
     const auto &source = mission.links[1];
     const auto &target = mission.links[0];
-    const auto issued = *world.findHost(source)->files->atMemory(0);
     auto dial = game.prepareConnection({"127.0.0.1", source}, true, content);
     require(dial.connected(), "The granted Tracer File Server was unreachable");
     game.commitConnection(dial);
@@ -2470,22 +2490,10 @@ void installIssuedTracer(GameSession &game, const ContentSet &content, const Res
 
     auto copier = std::make_shared<CampaignCopier>(game, content, reader);
     game.attachFileCopier(copier->handle(), copier);
-    copier->select();
-    auto download = game.prepareRemoteFileTarget(FileSelection{issued.id, 0, FileTargetPosition{15, 140}});
-    require(download.outcome() == FileTargetOutcome::Copier, "File Copier could not target the issued Tracer");
-    game.commitFileTarget(download);
-    copier->waitFor(FileCopierPhase::Destination);
-    const auto localSlot = world.gateway.files.findPlacement(issued.data);
-    require(localSlot.has_value(), "The gateway could not fit Tracer");
-    auto store = game.prepareGatewayFileTarget({{}, *localSlot});
-    game.commitFileTarget(store);
-    copier->waitFor(FileCopierPhase::Source);
-    const auto *localFile = world.gateway.files.atMemory(*localSlot);
-    require(localFile && localFile->data == issued.data && world.findHost(source)->files->find(issued.id),
-            "The download lost the issued Tracer or removed its source");
+    const auto localSlot = copier->download(source, 0);
 
     connectCampaignConsole(game, content, target, "ARC Public Access Server");
-    const auto installed = copier->upload(target, *localSlot);
+    const auto installed = copier->upload(target, localSlot);
     auto concealedBank = *world.findHost(target)->files;
     require(concealedBank.erase(installed), "The expected concealment lost the uploaded file");
 
@@ -3467,8 +3475,41 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
     verifyArunmorAcceptance(game, content, program);
 }
 
+const FileData inquiryManifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
+
+FileId retrieveInquiryManifest(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto home = world.findPerson(world.plotAgents.at("opening-lead"))->localHost;
+    auto route = game.prepareConnection({"127.0.0.1", home}, true, content);
+    require(route.connected(), "The lead Agent's home was unreachable");
+    game.commitConnection(route);
+    const auto *challenge = game.passwordScreenChallenge();
+    require(challenge && !game.permitsRemote(RemoteOperation::ListFiles),
+            "The lead Agent's files did not require its saved password");
+    auto page = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Password);
+    auto password = game.preparePasswordAuthentication(challenge->password, page);
+    require(password.has_value(), "The lead Agent's home rejected the fixture password");
+    game.commitAuthentication(*password);
+    require(game.permitsRemote(RemoteOperation::ListFiles), "The authenticated Agent's home did not open its files");
+
+    const auto &files = *world.findHost(home)->files;
+    const auto issued = std::ranges::find_if(files.entries(), [](const auto &file) {
+        return file && file->data == inquiryManifest;
+    });
+    require(issued != files.entries().end(), "The lead Agent's home lacks the deposited manifest");
+    const auto remoteSlot = files.memoryIndex(static_cast<std::int32_t>(issued - files.entries().begin()));
+    require(remoteSlot >= 0, "The deposited manifest has no remote memory slot");
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    const auto localSlot = copier->download(home, remoteSlot);
+    const auto copied = world.gateway.files.atMemory(localSlot)->id;
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    return copied;
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
-                          const Resources::Reader &reader) {
+                          const Resources::Reader &reader, FileId copiedManifest) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {2, 1});
     const auto lead = world.plotAgents.at("opening-lead");
@@ -3478,6 +3519,8 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     const auto owner = world.findComputer(home)->company;
     const auto location = world.findHost(home)->location;
     const auto *bank = &*world.findHost(home)->files;
+    const auto *copied = world.gateway.files.find(copiedManifest);
+    require(copied && copied->data == inquiryManifest, "The encrypted manifest changed on reopen");
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
     auto exact = game.prepareWorldUpdate();
@@ -3521,16 +3564,15 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         require(candidate.plotPhase == PlotScene{2, 1}, "Act 2 did not advance to its first scene");
         return schedule;
     };
-    const FileData manifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
     for (const std::string_view branch : {"", "visit", "cancelled", "manifest"}) {
         auto candidate = world;
         candidate.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, branch.empty() ? 0 : 1);
         if (branch == "cancelled" || branch == "manifest")
             candidate.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
-        if (branch == "manifest") {
-            require(candidate.gateway.files.insert(manifest).has_value(), "Cannot stage the copied manifest");
-        } else if (branch.empty()) {
-            auto wrongTitle = manifest;
+        if (branch != "manifest")
+            require(candidate.gateway.files.erase(copiedManifest), "Cannot prepare the branch without the manifest");
+        if (branch.empty()) {
+            auto wrongTitle = inquiryManifest;
             wrongTitle.title = "R7-manifest.dat";
             require(candidate.gateway.files.insert(wrongTitle).has_value(), "Cannot stage the near-match file");
         }
@@ -3557,13 +3599,13 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty(), "A missing home did not stop the Act 2 transition before drawing");
 
-    require(world.gateway.files.insert(manifest).has_value(), "Cannot stage the copied manifest for live dispatch");
     const auto before = world;
     auto pending = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The inquiry home changed before world publication");
     game.commitSecurity(pending);
     checkHome(world);
-    require(&*world.findHost(home)->files == bank && world.campaignProgramVersion("revelation") == 1.0f &&
+    require(&*world.findHost(home)->files == bank && world.gateway.files == before.gateway.files &&
+                world.campaignProgramVersion("revelation") == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
                 world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-manifest-subject" &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
@@ -3636,11 +3678,12 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     require(world.plotPhase == PlotScene{1, 8} && world.worldSchedule->pendingPlots.empty() &&
                 campaignEvent(world, {2, 1}).date >= world.date + 3 * 86400,
             "The inquiry bulletin did not preserve the transition to Act 2");
+    const auto copied = retrieveInquiryManifest(game, content, reader);
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The inquiry bulletin or Act 2 deadline changed on reopen");
     game.publish(reopened, content);
-    verifyAct2Transition(game, content, storage, reader);
+    verifyAct2Transition(game, content, storage, reader, copied);
 }
 
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -3807,7 +3850,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     const auto &publishedBank = *world.findHost(home)->files;
     const auto *manifest = publishedBank.find(bank.nextId());
     require(publishedBank.memory().size() == bank.memory().size() + 5 && manifest &&
-                manifest->data == FileData{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0},
+                manifest->data == inquiryManifest,
             "The lead's home did not receive the encrypted manifest in a five-unit expansion");
     const auto &mail = world.personalMail;
     require(mail.size() == before.personalMail.size() + 2 &&
