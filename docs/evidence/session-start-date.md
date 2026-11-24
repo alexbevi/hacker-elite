@@ -710,10 +710,10 @@ Replaying the macOS binary32 operations in `0x10011ac70` and `0x10011ae30`
 from the recorded outputs gives February quotes of 54, 45 and 18. An
 independent replay of the portable draws matched all 36 observed standalone
 quote slots, including February values of 54, 41 and 21. Only ARC's February
-quote coincides across the two histories. Native quote values here are
-arithmetic replays. Officer identities and native saved company rows remain
-unverified. `session-startup-contract` covers the standalone officers,
-servers, mailboxes and stock on creation and reopening.
+quote coincides across those two histories. The [continuous replay below](#carrying-the-generated-world-through-the-first-two-sweeps)
+compares its initialized stocks with the native rows read before growth and
+reconstructs the officer selections. `session-startup-contract` covers the
+standalone officers, servers, mailboxes and stock on creation and reopening.
 
 #### Comparing the first warm-up sweep
 
@@ -758,6 +758,46 @@ the recorded tick dates matched all 59 attempts using the pinned Linux
 scheduler's two-pass limit and the type-2 callback's 43,200-second advance
 from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
 on each of its 31 ticks.
+
+##### Carrying the generated world through the first two sweeps
+
+A diagnostic probe at `e9b485fe` continued from the generated initial
+board. It kept the authored ARC, Arunmor and Darwin LAN graphs and used
+portable draws within their three captured graph spans. It added an
+unlisted location at each captured modem placement. The resulting world
+entered warm-up with 387 computers and 397 locations after the campaign
+hour draw at 55,915.
+
+The macOS officer selector walks the person tree in order through
+`0x10013b190`. The probe used that order and matched all six officer
+identities reconstructed from the captured account-holder roster and
+the six draw positions. Linux-style preorder selected six different
+people on the same world. All 36 initialized plot-company quotes and
+the three month positions matched rows read before the first growth
+callback in macOS. Using the captured case-insensitive company order
+for growth also matched all 127 company rows before and after the first
+callback, including size, growth, month and price history.
+
+The temporary provider used the captured sparse shuffle for the first
+scheduled ALL theft. Both sweeps matched their pass-one callback order
+and draw spans, with ten dispatches in total. The first two scheduled
+offers matched the captured ALL-theft and criminal-record objectives,
+offer terms and links on the carried board. The first computer sweep
+consumed the same 516 draws and appended one ambient log, with a
+different destination and source under the standalone indexes.
+
+Sweep 2 exposed the scheduler difference at draw 61,231. Both runs
+ended the pass-one mission callback at draw 61,230. Linux-style dispatch
+then ran the 16:00 security check and began the 16:00 NPC dispatch on
+pass two. Its investigator request used bound 28. macOS had already
+returned to New Game and requested the next hour with bound 12 at
+`0x100010d55`. A one-pass diagnostic followed the macOS path to draw
+61,281, where the starter offer requested a 64-slot file insertion
+and the standalone bank exposed six slots. The two-pass default follows
+Linux `EventScheduler::Update` at `0x08169ce0`. The macOS scheduler at
+`0x1001427f0` dispatches one detached prefix. Reinspection used macOS
+revision `1792887617858:2b0e7620:3` and Linux revision
+`1792877132011:57ded7a6:28`. These probes stopped before first-save publication.
 
 #### Matching initial offer dates and single-file offers
 
