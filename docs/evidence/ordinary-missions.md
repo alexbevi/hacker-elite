@@ -146,7 +146,8 @@ pending. Admission kept each deadline and insertion ID, left an
 equal-date ordinary event ahead of the scene, and produced the same
 schedule on a second selection. The probe checked admission and queue
 order. `campaign-startup-contract` separately checks selected effects
-from the generated first save through the Act 5 launch.
+from the generated first save through the ARC defeat, using controlled
+clock jumps and moving ordinary event deadlines past the scenes under test.
 `seizure-ending-contract` starts from prepared checkpoints and verifies
 the saved terminal state and presentation for ARC defeat, GrandTour
 victory, and a release queued before the defeat deadline.

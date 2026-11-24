@@ -693,6 +693,50 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
     verifyReport({6, 3}, prefix + "retrospective", 0, {});
 }
 
+void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {5, 6});
+    require(deadline.date == world.date + 15 * 60, "The saved ARC launch lost its fifteen-minute deadline");
+
+    auto outbreak = campaignEvent(world, {5, 5});
+    unsigned outbreakTicks = 0;
+    while (outbreak.date < deadline.date) {
+        world.date = std::max(world.date, outbreak.date + 1);
+        world.worldNextUpdate = world.date - 1;
+        auto tick = game.prepareWorldUpdate();
+        game.commitSecurity(tick);
+        const auto successor = campaignEvent(world, {5, 5});
+        require(world.plotPhase == PlotScene{5, 5} && !world.obituary && !world.plotVictory &&
+                    campaignEvent(world, {5, 6}) == deadline && successor.date >= world.date + 60 &&
+                    successor.sequence > outbreak.sequence,
+                "The recurring outbreak changed the ARC deadline or lost its successor");
+        outbreak = successor;
+        ++outbreakTicks;
+    }
+    require(outbreakTicks > 0, "The generated ARC launch did not exercise a recurring outbreak");
+
+    world.date = deadline.date;
+    world.worldNextUpdate = world.date - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(!world.obituary && campaignEvent(world, {5, 6}) == deadline,
+            "The generated campaign ended at the equal-date tick");
+
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto before = world;
+    auto ending = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The generated defeat published before the checked save");
+    (void)game.completeTerminal(ending, storage, content);
+    require(world.plotPhase == PlotScene{5, 6} && world.plotRecoveryGate == true && world.obituary &&
+                world.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
+                world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
+                world.missions == before.missions,
+            "The generated defeat lost its terminal outcome or settled the unfinished assignment");
+    const auto saved = storage.load(world.profile, content);
+    require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
+}
+
 void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -897,8 +941,10 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                 }) == 2,
             "The live launch failed to save both independent successors");
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The saved launch, equipment or deadlines changed after reopening");
+    game.publish(saved, content);
+    verifyArcDefeatFromLaunch(game, content, storage);
 }
 
 void verifyActFiveOpening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -4244,7 +4290,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Campaign) {
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the Act 5 launch passed\n";
+            std::cout << "Shipped campaign from generated first save through the ARC defeat passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

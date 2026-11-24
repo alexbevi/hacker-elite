@@ -869,6 +869,10 @@ marks the next recurring outbreak tick to stop. ARC players receive a
 terminal report. Arunmor players receive a raid notice and keep playing.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
+The campaign startup check starts from a generated save. It reopens
+the launch, processes the saved outbreak ticks and publishes the defeat
+after the independent 15-minute deadline. The reloaded session preserves
+the report, unfinished assignment and balance.
 
 After a tracked disinfection, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it
