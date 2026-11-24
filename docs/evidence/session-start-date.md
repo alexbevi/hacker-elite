@@ -619,7 +619,50 @@ starter gates.
 
 The comparison verifies branch selection and whether the attempt reached
 offer insertion. Matching specific employers, targets, files and payment
-terms requires bringing the same world and draws to each factory.
+terms requires supplying each factory with the captured inputs. The
+[ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers)
+covers that family.
+
+#### Matching scheduled ALL-file deletion offers
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draw records.
+The probe read the rank-weighted choice at `0x10010423e`, the company selector's
+array at `0x10012f221` and the mask-`0x46` target array at `0x10013a3d7`.
+All five scheduled ALL deletions used a 127-entry company index and a
+114-entry target pool. The company draws rejected nine entries before
+accepting the five employers. Each selected target had a different owner
+from its employer. Ghidra macOS revision `1792887617858:2b0e7620:3`.
+
+| Sweep | Target | Category | Payment | Minimum / automatic rank | New files |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 9 | LAN | Customer | 8,300 | 7 / 8 | 11 |
+| 11 | LAN | Corporate | 10,000 | 7 / 8 | 9 |
+| 15 | Mainframe | Customer | 8,100 | 6 / 6 | 10 |
+| 26 | LAN | Software | 10,500 | 7 / 8 | 9 |
+| 30 | LAN | Corporate | 9,300 | 7 / 8 | 8 |
+
+The probe read the target bank before the child at `0x1001086f0`, the
+file attributes at insertion `0x100108c46`, and the bank and offer after
+publication through `0x10010910e`. Each offer used the current date and
+one source link. Four went at the head of the board. Sweep 11 followed
+one existing offer with the same date.
+
+Standalone probes ran both the selected ALL-deletion constructor and
+the normal `MissionGeneration::generate` dispatcher. The dispatcher used
+synthetic name indexes with the captured selection bounds and rejection
+positions. The selected employer, target and source-bank contents came
+from the capture. Both probes matched the contact, source link, category,
+payment, Contact maximum, ranks, date and board position. They matched
+47 new files and 69 retained files, including the final order, memory
+placement and capacity of each target bank.
+
+Retail macOS drew 128 shuffle indices in each of these five banks and swapped
+only pairs of occupied slots. The probe calculated the permutation from those
+draws, then supplied equivalent swaps to the standalone's dense Linux
+loop. This changed the five constructor streams from 1,464 native draws
+to 1,056 replay inputs. The comparison establishes the offers and file
+banks on matched inputs. Opening-wide construction and the remaining
+mission families still need their own matching inputs.
 
 #### Comparing the starter gates during warm-up
 
