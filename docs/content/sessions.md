@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 through 4, Act 6 scenes 1 through 3,
+Act 4 scenes 1 through 15, Act 5 scenes 1 through 5, Act 6 scenes 1 through 3,
 the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -803,6 +803,31 @@ Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
 [Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch)
+
+### Recurring Revelation outbreak
+
+Act 5 scene 5 makes one direct Revelation launch at a mask-6 target during
+CounterAttack. An already infected target consumes the selection. During
+GrandTour it draws one position from the tracked infection list and runs
+Faith at the campaign version, including on a stopped computer. An empty
+list consumes no draws. Both branches queue one repeat after
+`max(1, truncate(3 - (active version - opposing version)))` minutes. The
+unaligned branch ends the tick without queuing a repeat. An armed
+`skip-outbreak-tick` campaign key is cleared and the tick ends before any
+draw. The deadline scene that arms that key remains open.
+
+Runtime v432 adds `plot-scene-faith-v1` for scene providers with
+`plot-scene-v41`. `tracked_infection_count() -> integer` returns the stored
+list length, or zero if the history is unknown. `run_tracked_faith(index, version) -> nil`
+takes a one-based position in the live list and a finite nonnegative
+version in binary32 range. It invokes the selected `world.plot-program`
+cleanup provider with title `Faith` and idle trace on the same world, queue
+and RNG stream. That invocation exposes cleanup operations, including
+disinfection of a stopped target. Recovery callbacks receive the
+`program` phase and the remaining list length. An unavailable provider or
+failed callback rejects the candidate.
+
+[Native recurring outbreak](../evidence/ordinary-missions.md#recurring-revelation-outbreak)
 
 ### Revelation aftermath
 

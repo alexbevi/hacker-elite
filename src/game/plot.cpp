@@ -308,6 +308,7 @@ struct PlotHosts {
     std::optional<PlotRecoveryPhase> recovery{};
     bool recoveryPhaseQuery = false;
     SessionComputer *programComputer = nullptr;
+    bool sceneFaith = false;
     bool recordTracer = false;
     bool readTracer = false;
     float launchVersion = 0.0f;
@@ -359,6 +360,7 @@ struct PlotHosts {
     bool scenePersonAssignment = false;
     bool offlineDeliveryAccount = false;
     bool sceneLaunchPreparation = false;
+    bool sceneFaithDispatch = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -371,6 +373,14 @@ struct PlotRun {
     PlotEffects effects;
     bool launched = false;
 };
+struct PlotProgramInvocation {
+    std::string_view address, title;
+    float version;
+    PlotTrace trace;
+    bool sceneFaith = false;
+};
+std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+                                        const PlotProgramInvocation &invocation, ScriptCancellation cancellation);
 void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation);
 PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::string_view operation,
@@ -1497,7 +1507,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
         hosts.push_back({"disinfect", {}, Nil, [&, target](auto) -> ScriptValue {
             active();
-            require(target->running && target->revelationVersion > 0.0f, "Program disinfection requires a running, infected computer");
+            require((target->running || capabilities.sceneFaith) && target->revelationVersion > 0.0f,
+                    "Program disinfection requires an eligible infected computer");
             if (candidate.plotInfections) {
                 std::erase(*candidate.plotInfections, target->address);
                 if (content.providers().contains(recoveryTarget)) {
@@ -1599,6 +1610,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(candidate.campaignPrograms && (mask == 2 || mask == 6),
                     "Invalid campaign infection target mask");
             return runPlotTransmissionRule(content, candidate, mask, random, capabilities.sceneSource, cancellation);
+        }});
+    }
+    if (capabilities.sceneFaithDispatch) {
+        hosts.push_back({"tracked_infection_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            return candidate.plotInfections ? std::int64_t(candidate.plotInfections->size()) : 0;
+        }});
+        hosts.push_back({"run_tracked_faith", {Integer, Number}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto index = positive(args[0]);
+            const auto version = std::get<double>(args[1]);
+            require(candidate.plotInfections && index <= candidate.plotInfections->size() &&
+                        std::isfinite(version) && version >= 0 && version <= std::numeric_limits<float>::max(),
+                    "Invalid campaign Faith target or version");
+            const auto address = (*candidate.plotInfections)[index - 1];
+            candidate.randomSeed = random.state();
+            const auto result = invokePlotProgram(content, candidate, &schedule,
+                {address, "Faith", static_cast<float>(version), PlotTrace::Idle, true}, cancellation);
+            require(result.has_value(), "No selected Faith program rule");
+            effects.merge(result->effects);
+            random = SessionRandom(candidate.randomSeed);
+            return {};
         }});
     }
     std::optional<std::vector<PersonId>> agents;
@@ -2044,39 +2077,48 @@ void PlotEffects::merge(const PlotEffects &other) {
     expiredSpecialAssignments.insert(expiredSpecialAssignments.end(),
         other.expiredSpecialAssignments.begin(), other.expiredSpecialAssignments.end());
 }
-PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
-                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
+namespace {
+std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+                                        const PlotProgramInvocation &invocation, ScriptCancellation cancellation) {
     if (!content.providers().contains(programTarget)) return {};
     const auto selected = content.behavior(programTarget);
     const bool launch = selected.requirements.contains("plot-program-v4");
     const bool tracer = launch || selected.requirements.contains("plot-program-v3");
     const bool supportsCleanup = tracer || selected.requirements.contains("plot-program-v2");
-    if (!supportsCleanup && !selected.requirements.contains("plot-program-v1")) return {};
-    if (supportsCleanup && !candidate.worldSchedule) return {};
+    if (!supportsCleanup && (!selected.requirements.contains("plot-program-v1") || invocation.sceneFaith)) return {};
+    if (supportsCleanup && !schedule) return {};
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    require(candidate.worldSchedule && !selected.declaration.stateSchema &&
+    require(schedule && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("execute") &&
             exports.at("execute").arguments == std::vector{Integer, String, String, Number, Integer} &&
             exports.at("execute").result == Nil, "Plot program requires a schedule and stateless execute callback");
-    auto &schedule = *candidate.worldSchedule;
-    const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(address),
-        program.title, double(program.version), std::int64_t(trace)};
+    const std::array<ScriptValue, 5> args{std::int64_t(candidate.date), std::string(invocation.address),
+        std::string(invocation.title), double(invocation.version), std::int64_t(invocation.trace)};
     SessionComputer *target = nullptr;
     if (supportsCleanup) {
         require(candidate.companyWorld.has_value(), "Program execution requires a computer world");
         auto &computers = candidate.companyWorld->computers;
-        const auto found = std::ranges::find(computers, address, &SessionComputer::address);
+        const auto found = std::ranges::find(computers, invocation.address, &SessionComputer::address);
         require(found != computers.end(), "Program computer is unavailable");
         target = &*found;
     }
-    const auto result = runPlot(content, programTarget, "execute", candidate, schedule, args,
-                                {.programComputer = target, .recordTracer = tracer,
-                                 .launchVersion = launch && candidate.campaignPrograms ? program.version : 0.0f,
-                                 .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
-                                std::move(cancellation));
-    selectPlotSceneDispatch(content, schedule);
-    return {true, result.launched};
+    return runPlot(content, programTarget, "execute", candidate, *schedule, args,
+                   {.programComputer = target, .sceneFaith = invocation.sceneFaith,
+                    .recordTracer = tracer && !invocation.sceneFaith,
+                    .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,
+                    .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
+                   std::move(cancellation));
+}
+}
+PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
+                                 const FileData &program, PlotTrace trace, ScriptCancellation cancellation) {
+    auto *schedule = candidate.worldSchedule ? &*candidate.worldSchedule : nullptr;
+    const auto result = invokePlotProgram(content, candidate, schedule, {address, program.title, program.version, trace},
+                                          std::move(cancellation));
+    if (!result) return {};
+    selectPlotSceneDispatch(content, *schedule);
+    return {true, result->launched};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
@@ -2084,6 +2126,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     const bool sceneLaunchPreparation = selected.requirements.contains("plot-scene-v41");
+    const bool sceneFaithDispatch = sceneLaunchPreparation && selected.requirements.contains("plot-scene-faith-v1");
     const bool offlineDeliveryAccount = sceneLaunchPreparation || selected.requirements.contains("plot-scene-v40");
     const bool scenePersonAssignment = offlineDeliveryAccount || selected.requirements.contains("plot-scene-v39");
     const bool credentialedProgramDelivery = scenePersonAssignment || selected.requirements.contains("plot-scene-v38");
@@ -2149,7 +2192,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
-                    .offlineDeliveryAccount = offlineDeliveryAccount, .sceneLaunchPreparation = sceneLaunchPreparation},
+                    .offlineDeliveryAccount = offlineDeliveryAccount, .sceneLaunchPreparation = sceneLaunchPreparation,
+                    .sceneFaithDispatch = sceneFaithDispatch},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

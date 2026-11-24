@@ -4054,6 +4054,34 @@ The replacement console fixture exercises the version-41 speed and offline
 equipment operations. The launch checks stop before the later scenes and
 the interactive Revelation Tracker.
 
+<a id="recurring-revelation-outbreak"></a>
+`PlotGenerator::Run_Act5Scene5` `0x0814e160` at Linux revision
+`1792877132011:57ded7a6:15` clears byte `+0x26d` and returns when it is
+set. Otherwise faction +1 draws `GetRandomComputer(6)` once and calls the
+direct Revelation overload `0x0814d5d0` with exposure 2. That overload
+skips positive infections without redrawing and does not increment the
+attempt counter for this caller.
+
+For faction -1, the scene draws `RandomNumber(size)` only when the tracked
+infection list at `+0x258` is nonempty. It passes that entry and the saved
+Faith version to `RunFaith` `0x0814e030`. The disinfection routine at
+`0x08109d90` accepts stopped computers and notifies the plot before zeroing
+the version. This path uses the same version check and probability draw
+as the console program.
+
+Both sides repeat scene 5. The x87 conversions at `0x0814e20f` and
+`0x0814e32b` truncate `3 - (active version - opposing version)` toward
+zero. The next instructions clamp to one minute before advancing the date.
+Other faction values return without any successor. Scene 6 writes the byte
+at `+0x26d`; the base deadline response remains open.
+
+The [base recurrence](../content/sessions.md#recurring-revelation-outbreak)
+reuses the direct launch and selected Faith rule. The campaign fixture
+checks the seeded Arunmor branch, including a selected positive target.
+The console fixture checks the ARC branch with and without tracked targets,
+probability draws, a skipped tick, an unaligned tick, and a replacement
+Faith provider.
+
 <a id="revelation-aftermath"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`
 `0x081495d0` publishes the containment story and `Run_Act5Scene4`

@@ -129,6 +129,21 @@ end}''')
             launch['replacements'] = {'org.hackerelite.base:world.plot-program': 'launch'}
             write_json(folder / 'manifest.json', launch)
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
+        folder = root / 'scene-faith'
+        faith = gameplay_pack(folder)
+        faith['requires'].append('plot-program-v2')
+        faith['dependencies'] = {'org.hackerelite.base': model['version']}
+        declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
+        declaration['script'] = 'scripts/flow.lua'
+        faith['behaviors'] = {'faith': declaration}
+        faith['replacements'] = {'org.hackerelite.base:world.plot-program': 'faith'}
+        write_json(folder / 'manifest.json', faith)
+        (folder / declaration['script']).write_text('''return {execute=function(date, address, title, version, trace)
+    assert(address == "10.20.30.41" and title == "Faith" and version == 4.25 and trace == 0)
+    assert(host.infection_version() == 1.0)
+    if host.random(0, 99) == 0 then host.disinfect() end
+    return nil
+end}''')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
         delivery['requires'].extend(('plot-scene-v41', 'messageformat-v1'))

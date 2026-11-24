@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 4) or
+        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 5) or
         (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -474,20 +474,23 @@ local function assign_counterattack(faith)
     return true
 end
 
-local function seed_revelation(version)
-    for _ = 1, 3 do
-        local target = host.choose_infection_target(6)
-        if version <= 1.0 then
-            local attempts = host.infection_attempts()
-            local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
-            local report = "org.hackerelite.base:plot.launch."
-            local stop_computer, format_files, clear_logs = 1, 2, 4
-            host.infect_computer_effects_with_news(target, version, stop_computer | format_files | clear_logs,
-                report .. "headline." .. order, launch .. "seed-details")
-        else
-            host.infect_computer_effects(target, version, 0)
-        end
+local function launch_revelation_at_random_site(version)
+    local target = host.choose_infection_target(6)
+    if version <= 1.0 then
+        local attempts = host.infection_attempts()
+        local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
+        local report = "org.hackerelite.base:plot.launch."
+        local stop_computer, format_files, clear_logs = 1, 2, 4
+        host.infect_computer_effects_with_news(target, version, stop_computer | format_files | clear_logs,
+            report .. "headline." .. order, launch .. "seed-details")
+    else
+        host.infect_computer_effects(target, version, 0)
     end
+end
+
+local function outbreak_interval(lead, opponent)
+    local number, subtract, truncate = host.ext_number, host.ext_sub, host.ext_truncate
+    return truncate(subtract(number(3.0), subtract(number(lead), number(opponent))))
 end
 
 local function launch_revelation(date)
@@ -513,13 +516,38 @@ local function launch_revelation(date)
     else
         if not assign_counterattack(faith) then return end
         host.set_campaign_speed(1)
-        seed_revelation(revelation)
+        for _ = 1, 3 do launch_revelation_at_random_site(revelation) end
         lead, opponent, deadline = revelation, faith, 10
     end
-    local number, subtract, truncate = host.ext_number, host.ext_sub, host.ext_truncate
-    local minutes = truncate(subtract(number(3.0), subtract(number(lead), number(opponent))))
-    host.schedule_scene(date + 60 * minutes, 5, 5)
+    host.schedule_scene(date + 60 * outbreak_interval(lead, opponent), 5, 5)
     host.schedule_scene(date + 60 * deadline, 5, 6)
+end
+
+local function continue_outbreak(date)
+    host.set_campaign_phase(5, 5)
+    if host.campaign_state_get("skip-outbreak-tick", 0) ~= 0 then
+        host.campaign_state_set("skip-outbreak-tick", 0)
+        return
+    end
+    local alignment = faction()
+    if alignment ~= arc and alignment ~= arunmor then return end
+    local revelation = host.campaign_program_version("revelation")
+    local faith = host.campaign_program_version("faith")
+    if revelation <= 0 or faith < 0 then
+        inquiry_unavailable()
+        return
+    end
+
+    local minutes
+    if alignment == arunmor then
+        launch_revelation_at_random_site(revelation)
+        minutes = outbreak_interval(revelation, faith)
+    else
+        local infected = host.tracked_infection_count()
+        if infected > 0 then host.run_tracked_faith(host.random(1, infected), faith) end
+        minutes = outbreak_interval(faith, revelation)
+    end
+    host.schedule_scene(date + 60 * math.max(minutes, 1), 5, 5)
 end
 
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
@@ -710,6 +738,10 @@ local function run(date, act, scene)
         local outcome = scene == 3 and "contained" or "outbreak"
         host.news(0, launch .. outcome .. "-headline", launch .. outcome .. "-details")
         host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 6, 1)
+        return nil
+    end
+    if act == 5 and scene == 5 then
+        continue_outbreak(date)
         return nil
     end
     if act == 6 then

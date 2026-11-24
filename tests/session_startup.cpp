@@ -701,6 +701,10 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         return *found;
     };
     const auto deadlines = [](const WorldSchedule &schedule, std::uint32_t date, auto sequence, unsigned scene) {
+        if (scene == 5)
+            return std::ranges::any_of(schedule.events, [&](const auto &row) {
+                return row.plot == PlotScene{5, 5} && row.date == date && row.sequence == sequence;
+            });
         return std::ranges::any_of(schedule.pendingPlots, [&](const auto &row) {
             return row.act == 5 && row.scene == scene && row.date == date && row.sequence == sequence;
         });
@@ -829,6 +833,33 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     candidate.randomSeed == draws.state() && deadlines(queue, world.date + delay, sequence, 5) &&
                     deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
                 "CounterAttack changed seeding attempts, news, draws or independent deadlines");
+
+        auto continued = queue;
+        const auto tick = std::ranges::find(continued.events, std::optional{PlotScene{5, 5}}, &WorldEvent::plot);
+        candidate.date = tick->date + 1;
+        continued.events.erase(tick);
+        const auto &target = targets.back();
+        if (immediate) {
+            auto site = std::ranges::find(candidate.companyWorld->computers, target, &SessionComputer::address);
+            site->running = true;
+        }
+        for (auto &host : candidate.hosts) host.targetable = host.address == target;
+        auto expected = candidate;
+        if (!immediate) {
+            auto site = std::ranges::find(expected.companyWorld->computers, target, &SessionComputer::address);
+            site->revelationVersion = version;
+            site->revelationDate = expected.date;
+            expected.plotInfections->push_back(target);
+        }
+        const auto nextSequence = continued.nextSequence;
+        (void)draws.draw(0, 0);
+        expected.randomSeed = draws.state();
+        expected.plotPhase = PlotScene{5, 5};
+        (void)runPlotScene(content, candidate, continued, {5, 5}, {});
+        require(candidate.sameWorld(expected) &&
+                    deadlines(continued, candidate.date + delay, nextSequence, 5) &&
+                    continued.nextSequence == nextSequence + 1 && continued.pendingPlots == queue.pendingPlots,
+                "The Arunmor outbreak tick did not make one uncounted launch and queue one repeat");
     }
 
     world.speed = 3;
@@ -838,9 +869,11 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     game.commitSecurity(launched);
     checkArc(world, before);
     require(world.plotPhase == PlotScene{5, 2} &&
-                std::ranges::count_if(world.worldSchedule->pendingPlots, [](const auto &row) {
-                    return row.act == 5 && (row.scene == 5 || row.scene == 6);
-                }) == 2,
+                std::ranges::count_if(world.worldSchedule->events, [](const auto &row) {
+                    return row.plot == PlotScene{5, 5};
+                }) == 1 && std::ranges::count_if(world.worldSchedule->pendingPlots, [](const auto &row) {
+                    return row.act == 5 && row.scene == 6;
+                }) == 1,
             "The live launch failed to save both independent successors");
     game.save(storage, content);
     const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);

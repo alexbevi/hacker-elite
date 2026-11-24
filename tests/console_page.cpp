@@ -3,6 +3,7 @@
 #include "app/desktop.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
+#include "game/session_record.h"
 #include "game/access_codes.h"
 #include "game/plot.h"
 #include "game/company_world.h"
@@ -385,6 +386,68 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                 "The reopened victory did not continue to its scheduled scene");
     }
 }
+void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "campaign Faith";
+    const auto run = [](Fixture &fixture, std::int64_t faction, float infection, bool skip, bool custom) {
+        const auto &content = *fixture.shared->content;
+        auto state = *fixture.game.state();
+        auto schedule = std::move(*state.worldSchedule);
+        state.worldSchedule.reset();
+        state.setCampaignProgramVersion("revelation", 1.0f);
+        state.setCampaignProgramVersion("faith", 4.25f);
+        state.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        if (skip) state.campaignState.set(baseCampaignOwner, "skip-outbreak-tick", 1);
+        state.plotInfections.emplace();
+        if (infection > 0) {
+            auto &computers = state.companyWorld->computers;
+            auto &computer = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
+            computer.running = false;
+            computer.revelationVersion = infection;
+            computer.revelationDate = state.date - 1;
+            state.plotInfections->push_back(computer.address);
+        }
+
+        auto expected = state;
+        auto next = schedule;
+        expected.plotPhase = PlotScene{5, 5};
+        if (skip) {
+            expected.campaignState.set(baseCampaignOwner, "skip-outbreak-tick", 0);
+        } else if (faction == -1) {
+            next.insertPlotScene(state.date + 60, {5, 5});
+            if (infection > 0) {
+                SessionRandom random(state.randomSeed);
+                (void)random.draw(1, 1);
+                const bool cleaned = custom ? random.draw(0, 99) == 0
+                    : infection <= 4.25f || random.draw(0, 99) <= 33;
+                if (cleaned) {
+                    auto &computers = expected.companyWorld->computers;
+                    auto &computer = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
+                    computer.revelationVersion = 0.0f;
+                    computer.revelationDate.reset();
+                    expected.plotInfections->clear();
+                }
+                expected.randomSeed = random.state();
+            }
+        }
+        (void)runPlotScene(content, state, schedule, {5, 5}, {});
+        require(state.sameWorld(expected) && schedule == next,
+                "Outbreak tick changed the wrong infection, gate, schedule or RNG");
+        state.worldSchedule = std::move(schedule);
+        const auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+        require(saved.sameWorld(state), "Outbreak tick did not survive reopening");
+    };
+    {
+        Fixture defaults(root, data, base, font, "outbreak-default");
+        run(defaults, -1, 1.0f, false, false);
+        run(defaults, -1, 6.0f, false, false);
+        run(defaults, -1, 0.0f, false, false);
+        run(defaults, -1, 1.0f, true, false);
+        run(defaults, 0, 1.0f, false, false);
+    }
+    Fixture replacement(root, data, base, font, "outbreak-replacement", {.extraPack = "scene-faith"});
+    run(replacement, -1, 1.0f, false, true);
+}
+
 void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                   const fs::path &base, const fs::path &font) {
     phase = "console tracer";
@@ -770,6 +833,7 @@ int main(int argc,char **argv) {
         pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
+        outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);
