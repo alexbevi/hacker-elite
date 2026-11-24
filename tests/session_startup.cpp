@@ -3229,6 +3229,21 @@ void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const
     require(!replay.handled && !replay.retain && restored.sameWorld(world), "Arunmor paid the same offer twice");
 }
 
+SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name) {
+    // The launcher runs in a private fixture directory. A branch owns its own save slots.
+    const auto directory = fs::current_path() / name;
+    require(fs::create_directory(directory), "Could not create the campaign save branch");
+    auto profile = checkpoint.profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles profiles(directory);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Could not write the campaign profile checkpoint");
+    SessionStorage storage(directory);
+    checkpoint.generation = 0;
+    storage.save(checkpoint, content);
+    return storage;
+}
+
 void verifyArcSettlement(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
                          const FileData &program) {
     const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
@@ -3266,20 +3281,8 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
                 unavailable.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
             "ARC did not report a missing target before settlement");
 
-    // The launcher runs in a private fixture directory. Keep this branch separate
-    // so its paid save cannot replace the checkpoint for the Arunmor counteroffer.
-    const auto directory = fs::current_path() / "maiden-flight-arc";
-    require(fs::create_directory(directory), "Could not create the Maiden Flight save branch");
-    auto profile = world.profile;
-    profile.stage = OnboardingProfile::Stage::GatewaySelected;
-    OnboardingProfiles profiles(directory);
-    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
-            "Could not write the Maiden Flight profile checkpoint");
-    const SessionStorage storage(directory);
-    auto checkpoint = world;
-    checkpoint.generation = 0;
-    storage.save(checkpoint, content);
-    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    const auto storage = saveCampaignBranch(content, world, "maiden-flight-arc");
+    auto opening = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(opening.state()->sameWorld(world), "Maiden Flight's issued program changed on reopen");
     GameSession game;
     game.publish(opening, content);
@@ -3477,21 +3480,27 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
 
 const FileData inquiryManifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
 
-FileId retrieveInquiryManifest(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
-    auto &world = *game.state();
+std::string authenticateInquiryHome(GameSession &game, const ContentSet &content) {
+    const auto &world = *game.state();
     const auto home = world.findPerson(world.plotAgents.at("opening-lead"))->localHost;
     auto route = game.prepareConnection({"127.0.0.1", home}, true, content);
     require(route.connected(), "The lead Agent's home was unreachable");
     game.commitConnection(route);
     const auto *challenge = game.passwordScreenChallenge();
-    require(challenge && !game.permitsRemote(RemoteOperation::ListFiles),
-            "The lead Agent's files did not require its saved password");
+    require(challenge && !game.permitsRemote(RemoteOperation::BrowsePersonalComputer),
+            "The lead Agent's home did not require its saved password");
     auto page = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Password);
     auto password = game.preparePasswordAuthentication(challenge->password, page);
     require(password.has_value(), "The lead Agent's home rejected the fixture password");
     game.commitAuthentication(*password);
-    require(game.permitsRemote(RemoteOperation::ListFiles), "The authenticated Agent's home did not open its files");
+    require(game.permitsRemote(RemoteOperation::BrowsePersonalComputer), "The password did not open the personal menu");
+    return home;
+}
 
+FileId retrieveInquiryManifest(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+    const auto home = authenticateInquiryHome(game, content);
+    require(game.permitsRemote(RemoteOperation::ListFiles), "The authenticated Agent's home did not open its files");
+    auto &world = *game.state();
     const auto &files = *world.findHost(home)->files;
     const auto issued = std::ranges::find_if(files.entries(), [](const auto &file) {
         return file && file->data == inquiryManifest;
@@ -3686,9 +3695,75 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     verifyAct2Transition(game, content, storage, reader, copied);
 }
 
+void verifyInquiryCancellation(const ContentSet &content, const Resources::Reader &reader, const SessionState &source) {
+    const auto storage = saveCampaignBranch(content, source, "inquiry-cancellation");
+    auto opening = prepareSession(storage, content, source.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(source), "The cancellation branch changed the saved inquiry");
+    GameSession game;
+    game.publish(opening, content);
+    const auto home = authenticateInquiryHome(game, content);
+    auto &active = *game.state();
+    const auto original = active.personalMail;
+    auto expected = original;
+    const auto warning = std::ranges::find_if(expected, [&](const auto &row) {
+        return row.computer == home && row.id == 2 && row.pending();
+    });
+    require(warning != expected.end() && warning->subject.key == "org.hackerelite.base:plot.inquiry.alert-subject",
+            "The lead Agent's warning was unavailable for cancellation");
+    warning->status = SessionPersonalMail::Status::Cancelled;
+    auto cancel = game.preparePersonalMailCancel(warning->id);
+    require(cancel.state().personalMail == expected && active.personalMail == original,
+            "Mail Settings did not stage only the selected warning cancellation");
+    game.commitPersonalMailCancel(cancel);
+    require(active.personalMail == expected, "Mail Settings did not commit the selected warning cancellation");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, active.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(active), "The warning cancellation changed on reopen");
+    game.publish(saved, content);
+
+    auto &world = *game.state();
+    const auto lead = world.plotAgents.at("opening-lead");
+    const auto alias = world.findPerson(lead)->agent->handle;
+    const auto messages = world.messages;
+    const auto links = world.links;
+    const auto codes = world.codes;
+    const auto headlines = world.news;
+    const auto advance = [&](PlotScene scene) {
+        const auto deadline = campaignEvent(world, scene);
+        world.date = deadline.date + 1;
+        world.worldNextUpdate = deadline.date;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+        require(world.plotPhase == scene, "The cancelled inquiry did not reach its saved scene");
+    };
+    advance({1, 7});
+    require(world.messages == messages && world.links == links && world.codes == codes && world.personalMail == expected,
+            "The cancelled warning still delivered mail or access grants");
+    advance({1, 8});
+    require(world.news == headlines && world.messages == messages && world.personalMail == expected,
+            "The cancelled warning still produced a bulletin or changed the mail queue");
+    require(std::ranges::none_of(world.gateway.files.entries(), [](const auto &file) {
+                return file && file->data.title == inquiryManifest.title;
+            }), "The cancellation branch needs an empty manifest result");
+    advance({2, 1});
+    require(world.messages.size() == messages.size() + 1 && world.messages.back().sender == "internal@ARC.net" &&
+                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject" &&
+                world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"alias", alias}} &&
+                std::ranges::none_of(world.personalMail, [&](const auto &row) { return row.computer == home; }) &&
+                publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
+                campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
+            "The cancelled inquiry did not publish ARC's alternate reply and close the home");
+    game.save(storage, content);
+    const auto closed = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(closed.state()->sameWorld(world), "The cancelled inquiry's closed home or reply changed on reopen");
+}
+
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, const std::string &mainframe) {
     auto &world = *game.state();
+    verifyInquiryCancellation(content, reader, world);
     const auto deadline = campaignEvent(world, {1, 7});
     const auto lead = world.plotAgents.at("opening-lead");
     const auto home = world.findPerson(lead)->localHost;

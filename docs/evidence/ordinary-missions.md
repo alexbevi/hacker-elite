@@ -271,8 +271,10 @@ The shipped scene reads the saved cancellation from row 2, identified by
 its raw recipient and ID before resolving the lead. It uses original warning
 text and the same original password as the opening home challenge. Its
 notice path publishes the sent marker, grants and successor on one candidate.
-The startup check covers cancellation after a record round-trip, grant
-publication after reopening and the pre- and post-delivery failure branches.
+The startup check opens the generated lead's home with its fixture password,
+cancels row 2 through the Mail Settings session command and reopens the save.
+Separate branches check grant publication and the pre- and post-delivery
+failures.
 
 In the same revision, `Run_Act1Scene8` at `0x08149e50` checks that same
 cancellation byte. Zero publishes a type-0 news story through
@@ -280,8 +282,10 @@ cancellation byte. Zero publishes a type-0 news story through
 and prepends it. Both branches schedule Act 2
 scene 1 at the current date plus three days and one `RandomNumber(12)` hour.
 Standalone uses an original bulletin and reads the same stored row as
-scene 7. The startup check covers both branches, one draw and the retained
-Act 2 deadline after reopening.
+scene 7. The reopened cancellation suppresses the warning and access grants
+in scene 7 and the bulletin in scene 8. With the manifest absent from gateway
+memory, the check follows the saved deadlines through the home closure and
+ARC's alternate reply. Separate comparisons check the single hour draw.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
