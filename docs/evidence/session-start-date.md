@@ -1112,9 +1112,39 @@ from the theft attempt, matched all 31 pre-dispatch board orders and ran
 `MissionExpiry` at the five captured housekeeping callbacks. Twenty-seven
 offers went to NPCs and nine expired. The final 29 offers matched in
 order, including the last scheduled theft and starter deletion after the
-final dispatch. That board survived the save round trip. The generators
-still use captured inputs, and their ordinary source-bank changes still
-need to feed into one continuously generated world.
+final dispatch. That board survived the save round trip.
+
+##### Carrying the source banks through warm-up
+
+The shared replay takes 13 source banks from the combined initializer and
+first scheduled offer. It carries 29 later source-bank updates from the
+verified generator outputs at their publication points. It also runs
+`applyComputerActivity` for the four captured file insertions at their
+computer sweeps. Liberty Computers' ambient file enters the starter
+generator's input bank later in the same sweep and survives its shuffle.
+At all 20 later updates to a tracked bank, the replay compares the carried
+input with the capture, including named file entries and the exact memory map.
+It keeps the existing standalone file IDs through each shuffle and gives
+new files IDs from the destination bank's counter.
+
+The three active NPC attempts receive those carried banks. Their 18, 20
+and 15 occupied slots and memory maps match the captured attempt inputs.
+The deletion clears the first bank's 132 memory slots and its detection
+callback acknowledges the format. Both thefts leave the files in place.
+
+A separate windowed macOS 1.6.9 run reproduced the same 86,354 draw
+records. At the return from New Game, the probe enumerated the computer
+trees used by the warm-up callback at `0x10014be20` and read each tracked
+computer's file bank at offset `0x128`. All 26 banks matched the shared
+replay, including the 406 remaining file entries, memory placements and
+acknowledged deletion. The shared state's save and reopen retained those
+banks. Ghidra revision `1792887617858:2b0e7620:3`.
+
+This replay uses captured inputs for the separately executed generators
+and the first use of each bank outside the starting checkpoint. It
+checks composition from those inputs through the save. A continuous
+run from world construction still needs to produce those inputs and
+execute every generator and computer sweep within the same session.
 
 #### Comparing background computer activity during warm-up
 

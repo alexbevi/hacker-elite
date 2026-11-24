@@ -65,6 +65,9 @@ and [financial missions](evidence/financial-missions.md).
   The [full board replay](evidence/session-start-date.md#replaying-the-complete-warm-up-board)
   carries every generated publication through NPC uptake and housekeeping
   to the 29 retained offers at the first save.
+  The [source-bank replay](evidence/session-start-date.md#carrying-the-source-banks-through-warm-up)
+  carries the generated and ambient file changes through all three active
+  NPC attempts and matches the 26 affected banks at the first save.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference. The
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)
