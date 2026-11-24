@@ -399,6 +399,7 @@ struct PlotHosts {
     bool campaignDataNotice = false;
     bool campaignTraceEvidence = false;
     bool campaignDeliveryReceipt = false;
+    bool completedSpecialWithdrawal = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -1003,13 +1004,27 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }});
             }
         }
-        const auto pendingSpecial = [&, specialNumber, findSpecial, finished](const ScriptValue &value) -> const SessionMission * {
+        const auto specialAssignment = [&, specialNumber, findSpecial, finished](const ScriptValue &value, bool includeCompleted)
+                -> const SessionMission * {
             const auto number = specialNumber(value);
             const auto assignment = findSpecial(number);
             if (assignment == candidate.missions.end()) return nullptr;
             require(candidate.progress.has_value(), "Special mission progress is unavailable");
-            return finished(number) ? nullptr : &*assignment;
+            return includeCompleted || !finished(number) ? &*assignment : nullptr;
         };
+        const auto pendingSpecial = [specialAssignment](const ScriptValue &value) {
+            return specialAssignment(value, false);
+        };
+        if (capabilities.completedSpecialWithdrawal) {
+            hosts.push_back({"withdraw_completed_special", {Integer}, Boolean,
+                    [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
+                const auto number = specialNumber(args[0]);
+                const auto assignment = findSpecial(number);
+                if (assignment == candidate.missions.end() || !candidate.progress || !finished(number)) return false;
+                candidate.missions.erase(assignment);
+                return true;
+            }});
+        }
         struct SpecialAward {
             std::int32_t payment;
             std::optional<std::int32_t> uplink, neuromancer;
@@ -1057,13 +1072,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     formatSessionText(content, "en", assignment.description);
             };
             if (capabilities.deferredReply) {
-                hosts.push_back({"special_assignment_contact", {Integer}, String, [pendingSpecial](auto args) -> ScriptValue {
-                    const auto *assignment = pendingSpecial(args[0]);
+                const auto savedAssignment = [specialAssignment, includeCompleted = capabilities.completedSpecialWithdrawal]
+                        (const ScriptValue &number) {
+                    return specialAssignment(number, includeCompleted);
+                };
+                hosts.push_back({"special_assignment_contact", {Integer}, String, [savedAssignment](auto args) -> ScriptValue {
+                    const auto *assignment = savedAssignment(args[0]);
                     return assignment ? assignment->contact : std::string{};
                 }});
                 hosts.push_back({"special_assignment_description", {Integer}, String,
-                        [pendingSpecial, description](auto args) -> ScriptValue {
-                    const auto *assignment = pendingSpecial(args[0]);
+                        [savedAssignment, description](auto args) -> ScriptValue {
+                    const auto *assignment = savedAssignment(args[0]);
                     return assignment ? description(*assignment) : std::string{};
                 }});
                 hosts.push_back({"special_assignment_link_count", {Integer}, Integer, [pendingSpecial](auto args) -> ScriptValue {
@@ -2273,7 +2292,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
         requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
         requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18") ||
-        requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20");
+        requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20") ||
+        requirements.contains("plot-reply-v21");
 }
 bool revelationReleased(const ContentSet &content, const SessionState &state) {
     for (const auto target : {outbreakTarget, plotSceneTarget}) {
@@ -2293,7 +2313,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool deliveryReceipt = selected.requirements.contains("plot-reply-v20");
+    const bool completedSpecialWithdrawal = selected.requirements.contains("plot-reply-v21");
+    const bool deliveryReceipt = completedSpecialWithdrawal || selected.requirements.contains("plot-reply-v20");
     const bool traceEvidence = deliveryReceipt || selected.requirements.contains("plot-reply-v19");
     const bool dataNotice = traceEvidence || selected.requirements.contains("plot-reply-v18");
     const bool orderedNotices = dataNotice || selected.requirements.contains("plot-reply-v17");
@@ -2344,6 +2365,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .orderedReplyNotices = orderedNotices,
                                      .campaignDataNotice = dataNotice, .campaignTraceEvidence = traceEvidence,
                                      .campaignDeliveryReceipt = deliveryReceipt,
+                                     .completedSpecialWithdrawal = completedSpecialWithdrawal,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

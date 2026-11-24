@@ -9,6 +9,7 @@
 #include "game/log_trace.h"
 #include "game/file_copier.h"
 #include "game/session_creation.h"
+#include "game/session_mail.h"
 #include "profiles/onboarding_identity.h"
 #include <cstdlib>
 #include <SDL3/SDL_main.h>
@@ -1512,6 +1513,25 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(readerEntry != comparisonBank.entries().end() && comparisonBank.erase((*readerEntry)->id),
                 "Cannot isolate the no-reader award");
         const auto &pendingDraft = unpaid.mail->pending.front().draft;
+        const auto &content = *f.shared->content;
+        auto staleSave = unpaid;
+        staleSave.progress->completedObjectives.insert(10);
+        std::ranges::find_if(staleSave.missions, directoryAssignment)->links.clear();
+        auto retained = decodeSessionRecord(encodeSessionRecord(staleSave, content), staleSave.profile, content);
+        const auto unrelated = SessionDraft{contact, "Directory report", "Where should I send my report?", {}};
+        require(!runPlotReply(content, retained, contact, unrelated).handled && retained.sameWorld(staleSave),
+                "Unrelated mail withdrew an already-completed directory assignment");
+        const auto withdrawal = SessionMail(content).prepare(retained);
+        const auto &withdrawn = withdrawal.state;
+        require(withdrawn.mail->pending.empty() && withdrawn.missions.size() + 1 == retained.missions.size() &&
+                    std::ranges::none_of(withdrawn.missions, directoryAssignment) &&
+                    withdrawn.messages.size() == retained.messages.size() + 1 && withdrawn.messages.back().sender == contact &&
+                    withdrawn.messages.back().body.key == "org.hackerelite.base:plot.directory.withdrawn-details" &&
+                    withdrawn.account == retained.account && withdrawn.progress == retained.progress &&
+                    withdrawn.mail->uplinkScore == retained.mail->uplinkScore &&
+                    withdrawn.mail->neuromancerScore == retained.mail->neuromancerScore &&
+                    withdrawn.worldSchedule == retained.worldSchedule && withdrawn.randomSeed == retained.randomSeed,
+                "A retained directory assignment was not withdrawn without a second settlement");
         const auto checkReceipt = [&](const SessionState &result, std::int64_t coverage, std::int64_t credits,
                                       const char *kind, const char *reader) {
             require(result.messages.size() > unpaid.messages.size(), "Directory claim did not send a receipt");

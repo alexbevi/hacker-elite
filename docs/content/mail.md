@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v20`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v21`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -1259,17 +1259,17 @@ whether a message is a claim.
 
 | Host | Result |
 | --- | --- |
-| `special_assignment_contact(number) -> string` | Saved contact, or an empty string for an absent or completed assignment. |
-| `special_assignment_description(number) -> string` | The wording captured with the submitted message, or the saved assignment's English description if no wording was captured. An absent or completed assignment returns an empty string. |
+| `special_assignment_contact(number) -> string` | Saved contact. Returns empty text if the assignment is absent. Versions 14–20 also return empty text for a completed objective. |
+| `special_assignment_description(number) -> string` | The wording captured with the submitted message, or the saved assignment's English description if no wording was captured. Uses the same availability as the contact query. |
 | `special_assignment_link_count(number) -> integer` | Number of granted addresses, or zero for an absent or completed assignment. |
 | `special_assignment_link(number, index) -> string` | Granted address at the zero-based index. An absent assignment or invalid index rejects the operation. |
 | `contains_literal(text, literal) -> boolean` | Test for an exact byte substring. An empty literal matches any text. |
 
-The shipped Lua rule requires a matching contact, a single granted address
-and the assignment wording as a literal substring of the message. Older
-`plot-reply-v13` providers keep `special_delivery_claim(number) -> string`,
-which performs that match in the engine and returns an empty string when the
-claim fails.
+The shipped Lua rule claims a report when its contact and literal assignment
+wording match. Pending deliveries also require a single granted address.
+Older `plot-reply-v13` providers keep `special_delivery_claim(number) -> string`,
+which performs the pending delivery match in the engine and returns an empty
+string when the claim fails.
 
 The default rule checks objective 10 at the bank captured on the assignment.
 It reads the first unencrypted file for each numbered fragment and recognizes
@@ -1290,6 +1290,14 @@ It stages a Player notice with strings `coverage_kind` and `reader` and
 integers `coverage` and `payment` as named body arguments. The caller selects
 the values and can pass the returned notice ID to `publish_notice`. Older
 directory receipt keys remain renderable for saved mail.
+
+`plot-reply-v21` inherits v20 in runtime v440. It exposes the contact and
+description of an assignment that is still saved after objective completion.
+`withdraw_completed_special(number) -> boolean` removes that assignment and
+returns true when completion is recorded and the assignment is present. The
+base rule uses it after publishing `plot.directory.withdrawn-details` for a
+matching objective 10 claim. The withdrawal needs no delivery bank and has
+no payout, rating change or new deadline.
 [Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs

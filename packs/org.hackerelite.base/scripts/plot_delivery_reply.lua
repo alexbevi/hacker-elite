@@ -64,15 +64,10 @@ local function award(units, reader)
     return (credits // 100) * 100, percent
 end
 
-local function delivery_address(recipient, body)
-    local objective = 10
-    if host.special_assignment_contact(objective) ~= recipient or host.special_assignment_link_count(objective) ~= 1 then
-        return nil
-    end
-    local wording = host.special_assignment_description(objective)
-    if wording ~= "" and host.contains_literal(body, wording) then
-        return host.special_assignment_link(objective, 0)
-    end
+local function claims_directory_assignment(recipient, body)
+    if host.special_assignment_contact(10) ~= recipient then return false end
+    local wording = host.special_assignment_description(10)
+    return wording ~= "" and host.contains_literal(body, wording)
 end
 
 local function start_maiden_flight(date)
@@ -337,13 +332,18 @@ local function handle(date, recipient, body)
         if recipient == arc and host.campaign_faction() == "arc" and
             (finish_darwin(date, body) or finish_jury(date, body) or finish_shiny_hammer(date, body)) then return true end
     end
-    local address = delivery_address(recipient, body)
-    if not address then
+    local matches_directory = claims_directory_assignment(recipient, body)
+    if matches_directory and host.special_completed(10) == 1 then
+        host.publish_notice(host.notice(0, recipient, prefix .. "desk", prefix .. "withdrawn", prefix .. "withdrawn-details"))
+        assert(host.withdraw_completed_special(10))
+        return true
+    end
+    if not matches_directory or host.special_assignment_link_count(10) ~= 1 then
         if act == 4 and (recipient == arc or recipient == arunmor) then return true end
         if recipient == arc or recipient == arunmor then host.defer_reply() end
         return false
     end
-    local units, reader = delivery_contents(address, "Uplink_Agent_Data", "Uplink_Agent_List")
+    local units, reader = delivery_contents(host.special_assignment_link(10, 0), "Uplink_Agent_Data", "Uplink_Agent_List")
     if units == 0 then
         host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
             prefix .. (reader and "reader-only" or "no-data"))

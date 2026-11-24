@@ -4264,8 +4264,22 @@ at `0x0812f940` checks objective 10 on the pinned Linux program at saved
 revision `1792877132011:57ded7a6:8`. The recipient's `Person::Update`
 at `0x08163a20` compares the incoming message's recipient with the assignment
 contact and checks the body for the assignment description before dispatching
-completion. The special checker resolves the File Server by the address
-captured on the assignment. It counts the first unencrypted file for each
+completion. At Linux revision `1792877132011:57ded7a6:28` the special
+checker compares the assignment description with objective 10 and checks its
+completion bit before resolving the File Server. When the bit is set, it
+sends the employer's withdrawal response and returns true. `Person::Update`
+then removes the assignment. No bank is inspected, ratings and balance stay
+as saved, and no scene is scheduled. The standalone rule checks the saved
+objective number and uses `plot.directory.withdrawn-details` for this reply.
+The directory check reopens a fixture with objective 10 completed, its
+assignment retained and its server link removed, then dispatches the claim.
+The native recipient checks the directory and ordinary assignments in the
+same list. After removal it increments the list index. Standalone routes a
+matching directory claim before the ordinary evaluator. Reports that claim
+both kinds of assignment still need the native traversal.
+
+For a pending objective, the special checker resolves the File Server by the
+address captured on the assignment. It counts the first unencrypted file for each
 numbered fragment 0 through 9 and sums their sizes. A zero sum leaves the
 assignment active, with a distinct response when the unencrypted reader
 program is present.

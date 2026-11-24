@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v20', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v21', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -84,6 +84,11 @@ def fixtures(root, base):
             assert(host.campaign_state_get("site-visited", 0) == 73)
             host.campaign_state_set("site-visited", -4)
             return host.complete_special_award(17, 413, 0, 0, "org.example.flow:receipt")
+        end
+        if body == "Withdraw the duplicate survey" then
+            assert(host.special_assignment_contact(17) == recipient)
+            assert(host.special_assignment_description(17) == "Survey the relay")
+            return host.withdraw_completed_special(17)
         end
         if body == "Deliver the survey records" then
             local key = "org.example.flow:"

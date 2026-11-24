@@ -86,6 +86,14 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
 
     auto &resumed = *game.state();
     const auto assigned = resumed;
+    const auto request = SessionDraft{contact, "Survey", "Withdraw the duplicate survey", {}};
+    auto duplicate = assigned;
+    require(!runPlotReply(selected, duplicate, contact, request).handled && duplicate.sameWorld(assigned),
+            "The selected pack withdrew a pending objective");
+    duplicate.progress->completedObjectives.insert(17);
+    require(runPlotReply(selected, duplicate, contact, request).handled && duplicate.missions == before.missions &&
+                duplicate.account == assigned.account && duplicate.progress->completedObjectives.contains(17),
+            "The selected pack could not withdraw a completed assignment independently of settlement");
     send("Unverified survey");
     update();
     require(resumed.mail->pending.empty() && resumed.missions == assigned.missions &&
