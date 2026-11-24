@@ -3874,6 +3874,24 @@ paths, the four letter draws, both deadlines, and access and reopening after
 Contact acceptance. The console fixture issues different terms and an offer
 from a replacement scene.
 
+<a id="act-4-claim-order"></a>
+The Linux campaign contacts at `0x08151950` and `0x08151e90` and their
+macOS counterparts at `0x100124ca0` and `0x1001233e0` check the current
+Act before scanning the message body. Arunmor checks objectives 1, 2 and
+3. ARC requires faction -1 for its checks and considers objectives 6,
+7 and 8. Both builds use literal substring matching. Each branch checks
+the resolution byte after the first matching description and exits the
+scan, even if that byte suppresses the objective check. Both Act 4
+contacts return one, which consumes the head before ordinary settlement.
+Ghidra revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
+
+`incoming-mail-contract` saves and reopens three pending messages for
+each contact. The first two supply competing descriptions in reverse
+priority with the earlier objectives resolved. Each recipient update
+consumes one message and preserves the rest of the world, including the
+remaining queue. The third message claims the last objective alone and
+produces its missing-site notice. The fixture uses synthetic company state.
+
 <a id="tracer-outcomes"></a>
 
 In Linux revision `1792877132011:57ded7a6:15`, the Act 4 branch in

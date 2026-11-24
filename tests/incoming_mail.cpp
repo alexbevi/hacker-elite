@@ -343,6 +343,56 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
     }
 }
 
+void actFourClaimOrder(const ContentSet &content, SessionState input) {
+    struct Case {
+        const char *contact;
+        int faction;
+        std::array<const char *, 3> assignments;
+        std::array<const char *, 2> resolved;
+    };
+    constexpr std::array cases{
+        Case{"internal@Arunmor.net", 0, {"tracer", "leader", "infiltration"}, {"tracer-resolved", "leader-resolved"}},
+        Case{"internal@ARC.net", -1, {"darwin", "jury", "shiny-hammer"}, {"darwin-resolved", "jury-resolved"}},
+    };
+    input.plotPhase = PlotScene{4, 9};
+    input.setCampaignProgramVersion("revelation", 1.0f);
+    input = prepareWorldSchedule(content, input, false);
+    SessionMail mail(content);
+    for (const auto &[contact, faction, assignments, resolved] : cases) {
+        auto world = input;
+        world.companyWorld->companies.front().mailbox = contact;
+        world.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        for (const auto *key : resolved)
+            world.campaignState.set(baseCampaignOwner, key, 1);
+        const auto description = [&](std::size_t index) {
+            return content.catalogs().lookup("en", std::string("org.hackerelite.base:plot.") +
+                assignments[index] + ".assignment").message.text;
+        };
+        const auto last = description(2);
+        const auto twoClaims = last + "\n" + description(1);
+        for (const auto &body : {twoClaims + "\n" + description(0), twoClaims, last}) {
+            auto queued = mail.prepareSend(world, {contact, "Contract update", body, {}}, "en");
+            require(queued.outcome == MailAdmission::Queued, "Cannot queue the Act 4 claims");
+            world = std::move(queued.state);
+        }
+        auto saved = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(world), "Reopening changed the order of the Act 4 submissions");
+        for (std::size_t i = 0; i < resolved.size(); ++i) {
+            auto expected = saved;
+            expected.mail->pending.erase(expected.mail->pending.begin());
+            auto delivered = mail.prepare(saved);
+            require(delivered.completed == 0 && delivered.state.sameWorld(expected),
+                    "An Act 4 reply advanced past its first matching resolved objective");
+            saved = std::move(delivered.state);
+        }
+        const auto delivered = mail.prepare(saved);
+        require(delivered.state.mail->pending.empty() && delivered.state.messages.size() == saved.messages.size() + 1 &&
+                    delivered.state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                "The lower-priority claim alone did not reach its missing-site outcome");
+    }
+}
+
 enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
                      const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
@@ -1446,6 +1496,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignMailFallback(content, known);
     arunmorRevelationSubmissions(content, known);
     arunmorPurchaseWithOrdinaryClaim(content, known);
+    actFourClaimOrder(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);

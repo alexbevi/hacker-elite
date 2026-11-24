@@ -940,6 +940,13 @@ gate and reserved-recipient handling. Sessions without a world schedule
 retain reserved mail through the legacy path. Runtime v410 adds the reply
 disposition and assignment observations.
 
+In Act 4, Arunmor checks Tracer, the controlled test and Infiltration in
+that order. For ARC allies, ARC checks Darwin, Jury and ShinyHammer in
+that order. Each handler consumes the message at the first matching
+description, even when the objective is already resolved or its evidence
+is insufficient. Other messages to either campaign contact are consumed
+in Act 4. [Native claim routing](../evidence/ordinary-missions.md#act-4-claim-order)
+
 #### Maiden Flight contact and counteroffer
 
 `plot-reply-v15` inherits version 14 and enables the existing

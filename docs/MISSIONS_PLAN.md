@@ -319,6 +319,8 @@ let Arunmor buy a newer Revelation attachment and save the new Faith version.
 The [mixed submission check](evidence/ordinary-missions.md#act-3-revelation-submissions)
 verifies Act 2's additional ordinary settlement and Act 3's consumption
 of the same message after the program purchase.
+The [Act 4 claim-order check](evidence/ordinary-missions.md#act-4-claim-order)
+verifies both recipients against competing descriptions in reopened mail.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other
 players. [Console installation](content/security.md#tracer-installation)
