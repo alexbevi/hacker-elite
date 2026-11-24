@@ -4134,12 +4134,24 @@ An unaligned Player gets only `(5, 4)` after `RandomNumber(2)` hours.
 
 ARC sends `Revelation_Tracker` v1.0 and `Revelation` at the saved
 Revelation version as two consecutive attachments. Both have native
-file details `(2, 3, 0, 0, version, 10)`. The GrandTour factory at
+file details `(2, 3, 0, 0, version, 10)`. Each send queues the mail and
+tries first-fit placement independently before the next send. In Linux
+revision `1792877132011:57ded7a6:28`, `Player::GiveMessage` at
+`0x081661d0` ignores the result of `DataBank::PutData` at `0x08112540`.
+With room for just one file, the tracker takes the space and the payload
+stays attached to its message. The GrandTour factory at
 `0x08146620` names the Player in the briefing and gives objective 9
 with difficulty 20 and 50,000 credits. It grants no link or code.
 The scene sets speed 1, queues `(5, 5)` after
 `truncate(3 - (Faith - Revelation))` minutes, and independently queues
 `(5, 6)` after 15 minutes.
+
+The macOS 1.6.9 program `/macOS/Uplink` at revision
+`1792887617858:2b0e7620:3` sends the same attachments in the same order
+from `0x1001217e0`. The sender at `0x10013b8d0` dispatches through
+vtable offset `+0x40`. The Player implementation at `0x10013dfd0`
+queues the message, copies the attachment and ignores the first-fit
+result from `0x1000dfe60`.
 
 The CounterAttack factory at `0x08147850` formats the existing Arunmor
 File Server and attempts to place the tracker and Faith at the saved
@@ -4162,10 +4174,19 @@ The final deadlines are `(5, 5)` after
 minutes. The x87 conversions at `0x0814d93f` and `0x0814dcc7` truncate.
 `Date::AdvanceMinute` `0x081212d0` supports negative offsets.
 
+The macOS scene computes the first interval in binary32 with `SUBSS`
+and `ADDSS`, then truncates with `CVTTSS2SI` at `0x100121a4c` and
+`0x100121c7e`. With stored Revelation 2.1f and Faith 0.1f, the ARC
+branch calculates four minutes on the Linux x87 path and five on macOS.
+The standalone uses the Linux arithmetic for this deadline.
+
 The [selected scene](../content/sessions.md#revelation-launch) composes
 existing mail, account, transmission and clock mechanisms. Campaign startup
 checks all factions, objective retirement, signed deadlines, both infection
 effect branches, repeated targets, mail order, speed and saved reopening.
+The ARC handoff check exercises a full gateway, a free 3 Gq run and a free
+6 Gq run. Both messages and the assignment survive failed
+file placement, and their successor deadlines keep the same order.
 The replacement console fixture exercises the version-41 speed and offline
 equipment operations. The [Revelation Tracker](#revelation-tracker)
 opens the delivered executable through Software.

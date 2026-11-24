@@ -780,7 +780,9 @@ Board offers, ratings and balance are preserved. Unaligned players keep
 their speed and queue scene 4 after a draw of zero or one hour.
 
 ARC allies receive the 3 Gq Revelation Tracker v1.0 attachment followed
-by the 3 Gq executable at the known Revelation version. The personalized
+by the 3 Gq executable at the known Revelation version. Each notice retains
+its attachment if there is no contiguous space to install its file. With
+one free 3 Gq run, only the tracker installs. The personalized
 GrandTour assignment has objective 9, difficulty 20, a 50,000-credit
 payment and no site grants. The scene sets normal speed. It queues
 scene 5 after `truncate(3 - (Faith - Revelation))` minutes and scene 6
@@ -802,9 +804,10 @@ scene 6 independently after 10 minutes.
 Both allied branches keep signed minute offsets. An absent Arunmor
 File Server produces two compatibility notices before equipment, speed
 or further deadlines. A save lacking required program versions receives a
-compatibility notice. The [aftermath scenes](#revelation-aftermath) can
-publish the resulting news. The outbreak cycle and playable tracker remain
-open.
+compatibility notice. The [recurring outbreak](#recurring-revelation-outbreak)
+uses the scene 5 deadline. The [tracker](tasks.md#revelation-tracker) opens
+from Software after installation. The [aftermath scenes](#revelation-aftermath)
+publish the resulting news.
 
 `plot-scene-v41` inherits version 40 in runtime v431 and uses the shared extended arithmetic hosts.
 

@@ -776,15 +776,30 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     containmentQueue.insertPlotScene(contained.date + 3 * 3600, {5, 3});
     verifyRevelationAftermath(content, std::move(contained), std::move(containmentQueue), {5, 3}, "contained");
 
-    auto arc = world;
-    arc.setCampaignProgramVersion("faith", 6.75f);
-    arc.setCampaignProgramVersion("revelation", 2.5f);
-    arc.speed = 2;
-    const auto [arcQueue, arcEffects] = run(arc);
-    checkArc(arc, world);
-    require(arc.randomSeed == world.randomSeed && deadlines(arcQueue, world.date - 60, sequence, 5) &&
-                deadlines(arcQueue, world.date + 900, sequence + 1, 6) && arcQueue.nextSequence == sequence + 2,
-            "GrandTour did not truncate the signed version-scaled delay or preserve the independent deadline");
+    for (const int free : {0, 3, 6}) {
+        auto arc = world;
+        arc.setCampaignProgramVersion("faith", 6.75f);
+        arc.setCampaignProgramVersion("revelation", 2.5f);
+        arc.speed = 2;
+        arc.gateway.files = FileBank(arc.gateway.memory);
+        const int occupied = static_cast<int>(arc.gateway.memory) - free;
+        require(occupied > 0 && arc.gateway.files.insert({"Existing file", 0, occupied}, 0),
+                "Could not stage the gateway's free space for the ARC handoff");
+        auto expected = arc.gateway.files;
+        if (free >= 3)
+            require(expected.insert(tracker, occupied).has_value(), "Could not place the expected tracker");
+        if (free == 6)
+            require(expected.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}, occupied + 3).has_value(),
+                    "Could not place the expected payload");
+
+        const auto [arcQueue, arcEffects] = run(arc);
+        checkArc(arc, world);
+        require(arc.gateway.files == expected && arc.gateway.memory == world.gateway.memory,
+                "The ARC gateway handoff lost first-fit order or changed the bank after failed placement");
+        require(arc.randomSeed == world.randomSeed && deadlines(arcQueue, world.date - 60, sequence, 5) &&
+                    deadlines(arcQueue, world.date + 900, sequence + 1, 6) && arcQueue.nextSequence == sequence + 2,
+                "GrandTour did not truncate the signed version-scaled delay or preserve the independent deadline");
+    }
 
     std::vector<std::string> targets;
     for (const auto &site : world.companyWorld->computers)
