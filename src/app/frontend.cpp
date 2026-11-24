@@ -840,8 +840,16 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
             throw std::runtime_error("Ordinary terminal publication is unavailable");
         const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
         std::optional<CatalogSelection> campaignNarrative;
-        if (after.obituary->reason.behavior == plotSceneTarget)
-            campaignNarrative = formatSessionTextSelection(*_shared->content, _shared->locale, after.obituary->reason);
+        const auto &reason = after.obituary->reason;
+        if (reason.behavior == plotSceneTarget) {
+            const auto &content = *_shared->content;
+            // The release flag can be set before GrandTour runs and settles its objective.
+            if (reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" && revelationReleased(content, after))
+                campaignNarrative = content.format(plotSceneTarget, _shared->locale,
+                    "org.hackerelite.base:plot.revelation-victory.ending", {});
+            else
+                campaignNarrative = formatSessionTextSelection(content, _shared->locale, reason);
+        }
         auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now,std::move(campaignNarrative));
         std::optional<TerminalRecovery> recovery{TerminalRecovery{after.profile, 0}};
         try {

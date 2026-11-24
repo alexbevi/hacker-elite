@@ -1041,7 +1041,10 @@ assignment before requesting the ending. The report and any other
 successful effects publish together under the existing terminal save path.
 
 Frontend opens a blank interstitial after the terminal save succeeds.
-The report's authored caption starts when the presentation clock's
+When the release flag is already set, the base ARC deadline uses the
+GrandTour caption even with scene 7 still pending. The saved report keeps
+the deadline reason and no victory is awarded. Other selected endings use
+their authored captions. The caption starts when the presentation clock's
 whole-second reading advances by more than four. The reveal duration
 uses 50 ms per byte and keeps UTF-8 characters intact. Return appears
 after a second strict four-second gate measured from reveal start,

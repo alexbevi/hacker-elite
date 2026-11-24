@@ -215,7 +215,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
-    enum class LiveEnding { Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour };
+    enum class LiveEnding { Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline };
     struct EndingCase { LiveEnding ending; const char *agent; };
     constexpr EndingCase endings[]{
         {LiveEnding::Seizure, "EndingAgent"},
@@ -223,11 +223,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         {LiveEnding::CustomCampaign, "CampaignAgent"},
         {LiveEnding::ArcDefeat, "ArcDefeatAgent"},
         {LiveEnding::GrandTour, "GrandTourAgent"},
+        {LiveEnding::ReleaseBeforeDeadline, "ReleaseAgent"},
     };
     for (const auto &[ending, agent] : endings) {
         const bool robbery = ending == LiveEnding::Robbery;
         const bool custom = ending == LiveEnding::CustomCampaign;
-        const bool arcDefeat = ending == LiveEnding::ArcDefeat, grandTour = ending == LiveEnding::GrandTour;
+        const bool releaseBeforeDeadline = ending == LiveEnding::ReleaseBeforeDeadline;
+        const bool arcDefeat = ending == LiveEnding::ArcDefeat || releaseBeforeDeadline;
+        const bool grandTour = ending == LiveEnding::GrandTour;
         const bool campaign = custom || arcDefeat || grandTour;
         const auto select = [&](std::vector<fs::path> packs) {
             shared->content = std::make_unique<const ContentSet>(ContentSet::load(std::move(packs), &shared->data));
@@ -253,6 +256,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
             {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
         std::optional<PlotScene> terminalScene;
+        std::optional<std::uint32_t> releaseDeadline;
         std::int64_t grandTourAward = 0;
         if (robbery) {
             auto &state=*seed.state();
@@ -285,6 +289,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, grandTour ? 7u : 6u};
             std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
             schedule.insertPlotScene(state.date - 1, *terminalScene);
+            if (releaseBeforeDeadline) {
+                state.campaignState.set(baseCampaignOwner, "revelation-released", 1);
+                releaseDeadline = state.date + 9;
+                schedule.insertPlotScene(*releaseDeadline, {5, 7});
+            }
         } else {
             seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
                 {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
@@ -372,7 +381,18 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 if (arcDefeat)
                     require(!victory && stored->state.plotRecoveryGate == true,
                             "ARC defeat persisted the wrong outcome");
-                const auto narrative = shared->content->catalogs().lookup(shared->locale, reason).message.text;
+                if (releaseBeforeDeadline) {
+                    const auto &state = stored->state;
+                    require(state.worldSchedule &&
+                            std::ranges::any_of(state.worldSchedule->events, [&](const auto &event) {
+                                return event.date == *releaseDeadline && event.plot == PlotScene{5, 7};
+                            }) && std::ranges::any_of(state.missions, [](const auto &mission) {
+                                return mission.specialMission == 9;
+                            }), "The ARC defeat ran or removed the pending victory");
+                }
+                const auto narrativeKey = releaseBeforeDeadline
+                    ? "org.hackerelite.base:plot.revelation-victory.ending" : reason;
+                const auto narrative = shared->content->catalogs().lookup(shared->locale, narrativeKey).message.text;
                 require(front.disavowed()->buttons.get("disavowed")->caption == narrative &&
                             !front.disavowed()->buttons.get("disavowed_mainmenu"),
                         "Campaign ending lost its authored message or exact Return boundary");

@@ -4664,9 +4664,14 @@ sends mail and returns.
 
 `Game::GameOver` at `0x0805b5d0` sets the game state to -1 and evaluates
 the obituary with the supplied reason. `App::Update` at `0x0804dad0`
-stops time, checks the obituary flags and uses the plot flags at
-`World+0x2d0` and `+0x2d1` to choose main-menu screens 11 and 12.
-`MainMenu::RunScreen` at `0x080ec430` selects their distinct interstitials.
+stops time and checks Player disavowal and the special obituary flags
+first. It then checks the release flag at `World+0x2d0` before the
+deadline flag at `+0x2d1`. `MainMenu::RunScreen` at `0x080ec430` maps
+screen 11 to `RevelationWonInterface` and 12 to `RevelationLostInterface`.
+`Revelation_ReleaseUncontrolled` at `0x081450b0` sets the release flag
+as it queues scene 7 ten seconds ahead. If the ARC deadline ends the
+session first, screen 11 opens while the obituary still has scene 6's
+reason and objective 9 remains unsettled.
 Both update handlers (`0x080f1ca0` and `0x080f18f0`) start the narrative
 when `time()` strictly exceeds the captured second plus four.
 `EclRegisterCaptionChange` at `0x08178780` sets its duration to 50 ms
@@ -4677,10 +4682,11 @@ These reads were confirmed in the pinned Linux program at revision
 
 Standalone uses the same two gates on its SDL presentation clock.
 Both ARC outcomes use the shared interstitial layout and their own
-catalog messages. The [terminal fixture](../../tests/seizure_ending.cpp)
-drives both bundled scenes through Frontend and checks blank start,
-authored text, delayed Return, rejected saves, and frozen report
-reopening. It also covers the custom campaign path.
+catalog messages. Frontend checks the release flag when scene 6 supplies
+the ARC deadline reason. The [terminal fixture](../../tests/seizure_ending.cpp)
+checks both bundled scenes, the overlap with scene 7 still pending, and a
+selected custom ending. It covers blank start, authored text, delayed
+Return, rejected saves and frozen report reopening.
 [Selected endings](../content/sessions.md#selected-campaign-endings)
 
 <a id="campaign-victory"></a>
