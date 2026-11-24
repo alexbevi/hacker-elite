@@ -22,7 +22,9 @@
 #include "game/mission_contact.h"
 #include "game/mission_generation.h"
 #include "game/npc_mission_dispatch.h"
+#include "game/file_copier_task.h"
 #include "resources/detail.h"
+#include "resources/gateway_definitions.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <cstdlib>
@@ -2366,6 +2368,115 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     verifyDarwinDelivery(game, content, storage, reader, mission);
 }
 
+struct TracerCopierView final : FileCopierPresentation {
+    struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
+    bool active() const noexcept override { return true; }
+    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+        return std::make_unique<Commit>();
+    }
+};
+
+void installIssuedTracer(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                         const SessionMission &mission) {
+    auto &world = *game.state();
+    const auto &source = mission.links[1];
+    const auto &target = mission.links[0];
+    const auto issued = *world.findHost(source)->files->atMemory(0);
+    auto dial = game.prepareConnection({"127.0.0.1", source}, true, content);
+    require(dial.connected(), "The granted Tracer File Server was unreachable");
+    game.commitConnection(dial);
+    const auto access = parseAccessCode(mission.codes.front().value);
+    require(access.has_value(), "Tracer issued an unreadable access code");
+    auto login = game.prepareAuthentication(access->key, access->code);
+    require(login.has_value(), "The reopened Tracer File Server grant did not authenticate");
+    game.commitAuthentication(*login);
+
+    GatewayDefinitions definitions;
+    definitions.load(reader.read("data/gatewaydefs.txt"));
+    const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
+    require(copier.has_value(), "Could not launch File Copier for Tracer");
+    auto view = std::make_shared<TracerCopierView>();
+    game.attachFileCopier(*copier, view);
+    game.tasks()->select(*copier);
+    std::uint32_t now = 0;
+    const auto waitForPhase = [&](FileCopierPhase phase) {
+        for (unsigned ticks = 0; ticks < 512; ++ticks) {
+            const auto *work = game.fileCopier(*copier);
+            require(work, "Tracer transfer lost File Copier");
+            if (work->phase == phase) return;
+            now += 100;
+            game.updateTasks([&] { return now; });
+        }
+        require(false, "Tracer transfer stalled");
+    };
+    auto download = game.prepareRemoteFileTarget(FileSelection{issued.id, 0, FileTargetPosition{15, 140}});
+    require(download.outcome() == FileTargetOutcome::Copier, "File Copier could not target the issued Tracer");
+    game.commitFileTarget(download);
+    waitForPhase(FileCopierPhase::Destination);
+    const auto localSlot = world.gateway.files.findPlacement(issued.data);
+    require(localSlot.has_value(), "The gateway could not fit Tracer");
+    auto store = game.prepareGatewayFileTarget({{}, *localSlot});
+    game.commitFileTarget(store);
+    waitForPhase(FileCopierPhase::Source);
+    const auto *localFile = world.gateway.files.atMemory(*localSlot);
+    require(localFile && localFile->data == issued.data && world.findHost(source)->files->find(issued.id),
+            "The download lost the issued Tracer or removed its source");
+    const auto localId = localFile->id;
+
+    const auto &computers = world.companyWorld->computers;
+    const auto relay = std::ranges::find(computers, "ARC Public Access Server", &SessionComputer::name);
+    require(relay != computers.end(), "The Tracer fixture lacks the ARC public relay");
+    auto arcDial = game.prepareConnection({"127.0.0.1", relay->address, target}, true, content);
+    require(arcDial.connected(), "The Tracer assignment target was unreachable");
+    game.commitConnection(arcDial);
+    const auto accounts = world.findComputer(target)->accounts();
+    const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
+    require(admin != accounts.end(), "The Tracer assignment target lacks its administrator");
+    auto arcLogin = game.prepareAuthentication(admin->name, admin->password);
+    require(arcLogin.has_value(), "The fixture credentials could not open the ARC Console");
+    game.commitAuthentication(*arcLogin);
+
+    // Supply the equipment for the guarded upload without changing the target's security settings.
+    const auto &systems = world.findComputer(target)->security.systems;
+    const auto firewall = std::ranges::find(systems, 2, &SecuritySystemState::type);
+    require(firewall != systems.end() && firewall->enabled, "The ARC fixture lacks an enabled firewall");
+    world.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    require(world.gateway.files.insert({"Firewall_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
+            "The gateway could not fit Firewall Bypass");
+    const auto bypass = game.runInstalledSoftware("Firewall_Bypass", 5, content, "en");
+    require(bypass.has_value(), "Could not launch Firewall Bypass for Tracer");
+    game.tasks()->select(*bypass);
+    require(game.targetSecurityBypass(*bypass, target, static_cast<std::size_t>(firewall - systems.begin())) &&
+                game.securityBypass(*bypass)->effective,
+            "Firewall Bypass could not open the ARC file bank");
+    game.tasks()->select(*copier);
+    auto upload = game.prepareGatewayFileTarget({localId, *localSlot});
+    game.commitFileTarget(upload);
+    waitForPhase(FileCopierPhase::Destination);
+    const auto remoteSlot = world.findHost(target)->files->findPlacement(issued.data);
+    require(remoteSlot.has_value(), "The ARC target could not fit Tracer");
+    auto install = game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
+    require(install.outcome() == FileTargetOutcome::Copier, "File Copier could not target the ARC file bank");
+    game.commitFileTarget(install);
+    const auto *installed = world.findHost(target)->files->atMemory(*remoteSlot);
+    require(installed && installed->data == issued.data && world.gateway.files.find(localId),
+            "The upload lost Tracer or removed the gateway copy");
+    auto concealedBank = *world.findHost(target)->files;
+    require(concealedBank.erase(installed->id), "The expected concealment lost the uploaded file");
+
+    constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User,
+                                    .program = "revelationtracer"};
+    const auto previousAddress = world.plotTracerAddress;
+    auto run = game.prepareConsole(launch);
+    require(run.outcome() == ConsoleOutcome::TracerInstalled && world.plotTracerAddress == previousAddress,
+            "The ARC Console did not stage the Tracer installation");
+    game.commitConsole(run);
+    require(world.plotTracerAddress == target && *world.findHost(target)->files == concealedBank,
+            "Tracer did not record ARC and conceal its uploaded file");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+}
+
 void verifyTracerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
@@ -2390,8 +2501,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
                 wrongAddress.campaignState == world.campaignState && wrongAddress.worldSchedule == world.worldSchedule,
             "An incorrect run location did not leave Tracer open with a retry message");
 
-    require(runPlotProgram(content, world, target, program, PlotTrace::Idle).ran && world.plotTracerAddress == target,
-            "The issued program did not record the ARC destination");
+    installIssuedTracer(game, content, reader, mission);
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Unavailable ARC target";
     require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
@@ -2630,17 +2740,6 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
             "Accepting Tracer lost its assignment or access grants");
     auto leaveBoard = game.prepareConnection({"127.0.0.1"}, false, content);
     game.commitConnection(leaveBoard);
-    auto dial = game.prepareConnection({"127.0.0.1", mission.links[1]}, true, content);
-    require(dial.connected(), "The granted Tracer File Server was unreachable");
-    game.commitConnection(dial);
-    const auto access = parseAccessCode(mission.codes.front().value);
-    require(access.has_value(), "Tracer issued an unreadable access code");
-    auto login = game.prepareAuthentication(access->key, access->code);
-    require(login.has_value(), "The granted Tracer File Server account could not sign in");
-    game.commitAuthentication(*login);
-    require(game.permitsRemote(RemoteOperation::ListFiles), "Tracer's account could not list the executable");
-    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
-    game.commitConnection(disconnect);
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Tracer terms or parallel deadlines changed on reopen");
@@ -3827,8 +3926,9 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     const auto home = world.findPerson(rank[0])->localHost;
     const auto files = world.findHost(home)->files.value_or(FileBank(0));
 
+    // The campaign clock jumps span several weeks. Keep ordinary deadlines past the ending.
     for (auto &event : world.worldSchedule->events) {
-        if (!event.plot) event.date = deadline.date + 16 * 86400;
+        if (!event.plot) event.date = deadline.date + 90 * 86400;
         if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
     }
     std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {

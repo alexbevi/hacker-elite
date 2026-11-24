@@ -3837,9 +3837,15 @@ Services intrusion. It leaves the type at the zero set by `News::News`
 draws no random value and schedules no event.
 
 Standalone uses the authored installation description, existing objective ID
-and the base campaign key `tracer-resolved`. Startup checks the delivered
-program's saved address, reply gate, order of notices and rewards, and both
-expiry outcomes. It also reopens the settled save and dispatches the bulletin.
+and the base campaign key `tracer-resolved`. The campaign startup check
+reopens the accepted assignment, authenticates with its File Server grant
+and uses File Copier to transfer the issued Tracer through gateway memory.
+It connects through ARC's public access server. The fixture supplies ARC
+administrator credentials, Connection Analysis and Firewall Bypass. The
+ARC Console records the address and conceals the uploaded copy. After
+reopening, the check submits the installation claim through mail and
+verifies notice order, rewards and the bulletin from the settled save.
+Separate branches check expiry before and after board acceptance.
 Replacement fixtures check ordered reply publication and removal of a
 separately authored board offer.
 
