@@ -1425,10 +1425,43 @@ through draw 86,354. Reinspection used macOS revision
 
 The comparison used temporary providers and recorded random values.
 The draw capture ends at New Game return. The replay reached registration,
-where the first request beyond the capture stopped it before a save could
-publish. The comparison covers the callback schedule and investigator
-selections. The full board, deletion effects and persisted state still
-need comparison on this continuous run.
+where the first request beyond the capture stopped that run.
+
+##### Carrying the generated board and source banks through the first save
+
+A follow-up replay switched to the standalone RNG after checking the
+retail capture's New Game return marker at draw 86,354. Standalone
+registration consumed one draw. `GameSession::publish` wrote generation 1
+and `prepareSession` reopened it with identical saved world state. The
+retail comparison uses New Game return as its cutoff.
+
+The [board capture](#replaying-the-complete-warm-up-board) and the company
+capture contained identical random draws but differed in their recorded
+clock seconds. The company clock dated the sweep 14 scheduled deletion
+one second after the preceding starter. The board clock gave both
+offers the same date. With the company clock, handoffs 22 and 31 took
+those two offers in the opposite order. With the board capture's own
+31 sweep timestamps, all 27 handoffs matched by Agent, kind, difficulty,
+minimum rank, payment and links. The 29 retained offers matched in
+order with exact dates, terms, priority and links. The sole queued
+deletion and its 4 March 03:00 attempt matched by Agent, terms, links
+and deadline, and both persisted on reopen.
+
+The continuous candidate held all 406 captured files in the same order
+and memory placements across the 26 tracked source banks. The first
+comparison found encryption and compression exchanged on 45 files.
+Changing the temporary company provider to draw encryption first, as in
+the [macOS constructor order](#comparing-generated-computer-contents),
+matched every stored file field. Signal Solutions had 132 empty slots
+and its format flag was clear, as in the retail snapshot. The change
+preserved all draw and callback records in the same-clock comparison.
+
+The probe used captured world-construction inputs, sweep dates and
+random draws through New Game. The first save verifies standalone
+registration and persistence on that candidate. The retail capture
+gives no registration draw for comparison. Route identities, paired
+logs, news and the remaining retained state still need comparison on
+the continuous candidate.
 
 #### Replaying the complete warm-up board
 
@@ -1487,9 +1520,9 @@ banks. Ghidra revision `1792887617858:2b0e7620:3`.
 
 This replay uses captured inputs for the separately executed generators
 and the first use of each bank outside the starting checkpoint. It
-checks composition from those inputs through the save. A continuous
-run from world construction still needs to produce those inputs and
-execute every generator and computer sweep within the same session.
+checks composition from those inputs through the save. The
+[continuous replay](#carrying-the-generated-board-and-source-banks-through-the-first-save)
+also checks the generated banks at the first save.
 
 ##### Carrying account history through warm-up
 
@@ -2330,8 +2363,9 @@ This locates the first handoff difference in the board presented to the
 callback. The [initial-batch replay](#replaying-the-complete-initial-batch)
 and the [generated board replay](#carrying-the-generated-board-into-npc-uptake)
 match the retail board and its first handoffs when supplied captured
-generation inputs. Carrying those matched inputs through continuous world
-construction and the remaining warm-up still needs verification.
+generation inputs. The [continuous replay](#carrying-the-generated-board-and-source-banks-through-the-first-save)
+matches the handoffs from world construction through the last warm-up sweep
+using the retail board capture's clock.
 
 ### Opening notifications and object updates
 

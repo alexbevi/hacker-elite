@@ -42,8 +42,11 @@ and [financial missions](evidence/financial-missions.md).
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
   matches all 162 callback boundaries and 31 investigator selections
-  through New Game return. The continuous comparison still needs the
-  resulting board and NPC effects through registration and first-save reopen.
+  through New Game return. The [continuous first-save replay](evidence/session-start-date.md#carrying-the-generated-board-and-source-banks-through-the-first-save)
+  matches all 27 handoffs, 29 retained offers, 26 source banks and the
+  pending attempt, and verifies their standalone save and reopen. Remaining
+  comparisons include the continuous route, logs, news and other retained
+  world state, and retail registration draws.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
