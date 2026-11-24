@@ -2,6 +2,7 @@
 #include "app/frontend.h"
 #include "game/session_creation.h"
 #include "game/company_world.h"
+#include "game/plot.h"
 #include "game/terminal_session.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -201,9 +202,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     kernel(root,shared->data,base);
     stage="interstitial";
     {
-        DisavowedScreen screen(*renderer,*shared,1000);
+        DisavowedScreen screen(*renderer,*shared,1750);
         screen.draw(); require(screen.buttons.get("disavowed")->caption==" " && !screen.buttons.get("disavowed_mainmenu"),"Interstitial did not start blank");
-        screen.update(5000); require(screen.buttons.get("disavowed")->caption==" ","Native strict whole-second delay changed");
+        screen.update(5999); require(screen.buttons.get("disavowed")->caption==" ","Native strict whole-second delay changed");
         screen.update(6000); screen.update(6500);
         require(screen.buttons.get("disavowed")->caption!=" " && !screen.buttons.get("disavowed_mainmenu"),"Narrative or delayed Return differs");
         screen.update(10000); require(!screen.buttons.get("disavowed_mainmenu"),"Return appeared at exact four-second boundary");
@@ -214,16 +215,27 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
-    enum class LiveEnding { Seizure, Robbery, Campaign };
-    for (const auto ending : {LiveEnding::Seizure, LiveEnding::Robbery, LiveEnding::Campaign}) {
-        const bool robbery = ending == LiveEnding::Robbery, campaign = ending == LiveEnding::Campaign;
+    enum class LiveEnding { Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour };
+    struct EndingCase { LiveEnding ending; const char *agent; };
+    constexpr EndingCase endings[]{
+        {LiveEnding::Seizure, "EndingAgent"},
+        {LiveEnding::Robbery, "RobberyAgent"},
+        {LiveEnding::CustomCampaign, "CampaignAgent"},
+        {LiveEnding::ArcDefeat, "ArcDefeatAgent"},
+        {LiveEnding::GrandTour, "GrandTourAgent"},
+    };
+    for (const auto &[ending, agent] : endings) {
+        const bool robbery = ending == LiveEnding::Robbery;
+        const bool custom = ending == LiveEnding::CustomCampaign;
+        const bool arcDefeat = ending == LiveEnding::ArcDefeat, grandTour = ending == LiveEnding::GrandTour;
+        const bool campaign = custom || arcDefeat || grandTour;
         const auto select = [&](std::vector<fs::path> packs) {
             shared->content = std::make_unique<const ContentSet>(ContentSet::load(std::move(packs), &shared->data));
         };
-        if (campaign) select({base, root / "campaign-ending"});
+        if (custom) select({base, root / "campaign-ending"});
         else select({base});
-        stage = campaign ? "live campaign ending" : robbery ? "live robbery ending" : "live seizure ending";
-        OnboardingProfile profile{{campaign?"CampaignAgent":robbery?"RobberyAgent":"EndingAgent","ending-private-key"},{3,true},
+        stage = std::string("live ending for ") + agent;
+        OnboardingProfile profile{{agent,"ending-private-key"},{3,true},
             OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(*shared->content)};
         auto temporary=profile; temporary.stage=OnboardingProfile::Stage::GatewaySelected;
         require(shared->onboarding->create(temporary).succeeded() && shared->onboarding->complete(temporary).succeeded(),"Live ending checkpoint failed");
@@ -240,6 +252,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto legalPerson = seed.state()->population->people.front().id;
         seed.state()->worldSchedule->insertLegal(WorldEventKind::ShotByFeds,seed.state()->date-2,
             {seed.state()->population->people.front().name,seed.state()->missions.front().description,{},{}});
+        std::optional<PlotScene> terminalScene;
+        std::int64_t grandTourAward = 0;
         if (robbery) {
             auto &state=*seed.state();
             bool found=false;
@@ -256,22 +270,34 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             }
             require(found,"Live robbery fixture has no source account");
         } else if (campaign) {
-            auto &schedule = *seed.state()->worldSchedule;
+            auto &state = *seed.state();
+            auto &schedule = *state.worldSchedule;
+            if (!custom) {
+                state.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+                (void)runPlotScene(*shared->content, state, schedule, {5, 2}, source);
+                const auto assignment = std::ranges::find_if(state.missions, [](const auto &mission) {
+                    return mission.specialMission == 9;
+                });
+                require(assignment != state.missions.end(), "ARC launch did not issue GrandTour");
+                grandTourAward = assignment->payment;
+                state.winningCodeMask = 0x78563412u;
+            }
+            terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, grandTour ? 7u : 6u};
             std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
-            schedule.insertPlotScene(seed.state()->date - 1, {7, 2});
+            schedule.insertPlotScene(state.date - 1, *terminalScene);
         } else {
             seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
                 {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
             pendingSeizure.emplace(*seed.state());
         }
         const auto initialBalance = seed.state()->account.balance;
-        const auto finalAwards = seed.state()->progress->legacySpecialMask() | (1 << 10);
+        const auto initialAwards = seed.state()->progress->legacySpecialMask();
         seed.save(*shared->sessions,*shared->content); seed.reset();
         const auto login=[&](Frontend &front) {
             require(front.login()->input.replace("userid_name",profile.registration.name) && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
             SDL_Event event{}; event.type=SDL_EVENT_KEY_DOWN; event.key.key=SDLK_RETURN; event.key.windowID=SDL_GetWindowID(window.get()); front.event(event,100);
         };
-        if (campaign) {
+        if (custom) {
             select({base, root / "campaign-ending-error"});
             {
                 Frontend front(*window, *renderer, *shared, 0);
@@ -312,7 +338,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         SessionObituary captured{};
         {
             Frontend front(*window,*renderer,*shared,0); login(front); front.update(100);
-            require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live seizure did not retire to Disavowed");
+            require(front.disavowed() && !front.desktop() && !front.session() && !front.obituary(),"Live ending did not retire to its interstitial");
+            require(front.disavowed()->buttons.get("disavowed")->caption == " " &&
+                        !front.disavowed()->buttons.get("disavowed_mainmenu"),
+                    "Live interstitial did not start blank");
             const auto stored=shared->sessions->load(profile,*shared->content);
             require(stored && stored->state.obituary && files(root/"active")!=old,"Live ending was not saved before presentation");
             require(stored->state.actorFacts(PersonActor{legalPerson})->status==2,
@@ -323,13 +352,28 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             const auto saved=files(root/"active");
             front.update(100000); front.update(104000);
             if (campaign) {
-                require(captured.reason.key == "org.example.flow:ending" &&
-                            captured.specialMissions == finalAwards && stored->state.account.balance == initialBalance + 250 &&
-                            stored->state.plotPhase == PlotScene{7, 2} && stored->state.speed == 0 &&
-                            stored->state.plotVictory && !stored->state.plotVictory->code &&
-                            stored->state.plotVictory->description.key == "org.example.flow:award",
-                        "Campaign ending lost the final reward, phase or captured report");
-                require(front.disavowed()->buttons.get("disavowed")->caption == "Field research campaign closed." &&
+                const auto reason = custom ? "org.example.flow:ending"
+                    : grandTour ? "org.hackerelite.base:plot.revelation-victory.ending"
+                                : "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
+                const auto finalAwards = initialAwards | (custom ? 1 << 10 : grandTour ? 1 << 9 : 0);
+                const auto finalBalance = initialBalance + (custom ? 250 : grandTour ? grandTourAward : 0);
+                require(captured.reason.key == reason && captured.specialMissions == finalAwards &&
+                            stored->state.account.balance == finalBalance && stored->state.plotPhase == terminalScene &&
+                            stored->state.speed == 0,
+                        "Campaign ending lost its settlement, phase or captured report");
+                const auto &victory = stored->state.plotVictory;
+                if (custom)
+                    require(victory && !victory->code && victory->description.key == "org.example.flow:award",
+                            "Custom victory lost its saved award");
+                if (grandTour)
+                    require(victory && victory->code == "ARCEHGEBKDBFEDKAHAC" &&
+                                victory->description.key == "org.hackerelite.base:plot.revelation-victory.description",
+                            "GrandTour presentation lost its saved victory");
+                if (arcDefeat)
+                    require(!victory && stored->state.plotRecoveryGate == true,
+                            "ARC defeat persisted the wrong outcome");
+                const auto narrative = shared->content->catalogs().lookup(shared->locale, reason).message.text;
+                require(front.disavowed()->buttons.get("disavowed")->caption == narrative &&
                             !front.disavowed()->buttons.get("disavowed_mainmenu"),
                         "Campaign ending lost its authored message or exact Return boundary");
             }

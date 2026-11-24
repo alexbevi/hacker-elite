@@ -272,6 +272,8 @@ and [test-selection policy](TESTING.md).
   cleanup pays objective 4 and saves the playable victory and aftermath deadline.
   [GrandTour](content/sessions.md#grandtour-victory) queues ARC's victory
   after a qualifying infection and saves its objective award and terminal report.
+  ARC defeat and GrandTour show distinct narratives on the
+  [timed interstitial](content/sessions.md#selected-campaign-endings) and reopen as frozen reports.
   Each published deadline starts the [Revelation release task](content/tasks.md#revelation-release)
   with its CPU row and launch sound.
   Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)

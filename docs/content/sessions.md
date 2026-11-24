@@ -850,7 +850,7 @@ Act 5 scene 6 sets the campaign phase, arms the saved recovery gate and
 marks the next recurring outbreak tick to stop. ARC players receive a
 terminal report. Arunmor players receive a raid notice and keep playing.
 The base scene uses the existing terminal message and checked save.
-The native interstitial timing remains open.
+ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 
 After a tracked disinfection, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it
@@ -876,7 +876,8 @@ queued copies run, the first settles the assigned objective. The checked
 terminal save retains the victory and frozen report.
 
 Each new deadline starts the [Revelation release task](tasks.md#revelation-release)
-when its insertion publishes. The native victory interstitial remains open.
+when its insertion publishes. The terminal scene opens the
+[campaign interstitial](#selected-campaign-endings).
 [Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
 
 ### Revelation investigation reports
@@ -1030,11 +1031,15 @@ Capture requires the usual saved report facts. A scene can settle an
 assignment before requesting the ending. The report and any other
 successful effects publish together under the existing terminal save path.
 
-Frontend prepares a timed campaign message using the report's authored
-reason. The caption begins after the first whole-second gate and Return
-appears after the second. Return opens Login. Reopening the terminal save
-opens its [frozen report](#saved-obituary-presentation). Scene failure,
-presentation failure or a rejected save keep the live session and queue.
+Frontend opens a blank interstitial after the terminal save succeeds.
+The report's authored caption starts when the presentation clock's
+whole-second reading advances by more than four. The reveal duration
+uses 50 ms per byte and keeps UTF-8 characters intact. Return appears
+after a second strict four-second gate measured from reveal start,
+regardless of reveal completion. Return opens Login. Reopening the
+terminal save opens its [frozen report](#saved-obituary-presentation).
+Scene failure, presentation failure or a rejected save keep the live
+session and queue.
 [ARC defeat](#revelation-deadline-and-counterattack-recovery) and
 [GrandTour victory](#grandtour-victory) both use this path.
 [Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)

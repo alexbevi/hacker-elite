@@ -4471,14 +4471,20 @@ the obituary with the supplied reason. `App::Update` at `0x0804dad0`
 stops time, checks the obituary flags and uses the plot flags at
 `World+0x2d0` and `+0x2d1` to choose main-menu screens 11 and 12.
 `MainMenu::RunScreen` at `0x080ec430` selects their distinct interstitials.
-Both update handlers (`0x080f1ca0` and `0x080f18f0`) reveal their
-narrative strictly after four whole seconds and register Return after
-another such interval. These reads used the pinned Linux program at
-revision `1792877132011:57ded7a6:3`.
+Both update handlers (`0x080f1ca0` and `0x080f18f0`) start the narrative
+when `time()` strictly exceeds the captured second plus four.
+`EclRegisterCaptionChange` at `0x08178780` sets its duration to 50 ms
+times the caption's byte count. The handlers recapture the second at
+reveal start and register Return when the same gate passes again.
+These reads were confirmed in the pinned Linux program at revision
+`1792877132011:57ded7a6:28`.
 
-The base ARC endings use the checked terminal save and frozen report.
-Their presentation uses the existing campaign message. The native
-interstitial cadence remains open.
+Standalone uses the same two gates on its SDL presentation clock.
+Both ARC outcomes use the shared interstitial layout and their own
+catalog messages. The [terminal fixture](../../tests/seizure_ending.cpp)
+drives both bundled scenes through Frontend and checks blank start,
+authored text, delayed Return, rejected saves, and frozen report
+reopening. It also covers the custom campaign path.
 [Selected endings](../content/sessions.md#selected-campaign-endings)
 
 <a id="campaign-victory"></a>
