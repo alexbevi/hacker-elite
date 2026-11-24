@@ -35,8 +35,9 @@ and [financial missions](evidence/financial-missions.md).
   opening account numbers, balances and loans on that generated candidate.
   The [first offer on the generated world](evidence/session-start-date.md#generating-the-first-offer-on-the-continuous-opening-world)
   matches the captured theft and file placements after accounting for
-  name ordering and the sparse shuffle. The next fork is the second
-  attempt's ALL-file shuffle. The
+  name ordering and the sparse shuffle. The [full board replay on that world](evidence/session-start-date.md#generating-the-full-initial-board-on-the-continuous-world)
+  matches all 20 attempts and 19 offers. The next draw fork is in ARC's
+  level-four LAN graph. The
   [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)

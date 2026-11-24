@@ -946,6 +946,35 @@ matched final capacity, file order and memory placement for 86 new and
 This verifies the initial batch on a common fixture. Whole-world
 construction and the warm-up callback sequence have separate checks.
 
+##### Generating the full initial board on the continuous world
+
+A probe at `f1ebd168` continued from the generated companies, population
+and account banks. It used the captured case-insensitive name order and
+extended the [sparse shuffle comparison](#generating-the-first-offer-on-the-continuous-opening-world)
+to all 13 file offers. Each shuffle consumed 64 pairs and applied only
+swaps between occupied slots. The four single-file offers also used the
+64-slot insertion draw before packing. The probe generated its source
+banks during opening and carried each mutation into later attempts.
+
+All 3,676 requests matched across the 20 attempts. The same-owner decline
+at attempt 3 preserved the board and next offer ID. The 19 offers matched
+their insertion positions, dates, contacts, payments, difficulty, rank
+thresholds, typed objectives and links after the address projection.
+All five ALL-theft delivery banks matched the captured capacities, and
+each grant resolved to its generated security-3 account.
+
+The twelve final source banks matched capacity, file order and all 210
+file placements. All 86 newly generated files matched every stored field.
+The remaining differences were encryption and compression fields on 29
+existing files. The two Adelphi offers used the same generated bank and
+carried the first mutation into the second.
+
+The replay continued through draw 53,672, into ARC's level-four LAN.
+At 53,673 the macOS choice-2 constructor at `0x100101780` enters a
+level-one subcluster with bound 6. The authored upper-level graph draws
+from the password word list. Ghidra macOS revision `1792887617858:2b0e7620:3`.
+The probe stopped before first-save publication.
+
 #### Carrying the generated board into NPC uptake
 
 The first scheduled type-2 callback runs before the first NPC dispatch
