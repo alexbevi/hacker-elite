@@ -1721,6 +1721,14 @@ the rule draws from 0 through 99 and accepts values at or below
 `max(33, trunc((1 - (infection - executable) * 0.5) * 100))`. A known clean
 computer consumes that draw. Unknown version history skips the operation.
 
+After a remote `faith` command finishes, Console reads the resulting
+computer version. A known clean computer gets the two success lines.
+A positive version gets the two failure lines. The result follows the
+normal launch captions with no added pause. For an unknown version,
+Console shows the launch captions alone. The program effects and the
+result captions publish together after the console validates the text.
+[Native Faith results](../evidence/ordinary-missions.md#remote-faith-results)
+
 Version 3 adds `record_tracer() -> nil`. It replaces the saved address with
 the running computer's address in the console transaction. A selected
 version 3 campaign reply can use that address after save and reopen.

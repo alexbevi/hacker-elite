@@ -304,7 +304,9 @@ publishes the statement, verdict and retrospective on their saved deadlines.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
 faction-specific Revelation or Faith action. The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
 stops the recurring action and publishes ARC's defeat or arms CounterAttack
-recovery. Clearing the last infection can settle objective 4 and queue
+recovery. [Remote Faith](evidence/ordinary-missions.md#remote-faith-results)
+reports whether Revelation remains on the target after the command.
+Clearing the last infection can settle objective 4 and queue
 the containment report. [GrandTour](content/sessions.md#grandtour-victory)
 queues the ARC victory when an append leaves 20 or more tracked infections.
 The victory saves objective 9, the [derived code](content/sessions.md#campaign-victory)

@@ -282,6 +282,10 @@ struct ConsolePage::State {
             else if (change.outcome() == ConsoleOutcome::TracerInstalled)
                 prepend({message("tracer.concealing", 1000), message("tracer.installed"),
                          message("tracer.hidden"), message("tracer.listening")}, &change);
+            else if (change.outcome() == ConsoleOutcome::FaithSucceeded)
+                prepend({message("faith.success"), message("faith.cleared")}, &change);
+            else if (change.outcome() == ConsoleOutcome::FaithFailed)
+                prepend({message("faith.failure"), message("faith.active")}, &change);
             break;
         }
         }

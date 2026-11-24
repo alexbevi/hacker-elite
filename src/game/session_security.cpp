@@ -1512,11 +1512,18 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
             if (progress.tracing)
                 trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
             const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data, trace, cancellation);
-            if (program.ran) outcome = program.tracerInstalled ? ConsoleOutcome::TracerInstalled : ConsoleOutcome::Applied;
             if (program.disconnect) {
                 data->terminalTrace = data->connection->snapshot;
                 lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);
                 outcome = ConsoleOutcome::Disconnected;
+            } else if (program.tracerInstalled) {
+                outcome = ConsoleOutcome::TracerInstalled;
+            } else if (program.ran) {
+                outcome = ConsoleOutcome::Applied;
+                if (request.program == "faith") {
+                    const auto version = data->after->findComputer(address)->revelationVersion;
+                    if (version) outcome = *version <= 0.0f ? ConsoleOutcome::FaithSucceeded : ConsoleOutcome::FaithFailed;
+                }
             }
         }
     } else {

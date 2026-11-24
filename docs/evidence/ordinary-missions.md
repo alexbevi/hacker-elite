@@ -3719,11 +3719,26 @@ on an inclusive comparison after clamping the cutoff to at least 33. This
 branch also draws for a clean computer. The disinfection call runs the plot
 notification before clearing the positive version.
 
+<a id="remote-faith-results"></a>
+The Linux x86 continuation in `ConsoleScreenInterface::RunCommand_RUN`
+at `0x08090990` reads the target's version at `+0xb8` after
+`RunFaith` returns. At zero or below it queues a success line followed
+by a purge line. A positive version produces a failure line and a line
+reporting that Revelation remains active. Both lines carry zero delay.
+The macOS 1.6.9 continuation at `0x10004f130` does the same after the
+call at `0x100125e00`, reading the target's version at `+0xc8`.
+This also reports success for a target that was already clean.
+Ghidra revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
+
 The default `world.plot-program` rule runs that decision. The host removes
 the tracked address and passes the prior version and the remaining count to
 an opted-in `plot-recovery-v3` through `plot-recovery-v6` provider, then clears the local version and
-date. The console check uses exact cutoffs, known and unknown history, a
-changed callback, a late callback failure and save/reopen. The
+date. The console uses authored English result lines under
+`remote.console.faith.*`. An unknown version in a standalone save leaves
+the result unreported. The console check exercises the two visible
+results at the inclusive RNG threshold and its next value, a clean
+target, unknown history, a changed callback, a late callback failure,
+and save/reopen. The
 [base CounterAttack callback](#campaign-recovery-reward) sends its notice
 and settles the objective on eligible cleanup.
 
@@ -3743,8 +3758,11 @@ The first exact, case-sensitive `RevelationTracer` match is passed to
 `DataBank::RemoveDataFile` `0x08112940`. Removal clears the file's memory
 cells and sets the deletion flag if the bank is now empty. Entries past
 the occupied-count limit can survive. The captions and saved address
-precede the scan and apply even when no entry is removed. Ghidra
-revision `1792877132011:57ded7a6:28`.
+precede the scan and apply even when no entry is removed. The macOS
+continuation at `0x10004f130` records the address through `0x100126ad0`,
+queues the same sequence and scans to the occupied count from
+`0x1000dfe40` before removal at `0x1000e07d0`. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
 
 The default rule uses `install_tracer` to record the address and request
 concealment. The console presents that outcome with authored English captions

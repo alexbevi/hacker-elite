@@ -13,7 +13,7 @@ const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowe
 enum class ConsoleAction { Enter, Delete, Erase, Shutdown, Run };
 enum class ConsoleOutcome {
     Opened, Ready, ReadyFormat, Applied, Declined, Proxy, Firewall, Inaccessible,
-    Reboot, KernelMissing, Disconnected, TracerInstalled
+    Reboot, KernelMissing, Disconnected, TracerInstalled, FaithSucceeded, FaithFailed
 };
 struct ConsoleRequest {
     ConsoleAction action;

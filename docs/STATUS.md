@@ -332,6 +332,8 @@ and [test-selection policy](TESTING.md).
   The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
   ends the ARC run or opens the final CounterAttack cleanup. Eligible
   cleanup pays objective 4 and saves the playable victory and aftermath deadline.
+  [Remote Faith](evidence/ordinary-missions.md#remote-faith-results) reports
+  the resulting infection state in Console.
   [GrandTour](content/sessions.md#grandtour-victory) queues ARC's victory
   after a qualifying infection and saves its objective award and terminal report.
   ARC defeat and GrandTour show distinct narratives on the

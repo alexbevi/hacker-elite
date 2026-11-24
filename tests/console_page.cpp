@@ -274,7 +274,8 @@ void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
     require(cancelled.game.state()->sameWorld(beforeClose) && cancelled.game.state()->news->empty(),
             "Closing the console published an unexecuted program");
 }
-void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                   const fs::path &base, const fs::path &font) {
     phase = "console cleanup";
     constexpr auto target = Test::companyInternal;
     const auto seedFor = [](int expected) {
@@ -296,7 +297,8 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
     constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
     {
         Fixture f(root, data, base, font, "cleanup", {.programs = true});
-        f.connect();
+        Page page(f, renderer);
+        page.command("cd usr");
         auto &state = *f.game.state();
         const auto check = [&](std::optional<float> version, std::optional<int> draw, bool cleaned, bool knownList = true) {
             stage(state, version, draw ? seedFor(*draw) : 210);
@@ -313,9 +315,14 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                 computer.revelationDate.reset();
                 if (expected.plotInfections) expected.plotInfections->clear();
             }
-            auto change = f.game.prepareConsole(launch);
-            require(change.outcome() == ConsoleOutcome::Applied, "Default cleanup did not run");
-            f.game.commitConsole(change);
+            page.command("RUN FAITH");
+            if (!version) {
+                page.suffix({"Launching Faith.", "Program started."});
+            } else if (cleaned || *version == 0.0f) {
+                page.suffix({"Program started.", "Cleanup succeeded.", "This computer is clear of Revelation."});
+            } else {
+                page.suffix({"Program started.", "Cleanup failed.", "Revelation remains active."});
+            }
             require(state.sameWorld(expected), "Cleanup changed the wrong fields, membership or RNG");
         };
         check(0.5f, {}, true);
@@ -1191,7 +1198,7 @@ int main(int argc,char **argv) {
         require(bool(renderer),"Renderer creation failed");Json native;std::ifstream(fs::path(argv[3])/"console-native.json")>>native;
         pageChecks(*renderer,argv[3],argv[1],argv[2],argv[4],native);
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
-        cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
+        cleanupChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakVictoryChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
