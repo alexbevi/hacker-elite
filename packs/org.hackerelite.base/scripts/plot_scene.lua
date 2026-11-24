@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene == 1) or
+        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and (scene == 1 or scene == 2)) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -441,6 +441,82 @@ local function issue_shiny_hammer(date)
     host.schedule_scene(date + 10 * 86400 + 3600 * host.random(0, 11), 5, 1)
 end
 
+local launch = "org.hackerelite.base:plot.revelation-launch."
+
+local function assign_grand_tour(revelation)
+    local sender = "internal@ARC.net"
+    local tracker = host.notice(0, sender, launch .. "arc-sender", launch .. "tracker-subject", launch .. "tracker-details")
+    host.notice_attach_program(tracker, "Revelation_Tracker", 3, 1.0, 10)
+    local payload = host.notice(0, sender, launch .. "arc-sender", launch .. "payload-subject", launch .. "payload-details")
+    host.notice_attach_program(payload, "Revelation", 3, revelation, 10)
+    host.assign_special_for_player(9, 20, 50000, sender, launch .. "arc-sender", launch .. "grand-tour", launch .. "grand-tour-brief")
+end
+
+local function assign_counterattack(faith)
+    local source = host.campaign_computer_address("Arunmor File Server")
+    if source == "" then
+        inquiry_unavailable()
+        inquiry_unavailable()
+        return false
+    end
+    host.format_delivery_bank(source)
+    host.try_delivery_program(source, "Revelation_Tracker", 3, 1.0, 10)
+    host.try_delivery_program(source, "Faith", 3, faith, 10)
+    local login, password = delivery_login(), "faithinchaos"
+    host.delivery_account(source, login, password, 3)
+    host.assign_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "org.hackerelite.base:world.company.name",
+        launch .. "counterattack", launch .. "counterattack-brief", source, login, password)
+    return true
+end
+
+local function seed_revelation(version)
+    for _ = 1, 3 do
+        local target = host.choose_infection_target(6)
+        if version <= 1.0 then
+            local attempts = host.infection_attempts()
+            local order = attempts >= 0 and attempts < 2 and "first" or attempts == 2 and "second" or "later"
+            local report = "org.hackerelite.base:plot.launch."
+            local stop_computer, format_files, clear_logs = 1, 2, 4
+            host.infect_computer_effects_with_news(target, version, stop_computer | format_files | clear_logs,
+                report .. "headline." .. order, launch .. "seed-details")
+        else
+            host.infect_computer_effects(target, version, 0)
+        end
+    end
+end
+
+local function launch_revelation(date)
+    host.set_campaign_phase(5, 2)
+    for _, objective in ipairs({1, 2, 3, 6, 7, 8}) do host.expire_special(objective) end
+    local alignment = faction()
+    if alignment ~= arc and alignment ~= arunmor then
+        host.schedule_scene(date + 3600 * host.random(0, 1), 5, 4)
+        return
+    end
+
+    local revelation = host.campaign_program_version("revelation")
+    local faith = host.campaign_program_version("faith")
+    if revelation <= 0 or faith < 0 or (alignment == arunmor and faith == 0) then
+        inquiry_unavailable()
+        return
+    end
+    local lead, opponent, deadline
+    if alignment == arc then
+        assign_grand_tour(revelation)
+        host.set_campaign_speed(1)
+        lead, opponent, deadline = faith, revelation, 15
+    else
+        if not assign_counterattack(faith) then return end
+        host.set_campaign_speed(1)
+        seed_revelation(revelation)
+        lead, opponent, deadline = revelation, faith, 10
+    end
+    local number, subtract, truncate = host.ext_number, host.ext_sub, host.ext_truncate
+    local minutes = truncate(subtract(number(3.0), subtract(number(lead), number(opponent))))
+    host.schedule_scene(date + 60 * minutes, 5, 5)
+    host.schedule_scene(date + 60 * deadline, 5, 6)
+end
+
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
     host.set_campaign_phase(4, scene)
     if not host.expire_special_offer(objective) then return end
@@ -616,9 +692,12 @@ local function run(date, act, scene)
     end
     if act == 5 and scene == 1 then
         host.set_campaign_phase(5, 1)
-        local launch = "org.hackerelite.base:plot.revelation-launch."
         host.news(0, launch .. "warning-headline", launch .. "warning-details")
         host.schedule_scene(date + 3600 * host.random(0, 5), 5, 2)
+        return nil
+    end
+    if act == 5 and scene == 2 then
+        launch_revelation(date)
         return nil
     end
     if act == 13 then

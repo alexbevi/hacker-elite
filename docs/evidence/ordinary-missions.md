@@ -4009,6 +4009,51 @@ uses the existing phase, news and deadline hosts. The campaign fixture
 checks the zero-hour and five-hour draws, the strict dispatch boundary,
 the dated article and the saved successor after reopening.
 
+<a id="revelation-launch"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene2`
+`0x0814d700` calls `PlayerFailsSpecialMission` `0x08146510` for
+1, 2, 3, 6, 7 and 8 in that order. This removes the matching assignment
+without settlement. The scene then branches on the faction field.
+An unaligned Player gets only `(5, 4)` after `RandomNumber(2)` hours.
+
+ARC sends `Revelation_Tracker` v1.0 and `Revelation` at the saved
+Revelation version as two consecutive attachments. Both have native
+file details `(2, 3, 0, 0, version, 10)`. The GrandTour factory at
+`0x08146620` names the Player in the briefing and gives objective 9
+with difficulty 20 and 50,000 credits. It grants no link or code.
+The scene sets speed 1, queues `(5, 5)` after
+`truncate(3 - (Faith - Revelation))` minutes, and independently queues
+`(5, 6)` after 15 minutes.
+
+The CounterAttack factory at `0x08147850` formats the existing Arunmor
+File Server and attempts to place the tracker and Faith at the saved
+version. It ignores placement failure. `DataBank::Format` sets the
+pending flag at bank `+0x24`. The four `RandomNumber(26)` draws for the
+`temp` suffix are reversed. The new `faithinchaos` account has security
+3. The factory grants the File Server link and code to objective 4 at
+difficulty 20 and 50,000 credits. Missing infrastructure produces a
+notice in the factory and another in the caller.
+
+After giving CounterAttack and setting speed 1, the scene calls
+`GetRandomComputer(6)` and `RunRevelation` `0x0814d5d0` three times.
+The latter skips a positive infection version. For a clean target,
+`InfectWithRevelation` `0x08109d00` stores the version and date. Versions
+up to 1.0 also stop the computer, format its file bank, empty its logs
+and publish the type-6 story through `NewsRevelationUsed` `0x08145370`.
+The three calls do not increment the Player attempt counter.
+The final deadlines are `(5, 5)` after
+`truncate(3 - (Revelation - Faith))` minutes and `(5, 6)` after 10
+minutes. The x87 conversions at `0x0814d93f` and `0x0814dcc7` truncate.
+`Date::AdvanceMinute` `0x081212d0` supports negative offsets.
+
+The [selected scene](../content/sessions.md#revelation-launch) composes
+existing mail, account, transmission and clock mechanisms. Campaign startup
+checks all factions, objective retirement, signed deadlines, both infection
+effect branches, repeated targets, mail order, speed and saved reopening.
+The replacement console fixture exercises the version-41 speed and offline
+equipment operations. The launch checks stop before the later scenes and
+the interactive Revelation Tracker.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

@@ -261,6 +261,8 @@ and [test-selection policy](TESTING.md).
   successful shutdown and deletion outcomes. Scene 12 publishes the
   disruption bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
   publishes the Revelation launch warning and saves the launch deadline.
+  [Scene 2](content/sessions.md#revelation-launch) starts the selected
+  faction path with its equipment, infection seeds and independent deadlines.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

@@ -636,6 +636,163 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                         const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {5, 2});
+    world.date = deadline.date;
+    world.worldNextUpdate = world.date - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(campaignEvent(world, {5, 2}) == deadline, "The Revelation launch ran at its equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto source = std::ranges::find(world.companyWorld->computers, "Arunmor File Server", &SessionComputer::name);
+    require(source != world.companyWorld->computers.end(), "The Act 5 fixture lacks the Arunmor File Server");
+    const auto server = source->address;
+    const auto assignment = [](const SessionState &state, unsigned objective) -> const SessionMission & {
+        const auto found = std::ranges::find(state.missions, std::optional<std::uint32_t>{objective}, &SessionMission::specialMission);
+        require(found != state.missions.end(), "The Revelation launch lost its endgame assignment");
+        return *found;
+    };
+    const auto deadlines = [](const WorldSchedule &schedule, std::uint32_t date, auto sequence, unsigned scene) {
+        return std::ranges::any_of(schedule.pendingPlots, [&](const auto &row) {
+            return row.act == 5 && row.scene == scene && row.date == date && row.sequence == sequence;
+        });
+    };
+    const auto run = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        auto effects = runPlotScene(content, candidate, schedule, {5, 2}, {});
+        require(candidate.plotPhase == PlotScene{5, 2}, "The launch did not set Act 5 scene 2");
+        return std::pair{std::move(schedule), std::move(effects)};
+    };
+    const auto tracker = FileData{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10};
+    const auto checkArc = [&](const SessionState &state, const SessionState &before) {
+        const auto &mission = assignment(state, 9);
+        const auto version = *state.campaignProgramVersion("revelation");
+        const auto payload = FileData{"Revelation", 2, 3, 0, 0, version, 10};
+        require(mission.contact == "internal@ARC.net" && mission.difficulty == 20 && mission.payment == 50000 &&
+                    mission.links.empty() && mission.codes.empty() &&
+                    mission.details.arguments == MessageArguments{{"player", state.profile.registration.name}, {"contact", mission.contact}} &&
+                    state.speed == 1 && state.plotInfections == before.plotInfections,
+                "GrandTour lost its personalized assignment or infected a site before the Player acts");
+        const auto first = std::ranges::find_if(state.messages, [&](const auto &message) {
+            return message.sender == mission.contact && message.attachment == tracker && message.id >= before.mail->nextMessageId;
+        });
+        const auto second = std::ranges::find_if(state.messages, [&](const auto &message) {
+            return message.sender == mission.contact && message.attachment == payload && message.id >= before.mail->nextMessageId;
+        });
+        require(first != state.messages.end() && second != state.messages.end() && first->id < second->id,
+                "ARC did not deliver the tracker before the versioned executable");
+    };
+
+    auto neutral = world;
+    neutral.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    neutral.speed = 3;
+    std::vector<std::uint32_t> expired;
+    for (const unsigned objective : {1, 2, 3, 6, 7, 8}) {
+        SessionMission mission;
+        mission.id = static_cast<std::uint32_t>(neutral.missionBoard->nextMissionId++);
+        mission.specialMission = objective;
+        expired.push_back(mission.id);
+        neutral.progress->completedObjectives.erase(objective);
+        neutral.missions.push_back(std::move(mission));
+    }
+    const auto [neutralQueue, neutralEffects] = run(neutral);
+    SessionRandom neutralRandom(world.randomSeed);
+    const auto neutralDeadline = world.date + 3600 * neutralRandom.draw(0, 1);
+    const auto sequence = world.worldSchedule->nextSequence;
+    require(neutralEffects.expiredSpecialAssignments == expired && neutral.missions == world.missions &&
+                neutral.missionBoard->offers == world.missionBoard->offers && neutral.messages == world.messages &&
+                neutral.account == world.account && neutral.speed == 3 && neutral.randomSeed == neutralRandom.state() &&
+                deadlines(neutralQueue, neutralDeadline, sequence, 4) && neutralQueue.nextSequence == sequence + 1,
+            "The neutral launch did not retire only the six active objectives before its sole successor");
+
+    auto arc = world;
+    arc.setCampaignProgramVersion("faith", 6.75f);
+    arc.setCampaignProgramVersion("revelation", 2.5f);
+    arc.speed = 2;
+    const auto [arcQueue, arcEffects] = run(arc);
+    checkArc(arc, world);
+    require(arc.randomSeed == world.randomSeed && deadlines(arcQueue, world.date - 60, sequence, 5) &&
+                deadlines(arcQueue, world.date + 900, sequence + 1, 6) && arcQueue.nextSequence == sequence + 2,
+            "GrandTour did not truncate the signed version-scaled delay or preserve the independent deadline");
+
+    std::vector<std::string> targets;
+    for (const auto &site : world.companyWorld->computers)
+        if (site.address != server && site.security.type == 2 && site.company != "Government" && site.running &&
+            site.revelationVersion == 0.0f && site.logs && world.findHost(site.address)->files &&
+            !world.findHost(site.address)->files->formatted() && world.findHost(site.address)->targetable == true) {
+            targets.push_back(site.address);
+            if (targets.size() == 3) break;
+        }
+    require(targets.size() == 3, "The launch fixture lacks three clean seeding targets");
+    for (const auto version : {1.0f, 2.5f}) {
+        auto candidate = world;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+        candidate.setCampaignProgramVersion("faith", 2.0f);
+        candidate.setCampaignProgramVersion("revelation", version);
+        candidate.speed = 3;
+        const bool immediate = version <= 1.0f;
+        const auto eligible = immediate ? std::span(targets) : std::span(targets).first(1);
+        for (auto &host : candidate.hosts) host.targetable = std::ranges::find(eligible, host.address) != eligible.end();
+        auto delivery = std::ranges::find(candidate.hosts, server, &SessionHost::address);
+        const auto prior = delivery->files->insert({"Earlier upload", 1, 1});
+        require(prior.has_value(), "Could not stage a File Server to format");
+        std::ranges::find(candidate.companyWorld->computers, server, &SessionComputer::address)->running = false;
+        const auto [queue, effects] = run(candidate);
+        SessionRandom draws(world.randomSeed);
+        std::string login = "tempaaaa";
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + draws.draw(0, 25));
+        for (int i = 0; i < 3; ++i) (void)draws.draw(0, immediate ? 2 - i : 0);
+        const auto &mission = assignment(candidate, 4);
+        const auto &programs = *candidate.findHost(server)->files;
+        const auto *account = candidate.findComputer(server)->records.first("Name", login);
+        require(mission.contact == "internal@Arunmor.net" && mission.payment == 50000 && mission.difficulty == 20 && !mission.contactTerms &&
+                    mission.links == std::vector{server} && mission.codes == std::vector{SessionCode{server, userIdAccessCode(login, "faithinchaos")}} &&
+                    mission.details.arguments == MessageArguments{{"address", server}, {"login", login},
+                        {"password", "faithinchaos"}, {"contact", mission.contact}} &&
+                    effects.playerGrants && account && account->field("Security") && *account->field("Security") == "3" &&
+                    !candidate.findComputer(server)->running && programs.formatted() && !programs.find(*prior) &&
+                    programs.atMemory(0) && programs.atMemory(0)->data == tracker && programs.atMemory(3) &&
+                    programs.atMemory(3)->data == FileData{"Faith", 2, 3, 0, 0, 2.0f, 10} && candidate.speed == 1,
+                "CounterAttack lost its formatted server, equipment, login or assignment");
+        for (const auto &address : eligible) {
+            const auto *site = candidate.findComputer(address);
+            require(site->revelationVersion == version && site->revelationDate == candidate.date && site->running != immediate &&
+                        candidate.findHost(address)->files->formatted() == immediate &&
+                        (!immediate || site->logs->entries().empty()),
+                    "A seeded site lost the version threshold for immediate effects");
+        }
+        const auto stories = std::ranges::count_if(*candidate.news, [&](const auto &story) {
+            return story.type == 6 && story.date == candidate.date && std::ranges::find(eligible, story.data1) != eligible.end();
+        });
+        const auto delay = immediate ? 240u : 120u;
+        require(candidate.plotInfections && candidate.plotInfections->size() == world.plotInfections.value_or(std::vector<std::string>{}).size() + eligible.size() &&
+                    stories == (immediate ? 3 : 0) && candidate.plotInfectionAttempts == world.plotInfectionAttempts &&
+                    candidate.randomSeed == draws.state() && deadlines(queue, world.date + delay, sequence, 5) &&
+                    deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
+                "CounterAttack changed seeding attempts, news, draws or independent deadlines");
+    }
+
+    world.speed = 3;
+    const auto before = world;
+    auto launched = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The launch published before world commit");
+    game.commitSecurity(launched);
+    checkArc(world, before);
+    require(world.plotPhase == PlotScene{5, 2} &&
+                std::ranges::count_if(world.worldSchedule->pendingPlots, [](const auto &row) {
+                    return row.act == 5 && (row.scene == 5 || row.scene == 6);
+                }) == 2,
+            "The live launch failed to save both independent successors");
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "The saved launch, equipment or deadlines changed after reopening");
+}
+
 void verifyActFiveOpening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -653,7 +810,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
                     std::ranges::count_if(*candidate.news, isWarning) == 1,
                 "The Act 5 opening did not publish exactly one dated warning");
     };
-    const auto isLaunch = [](const PlotSceneEvent &event) { return event.act == 5 && event.scene == 2; };
+    const auto isLaunch = [](const WorldEvent &event) { return event.plot == PlotScene{5, 2}; };
     world.date = deadline.date;
     world.worldNextUpdate = world.date - 1;
     auto equal = game.prepareWorldUpdate();
@@ -675,8 +832,8 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
         checkWarning(candidate);
         SessionRandom random(seed);
         require(random.draw(0, 5) == hours && candidate.randomSeed == random.state() &&
-                    std::ranges::count_if(schedule.pendingPlots, isLaunch) == 1 &&
-                    std::ranges::any_of(schedule.pendingPlots, [&](const auto &event) {
+                    std::ranges::count_if(schedule.events, isLaunch) == 1 &&
+                    std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return isLaunch(event) && event.date == candidate.date + 3600 * hours && event.sequence == sequence;
                     }) && schedule.nextSequence == sequence + 1 &&
                     candidate.campaignState == before.campaignState && candidate.campaignPrograms == before.campaignPrograms &&
@@ -688,12 +845,14 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     require(world.sameWorld(before), "The Act 5 warning published before world commit");
     game.commitSecurity(opened);
     checkWarning(world);
-    require(std::ranges::count_if(world.worldSchedule->pendingPlots, isLaunch) == 1 &&
+    require(std::ranges::count_if(world.worldSchedule->events, isLaunch) == 1 &&
                 std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 1}; }),
             "The saved Act 5 deadline failed to hand off to the launch");
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The Act 5 warning or launch deadline changed on reopen");
+    game.publish(saved, content);
+    verifyActFiveLaunch(game, content, storage, reader);
 }
 
 void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -3704,7 +3863,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the Act 5 warning passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 5 launch passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

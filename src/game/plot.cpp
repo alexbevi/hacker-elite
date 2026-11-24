@@ -270,7 +270,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
         requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
         requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38") ||
-        requirements.contains("plot-scene-v39") || requirements.contains("plot-scene-v40");
+        requirements.contains("plot-scene-v39") || requirements.contains("plot-scene-v40") ||
+        requirements.contains("plot-scene-v41");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -357,6 +358,7 @@ struct PlotHosts {
     bool credentialedProgramDelivery = false;
     bool scenePersonAssignment = false;
     bool offlineDeliveryAccount = false;
+    bool sceneLaunchPreparation = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -575,6 +577,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
     }
+    if (capabilities.sceneLaunchPreparation) {
+        hosts.push_back({"set_campaign_speed", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto speed = integer(args[0]);
+            require(speed >= 0 && speed <= 4, "Invalid campaign speed");
+            candidate.speed = static_cast<unsigned>(speed);
+            return {};
+        }});
+    }
     if (capabilities.readFaction) {
         hosts.push_back({"campaign_faction", {}, String, [&](auto) -> ScriptValue {
             active();
@@ -760,12 +771,19 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
                 offers.insert(position, {std::move(mission), candidate.date, sceneText(overview, 16383), minimum, acceptance});
             };
-            hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
-                    [&, newSpecial](auto args) -> ScriptValue {
+            const auto assignSpecial = [&, newSpecial](auto args, MessageArguments details) -> ScriptValue {
                 require(candidate.missions.size() < 256, "Special assignment list is full");
-                candidate.missions.push_back(newSpecial(args));
+                candidate.missions.push_back(newSpecial(args, {}, std::move(details)));
                 return {};
-            }});
+            };
+            hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                    [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}); }});
+            if (capabilities.sceneLaunchPreparation) {
+                hosts.push_back({"assign_special_for_player", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                        [&, assignSpecial](auto args) -> ScriptValue {
+                    return assignSpecial(args, {{"player", candidate.profile.registration.name}});
+                }});
+            }
             if (capabilities.specialDelivery) {
                 const auto deliveryAccount = [&](std::span<const ScriptValue> args) -> const SessionComputer & {
                     const auto *computer = candidate.findComputer(grantAddress(args[0]));
@@ -798,15 +816,27 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         return {};
                     }});
                 }
-                hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
-                        String, String, String, String}, Nil, [&, newSpecial, deliveryAccount, giveSpecialWithAccess](auto args) -> ScriptValue {
+                const auto assignDelivery = [&, newSpecial, deliveryAccount, giveSpecialWithAccess](auto args, bool credentials) {
                     const auto &computer = deliveryAccount(args.subspan(7));
-                    auto mission = newSpecial(args, {{"company", computer.company}}, {{"address", computer.address}});
+                    MessageArguments details{{"address", computer.address}};
+                    if (credentials) {
+                        details.emplace("login", std::get<std::string>(args[8]));
+                        details.emplace("password", std::get<std::string>(args[9]));
+                    }
+                    auto mission = newSpecial(args, {{"company", computer.company}}, std::move(details));
                     mission.links.push_back(computer.address);
                     mission.codes.push_back(grantCode(args.subspan(7)));
                     giveSpecialWithAccess(std::move(mission));
-                    return {};
-                }});
+                    return ScriptValue{};
+                };
+                hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
+                        String, String, String, String}, Nil,
+                        [assignDelivery](auto args) -> ScriptValue { return assignDelivery(args, false); }});
+                if (capabilities.sceneLaunchPreparation) {
+                    hosts.push_back({"assign_special_delivery_with_credentials", {Integer, Integer, Integer, String,
+                            String, String, String, String, String, String}, Nil,
+                            [assignDelivery](auto args) -> ScriptValue { return assignDelivery(args, true); }});
+                }
                 if (capabilities.specialProgramDelivery) {
                     const auto newFileDelivery = [&, newSpecial, deliveryAccount](std::span<const ScriptValue> args, bool includeCredentials) {
                         const auto &targetAddress = grantAddress(args[7]);
@@ -1335,24 +1365,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(deliveryServer(result.address).first.company == company, "Delivery server belongs to a different company");
             return std::move(result.address);
         }});
-        hosts.push_back({"format_delivery_bank", {String}, Nil, [deliveryServer](auto args) -> ScriptValue {
-            deliveryServer(std::get<std::string>(args[0])).second.format();
+        const auto sceneDeliveryBank = [&, capturedDeliveryServer, deliveryServer](std::string_view address) -> FileBank & {
+            return (capabilities.sceneLaunchPreparation ? capturedDeliveryServer(address) : deliveryServer(address)).second;
+        };
+        hosts.push_back({"format_delivery_bank", {String}, Nil, [sceneDeliveryBank](auto args) -> ScriptValue {
+            sceneDeliveryBank(std::get<std::string>(args[0])).format();
             return {};
         }});
-        const auto placeProgram = [deliveryServer](auto args) {
-            auto &bank = deliveryServer(std::get<std::string>(args[0])).second;
+        const auto placeProgram = [](FileBank &bank, auto args) {
             const auto size = integer(args[2]);
             const auto version = std::get<double>(args[3]);
             require(size > 0 && std::isfinite(version) && version > 0 && version <= 1000, "Invalid delivery program size or version");
             return bank.insert({std::get<std::string>(args[1]), 2, size, 0, 0, static_cast<float>(version), integer(args[4])}).has_value();
         };
-        hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [placeProgram](auto args) -> ScriptValue {
-            require(placeProgram(args), "Program does not fit the delivery bank");
+        hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [deliveryServer, placeProgram](auto args) -> ScriptValue {
+            auto &bank = deliveryServer(std::get<std::string>(args[0])).second;
+            require(placeProgram(bank, args), "Program does not fit the delivery bank");
             return {};
         }});
         if (capabilities.credentialedProgramDelivery) {
-            hosts.push_back({"try_delivery_program", {String, String, Integer, Number, Integer}, Boolean, [placeProgram](auto args) -> ScriptValue {
-                return placeProgram(args);
+            hosts.push_back({"try_delivery_program", {String, String, Integer, Number, Integer}, Boolean,
+                    [sceneDeliveryBank, placeProgram](auto args) -> ScriptValue {
+                return placeProgram(sceneDeliveryBank(std::get<std::string>(args[0])), args);
             }});
         }
         hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer, capturedDeliveryServer](auto args) -> ScriptValue {
@@ -1963,7 +1997,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     std::optional<ScriptExtendedMath> math;
-    if (capabilities.deliveryClaim) {
+    if (capabilities.deliveryClaim || capabilities.sceneLaunchPreparation) {
         math.emplace();
         auto bindings = math->bindings();
         hosts.insert(hosts.end(), std::make_move_iterator(bindings.begin()), std::make_move_iterator(bindings.end()));
@@ -2049,7 +2083,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool offlineDeliveryAccount = selected.requirements.contains("plot-scene-v40");
+    const bool sceneLaunchPreparation = selected.requirements.contains("plot-scene-v41");
+    const bool offlineDeliveryAccount = sceneLaunchPreparation || selected.requirements.contains("plot-scene-v40");
     const bool scenePersonAssignment = offlineDeliveryAccount || selected.requirements.contains("plot-scene-v39");
     const bool credentialedProgramDelivery = scenePersonAssignment || selected.requirements.contains("plot-scene-v38");
     const bool sceneFileDeposit = credentialedProgramDelivery || selected.requirements.contains("plot-scene-v37");
@@ -2114,7 +2149,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
-                    .offlineDeliveryAccount = offlineDeliveryAccount},
+                    .offlineDeliveryAccount = offlineDeliveryAccount, .sceneLaunchPreparation = sceneLaunchPreparation},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

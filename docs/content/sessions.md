@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v40` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scene 1, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 15, Act 5 scenes 1 and 2, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -753,10 +753,54 @@ type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 Act 5 scene 1 advances the campaign phase and publishes one type-0
 article about a possible Revelation launch. It draws an hour offset of
 0 to 5 and saves Act 5 scene 2 as a separate deadline. All factions
-follow the same path. The selected provider retains scene 2 until its
-launch behavior is supported.
+follow the same path. Scene 2 starts the [faction-specific launch](#revelation-launch).
 
 [Native warning and deadline](../evidence/ordinary-missions.md#revelation-launch-warning)
+
+### Revelation launch
+
+Act 5 scene 2 retires active objectives 1, 2, 3, 6, 7 and 8 in that order.
+Board offers, ratings and balance are preserved. Unaligned players keep
+their speed and queue scene 4 after a draw of zero or one hour.
+
+ARC allies receive the 3 Gq Revelation Tracker v1.0 attachment followed
+by the 3 Gq executable at the known Revelation version. The personalized
+GrandTour assignment has objective 9, difficulty 20, a 50,000-credit
+payment and no site grants. The scene sets normal speed. It queues
+scene 5 after `truncate(3 - (Faith - Revelation))` minutes and scene 6
+independently after 15 minutes.
+
+Arunmor allies use the existing File Server. The scene formats its bank,
+tries to place the tracker and known Faith executable in that order,
+and adds a temporary `faithinchaos` account with security 3. It issues
+objective 4 with the same difficulty and payment, grants the File Server
+link and code, and sets normal speed. It draws three targets through
+the selected mask-6 chooser. A running infected site can be drawn again.
+A clean site records the infection and its date. Revelation versions up
+to 1.0 take the site offline, format its files, clear its logs and
+publish a type-6 article. Later versions defer those effects.
+These seeds leave the Player's attempt count unchanged. The scene then
+queues scene 5 after `truncate(3 - (Revelation - Faith))` minutes and
+scene 6 independently after 10 minutes.
+
+Both allied branches keep signed minute offsets. An absent Arunmor
+File Server produces two compatibility notices before equipment, speed
+or further deadlines. A save lacking required program versions receives a
+compatibility notice. The follow-up scenes and the playable tracker remain
+open.
+
+`plot-scene-v41` inherits version 40 in runtime v431 and uses the shared extended arithmetic hosts.
+
+| Host | Result |
+| --- | --- |
+| `set_campaign_speed(speed)` | Set the staged session speed from 0 to 4. Existing HUD controls present the committed speed. |
+| `assign_special_for_player(id, difficulty, payment, contact, employer_key, description_key, briefing_key)` | Give a direct assignment and supply `player` alongside `contact` in the briefing. |
+| `assign_special_delivery_with_credentials(id, difficulty, payment, contact, employer_key, description_key, briefing_key, address, login, password)` | Give a direct single-site assignment with the checked File Server code. Supply `address`, `login`, `password` and `contact` in its briefing. |
+
+Under version 41, `format_delivery_bank` and `try_delivery_program` can
+operate on a captured offline File Server without restarting it.
+
+[Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch)
 
 ### Campaign faction
 

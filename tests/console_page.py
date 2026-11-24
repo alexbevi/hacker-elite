@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v40', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v41', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -166,7 +166,10 @@ end}''')
     if scene == 9 then
         local address = host.campaign_computer_address("Fixture Company File Server")
         assert(address ~= "")
+        host.format_delivery_bank(address)
+        assert(host.try_delivery_program(address, "Offline program", 3, 1.0, 10))
         host.delivery_account(address, "offline", "field-test", 3)
+        host.set_campaign_speed(2)
         return nil
     end
     local server = host.delivery_server("Fixture Company")
