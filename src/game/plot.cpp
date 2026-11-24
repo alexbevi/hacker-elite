@@ -14,6 +14,7 @@
 #include "game/session_random.h"
 #include "game/world_limits.h"
 #include "game/world_name_index.h"
+#include "game/world_population.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
@@ -267,7 +268,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
         requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
-        requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38");
+        requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38") ||
+        requirements.contains("plot-scene-v39");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -352,6 +354,7 @@ struct PlotHosts {
     bool expireSpecialOffer = false;
     bool sceneFileDeposit = false;
     bool credentialedProgramDelivery = false;
+    bool scenePersonAssignment = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -380,6 +383,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(!text.key.empty() && text.key.size() <= 255 &&
                 formatSessionText(content, "en", text).size() <= limit, "Invalid plot display text");
         return text;
+    };
+    const auto scenePerson = [&](const ScriptValue &value) -> const SessionPerson & {
+        active();
+        const auto *person = candidate.findPerson(positive(value));
+        require(person, "Unknown scene person");
+        return *person;
+    };
+    const auto sceneHome = [&](const SessionPerson &person) -> const SessionComputer * {
+        if (!candidate.companyWorld) return nullptr;
+        const auto &computers = candidate.companyWorld->computers;
+        const auto found = std::ranges::find(computers, person.name + "'s Personal Computer", &SessionComputer::name);
+        return found == computers.end() ? nullptr : &*found;
     };
     const auto grantAddress = [&](const ScriptValue &value) -> const std::string & {
         const auto &address = std::get<std::string>(value);
@@ -759,19 +774,34 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             "Special delivery requires the issued File Server account");
                     return *computer;
                 };
-                const auto giveDelivery = [&](SessionMission mission) {
+                const auto giveSpecialWithAccess = [&](SessionMission mission) {
                     require(candidate.missions.size() < 256, "Special assignment list is full");
                     grantPlayerMissionAccess(candidate, mission);
                     candidate.missions.push_back(std::move(mission));
                     effects.playerGrants = true;
                 };
+                if (capabilities.scenePersonAssignment) {
+                    hosts.push_back({"assign_special_person_at", {Integer, Integer, Integer, String, String, String,
+                            String, Integer, String}, Nil,
+                            [&, newSpecial, giveSpecialWithAccess](auto args) -> ScriptValue {
+                        const auto &person = scenePerson(args[7]);
+                        const auto *home = sceneHome(person);
+                        const auto *site = candidate.findComputer(grantAddress(args[8]));
+                        require(home && site && site->address != home->address, "Special assignment requires two captured sites");
+                        auto mission = newSpecial(args, {}, {{"person", person.name}, {"home", home->address},
+                                                            {"computer", site->name}, {"target", site->address}});
+                        mission.links = {site->address, home->address};
+                        giveSpecialWithAccess(std::move(mission));
+                        return {};
+                    }});
+                }
                 hosts.push_back({"assign_special_delivery", {Integer, Integer, Integer, String, String, String,
-                        String, String, String, String}, Nil, [&, newSpecial, deliveryAccount, giveDelivery](auto args) -> ScriptValue {
+                        String, String, String, String}, Nil, [&, newSpecial, deliveryAccount, giveSpecialWithAccess](auto args) -> ScriptValue {
                     const auto &computer = deliveryAccount(args.subspan(7));
                     auto mission = newSpecial(args, {{"company", computer.company}}, {{"address", computer.address}});
                     mission.links.push_back(computer.address);
                     mission.codes.push_back(grantCode(args.subspan(7)));
-                    giveDelivery(std::move(mission));
+                    giveSpecialWithAccess(std::move(mission));
                     return {};
                 }});
                 if (capabilities.specialProgramDelivery) {
@@ -791,9 +821,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         mission.codes.push_back(grantCode(args.subspan(8)));
                         return mission;
                     };
-                    const auto issueDelivery = [newFileDelivery, giveDelivery, publishOffer](auto args, bool includeCredentials) {
+                    const auto issueDelivery = [newFileDelivery, giveSpecialWithAccess, publishOffer](auto args, bool includeCredentials) {
                         auto mission = newFileDelivery(args, includeCredentials);
-                        if (std::get<std::string>(args[11]).empty()) giveDelivery(std::move(mission));
+                        if (std::get<std::string>(args[11]).empty()) giveSpecialWithAccess(std::move(mission));
                         else publishOffer(std::move(mission), args[11], args[12], args[13]);
                         return ScriptValue{};
                     };
@@ -811,8 +841,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     }
                     if (capabilities.sceneFileDeposit) {
                         hosts.push_back({"assign_special_data_delivery", {Integer, Integer, Integer, String, String, String,
-                                String, String, String, String, String}, Nil, [newFileDelivery, giveDelivery](auto args) -> ScriptValue {
-                            giveDelivery(newFileDelivery(args, true));
+                                String, String, String, String, String}, Nil, [newFileDelivery, giveSpecialWithAccess](auto args) -> ScriptValue {
+                            giveSpecialWithAccess(newFileDelivery(args, true));
                             return {};
                         }});
                     }
@@ -1109,6 +1139,103 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(capabilities.sceneSource && capabilities.sceneSource->read, "Delivery password data is unavailable");
             const auto bytes = capabilities.sceneSource->read("data/wordlist.txt");
             return std::string(bytes.begin(), bytes.end());
+        }});
+    }
+    std::vector<std::size_t> scenePeople, sceneComputers;
+    if (capabilities.scenePersonAssignment) {
+        const auto actor = [&](const ScriptValue &arg) -> const SessionActorReference & {
+            active();
+            const auto position = positive(arg);
+            require(candidate.actorWorld && position <= scenePeople.size(), "Unknown scene person index");
+            return candidate.actorWorld->order[scenePeople[position - 1]];
+        };
+        const auto computer = [&](const ScriptValue &arg) -> const SessionComputer & {
+            active();
+            const auto position = positive(arg);
+            require(candidate.companyWorld && position <= sceneComputers.size(), "Unknown scene computer index");
+            return candidate.companyWorld->computers[sceneComputers[position - 1]];
+        };
+        hosts.push_back({"scene_person_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            require(candidate.actorWorld.has_value(), "Scene person index is unavailable");
+            const auto &order = candidate.actorWorld->order;
+            if (scenePeople.size() != order.size())
+                scenePeople = namePreorder(order.size(), [&](auto index) { return candidate.actorFacts(order[index])->name; });
+            return std::int64_t(scenePeople.size());
+        }});
+        hosts.push_back({"scene_person_id", {Integer}, Integer, [actor](auto args) -> ScriptValue {
+            const auto *person = std::get_if<PersonActor>(&actor(args[0]));
+            return person ? std::int64_t(person->person) : std::int64_t(0);
+        }});
+        hosts.push_back({"scene_person_targetable", {Integer}, Boolean, [&, actor](auto args) -> ScriptValue {
+            const auto &ref = actor(args[0]);
+            if (const auto *person = std::get_if<PersonActor>(&ref))
+                return candidate.findPerson(person->person)->targetable;
+            if (const auto *mailbox = std::get_if<MailboxActor>(&ref)) {
+                const auto &companies = candidate.companyWorld->companies;
+                return std::ranges::find(companies, mailbox->company, &SessionCompany::name)->mailboxTargetable;
+            }
+            return false;
+        }});
+        hosts.push_back({"scene_person_status", {Integer}, Integer, [&, actor](auto args) -> ScriptValue {
+            const auto status = candidate.actorFacts(actor(args[0]))->status;
+            require(status.has_value(), "Scene person status is unavailable");
+            return std::int64_t(*status);
+        }});
+        hosts.push_back({"scene_person_has_home", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return sceneHome(scenePerson(args[0])) != nullptr;
+        }});
+        hosts.push_back({"create_scene_person", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            candidate.randomSeed = random.state();
+            auto created = preparePersonCreation(content, candidate, *capabilities.sceneSource, PersonKind::Ordinary, cancellation);
+            candidate = std::move(created.state);
+            random = SessionRandom(candidate.randomSeed);
+            return std::int64_t(created.person);
+        }});
+        hosts.push_back({"scene_computer_count", {}, Integer, [&](auto) -> ScriptValue {
+            active();
+            require(candidate.companyWorld.has_value(), "Scene computer index is unavailable");
+            const auto &computers = candidate.companyWorld->computers;
+            if (sceneComputers.size() != computers.size())
+                sceneComputers = namePreorder(computers.size(), [&](auto index) { return std::string_view(computers[index].name); });
+            return std::int64_t(sceneComputers.size());
+        }});
+        hosts.push_back({"scene_computer_text", {Integer, String}, String, [computer](auto args) -> ScriptValue {
+            const auto &entry = computer(args[0]);
+            const auto &field = std::get<std::string>(args[1]);
+            if (field == "name") return entry.name;
+            if (field == "company") return entry.company;
+            require(field == "address", "Unknown scene computer field");
+            return entry.address;
+        }});
+        hosts.push_back({"scene_computer_type", {Integer}, Integer, [computer](auto args) -> ScriptValue {
+            return std::int64_t(computer(args[0]).security.type);
+        }});
+        hosts.push_back({"scene_computer_available", {Integer}, Boolean, [&, computer](auto args) -> ScriptValue {
+            const auto &entry = computer(args[0]);
+            const auto *host = candidate.findHost(entry.address);
+            return entry.running && host && host->targetable == true;
+        }});
+        hosts.push_back({"scene_address_chunk", {String, Integer}, Integer, [&, grantAddress](auto args) -> ScriptValue {
+            active();
+            const auto &address = grantAddress(args[0]);
+            const auto chunk = positive(args[1]);
+            require(chunk <= 4, "Unknown scene address chunk");
+            constexpr std::size_t chunkSize = 6;
+            const auto start = (chunk - 1) * chunkSize;
+            std::int64_t value = 0;
+            for (std::size_t i = 0; i < chunkSize && start + i < address.size(); ++i)
+                value |= std::int64_t(static_cast<unsigned char>(address[start + i])) << (8 * i);
+            return value;
+        }});
+        hosts.push_back({"create_scene_public_bank", {String}, String, [&](auto args) -> ScriptValue {
+            active();
+            candidate.randomSeed = random.state();
+            auto created = preparePublicBank(content, candidate, std::get<std::string>(args[0]), *capabilities.sceneSource, cancellation);
+            candidate = std::move(created.state);
+            random = SessionRandom(candidate.randomSeed);
+            return std::move(created.address);
         }});
     }
     if (capabilities.sceneSource) {
@@ -1847,7 +1974,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool credentialedProgramDelivery = selected.requirements.contains("plot-scene-v38");
+    const bool scenePersonAssignment = selected.requirements.contains("plot-scene-v39");
+    const bool credentialedProgramDelivery = scenePersonAssignment || selected.requirements.contains("plot-scene-v38");
     const bool sceneFileDeposit = credentialedProgramDelivery || selected.requirements.contains("plot-scene-v37");
     const bool expireSpecialOffer = sceneFileDeposit || selected.requirements.contains("plot-scene-v36");
     const bool specialProgramDelivery = expireSpecialOffer || selected.requirements.contains("plot-scene-v35");
@@ -1909,7 +2037,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
-                    .credentialedProgramDelivery = credentialedProgramDelivery},
+                    .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

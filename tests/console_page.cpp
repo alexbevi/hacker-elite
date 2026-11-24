@@ -737,6 +737,14 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 std::ranges::any_of(state.findHost(address)->files->entries(), [](const auto &file) {
                     return file && file->data == FileData{"Second program", 2, 4, 0, 0, 1.0f, 0};
                 }), "The replacement scene could not continue after an optional deposit failed");
+    schedule(8);
+    const auto beforeReport = state.missions;
+    auto report = game.prepareWorldUpdate();
+    game.commitSecurity(report);
+    require(state.missions == beforeReport && state.news && std::ranges::any_of(*state.news, [](const auto &row) {
+                const auto *headline = std::get_if<SessionText>(&row.headline);
+                return headline && headline->key == "org.example.flow:subject";
+            }), "The replacement scene could not query its own target and publish its own outcome");
 }
 } // namespace
 #ifdef _WIN32

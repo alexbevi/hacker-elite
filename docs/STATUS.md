@@ -245,7 +245,9 @@ and [test-selection policy](TESTING.md).
   objective 2 from the existing Arunmor File Server and queues its deadlines.
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,
   and scene 14 can expire an unaccepted offer. Both paths can queue the
-  scene 5 arrest bulletin.
+  scene 5 arrest bulletin. [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
+  saves the target and bank for ARC's next assignment. Other factions reduce
+  Faith and queue the alternate bulletin.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

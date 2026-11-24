@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 10 or scene == 13 or scene == 14)) or
+        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 8 or scene == 10 or scene == 13 or scene == 14)) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -321,6 +321,72 @@ local function issue_darwin(date)
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 2)
 end
 
+local function jury_person()
+    local people = {}
+    for i = 1, host.scene_person_count() do
+        if host.scene_person_targetable(i) and host.scene_person_status(i) == 0 then
+            people[#people + 1] = i
+        end
+    end
+    if #people == 0 then return host.create_scene_person() end
+    return host.scene_person_id(people[host.random(1, #people)])
+end
+
+local function jury_bank()
+    local banks, first_named = {}, {}
+    for i = 1, host.scene_computer_count() do
+        local name = host.scene_computer_text(i, "name")
+        local target = first_named[name] or i
+        first_named[name] = target
+        if (host.scene_computer_type(target) & 8) ~= 0 and host.scene_computer_available(target) and
+            host.scene_computer_text(target, "company") ~= "Government" then
+            banks[#banks + 1] = target
+        end
+    end
+    if #banks > 0 then return host.scene_computer_text(banks[host.random(1, #banks)], "address") end
+
+    local companies, eligible = {}, false
+    for position = 1, host.company_count() do
+        local index = host.company_index(position)
+        local name = host.company_name(index)
+        companies[position] = not excluded[name] and host.company_type(index) ~= 0 and name
+        eligible = eligible or not not companies[position]
+    end
+    if not eligible then return "" end
+    local company
+    repeat company = companies[host.random(1, #companies)] until company
+    return host.create_scene_public_bank(company)
+end
+
+local function issue_jury(date)
+    host.set_campaign_phase(4, 8)
+    if faction() == arc then
+        local person = jury_person()
+        host.campaign_state_set("jury-target", person)
+        if person == 0 or not host.scene_person_has_home(person) then
+            inquiry_unavailable()
+            return
+        end
+        local bank = jury_bank()
+        if bank == "" then
+            inquiry_unavailable()
+            return
+        end
+        for chunk = 1, 4 do
+            host.campaign_state_set("jury-bank-" .. chunk, host.scene_address_chunk(bank, chunk))
+        end
+        local jury = "org.hackerelite.base:plot.jury."
+        host.assign_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
+            jury .. "assignment", jury .. "briefing", person, bank)
+    else
+        host.campaign_state_set("jury-resolved", 1)
+        local faith = host.campaign_program_version("faith")
+        if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
+        host.schedule_scene(date + 3600 * host.random(0, 2), 4, 11)
+    end
+    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 3)
+end
+
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution)
     host.set_campaign_phase(4, scene)
     if not host.expire_special_offer(objective) then return end
@@ -444,6 +510,10 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 7 then
         issue_darwin(date)
+        return nil
+    end
+    if act == 4 and scene == 8 then
+        issue_jury(date)
         return nil
     end
     if act == 4 and scene == 10 then

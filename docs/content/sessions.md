@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v38` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v39` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 2, 4, 5, 7, 10, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 2, 4, 5, 7, 8, 10, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -646,7 +646,7 @@ offer if it remains unaccepted. A removal records `leader-resolved`, adds
 1.0 to known Faith and queues scene 5 after a draw of 0 to 5 hours. It pays
 nothing and leaves accepted assignments and objective credit alone. Scene 5
 advances the phase and publishes the arrest bulletin as type-0 news.
-The separate scene 8 remains pending.
+The separate [scene 8 deadline](#arcs-jury-assignment) runs regardless of this outcome.
 
 `plot-scene-v38` inherits version 37 in runtime v427.
 
@@ -656,6 +656,43 @@ The separate scene 8 remains pending.
 | `issue_credentialed_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue the same direct assignment or board offer as `issue_special_program_delivery`. The briefing also receives `source_computer`, `login` and `password`. |
 
 [Native Act 4 scene 2](../evidence/ordinary-missions.md#arunmor-controlled-test)
+
+### ARC's jury assignment
+
+Act 4 scene 8 issues objective 7 to ARC allies. It selects a targetable
+person with status zero, checks their personal computer, then selects a
+running, targetable type-mask-8 computer outside Government. Both draws
+use name-index preorder. An empty eligible person pool creates an ordinary
+person. An empty bank pool draws a company from the full company name index,
+retrying excluded and type-zero companies, then creates a public bank.
+An unavailable personal computer or fallback owner produces a compatibility
+notice and ends the scene before scheduling a successor.
+
+The direct assignment pays 20,000 credits at difficulty 10 and grants links
+to the bank and home, in that order. It grants no access codes. The base
+provider stores the selected person ID as `jury-target` and the bank's raw
+address bytes as `jury-bank-1` through `jury-bank-4` under
+`org.hackerelite.base`. These retain the selected evidence
+independently of the assignment. Its reply remains open.
+
+For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
+known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
+successful paths queue scene 3 four days later plus a draw of 0 to 11 hours.
+Scenes 3 and 11 remain pending.
+
+`plot-scene-v39` inherits version 38 in runtime v428. It adds these hosts.
+
+| Host | Result |
+| --- | --- |
+| `scene_person_count()`, `scene_computer_count()` | Refresh the corresponding name-index preorder and return its length. Positions start at 1. |
+| `scene_person_id(position)`, `scene_person_targetable(position)`, `scene_person_status(position)` | Read the person ID, targetability or saved status. A non-person entry has ID 0. An unknown status produces an error. |
+| `scene_person_has_home(person)`, `create_scene_person()` | Check the captured personal computer or create an ordinary person through the selected factory and return the new ID. |
+| `scene_computer_text(position, field)`, `scene_computer_type(position)`, `scene_computer_available(position)` | Read raw `name`, `company` or `address`, type mask or running and targetability facts. |
+| `scene_address_chunk(address, chunk)` | Read chunk 1 through 4 of a captured location key as six raw bytes in a nonnegative integer. The first byte occupies the least significant eight bits. Missing bytes are zero. |
+| `create_scene_public_bank(company)` | Create and return the address of a bank through the selected public bank factory. |
+| `assign_special_person_at(id, difficulty, payment, contact, employer_key, description_key, briefing_key, person, address)` | Give a direct objective linking the specified site and the person's home with no codes. The briefing receives `person`, `home`, `computer`, `target` and `contact`. |
+
+[Native assignment and faction split](../evidence/ordinary-missions.md#arc-jury-assignment)
 
 ### Campaign faction
 

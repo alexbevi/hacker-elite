@@ -3844,6 +3844,41 @@ existing hosts. The campaign fixture checks the known-zero and unknown
 values, missing site, Tracer priority, board removal, mail settlement order
 and bulletin after reopening.
 
+<a id="arc-jury-assignment"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene8`
+`0x0814a600` calls `GenerateMission_SaveItForTheJury` `0x08146c60` for
+faction -1 and gives the returned assignment directly to the Player. The
+factory calls `GetRandomPerson` `0x08156ed0` before anything else. That
+function walks the person-name preorder, keeps entries with targetable
+byte `+0x220` and status zero, and draws once. An empty eligible pool
+calls the ordinary `GeneratePerson` `0x08156cc0`. The factory saves the
+selected name at `+0x19a` and looks up the exact generated personal-computer
+name from `NameGenerator::GeneratePersonalComputerName` `0x0813f660`.
+
+Only after resolving that home does the factory call `GetRandomComputer(8)`
+`0x0815a0d0`. It looks up each name-index entry and retains the type-mask
+match when running, targetable and outside Government. An empty pool calls
+`GetRandomCompany` `0x08154c80` and `GenerateComputer` `0x0815a050`,
+which dispatches mask 8 to the public bank constructor. The company draw
+uses the full name index and rejects Player, Government, Uplink, Sample
+Company, the three plot companies and type zero. The factory saves the bank
+address at `+0x21a`. The assignment uses description slot 7, mission type 0,
+difficulty 10 and 20,000 credits, with no second payment term. It grants the
+bank and home links in order and creates no access code. Native assertions
+guard missing objects. The standalone scene reports a compatibility notice
+if the input is missing or there is no eligible fallback company.
+
+Other factions set the objective 7 resolution byte at `+0x198`, lower Faith
+by 1.0 with a documented 0.2 floor, and queue `(4, 11)` after one
+`RandomNumber(3)` hour draw. The common successor `(4, 3)` follows after
+four days and a separate `RandomNumber(12)` hour draw.
+
+The [default scene](../content/sessions.md#arcs-jury-assignment) selects
+through ordered facts and stores the person ID and bank address under the
+base campaign owner. The startup check covers the three faction paths,
+selection order, missing home, empty pools and reopening the assignment.
+The console fixture verifies ordered computer queries in a replacement scene.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

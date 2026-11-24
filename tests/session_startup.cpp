@@ -31,6 +31,7 @@
 #include <iterator>
 #include <map>
 #include <ranges>
+#include <tuple>
 #ifndef _WIN32
 #include <csignal>
 #include <sys/resource.h>
@@ -635,6 +636,143 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyJuryScene(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                     const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {4, 8});
+    const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    world.date = deadline.date;
+    world.worldNextUpdate = world.date - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(campaignEvent(world, {4, 8}) == deadline, "The jury scene ran at its equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto sequence = world.worldSchedule->nextSequence;
+
+    const auto run = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {4, 8}, source);
+        require(candidate.plotPhase == PlotScene{4, 8}, "The jury scene did not set its phase");
+        return schedule;
+    };
+    const auto hasDeadline = [](const WorldSchedule &schedule, unsigned scene, std::uint32_t date, auto sequence) {
+        return std::ranges::any_of(schedule.pendingPlots, [&](const auto &event) {
+            return event.act == 4 && event.scene == scene && event.date == date && event.sequence == sequence;
+        });
+    };
+    const auto missionFor = [](const SessionState &state) {
+        return std::ranges::find(state.missions, std::optional<std::uint32_t>{7}, &SessionMission::specialMission);
+    };
+    const auto checkAssignment = [&](const SessionState &state, PersonId id, std::string_view address) {
+        const auto mission = missionFor(state);
+        const auto &person = *state.findPerson(id);
+        const auto &bank = *state.findComputer(address);
+        std::string savedBank;
+        for (int part = 1; part <= 4; ++part) {
+            auto value = state.campaignState.get(baseCampaignOwner, "jury-bank-" + std::to_string(part));
+            require(value && *value >= 0, "The jury bank has a missing or invalid address chunk");
+            for (int byte = 0; byte < 6 && *value != 0; ++byte, *value >>= 8)
+                savedBank.push_back(static_cast<char>(*value & 0xff));
+        }
+        const std::vector links{bank.address, person.localHost};
+        const MessageArguments args{{"person", person.name}, {"home", person.localHost}, {"computer", bank.name},
+                                    {"target", bank.address}, {"contact", std::string("internal@ARC.net")}};
+        require(mission != state.missions.end() && mission->type == 0 && mission->difficulty == 10 &&
+                    mission->payment == 20000 && mission->contact == "internal@ARC.net" && mission->details.arguments == args &&
+                    mission->links == links && mission->codes.empty() &&
+                    std::ranges::all_of(links, [&](const auto &link) { return std::ranges::find(state.links, link) != state.links.end(); }) &&
+                    state.campaignState.get(baseCampaignOwner, "jury-target") == id &&
+                    savedBank == bank.address &&
+                    state.campaignState.get(baseCampaignOwner, "jury-resolved").value_or(0) == 0,
+                "The jury assignment lost its target, briefing, access or saved evidence");
+    };
+    for (const auto [faction, faith, expected] : {std::tuple{0, 0.5f, 0.2f}, std::tuple{1, 2.5f, 1.5f}}) {
+        auto candidate = world;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        candidate.setCampaignProgramVersion("faith", faith);
+        const auto schedule = run(candidate);
+        SessionRandom random(world.randomSeed);
+        const auto bulletin = world.date + 3600 * random.draw(0, 2);
+        const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+        require(candidate.missions == world.missions && candidate.campaignProgramVersion("faith") == expected &&
+                    candidate.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 &&
+                    hasDeadline(schedule, 11, bulletin, sequence) && hasDeadline(schedule, 3, next, sequence + 1) &&
+                    candidate.randomSeed == random.state(),
+                "The non-ARC jury scene changed its Faith floor or deadline order");
+    }
+
+    std::vector<PersonId> people;
+    const auto &actors = world.actorWorld->order;
+    for (const auto i : namePreorder(actors.size(), [&](auto index) { return world.actorFacts(actors[index])->name; })) {
+        if (const auto *person = std::get_if<PersonActor>(&actors[i]);
+            person && world.findPerson(person->person)->targetable && world.actorFacts(*person)->status == 0)
+            people.push_back(person->person);
+    }
+    std::vector<std::string> banks;
+    const auto &computers = world.companyWorld->computers;
+    for (const auto i : namePreorder(computers.size(), [&](auto index) -> std::string_view { return computers[index].name; })) {
+        const auto &site = *std::ranges::find(computers, computers[i].name, &SessionComputer::name);
+        if ((site.security.type & 8) && site.running && world.findHost(site.address)->targetable == true && site.company != "Government")
+            banks.push_back(site.address);
+    }
+    require(!people.empty() && !banks.empty(), "The jury fixture lacks an eligible population or bank index");
+    SessionRandom random(world.randomSeed);
+    const auto person = people[random.draw(0, static_cast<int>(people.size()) - 1)];
+    const auto &bank = banks[random.draw(0, static_cast<int>(banks.size()) - 1)];
+    const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    auto direct = world;
+    const auto schedule = run(direct);
+    checkAssignment(direct, person, bank);
+    require(direct.randomSeed == random.state() && hasDeadline(schedule, 3, next, sequence) &&
+                schedule.pendingPlots.size() == world.worldSchedule->pendingPlots.size() + 1,
+            "The ARC jury assignment changed index order, draws or the common successor");
+
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, world.findPerson(person)->localHost, &SessionComputer::address)->name =
+        "Unavailable home";
+    const auto interrupted = run(missing);
+    SessionRandom failed(world.randomSeed);
+    (void)failed.draw(0, static_cast<int>(people.size()) - 1);
+    require(missing.missions == world.missions && missing.randomSeed == failed.state() &&
+                missing.campaignState.get(baseCampaignOwner, "jury-target") == person &&
+                missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                interrupted.nextSequence == sequence,
+            "A missing jury home did not stop before the bank draw");
+
+    auto empty = world;
+    for (auto &person : empty.population->people) person.targetable = false;
+    for (auto &host : empty.hosts) host.targetable = false;
+    const auto population = empty.population->people.size();
+    const auto bankCount = empty.financial->banks.size();
+    const auto fallback = run(empty);
+    const auto assignment = missionFor(empty);
+    require(empty.population->people.size() == population + 1 && empty.financial->banks.size() == bankCount + 1 &&
+                assignment != empty.missions.end() && !empty.population->people.back().agent &&
+                empty.findComputer(assignment->links.front())->security.type == 8 && fallback.nextSequence == sequence + 1,
+            "The empty jury pools did not create a person and a usable bank");
+    checkAssignment(empty, empty.population->people.back().id, assignment->links.front());
+
+    const auto before = world;
+    auto issued = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The jury assignment published before world commit");
+    game.commitSecurity(issued);
+    const auto assignmentLive = missionFor(world);
+    const auto selected = world.campaignState.get(baseCampaignOwner, "jury-target");
+    require(world.plotPhase == PlotScene{4, 8} && assignmentLive != world.missions.end() && selected &&
+                assignmentLive->links.size() == 2 &&
+                std::ranges::any_of(world.worldSchedule->pendingPlots, [](const auto &event) { return event.act == 4 && event.scene == 3; }),
+            "The saved jury deadline did not issue the assignment and queue its successor");
+    checkAssignment(world, static_cast<PersonId>(*selected), assignmentLive->links.front());
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "The jury targets, links or deadline changed on reopen");
+}
+
 void verifyLeaderReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
@@ -725,6 +863,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
                        headline->key == "org.hackerelite.base:plot.leader.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 5}; }),
             "The saved controlled test follow-up did not publish its bulletin");
+    verifyJuryScene(game, content, storage, reader);
 }
 
 void verifyLeaderIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -805,7 +944,6 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
                     mission.codes.front().value == userIdAccessCode(login, "takemetoyourleader") &&
                     (std::ranges::find(candidate.codes, mission.codes.front()) != candidate.codes.end()) == direct,
                 "The leader scene replaced its server, changed prior files or granted access at the wrong time");
-        auto expected = world.worldSchedule->pendingPlots;
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Leader offer lost the native rank gates");
             const auto expiry = world.date + 7 * 86400 + 3600 * random.draw(0, 1);
@@ -816,9 +954,11 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
             require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 14}; }),
                     "A direct Leader assignment scheduled board expiry");
         }
-        expected.push_back({world.date + 4 * 86400 + 3600 * random.draw(0, 4), sequence + (direct ? 0 : 1), 4, 8});
-        std::ranges::sort(expected, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
-        require(candidate.randomSeed == random.state() && schedule.pendingPlots == expected,
+        const auto jury = world.date + 4 * 86400 + 3600 * random.draw(0, 4);
+        require(candidate.randomSeed == random.state() && schedule.pendingPlots == world.worldSchedule->pendingPlots &&
+                    std::ranges::any_of(schedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 8} && event.date == jury && event.sequence == sequence + (direct ? 0 : 1);
+                    }),
                 "The leader scene changed the conditional deadline order or RNG");
     }
     auto full = world;
@@ -2886,7 +3026,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the Act 4 arrest bulletin passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 4 jury assignment passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

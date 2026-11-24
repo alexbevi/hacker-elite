@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v38', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v39', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -150,6 +150,18 @@ end}''')
         assert(host.expire_special_offer(16))
         assert(not host.expire_special_offer(16))
         return nil
+    end
+    if scene == 8 then
+        for index = 1, host.scene_computer_count() do
+            if host.scene_computer_text(index, "address") == "10.20.30.41" then
+                assert(host.scene_computer_type(index) == 2 and host.scene_computer_available(index))
+                assert(host.scene_address_chunk("10.20.30.41", 1) == 0x2e30322e3031)
+                local field = "org.example.flow:"
+                host.news(0, field .. "subject", field .. "body")
+                return nil
+            end
+        end
+        error("Fixture computer missing from selected scene")
     end
     local server = host.delivery_server("Fixture Company")
     if scene == 7 then
