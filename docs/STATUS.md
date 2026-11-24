@@ -202,7 +202,10 @@ and [test-selection policy](TESTING.md).
   traces all three counter increments to separate breach checks of NPC logs.
   The [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
   matches the final log flags, counter increments and investigation gates.
-  Complete NPC routes and the earlier credential resets still need matched inputs.
+  The [detection replay](evidence/session-start-date.md#matching-detection-deletion-news-and-the-admin-reset)
+  matches the earlier log flags, admin resets and deletion report after
+  accounting for the Linux password draw. Complete NPC routes and other
+  breach inputs still need matched replays.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

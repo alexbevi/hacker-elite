@@ -44,7 +44,9 @@ and [financial missions](evidence/financial-missions.md).
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs. The
   [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
-  matches their admission, paired log flags and counters.
+  matches their admission, paired log flags and counters. The
+  [detection replay](evidence/session-start-date.md#matching-detection-deletion-news-and-the-admin-reset)
+  checks the earlier admin resets and deletion report in order.
   The [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
   [housekeeping and interest comparison](evidence/session-start-date.md#comparing-housekeeping-and-interest-during-warm-up)

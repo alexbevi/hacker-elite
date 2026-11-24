@@ -803,6 +803,37 @@ the deletion target in the March 1 sweep, before that sweep's
 increments came from the theft targets. These reads used macOS revision
 `1792887617858:2b0e7620:3`.
 
+#### Matching detection, deletion news and the admin reset
+
+A windowed capture followed the first detection of the same three type-2
+logs. It read the paired 1-to-2 writes at `0x1000da2e8`, the deletion
+publisher at `0x1001192e0` and the reset at `0x1000da430`. The first target
+entered with its deletion flag set. The sweep drew the Customer category,
+published one report and cleared the flag before resetting the admin
+credential. The other two targets entered with the flag clear and published
+no report. Each reset wrote one admin credential and enabled three systems
+that were already on. The probe counted writes without recording credentials.
+
+The macOS capture used one word selection and 0, 2 and 1 mutations,
+respectively. The relevant RNG prefix through draw 72,532 matched the
+earlier seed-123456 run. The instrumented opening returned after 30 sweeps,
+so this comparison uses the three observed detection calls. Ghidra
+macOS revision `1792887617858:2b0e7620:3` confirms the ordering.
+The Linux reference checks and discards a word before selecting the
+base word. The base pack uses that extra draw.
+[Complex password evidence](password-administration.md#company-and-lan-password-draws)
+
+A standalone probe replayed the actual target type, log slots, pending
+deletion flag, system states and bounded draws, with a valid extra word
+draw before each macOS reset stream. All three runs matched the paired
+suspicion 2, one admin update and unchanged enabled systems. The first
+staged one Customer deletion report before the password change. A second
+probe ran each single due callback through the normal world update. It
+checked the paired logs, the published admin change and the retained
+132-slot bank with its deletion flag cleared. The deadline was placed one
+second before the captured world date to isolate one sweep. Both probes
+used synthetic accounts and compared reset effects and ordering.
+
 #### Matching the three confirmed breaches
 
 Another windowed capture reproduced the same draw stream and tracked writes
@@ -827,9 +858,8 @@ offer counts. The probe checked that the prepared update left the live
 state untouched until commit. Each overdue standalone update ran a second
 sweep under the Linux scheduler rule and advanced the stored deadline
 twice by eight hours. The consumed row produced one result across both
-passes. The retail macOS update ran one sweep. Complete NPC route effects,
-the earlier credential resets and other breach inputs still need a
-matched replay.
+passes. The retail macOS update ran one sweep. Complete NPC route effects
+and other breach inputs still need a matched replay.
 
 #### Comparing housekeeping and interest during warm-up
 
