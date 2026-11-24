@@ -1245,17 +1245,25 @@ the captured owner and deadline resolve to an earlier assignment. Readback
 at the scheduler return `0x100142973` shows 26 consumed heads. The remaining
 assignment's deadline matches the only attempt in the captured final queue.
 
-The standalone probe replayed those 53 transitions on one set of Agent
-queues. It used synthetic identities and accounts, retaining the matched
-mission kinds, grants and payment status. The production assignment code
-matched all 27 queue appends, link order and code entries. It kept the
-accounts and RNG intact. The production attempt entry point consumed
-the same 23 named-file, financial and record heads with no other state
-changes. For the three ALL-file jobs the probe applied the captured head
-removal. The [active attempt replay](#matching-the-active-retail-npc-attempts)
-executes all three separately on matched inputs. One head and its scheduled
-attempt remained on the same Agent. The coupled opening still needs actor
-and board construction and the three active attempts in the same world.
+The standalone probe replayed those 53 transitions on one session state.
+It supplied each selected offer at handoff and seeded the captured relay
+pool and target banks with synthetic names, credentials and file text.
+Assignment matched all 27 queue appends, link order and code entries,
+preserving accounts and RNG. The attempt entry point consumed the same 23
+named-file, financial and record heads with no other state changes. It
+also executed the [three active attempts](#matching-the-active-retail-npc-attempts)
+with their captured routes and draws. When the last theft targeted a
+computer used as a relay by the previous theft, it retained the earlier
+paired bounce and appended its own connection and disconnect. The two
+reports, formatted bank and investigation offer survived the later
+assignments and attempts.
+
+The probe encoded the shared world at the captured final date and
+decoded it with the same head and already-due event. The next dispatch
+used that event's Agent and consumed the retained head. This replay
+supplies the selected handoffs and the preexisting board dates used by
+the investigation. The full opening still needs to produce those
+inputs through world construction and the other warm-up callbacks.
 
 #### Retail attempt effects and breach counters
 
@@ -1354,9 +1362,11 @@ difficulty 7, minimum 7, acceptance 8, payment 12,800, maximum 14,080 and
 ordinary priority. One security-3 account and its usable code were issued
 on the target. The replay compared the account and code together using
 the synthetic word list and the base rule's username draw order. The
-existing board entries kept their order and fields. Each active attempt
-started from its own captured inputs. Running them amid growth,
-generation, uptake and security in one evolving opening remains open.
+existing board entries kept their order and fields. The
+[shared session replay](#matching-retail-npc-grants-and-queue-carryover)
+also executes these three attempts in order and carries their results
+through the subsequent NPC callbacks. Growth, generation and security
+still need to produce their inputs in the full opening replay.
 
 #### Matching detection, deletion news and the admin reset
 
