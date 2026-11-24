@@ -394,10 +394,11 @@ new notices require canonical actors. The whole mail/world candidate publishes
 atomically. No missed-update replay or separate notice timer is introduced.
 
 Opening accepts supported inbox messages with known mixed order and leaves them
-queued. A saved ordinary PLAYER head with a literal Body uses the
-[recipient settlement rule](mail.md#saved-player-replies). Campaign
-replies, Player inbox heads without that capture and ambiguous mixed history
-still reject live opening. Inspection and resaving preserve those records.
+queued. A saved PLAYER head with a literal Body uses the
+[recipient settlement rule](mail.md#saved-player-replies), including the
+campaign contact hook when a schedule and selected rule are present. Player
+heads without a literal Body and ambiguous mixed history reject live opening.
+Inspection and resaving preserve those records.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
 interleaved order, delivery-time grants, rollback, saved Player settlement and
 reopening. Private caught/rating candidates compose this delivery. Saved type-6

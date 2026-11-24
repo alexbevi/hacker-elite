@@ -139,6 +139,61 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     const auto saved = prepareSession(storage, selected, input.profile, {});
     require(saved.state()->sameWorld(resumed), "The settled objective, follow-up or deferred mail changed on reload");
 }
+void campaignMailFallback(const ContentSet &content, SessionState input) {
+    constexpr auto arc = "internal@ARC.net";
+    constexpr auto arunmor = "internal@Arunmor.net";
+    struct Case {
+        const char *recipient;
+        std::optional<PlotScene> phase;
+        bool settles;
+    };
+    constexpr std::array cases{
+        Case{arc, PlotScene{1, 8}, true},
+        Case{arc, PlotScene{3, 2}, true},
+        Case{arc, PlotScene{4, 1}, false},
+        Case{arunmor, PlotScene{3, 2}, false},
+        Case{arunmor, PlotScene{4, 1}, false},
+        Case{arunmor, PlotScene{5, 2}, true},
+        Case{arc, std::nullopt, false},
+    };
+    input.setCampaignProgramVersion("revelation", 1.0f);
+    input = prepareWorldSchedule(content, input, false);
+    Test::useCompanyMission(input);
+    auto &source = *std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files;
+    require(source.erase(source.entries().front()->id), "Cannot prepare the campaign mailbox deletion claim");
+    SessionMail mail(content);
+    for (const auto &[recipient, phase, settles] : cases) {
+        auto world = input;
+        world.plotPhase = phase;
+        world.companyWorld->companies.front().mailbox = recipient;
+        auto &mission = world.missions.front();
+        mission.type = 2;
+        mission.contact = recipient;
+        mission.details.arguments["contact"] = mission.contact;
+        const auto description = formatSessionText(content, "en", mission.description);
+        const auto send = [&](const SessionState &state, std::string body) {
+            auto queued = mail.prepareSend(state, {recipient, "Contract update", std::move(body), {}}, "en");
+            require(queued.outcome == MailAdmission::Queued, "Campaign address could not receive an ordinary claim");
+            return std::move(queued.state);
+        };
+        auto queued = send(world, description);
+        queued = send(queued, "A separate message");
+        auto restored = decodeSessionRecord(encodeSessionRecord(queued, content), world.profile, content);
+        selectPlotSceneDispatch(content, *restored.worldSchedule);
+        require(restored.sameWorld(queued), "Reopening changed the campaign mailbox order");
+        const auto delivered = mail.prepare(restored);
+        const auto &after = delivered.state;
+        const auto &pending = restored.mail->pending;
+        require(after.mail->pending == (phase ? std::vector{pending.back()} : pending),
+                "Campaign recipient processed the wrong inbox head");
+        require(delivered.completed == unsigned(settles) && after.missions.size() == world.missions.size() - settles &&
+                    after.account.balance == world.account.balance + (settles ? mission.payment : 0),
+                "Campaign contact applied the wrong ordinary settlement");
+        require(after.plotPhase == phase && after.campaignState == world.campaignState &&
+                    after.worldSchedule == restored.worldSchedule && after.randomSeed == world.randomSeed,
+                "Ordinary fallthrough changed the campaign or used a draw");
+    }
+}
 void arunmorRevelationSubmissions(const ContentSet &content, SessionState input) {
     constexpr auto contact = "internal@Arunmor.net";
     input.plotPhase = PlotScene{3, 2};
@@ -1321,6 +1376,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     personal.commitSecurity(deliveredReply);
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
+    campaignMailFallback(content, known);
     arunmorRevelationSubmissions(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");

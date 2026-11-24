@@ -931,12 +931,14 @@ tick. Explicitly deferring and returning `true` rejects the update. All three
 outcomes use the existing mail and scheduler save records.
 
 The shipped rule handles ARC contact and settlement during Act 2, Arunmor's
-Act 2 counteroffer, its Act 3 submissions and matching Directory claims.
-Other unhandled campaign mail can still be deferred in Lua.
-`plot-reply-v13` providers keep their assignment gate and reserved-recipient
-handling. Sessions without a world schedule retain
-reserved mail through the legacy path. Runtime v410 adds the reply disposition
-and assignment observations.
+Act 2 counteroffer and Act 3 submissions, and both contacts' Act 4 replies.
+If the contact handler declines at a known phase, the ordinary scan checks
+the same head, including any matching Directory assignment. A campaign
+address with an unknown phase keeps its pending head. Selected replacement
+rules can defer explicitly. `plot-reply-v13` providers keep their assignment
+gate and reserved-recipient handling. Sessions without a world schedule
+retain reserved mail through the legacy path. Runtime v410 adds the reply
+disposition and assignment observations.
 
 #### Maiden Flight contact and counteroffer
 

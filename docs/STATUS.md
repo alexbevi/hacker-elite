@@ -583,9 +583,10 @@ and [test-selection policy](TESTING.md).
   Mail Send can [address saved people and Agents](content/mail.md#named-recipient-routing)
   by exact name. Saved ordinary PLAYER replies with a literal Body use
   [mission settlement](content/mail.md#saved-player-replies). [Campaign replies](content/mail.md#lua-owned-campaign-mail-routing)
-  can now issue an initial assignment from a Player message and choose whether
-  to consume, defer, or pass it to ordinary mail. The remaining built-in
-  campaign outcomes and unknown mixed inbox order remain open.
+  can issue an initial assignment from a Player message. At a known phase,
+  ARC and Arunmor replies that the campaign declines reach ordinary mission
+  settlement on the same tick. Remaining built-in outcomes and mixed inbox
+  history without ordering evidence are open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.

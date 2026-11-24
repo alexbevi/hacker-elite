@@ -1013,14 +1013,25 @@ an infected endpoint's shutdown and the final physical trace hop on the same
 tick and checks the disconnect, log ordering, RNG and rollback on a late error.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
-`Person::Update` skips the Player inbox and processes at most one head per
-other person. Its Player-sender path calls `PlayerContactsARC` `0x08151e90`
-and then `PlayerContactsARUNMOR` `0x08151950` if the first declines. The
-handlers read the Body. If neither handles it, the ordinary assigned-mission
-scan follows. `Person::Update` removes the head after dispatch. The
-[selected reply rule](../content/mail.md#campaign-replies) exposes this
-recipient gate for queued and captured Player mail. Checks cover both heads
-across a restart, reply effects, fallback to ordinary settlement and rollback.
+`Person::GiveMessage` `0x081645f0` appends to a single message list through
+`LList<Message*>::PutData` `0x08165520`. `Person::Update` skips the Player
+inbox and processes at most one head per other person. For a PLAYER sender,
+it compares the raw To bytes, then calls
+`PlayerContactsARC` `0x08151e90` for `internal@ARC.net` or
+`PlayerContactsARUNMOR` `0x08151950` for `internal@Arunmor.net`. These
+are alternate branches. A zero return advances to the ordinary assignment
+scan for the same head. A nonzero return skips the scan. Both paths remove
+the head on return.
+
+In Linux revision `1792877132011:57ded7a6:28`, ARC declines outside Acts 2
+and 4. Arunmor declines outside Acts 2 through 4. Both consume Act 4
+mail even without a matching claim. Arunmor consumes Act 3 mail after checking
+for a program submission. The [base reply](../content/mail.md#campaign-replies)
+applies these gates when the phase is known. `incoming-mail-contract` compares
+matching ordinary claims at both addresses across these gates after reopening
+a two-message queue. It also checks that older records with no phase defer
+instead of guessing a gate. Replacement checks cover explicit deferral,
+fallthrough, publication order and rollback.
 The [recipient sweep](ordinary-missions.md#employer-mail-delivery) uses the
 captured person-name tree preorder and skips the Player's inbox.
 `UpdateBTree` `0x08058860` visits the captured values, including the Player
@@ -1029,7 +1040,7 @@ pursuit and physical trace in `Player::Update` `0x08165760` run at that node.
 The connected mail check puts a callback on either side of a due trace hop.
 It compares both draws around the twelve trace-variance draws, checks the
 strict world gate and rejects the whole update on a late recipient error.
-The built-in contact outcomes remain open.
+Other built-in contact outcomes remain open.
 
 ### Registration delivery
 

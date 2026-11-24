@@ -4429,10 +4429,17 @@ and requires a version greater than the stored faction version.
 This read used the pinned Linux program at revision
 `1792877132011:57ded7a6:3`.
 
-The selected reply receives the already saved attachment by value through
-the recipient submission. Its hosts expose presence, title, type and
-version to the selected rule. The shipped Act 2 reply uses these hosts.
-The later submission branch remains open.
+In revision `1792877132011:57ded7a6:28`, `Message::AttachData` and
+`Message::GetData` `0x08162ab0` access the owned file pointer at offset
+`+0x0c`. `Person::Save` `0x08163d60` and `Person::Load` `0x08163f10`
+serialize the inbox in list order. The Linux `Message::Save` `0x08162cb0`
+and `Message::Load` `0x08162d60` serialize the addresses, text, date,
+links and codes. They omit the file pointer and its data.
+
+Standalone keeps the file value in a pending Player submission across a
+restart. The reply hosts expose presence, title, type and version to the
+base Act 2 and Act 3 rules. A captured NPC inbox head retains the saved
+literal Body, links and codes. See the [recipient contract](../content/mail.md#campaign-replies).
 [Attachment query contract](../content/mail.md#attached-programs)
 
 <a id="campaign-notice-attachments"></a>

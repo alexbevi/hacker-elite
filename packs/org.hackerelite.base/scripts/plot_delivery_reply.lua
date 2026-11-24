@@ -341,6 +341,7 @@ local function handle(date, recipient, body)
     if scope == "assignment" then return handle_directory(date, recipient, body) end
     if scope == "skip" then return false end
     local act = host.campaign_act()
+    local campaign_contact = recipient == arc or recipient == arunmor
     if act == 2 then
         if recipient == arunmor then return accept_arunmor_counteroffer(date) end
         if recipient == arc then
@@ -358,10 +359,10 @@ local function handle(date, recipient, body)
             (finish_tracer(date, body) or finish_leader(date, body) or finish_infiltration(date, body)) then return true end
         if recipient == arc and host.campaign_faction() == "arc" and
             (finish_darwin(date, body) or finish_jury(date, body) or finish_shiny_hammer(date, body)) then return true end
+        if campaign_contact then return true end
     end
     if scope == "combined" and handle_directory(date, recipient, body) then return true end
-    if act == 4 and (recipient == arc or recipient == arunmor) then return true end
-    if recipient == arc or recipient == arunmor then host.defer_reply() end
+    if act < 0 and campaign_contact then host.defer_reply() end
     return false
 end
 

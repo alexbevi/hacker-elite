@@ -310,6 +310,7 @@ replays the nine constructor parts and the optional reader bonus. A matching
 claim withdraws a retained assignment if objective 10 is already complete.
 Mixed reports evaluate the Directory assignment inside the ordinary recipient
 scan, including the skipped slot after a removal.
+At a known phase, mail declined by ARC or Arunmor reaches that same scan.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates
