@@ -16,8 +16,10 @@ and [financial missions](evidence/financial-missions.md).
   world construction and the warm-up callbacks, accounting for the Linux
   scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
-  complex-password variant, then resumes at the next fixed site and verifies
-  the remaining eight constructor sequences. The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
+  complex-password variant. Both retail builds draw a level-zero
+  subcluster there. The base pack's original layout draws a node threshold.
+  The comparison resumes at the next fixed site and checks the remaining
+  eight constructor sequences. The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
   identifies the affected file suffixes, bank account increments and social
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,

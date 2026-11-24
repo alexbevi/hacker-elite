@@ -236,18 +236,25 @@ selecting the word to mutate. The base pack follows the Linux behavior.
 The diagnostic run used a temporary pack copy that omitted the Linux-only
 word checks, and supplied the raw draw to standalone stock backfill where
 macOS maps it to a bound in `Company::Grow` at `0x1000d3560`. With those
-adjustments the requests aligned through draw 1,336. The next macOS draw
+adjustments the requests aligned through draw 1,336. That draw selected
+index 3 from four level-two choices in both runs. The next macOS draw
 selects a level-zero subcluster with bound 7 at `0x1000fe267`, inside the
-level-two LAN constructor at `0x100100e30`. Standalone asks for the first
-node threshold with bound 1,024 in the original level-two layout selected
-by the previous draw. The native constructor breakpoint places this fork
-in fixed-service generation for the game site's owning company. The
-native run made 1,794 draws before the Player and random-world constructors.
+level-two LAN constructor at `0x100100e30`. The pinned Linux x86 constructor
+`LanGenerator::GenerateLAN_Level2Cluster` at `0x0812cad0` also dispatches
+choice 3 straight to `GenerateLAN_Level0Cluster` at `0x0812a3b0`, which
+starts with bound 7. The original level-two layout in `world.lan` starts
+with a node threshold of bound 1,024. The two retail builds share this
+subcluster draw. Ghidra revisions `1792887617858:2b0e7620:3`
+and `1792877132011:57ded7a6:28`.
 
-This compares requested ranges along one captured path. The diagnostic
-changes were confined to the temporary probe and pack copy. After the
-level-two LAN fork, the different layouts require comparisons at
-constructor or update boundaries.
+The native constructor breakpoint places this fork in fixed-service
+generation for the game site's owning company. The native run made 1,794
+draws before the Player and random-world constructors.
+
+The current startup probe reproduces both fork positions. Its ordinary
+standalone run reaches the end of opening at 84,858 draws with 400
+computers. `lan-factory-contract` checks the four base-pack choices.
+These checks cover one captured opening path and the original layouts.
 
 The comparison resumes after the game site's company and computer finish.
 The remaining eight fixed-site constructors follow the same order in
