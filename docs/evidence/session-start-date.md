@@ -1245,25 +1245,34 @@ the captured owner and deadline resolve to an earlier assignment. Readback
 at the scheduler return `0x100142973` shows 26 consumed heads. The remaining
 assignment's deadline matches the only attempt in the captured final queue.
 
-The standalone probe replayed those 53 transitions on one session state.
-It supplied each selected offer at handoff and seeded the captured relay
-pool and target banks with synthetic names, credentials and file text.
-Assignment matched all 27 queue appends, link order and code entries,
-preserving accounts and RNG. The attempt entry point consumed the same 23
-named-file, financial and record heads with no other state changes. It
-also executed the [three active attempts](#matching-the-active-retail-npc-attempts)
-with their captured routes and draws. When the last theft targeted a
-computer used as a relay by the previous theft, it retained the earlier
-paired bounce and appended its own connection and disconnect. The two
-reports, formatted bank and investigation offer survived the later
-assignments and attempts.
+The standalone probe joined the captured dispatches, grants and attempts
+by callback kind and stored deadline in the full scheduler trace. It ran
+`prepareNpcMissionDispatch` with the captured board order and 28 eligible
+Agents, using synthetic names in the same order. All 31 dispatches
+matched the Agent, choice, draw count and successor deadline. The
+27 handoffs matched queue appends, 28 added links and two codes,
+preserving account state. The base rule consumed all 382 uptake draws.
+The investigation created by the sweep 11 theft remained on the board
+through 21 captured dispatches. Those dispatches used the produced offer
+with its retained ID, date and target.
+
+The attempt entry point consumed the same 23 named-file, financial and
+record heads with no other state changes. It also executed the
+[three active attempts](#matching-the-active-retail-npc-attempts) with
+their captured routes and draws. When the last theft targeted a computer
+used as a relay by the previous theft, it retained the earlier paired
+bounce and appended its own connection and disconnect. The two theft
+reports and investigation offer survived the later assignments and
+attempts. The formatted bank carried its flag into
+[deletion detection](#matching-attempt-detection-and-counter-rollover).
 
 The probe encoded the shared world at the captured final date and
 decoded it with the same head and already-due event. The next dispatch
-used that event's Agent and consumed the retained head. This replay
-supplies the selected handoffs and the preexisting board dates used by
-the investigation. The full opening still needs to produce those
-inputs through world construction and the other warm-up callbacks.
+used that event's Agent and consumed the retained head. The recurring
+uptake deadline also survived decoding. The replay supplies the eligible
+cohort, ordinary board snapshots and the relay and file-bank inputs.
+World construction and ordinary offer generation still need to supply
+those inputs in the full opening.
 
 #### Retail attempt effects and breach counters
 
@@ -1429,10 +1438,12 @@ passes. The retail macOS update ran one sweep.
 #### Matching attempt detection and counter rollover
 
 The combined standalone replay joins the attempt, detection, confirmation
-and counter captures by target and warm-up sweep. It uses each callback's
-recorded date. The independent captures differ by up to one second on
-the attempt log dates. The shared state retains the log date produced
-by its attempt.
+and counter captures in recorded scheduler order. The independent
+captures differ in their within-sweep clock readings. The joined replay
+advances earlier readings to the preceding callback's date when needed.
+These adjustments were at most seven seconds and stayed within the same
+day. The shared state retains the exact log date produced by each active
+attempt.
 
 The replay ran the public `GameSession::prepareSecurityReset` command on
 checkpoints of that state. Each command received the type-2 log with the

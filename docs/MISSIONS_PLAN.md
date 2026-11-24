@@ -71,9 +71,10 @@ and [financial missions](evidence/financial-missions.md).
   boards, variance draws and deadlines. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
   The [grant and queue replay](evidence/session-start-date.md#matching-retail-npc-grants-and-queue-carryover)
-  runs 27 assignments and all 26 attempts on one session state with
-  captured offers, relay pool and bank inputs. It retains their effects
-  and resumes the pending head after a save round trip.
+  runs all 31 dispatches and 26 attempts on one session state with
+  captured cohorts, ordinary boards, relay pool and bank inputs.
+  The generated investigation survives later board scans, and the
+  pending attempt resumes after a save round trip.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs.
   The [route replay](evidence/session-start-date.md#matching-the-retail-npc-routes-and-cleanup)
