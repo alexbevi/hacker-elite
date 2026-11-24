@@ -289,8 +289,9 @@ the snapshot. Closing and relaunching picks up any newly copied or
 decrypted files. Ordinary saves retain the files and actor facts. The task
 and its page position are transient.
 
-The default Internal Services file bank supplies the reader and nine encrypted
-parts. File access uses the existing administrator permission.
+The default Internal Services file bank supplies the reader and encrypted
+parts 0–3 and 5–9. The reader also recognizes part 4 if the gateway contains
+it. File access uses the existing administrator permission.
 
 ### Agent Directory launch rule
 

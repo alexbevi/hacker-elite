@@ -300,7 +300,8 @@ covers its source files, name projection and delayed launch trigger.
 [Agent Directory](content/tasks.md#agent-directory) opens from a saved
 executable and uses the native part-number scan to display decrypted
 groups. New worlds stock the Internal Services file bank with the reader
-and nine encrypted parts. The source for part 4 remains unverified.
+and nine encrypted parts. All four inspected retail constructors omit part 4.
+The macOS startup capture and standalone save agree on the ten file records.
 The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
 the seven-day deadline across saves. The default dispatch issues the delivery
 assignment with the File Server credentials and payment terms in the briefing.

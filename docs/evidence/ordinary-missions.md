@@ -4259,13 +4259,29 @@ and compression 0. It formats the name for index 4, then skips insertion
 and continues at 5. macOS revision `1792887617858:2b0e7620:3` does the same
 at `0x1001343f0`, formatting 5 into the buffer immediately after 4 and
 before allocating the next file. The constructors furnish indices 0–3 and
-5–9. In Linux revision `1792877132011:57ded7a6:28` and macOS revision
+5–9. The Windows retail constructor at `0x004d5ec0` in revision
+`1792874248630:d5580f73:3` guards the insertion with an explicit index-4
+test. Linux x86-64 at `0x004f77a0` in revision `1792874149574:69fb315e:3`
+formats index 4 and replaces the buffer with index 5 before allocating the
+file. See the [binary identities](#lan-file-server-slot) for those builds.
+
+In Linux revision `1792877132011:57ded7a6:28` and macOS revision
 `1792887617858:2b0e7620:3`, all direct references to the numbered
 format string lead back to these constructors. References to the bare
-marker lead to the directory reader and settlement checker. A literal
-scan of the mounted retail archive members and Linux `world.dat` found
-no additional marker. A separate playable source for part 4 remains
-unverified.
+marker lead to the directory reader and settlement checker. Ghidra reports
+the same split for Windows at `0x005a902c` and `0x00586364`.
+Linux x86-64 disassembly shows the numbered format at `0x005634fe`
+referenced only by its constructor and the bare marker at `0x0053f32d`
+by the reader `0x00489c10` and checker `0x004cca10`. A literal scan of
+the mounted retail archive members and Linux `world.dat` found no
+additional marker. The inspected stock banks omit part 4.
+
+A controlled macOS 1.6.9 startup at seed 123456 observed ten successful
+insertions into the same bank. LLDB read the Data values at the constructor's
+calls to `0x1000dfe60` and checked each return. The reader comes first,
+followed by parts 0–3 and 5–9. A standalone opening with the same retail
+resources matched their order, types, sizes, encryption, compression,
+version bits and software category through save and reopen.
 
 `TaskManager::RunSoftware` `0x080dbd50` takes the exact raw executable
 name, stores its installed version and registers its task. The task's
