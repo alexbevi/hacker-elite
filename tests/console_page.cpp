@@ -5,6 +5,7 @@
 #include "game/session_creation.h"
 #include "game/access_codes.h"
 #include "game/plot.h"
+#include "game/company_world.h"
 #include "game/file_copier_task.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_identity.h"
@@ -745,6 +746,12 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 const auto *headline = std::get_if<SessionText>(&row.headline);
                 return headline && headline->key == "org.example.flow:subject";
             }), "The replacement scene could not query its own target and publish its own outcome");
+    auto captured = state;
+    const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
+    offline->running = false;
+    (void)runPlotScene(content, captured, *captured.worldSchedule, {7, 9}, {});
+    require(!offline->running && offline->records.first("Name", "offline"),
+            "The replacement could not prepare a captured File Server account while offline");
 }
 } // namespace
 #ifdef _WIN32

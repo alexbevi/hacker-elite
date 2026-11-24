@@ -3911,6 +3911,34 @@ a failed trace that restores relay evidence, both retry notices, exact news
 fields, paired clearing on the first good trace and the bulletin after
 reopening. The received outcome uses the existing checked mail publication.
 
+<a id="arc-infiltration-assignment"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene3`
+`0x0814aa20` calls `GenerateMission_ARCInfiltration` `0x08147ce0`.
+The factory resolves the generated ARC LAN name from
+`NameGenerator::GenerateLANName` `0x0813f6e0`, then the existing Arunmor
+File Server. An absent site produces a compatibility notice in the factory
+and another in the caller. Before placing data, it draws four
+`RandomNumber(26)` letters and uses them in reverse order for the `temp`
+login suffix. It inserts the `infiltrate` account with security 3 through
+the File Server's record bank without checking whether the computer runs.
+
+The ARC LAN bank receives nine `ARC-REVELATION <index>.dat` entries with
+indices 0 through 8 and details `(1, 10, 5, 0, 1.0, 0)`. The factory tries
+placement and grows by the incoming file's size on a miss before calling
+`DataBank::PutData` `0x08112540`. Objective 3 uses mission type 0,
+difficulty 10, payments 30,000 and 33,000 and ranks 10 and 99. The mission grants
+the LAN and File Server links and the temporary File Server code. Only faction
++1 receives the direct assignment. The other path posts the offer and schedules
+`(4, 15)` after seven days plus `RandomNumber(2)` hours. Both successful paths
+queue `(4, 9)` after four days plus `RandomNumber(5)` hours.
+
+The [scene provider](../content/sessions.md#arunmors-revelation-research-assignment)
+uses the shared checked deposit and credentialed assignment hosts. Campaign
+startup verifies the faction split, offline account insertion, full-bank growth
+and reopening. The replacement console fixture verifies offline account insertion
+through the version-40 host. These checks exercise issuance and storage. The
+interactive LAN collection and delivery reply still need verification.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

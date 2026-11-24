@@ -249,7 +249,9 @@ and [test-selection policy](TESTING.md).
   saves the target and bank for ARC's next assignment. Other factions reduce
   Faith and queue the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
   settles objective 7 on a matching trace or arrest. Scene 11 publishes the
-  report from either branch.
+  report from either branch. [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
+  deposits the nine encrypted Revelation files in the ARC LAN and issues
+  Arunmor's research assignment with the saved File Server account.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

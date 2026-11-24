@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 8 or scene == 10 or scene == 11 or scene == 13 or scene == 14)) or
+        (act == 4 and (scene == 1 or scene == 2 or scene == 3 or scene == 4 or scene == 5 or scene == 7 or scene == 8 or scene == 10 or scene == 11 or scene == 13 or scene == 14)) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -293,6 +293,30 @@ local function issue_leader(date)
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 8)
 end
 
+local function issue_infiltration(date)
+    host.set_campaign_phase(4, 3)
+    local target = host.campaign_computer_address("ARC Local Area Network")
+    local source = target ~= "" and host.campaign_computer_address("Arunmor File Server") or ""
+    if source == "" then
+        inquiry_unavailable()
+        inquiry_unavailable()
+        return
+    end
+    local login, password = delivery_login(), "infiltrate"
+    host.delivery_account(source, login, password, 3)
+    for index = 0, 8 do
+        host.deposit_mission_data(target, "ARC-REVELATION " .. index .. ".dat", 10, 5)
+    end
+    local infiltration = "org.hackerelite.base:plot.infiltration."
+    local direct = faction() == arunmor
+    host.issue_credentialed_program_delivery(3, 10, 30000, "internal@Arunmor.net", infiltration .. "employer",
+        infiltration .. "assignment", infiltration .. "briefing", target, source, login, password,
+        direct and "" or infiltration .. "overview", 10, 99)
+    host.special_contact_terms(3, 33000, infiltration .. "money", infiltration .. "target", infiltration .. "security")
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 15) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 9)
+end
+
 local function issue_darwin(date)
     host.set_campaign_phase(4, 7)
     if faction() == arc then
@@ -494,6 +518,10 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 2 then
         issue_leader(date)
+        return nil
+    end
+    if act == 4 and scene == 3 then
+        issue_infiltration(date)
         return nil
     end
     if act == 4 and scene == 4 then

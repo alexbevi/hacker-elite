@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v39` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v40` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 2, 4, 5, 7, 8, 10, 11, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 5, 7, 8, 10, 11, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -679,7 +679,7 @@ For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
 known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
 successful paths queue scene 3 four days later plus a draw of 0 to 11 hours.
 Scene 11 advances the phase and publishes the arrest of Arunmor's technical
-director as type-0 news. It draws no successor. Scene 3 remains pending.
+director as type-0 news. It draws no successor. The separate [scene 3 deadline](#arunmors-revelation-research-assignment) issues the next assignment.
 
 `plot-scene-v39` inherits version 38 in runtime v428. It adds these hosts.
 
@@ -694,6 +694,32 @@ director as type-0 news. It draws no successor. Scene 3 remains pending.
 | `assign_special_person_at(id, difficulty, payment, contact, employer_key, description_key, briefing_key, person, address)` | Give a direct objective linking the specified site and the person's home with no codes. The briefing receives `person`, `home`, `computer`, `target` and `contact`. |
 
 [Native assignment and faction split](../evidence/ordinary-missions.md#arc-jury-assignment)
+
+### Arunmor's Revelation research assignment
+
+Act 4 scene 3 resolves ARC's LAN and the existing Arunmor File Server in
+that order. If either is absent, it posts two compatibility notices and
+ends the scene before consuming draws. It draws four letters in reverse
+order for the temporary File Server login and adds the `infiltrate` account
+with security 3. It deposits the nine 10 Gq encrypted Revelation fragments
+with indices 0 through 8 into the existing ARC LAN bank. Each file grows the
+bank by 10 Gq only if it cannot fit. It leaves the File Server's data intact.
+
+Objective 3 has difficulty 10, payment of 30,000 credits and a Contact
+ceiling of 33,000. The assignment grants the LAN and File Server links and
+only the File Server access code. Arunmor allies receive it directly. Other
+players get a board offer with visibility rank 10 and automatic acceptance
+rank 99. It queues scene 15 after seven days and a draw of 0 or 1 hour only
+for the board path. Both successful paths queue scene 9 after four days
+and a draw of 0 to 4 hours. The expiry draw comes first when present.
+The reply and both successors remain pending.
+
+`plot-scene-v40` inherits version 39 in runtime v430. Its
+`delivery_account(address, login, password, security)` also accepts a
+captured File Server that is offline. It updates the records without
+starting the server. File placement still uses the existing checks.
+
+[Native assignment and deadlines](../evidence/ordinary-missions.md#arc-infiltration-assignment)
 
 ### Campaign faction
 

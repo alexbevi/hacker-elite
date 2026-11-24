@@ -270,7 +270,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
         requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
         requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38") ||
-        requirements.contains("plot-scene-v39");
+        requirements.contains("plot-scene-v39") || requirements.contains("plot-scene-v40");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -356,6 +356,7 @@ struct PlotHosts {
     bool sceneFileDeposit = false;
     bool credentialedProgramDelivery = false;
     bool scenePersonAssignment = false;
+    bool offlineDeliveryAccount = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -1307,16 +1308,21 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.sceneSource) {
-        const auto deliveryServer = [&](std::string_view address) -> std::pair<SessionComputer &, FileBank &> {
+        const auto capturedDeliveryServer = [&](std::string_view address) -> std::pair<SessionComputer &, FileBank &> {
             active();
             require(candidate.companyWorld.has_value(), "Program delivery requires a computer world");
             auto &computers = candidate.companyWorld->computers;
             const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
             auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
-            require(computer != computers.end() && computer->layout == ComputerLayout::FileServer && computer->running &&
+            require(computer != computers.end() && computer->layout == ComputerLayout::FileServer &&
                         host != candidate.hosts.end() && host->files,
-                    "Program delivery requires a running file server with a captured bank");
+                    "Program delivery requires a file server with a captured bank");
             return {*computer, *host->files};
+        };
+        const auto deliveryServer = [capturedDeliveryServer](std::string_view address) {
+            auto captured = capturedDeliveryServer(address);
+            require(captured.first.running, "Program delivery requires a running file server");
+            return captured;
         };
         hosts.push_back({"delivery_server", {String}, String, [&, deliveryServer](auto args) -> ScriptValue {
             active();
@@ -1349,8 +1355,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return placeProgram(args);
             }});
         }
-        hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer](auto args) -> ScriptValue {
-            auto &computer = deliveryServer(std::get<std::string>(args[0])).first;
+        hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer, capturedDeliveryServer](auto args) -> ScriptValue {
+            const auto &address = std::get<std::string>(args[0]);
+            auto &computer = (capabilities.offlineDeliveryAccount ? capturedDeliveryServer(address) : deliveryServer(address)).first;
             computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])});
             effects.computersChanged = true;
             return {};
@@ -2042,7 +2049,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool scenePersonAssignment = selected.requirements.contains("plot-scene-v39");
+    const bool offlineDeliveryAccount = selected.requirements.contains("plot-scene-v40");
+    const bool scenePersonAssignment = offlineDeliveryAccount || selected.requirements.contains("plot-scene-v39");
     const bool credentialedProgramDelivery = scenePersonAssignment || selected.requirements.contains("plot-scene-v38");
     const bool sceneFileDeposit = credentialedProgramDelivery || selected.requirements.contains("plot-scene-v37");
     const bool expireSpecialOffer = sceneFileDeposit || selected.requirements.contains("plot-scene-v36");
@@ -2105,7 +2113,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
-                    .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment},
+                    .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
+                    .offlineDeliveryAccount = offlineDeliveryAccount},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
