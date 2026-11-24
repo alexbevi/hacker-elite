@@ -801,8 +801,9 @@ with registration pending. It left the balance, loan, inbox and RNG
 cursor unchanged and queued 24 March at midnight. The last sweep ran
 on 23 March at 21:54:01. The separate [first-save check](#checks-and-limits)
 verifies that registration opens the 3,000-credit account with the
-scheduled March deadline intact. Native state after the two callbacks
-remains unverified by the draw trace.
+scheduled March deadline intact. The [interest comparison](#comparing-unregistered-player-deadlines-and-interest)
+checks the native empty-account path. Matched native housekeeping effects
+remain open.
 
 #### Comparing breach checks, deadlines and monthly notices
 
@@ -838,6 +839,34 @@ received neither a debit nor a notice. Type 7 queued 1 April at
 01:01:01. Types 5 and 7 consumed no RNG. The
 [full callback comparison](#comparing-all-warm-up-callbacks-and-carryover)
 records later native dispatches and the membership calls.
+
+#### Comparing unregistered Player deadlines and interest
+
+A windowed LLDB capture of the same macOS 1.6.9 executable at seed 123456
+read the Player's account, assigned-mission and inbox list counts at each
+type-4 and type-9 callback. The probe read the pointer returned by the
+Player lookup at `0x100144007` and `0x100146120`, then read the same lists
+after each callback returned to the scheduler at `0x100142973`.
+The account list count is at Player `+0x128`, the assigned-mission count
+at `+0x2e0` and the inbox count at `+0x100`. The first two fields also
+gate the account and mission loops at `0x100146120` and `0x1000d0a1e`
+respectively. This used the pinned macOS program at revision
+`1792887617858:2b0e7620:3`.
+
+All three counts were zero before and after every one of the 30 deadline
+checks and the one interest callback. The comparisons with the standalone
+notification and housekeeping probes matched the scheduled dates, empty
+mission and account inputs, absence of related changes, and zero RNG
+consumption in both callbacks. Type 4 advanced the previous deadline by one
+day on each call. Type 9 advanced the single February 24 deadline by 30 days.
+At New Game return, both queued deadlines were March 24 at midnight.
+The capture that included the final queue used 87,209 draws across the
+entire warm-up. The matched outcomes here cover the empty Player lists.
+Other callbacks ran on different draw streams across the two builds.
+
+Accounts with outstanding loans and overdue assignments during live play
+have separate [interest](loan-interest.md) and
+[mission deadline](fines.md#selected-fine-expiry) contracts.
 
 #### Comparing the first campaign deadline
 
@@ -922,8 +951,10 @@ already due by those dates. The campaign scene has yet to reach its deadline,
 campaign event uses the scene dispatcher at `0x100147c30`.
 
 The [monthly fee replay](#monthly-membership-fee) compares the March
-balances, paired logs and delivered notices under matched inputs. Comparing
-the other callback effects still requires matching their starting worlds.
+balances, paired logs and delivered notices under matched inputs. The
+[empty Player lists](#comparing-unregistered-player-deadlines-and-interest)
+match through all assigned-deadline and interest visits. Comparing the
+other callback effects still requires matching their starting worlds.
 
 ### Opening notifications and object updates
 

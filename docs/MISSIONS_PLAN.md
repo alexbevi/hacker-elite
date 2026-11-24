@@ -50,7 +50,9 @@ and [financial missions](evidence/financial-missions.md).
   The [full callback comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)
   checks both scheduler variants, including zero-draw attempts and the
   pending queue at the end of warm-up. The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
-  matches the account and inbox effects for all 30 native payers.
+  matches the account and inbox effects for all 30 native payers. The
+  [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
+  matches the 30 assigned-deadline checks and the first interest callback.
   The other callback state effects still require matched inputs.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
