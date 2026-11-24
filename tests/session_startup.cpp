@@ -2430,29 +2430,30 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     world.worldNextUpdate = deadline.date;
     const auto before = world;
     const auto *lead = world.findPerson(world.plotAgents.at("opening-lead"));
-    require(lead && lead->agent, "The startup fixture lost its lead Agent");
-    const auto alias = lead->agent->handle;
-    const auto bulletin = [&](const SessionNews &story, bool savedAlias) {
+    require(lead && lead->agent && lead->name != lead->agent->handle,
+            "The investigation fixture needs distinct names for the lead Agent");
+    const auto name = lead->name;
+    const auto bulletin = [&](const SessionNews &story, bool savedLead) {
         const auto *headline = std::get_if<SessionText>(&story.headline);
         const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
         if (story.type != 0 || story.date != before.date || !headline || !details ||
             headline->key != "org.hackerelite.base:plot.arc-investigation.headline") return false;
-        return savedAlias ? details->key == "org.hackerelite.base:plot.arc-investigation.details" &&
-            details->arguments == MessageArguments{{"alias", alias}} :
+        return savedLead ? details->key == "org.hackerelite.base:plot.arc-investigation.named-details" &&
+            details->arguments == MessageArguments{{"person", name}} :
             details->key == "org.hackerelite.base:plot.arc-investigation.generic-details" && details->arguments.empty();
     };
     SessionRandom random(before.randomSeed);
     const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
-    for (const bool savedAlias : {true, false}) {
+    for (const bool savedLead : {true, false}) {
         auto candidate = before;
-        if (!savedAlias) candidate.plotAgents.erase("opening-lead");
+        if (!savedLead) candidate.plotAgents.erase("opening-lead");
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {3, 4}, {});
         require(candidate.plotPhase == PlotScene{3, 4} && candidate.news->size() == before.news->size() + 1 &&
-                    bulletin(candidate.news->front(), savedAlias) && candidate.randomSeed == random.state() &&
+                    bulletin(candidate.news->front(), savedLead) && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 1} && event.date == nextDate && event.sequence == sequence;
                     }),
@@ -2464,7 +2465,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     require(world.plotPhase == PlotScene{3, 4} && world.hasCampaignVersionReport() &&
                 std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, true); }) &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {4, 1}).date >= world.date,
-            "Scheduled ARC investigation lost the saved alias, report unlock or Act 4 deadline");
+            "Scheduled ARC investigation lost the saved name, report unlock or Act 4 deadline");
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The ARC investigation or Act 4 deadline changed on reload");

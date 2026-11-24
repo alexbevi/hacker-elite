@@ -377,6 +377,7 @@ struct PlotHosts {
     std::optional<PlotDeliveryClaim> deliveryClaim{};
     bool inspectAgentHome = false;
     bool agentNews = false;
+    bool agentNameNews = false;
     bool inquiryLogs = false;
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
@@ -1791,10 +1792,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(validPlotRole(role), "Invalid plot role");
         return role;
     };
-    const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
+    const auto rolePerson = [&](const ScriptValue &key) -> const SessionPerson * {
         const auto found = candidate.plotAgents.find(plotRole(key));
-        if (found == candidate.plotAgents.end()) return {};
-        const auto *person = candidate.findPerson(found->second);
+        return found == candidate.plotAgents.end() ? nullptr : candidate.findPerson(found->second);
+    };
+    const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
+        const auto *person = rolePerson(key);
         return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
     };
     if (capabilities.agentNews) {
@@ -1802,6 +1805,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto alias = roleAlias(args[3]);
             if (alias.empty()) return false;
             appendNews(args, {{"alias", std::string(alias)}});
+            return true;
+        }});
+    }
+    if (capabilities.agentNameNews) {
+        hosts.push_back({"agent_name_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
+            const auto *person = rolePerson(args[3]);
+            if (!person || person->name.empty()) return false;
+            appendNews(args, {{"person", person->name}});
             return true;
         }});
     }
@@ -2277,6 +2288,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
+                    .agentNameNews = selected.requirements.contains("plot-scene-agent-name-news-v1"),
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),

@@ -235,7 +235,7 @@ end
 local function report_arc_investigation(date)
     host.set_campaign_phase(3, 4)
     local investigation = "org.hackerelite.base:plot.arc-investigation."
-    if not host.agent_news(0, investigation .. "headline", investigation .. "details", "opening-lead") then
+    if not host.agent_name_news(0, investigation .. "headline", investigation .. "named-details", "opening-lead") then
         host.news(0, investigation .. "headline", investigation .. "generic-details")
     end
     host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 4, 1)

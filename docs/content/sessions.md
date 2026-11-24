@@ -551,11 +551,17 @@ through 11. The bulletin and successor publish in the same world update.
 
 ### Federal investigation bulletin
 
-Act 3 scene 4 publishes one type-0 bulletin about the investigation into ARC.
-The article captures the saved `opening-lead` alias at publication. Historical
-saves without that role get a general investigation report. Both paths draw
-one hour from 0 through 11 and schedule Act 4 scene 1 for that offset after
-two days.
+`plot-scene-agent-name-news-v1` requires `plot-scene-v41` and adds
+`agent_name_news(type, headline_key, details_key, saved_role) -> boolean`.
+It looks up the saved role and captures the Person name in the `person`
+details argument. An unavailable name returns false without publishing.
+Runtime v442 adds the host.
+
+Act 3 scene 4 uses the saved `opening-lead` name for its type-0 investigation
+bulletin. Historical saves without that role get a general report. Already
+published alias-based reports retain their original catalog key and argument.
+Both paths draw one hour from 0 through 11 and schedule Act 4 scene 1 for
+that offset after two days.
 [Native scene](../evidence/ordinary-missions.md#act-3-federal-investigation)
 
 ### Tracer assignment

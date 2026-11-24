@@ -185,7 +185,8 @@ expires objective 5 and publishes the faction bulletin. [Act 3 scene 2](content/
 adds two stories and opens the [program version report](content/services.md#campaign-program-version-report)
 at Uplink Internal Services. [Act 3 scene 3](content/sessions.md#arunmors-findings)
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
-reports the inquiry into ARC and saves the opening Act 4 deadline. An
+reports the inquiry into ARC with the lead Agent's real name and saves the
+opening Act 4 deadline. An
 [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
 issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
 missing, the welcome, credit and compatibility notices precede ordinary mail
