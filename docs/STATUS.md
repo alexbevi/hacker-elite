@@ -259,7 +259,8 @@ and [test-selection policy](TESTING.md).
   factions reduce Faith and queue a bulletin. Both branches schedule Act 5.
   The [ShinyHammer reply](content/mail.md#shinyhammer-reply) settles the
   successful shutdown and deletion outcomes. Scene 12 publishes the
-  disruption bulletin.
+  disruption bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
+  publishes the Revelation launch warning and saves the launch deadline.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

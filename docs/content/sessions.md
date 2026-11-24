@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v40` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 15, Act 5 scene 1, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -744,9 +744,19 @@ Both successful paths queue Act 5 scene 1 ten days later plus a separate
 draw of 0 to 11 hours. The [ShinyHammer reply](mail.md#shinyhammer-reply)
 can also queue scene 12. That scene advances the phase and publishes a
 type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
-Act 5 scene 1 remains pending.
+[Act 5 scene 1](#revelation-launch-warning) is a separate deadline.
 
 [Native scene and factory](../evidence/ordinary-missions.md#shiny-hammer-assignment)
+
+### Revelation launch warning
+
+Act 5 scene 1 advances the campaign phase and publishes one type-0
+article about a possible Revelation launch. It draws an hour offset of
+0 to 5 and saves Act 5 scene 2 as a separate deadline. All factions
+follow the same path. The selected provider retains scene 2 until its
+launch behavior is supported.
+
+[Native warning and deadline](../evidence/ordinary-missions.md#revelation-launch-warning)
 
 ### Campaign faction
 

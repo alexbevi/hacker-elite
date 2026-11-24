@@ -201,7 +201,9 @@ queue the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assi
 issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
 first Act 5 deadline. The [ShinyHammer reply](content/mail.md#shinyhammer-reply)
 settles the objective from the running and deletion flags. Scene 12
-publishes the bulletin. Recover Act 5 and the later campaign.
+publishes the bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
+publishes the launch warning and saves the separate launch deadline. Recover
+scene 2 and the later campaign.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

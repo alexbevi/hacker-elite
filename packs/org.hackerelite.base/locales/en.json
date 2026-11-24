@@ -243,6 +243,8 @@
     "plot.shiny-hammer.receipt": "ARC ShinyHammer payment",
     "plot.shiny-hammer.news-headline": "Arunmor network disruption delays Faith",
     "plot.shiny-hammer.news-details": "Arunmor's technical team is assessing damage to its research network. Its work on Faith has been delayed while staff investigate the incident.",
+    "plot.revelation-launch.warning-headline": "Speculation builds over a Revelation launch",
+    "plot.revelation-launch.warning-details": "Analysts believe ARC could release Revelation soon. They cite the arrest of an ARC executive and the theft of research from Darwin as signs that the company is under pressure to act. Arunmor has a prototype of Faith, but its ability to contain an outbreak remains unproven.",
     "plot.darwin.briefing": {"format": "icu-mf1", "text": "Recover the encrypted Darwin research from {computer} at {target}. Decrypt it and leave the readable files on {source_computer} at {source}. Your delivery login is {login} and the password is {password}. Reply to {contact} when the files are ready. Payment is 15,000 credits.", "arguments": {"computer": "string", "target": "string", "source_computer": "string", "source": "string", "login": "string", "password": "string", "contact": "string"}},
     "plot.maiden-flight.arunmor-thanks": "We received the program and transferred 15,000 credits to your account. Our Faith team can now study the copy you sent. We will contact you when we have another assignment.",
     "plot.maiden-flight.counteroffer-subject": "An offer from Arunmor",

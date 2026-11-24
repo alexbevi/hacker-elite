@@ -3996,6 +3996,19 @@ the existing deposit and direct-assignment hosts. The campaign fixture
 checks exact file draws, retention of existing contents, both faction
 outcomes and reopening. It does not traverse the interactive Arunmor LAN.
 
+<a id="revelation-launch-warning"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene1`
+`0x08145e90` constructs a default type-0 article about speculation
+over Revelation and publishes it through `CompanyUplink::CreateNews`
+`0x08103730`. It then copies the current world date, adds one
+`RandomNumber(6)` hour draw and inserts `(5, 2)` into the event
+scheduler. It reads no faction or program version.
+
+The [default scene](../content/sessions.md#revelation-launch-warning)
+uses the existing phase, news and deadline hosts. The campaign fixture
+checks the zero-hour and five-hour draws, the strict dispatch boundary,
+the dated article and the saved successor after reopening.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

@@ -636,6 +636,66 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyActFiveOpening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                          const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {5, 1});
+    const auto isWarning = [](const SessionNews &story) {
+        const auto *headline = std::get_if<SessionText>(&story.headline);
+        return headline && headline->key == "org.hackerelite.base:plot.revelation-launch.warning-headline";
+    };
+    const auto checkWarning = [&](const SessionState &candidate) {
+        const auto story = std::ranges::find_if(*candidate.news, isWarning);
+        const auto *details = story != candidate.news->end() && story->details ? std::get_if<SessionText>(&*story->details) : nullptr;
+        require(candidate.plotPhase == PlotScene{5, 1} && story != candidate.news->end() && story->type == 0 &&
+                    story->date == candidate.date && details &&
+                    details->key == "org.hackerelite.base:plot.revelation-launch.warning-details" &&
+                    std::ranges::count_if(*candidate.news, isWarning) == 1,
+                "The Act 5 opening did not publish exactly one dated warning");
+    };
+    const auto isLaunch = [](const PlotSceneEvent &event) { return event.act == 5 && event.scene == 2; };
+    world.date = deadline.date;
+    world.worldNextUpdate = world.date - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(campaignEvent(world, {5, 1}) == deadline && std::ranges::none_of(*world.news, isWarning),
+            "The Act 5 warning ran at its equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    for (const auto [faction, seed, hours] : {std::tuple{0, 2u, 0}, std::tuple{1, 3u, 5}}) {
+        auto candidate = world;
+        candidate.randomSeed = seed;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        const auto sequence = schedule.nextSequence;
+        const auto before = candidate;
+        (void)runPlotScene(content, candidate, schedule, {5, 1}, {});
+        checkWarning(candidate);
+        SessionRandom random(seed);
+        require(random.draw(0, 5) == hours && candidate.randomSeed == random.state() &&
+                    std::ranges::count_if(schedule.pendingPlots, isLaunch) == 1 &&
+                    std::ranges::any_of(schedule.pendingPlots, [&](const auto &event) {
+                        return isLaunch(event) && event.date == candidate.date + 3600 * hours && event.sequence == sequence;
+                    }) && schedule.nextSequence == sequence + 1 &&
+                    candidate.campaignState == before.campaignState && candidate.campaignPrograms == before.campaignPrograms &&
+                    candidate.missions == before.missions && candidate.messages == before.messages,
+                "The Act 5 opening changed the launch draw or added unrelated effects");
+    }
+    const auto before = world;
+    auto opened = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The Act 5 warning published before world commit");
+    game.commitSecurity(opened);
+    checkWarning(world);
+    require(std::ranges::count_if(world.worldSchedule->pendingPlots, isLaunch) == 1 &&
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 1}; }),
+            "The saved Act 5 deadline failed to hand off to the launch");
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "The Act 5 warning or launch deadline changed on reopen");
+}
+
 void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader, const SessionMission &mission, std::string_view address) {
     auto &world = *game.state();
@@ -749,6 +809,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
                 return story.type == 0 && story.date == report.date && headline && headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 12}; }),
             "The saved ShinyHammer bulletin did not publish once");
+    verifyActFiveOpening(game, content, storage, reader);
 }
 
 void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -772,9 +833,9 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
                 "ShinyHammer also published a board offer");
     };
     const auto bank = [&](const SessionState &state) -> const FileBank & { return *state.findHost(address)->files; };
-    const auto pending = [](const WorldSchedule &schedule, PlotScene scene, auto date, auto sequence) {
-        return std::ranges::any_of(schedule.pendingPlots, [&](const auto &event) {
-            return event.act == scene.act && event.scene == scene.scene && event.date == date && event.sequence == sequence;
+    const auto hasDeadline = [](const WorldSchedule &schedule, PlotScene scene, auto date, auto sequence) {
+        return std::ranges::any_of(schedule.events, [&](const auto &event) {
+            return event.plot == scene && event.date == date && event.sequence == sequence;
         });
     };
 
@@ -815,9 +876,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
         require(candidate.missions == world.missions && candidate.missionBoard == world.missionBoard && candidate.hosts == world.hosts &&
                     candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
                     candidate.campaignProgramVersion("faith") == expected && candidate.randomSeed == random.state() &&
-                    std::ranges::any_of(schedule.events, [&](const auto &event) {
-                        return event.plot == PlotScene{4, 12} && event.date == bulletin && event.sequence == sequence;
-                    }) && pending(schedule, {5, 1}, act5, sequence + 1),
+                    hasDeadline(schedule, {4, 12}, bulletin, sequence) && hasDeadline(schedule, {5, 1}, act5, sequence + 1),
                 "The non-ARC branch lost its Faith reduction or changed deadline order");
     }
 
@@ -845,7 +904,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
                 candidate.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") &&
                 candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved").value_or(0) == 0 &&
                 candidate.randomSeed == random.state() && schedule.nextSequence == sequence + 1 &&
-                pending(schedule, {5, 1}, act5, sequence),
+                hasDeadline(schedule, {5, 1}, act5, sequence),
             "The ARC ShinyHammer branch replaced a prior file or changed its common successor");
 
     const auto before = world;
@@ -854,7 +913,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     game.commitSecurity(issued);
     checkAssignment(world);
     require(world.plotPhase == PlotScene{4, 9} && world.links == before.links && world.codes == before.codes &&
-                std::ranges::any_of(world.worldSchedule->pendingPlots, [](const auto &event) { return event.act == 5 && event.scene == 1; }),
+                std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 1}; }),
             "The live ShinyHammer assignment lost the transition to Act 5");
     for (int index = 0; index < 10; ++index)
         require(std::ranges::any_of(bank(world).entries(), [&](const auto &row) { return row && row->data.title == title(index); }),
@@ -3645,7 +3704,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the ShinyHammer bulletin passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 5 warning passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;
