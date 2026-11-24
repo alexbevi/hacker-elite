@@ -17,7 +17,9 @@ and [financial missions](evidence/financial-missions.md).
   scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant, then resumes at the next fixed site and verifies
-  the remaining eight constructor sequences. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
+  the remaining eight constructor sequences. The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
+  identifies the affected file suffixes, bank account increments and social
+  identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe

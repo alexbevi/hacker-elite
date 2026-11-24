@@ -278,6 +278,34 @@ and mutation counts account for the differences in these eight totals.
 Exact generated locations and credentials remain outside this comparison.
 [Fixed-site births](initialized-computers.md#remaining-fixed-site-births)
 
+#### Bounded draw arithmetic across builds
+
+Linux `NumberGenerator::RandomNumber` at `0x08143e80` loads the raw
+result and bound with `FILD`, multiplies on the x87 stack and selects
+truncation toward zero before `FISTP`. The macOS wrapper at `0x10011ac10`
+converts both integers with `CVTSI2SS`, uses two `MULSS` operations and
+truncates with `CVTTSS2SI`. Both load the binary32 constant `2^-31` and
+clamp a result at or above a positive bound to the last slot. Reinspection used Linux
+revision `1792877132011:57ded7a6:28` and macOS revision
+`1792887617858:2b0e7620:3`.
+
+Replaying the 41,771 bounded calls from the macOS seed-123456 capture with
+both wrappers changes 69 mapped values on the same raw inputs. The first
+508 bounded calls, through raw draw 1,336, agree. The first change is raw
+draw 13,273 at the data-name call site `0x1001155cf`. Raw value 480,718,993
+with bound 99,999 gives 22,384 in the Linux arithmetic and 22,385 in the
+macOS arithmetic.
+
+| Field | Bound | Changed values | Largest difference |
+| --- | ---: | ---: | ---: |
+| Generated file suffix through macOS `0x100115540` and Linux `0x0813fae0` | 99,999 | 5 | 1 |
+| Bank account allocation increment through macOS `0x1000d88f0` and Linux `0x081091b0` | 999,999 | 3 | 1 |
+| Social Security identifier offset through macOS `0x10012b350` and Linux `0x08153260` | 99,999,999 | 61 | 7 |
+
+The replay applies the exact scaled integer product for the observed
+positive Linux bounds and rounds each macOS conversion and multiply to
+binary32. These counts cover arithmetic on the captured macOS requests.
+
 #### Comparing ordinary and bank company construction
 
 The macOS capture and a standalone probe with the same retail data and
@@ -441,6 +469,22 @@ index resolutions. All 80 records then consumed their captured draw widths
 and matched reconstructed credit, loans, opening balances and counts of
 outgoing history entries (347 total). Exact account numbers, log payloads and
 whole-world seed parity remain open.
+
+Applying [Linux bounded arithmetic](#bounded-draw-arithmetic-across-builds)
+to the same captured bank inputs changes three allocation increments,
+each by one. The reconstructed account numbers change for 17 of the 80
+people as those increments carry forward in two banks. All 16 matching
+opening cursor permutations still agree on all 362 counterparty selections,
+including 15 self-account skips. The observed draw widths, credit, loans,
+balances and counts of outgoing history entries agree in both replays.
+
+Social Security birth dates have a separate call-order difference.
+Linux `GenerateRecord_SocialSecurity` at `0x08153260` draws month then day.
+The macOS routine at `0x10012b350` draws day then month. Reassigning the
+same raw pairs to the Linux call order changes the month or day for 76 of
+the 80 births, independently of the identifier conversion above. The
+[base record rule](../content/records.md#selected-social-security-record-generation)
+uses the Linux call order.
 
 #### Comparing plot-company officers and stock
 
