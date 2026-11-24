@@ -4860,9 +4860,14 @@ Linux program at revision `1792877132011:57ded7a6:15`.
 The base Lua scene stores the flags and chooses the faction outcome. The
 selected recovery uses the same award operations as scenes and replies,
 with the recovery notice published before any rating notices. The console
-fixture crosses the deadline, reloads the gate, clears the last infection
-with Faith, checks ordered mail and the award, then reloads the playable
-victory and dispatches its report. It also reopens the frozen ARC defeat.
+fixture starts at the CounterAttack launch with one eligible computer. It
+carries the issued assignment, login grant and Faith file into the live
+outbreak. The fixture places a copy of the delivered file at the target
+and purges each early infection without a reward. It reopens the armed
+gate after the ten-minute deadline and clears the last infection to earn
+the award. The next scheduled tick consumes the stop flag. The fixture reopens
+the playable victory and dispatches its containment report. A separate
+case reopens the frozen ARC defeat.
 The replacement fixture exercises the ordered notice host.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
 
