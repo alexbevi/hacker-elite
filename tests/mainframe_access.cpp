@@ -799,8 +799,15 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     };
     t.click("hud_lanview");
     t.click("lansystem 7");
-    require(work() && work()->phase == LanDiscoveryPhase::Idle && game.lanPath().back() == 7,
-            "Force targeted a hub");
+    require(work() && work()->phase == LanDiscoveryPhase::Idle && game.lanPath().back() == 7 &&
+                !game.tasks()->selected() && game.tasks()->isLastTarget(tool),
+            "The hub click did not consume Force's target selection");
+    t.click("lansystem 24");
+    require(work()->phase == LanDiscoveryPhase::Idle && lock(24) == LanLock{true, true},
+            "Force started on a subsequent click without being selected again");
+    t.click("lanforce_border" + suffix, 2);
+    t.frame();
+    require(game.tasks()->selected() == tool, "Force could not be selected again after the declined click");
     t.click("lansystem 24");
     const bool denied = f.name == "lan-force-denied";
     const bool error = f.name == "lan-force-error";

@@ -2754,9 +2754,13 @@ references the File Server menu text and reaches typed insertion at
 allocates a node without supplying its kind. These checks cover
 constructor call sites and archived LAN definitions.
 
-`CreateUplinkObject` `0x080572b0` can allocate a generic
-`LanComputerSystem`. `LanComputerSystem::Load` `0x081185a0` reads the kind
-at `+0x04` and the entry and note screen IDs at `+0x1c` and `+0x20`.
+The Linux constructor at `0x08118240` initializes the kind to zero. Its
+three direct callers are the two typed insertion overloads and the generic
+`CreateUplinkObject` factory at `0x080572b0`. The pointer overloads insert
+the supplied object with its existing kind. `LanComputerSystem::Load`
+`0x081185a0` reads the kind at `+0x04` and the entry and note screen IDs at
+`+0x1c` and `+0x20`. This was rechecked at revision
+`1792877132011:57ded7a6:28`.
 `ConnectClick` `0x08076590` uses the stored entry screen. A captured native
 kind-7 node with its owning computer's pages could establish a playable
 contract. Its usual entry, permissions and page transitions remain unknown.
@@ -3085,6 +3089,15 @@ tool. `LanForce::SetTarget` `0x080c8820` accepts a valid kind-9 lock on a
 class-15 LAN while idle or finished. It accepts an already open lock, moves
 the tool to the node in 300 ms, zeros work and sets the requirement to 100.
 The requirement is independent of version and discovery parameters.
+
+In Linux revision `1792877132011:57ded7a6:28`, `LanSystemClick`
+`0x08078fe0` offers any visible node to `TaskManager::SetProgramTarget`
+`0x080dbce0`. The setter invokes the selected task's void target method,
+then records the last target task and clears the selection. It does this
+even when `LanForce::SetTarget` declines a non-lock or a busy task declines
+new work. Standalone records the submitted target separately from whether
+work starts. The Force fixture clicks a visible hub, verifies that the next
+lock click starts no work, then selects Force again and opens the lock.
 
 `LanForce::Tick` `0x080c8250` works while the interface is visible. The first
 tick changes the caption and enters the working phase. Subsequent ticks clamp

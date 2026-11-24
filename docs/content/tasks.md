@@ -360,6 +360,10 @@ identification. An already identified target moves to the link stage on the
 first identification tick. A changed connection retires active work. Completed
 probes can be picked up again for another visible node.
 
+A click on a visible node consumes the current LAN Probe, Spoof or Force
+selection even when the tool declines the target. Select the tool again to
+offer another node.
+
 The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports
 `required(stage) -> integer` and

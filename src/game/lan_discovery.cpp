@@ -15,6 +15,7 @@ std::string_view probeStage(LanDiscoveryPhase phase) {
     return phase == LanDiscoveryPhase::ScanningLinks ? "links" : "system";
 }
 bool incident(const LanLink &link, std::uint32_t node) { return link.from == node || link.to == node; }
+enum class LanTargetResult { Ignored, Declined, Started };
 }
 
 class GameSession::LanDiscoveryTask final : public Task {
@@ -56,14 +57,16 @@ public:
     }
     void go() { require(!_probe && !_spoof && !_force); execute(0, true); }
     void tick(std::int32_t units) override { execute(units, false); }
-    bool target(std::uint32_t node, LanProbePlacement placement) {
-        if ((!_probe && !_spoof && !_force) || !current() || _busy || working()) return false;
+    LanTargetResult target(std::uint32_t node, LanProbePlacement placement) {
+        if ((!_probe && !_spoof && !_force) || !current() || _busy) return LanTargetResult::Ignored;
         const auto view = _view.lock();
+        if (!view || !view->active()) return LanTargetResult::Ignored;
         const auto *lan = topology();
         const auto *system = lan ? lan->find(node) : nullptr;
-        if (!view || !view->active() || !system || (_spoof && !system->scan) ||
-            (_force && (system->kind != LanNodeKind::Lock || !system->lock)) ||
-            (system->visibility == 0 && node != _session.lanEntryNode()->id)) return false;
+        if (!system || (system->visibility == 0 && node != _session.lanEntryNode()->id))
+            return LanTargetResult::Ignored;
+        if (working() || (_spoof && !system->scan) ||
+            (_force && (system->kind != LanNodeKind::Lock || !system->lock))) return LanTargetResult::Declined;
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
@@ -74,7 +77,7 @@ public:
         _state = next;
         _access = access;
         presentation->publish();
-        return true;
+        return LanTargetResult::Started;
     }
 
 private:
@@ -411,8 +414,9 @@ bool GameSession::targetLanTool(TaskHandle handle, std::uint32_t node, LanProbeP
     if (!_tasks || _tasks->selected() != handle) return false;
     const auto entry = _tasks->find(handle);
     auto *task = entry ? dynamic_cast<LanDiscoveryTask *>(entry->task.get()) : nullptr;
-    if (!task || !task->target(node, placement)) return false;
-    _tasks->completeTarget(handle);
-    return true;
+    if (!task) return false;
+    const auto result = task->target(node, placement);
+    if (result != LanTargetResult::Ignored) _tasks->completeTarget(handle);
+    return result == LanTargetResult::Started;
 }
 } // namespace HackerElite
