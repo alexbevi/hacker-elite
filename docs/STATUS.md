@@ -190,9 +190,11 @@ and [test-selection policy](TESTING.md).
   checks the dispatched deadlines, measured draw spans and final queues,
   including standalone's Linux-style second pass. The
   [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
-  matches the five offers and file banks on the captured inputs. Financial
-  replay covers all 80 records after accounting for the macOS/Linux account traversal
-  difference. The [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
+  matches the five offers and file banks on the captured inputs. The
+  [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
+  matches eleven scheduled offers on their captured record banks. Financial
+  replay covers all 80 records after accounting for the macOS/Linux account
+  traversal difference. The [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the empty assigned-deadline and interest callbacks. The
   [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and log retention. The

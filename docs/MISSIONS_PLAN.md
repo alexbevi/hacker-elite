@@ -34,6 +34,8 @@ and [financial missions](evidence/financial-missions.md).
   counts family and subtype selections and resulting offers for both runs.
   The [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches all five retail offers and the contents and placement of their files.
+  The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
+  matches the eleven scheduled academic, social security and criminal offers.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

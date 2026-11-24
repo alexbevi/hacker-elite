@@ -621,7 +621,8 @@ The comparison verifies branch selection and whether the attempt reached
 offer insertion. Matching specific employers, targets, files and payment
 terms requires supplying each factory with the captured inputs. The
 [ALL-file deletion replay](#matching-scheduled-all-file-deletion-offers)
-covers that family.
+and [record offer replay](#matching-scheduled-record-change-offers)
+compare those offers on matched inputs.
 
 #### Matching scheduled ALL-file deletion offers
 
@@ -663,6 +664,39 @@ loop. This changed the five constructor streams from 1,464 native draws
 to 1,056 replay inputs. The comparison establishes the offers and file
 banks on matched inputs. Opening-wide construction and the remaining
 mission families still need their own matching inputs.
+
+#### Matching scheduled record change offers
+
+A windowed macOS 1.6.9 run reproduced the 86,354 opening draw records.
+The rank-0 dispatcher at `0x100104280` sent 11 type-4 offers through the
+record factories. The trace captured the company index and employer
+draws, including 31 rejected positions. At `0x1000ee970` it captured the
+relevant fields from each of the 83 rows in bank order. At `0x1000ee987`
+it read the filtered list before the draw for the target person. The
+insertions at `0x10010af83`, `0x10010bd7c` and `0x10010cbf6` supplied
+the published offer fields and board positions. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+| Factory | Entry | Sweeps | Observed objectives |
+| --- | --- | --- | --- |
+| Academic | `0x10010a130` | 5, 7, 10, 23, 27 | Improve a degree twice and add a qualification three times |
+| Social security | `0x10010b3c0` | 13, 22, 24 | Restore two identities and mark one person deceased |
+| Criminal | `0x10010bfd0` | 2, 18, 29 | Add one high-tech fraud conviction and two robbery convictions |
+
+An independent filter on the captured banks matched the native eligibility
+list in all 11 cases. The standalone `MissionGeneration::generate` replay
+used those banks and the captured employer positions, with synthetic
+company names at unused or rejected positions. It consumed all 386 draws
+at the expected bounds, including both backdate draws on each offer. It
+matched the selected employer, target person and database, both objective
+fragments, payment and Contact maximum, viewing and acceptance ranks, the
+current-date stamp and the source link. Nine offers went at the head of
+the board. Two followed an equal-date offer. Standalone left the record
+banks and unrelated world state intact.
+
+This replay covers the scheduled offers in the captured opening. Academic
+degree creation and downgrade, criminal record clearance and the
+pre-warm-up record offers have separate inputs to verify.
 
 #### Comparing the starter gates during warm-up
 
