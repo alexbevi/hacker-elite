@@ -40,7 +40,8 @@ ScrollText::ScrollText(SDL_Renderer &renderer, const IcuData &data, const FontSe
       _reference(value.referenceEnglish), _editable(options.editable),
       _layout(prepareWrappedText(data, fonts, value, _bounds)), _text(renderer, fonts.cascade(FontRole::Small)),
       _backgrounds(renderer, theme), _color(theme.color("DefaultText").rgb()),
-      _highlight(theme.color("ButtonHighlightedB").rgb()), _pressed(theme.color("ButtonClickedB").rgb()) {
+      _highlight(theme.color("ButtonHighlightedB").rgb()), _pressed(theme.color("ButtonClickedB").rgb()),
+      _panelBorder(options.panelBackground ? std::optional{theme.color("PanelBorder").rgb()} : std::nullopt) {
     validateLayout(_layout);
     const int count = itemCount(_layout, _editable), window = std::max(1, bounds.h / _layout.lineHeight);
     auto images = loadScrollBarImages(resources);
@@ -102,9 +103,10 @@ void ScrollText::draw() {
         return;
     check(SDL_SetRenderClipRect(_renderer, &region));
     const auto state = _buttons->state(_control);
-    _backgrounds.button(_bounds, state);
-    if (state != ButtonState::Normal) {
-        const auto color = state == ButtonState::Pressed ? _pressed : _highlight;
+    if (_panelBorder) _backgrounds.panel(_bounds);
+    else _backgrounds.button(_bounds, state);
+    if (_panelBorder || state != ButtonState::Normal) {
+        const auto color = _panelBorder.value_or(state == ButtonState::Pressed ? _pressed : _highlight);
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(_renderer, color.r, color.g, color.b, 255));
         const SDL_FRect frame{float(_bounds.x), float(_bounds.y), float(_bounds.w), float(_bounds.h)};

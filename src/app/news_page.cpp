@@ -17,7 +17,10 @@ constexpr int dateWidth = 112;
 constexpr SDL_Rect dateHeader{listBounds.x, 41, dateWidth - 2, 20};
 constexpr SDL_Rect subjectHeader{listBounds.x + dateWidth, 41, listBounds.w - dateWidth, 20};
 constexpr SDL_Rect articleBounds{24, 471, 611, 158};
-constexpr SDL_Rect exitBounds{505, 640, 130, 25};
+// The reference scales the 70-unit footer width with the 390-unit headline list.
+constexpr int exitWidth = (70 * (articleBounds.w - 16) + 195) / 390;
+constexpr SDL_Rect exitBounds{articleBounds.x + articleBounds.w - exitWidth,
+                              articleBounds.y + articleBounds.h + 1, exitWidth, 15};
 constexpr std::uint32_t revealDuration = 2000;
 constexpr int rowPitch = listBounds.h / visibleStories;
 
@@ -43,6 +46,9 @@ struct NewsPage::State {
     PublicServerControls controls;
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
+    std::array<std::unique_ptr<ImageTexture>, 2> rowBackgrounds;
+    std::unique_ptr<ImageTexture> selectedBackground;
+    Rgb hoverBorder;
     const std::uint64_t revision, access;
     const std::vector<std::string> route;
     RemotePrincipal principal;
@@ -65,6 +71,7 @@ struct NewsPage::State {
         : renderer(r), shared(s), session(game),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
+          hoverBorder(s.assets->theme.color("PanelHighlightBorder").rgb()),
           revision(game.revision()), access(game.remoteAccessEpoch()),
           route(game.state() ? game.state()->route : std::vector<std::string>{}),
           exitLabel(text(catalog("return"), Style::Button, exitBounds)),
@@ -103,6 +110,14 @@ struct NewsPage::State {
     }
     void prepare(const std::shared_ptr<State> &owner) {
         const auto weak = std::weak_ptr(owner);
+        const auto &theme = shared.assets->theme;
+        const auto row = rowBounds(0);
+        const auto gradient = [&](std::string_view a, std::string_view b) {
+            return std::make_unique<ImageTexture>(renderer,
+                makeButtonBackground(row.w, row.h, theme.color(a), theme.color(b)));
+        };
+        rowBackgrounds = {gradient("DarkPanelA", "DarkPanelB"), gradient("DarkPanelB", "DarkPanelA")};
+        selectedBackground = gradient("PanelHighlightB", "PanelHighlightA");
         for (int i = 0; i < visibleStories; ++i) {
             headlines[i] = controls.add("news_item_" + std::to_string(i), rowBounds(i));
             headlines[i]->on(PointerAction::Up, [weak, i](Button &) {
@@ -134,7 +149,8 @@ struct NewsPage::State {
         article = std::make_unique<ScrollText>(renderer, shared.data, shared.assets->fonts, shared.assets->theme,
             controls.buttons(), *shared.resources, "news_details", articleBounds,
             WrappedTextInput{"", shared.locale, reference()},
-            ScrollBarText{scroll("scroll.up"), scroll("scroll.track"), scroll("scroll.down")});
+            ScrollBarText{scroll("scroll.up"), scroll("scroll.track"), scroll("scroll.down")},
+            ScrollTextOptions{.panelBackground = true});
         show(0);
     }
     template<class F> void perform(F operation) {
@@ -230,12 +246,23 @@ struct NewsPage::State {
         const bool clipped = SDL_RenderClipEnabled(&renderer);
         SDL_Rect previous{};
         if (!SDL_GetRenderClipRect(&renderer, &previous)) throw std::runtime_error(SDL_GetError());
+        Uint8 red, green, blue, alpha;
+        SDL_BlendMode blend;
+        if (!SDL_GetRenderDrawColor(&renderer, &red, &green, &blue, &alpha) ||
+            !SDL_GetRenderDrawBlendMode(&renderer, &blend))
+            throw std::runtime_error(SDL_GetError());
         struct Restore {
             SDL_Renderer &renderer;
             bool clipped;
             SDL_Rect bounds;
-            ~Restore() { SDL_SetRenderClipRect(&renderer, clipped ? &bounds : nullptr); }
-        } restore{renderer, clipped, previous};
+            Uint8 red, green, blue, alpha;
+            SDL_BlendMode blend;
+            ~Restore() {
+                SDL_SetRenderClipRect(&renderer, clipped ? &bounds : nullptr);
+                SDL_SetRenderDrawColor(&renderer, red, green, blue, alpha);
+                SDL_SetRenderDrawBlendMode(&renderer, blend);
+            }
+        } restore{renderer, clipped, previous, red, green, blue, alpha, blend};
         for (const auto &column : columns) {
             if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
             backgrounds.button(column.bounds, ButtonState::Normal);
@@ -244,8 +271,14 @@ struct NewsPage::State {
         for (std::size_t i = 0; i < reports.size(); ++i) {
             const auto &entry = reports[i];
             if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
-            backgrounds.button(headlines[i]->bounds, selected == entry.story ?
-                ButtonState::Highlighted : controls.buttons().state(headlines[i]));
+            const auto bounds = headlines[i]->bounds;
+            const auto &background = selected == entry.story ? selectedBackground : rowBackgrounds[(offset + i) % 2];
+            background->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+            if (controls.buttons().state(headlines[i]) == ButtonState::Highlighted) {
+                const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+                if (!SDL_SetRenderDrawColor(&renderer, hoverBorder.r, hoverBorder.g, hoverBorder.b, 255) ||
+                    !SDL_RenderRect(&renderer, &frame)) throw std::runtime_error(SDL_GetError());
+            }
             painter.draw(entry.date);
             painter.draw(entry.headline);
             if (entry.preview) painter.draw(*entry.preview, 175);

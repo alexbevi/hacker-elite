@@ -8,6 +8,7 @@
 namespace HackerElite {
 struct ScrollTextOptions {
     bool editable = false;
+    bool panelBackground = false;
 };
 enum class TextPublication { Committed, Preview, Reveal };
 class ScrollText {
@@ -48,6 +49,7 @@ private:
     TextRenderer _text;
     ButtonBackgrounds _backgrounds;
     Rgb _color, _highlight, _pressed;
+    std::optional<Rgb> _panelBorder;
     std::unique_ptr<ScrollBar> _scroll;
     std::unique_ptr<ScrollBarView> _view;
 };

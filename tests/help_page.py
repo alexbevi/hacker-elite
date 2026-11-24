@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
@@ -127,6 +128,14 @@ if __name__ == "__main__":
         variants(root, base)
         if not retail:
             fixtures(root, base)
+            if "--news" in sys.argv:
+                with ZipFile(root / "graphics.dat") as archive:
+                    theme = archive.read("graphics/theme.txt").decode("utf-8")
+                (root / "graphics/theme.txt").write_text(
+                    theme + "\nDarkPanelA 0.24 0.09 0.13\nDarkPanelB 0.02 0.10 0.18\n"
+                    "PanelHighlightA 0.16 0.31 0.52\nPanelHighlightB 0.42 0.12 0.48\n"
+                    "PanelBackgroundA 0.09 0.24 0.27\nPanelBackgroundB 0.17 0.11 0.44\n"
+                    "PanelBorder 0.23 0.59 0.72\n", encoding="utf-8")
             for name, width, height in [
                 ("userid", 220, 120),
                 ("proceed", 80, 15),

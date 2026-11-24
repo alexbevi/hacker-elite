@@ -221,6 +221,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto rail = button("scrollup news_scroll");
             const auto body = button("news_details box");
             const auto exit = button("news_exit");
+            const auto articleRail = button("scrolldown news_details");
             const auto dateHeader = button("news_date");
             const auto subjectHeader = button("news_subject");
             require(first->caption == caption(story.headline), "News changed saved headline order");
@@ -231,11 +232,32 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         dateHeader->bounds.y + dateHeader->bounds.h <= first->bounds.y &&
                         first->bounds.x == body->bounds.x && first->bounds.y == rail->bounds.y &&
                         first->bounds.x + first->bounds.w <= rail->bounds.x &&
-                        last->bounds.y + last->bounds.h <= body->bounds.y &&
-                        body->bounds.y + body->bounds.h <= exit->bounds.y,
-                    "News did not stack the scrolling headlines above the article and exit");
+                        last->bounds.y + last->bounds.h <= body->bounds.y,
+                    "News did not stack the scrolling headlines above the article");
+            require(exit->bounds.y == body->bounds.y + body->bounds.h + 1 && exit->bounds.h == 15 &&
+                        exit->bounds.x + exit->bounds.w == articleRail->bounds.x + articleRail->bounds.w,
+                    "Exit News is not anchored under the right edge of the article scrollbar");
             require(body->caption.empty(), "The reader starts with a selected article");
+            const auto nearThemeColor = [&](SDL_Surface &surface, int x, int y, std::string_view name) {
+                Uint8 red, green, blue, alpha;
+                check(SDL_ReadSurfacePixel(&surface, x, y, &red, &green, &blue, &alpha));
+                const auto expected = shared->assets->theme.color(name).rgb();
+                return std::abs(red - expected.r) <= 9 && std::abs(green - expected.g) <= 9 &&
+                       std::abs(blue - expected.b) <= 9;
+            };
             auto unselected = frame();
+            const auto second = button("news_item_1")->bounds;
+            require(nearThemeColor(*unselected, first->bounds.x + 1, first->bounds.y + 1, "DarkPanelB") &&
+                        nearThemeColor(*unselected, first->bounds.x + first->bounds.w - 2,
+                                       first->bounds.y + 1, "DarkPanelA") &&
+                        nearThemeColor(*unselected, second.x + 1, second.y + 1, "DarkPanelA"),
+                    "News rows lost their alternating corner gradients");
+            require(nearThemeColor(*unselected, body->bounds.x + 1, body->bounds.y + 1, "PanelBackgroundB") &&
+                        nearThemeColor(*unselected, body->bounds.x + body->bounds.w - 2,
+                                       body->bounds.y + 1, "PanelBackgroundA") &&
+                        nearThemeColor(*unselected, body->bounds.x + body->bounds.w / 2,
+                                       body->bounds.y, "PanelBorder"),
+                    "The article pane did not use the bordered panel gradient");
             click("news_item_0");
             require(body->caption.empty(), "Selecting a report skipped the reveal");
             const auto details = caption(*story.details);
@@ -246,6 +268,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(1400);
             require(body->caption == details, "The full report did not appear after two seconds");
             auto selected = frame();
+            require(nearThemeColor(*selected, first->bounds.x + 1, first->bounds.y + 1, "PanelHighlightA") &&
+                        nearThemeColor(*selected, first->bounds.x + first->bounds.w - 2,
+                                       first->bounds.y + 1, "PanelHighlightB"),
+                    "The selected headline did not use the panel highlight gradient");
             if (test == "default")
                 check(SDL_SaveBMP(selected.get(), utf8(root / "news-reader.bmp").c_str()));
             Uint8 red, green, blue, a;
@@ -266,6 +292,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             click("scrolldown news_scroll");
             require(first->caption == "Archive report 0" && body->caption == caption(*story.details),
                     "Scrolling one row reordered the archive or displaced the open article");
+            auto scrolled = frame();
+            require(nearThemeColor(*scrolled, first->bounds.x + 1, first->bounds.y + 1, "DarkPanelA"),
+                    "Scrolling changed the parity of the first archive row");
             click("scrolldown news_scroll");
             click("scrolldown news_scroll");
             require(first->caption == "Archive report 1" && last->caption == "Archive report 10",

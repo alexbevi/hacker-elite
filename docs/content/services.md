@@ -56,7 +56,8 @@ track. The article pane starts blank. Selecting a headline resets the article
 scrollbar and reveals the text over two seconds. The scrollbar uses the full
 article's length as the text appears. Selecting another headline starts a new
 reveal. New reports and expiry refresh the list while the article stays open.
-Exit News and Escape reopen the authenticated menu.
+Exit News sits one logical pixel below the article and aligns with the outer
+edge of its scrollbar. Exit News and Escape reopen the authenticated menu.
 
 C++ owns the reader, scrolling, selection and connection lifetime. The
 `remote.news.*` catalog entries supply its labels and empty states. Headlines
@@ -72,18 +73,25 @@ places the archive scrollbar beside the headline rows, then puts the article
 and Exit News below them. It starts with no selection and calculates its row
 count from the scaled height. The draw callback at `0x080a7400` adds the archive
 offset to the row index and draws the first line of multi-line articles below
-the subject. Click at `0x080a7930` resets the article scrollbar, measures the
-full text and registers a 2,000 ms caption change. `DrawDetails` at `0x080a7130`
-wraps the current caption. `EclRegisterAnimation` at `0x08178450` cancels a
+the subject. It swaps `DarkPanelA` and `DarkPanelB` at each successive archive
+index and uses `PanelHighlightA/B` for the selected row. `DrawDetails` at
+`0x080a7130` paints `PanelBackgroundA/B` and `PanelBorder` before wrapping the
+current caption. `create_stextbox` at `0x08054d30` includes the scrollbar in
+the supplied width. `NewsScreenInterface::Create` subtracts the scaled
+70-unit exit width from that right edge and places the 15-unit button one
+unit below the article. Click at `0x080a7930` resets the article scrollbar,
+measures the full text and registers a 2,000 ms caption change.
+`EclRegisterAnimation` at `0x08178450` cancels a
 previous caption change on the same control. `CompanyUplink::CreateNews` at
 `0x08103730` prepends stories. Hacker Elite uses its own desktop spacing and
 reveals whole graphemes to preserve Unicode.
 
 The `news-reader-contract` fixture opens saved deletion reports after the
 default and replacement [recent-hack rules](security.md#scheduled-recent-hack-updates).
-It checks the stacked layout, labels, the blank, partial and complete article
-frames, replacement of an active reveal, one-row scrolling, literal Unicode,
-denied access and return to the menu.
+It checks the footer anchor, labels, row and article gradients, and the
+blank, partial and complete article frames. It also exercises replacement of
+an active reveal, one-row scrolling, literal Unicode, denied access and return
+to the menu.
 It checks default and replacement [news retention](missions.md#type-8-housekeeping)
 with the reader open, including when a new report replaces an expired one at
 the same count.
