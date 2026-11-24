@@ -398,6 +398,7 @@ struct PlotHosts {
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
     bool campaignTraceEvidence = false;
+    bool campaignDeliveryReceipt = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -2016,6 +2017,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         {{"player", candidate.profile.registration.name}, {"units", std::int64_t(units)}})});
             }});
         }
+        if (capabilities.campaignDeliveryReceipt) {
+            hosts.push_back({"campaign_delivery_receipt", {String, String, String, String, String, Integer, String, Integer},
+                    Integer, [&](auto args) -> ScriptValue {
+                active();
+                MessageArguments details{{"coverage_kind", std::get<std::string>(args[4])},
+                    {"coverage", std::get<std::int64_t>(args[5])}, {"reader", std::get<std::string>(args[6])},
+                    {"payment", std::get<std::int64_t>(args[7])}};
+                return stageNotice(std::int64_t{0}, {std::get<std::string>(args[0]), sceneText(args[1], 127),
+                    sceneText(args[2], 127), sceneText(args[3], 16383, std::move(details))});
+            }});
+        }
         if (capabilities.agentPersonalDelivery) {
             hosts.push_back({"deliver_agent_mail", {Integer, String, Integer, String, String, String}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -2261,7 +2273,7 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
         requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
         requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18") ||
-        requirements.contains("plot-reply-v19");
+        requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20");
 }
 bool revelationReleased(const ContentSet &content, const SessionState &state) {
     for (const auto target : {outbreakTarget, plotSceneTarget}) {
@@ -2281,7 +2293,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool traceEvidence = selected.requirements.contains("plot-reply-v19");
+    const bool deliveryReceipt = selected.requirements.contains("plot-reply-v20");
+    const bool traceEvidence = deliveryReceipt || selected.requirements.contains("plot-reply-v19");
     const bool dataNotice = traceEvidence || selected.requirements.contains("plot-reply-v18");
     const bool orderedNotices = dataNotice || selected.requirements.contains("plot-reply-v17");
     const bool acceptsCampaignProgram = orderedNotices || selected.requirements.contains("plot-reply-v16");
@@ -2330,6 +2343,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .campaignContact = campaignContact,
                                      .orderedReplyNotices = orderedNotices,
                                      .campaignDataNotice = dataNotice, .campaignTraceEvidence = traceEvidence,
+                                     .campaignDeliveryReceipt = deliveryReceipt,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

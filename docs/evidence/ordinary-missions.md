@@ -4279,8 +4279,13 @@ the first decrypted file for each part and recognizes the reader separately.
 At the nine constructor sizes, 45 units gives 90 percent coverage. Replaying
 the Linux x87 operations and the macOS binary32 operations gives 33,700
 credits for those parts or 46,200 with the reader. These are arithmetic
-replays from the constructors and delivery checks. The positive branch credits
-the account and changes Neuromancer by -200.
+replays from the constructors and delivery checks. The Linux decompilation
+at revision `1792877132011:57ded7a6:28` shows the positive
+branch assembling its employer receipt from `0x0812fc98` and sending it
+before `Person::ChangeBalance` and the −200 Neuromancer change. The receipt
+uses a dedicated clause for exactly 100 percent. For other values it reports
+`(percent / 10) * 10`. It acknowledges the reader or explains its absence
+and distinguishes a full 50,000-credit award from the calculated award.
 `Person::Update` at `0x08163a20` removes the reported assignment after a true
 return. This branch applies no Uplink rating change. The branch sets bit
 `0x400` and schedules type 13 seven days from completion.
@@ -4292,9 +4297,10 @@ now settles objective 10 through the same owners. Its filename parser ignores a
 fragment when integer conversion fails. The native branch uses the parsed
 integer without checking the conversion result. The directory check covers a
 malformed title, an encrypted first copy, a readable duplicate and a
-reader-only retry. It checks 33,700 credits without the reader and 46,200
-with it after reopening the pending report. The journey then reopens the
-paid save and checks the five status changes, an affected company's new
+reader-only retry. It checks receipts for 33,700 credits without the reader
+and 46,200 with it, plus the 50,000-credit wording using a synthetic tenth
+part. The journey reopens the pending report and the paid save, then
+checks the five status changes, an affected company's new
 administrator, one news item and the consumed deadline.
 
 <a id="campaign-infection-objective"></a>

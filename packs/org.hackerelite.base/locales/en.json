@@ -155,6 +155,11 @@
     "plot.directory.paid": "Directory delivery accepted",
     "plot.directory.paid-with-reader": "The fragments and reader were accepted. Your account statement shows the delivery credit.",
     "plot.directory.paid-without-reader": "The fragments were accepted. Your account statement shows the credit for the data received.",
+    "plot.directory.delivery-summary": {
+      "format": "icu-mf1",
+      "text": "{coverage_kind, select, complete{You recovered nearly all of the directory entries.} other{You recovered about {coverage,number} percent of the directory.}}\n\n{reader, select, included{The reader was included, so your award includes the 12,500 credit bonus.} other{The delivery did not include a readable copy of the reader.}}\n\n{payment, plural, =50000{We credited the full 50,000 credit award to your account.} other{We credited {payment,number} of the advertised 50,000 credits to your account.}}",
+      "arguments": {"coverage_kind": "string", "coverage": "integer", "reader": "string", "payment": "integer"}
+    },
     "plot.directory.receipt": "Directory delivery award",
     "plot.directory.losses-headline": "Uplink reports five deaths",
     "plot.directory.losses-details": "Uplink has marked five more people deceased after an internal review.",

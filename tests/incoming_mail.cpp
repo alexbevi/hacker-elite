@@ -108,12 +108,16 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.account.balance == settled.account.balance + 71 &&
                 resumed.mail->uplinkScore == settled.mail->uplinkScore + 3 &&
                 resumed.mail->neuromancerScore == settled.mail->neuromancerScore + 5 &&
-                resumed.progress->completedObjectives.contains(18) && resumed.messages.size() >= settled.messages.size() + 3 &&
+                resumed.progress->completedObjectives.contains(18) && resumed.messages.size() >= settled.messages.size() + 4 &&
                 resumed.messages[settled.messages.size()].subject.key == "org.example.flow:objective" &&
                 resumed.messages[settled.messages.size() + 1].subject.key == "org.example.flow:receipt" &&
                 resumed.messages[settled.messages.size() + 1].body.arguments ==
                     MessageArguments{{"player", resumed.profile.registration.name}, {"units", std::int64_t(37)}} &&
-                resumed.messages[settled.messages.size() + 2].subject.key == "org.hackerelite.base:mail.uplink.subject",
+                resumed.messages[settled.messages.size() + 2].body.key == "org.example.flow:delivery-summary" &&
+                resumed.messages[settled.messages.size() + 2].body.arguments == MessageArguments{
+                    {"coverage_kind", std::string("partial")}, {"coverage", std::int64_t(61)},
+                    {"reader", std::string("alternate")}, {"payment", std::int64_t(71)}} &&
+                resumed.messages[settled.messages.size() + 3].subject.key == "org.hackerelite.base:mail.uplink.subject",
             "The selected campaign credit, scores or objective were discarded on ordinary mail fallthrough");
     const auto completed = resumed;
     send("Hold this request");

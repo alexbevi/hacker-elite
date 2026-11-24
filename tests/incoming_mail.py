@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v19', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v20', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -66,6 +66,9 @@ def fixtures(root, base):
         'brief': {'format': 'icu-mf1', 'text': 'Report back to {contact}.', 'arguments': {'contact': 'string'}},
         'data-report': {'format': 'icu-mf1', 'text': '{player}, your delivery contains {units,number,::precision-integer group-off} Gq.',
                         'arguments': {'player': 'string', 'units': 'integer'}},
+        'delivery-summary': {'format': 'icu-mf1',
+                             'text': 'Survey {coverage_kind}, {coverage,number}% covered. Reader {reader}. Payment {payment,number}.',
+                             'arguments': {'coverage_kind': 'string', 'coverage': 'integer', 'reader': 'string', 'payment': 'integer'}},
     }})
     (folder / reply['script']).write_text("""return {handle=function(date, recipient, body)
         if recipient ~= "dispatch@survey.net" then return false end
@@ -88,7 +91,9 @@ def fixtures(root, base):
             assert(host.campaign_log_count("absent") == -1)
             assert(not host.campaign_has_news(2, "Nobody", "absent"))
             host.notice(0, recipient, key .. "employer", key .. "objective", key .. "receipt")
-            local notice = host.campaign_data_notice(recipient, key .. "employer", key .. "receipt", key .. "data-report", 37)
+            host.campaign_data_notice(recipient, key .. "employer", key .. "receipt", key .. "data-report", 37)
+            local notice = host.campaign_delivery_receipt(recipient, key .. "employer", key .. "receipt",
+                key .. "delivery-summary", "partial", 61, "alternate", 71)
             host.publish_notice(notice)
             host.credit_player(71, "org.example.flow:receipt")
             host.change_player_score("uplink", 3)

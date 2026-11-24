@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v19`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v20`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -1275,12 +1275,21 @@ The default rule checks objective 10 at the bank captured on the assignment.
 It reads the first unencrypted file for each numbered fragment and recognizes
 the unencrypted reader separately. A bank with no readable fragment gets a
 retry. The reader alone gets its own retry. The rule uses the runtime's
-extended arithmetic for the two native truncations, credits the account, and
-applies a −200 Neuromancer delta with zero Uplink change. It leaves the files
-in place. Settlement removes the assignment, sets its completion bit, replies
-to the Player and schedules [scene (13, 1)](sessions.md#campaign-agent-status)
-seven days later. Runtime v400 adds the claim query and the extended
-arithmetic bindings to v13 replies.
+extended arithmetic for the two native truncations. The receipt uses
+`plot.directory.delivery-summary` to report coverage rounded down to tens,
+reader inclusion and the credited amount. An unrounded 100 percent and a
+50,000-credit payment each have their own wording. The rule publishes the
+receipt before crediting the account and applying a −200 Neuromancer delta.
+Settlement keeps the files, removes the assignment, records completion and
+schedules [scene (13, 1)](sessions.md#campaign-agent-status) seven days later.
+
+Runtime v400 adds the claim query and extended arithmetic to v13 replies.
+`plot-reply-v20` inherits v19 in runtime v439 and adds
+`campaign_delivery_receipt(sender, sender_key, subject_key, body_key, coverage_kind, coverage, reader, payment)`.
+It stages a Player notice with strings `coverage_kind` and `reader` and
+integers `coverage` and `payment` as named body arguments. The caller selects
+the values and can pass the returned notice ID to `publish_notice`. Older
+directory receipt keys remain renderable for saved mail.
 [Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs

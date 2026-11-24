@@ -61,7 +61,7 @@ local function award(units, reader)
     local percent = truncate(multiply(divide(integer(units), integer(50)), hundred))
     local credits = truncate(multiply(divide(integer(percent), hundred), integer(37500)))
     if reader then credits = credits + 12500 end
-    return (credits // 100) * 100
+    return (credits // 100) * 100, percent
 end
 
 local function delivery_address(recipient, body)
@@ -347,9 +347,13 @@ local function handle(date, recipient, body)
     if units == 0 then
         host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
             prefix .. (reader and "reader-only" or "no-data"))
-    elseif host.complete_special_award(10, award(units, reader), 0, -200, prefix .. "receipt") then
-        host.notice(0, recipient, prefix .. "desk", prefix .. "paid",
-            prefix .. (reader and "paid-with-reader" or "paid-without-reader"))
+    else
+        local credits, percent = award(units, reader)
+        local notice = host.campaign_delivery_receipt(recipient, prefix .. "desk", prefix .. "paid",
+            prefix .. "delivery-summary", percent == 100 and "complete" or "partial", (percent // 10) * 10,
+            reader and "included" or "missing", credits)
+        host.publish_notice(notice)
+        assert(host.complete_special_award(10, credits, 0, -200, prefix .. "receipt"))
         host.schedule_scene(date + 7 * 86400, 13, 1)
     end
     return true

@@ -294,8 +294,9 @@ and nine encrypted parts. The source for part 4 remains unverified.
 The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
 the seven-day deadline across saves. The default dispatch now issues the
 delivery assignment, server and access grant. [Delivery settlement](content/mail.md#directory-delivery-claims)
-checks the saved bank when the employer receives a matching claim. It saves
-the award and rating change. The [seven-day follow-up](content/sessions.md#campaign-agent-status)
+checks the saved bank when the employer receives a matching claim. The receipt
+reports coverage, reader delivery and payment before settlement. The
+[seven-day follow-up](content/sessions.md#campaign-agent-status)
 changes five statuses and publishes one news item. The
 [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus.

@@ -1512,10 +1512,35 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(readerEntry != comparisonBank.entries().end() && comparisonBank.erase((*readerEntry)->id),
                 "Cannot isolate the no-reader award");
         const auto &pendingDraft = unpaid.mail->pending.front().draft;
+        const auto checkReceipt = [&](const SessionState &result, std::int64_t coverage, std::int64_t credits,
+                                      const char *kind, const char *reader) {
+            require(result.messages.size() > unpaid.messages.size(), "Directory claim did not send a receipt");
+            const auto &receipt = result.messages[unpaid.messages.size()];
+            require(receipt.sender == contact && receipt.body.key == "org.hackerelite.base:plot.directory.delivery-summary" &&
+                        receipt.body.arguments == MessageArguments{{"coverage_kind", std::string(kind)}, {"coverage", coverage},
+                            {"reader", std::string(reader)}, {"payment", credits}},
+                    "First settlement notice lost its coverage, reader or payment details");
+            return formatSessionText(*f.shared->content, "en", receipt.body);
+        };
         require(runPlotReply(*f.shared->content, fragmentsOnly, contact, pendingDraft).handled &&
-                    fragmentsOnly.account.balance == unpaid.account.balance + 33700 &&
-                    fragmentsOnly.messages.back().body.key == "org.hackerelite.base:plot.directory.paid-without-reader",
+                    fragmentsOnly.account.balance == unpaid.account.balance + 33700,
                 "Nine fragments without the reader did not earn the standalone data award");
+        const auto fragmentsReceipt = checkReceipt(fragmentsOnly, 90, 33700, "partial", "missing");
+        require(fragmentsReceipt.find("90 percent") != std::string::npos &&
+                    fragmentsReceipt.find("33,700") != std::string::npos &&
+                    fragmentsReceipt.find("did not include") != std::string::npos,
+                "The rendered partial receipt lost the coverage, lower award or missing reader");
+
+        auto fullDelivery = unpaid;
+        auto &fullBank = *std::ranges::find(fullDelivery.hosts, deliveryAddress, &SessionHost::address)->files;
+        require(fullBank.insert({"Uplink_Agent_Data 4.dat", 1, 5, 0, 0, 1, 0}).has_value(),
+                "Cannot stage a synthetic tenth fragment");
+        require(runPlotReply(*f.shared->content, fullDelivery, contact, pendingDraft).handled &&
+                    fullDelivery.account.balance == unpaid.account.balance + 50000,
+                "Ten fragments with the reader did not earn the full award");
+        const auto fullReceipt = checkReceipt(fullDelivery, 100, 50000, "complete", "included");
+        require(fullReceipt.find("nearly all") != std::string::npos && fullReceipt.find("50,000 credit award") != std::string::npos,
+                "The rendered full receipt lost the full-coverage or full-award wording");
 
         auto payment = settling.prepareWorldUpdate();
         require(saved.sameWorld(unpaid), "Directory payment published during preparation");
@@ -1526,9 +1551,11 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     saved.mail->neuromancerScore == unpaid.mail->neuromancerScore - 200 &&
                     saved.progress->legacySpecialMask() == (unpaid.progress->legacySpecialMask() | (1 << 10)) &&
                     std::ranges::none_of(saved.missions, directoryAssignment) && saved.mail->pending.empty() &&
-                    saved.messages.back().body.key == "org.hackerelite.base:plot.directory.paid-with-reader" &&
                     *saved.findHost(deliveryAddress)->files == deliveredFiles,
                 "Directory claim lost its selective award, ratings, recording, or delivered files");
+        const auto paidReceipt = checkReceipt(saved, 90, 46200, "partial", "included");
+        require(paidReceipt.find("12,500 credit bonus") != std::string::npos && paidReceipt.find("46,200") != std::string::npos,
+                "The rendered receipt lost the reader bonus or resulting award");
         const PlotSceneEvent followUp{saved.date + 7 * 86400, unpaid.worldSchedule->nextSequence, 13, 1};
         const auto matchesFollowUp = [&](const WorldEvent &event) {
             return event.plot == PlotScene{followUp.act, followUp.scene} &&
