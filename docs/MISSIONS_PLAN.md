@@ -43,7 +43,9 @@ and [financial missions](evidence/financial-missions.md).
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs. The
-  [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
+  [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
+  matches their admission, paired log flags and counters.
+  The [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
   [housekeeping and interest comparison](evidence/session-start-date.md#comparing-housekeeping-and-interest-during-warm-up)
   checks weekly removals and the pre-registration interest deadline. The

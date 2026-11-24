@@ -803,9 +803,33 @@ the deletion target in the March 1 sweep, before that sweep's
 increments came from the theft targets. These reads used macOS revision
 `1792887617858:2b0e7620:3`.
 
-The capture traces the native counter changes back to their originating
-attempts. The two openings still need a matched replay of the NPC and
-breach inputs to compare complete effects.
+#### Matching the three confirmed breaches
+
+Another windowed capture reproduced the same draw stream and tracked writes
+to the suspicion field at `0x1000ebd40`. In all three log pairs, the NPC
+attempt moved both copies from 0 to 1. The breach sweep later in that
+world update moved both to 2. The next sweep moved both to 3. The probe
+read the inputs and effects of the confirmed-breach call to `0x1000f6e80`
+at `0x1000da281` and `0x1000da286`. Each target was a running ordinary type-2 computer.
+Each log identified the NPC who had attempted the mission.
+
+The deletion target had trace action 5, below the investigation gate of 8.
+The two theft targets had action 9. Their chance draws at `0x1000f6f15`
+returned 85 and 64, outside the qualifying range of 0 through 29. The
+three confirmed-breach calls added no news or offers. Each incremented
+the recent and current-period counts by one.
+
+A temporary standalone probe used the captured dates, target type, action,
+log slots and suspicion 2 inputs with synthetic identities. It supplied the
+recorded chance results to the normal world-update path. All three cases
+matched the paired suspicion 3, counter increments and unchanged news and
+offer counts. The probe checked that the prepared update left the live
+state untouched until commit. Each overdue standalone update ran a second
+sweep under the Linux scheduler rule and advanced the stored deadline
+twice by eight hours. The consumed row produced one result across both
+passes. The retail macOS update ran one sweep. Complete NPC route effects,
+the earlier credential resets and other breach inputs still need a
+matched replay.
 
 #### Comparing housekeeping and interest during warm-up
 

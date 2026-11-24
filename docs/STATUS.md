@@ -200,7 +200,9 @@ and [test-selection policy](TESTING.md).
   matches all four callbacks on the captured counters. The
   [native attempt capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces all three counter increments to separate breach checks of NPC logs.
-  The two openings still need a matched replay of NPC and breach effects.
+  The [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
+  matches the final log flags, counter increments and investigation gates.
+  Complete NPC routes and the earlier credential resets still need matched inputs.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due
