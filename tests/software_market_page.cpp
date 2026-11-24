@@ -214,10 +214,20 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Analyser did not draw the mounted endpoint images at their decoded size");
             advance(3000);
             const auto scanningBlue = centerBlue(*monitorBadge);
+            const auto checkBadgeBorder = [&](const Button &control) {
+                if (!retail.empty()) return;
+                const auto bounds = control.bounds;
+                const auto keyBlue = shared->assets->theme.color("Background").rgb().b;
+                require(blueAt(bounds.x + 1, bounds.y + 1) != keyBlue &&
+                            blueAt(bounds.x + 6, bounds.y + 6) == keyBlue,
+                        "Analyser did not clear only the edge-connected background pixels");
+            };
+            checkBadgeBorder(*monitorBadge);
             require(proxy->caption == "Scanning..." && proxy->tooltip.empty(),
                     "Analyser revealed security before the whole-second threshold");
             advance(1000);
             const auto activeBlue = centerBlue(*monitorBadge);
+            checkBadgeBorder(*monitorBadge);
             require(proxy->caption == "Proxy" && proxy->tooltip == "Proxy / Active" &&
                         firewall->caption == "Firewall" && monitorBadge->caption == "Monitor" &&
                         monitorBadge->tooltip == "Monitor / Active" &&
@@ -322,6 +332,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             session.commitSecurity(change);
             advance(4000);
             const auto inactiveBlue = centerBlue(*monitorBadge);
+            checkBadgeBorder(*monitorBadge);
             require(monitorBadge->tooltip == "Monitor / Disabled" &&
                         (retail.empty() ? inactiveBlue == 75 : inactiveBlue != activeBlue),
                     "Analyser refresh did not redraw the disabled system");

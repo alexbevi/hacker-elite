@@ -138,13 +138,21 @@ toolbar follow-up, with no unsaved edits.
 The Linux disassembly assigns the 40×40 `analyser/localhost.tif` and
 `remotehost.tif` images with their `_h` and `_c` states. The 32×32 devices
 start with `unknown.tif` and use `secure.tif` and `nonsecure.tif` state
-sets after the scan. At 0x08063a1d the update branches on the enabled and
+sets after the scan. In revision `1792877132011:57ded7a6:15`, `Update` assigns
+these badges through `button_assignbitmaps_blend` at `0x08053120`. That routine
+sets full alpha and calls `Image::SetAlphaBorder` at `0x08175000` with the theme
+`Background` RGB and zero alpha. `SetAlphaBorderRec` at `0x08174e80` follows
+four adjacent pixels with the exact RGB from each edge. Enclosed pixels of the
+same color stay opaque. The default retail theme uses black for this key. The
+local and remote endpoint icons use the opaque bitmap path.
+At `0x08063a1d` the update branches on the enabled and
 bypassed bytes. At 0x08063aa0 it calls `SecuritySystem::GetName` for the
 caption. Numeric levels belong to the
 [remote Security page](criminal-authentication.md#remote-security-settings).
 
 [ConnectionAnalysisPane](../../src/app/connection_analysis_pane.cpp) prepares
-these images from the mounted graphics archive. The standalone panel uses a
+these images from the mounted graphics archive and clears edge-connected
+background pixels before uploading the badge textures. The standalone panel uses a
 292×386 frame, evenly spaced devices, an alternating final caption and an
 animated white route with a red outline for the monitored device. State
 tooltips pair names with active, disabled or bypassed status. The pane reads
@@ -159,7 +167,8 @@ pressed and selected pixels with distinct images and checks the click action.
 
 The [software market fixture](../../tests/software_market_page.cpp) checks
 purchase, pane replacement, scan reveal, decoded image pixels, disconnect
-and saved ownership.
+and saved ownership. It uses a non-black theme key and checks that the badge
+corners show the panel while an enclosed pixel of the same RGB stays opaque.
 
 ## Bypass tasks
 

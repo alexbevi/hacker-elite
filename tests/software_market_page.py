@@ -139,11 +139,18 @@ if __name__ == "__main__":
                 ("localhost", 40, 150), ("remotehost", 40, 180), ("unknown", 32, 110),
                 ("secure", 32, 230), ("nonsecure", 32, 75),
             ]:
+                pixels = bytearray(bytes((30, 60, blue)) * size * size)
+                if size == 32:
+                    # The fixture theme uses RGB (0.1, 0.2, 0.3) as its background key.
+                    key = bytes((26, 51, 77))
+                    for y in range(size):
+                        for x in range(size):
+                            if x < 2 or y < 2 or x >= size - 2 or y >= size - 2 or (x, y) == (6, 6):
+                                offset = (y * size + x) * 3
+                                pixels[offset:offset + 3] = key
                 suffixes = ("",) if name == "unknown" else ("", "_h", "_c")
                 for suffix in suffixes:
-                    (analyser / f"{name}{suffix}.tif").write_bytes(
-                        tiff(size, size, 3, bytes([30, 60, blue]) * size * size)
-                    )
+                    (analyser / f"{name}{suffix}.tif").write_bytes(tiff(size, size, 3, bytes(pixels)))
             software = root / "graphics/software"
             software.mkdir(exist_ok=True)
             for name, size in [

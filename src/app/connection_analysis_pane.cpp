@@ -39,6 +39,37 @@ void stroke(SDL_Renderer &renderer, Rgb color) {
 SDL_FRect frame(SDL_Rect bounds) {
     return {float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
 }
+void clearIconBorder(Image &image, Rgb background) {
+    image.setAlpha(1.f);
+    const std::size_t width = image.width;
+    const std::size_t height = image.height;
+    std::vector<std::size_t> pending;
+    const auto clearPixel = [&](std::size_t index) {
+        auto *pixel = image.rgba.data() + index * 4;
+        if (pixel[3] && pixel[0] == background.r && pixel[1] == background.g && pixel[2] == background.b) {
+            pixel[3] = 0;
+            pending.push_back(index);
+        }
+    };
+    for (std::size_t x = 0; x < width; ++x) {
+        clearPixel(x);
+        clearPixel((height - 1) * width + x);
+    }
+    for (std::size_t y = 0; y < height; ++y) {
+        clearPixel(y * width);
+        clearPixel(y * width + width - 1);
+    }
+    while (!pending.empty()) {
+        const auto index = pending.back();
+        pending.pop_back();
+        const auto x = index % width;
+        const auto y = index / width;
+        if (x > 0) clearPixel(index - 1);
+        if (x + 1 < width) clearPixel(index + 1);
+        if (y > 0) clearPixel(index - width);
+        if (y + 1 < height) clearPixel(index + width);
+    }
+}
 void dashedLine(SDL_Renderer &renderer, SDL_Point a, SDL_Point b, unsigned phase) {
     constexpr int period = 8;
     const int dx = (b.x > a.x) - (b.x < a.x);
@@ -63,16 +94,19 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
       _closeLabel(text("title", heading)) {
     if (!shared.resources)
         throw std::logic_error("Connection Analysis requires its graphics resources");
-    const auto load = [&](std::string_view name, std::string_view suffix) {
+    const auto background = shared.assets->theme.color("Background").rgb();
+    const auto load = [&](std::string_view name, std::string_view suffix, bool securityBadge) {
         const auto path = "graphics/analyser/" + std::string(name) + std::string(suffix) + ".tif";
-        return std::make_unique<ImageTexture>(renderer, decodeTiff(shared.resources->read(path), path));
+        auto image = decodeTiff(shared.resources->read(path), path);
+        if (securityBadge) clearIconBorder(image, background);
+        return std::make_unique<ImageTexture>(renderer, image);
     };
     constexpr std::array names{"localhost", "remotehost", "secure", "nonsecure"};
     constexpr std::array suffixes{"", "_h", "_c"};
     for (std::size_t i = 0; i < names.size(); ++i)
         for (std::size_t state = 0; state < suffixes.size(); ++state)
-            _icons[i][state] = load(names[i], suffixes[state]);
-    _unknown = load("unknown", "");
+            _icons[i][state] = load(names[i], suffixes[state], i >= 2);
+    _unknown = load("unknown", "", true);
 
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     for (std::size_t i = 0; i < ids.size(); ++i)
