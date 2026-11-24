@@ -1950,6 +1950,43 @@ offer in standalone and a type-1 theft offer in macOS. Standalone attempts
 used six draws in one callback. macOS used 47 in three. The remaining
 coupled comparison needs matched Agent, offer and attempt inputs.
 
+##### Tracing the first NPC handoff to the board
+
+The captured calendar and delays put the first productive dispatch on
+sweep 5 in both runs, for the 25 February 08:00 notification. At the
+offer scan on 28 February at 00:09:01, macOS selected a rank-10 Agent
+from 28 candidates. Standalone selected a rank-6 Agent from 29. The
+macOS board held 25 offers and the standalone board held 24.
+
+A probe at `c24c0209` used the fifth-dispatch board from the
+[macOS uptake capture](#matching-the-retail-npc-uptake-decisions) and
+the board read before the matching standalone publication. It ran
+`NpcMissionDispatchRule::chooseMission` with all eight combinations of
+the two boards, the two selected Agent ranks and the two recorded sets
+of variance draws. The scan date and notification deadline were the
+same in every combination. An independent calculation applied the
+seven-day and rank gates, sorted by difficulty while preserving board
+order for ties, and checked the chosen offer against the rule.
+
+| Board | Eligible offers at rank 10 | Eligible offers at rank 6 | First eligible difficulty-2 offer |
+| --- | ---: | ---: | --- |
+| macOS | 7 | 4 | Type 1, theft |
+| Standalone | 5 | 5 | Type 2, deletion |
+
+Every combination drew index zero in the filtered, difficulty-ordered
+list. The macOS list put theft ahead of deletion at difficulty 2. The
+standalone list put deletion ahead of its two thefts at that difficulty.
+Each board therefore produced its observed handoff with either selected
+rank and either set of draws. The instrumented opening also reproduced
+the prior 80,809 draw requests and the first-save checkpoint.
+
+This locates the first handoff difference in the board presented to the
+callback. The [initial-batch replay](#replaying-the-complete-initial-batch)
+and the [generated board replay](#carrying-the-generated-board-into-npc-uptake)
+match the retail board and its first handoffs when supplied captured
+generation inputs. Carrying those matched inputs through continuous world
+construction and the remaining warm-up still needs verification.
+
 ### Opening notifications and object updates
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

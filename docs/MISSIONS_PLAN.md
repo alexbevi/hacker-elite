@@ -127,7 +127,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all 136 recurring notifications in order and by sweep and deadline
   with one pass. Supplying the [captured NPC delays and opening campaign hour](evidence/session-start-date.md#matching-npc-attempt-deadlines-during-warm-up)
   matches all 162 dispatch positions and all 11 pending kind-and-deadline
-  entries. Only 10 of the 27 handoffs agree on mission type. The coupled
+  entries. Only 10 of the 27 handoffs agree on mission type. The
+  [first-handoff replay](evidence/session-start-date.md#tracing-the-first-npc-handoff-to-the-board)
+  reproduces the theft and deletion choices from their respective boards
+  with either Agent rank and either set of variance draws. The coupled
   callback state and draw spans still require matched starting inputs.
   The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
   matches the account and inbox effects for all 30 native payers. The
