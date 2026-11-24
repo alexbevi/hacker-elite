@@ -1322,8 +1322,9 @@ The [selected expiry rule](../content/missions.md#type-8-housekeeping)
 now requests both cutoffs in the existing scheduled transaction. Tests cover
 the exact age limit, visible/original date disagreements, compaction, and
 default and replacement retention across two saved boundaries. The same
-news reader shows the two outcomes using the committed archive. The remaining
-opening simulation is outside this check.
+news reader shows the two outcomes using the committed archive. The
+[retail opening replay](session-start-date.md#matched-retail-housekeeping-replay)
+compares five housekeeping callbacks on captured board, news and log dates.
 
 ## MS6a assigned-mission failure
 

@@ -802,8 +802,34 @@ cursor unchanged and queued 24 March at midnight. The last sweep ran
 on 23 March at 21:54:01. The separate [first-save check](#checks-and-limits)
 verifies that registration opens the 3,000-credit account with the
 scheduled March deadline intact. The [interest comparison](#comparing-unregistered-player-deadlines-and-interest)
-checks the native empty-account path. Matched native housekeeping effects
-remain open.
+checks the native empty-account path.
+
+#### Matched retail housekeeping replay
+
+A windowed LLDB capture at seed 123456 recorded the five type-8 visits in
+macOS 1.6.9. The capture reproduced the earlier 86,354 draw records byte for
+byte. It read each computer's two log arrays around the call at
+`0x100145744` and return at `0x100145749`, keeping both dates and slot order.
+At `0x10014578b` it captured the Uplink offer and news lists in list order.
+Their heads are at Uplink `+0x190` and `+0x208`, and the dates are at Mission
+`+0x180` and News `+0x28`. The probe read the lists again at scheduler return
+`0x100142973`. These fields were checked against macOS revision
+`1792887617858:2b0e7620:3`.
+
+The first four native board counts stayed at 20, 27, 31 and 34 respectively.
+The fifth pass removed nine offers, leaving 28 of 37. News counts were
+0, 1, 3, 3 and 3 and remained unchanged. The 3,200 visible log entries
+kept the same paired dates in slot order across 1,946 bank visits. No
+captured bank had a log old enough to expire or a hole to compact. Each
+event used zero RNG draws and advanced its stored deadline by seven days.
+
+A temporary standalone probe passed the captured dispatch dates, dated rows
+and paired log slots to the base `MissionExpiry` rule with synthetic text
+and stable per-snapshot IDs. It matched the retained offer and news order,
+all 613 nonempty bank snapshots, the five successor deadlines and zero RNG
+consumption. This replay compares the housekeeping inputs and effects.
+The [scheduled synthetic checks](ordinary-missions.md#type-8-log-and-news-housekeeping)
+cover expired news rows, expired logs and compaction.
 
 #### Comparing breach checks, deadlines and monthly notices
 
@@ -953,8 +979,10 @@ campaign event uses the scene dispatcher at `0x100147c30`.
 The [monthly fee replay](#monthly-membership-fee) compares the March
 balances, paired logs and delivered notices under matched inputs. The
 [empty Player lists](#comparing-unregistered-player-deadlines-and-interest)
-match through all assigned-deadline and interest visits. Comparing the
-other callback effects still requires matching their starting worlds.
+match through all assigned-deadline and interest visits. The
+[housekeeping replay](#matched-retail-housekeeping-replay) uses the captured
+native board, news and log dates. Comparing the other callback effects still
+requires matching their starting worlds.
 
 ### Opening notifications and object updates
 
