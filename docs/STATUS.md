@@ -222,6 +222,8 @@ and [test-selection policy](TESTING.md).
   delivers the program, deposit, assignment and two-minute deadline for
   Arunmor's counteroffer. An eligible reply pays the reward, copies the
   attached version into Faith, records objective 0 and schedules Act 3.
+  ARC's settlement now pays and records objective 5 after a positive infection,
+  selects ARC, and schedules the same Act 3 entry through its own deadline draw.
   The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
   now shuts down a clean target, publishes the report and sets Faith 0.2
   before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)

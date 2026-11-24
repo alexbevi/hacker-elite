@@ -1038,6 +1038,78 @@ void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const
     require(!replay.handled && !replay.retain && restored.sameWorld(world), "Arunmor paid the same offer twice");
 }
 
+void verifyArcSettlement(const ContentSet &content, const SessionState &world, const FileData &program) {
+    const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
+    const auto site = std::ranges::find(world.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+    const auto assignment = std::ranges::find(world.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission);
+    require(site != world.companyWorld->computers.end() && assignment != world.missions.end(),
+            "The ARC settlement fixture lacks its target or assignment");
+    const auto arunmorLaunch = campaignEvent(world, {2, 2});
+    const auto counteroffer = campaignEvent(world, {2, 3});
+    const auto ack = [](const SessionMessage &message) {
+        return message.sender == "internal@ARC.net" && message.subject.key == "org.hackerelite.base:plot.maiden-flight.arc-accepted";
+    };
+    SessionMail mail(content);
+    const auto deliver = [&](const SessionState &input) {
+        auto sent = mail.prepareSend(input, reply, "en");
+        require(sent.outcome == MailAdmission::Queued, "ARC settlement reply was not queued");
+        const auto submission = sent.state.mail->pending.back().id;
+        auto delivered = mail.prepare(sent.state).state;
+        require(std::ranges::none_of(delivered.mail->pending, [&](const auto &item) { return item.id == submission; }),
+                "ARC did not consume its campaign reply");
+        return delivered;
+    };
+    const auto clean = deliver(world);
+    require(clean.plotPhase == world.plotPhase && clean.account == world.account && clean.missions == world.missions &&
+                clean.messages == world.messages && clean.worldSchedule == world.worldSchedule && clean.randomSeed == world.randomSeed,
+            "ARC credited a claim against a clean target");
+
+    auto missing = world;
+    missing.plotPhase = PlotScene{2, 3};
+    std::ranges::find(missing.companyWorld->computers, site->address, &SessionComputer::address)->name = "Unavailable Arunmor target";
+    const auto unavailable = deliver(missing);
+    require(unavailable.plotPhase == missing.plotPhase && unavailable.missions == missing.missions &&
+                unavailable.account == missing.account && unavailable.worldSchedule == missing.worldSchedule &&
+                unavailable.messages.size() == missing.messages.size() + 1 &&
+                unavailable.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+            "ARC did not report a missing target before settlement");
+
+    auto infected = world;
+    require(runPlotProgram(content, infected, site->address, program, PlotTrace::Idle).ran &&
+                infected.findComputer(site->address)->revelationVersion == program.version,
+            "The delivered ARC program did not produce the settlement evidence");
+    SessionRandom random(infected.randomSeed);
+    const auto successor = infected.date + 3600 * (2 + random.draw(0, 5));
+    const auto scoreDelta = static_cast<std::int32_t>(assignment->difficulty);
+    const auto paid = deliver(infected);
+    require(paid.plotPhase == PlotScene{2, 4} && paid.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                paid.campaignProgramVersion("revelation") == 1.0f && paid.campaignProgramVersion("faith") == 0.1f &&
+                paid.account.balance == infected.account.balance + assignment->payment &&
+                paid.mail->uplinkScore == infected.mail->uplinkScore + scoreDelta &&
+                paid.mail->neuromancerScore == infected.mail->neuromancerScore - scoreDelta &&
+                paid.progress->completedObjectives.contains(5) && paid.missions.size() + 1 == infected.missions.size() &&
+                std::ranges::none_of(paid.missions, [&](const auto &mission) { return mission.id == assignment->id; }) &&
+                std::ranges::count_if(paid.messages, ack) == 1 && paid.randomSeed == random.state() &&
+                campaignEvent(paid, {3, 1}).date == successor && campaignEvent(paid, {2, 2}) == arunmorLaunch &&
+                campaignEvent(paid, {2, 3}) == counteroffer,
+            "ARC did not settle the earned objective and save its one-draw successor alongside the pending scenes");
+    auto restored = decodeSessionRecord(encodeSessionRecord(paid, content), paid.profile, content);
+    selectPlotSceneDispatch(content, *restored.worldSchedule);
+    require(restored.sameWorld(paid), "ARC settlement changed on reload");
+    const auto replay = deliver(restored);
+    require(replay.plotPhase == restored.plotPhase && replay.account == restored.account &&
+                replay.messages == restored.messages && replay.worldSchedule == restored.worldSchedule,
+            "ARC paid or scheduled Maiden Flight a second time in phase 2.4");
+
+    infected.plotPhase = PlotScene{2, 3};
+    std::erase_if(infected.missions, [&](const auto &mission) { return mission.id == assignment->id; });
+    const auto unassigned = deliver(infected);
+    require(unassigned.plotPhase == PlotScene{2, 4} && unassigned.account == infected.account &&
+                unassigned.progress == infected.progress && std::ranges::count_if(unassigned.messages, ack) == 1 &&
+                campaignEvent(unassigned, {3, 1}).date == successor,
+            "A positive target without an assignment failed to advance the story or received a reward");
+}
+
 void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
@@ -1089,6 +1161,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
     selectPlotSceneDispatch(content, *restored.worldSchedule);
     require(restored.sameWorld(world) && campaignEvent(restored, {2, 3}) == deadline,
             "The Maiden Flight delivery or counteroffer deadline changed on reload");
+    verifyArcSettlement(content, restored, program);
 
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;

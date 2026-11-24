@@ -161,6 +161,8 @@
     "plot.maiden-flight.donation": "Anonymous campaign deposit",
     "plot.maiden-flight.employer": "ARC",
     "plot.maiden-flight.assignment": "Maiden Flight",
+    "plot.maiden-flight.arc-accepted": "Maiden Flight confirmed",
+    "plot.maiden-flight.arc-thanks": "We received confirmation from Arunmor's systems. Keep a low profile while the incident is in the news. We will contact you when we need you again.",
     "plot.maiden-flight.briefing": {
       "format": "icu-mf1",
       "text": "Run Revelation at Arunmor Internal Services and report back to {contact}. ARC will pay 10,000 credits on completion.",

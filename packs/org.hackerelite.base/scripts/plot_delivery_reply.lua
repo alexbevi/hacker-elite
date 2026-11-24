@@ -1,6 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "org.hackerelite.base:plot.directory."
 local fragment = "Uplink_Agent_Data"
+local maiden = "org.hackerelite.base:plot.maiden-flight."
+local inquiry = "org.hackerelite.base:plot.inquiry."
+local arc = "internal@ARC.net"
+local arunmor_services = "Arunmor Internal Services Machine"
 
 local function whitespace(byte)
     return byte == 32 or (byte and byte >= 9 and byte <= 13)
@@ -54,22 +58,34 @@ local function delivery_address(recipient, body)
 end
 
 local function start_maiden_flight(date)
-    local arc = "internal@ARC.net"
-    local contact = "org.hackerelite.base:plot.maiden-flight."
-    local arc_sender = "org.hackerelite.base:plot.inquiry.arc-sender"
-    local welcome = host.campaign_player_notice(arc, arc_sender, contact .. "welcome-subject", contact .. "welcome-body", 0)
+    local welcome = host.campaign_player_notice(arc, inquiry .. "arc-sender", maiden .. "welcome-subject", maiden .. "welcome-body", 0)
     host.notice_attach_program(welcome, "Revelation", 3, 1.0, 10)
-    host.credit_player(10000, contact .. "donation")
-    if host.campaign_computer_address("Arunmor Internal Services Machine") == "" then
-        local inquiry = "org.hackerelite.base:plot.inquiry."
+    host.credit_player(10000, maiden .. "donation")
+    if host.campaign_computer_address(arunmor_services) == "" then
         for _ = 1, 2 do
             host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
         end
         return true
     end
-    host.assign_special(5, 6, 10000, arc, contact .. "employer", contact .. "assignment", contact .. "briefing")
+    host.assign_special(5, 6, 10000, arc, maiden .. "employer", maiden .. "assignment", maiden .. "briefing")
     host.set_campaign_phase(2, 2)
     host.schedule_scene(date + 120, 2, 3)
+    return true
+end
+
+local function finish_maiden_flight(date)
+    local target = host.campaign_computer_address(arunmor_services)
+    if target == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+    elseif host.campaign_infection_version(target) > 0 then
+        host.complete_special(5, true, maiden .. "donation")
+        host.notice(0, arc, inquiry .. "arc-sender", maiden .. "arc-accepted", maiden .. "arc-thanks")
+        host.set_campaign_faction("arc")
+        host.set_campaign_phase(2, 4)
+        host.set_campaign_program_version("revelation", 1.0)
+        host.set_campaign_program_version("faith", 0.1)
+        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 3, 1)
+    end
     return true
 end
 
@@ -78,12 +94,11 @@ local function accept_arunmor_counteroffer(date, arunmor)
         host.attachment_type() ~= 2 or host.attachment_title() ~= "Revelation" then
         return false
     end
-    local contact = "org.hackerelite.base:plot.maiden-flight."
     host.set_campaign_program_version("faith", host.attachment_version())
-    host.credit_player(15000, contact .. "arunmor-receipt")
+    host.credit_player(15000, maiden .. "arunmor-receipt")
     host.change_player_score("uplink", 10)
     host.change_player_score("neuromancer", 10)
-    host.notice(0, arunmor, contact .. "arunmor-sender", contact .. "arunmor-accepted", contact .. "arunmor-thanks")
+    host.notice(0, arunmor, maiden .. "arunmor-sender", maiden .. "arunmor-accepted", maiden .. "arunmor-thanks")
     host.record_special_completed(0)
     host.set_campaign_faction("arunmor")
     host.set_campaign_phase(2, 4)
@@ -95,11 +110,16 @@ end
 local function handle(date, recipient, body)
     if host.campaign_act() == 2 then
         if recipient == "internal@Arunmor.net" then return accept_arunmor_counteroffer(date, recipient) end
-        if recipient == "internal@ARC.net" and host.campaign_scene() == 1 then return start_maiden_flight(date) end
+        if recipient == arc then
+            local scene = host.campaign_scene()
+            if scene == 1 then return start_maiden_flight(date) end
+            if scene == 2 or scene == 3 then return finish_maiden_flight(date) end
+            return false
+        end
     end
     local address = delivery_address(recipient, body)
     if not address then
-        if recipient == "internal@ARC.net" or recipient == "internal@Arunmor.net" then host.defer_reply() end
+        if recipient == arc or recipient == "internal@Arunmor.net" then host.defer_reply() end
         return false
     end
     local count = host.delivery_slot_count(address)

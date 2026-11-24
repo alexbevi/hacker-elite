@@ -311,6 +311,20 @@ faction, and replay after reopening. The incoming-mail check verifies that a
 replacement reply can publish its own credit, scores and completed objective
 while continuing through ordinary mail handling.
 
+`PlayerContactsARC` consumes replies in `(2, 2)` and `(2, 3)` after calling
+`IsMissionComplete_MaidenFlight` at `0x0814f860`. It never inspects their
+body or attachment. The completion routine looks up the named target and
+reports a missing computer through `0x08145050`. It continues only when
+the infection float at `Computer+0xb8` is strictly positive.
+`PlayerCompletesSpecialMission` at `0x0814e6d0` pays the first matching
+assignment, adds its difficulty to Uplink, removes the assignment, records
+bit 5 and subtracts the difficulty from Neuromancer for the ARC contact.
+The caller acknowledges the operation whether or not an assignment paid.
+It sets faction -1, phase `(2, 4)`, Revelation 1.0 and Faith 0.1, and inserts
+`(3, 1)` after `RandomNumber(6) + 2` hours. It leaves prior events queued. The
+startup check earns the infection through the shipped program, submits the
+claim through mail, and checks both earlier deadlines and the saved result.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act2Scene1` at

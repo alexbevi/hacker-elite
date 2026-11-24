@@ -915,7 +915,7 @@ return `false`. A deferral still lets other recipients proceed on the same
 tick. Explicitly deferring and returning `true` rejects the update. All three
 outcomes use the existing mail and scheduler save records.
 
-The shipped rule handles the first ARC contact during Act 2 scene 1, Arunmor's
+The shipped rule handles ARC contact and settlement during Act 2, Arunmor's
 Act 2 submission and matching Directory claims. Other unhandled campaign mail
 can still be deferred in Lua.
 `plot-reply-v13` providers keep their assignment gate and reserved-recipient
@@ -948,8 +948,17 @@ of the Player's Uplink and Neuromancer scores, and sends an acknowledgement.
 The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
 and schedules `(3, 1)` after one draw of 0 to 11 hours. Objective 5 remains
 assigned until the scene's expiry check. A missing or mismatched attachment
-falls through to ordinary delivery without these effects. The ARC settlement
-and later Arunmor submissions remain open.
+falls through to ordinary delivery without these effects.
+
+In scenes 2 and 3, any Player reply to ARC checks the named Arunmor computer.
+A clean target leaves the assignment active. A missing target produces a
+compatibility notice. A positive infection settles an active objective 5 at
+its saved payment and difficulty. Difficulty raises the Uplink score and
+lowers the Neuromancer score. ARC acknowledges a positive target even if the
+assignment is absent. In both positive cases the reply selects ARC, advances
+to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
+one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines. Later
+Arunmor submissions remain open.
 
 `plot-reply-v16` inherits version 15. It adds
 `change_player_score(score, delta) -> nil` for `uplink` and `neuromancer`
@@ -959,7 +968,7 @@ to record an objective without an active assignment. Calling
 the candidate for ordinary mail evaluation. This outcome cannot defer or
 claim the head. Any failure in either evaluation discards the whole update.
 Runtime v422 exposes these hosts.
-[Native contact and acceptance](../evidence/ordinary-missions.md#maiden-flight-contact)
+[Native contact and settlement](../evidence/ordinary-missions.md#maiden-flight-contact)
 
 #### Delivery-bank evidence
 
