@@ -415,11 +415,13 @@ returns nonzero. In Act 3 the handler returns 1 for every submission.
 An attachment must have type 2 at `+0x44` and the exact title
 `Revelation` at `+0x04` before any message or payment is produced.
 
-Faction +1 or attachment version at `+0x54` no greater than stored Faith
-at `PlotGenerator+0x254` gets a refusal message. The other branch copies
-the binary32 value to Faith, credits 25,000 under the Faith project,
-changes the Uplink and Neuromancer scores by +10 each in that order and
-sends the acknowledgement. Both branches use `Arunmor` as sender.
+The faction check at `0x08151bfd` sends faction +1 to a refusal. For
+factions 0 and -1, the x87 comparison at `0x08151c11` and `JA` at
+`0x08151c18` admit a version at `Data+0x54` strictly greater than Faith
+at `PlotGenerator+0x254`. Equal and older versions reach the refusal.
+The purchase copies the binary32 value to Faith, credits 25,000 under the
+Faith project, changes the Uplink and Neuromancer scores by +10 each in
+that order and sends the acknowledgement. Both branches use `Arunmor` as sender.
 There are no direct RNG draws, scene scheduling calls or changes to phase,
 faction or objective bits in the Act 3 branch. The Act 2 scene 3 branch
 still uses the separate counteroffer.
@@ -430,6 +432,8 @@ A purchase requires known Faith and faction values in standalone
 records. The [incoming-mail fixture](../../tests/incoming_mail.cpp) reopens
 saved attachments, uses adjacent binary32 versions, and checks payment,
 ratings, refusal and silent consumption through the recipient update.
+It checks purchases with an unaligned Player in scene 2 and an ARC ally
+in scene 3, each with a pending successor.
 
 ### Act 3 services update
 
@@ -4464,9 +4468,9 @@ covers the on-screen command and disconnect sequence separately.
 through `Message::GetData`. In the initial submission branch it requires
 a present file, executable type 2 at `Data+0x44`, and a byte-exact raw
 title including its NUL terminator. It copies the binary32 version from
-`Data+0x54` into the faction version field before publishing its effects.
-The later branch repeats the type and title checks, then checks allegiance
-and requires a version greater than the stored faction version.
+`Data+0x54` into the Faith version field before publishing its effects.
+The [Act 3 branch](#act-3-revelation-submissions) repeats the type and title
+checks before comparing the submitted version.
 This read used the pinned Linux program at revision
 `1792877132011:57ded7a6:3`.
 

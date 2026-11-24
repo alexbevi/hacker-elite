@@ -202,7 +202,11 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
     input.setCampaignProgramVersion("revelation", 1.0f);
     input.setCampaignProgramVersion("faith", 0.5f);
     input = prepareWorldSchedule(content, input, false);
+    auto arc = input;
     input.worldSchedule->insertPlotScene(input.date + 86400, {3, 3});
+    arc.plotPhase = PlotScene{3, 3};
+    arc.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    arc.worldSchedule->insertPlotScene(arc.date + 86400, {3, 4});
     const FileData newer{"Revelation", 2, 3, 0, 0, std::nextafter(0.5f, 1.0f), 10};
     SessionMail mail(content);
     const auto deliver = [&](const SessionState &before, std::optional<FileData> attachment) {
@@ -231,12 +235,17 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
                             message.body.key == body;
                     }) == 1, "Arunmor did not send the expected submission notice");
     };
+    const auto checkPurchase = [&](const SessionState &before, const SessionState &after) {
+        require(after.campaignProgramVersion("faith") == newer.version &&
+                    after.account.balance == before.account.balance + 25000 && after.account.logs != before.account.logs &&
+                    after.mail->uplinkScore == before.mail->uplinkScore + 10 &&
+                    after.mail->neuromancerScore == before.mail->neuromancerScore + 10,
+                "Arunmor did not buy a newer program at its exact binary32 version");
+        checkNotice(before, after, "org.hackerelite.base:plot.revelation-submission.purchased");
+    };
     const auto paid = deliver(input, newer);
-    require(paid.campaignProgramVersion("faith") == newer.version && paid.account.balance == input.account.balance + 25000 &&
-                paid.account.logs != input.account.logs && paid.mail->uplinkScore == input.mail->uplinkScore + 10 &&
-                paid.mail->neuromancerScore == input.mail->neuromancerScore + 10,
-            "Arunmor did not buy a newer program at its exact binary32 version");
-    checkNotice(input, paid, "org.hackerelite.base:plot.revelation-submission.purchased");
+    checkPurchase(input, paid);
+    checkPurchase(arc, deliver(arc, newer));
 
     const auto noPurchase = [](const SessionState &before, const SessionState &after) {
         require(after.account == before.account && after.campaignPrograms == before.campaignPrograms &&
