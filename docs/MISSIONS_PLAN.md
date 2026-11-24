@@ -39,10 +39,12 @@ and [financial missions](evidence/financial-missions.md).
   matches all 20 attempts and 19 offers. The [first two sweeps on that world](evidence/session-start-date.md#carrying-the-generated-world-through-the-first-two-sweeps)
   match the first growth results and both scheduled offers. The second
   pass first diverges during sweep 2. The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
-  reaches the seventh computer sweep, matches six scheduled offers and
-  four starters, and isolates a different objective at the second NPC
-  attempt. The
-  [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
+  matches six scheduled offers and four starters. With the macOS
+  investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
+  matches all 162 callback boundaries and 31 investigator selections
+  through New Game return. The continuous comparison still needs the
+  resulting board and NPC effects through registration and first-save reopen.
+  The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)

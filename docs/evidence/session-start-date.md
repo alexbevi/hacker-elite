@@ -1398,8 +1398,37 @@ sweep 7. Its rank-4 Agent held a single-file deletion on Diagnostic Labs
 and consumed no draws. The native attempt held an ALL deletion on Signal
 Solutions. Its connection at `0x1000d1b70` requested the relay count with
 bound 3 at draw 64,989. The replay had already advanced to the next NPC
-dispatch. The remaining comparison needs to align the handoff before that
-attempt. The probe stopped before first-save publication.
+dispatch. The probe stopped before first-save publication.
+
+##### Matching the investigator order through the last warm-up sweep
+
+The macOS investigator selector at `0x10013a630` builds its ranked cohort
+using the case-insensitive in-order person traversal at `0x10013b190`.
+The standalone dispatch provider visits the node before its left subtree.
+With only the captured sweep timestamps, the probe still selected Adam
+Lacey at rank 4 for the single-file deletion. In-order traversal matched
+the first six retail Agent selections with either clock. The sixth
+dispatch assigned Alex Balthazor at rank 9 the ALL deletion on Signal
+Solutions. His sweep 7 attempt opened a connection, reported file deletion,
+and matched the native callback's five draws through 64,993.
+
+The following security reset requested a second password word under the
+Linux rule. The macOS reset at `0x1001154a0` draws one word, then requests
+the mutation count with bound 5. Skipping the Linux-only discarded word
+in the probe matched the reset boundary at 64,996. With that change, the
+captured sweep timestamps and the existing opening projections, the
+probe matched the kinds and draw boundaries of all 162 scheduler callbacks
+and the names and ranks of all 31 investigator selections. The comparison
+checked the range widths and scaled values of all 30,439 warm-up draws
+through draw 86,354. Reinspection used macOS revision
+`1792887617858:2b0e7620:3`.
+
+The comparison used temporary providers and recorded random values.
+The draw capture ends at New Game return. The replay reached registration,
+where the first request beyond the capture stopped it before a save could
+publish. The comparison covers the callback schedule and investigator
+selections. The full board, deletion effects and persisted state still
+need comparison on this continuous run.
 
 #### Replaying the complete warm-up board
 
