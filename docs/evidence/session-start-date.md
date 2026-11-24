@@ -1252,11 +1252,10 @@ matched all 27 queue appends, link order and code entries. It kept the
 accounts and RNG intact. The production attempt entry point consumed
 the same 23 named-file, financial and record heads with no other state
 changes. For the three ALL-file jobs the probe applied the captured head
-removal. The [route replay](#matching-the-retail-npc-routes-and-cleanup)
-checks those jobs' connections and cleanup separately. One head and its
-scheduled attempt remained on the same Agent. Rebuilding the initial
-actor and board construction and running the three active attempts in
-that shared world remain open.
+removal. The [active attempt replay](#matching-the-active-retail-npc-attempts)
+executes all three separately on matched inputs. One head and its scheduled
+attempt remained on the same Agent. The coupled opening still needs actor
+and board construction and the three active attempts in the same world.
 
 #### Retail attempt effects and breach counters
 
@@ -1322,6 +1321,42 @@ macOS pool order and synthetic log owners and payloads. The comparison
 covers log types, sources, timestamps, suspicion, actor ownership and field
 presence. Opening-wide pool construction and unobserved cleanup branches
 remain outside this replay.
+
+#### Matching the active retail NPC attempts
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draws. At
+`0x1000d250c`, after each connection, the probe read the target file bank
+and the assigned mission's numeric fields and first link. At the attempt
+return `0x100142973` it compared the bank, board and news counts. The theft
+handler at `0x1000f71d0` passes the captured category and total to the story
+publisher at `0x100118640` before the chance draw. The deletion branch at
+`0x1000f70e0` makes that draw after the attempt has formatted the target.
+The accepted theft calls `0x10010ec70` with the computer on the first
+mission link. Ghidra revision `1792887617858:2b0e7620:3`.
+
+| Warm-up sweep | Objective | Draws | Chance draw | Stories | Investigation offers |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 7 | ALL deletion | 5 | 56 | 0 | 0 |
+| 11 | ALL theft | 37 | 21 | 1 | 1 |
+| 13 | ALL theft | 5 | 69 | 1 | 0 |
+
+A private standalone probe ran `prepareNpcMissionAttempt` with the
+captured routes, file-bank slots and 47 draws. It kept synthetic existing
+filenames, log text, account values and word-list contents. It matched
+the 17 log appends and cleanup pairs, all three head removals, and the
+bank outcomes. Deletion cleared 18 entries and 127 occupied positions,
+retained capacity 132 and set the format flag. Both thefts preserved their
+bank layouts and published type-4 reports for the captured sources.
+
+The sweep 11 theft inserted the same kind-6 investigation at the head of
+the board for the assigned Agent. It matched the date, first link,
+difficulty 7, minimum 7, acceptance 8, payment 12,800, maximum 14,080 and
+ordinary priority. One security-3 account and its usable code were issued
+on the target. The replay compared the account and code together using
+the synthetic word list and the base rule's username draw order. The
+existing board entries kept their order and fields. Each active attempt
+started from its own captured inputs. Running them amid growth,
+generation, uptake and security in one evolving opening remains open.
 
 #### Matching detection, deletion news and the admin reset
 

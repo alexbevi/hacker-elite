@@ -77,6 +77,9 @@ and [financial missions](evidence/financial-missions.md).
   traces the three counter increments to individual NPC attempt logs.
   The [route replay](evidence/session-start-date.md#matching-the-retail-npc-routes-and-cleanup)
   matches the three routes, cleanup banks and disconnect results. The
+  [active attempt replay](evidence/session-start-date.md#matching-the-active-retail-npc-attempts)
+  executes all three with captured inputs, matching file banks, reports
+  and the investigation offer. The
   [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
   matches their admission, paired log flags and counters. The
   [detection replay](evidence/session-start-date.md#matching-detection-deletion-news-and-the-admin-reset)
