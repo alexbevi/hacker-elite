@@ -30,7 +30,10 @@ and [financial missions](evidence/financial-missions.md).
   isolates the first native-only modem location at company 23. With both
   [captured modem placements](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record),
   the probe reaches all 37 company constructors and the first person.
-  The next fork is the Social Security birth-date draw order. The
+  The [continuous population replay](evidence/session-start-date.md#carrying-the-opening-trace-through-population-records)
+  accounts for record and Agent draw-order variants and matches all 80
+  opening account numbers, balances and loans on that generated candidate.
+  It stops at the first ordinary mission's employer retry. The
   [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)

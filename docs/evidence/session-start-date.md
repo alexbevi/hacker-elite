@@ -516,6 +516,41 @@ each provider boundary verified the order and the academic ability draw
 for every birth. Its logged draw requests matched the earlier warm-up
 probe's requests through the complete opening.
 
+##### Carrying the opening trace through population records
+
+A diagnostic probe at `0765e94e` continued from the same generated companies
+and bank cursors. Using macOS birth-date order in the temporary provider
+reached the financial history of person 13. Both runs selected index 1 from
+three accounts at draw 34,137. The Linux-style account traversal hit the
+person's own account and advanced the date. The macOS capture drew a
+transaction amount first. The bank-name and account selectors use sorted
+tree traversal in macOS `0x10013b110` and `0x100018280`. Sorting the account
+numbers as decimal strings was enough to carry the replay through all 50
+ordinary people. Changing only the bank-name order reproduced the mismatch.
+
+The first Agent then reached draw 41,849, where Linux starts another
+person-name selection and macOS draws the alias. The temporary provider
+used one name and alias per Agent. At draw 45,347, the macOS academic
+handler at `0x10012bca0` called the bounded draw with zero and consumed a
+raw sample. Standalone already consumes one raw sample and returns -1 for
+this case. The comparator treated those calls as equivalent.
+
+The continuous replay then reached the first mission attempt. All 80
+generated account numbers, opening balances and loans matched the
+[native snapshot](#matching-opening-account-numbers) on the candidate that
+created the companies and people. With the earlier graph and placement
+adjustments, 48,041 requests matched through the first employer draw.
+The separate replay below covers receipt contents.
+
+At draw 49,277 the macOS employer selector at `0x10012f130` drew again
+from its 124 company names after rejecting the first selection. The base
+mission rule had already accepted an employer and requested the two-way
+financial subtype draw. Reinspection used macOS revision
+`1792887617858:2b0e7620:3` and Linux revision `1792877132011:57ded7a6:28`.
+This probe stops before first-save publication.
+
+##### Comparing record providers separately
+
 | Record | First person, macOS | First person, standalone | First Agent, macOS | First Agent, standalone |
 | --- | ---: | ---: | ---: | ---: |
 | Social Security | 5 | 5 | 5 | 5 |
