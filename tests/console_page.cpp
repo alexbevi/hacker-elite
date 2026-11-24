@@ -98,6 +98,23 @@ struct Fixture {
         auto login=game.prepareAuthentication("admin","ordinary-private-key");require(bool(login),"Console fixture login failed");game.commitAuthentication(*login);
     }
 };
+struct CopierView final : FileCopierPresentation {
+    struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
+    bool active() const noexcept override { return true; }
+    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+        return std::make_unique<Commit>();
+    }
+};
+void waitForCopier(Fixture &fixture, TaskHandle copier, FileCopierPhase expected) {
+    for (unsigned ticks = 0;; ++ticks) {
+        const auto *work = fixture.game.fileCopier(copier);
+        require(work, "Program transfer lost its File Copier task");
+        if (work->phase == expected) return;
+        require(ticks < 512, "File Copier did not reach the expected phase");
+        fixture.now += 100;
+        fixture.game.updateTasks([&] { return fixture.now; });
+    }
+}
 struct Page {
     Fixture &f;
     SDL_Renderer &renderer;
@@ -447,9 +464,13 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         game.save(storage, content);
         auto launchSave = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
         game.publish(launchSave, content);
-        auto &launched = *game.state();
         auto launching = game.prepareWorldUpdate();
         game.commitSecurity(launching);
+        game.save(storage, content);
+        auto grantSave = prepareSession(storage, content, game.state()->profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(grantSave.state()->sameWorld(*game.state()), "The CounterAttack grant changed on reopen");
+        game.publish(grantSave, content);
+        auto &launched = *game.state();
         const auto assignment = std::ranges::find(launched.missions, std::optional{4u}, &SessionMission::specialMission);
         require(assignment != launched.missions.end() && assignment->links == std::vector{deliveryAddress} &&
                     assignment->codes.size() == 1 && launched.plotInfections == std::vector<std::string>{address},
@@ -460,10 +481,6 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         require(program && program->data == faith &&
                     std::ranges::find(launched.codes, mission.codes.front()) != launched.codes.end(),
                 "CounterAttack did not deliver its saved Faith version and login grant");
-        // Stage the transferred program at the target. The File Copier journey
-        // below covers the transfer itself.
-        auto &bank = *std::ranges::find(launched.hosts, address, &SessionHost::address)->files;
-        require(bank.insert(program->data).has_value(), "Cannot place the awarded Faith executable");
         const auto connectTarget = [&] {
             auto route = game.prepareConnection({"127.0.0.1", address}, true, content);
             require(route.connected(), "The infected fixture was unavailable to the console");
@@ -475,6 +492,51 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
             require(login.has_value(), "The current account could not open the infected console");
             game.commitAuthentication(*login);
         };
+        const auto sourceId = program->id;
+        auto fileServer = game.prepareConnection({"127.0.0.1", deliveryAddress}, true, content);
+        require(fileServer.connected(), "The mission's File Server did not accept the connection");
+        game.commitConnection(fileServer);
+        const auto access = parseAccessCode(mission.codes.front().value);
+        require(access.has_value(), "The mission's saved login could not be read");
+        auto login = game.prepareAuthentication(access->key, access->code);
+        require(login.has_value(), "The mission's saved login did not authenticate");
+        game.commitAuthentication(*login);
+        require(game.permitsRemote(RemoteOperation::ListFiles), "The mission's login did not open its file bank");
+
+        GatewayDefinitions definitions;
+        definitions.load(*fixture.shared->resources);
+        const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
+        require(copier.has_value(), "Could not launch File Copier for the Faith transfer");
+        auto view = std::make_shared<CopierView>();
+        game.attachFileCopier(*copier, view);
+        game.tasks()->select(*copier);
+        auto download = game.prepareRemoteFileTarget(FileSelection{sourceId, 3, FileTargetPosition{15, 140}});
+        game.commitFileTarget(download);
+        waitForCopier(fixture, *copier, FileCopierPhase::Destination);
+        const auto gatewaySlot = launched.gateway.files.findPlacement(faith);
+        require(gatewaySlot.has_value(), "The gateway could not fit the delivered Faith");
+        auto store = game.prepareGatewayFileTarget({{}, *gatewaySlot});
+        game.commitFileTarget(store);
+        const auto *downloaded = launched.gateway.files.atMemory(*gatewaySlot);
+        require(downloaded && downloaded->data == faith && launched.findHost(deliveryAddress)->files->find(sourceId),
+                "Downloading Faith changed the program or removed the File Server copy");
+        const auto downloadedId = downloaded->id;
+        waitForCopier(fixture, *copier, FileCopierPhase::Source);
+
+        connectTarget();
+        game.tasks()->select(*copier);
+        auto upload = game.prepareGatewayFileTarget({downloadedId, *gatewaySlot});
+        game.commitFileTarget(upload);
+        waitForCopier(fixture, *copier, FileCopierPhase::Destination);
+        const auto *targetBank = &*launched.findHost(address)->files;
+        const auto remoteSlot = targetBank->findPlacement(faith);
+        require(remoteSlot.has_value(), "The infected target could not fit the delivered Faith");
+        auto install = game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
+        game.commitFileTarget(install);
+        const auto *installed = launched.findHost(address)->files->atMemory(*remoteSlot);
+        require(installed && installed->data == faith && launched.gateway.files.find(downloadedId),
+                "Uploading Faith lost the downloaded program or its version");
+
         constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
         const auto nextScene = [&](unsigned scene) {
             const auto found = std::ranges::find(launched.worldSchedule->events, std::optional{PlotScene{5, scene}}, &WorldEvent::plot);
@@ -484,7 +546,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         const auto cutoff = nextScene(6);
         require(cutoff == launched.date + 10 * 60, "CounterAttack lost its separate ten-minute deadline");
         for (auto next = nextScene(5); next < cutoff; next = nextScene(5)) {
-            connectTarget();
+            if (!launched.connected) connectTarget();
             auto purge = game.prepareConsole(launch);
             game.commitConsole(purge);
             require(launched.plotInfections->empty() && !launched.plotVictory &&
@@ -1123,13 +1185,6 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     game.commitAuthentication(*login);
     require(game.permitsRemote(RemoteOperation::ListFiles), "Delivered file server did not permit access");
 
-    struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
-    struct View final : FileCopierPresentation {
-        bool active() const noexcept override { return true; }
-        std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
-            return std::make_unique<Commit>();
-        }
-    };
     const FileData program{"Faith", 2, 3, 0, 0, 1.5f, 10};
     const auto *bank = &*state.findHost(address)->files;
     const auto *file = bank->atMemory(0);
@@ -1139,19 +1194,12 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     definitions.load(*f.shared->resources);
     const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
     require(copier.has_value(), "Could not launch the installed File Copier");
-    auto view = std::make_shared<View>();
+    auto view = std::make_shared<CopierView>();
     game.attachFileCopier(*copier, view);
     game.tasks()->select(*copier);
     auto source = game.prepareRemoteFileTarget(FileSelection{fileId, 0, FileTargetPosition{15, 140}});
     game.commitFileTarget(source);
-    for (unsigned ticks = 0;; ++ticks) {
-        const auto *work = game.fileCopier(*copier);
-        require(work, "Program download lost its task");
-        if (work->phase == FileCopierPhase::Destination) break;
-        require(ticks < 512, "Program download did not finish");
-        f.now += 100;
-        game.updateTasks([&] { return f.now; });
-    }
+    waitForCopier(f, *copier, FileCopierPhase::Destination);
     const auto slot = state.gateway.files.findPlacement(program);
     require(slot.has_value(), "Gateway could not fit a copied program");
     auto destination = game.prepareGatewayFileTarget({{}, *slot});
