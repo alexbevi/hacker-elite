@@ -3744,7 +3744,15 @@ formats the file bank and empties logs before the address is recorded.
 `NewsRevelationUsed` `0x08145370` supplies type 6, target address and empty
 second metadata for the low-version attempt even when resisted. It chooses the
 headline group using the signed attempt counter and the details using exposure.
-The wrapper then disconnects and resets the matching Player route.
+In Linux revision `1792877132011:57ded7a6:28`, details for exposure 0 describe
+containment. Exposure 1 reports file and log loss on the target alone.
+Exposure 2 reports damage to the target and nearby systems. Exposure 3
+reports damage across the company network. Act 2 scene 2 and Act 5 scenes 2
+and 5 pass exposure 2 to the same direct overload. The bundled Console and
+scene rules share the corresponding English details and supply the target
+and company names. Standalone uses authored headlines, while the native
+first and second headlines also include the company name. The wrapper
+then disconnects and resets the matching Player route.
 
 The default launch rule uses those outcomes and original catalog text.
 Console supplies the live security description to the rule. The Maiden Flight

@@ -1046,6 +1046,8 @@ void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &
 void launchChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     phase = "console infection rules";
     constexpr std::array reportDetails{".blocked", ".protected", ".partial", ".unprotected"};
+    constexpr std::array reportedDamage{"contained the infection", "wiped most of the files and logs",
+                                        "spread to nearby systems", "damage across the"};
     Fixture f(root, data, base, font, "program-infection", {.programs = true});
     const auto &original = *f.game.state();
     for (const auto trace : {PlotTrace::Idle, PlotTrace::Tracing, PlotTrace::Traced}) {
@@ -1077,9 +1079,14 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                     require(candidate.news->size() == 1, "Immediate launch omitted its report");
                     const auto &report = candidate.news->front();
                     require(report.type == 6 && report.data1 == address && report.details &&
-                                std::get<SessionText>(report.headline).key.ends_with(".first") &&
-                                std::get<SessionText>(*report.details).key.ends_with(reportDetails[std::size_t(exposure)]),
+                                std::get<SessionText>(report.headline).key.ends_with(".first"),
                             "Immediate launch published the wrong report metadata");
+                    const auto &details = std::get<SessionText>(*report.details);
+                    const auto caption = formatSessionText(*f.shared->content, "en", details);
+                    require(details.key.ends_with(reportDetails[std::size_t(exposure)]) &&
+                                caption.find(reportedDamage[std::size_t(exposure)]) != caption.npos &&
+                                caption.find(target.name) != caption.npos && caption.find(target.company) != caption.npos,
+                            "Immediate launch report lost its exposure outcome or target identity");
                 } else require(candidate.news->empty(), "Timed infection produced an immediate report");
                 if (infected) {
                     const auto accepted = candidate;

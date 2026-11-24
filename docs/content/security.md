@@ -1757,8 +1757,10 @@ is known.
 The default uses those hosts for `revelation`. Full trace and active trace
 with every system running resist it. A version at or below 1.0 takes a
 successfully infected computer offline immediately and reports the attempt
-even when resisted. Higher versions leave the computer running for the timed
-sweep. Either attempted outcome prepares a disconnect after the program effects.
+even when resisted. Its English details report containment, local file
+and log loss, damage to nearby systems, or damage across the company network
+for exposures 0 through 3. Higher versions leave the computer running for the
+timed sweep. Either attempted outcome prepares a disconnect after the program effects.
 Desktop preflights the disconnected screen before publishing the world change,
 including disconnect logs and any lost logins. The
 [campaign scenes](sessions.md#revelation-launch) can stage executable files on

@@ -796,8 +796,10 @@ link and code, and sets normal speed. It draws three targets through
 the selected mask-6 chooser. A running infected site can be drawn again.
 A clean site records the infection and its date. Revelation versions up
 to 1.0 take the site offline, format its files, clear its logs and
-publish a type-6 article. Later versions defer those effects.
-These seeds leave the Player's attempt count unchanged. The scene then
+publish a type-6 article about damage to the target and nearby systems.
+The article uses the same exposure-2 details as the Act 2 launch and
+Console. Later versions defer those effects. These seeds leave the Player's
+attempt count unchanged. The scene then
 queues scene 5 after `truncate(3 - (Revelation - Faith))` minutes and
 scene 6 independently after 10 minutes.
 

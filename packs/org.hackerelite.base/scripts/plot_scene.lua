@@ -482,7 +482,7 @@ local function launch_revelation_at_random_site(version)
         local report = "org.hackerelite.base:plot.launch."
         local stop_computer, format_files, clear_logs = 1, 2, 4
         host.infect_computer_effects_with_news(target, version, stop_computer | format_files | clear_logs,
-            report .. "headline." .. order, launch .. "seed-details")
+            report .. "headline." .. order, report .. "details.partial")
     else
         host.infect_computer_effects(target, version, 0)
     end

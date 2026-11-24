@@ -894,7 +894,14 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     "A seeded site lost the version threshold for immediate effects");
         }
         const auto stories = std::ranges::count_if(*candidate.news, [&](const auto &story) {
-            return story.type == 6 && story.date == candidate.date && std::ranges::find(eligible, story.data1) != eligible.end();
+            if (story.type != 6 || story.date != candidate.date || std::ranges::find(eligible, story.data1) == eligible.end())
+                return false;
+            const auto *site = candidate.findComputer(story.data1);
+            const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
+            require(details && details->key == "org.hackerelite.base:plot.launch.details.partial" &&
+                        details->arguments == MessageArguments{{"company", site->company}, {"computer", site->name}},
+                    "CounterAttack seed did not report damage to the named site and its neighbors");
+            return true;
         });
         const auto delay = immediate ? 240u : 120u;
         require(candidate.plotInfections && candidate.plotInfections->size() == world.plotInfections.value_or(std::vector<std::string>{}).size() + eligible.size() &&
