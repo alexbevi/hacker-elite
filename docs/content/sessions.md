@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v40` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 5, 7, 8, 10, 11, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1 through 8, 10, 11, 13 through 15, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -712,7 +712,12 @@ players get a board offer with visibility rank 10 and automatic acceptance
 rank 99. It queues scene 15 after seven days and a draw of 0 or 1 hour only
 for the board path. Both successful paths queue scene 9 after four days
 and a draw of 0 to 4 hours. The expiry draw comes first when present.
-The reply and both successors remain pending.
+The [delivery reply](mail.md#revelation-research-delivery-reply) can settle
+objective 3 and queue scene 6. Scene 15 advances the phase and removes the
+board offer if it remains unaccepted. A removal marks `infiltration-resolved`,
+adds 2.0 to known Faith and queues scene 6 after 0 to 5 drawn hours, without
+paying or awarding the objective. Scene 6 publishes a type-0 story about
+the ARC mainframe and queues no successor. Scene 9 remains pending.
 
 `plot-scene-v40` inherits version 39 in runtime v430. Its
 `delivery_account(address, login, password, security)` also accepts a

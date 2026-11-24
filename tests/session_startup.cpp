@@ -598,7 +598,7 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
 }
 
 void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, std::uint32_t objective,
-                         std::uint32_t scene, std::uint32_t bulletin, std::string_view resolution, bool offered) {
+                         std::uint32_t scene, std::uint32_t bulletin, std::string_view resolution, float gain, bool offered) {
     auto candidate = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
     selectPlotSceneDispatch(content, *candidate.worldSchedule);
     const auto expiry = campaignEvent(candidate, {4, scene});
@@ -627,13 +627,139 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
                     schedule.events.front().plot == PlotScene{4, bulletin} && schedule.events.front().date == followup &&
                     schedule.events.front().sequence == sequence && schedule.pendingPlots == pending,
                 "A board expiry did not record the separate resolution flag and follow-up");
-        *expectedFaith += 1.0f;
+        *expectedFaith += gain;
     } else {
         require(candidate.campaignState == world.campaignState && schedule.events.empty() && schedule.pendingPlots == pending,
                 "A previously accepted assignment advanced Faith at board expiry");
     }
     require(candidate.campaignProgramVersion("faith") == expectedFaith && candidate.randomSeed == random.state(),
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
+}
+
+void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                             const Resources::Reader &reader, const SessionMission &mission) {
+    auto &world = *game.state();
+    verifyArunmorExpiry(content, world, 3, 15, 6, "infiltration-resolved", 2.0f, true);
+    assignMissionOffer(content, world, mission.id, std::nullopt, {});
+    verifyArunmorExpiry(content, world, 3, 15, 6, "infiltration-resolved", 2.0f, false);
+    const auto expiry = campaignEvent(world, {4, 15});
+    const auto &delivery = mission.links[1];
+    const SessionDraft claim{mission.contact, "Research delivery", formatSessionText(content, "en", mission.description), {}};
+    const auto bank = [&](SessionState &state) -> FileBank & {
+        return *std::ranges::find(state.hosts, delivery, &SessionHost::address)->files;
+    };
+    const auto confirmed = [&](const SessionMessage &message, std::int64_t units) {
+        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.infiltration.confirmed" &&
+            message.body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"units", units}};
+    };
+
+    auto rejected = world;
+    require(bank(rejected).insert({"ARC-REVELATION 0.dat", 1, 10, 5}).has_value(), "Could not stage encrypted research");
+    const auto retry = [&](SessionState &candidate, std::string_view subject) {
+        const auto before = candidate;
+        require(runPlotReply(content, candidate, claim.to, claim).handled && candidate.messages.size() == before.messages.size() + 1 &&
+                    candidate.messages.back().subject.key == subject && candidate.missions == before.missions &&
+                    candidate.account == before.account && candidate.campaignState == before.campaignState &&
+                    candidate.worldSchedule == before.worldSchedule && candidate.randomSeed == before.randomSeed,
+                "An invalid Revelation delivery paid or advanced the assignment");
+    };
+    retry(rejected, "org.hackerelite.base:plot.infiltration.retry");
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, delivery, &SessionComputer::address)->name = "Unavailable delivery site";
+    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable");
+    auto both = claim;
+    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.leader.assignment").message.text;
+    auto competing = rejected;
+    require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(rejected),
+            "The Revelation claim ran before the resolved controlled test claim");
+
+    for (const auto [units, gain] : {std::pair{29, 0}, std::pair{30, 1}, std::pair{90, 3}}) {
+        auto candidate = world;
+        auto &files = bank(candidate);
+        files.grow(files.memory().size() + units);
+        require(files.insert({"ARC-REVELATION 9.dat", 1, units}).has_value(), "Could not stage a Revelation scoring boundary");
+        const auto original = files;
+        require(runPlotReply(content, candidate, claim.to, claim).handled &&
+                    candidate.account.balance == world.account.balance + mission.payment &&
+                    candidate.campaignProgramVersion("faith") == *world.campaignProgramVersion("faith") + float(gain) &&
+                    files == original && std::ranges::any_of(candidate.messages, [&](const auto &m) { return confirmed(m, units); }),
+                "A Revelation scoring boundary changed the payment, version gain or bank contents");
+    }
+
+    auto &files = bank(world);
+    const auto discarded = files.insert({"Discarded upload", 1, 1});
+    require(discarded.has_value(), "Could not stage a sparse Revelation delivery bank");
+    for (int index = 0; index < 6; ++index) {
+        const FileData encrypted{"ARC-REVELATION " + std::to_string(index) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+        const auto &rows = world.findHost(mission.links[0])->files->entries();
+        const auto source = std::ranges::find_if(rows, [&](const auto &row) { return row && row->data == encrypted; });
+        require(source != rows.end(), "An issued Revelation fragment is unavailable");
+        auto readable = (*source)->data;
+        readable.encrypted = 0;
+        require(files.insert(std::move(readable)).has_value(), "Could not place a readable Revelation fragment");
+    }
+    require(files.insert({"Duplicate-REVELATION +0.dat", 1, 5}).has_value() &&
+                files.insert({"Encrypted-REVELATION 7.dat", 1, 1, 5}).has_value() &&
+                files.insert({"Outside-REVELATION 10.dat", 1, 1}).has_value() &&
+                files.insert({"Invalid-REVELATION word.dat", 1, 1}).has_value() && files.erase(*discarded),
+            "Could not stage Revelation delivery decoys and a hole");
+
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not send the Revelation research claim");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto direct = before;
+    SessionRandom random(world.randomSeed);
+    const auto expected = world.date + 3600 * (2 + random.draw(0, 5));
+    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+                campaignEvent(direct, {4, 6}).date == expected &&
+                campaignEvent(direct, {4, 6}).sequence == before.worldSchedule->nextSequence,
+            "The Revelation delivery changed the exact bulletin draw");
+
+    auto paid = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Revelation settlement was visible before commit");
+    game.commitSecurity(paid);
+    const auto followup = campaignEvent(world, {4, 6});
+    const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) { return confirmed(message, 60); });
+    const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
+    require(world.account.balance == before.account.balance + mission.payment && world.progress->completedObjectives.contains(3) &&
+                world.mail->uplinkScore == before.mail->uplinkScore + difficulty &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore + difficulty &&
+                confirmation != world.messages.end() && promotion != world.messages.end() && confirmation->id < promotion->id &&
+                world.campaignState.get(baseCampaignOwner, "infiltration-resolved") == 1 &&
+                world.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 2.0f &&
+                std::ranges::none_of(world.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                world.findHost(delivery)->files == before.findHost(delivery)->files &&
+                campaignEvent(world, {4, 15}) == expiry && world.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
+            "The Revelation payment changed the count, mail order, bank or parallel deadlines");
+
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "Revelation settlement changed on reopen");
+    auto replay = *saved.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(world),
+            "Repeating the Revelation claim paid again");
+    game.publish(saved, content);
+    auto &report = *game.state();
+    report.date = followup.date + 1;
+    report.worldNextUpdate = followup.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(report.plotPhase == PlotScene{4, 6} && std::ranges::any_of(*report.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == report.date && headline &&
+                       headline->key == "org.hackerelite.base:plot.infiltration.news-headline";
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 6}; }),
+            "The saved Revelation research bulletin did not publish once");
 }
 
 void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -732,7 +858,13 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
         auto pending = world.worldSchedule->pendingPlots;
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Infiltration lost its board ranks");
-            pending.push_back({world.date + 7 * 86400 + 3600 * random.draw(0, 1), sequence, 4, 15});
+            const auto expiry = world.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            require(std::ranges::any_of(schedule.events, [&](const auto &event) {
+                return event.plot == PlotScene{4, 15} && event.date == expiry && event.sequence == sequence;
+            }), "The infiltration offer did not retain board expiry");
+        } else {
+            require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 15}; }),
+                    "The direct infiltration assignment scheduled board expiry");
         }
         pending.push_back({world.date + 4 * 86400 + 3600 * random.draw(0, 4), sequence + (direct ? 0 : 1), 4, 9});
         std::ranges::sort(pending, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
@@ -749,9 +881,12 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
     require(offer != world.missionBoard->offers.end() && world.plotPhase == PlotScene{4, 3},
             "The saved infiltration deadline did not publish the offer");
     checkMission(world, offer->mission, false);
+    const auto mission = offer->mission;
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "Infiltration files, credentials or deadlines changed on reopen");
+    game.publish(saved, content);
+    verifyInfiltrationReply(game, content, storage, reader, mission);
 }
 
 void verifyJuryReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -1028,9 +1163,9 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
 void verifyLeaderReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
-    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", true);
+    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", 1.0f, true);
     assignMissionOffer(content, world, mission.id, std::nullopt, {});
-    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", false);
+    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", 1.0f, false);
 
     const auto expiry = campaignEvent(world, {4, 14});
     const auto &target = mission.links.front();
@@ -1681,7 +1816,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     game.commitSecurity(issued);
     const auto offer = offerFor(world);
     require(world.plotPhase == PlotScene{4, 1} && offer != world.missionBoard->offers.end(), "The Act 4 deadline did not issue Tracer");
-    verifyArunmorExpiry(content, world, 1, 13, 4, "tracer-resolved", true);
+    verifyArunmorExpiry(content, world, 1, 13, 4, "tracer-resolved", 1.0f, true);
     checkMission(world, offer->mission);
     const auto mission = offer->mission;
     world.uplinkRating = 11;
@@ -1722,7 +1857,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Tracer terms or parallel deadlines changed on reopen");
-    verifyArunmorExpiry(content, *reopened.state(), 1, 13, 4, "tracer-resolved", false);
+    verifyArunmorExpiry(content, *reopened.state(), 1, 13, 4, "tracer-resolved", 1.0f, false);
     game.publish(reopened, content);
     verifyTracerReply(game, content, storage, reader, mission);
 }
@@ -3278,7 +3413,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the Act 4 infiltration assignment passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 4 Revelation research bulletin passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

@@ -3937,7 +3937,38 @@ uses the shared checked deposit and credentialed assignment hosts. Campaign
 startup verifies the faction split, offline account insertion, full-bank growth
 and reopening. The replacement console fixture verifies offline account insertion
 through the version-40 host. These checks exercise issuance and storage. The
-interactive LAN collection and delivery reply still need verification.
+interactive LAN collection still needs verification.
+
+<a id="arc-infiltration-reply"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARUNMOR`
+`0x08151950` checks the objective 3 description during Act 4 after
+objectives 1 and 2. It checks the resolution byte at `+0x196`. There is
+no faction guard. `IsMissionComplete_ARCInfiltration` `0x0814fa60`
+resolves the Arunmor File Server and scans the bank's visible file entries
+in physical order. It counts the stored size of the first unencrypted
+file with `REVELATION` in its title for each parsed index from 0 through
+9. Missing infrastructure produces a compatibility notice and a zero
+total produces the retry.
+
+The success notice gives the counted total and player name before
+`PlayerCompletesSpecialMission(3)`. At `0x0814fd81..0x0814fdbf`, the
+x87 instructions load the integer total, divide by 90 and multiply by
+3. The control-word change at `0x0814fda4` selects truncation for
+`FISTP`. The result adds that many levels to Faith. Settlement uses the
+active assignment's full saved payment and difficulty, then queues
+`(4, 6)` in `RandomNumber(6) + 2` hours.
+
+`Run_Act4Scene15` `0x08146010` only sets the resolution byte, adds 2.0
+to Faith and queues `(4, 6)` after `RandomNumber(6)` hours if the board
+removal succeeded. The dispatcher sets the phase even when no offer was
+removed. `Run_Act4Scene6` `0x08145c50` publishes the ARC mainframe
+story with default news type 0 and no successor.
+
+The [default reply](../content/mail.md#revelation-research-delivery-reply)
+reuses the existing file-bank reads, extended arithmetic, settlement and
+notice mechanisms. Campaign startup verifies the scoring boundaries, sparse
+deliveries, notice order, unaccepted and accepted expiry, and bulletin
+publication after reopening.
 
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at

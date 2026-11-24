@@ -1081,6 +1081,30 @@ the reply.
 
 [Native reply and expiry](../evidence/ordinary-missions.md#arunmor-controlled-test-reply)
 
+#### Revelation research delivery reply
+
+During Act 4, a reply to `internal@Arunmor.net` can claim objective 3
+regardless of faction. The body must contain the captured mission description
+or its current English catalog description. Tracer and the controlled test
+have priority when more than one description appears.
+
+The rule resolves the Arunmor File Server and checks its saved bank. It
+counts the first unencrypted file with the `REVELATION` marker for each
+parsed index from 0 through 9, in physical slot order. A missing bank
+produces the compatibility notice. Zero useful Gq produces a retry and
+leaves the assignment active. The bank is preserved.
+
+A positive count publishes a confirmation with the player's name and
+the counted Gq before any rating notices. The rule marks
+`infiltration-resolved` and adds `truncate((Gq / 90) × 3)` to known Faith,
+using the extended arithmetic hosts for the division and multiplication.
+It settles an active assignment at the saved payment and difficulty, with
+both ratings increasing. The full payment applies even when the version
+gain is zero. The rule queues scene 6 after a draw of 2 to 7 hours, including
+when there is no assignment to pay. A resolved claim has no further effects.
+
+[Native reply, expiry and bulletin](../evidence/ordinary-missions.md#arc-infiltration-reply)
+
 #### Delivery-bank evidence
 
 `plot-reply-v5` inherits version 4 and adds read-only queries for captured

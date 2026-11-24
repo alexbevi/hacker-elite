@@ -6,6 +6,7 @@ local tracer = "org.hackerelite.base:plot.tracer."
 local darwin = "org.hackerelite.base:plot.darwin."
 local jury = "org.hackerelite.base:plot.jury."
 local leader = "org.hackerelite.base:plot.leader."
+local infiltration = "org.hackerelite.base:plot.infiltration."
 local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
@@ -127,10 +128,10 @@ local function claims_assignment(body, objective, key)
     return (description ~= "" and host.contains_literal(body, description)) or host.contains_literal(body, host.reply_text(key))
 end
 
-local function advance_faith(resolution)
+local function advance_faith(resolution, gain)
     host.campaign_state_set(resolution, 1)
     local faith = host.campaign_program_version("faith")
-    if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
+    if faith >= 0 then host.set_campaign_program_version("faith", faith + gain) end
 end
 
 local function finish_tracer(date, body)
@@ -143,7 +144,7 @@ local function finish_tracer(date, body)
         host.notice(0, arunmor, tracer .. "employer", tracer .. "retry", tracer .. "retry-details")
     else
         host.publish_notice(host.notice(0, arunmor, tracer .. "employer", tracer .. "confirmed", tracer .. "confirmed-details"))
-        advance_faith("tracer-resolved")
+        advance_faith("tracer-resolved", 1.0)
         host.complete_special(1, false, tracer .. "receipt")
         host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 4)
     end
@@ -159,9 +160,32 @@ local function finish_leader(date, body)
     elseif host.campaign_infection_version(target) >= 0 then
         host.complete_special(2, false, leader .. "receipt")
         host.notice(0, arunmor, leader .. "employer", leader .. "confirmed", leader .. "confirmed-details")
-        advance_faith("leader-resolved")
+        advance_faith("leader-resolved", 1.0)
         host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 5)
     end
+    return true
+end
+
+local function finish_infiltration(date, body)
+    if not claims_assignment(body, 3, infiltration .. "assignment") then return false end
+    if host.campaign_state_get("infiltration-resolved", 0) ~= 0 then return true end
+    local address = host.delivery_bank_address("Arunmor File Server")
+    if address == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        return true
+    end
+    local units = delivery_contents(address, "REVELATION")
+    if units == 0 then
+        host.notice(0, arunmor, infiltration .. "employer", infiltration .. "retry", infiltration .. "retry-details")
+        return true
+    end
+    host.publish_notice(host.campaign_data_notice(arunmor, infiltration .. "employer", infiltration .. "confirmed",
+        infiltration .. "confirmed-details", units))
+    local integer = host.ext_integer
+    local gain = host.ext_truncate(host.ext_mul(host.ext_div(integer(units), integer(90)), integer(3)))
+    advance_faith("infiltration-resolved", gain)
+    host.complete_special(3, false, infiltration .. "receipt")
+    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 6)
     return true
 end
 
@@ -251,7 +275,8 @@ local function handle(date, recipient, body)
         end
     end
     if act == 4 then
-        if recipient == arunmor and (finish_tracer(date, body) or finish_leader(date, body)) then return true end
+        if recipient == arunmor and
+            (finish_tracer(date, body) or finish_leader(date, body) or finish_infiltration(date, body)) then return true end
         if recipient == arc and host.campaign_faction() == "arc" and (finish_darwin(date, body) or finish_jury(date, body)) then return true end
     end
     local address = delivery_address(recipient, body)

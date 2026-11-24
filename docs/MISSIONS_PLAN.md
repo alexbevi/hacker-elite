@@ -195,7 +195,9 @@ issues objective 7 to ARC or reduces Faith for the other factions.
 arrest, settles the objective and queues the scene 11 bulletin.
 The separate [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
 issues the Revelation research assignment and saves the faction deadlines.
-Recover its delivery reply, board expiry and scheduled scene 9.
+The [reply](content/mail.md#revelation-research-delivery-reply) settles
+readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
+queue the scene 6 bulletin. Recover scheduled scene 9 and the later campaign.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys
