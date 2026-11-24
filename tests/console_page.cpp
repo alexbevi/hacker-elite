@@ -768,25 +768,66 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
 
 void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                   const fs::path &base, const fs::path &font) {
-    phase = "console tracer";
-    for (const bool failing : {false, true}) {
-        Fixture f(root, data, base, font, failing ? "tracer-failed" : "tracer",
-                  {.programs = true, .extraPack = failing ? "tracer-error" : ""});
-        Page page(f, renderer);
+    enum class Installation { Dense, Sparse, Legacy, Failing };
+    for (const auto [mode, name] : {std::pair{Installation::Dense, "tracer"},
+                                   std::pair{Installation::Sparse, "tracer-sparse"},
+                                   std::pair{Installation::Legacy, "tracer-legacy"},
+                                   std::pair{Installation::Failing, "tracer-error"}}) {
+        phase = name;
+        std::string_view pack;
+        if (mode == Installation::Legacy || mode == Installation::Failing) pack = name;
+        Fixture f(root, data, base, font, std::string(name) + "-profile", {.programs = true, .extraPack = pack});
         auto &state = *f.game.state();
+        auto files = [](SessionState &world) -> FileBank & {
+            return *std::ranges::find(world.hosts, Test::companyInternal, &SessionHost::address)->files;
+        };
+        if (mode == Installation::Sparse) {
+            for (auto title : {"calibration probe", "broken sensor"}) {
+                const auto *file = findConsoleFile(files(state), title);
+                require(file && files(state).erase(file->id), "Could not leave holes before the tracer");
+            }
+        }
+        const auto *copy = findConsoleFile(f.files(), "revelationtracer");
+        require(copy, "The tracer executable is missing");
+        const auto tracerId = copy->id;
+        Page page(f, renderer);
         state.plotTracerAddress = Test::companyPublic;
         auto expected = state;
         page.command("cd usr");
         bool rejected = false;
-        try { page.command("run revelationtracer"); }
-        catch (const std::runtime_error &) { rejected = true; }
-        require(rejected == failing, "Tracer command had an unexpected outcome");
-        if (!failing) expected.plotTracerAddress = Test::companyInternal;
-        require(state.sameWorld(expected), "Tracer did not preserve or replace only the saved computer address");
-        if (!failing) {
+        if (mode == Installation::Dense) {
+            page.post("run revelationtracer");
+            for (unsigned tick = 0; state.plotTracerAddress == Test::companyPublic; ++tick) {
+                require(tick < 3000, "The delayed tracer installation did not run");
+                page.update(1);
+            }
+            page.update(1);
+            page.update(1000);
+            page.suffix({"Launching RevelationTracer.", "Program started."});
+            page.update(1);
+            page.update(201);
+            page.suffix({"Program started.", "Concealing the tracer..."});
+            page.drain();
+        } else {
+            try { page.command("run revelationtracer"); }
+            catch (const std::runtime_error &) {
+                if (mode != Installation::Failing) throw;
+                rejected = true;
+            }
+        }
+        require(rejected == (mode == Installation::Failing), "Tracer command had an unexpected outcome");
+        if (mode != Installation::Failing) expected.plotTracerAddress = Test::companyInternal;
+        if (mode == Installation::Dense)
+            require(files(expected).erase(tracerId), "Cannot prepare expected tracer removal");
+        require(state.sameWorld(expected), "Tracer changed the wrong address, file slots or world state");
+        if (mode == Installation::Dense || mode == Installation::Sparse)
+            page.suffix({"Concealing the tracer...", "Tracer installed.", "The tracer is hidden from other users.",
+                         "Monitoring traffic on port 666."});
+        if (mode == Installation::Legacy) page.suffix({"Launching RevelationTracer.", "Program started."});
+        if (mode != Installation::Failing) {
             f.game.save(*f.shared->sessions, *f.shared->content);
             const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
-            require(saved && saved->state.sameWorld(state), "Tracer address changed on reopen");
+            require(saved && saved->state.sameWorld(state), "The installed tracer's address or files changed on reopen");
         }
     }
 }

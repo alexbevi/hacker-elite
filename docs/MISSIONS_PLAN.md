@@ -263,8 +263,11 @@ Both paths save the faction and queue Act 3.
 let Arunmor buy a newer Revelation attachment and save the new Faith version.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other
-players. [A matching reply](content/mail.md#tracer-confirmation) settles the
-assignment from the saved run address. Scene 13 handles expiry on the board.
+players. [Console installation](content/security.md#tracer-installation)
+records the run address, removes the visible copy when its slot qualifies,
+and reports the installation. [A matching reply](content/mail.md#tracer-confirmation)
+settles the assignment from the saved run address. Scene 13 handles expiry
+on the board.
 Both outcomes schedule the scene 4 bulletin about ARC Internal Services.
 The [campaign board ownership check](evidence/ordinary-missions.md#campaign-board-placement)
 keeps Tracer and its grant on the board during ordinary NPC uptake.

@@ -3734,10 +3734,25 @@ and `Load` `0x081446f0` serialize the address. `IsMissionComplete_Tracer`
 `0x08150110` resolves the expected computer and compares its address with
 the slot. Its caller is the campaign reply handler `0x08151950`.
 
-The console transaction records the latest address. Body 103 captures it and
-`plot-reply-v3` exposes it to the selected reply. The console, codec and mail
-checks cover replacement, rollback, reopening and a reply that checks the
-saved location. The base campaign uses it in the [Act 4 claim](#tracer-outcomes).
+After the address write, the Linux x86 console continuation at
+`0x08090990` prepends four status lines. The concealment line has a
+1,000 ms delay, followed by completion, visibility and listener lines
+with zero delay. It then scans physical file indices below
+`DataBank::NumDataFiles` `0x081119d0`, which counts occupied entries.
+The first exact, case-sensitive `RevelationTracer` match is passed to
+`DataBank::RemoveDataFile` `0x08112940`. Removal clears the file's memory
+cells and sets the deletion flag if the bank is now empty. Entries past
+the occupied-count limit can survive. The captions and saved address
+precede the scan and apply even when no entry is removed. Ghidra
+revision `1792877132011:57ded7a6:28`.
+
+The default rule uses `install_tracer` to record the address and request
+concealment. The console presents that outcome with authored English captions
+from `remote.console.tracer.*`. The focused console check exercises a dense
+bank, a skipped sparse slot, save and reopen, a replacement using the old
+address-only host, and a replacement failure after staging installation.
+Body 103 captures the address for the [Act 4 claim](#tracer-outcomes).
+[Console program contract](../content/security.md#tracer-installation)
 
 <a id="campaign-program-delivery"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `GenerateMission_Tracer`

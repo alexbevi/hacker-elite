@@ -1721,10 +1721,9 @@ the rule draws from 0 through 99 and accepts values at or below
 `max(33, trunc((1 - (infection - executable) * 0.5) * 100))`. A known clean
 computer consumes that draw. Unknown version history skips the operation.
 
-Version 3 adds `record_tracer() -> nil`. The shipped rule invokes it for
-`revelationtracer`. It replaces the saved address with the running computer's
-address in the console transaction. A selected version 3 campaign reply can
-use that address after save and reopen.
+Version 3 adds `record_tracer() -> nil`. It replaces the saved address with
+the running computer's address in the console transaction. A selected
+version 3 campaign reply can use that address after save and reopen.
 
 Version 4 adds the following launch hosts when the global campaign version
 is known.
@@ -1752,7 +1751,23 @@ successfully infected computer offline immediately and reports the attempt
 even when resisted. Higher versions leave the computer running for the timed
 sweep. Either attempted outcome prepares a disconnect after the program effects.
 Desktop preflights the disconnected screen before publishing the world change,
-including disconnect logs and any lost logins. Selected campaign scenes can
-stage executable files on file servers. Built-in program handoffs, replies,
-and the campaign recovery response remain open.
+including disconnect logs and any lost logins. The
+[campaign scenes](sessions.md#revelation-launch) can stage executable files on
+File Servers. The [CounterAttack recovery](sessions.md#revelation-deadline-and-counterattack-recovery)
+settles eligible cleanup and queues the later report.
 [Native console evidence](../evidence/ordinary-missions.md#console-program-entry)
+
+### Tracer installation
+
+`plot-tracer-install-v1` requires `plot-program-v4` and adds
+`install_tracer() -> nil`. The bundled rule calls it for
+`revelationtracer`. It records the address, then looks for the exact title
+`RevelationTracer` in physical file slots below the current occupied-file
+count. The first match is erased, freeing its memory slots. An earlier
+hole can leave the executable outside the scan. Installation still records
+the address and reports success in that case. The host accepts one
+installation per execution. The console queues a one-second pause before
+its concealment status, followed by the installation, visibility and
+listener captions. The address and any removal publish together. Runtime
+v443 adds this host and uses the existing saved file bank and tracer address.
+[Native console dispatch](../evidence/ordinary-missions.md#console-program-entry)

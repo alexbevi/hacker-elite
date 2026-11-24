@@ -104,19 +104,21 @@ end}''')
     host.schedule_scene(date + 7, 8, 2)
     ''' + outcome + '''
 end}''')
-        folder = root / 'tracer-error'
-        tracer = gameplay_pack(folder)
-        tracer['requires'].append('plot-program-v3')
-        tracer['dependencies'] = {'org.hackerelite.base': model['version']}
-        declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
-        declaration['script'] = 'scripts/flow.lua'
-        tracer['behaviors'] = {'tracer': declaration}
-        tracer['replacements'] = {'org.hackerelite.base:world.plot-program': 'tracer'}
-        write_json(folder / 'manifest.json', tracer)
-        (folder / declaration['script']).write_text('''return {execute=function()
-    host.record_tracer()
-    error("late tracer failure")
-end}''')
+        for name, requirements, script in (
+            ('tracer-legacy', ['plot-program-v3'], 'host.record_tracer(); return nil'),
+            ('tracer-error', ['plot-program-v4', 'plot-tracer-install-v1'],
+             'host.install_tracer(); error("late tracer failure")'),
+        ):
+            folder = root / name
+            tracer = gameplay_pack(folder)
+            tracer['requires'] += requirements
+            tracer['dependencies'] = {'org.hackerelite.base': model['version']}
+            declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
+            declaration['script'] = 'scripts/flow.lua'
+            tracer['behaviors'] = {'tracer': declaration}
+            tracer['replacements'] = {'org.hackerelite.base:world.plot-program': 'tracer'}
+            write_json(folder / 'manifest.json', tracer)
+            (folder / declaration['script']).write_text(f'return {{execute=function() {script} end}}')
         bad, _ = translation_fixture(root / 'bad-console', namespace='org.hackerelite.base', locale='en',
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
         bad['dependencies'] = {'org.hackerelite.base': model['version']}

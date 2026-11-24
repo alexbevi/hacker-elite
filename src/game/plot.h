@@ -52,6 +52,7 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
 struct PlotProgramResult {
     bool ran = false;
     bool disconnect = false;
+    bool tracerInstalled = false;
 };
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
                                  const FileData &program, PlotTrace trace, ScriptCancellation cancellation = {});

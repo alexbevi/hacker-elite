@@ -26,7 +26,7 @@ local function execute(date, address, title, version, trace)
         return nil
     end
     if executable == "revelationtracer" then
-        host.record_tracer()
+        host.install_tracer()
         return nil
     end
     if executable ~= "faith" then return nil end

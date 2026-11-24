@@ -11,7 +11,10 @@ enum class ConsoleDirectory { Root, Public, User, Logs, Records, System };
 std::string_view consoleDirectoryName(ConsoleDirectory directory);
 const FileInstance *findConsoleFile(const FileBank &files, std::string_view lowerName);
 enum class ConsoleAction { Enter, Delete, Erase, Shutdown, Run };
-enum class ConsoleOutcome { Opened, Ready, ReadyFormat, Applied, Declined, Proxy, Firewall, Inaccessible, Reboot, KernelMissing, Disconnected };
+enum class ConsoleOutcome {
+    Opened, Ready, ReadyFormat, Applied, Declined, Proxy, Firewall, Inaccessible,
+    Reboot, KernelMissing, Disconnected, TracerInstalled
+};
 struct ConsoleRequest {
     ConsoleAction action;
     ConsoleDirectory directory = ConsoleDirectory::Root;

@@ -290,6 +290,8 @@ and [test-selection policy](TESTING.md).
   its File Server executable, direct or board assignment, grants and follow-up deadlines.
   [NPC uptake](evidence/ordinary-missions.md#campaign-board-placement)
   assigns the ordinary offer while leaving Tracer and its grant on the board.
+  [Console installation](content/security.md#tracer-installation) reports
+  the install and conceals the copy when it is within the native scan.
   [Tracer confirmation](content/mail.md#tracer-confirmation) uses the saved
   run address to settle objective 1. Scene 13 removes an unaccepted offer.
   Both outcomes advance Faith and schedule the scene 4 bulletin.

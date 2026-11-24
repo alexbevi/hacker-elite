@@ -342,6 +342,7 @@ struct PlotHosts {
     SessionComputer *programComputer = nullptr;
     bool sceneFaith = false;
     bool recordTracer = false;
+    bool installTracer = false;
     bool readTracer = false;
     float launchVersion = 0.0f;
     const CompanyWorldSource *sceneSource = nullptr;
@@ -409,6 +410,7 @@ struct PlotRun {
     ScriptValue result;
     PlotEffects effects;
     bool launched = false;
+    bool tracerInstalled = false;
 };
 struct PlotProgramInvocation {
     std::string_view address, title;
@@ -489,6 +491,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    bool tracerInstalled = false;
     if (capabilities.campaignContact) {
         hosts.push_back({"credit_player", {Integer, String}, Nil, [&](auto args) -> ScriptValue {
             active();
@@ -1575,12 +1578,33 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
         if (capabilities.recordTracer) {
-            hosts.push_back({"record_tracer", {}, Nil, [&, target](auto) -> ScriptValue {
+            const auto recordTracer = [&, target] {
                 active();
                 require(target->running, "Tracer requires a running computer");
                 candidate.plotTracerAddress = target->address;
+            };
+            hosts.push_back({"record_tracer", {}, Nil, [recordTracer](auto) -> ScriptValue {
+                recordTracer();
                 return {};
             }});
+            if (capabilities.installTracer) {
+                hosts.push_back({"install_tracer", {}, Nil, [&, target, recordTracer](auto) -> ScriptValue {
+                    require(!tracerInstalled, "Cannot install the tracer twice in one program execution");
+                    recordTracer();
+                    tracerInstalled = true;
+                    auto host = std::ranges::find(candidate.hosts, target->address, &SessionHost::address);
+                    if (host == candidate.hosts.end() || !host->files) return {};
+                    auto &bank = *host->files;
+                    const auto occupied = std::ranges::count_if(bank.entries(), [](const auto &entry) { return entry.has_value(); });
+                    // Native scans physical slots below the occupied count, so holes can leave a copy visible.
+                    const auto slots = std::span(bank.entries()).first(static_cast<std::size_t>(occupied));
+                    const auto copy = std::ranges::find_if(slots, [](const auto &entry) {
+                        return entry && entry->data.title == "RevelationTracer";
+                    });
+                    if (copy != slots.end()) bank.erase((*copy)->id);
+                    return {};
+                }});
+            }
         }
         hosts.push_back({"infection_version", {}, Number, [&, target](auto) -> ScriptValue {
             active();
@@ -2147,7 +2171,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     for (auto &delivery : notices)
         if (!delivery.published) publishNotice(delivery);
     candidate.randomSeed = random.state();
-    return {std::move(result), effects, launched};
+    return {std::move(result), effects, launched, tracerInstalled};
 }
 void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation) {
@@ -2210,6 +2234,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
     return runPlot(content, programTarget, "execute", candidate, *schedule, args,
                    {.programComputer = target, .sceneFaith = invocation.sceneFaith,
                     .recordTracer = tracer && !invocation.sceneFaith,
+                    .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
                     .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1")},
                    std::move(cancellation));
@@ -2222,7 +2247,7 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
                                           std::move(cancellation));
     if (!result) return {};
     selectPlotSceneDispatch(content, *schedule);
-    return {true, result->launched};
+    return {.ran = true, .disconnect = result->launched, .tracerInstalled = result->tracerInstalled};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {

@@ -279,6 +279,9 @@ struct ConsolePage::State {
             auto change = session->prepareConsole({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
             if (change.outcome() == ConsoleOutcome::Applied) session->commitConsole(change);
             else if (change.outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(change));
+            else if (change.outcome() == ConsoleOutcome::TracerInstalled)
+                prepend({message("tracer.concealing", 1000), message("tracer.installed"),
+                         message("tracer.hidden"), message("tracer.listening")}, &change);
             break;
         }
         }
