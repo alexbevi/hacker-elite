@@ -968,6 +968,8 @@ The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
 and schedules `(3, 1)` after one draw of 0 to 11 hours. Objective 5 remains
 assigned until the scene's expiry check. A missing or mismatched attachment
 falls through to ordinary delivery without these effects.
+After a successful purchase, the same message can also settle a matching
+ordinary claim. The acknowledgement precedes that claim's reply.
 
 In scenes 2 and 3, any Player reply to ARC checks the named Arunmor computer.
 A clean target leaves the assignment active. A missing target produces a
@@ -1000,6 +1002,8 @@ An equal or older version, or an Arunmor ally, receives a refusal.
 Missing or mismatched attachments are consumed silently. If the saved
 Faith version or faction is missing, only the refusal conditions that
 can be decided from known facts apply.
+The ordinary mission scan skips the consumed message even when its body
+would settle an ordinary assignment.
 
 The reply leaves the faction, phase, objective history and scene queue
 intact. It uses the existing attachment, balance, rating and notice hosts.

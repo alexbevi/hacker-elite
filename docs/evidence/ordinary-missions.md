@@ -473,6 +473,23 @@ reopens the pending submission and verifies the purchase. Submitting the
 same file after reopening the paid save produces the equal-version refusal.
 Both replies preserve the scheduled scene 3 deadline.
 
+The macOS 1.6.9 recipient update at `0x10013d690` checks the exact Arunmor
+mailbox and calls `0x100124ca0` for Player mail. The Act 2 scene 3
+purchase returns zero after updating Faith, crediting 15,000 and
+scheduling Act 3 scene 1. Control then reaches the ordinary assignment
+scan on the same inbox head. In Act 3 the callback returns one after
+the 25,000-credit purchase, a refusal or a silent rejection. The
+recipient update skips the ordinary scan and consumes the head.
+This matches the Linux return paths. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+`incoming-mail-contract` queues one valid attachment with a payable
+ordinary deletion claim in its body and reopens the pending message.
+The Act 2 case checks the purchase acknowledgement, the ordinary
+payment and head removal. The Act 3 case checks the purchase and head
+removal with the ordinary assignment still active. The fixture exercises
+the standalone recipient update with synthetic company and mission state.
+
 ### Act 3 services update
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act3Scene2` at `0x0814b140`

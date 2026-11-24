@@ -285,6 +285,64 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
     noPurchase(input, noFaith);
     require(noFaith.messages == input.messages, "Arunmor inferred a missing Faith version");
 }
+
+void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState input) {
+    constexpr auto contact = "internal@Arunmor.net";
+    const FileData program{"Revelation", 2, 3, 0, 0, 1.0f, 10};
+    input.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    input.setCampaignProgramVersion("revelation", 1.0f);
+    input.setCampaignProgramVersion("faith", 0.5f);
+    input.progress = SessionProgress{};
+    input.companyWorld->companies.front().mailbox = contact;
+    input = prepareWorldSchedule(content, input, false);
+    Test::useCompanyMission(input);
+    auto &source = *std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files;
+    require(source.erase(source.entries().front()->id), "Cannot stage Arunmor's ordinary deletion claim");
+    input.missions.front().type = 2;
+    const auto &mission = input.missions.front();
+    const SessionDraft submission{contact, "Contract update", formatSessionText(content, "en", mission.description), program};
+
+    SessionMail mail(content);
+    for (const auto phase : {PlotScene{2, 3}, PlotScene{3, 2}}) {
+        auto before = input;
+        before.plotPhase = phase;
+        const auto queued = mail.prepareSend(before, submission, "en");
+        require(queued.outcome == MailAdmission::Queued, "Cannot submit the program and deletion claim together");
+        auto saved = decodeSessionRecord(encodeSessionRecord(queued.state, content), before.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(queued.state), "Reopening changed the mixed Arunmor submission");
+
+        const auto result = mail.prepare(saved);
+        const auto &after = result.state;
+        require(after.mail->pending.empty() && after.campaignProgramVersion("faith") == program.version &&
+                    after.messages.size() > before.messages.size(),
+                "Arunmor did not finish processing the mixed submission");
+        const auto replies = std::span(after.messages).subspan(before.messages.size());
+        if (phase.act == 2) {
+            require(after.plotPhase == PlotScene{2, 4} && after.progress->completedObjectives.contains(0),
+                    "The Act 2 purchase lost its campaign outcome");
+            require(result.completed == 1 && after.missions.empty(),
+                    "The Act 2 purchase did not settle the ordinary claim");
+            require(after.account.balance == before.account.balance + 15000 + mission.payment,
+                    "The Act 2 purchase or ordinary claim paid the wrong amount");
+            const auto subject = [](const SessionMessage &message) -> const std::string & { return message.subject.key; };
+            const auto purchase = std::ranges::find(replies, "org.hackerelite.base:plot.maiden-flight.arunmor-accepted", subject);
+            const auto ordinary = std::ranges::find(replies, "org.hackerelite.base:mail.completed.subject", subject);
+            require(ordinary != replies.end() && purchase < ordinary,
+                    "The Act 2 acknowledgement must precede the ordinary reply");
+        } else {
+            require(result.completed == 0 && after.missions == before.missions &&
+                        after.account.balance == before.account.balance + 25000 && after.plotPhase == phase &&
+                        after.progress == before.progress && after.worldSchedule == before.worldSchedule &&
+                        after.randomSeed == before.randomSeed &&
+                        std::ranges::any_of(replies, [](const SessionMessage &message) {
+                            return message.body.key == "org.hackerelite.base:plot.revelation-submission.purchased";
+                        }),
+                    "The Act 3 purchase did not consume the submission before ordinary settlement");
+        }
+    }
+}
+
 enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
                      const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
@@ -1387,6 +1445,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
     campaignMailFallback(content, known);
     arunmorRevelationSubmissions(content, known);
+    arunmorPurchaseWithOrdinaryClaim(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);
