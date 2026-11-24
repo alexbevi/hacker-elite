@@ -803,6 +803,42 @@ the deletion target in the March 1 sweep, before that sweep's
 increments came from the theft targets. These reads used macOS revision
 `1792887617858:2b0e7620:3`.
 
+#### Matching the retail NPC routes and cleanup
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 opening draw records
+with the temporary tracer isolating the game's main-thread RNG stream.
+For the three ALL attempts, the probe read the rank at entry to
+`Agent::EstablishConnection` (`0x1000d1b70`), the ordered mask-14 pool before
+its draw at `0x10013a3d7` and the completed route before connect at
+`0x1000d1c4d`. The same 83 candidates appeared in the same order in all
+three cases. Every relay draw supplied a usable address, so none needed a
+retry or a new Internal Services computer. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+| Warm-up sweep | Objective | Agent rank | Relays | Route draws | Log appends |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 7 | ALL deletion | 9 | 2 | 64,989–64,992 | 5 |
+| 11 | ALL theft | 9 | 4 | 70,748–70,753 | 7 |
+| 13 | ALL theft | 10 | 2 | 72,524–72,527 | 5 |
+
+All three connections started a trace and selected the first relay for
+cleanup. The bank read after selection at `0x1000d1ffb` contained the new
+type-5 bounce in both copies. Before disconnect at `0x1000d24ff`, the
+visible slot took the first row from a different source, a type-1 entry,
+with the bounce timestamp and suspicion zero. The original bounce remained
+intact. At return `0x1000d250c`, both copies of the target's type-2 entry
+had suspicion 1 and both copies of the type-3 disconnect had suspicion 0.
+The route contained only the local address after reset.
+
+A standalone probe ran `prepareNpcConnection` with the captured pool order,
+rank, date, trace flag, relay log slots and 14 bounded draws. It matched the
+route addresses, cleanup slot and paired log states, all 17 appends and the
+final local route. The probe used synthetic computer names to reproduce the
+macOS pool order and synthetic log owners and payloads. The comparison
+covers log types, sources, timestamps, suspicion, actor ownership and field
+presence. Opening-wide pool construction and unobserved cleanup branches
+remain outside this replay.
+
 #### Matching detection, deletion news and the admin reset
 
 A windowed capture followed the first detection of the same three type-2
