@@ -47,8 +47,10 @@ and [financial missions](evidence/financial-missions.md).
   pending attempt, and verifies their standalone save and reopen. The
   [route and log replay](evidence/session-start-date.md#carrying-routes-and-paired-logs-through-the-first-save)
   matches all three active routes, the 23 ambient-bank log pairs and
-  the three news events. Remaining comparisons include report text,
-  the remaining retained world state and retail registration.
+  the three news events. The [continuous account and growth comparison](evidence/session-start-date.md#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
+  checks all 80 opening NPC accounts, 728 receipt pairs, 127 company
+  histories and 11 pending events at first save. Report text and retail
+  registration still need comparison.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
@@ -158,8 +160,7 @@ and [financial missions](evidence/financial-missions.md).
   entries. Only 10 of the 27 handoffs agree on mission type. The
   [first-handoff replay](evidence/session-start-date.md#tracing-the-first-npc-handoff-to-the-board)
   reproduces the theft and deletion choices from their respective boards
-  with either Agent rank and either set of variance draws. The coupled
-  callback state and draw spans still require matched starting inputs.
+  with either Agent rank and either set of variance draws.
   The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
   matches the account and inbox effects for all 30 native payers. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)

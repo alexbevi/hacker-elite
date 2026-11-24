@@ -1495,8 +1495,34 @@ destinations, the three route effects, and the two theft reports and
 one deletion report. Report order, type and linked computer matched
 the native events. The draw and callback traces, mission board and
 source banks still passed the first-save comparison. This replay used
-temporary address projections and providers. Report text, the remaining
-world state and retail registration still need comparison.
+temporary address projections and providers.
+
+##### Carrying accounts, company histories and the schedule through the first save
+
+The continuous candidate matched all 80 captured NPC account holders,
+bank and account references, balances and loans at the first save.
+All 694 opening receipt pairs matched in order and by stored fields.
+With the board capture's clock, the 34 later pairs matched after mapping
+the authored fee caption, with clock seconds differing by one at the
+first transfer and March fee and by four at the second transfer.
+
+The receipt capture places both transfers and the fee at second 1.
+The replay used second 1 through sweep 19, bounded by the first speed-one
+update and the second transfer. It used the board capture's seconds for
+the later sweeps. All 728 receipt pairs then matched their captured
+fields and dates after the address and fee-caption projections. Only
+the 30 retail fee recipients advanced their inbox cursor once. Their
+inboxes were empty at the first save. The draw trace and NPC assignments
+matched the board-clock replay. One surviving offer moved ahead of two
+others when their same-minute publication seconds changed. The board
+comparison uses the board capture's own clock.
+
+The replay also matched the size, growth, quote month and all twelve
+prices for the 127 companies before and after both growth callbacks.
+All 127 closing histories and the 11 pending event kinds and deadlines
+matched the retail New Game snapshot in the saved record. Generation 1
+reopened with identical world state. Report text and retail registration
+still need comparison.
 
 #### Replaying the complete warm-up board
 
@@ -1601,9 +1627,9 @@ catalog entry. Save and reopen preserved the full histories alongside
 the mission board and pending attempt.
 
 The probe imports the verified typed offers from their separate
-generation replays. Continuous opening still needs to construct the
-matched world and run the financial offer selectors and scheduled
-callbacks together.
+generation replays. The [continuous comparison](#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
+checks the same receipts when those selectors and callbacks run on the
+generated world.
 
 #### Comparing background computer activity during warm-up
 
@@ -2732,10 +2758,8 @@ The replay uses a captured starting stock state and projects the
 127-company cohort into the macOS traversal order for each callback.
 Companies used only by the shared fixture keep placeholder stock
 slots. The native snapshot was taken one second after the cutover in
-the shared replay. This comparison covers the carried histories and
-growth deadlines. The continuous opening comparison still needs
-to produce the starting stock state and dispatch both callbacks
-from normal world construction.
+the shared replay. The [continuous comparison](#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
+checks both callbacks and their retained histories on the generated world.
 
 ### Recent-hack notification
 
