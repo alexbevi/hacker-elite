@@ -127,6 +127,88 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     const auto saved = prepareSession(storage, selected, input.profile, {});
     require(saved.state()->sameWorld(resumed), "The settled objective, follow-up or deferred mail changed on reload");
 }
+void arunmorRevelationSubmissions(const ContentSet &content, SessionState input) {
+    constexpr auto contact = "internal@Arunmor.net";
+    input.plotPhase = PlotScene{3, 2};
+    input.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    input.companyWorld->companies.front().mailbox = contact;
+    input.setCampaignProgramVersion("revelation", 1.0f);
+    input.setCampaignProgramVersion("faith", 0.5f);
+    input = prepareWorldSchedule(content, input, false);
+    input.worldSchedule->insertPlotScene(input.date + 86400, {3, 3});
+    const FileData newer{"Revelation", 2, 3, 0, 0, std::nextafter(0.5f, 1.0f), 10};
+    SessionMail mail(content);
+    const auto deliver = [&](const SessionState &before, std::optional<FileData> attachment) {
+        const auto queued = mail.prepareSend(before, {contact, "Program transfer", "For the Faith project.", attachment}, "en");
+        require(queued.outcome == MailAdmission::Queued && queued.state.account == before.account &&
+                    queued.state.messages == before.messages && queued.state.mail->pending.back().draft.attachment == attachment,
+                "Sending Revelation published its purchase or lost the attachment");
+        auto saved = decodeSessionRecord(encodeSessionRecord(queued.state, content), before.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(queued.state), "Reopening changed Arunmor's saved submission");
+        auto result = mail.prepare(saved);
+        require(result.completed == 0 && result.state.mail->pending.empty(),
+                "Act 3 receipt did not consume the saved submission");
+        require(result.state.plotPhase == before.plotPhase && result.state.campaignState == before.campaignState &&
+                    result.state.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation") &&
+                    result.state.missions == before.missions && result.state.progress == before.progress &&
+                    result.state.worldSchedule == before.worldSchedule && result.state.randomSeed == before.randomSeed,
+                "Act 3 submission changed unrelated campaign state");
+        return std::move(result.state);
+    };
+    const auto checkNotice = [](const SessionState &before, const SessionState &after, std::string_view body) {
+        require(after.messages.size() > before.messages.size() &&
+                    std::ranges::count_if(std::span(after.messages).subspan(before.messages.size()), [&](const auto &message) {
+                        return message.sender == "Arunmor" &&
+                            message.subject.key == "org.hackerelite.base:plot.revelation-submission.subject" &&
+                            message.body.key == body;
+                    }) == 1, "Arunmor did not send the expected submission notice");
+    };
+    const auto paid = deliver(input, newer);
+    require(paid.campaignProgramVersion("faith") == newer.version && paid.account.balance == input.account.balance + 25000 &&
+                paid.account.logs != input.account.logs && paid.mail->uplinkScore == input.mail->uplinkScore + 10 &&
+                paid.mail->neuromancerScore == input.mail->neuromancerScore + 10,
+            "Arunmor did not buy a newer program at its exact binary32 version");
+    checkNotice(input, paid, "org.hackerelite.base:plot.revelation-submission.purchased");
+
+    const auto noPurchase = [](const SessionState &before, const SessionState &after) {
+        require(after.account == before.account && after.campaignPrograms == before.campaignPrograms &&
+                    before.mail->uplinkScore == after.mail->uplinkScore &&
+                    before.mail->neuromancerScore == after.mail->neuromancerScore,
+                "Arunmor credited a declined submission");
+    };
+    auto older = newer;
+    older.version = 0.25f;
+    for (const auto &program : {newer, older}) {
+        const auto declined = deliver(paid, program);
+        noPurchase(paid, declined);
+        checkNotice(paid, declined, "org.hackerelite.base:plot.revelation-submission.already-known");
+    }
+    auto allied = input;
+    allied.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+    const auto declined = deliver(allied, newer);
+    noPurchase(allied, declined);
+    checkNotice(allied, declined, "org.hackerelite.base:plot.revelation-submission.already-known");
+
+    auto wrongType = newer;
+    wrongType.type = 1;
+    auto wrongTitle = newer;
+    wrongTitle.title = "revelation";
+    for (const auto &attachment : {std::optional<FileData>{}, std::optional(wrongType), std::optional(wrongTitle)}) {
+        const auto ignored = deliver(input, attachment);
+        noPurchase(input, ignored);
+        require(ignored.messages == input.messages, "Arunmor replied to a malformed submission");
+    }
+    auto unknownAlignment = input;
+    unknownAlignment.campaignState = CampaignState{};
+    const auto noAlignment = deliver(unknownAlignment, newer);
+    noPurchase(unknownAlignment, noAlignment);
+    require(noAlignment.messages == unknownAlignment.messages, "Arunmor inferred a missing faction");
+    input.campaignPrograms->erase("faith");
+    const auto noFaith = deliver(input, newer);
+    noPurchase(input, noFaith);
+    require(noFaith.messages == input.messages, "Arunmor inferred a missing Faith version");
+}
 enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
                      const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
@@ -1227,6 +1309,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     personal.commitSecurity(deliveredReply);
     require(personal.state()->missions.empty() && personal.state()->mail->pending.empty() &&
             personal.state()->account.balance == balance + 101, "Personal mail publication lost the mission settlement");
+    arunmorRevelationSubmissions(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "org.hackerelite.base:plot.directory."
 local maiden = "org.hackerelite.base:plot.maiden-flight."
+local submission = "org.hackerelite.base:plot.revelation-submission."
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local tracer = "org.hackerelite.base:plot.tracer."
 local darwin = "org.hackerelite.base:plot.darwin."
@@ -122,6 +123,26 @@ local function accept_arunmor_counteroffer(date)
     host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
     host.continue_reply()
     return false
+end
+
+local function receive_revelation()
+    if not host.attachment_present() or host.attachment_type() ~= 2 or host.attachment_title() ~= "Revelation" then
+        return true
+    end
+
+    local version = host.attachment_version()
+    local faith = host.campaign_program_version("faith")
+    local alignment = host.campaign_faction()
+    if alignment == "arunmor" or (faith >= 0 and version <= faith) then
+        host.notice(0, "Arunmor", submission .. "sender", submission .. "subject", submission .. "already-known")
+    elseif faith >= 0 and (alignment == "unaligned" or alignment == "arc") then
+        host.set_campaign_program_version("faith", version)
+        host.credit_player(25000, maiden .. "arunmor-receipt")
+        host.change_player_score("uplink", 10)
+        host.change_player_score("neuromancer", 10)
+        host.notice(0, "Arunmor", submission .. "sender", submission .. "subject", submission .. "purchased")
+    end
+    return true
 end
 
 local function claims_assignment(body, objective, key)
@@ -305,6 +326,9 @@ local function handle(date, recipient, body)
             if scene == 2 or scene == 3 then return finish_maiden_flight(date) end
             return false
         end
+    end
+    if act == 3 and recipient == arunmor then
+        return receive_revelation()
     end
     if act == 4 then
         if recipient == arunmor and

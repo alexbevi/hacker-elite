@@ -916,8 +916,8 @@ tick. Explicitly deferring and returning `true` rejects the update. All three
 outcomes use the existing mail and scheduler save records.
 
 The shipped rule handles ARC contact and settlement during Act 2, Arunmor's
-Act 2 submission and matching Directory claims. Other unhandled campaign mail
-can still be deferred in Lua.
+Act 2 counteroffer, its Act 3 submissions and matching Directory claims.
+Other unhandled campaign mail can still be deferred in Lua.
 `plot-reply-v13` providers keep their assignment gate and reserved-recipient
 handling. Sessions without a world schedule retain
 reserved mail through the legacy path. Runtime v410 adds the reply disposition
@@ -957,8 +957,7 @@ its saved payment and difficulty. Difficulty raises the Uplink score and
 lowers the Neuromancer score. ARC acknowledges a positive target even if the
 assignment is absent. In both positive cases the reply selects ARC, advances
 to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
-one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines. Later
-Arunmor submissions remain open.
+one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines.
 
 `plot-reply-v16` inherits version 15. It adds
 `change_player_score(score, delta) -> nil` for `uplink` and `neuromancer`
@@ -969,6 +968,24 @@ the candidate for ordinary mail evaluation. This outcome cannot defer or
 claim the head. Any failure in either evaluation discards the whole update.
 Runtime v422 exposes these hosts.
 [Native contact and settlement](../evidence/ordinary-missions.md#maiden-flight-contact)
+
+#### Act 3 Revelation submissions
+
+During Act 3, a Player message to `internal@Arunmor.net` is consumed by
+the bundled campaign reply. A type-2 attachment named exactly `Revelation`
+qualifies for purchase if its binary32 version exceeds saved Faith and the
+Player is unaligned or with ARC. The reply saves the new Faith version,
+credits 25,000 through the selected balance rule, adds 10 to both Uplink and
+Neuromancer scores, and publishes an acknowledgement from `Arunmor`.
+An equal or older version, or an Arunmor ally, receives a refusal.
+Missing or mismatched attachments are consumed silently. If the saved
+Faith version or faction is missing, only the refusal conditions that
+can be decided from known facts apply.
+
+The reply leaves the faction, phase, objective history and scene queue
+intact. It uses the existing attachment, balance, rating and notice hosts.
+Both outcomes use the English catalog under `plot.revelation-submission.*`.
+[Native recipient branch](../evidence/ordinary-missions.md#act-3-revelation-submissions)
 
 #### Tracer confirmation
 

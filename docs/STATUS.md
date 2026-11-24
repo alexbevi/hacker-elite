@@ -230,6 +230,8 @@ and [test-selection policy](TESTING.md).
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes
   two stories and publishes the Lua-selected rows in the [program version report](content/services.md#campaign-program-version-report).
   [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
+  [Act 3 Revelation submissions](content/mail.md#act-3-revelation-submissions)
+  buy eligible attachments and save the new Faith version.
   [Scene 4](content/sessions.md#federal-investigation-bulletin) names the saved
   lead Agent in the investigation report and retains the first Act 4 deadline.
   [Act 4 scene 1](content/sessions.md#tracer-assignment) issues Tracer with

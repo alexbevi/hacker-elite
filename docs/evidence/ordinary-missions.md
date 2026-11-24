@@ -397,6 +397,32 @@ own bulletin. Both schedule Act 3 scene 2 at the current date plus one day
 and one `RandomNumber(12)` hour. The [standalone scene](../content/sessions.md#scheduled-campaign-expiry)
 uses the numeric objective and original bulletin and mail text.
 
+### Act 3 Revelation submissions
+
+Linux revision `1792877132011:57ded7a6:28` resolves the later attachment
+handoff in `PlotGenerator::PlayerContactsARUNMOR` at `0x08151950`.
+`Company::Update` at `0x08163a20` routes Player mail by the exact recipient
+`internal@Arunmor.net` and skips normal mission matching when the handler
+returns nonzero. In Act 3 the handler returns 1 for every submission.
+An attachment must have type 2 at `+0x44` and the exact title
+`Revelation` at `+0x04` before any message or payment is produced.
+
+Faction +1 or attachment version at `+0x54` no greater than stored Faith
+at `PlotGenerator+0x254` gets a refusal message. The other branch copies
+the binary32 value to Faith, credits 25,000 under the Faith project,
+changes the Uplink and Neuromancer scores by +10 each in that order and
+sends the acknowledgement. Both branches use `Arunmor` as sender.
+There are no direct RNG draws, scene scheduling calls or changes to phase,
+faction or objective bits in the Act 3 branch. The Act 2 scene 3 branch
+still uses the separate counteroffer.
+
+The [bundled reply](../content/mail.md#act-3-revelation-submissions) uses
+its authored catalog message bodies and the existing reply host API.
+A purchase requires known Faith and faction values in standalone
+records. The [incoming-mail fixture](../../tests/incoming_mail.cpp) reopens
+saved attachments, uses adjacent binary32 versions, and checks payment,
+ratings, refusal and silent consumption through the recipient update.
+
 ### Act 3 services update
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act3Scene2` at `0x0814b140`

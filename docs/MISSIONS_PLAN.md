@@ -177,7 +177,9 @@ reports the inquiry into ARC and saves the opening Act 4 deadline. An
 issues Maiden Flight and schedules the scene 3 counteroffer. An ARC reply
 after a successful launch settles objective 5. An eligible reply to Arunmor
 pays for the executable and records objective 0. Both paths save the faction
-and queue Act 3. [Act 4 scene 1](content/sessions.md#tracer-assignment)
+and queue Act 3. [Act 3 submissions](content/mail.md#act-3-revelation-submissions)
+let Arunmor buy a newer Revelation attachment and save the new Faith version.
+[Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other
 players. [A matching reply](content/mail.md#tracer-confirmation) settles the
 assignment from the saved run address. Scene 13 handles expiry on the board.
