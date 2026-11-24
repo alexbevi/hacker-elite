@@ -4051,8 +4051,8 @@ existing mail, account, transmission and clock mechanisms. Campaign startup
 checks all factions, objective retirement, signed deadlines, both infection
 effect branches, repeated targets, mail order, speed and saved reopening.
 The replacement console fixture exercises the version-41 speed and offline
-equipment operations. The launch checks stop before the later scenes and
-the interactive Revelation Tracker.
+equipment operations. The [Revelation Tracker](#revelation-tracker)
+opens the delivered executable through Software.
 
 <a id="recurring-revelation-outbreak"></a>
 `PlotGenerator::Run_Act5Scene5` `0x0814e160` at Linux revision
@@ -4387,6 +4387,30 @@ These reads used the pinned Linux program at revision
 `1792877132011:57ded7a6:3`. Standalone records the pair before scene
 dispatch and gives selected replies a separate phase update.
 [Phase hosts and save field](../content/sessions.md#current-campaign-phase)
+
+<a id="revelation-tracker"></a>
+At pinned Linux revision `1792877132011:57ded7a6:15`,
+`TaskManager::RunSoftware` `0x080dbd50` dispatches
+`Revelation_Tracker` to the constructor at `0x080d9e60`. The vtable at
+`0x081a4388` links `CreateInterface` `0x080d9540`, `Tick`
+`0x080d9a00`, `ShowInterface` `0x080d9200` and `RemoveInterface`
+`0x080d93a0`. The create callback displays the listening caption and
+stores wall time in the task. Tick requires a visible interface and
+`time() > opened + 3`. The read timestamp stays fixed after opening.
+
+Tick walks the tracked list at `World+0x2bc` in insertion order. It prints
+the address and unpadded hour and minute from `Computer+0xbc` for each
+entry with a positive infection version at `+0xb8`. A zero-length list
+has its own caption. A count change starts a one-second box resize. The
+title callback at `0x080d9970` selects the task and Close at `0x080d9930`
+removes it. The body is read-only.
+
+[Hacker Elite's Tracker](../content/tasks.md#revelation-tracker) uses the
+corresponding whole-second presentation gate and a fixed scrollable list.
+Older saves can retain an unknown history or timestamp, which the panel
+reports explicitly. The Software fixture opens the saved executable,
+compares the listening and result pixels, verifies ordered updates, and
+checks task and control cleanup.
 
 <a id="grand-tour-victory"></a>
 At pinned Linux revision `1792877132011:57ded7a6:15`,

@@ -16,12 +16,18 @@ from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from gateway_layout_fixture import layout_images
+from tiff_probe import tiff
 
 
 def fixtures(root, base):
     connection_fixtures(root, base)
     write_gateway_catalog(root)
     layout_images(root)
+    for direction in ('up', 'down'):
+        for suffix in ('', '_h', '_c'):
+            arrow = root / 'graphics' / f'{direction}{suffix}.tif'
+            if not arrow.exists():
+                arrow.write_bytes(tiff(15, 15, 3, bytes((80, 100, 120)) * 15 * 15))
     (root / "graphics/theme.txt").write_text(
         "NAME: Software fixture\nAUTHOR: Tests\nCOMMENT: Distinct menu states\n"
         "Background 0.1 0.2 0.3\nDefaultText 0 1 0.5\nTitleText 1 0.25 0\n"

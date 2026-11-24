@@ -114,6 +114,8 @@ cover clean-target resistance, the saved counter and the selected outbreak callb
 [Console program entry](docs/evidence/ordinary-missions.md#console-program-entry)
 maps the delayed executable, infection launch and disconnection,
 version-dependent disinfection and saved tracer address to selected campaign rules.
+[Revelation Tracker](docs/evidence/ordinary-missions.md#revelation-tracker)
+reads the saved infection list after its presentation delay.
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)

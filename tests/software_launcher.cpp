@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
+#include "company_world_fixture.h"
+#include "game/game_date.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -557,6 +559,91 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_swmenu 1", 2500, SDL_EVENT_MOUSE_MOTION);
         require(caption(desktop, "hud_software 2") == "Unknown_App v1.0",
                 "Additional program lost its canonical title or category");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &initial = *session.state();
+        Test::addCompanyWorld(initial);
+        initial.setCampaignProgramVersion("revelation", 2.5f);
+        auto &computers = initial.companyWorld->computers;
+        computers[0].revelationVersion = 1.5f;
+        auto infectionTime = GameDate(initial.date - 86400).fields();
+        infectionTime.hour = 16;
+        infectionTime.minute = 4;
+        computers[0].revelationDate = GameDate::fromFields(infectionTime)->seconds();
+        computers[0].running = false;
+        computers[1].revelationVersion = 1.25f;
+        initial.plotInfections = std::vector<std::string>{Test::companyInternal, Test::companyPublic};
+        initial.gateway.files = Test::placedFiles(initial.gateway.memory,
+            {{{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10}, 17}});
+
+        session.save(*shared->sessions, *shared->content);
+        auto opening = prepareSession(*shared->sessions, *shared->content, initial.profile, {}, {}, nullptr,
+                                      shared->resources->reader());
+        session.publish(opening, *shared->content);
+        auto &model = *session.state();
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        require(caption(desktop, "hud_software 0") == "Revelation_Tracker v1.0",
+                "The saved Revelation Tracker was not available through Software");
+        click(desktop, "hud_software 0", 2003);
+        const auto task = session.tasks()->first("Revelation_Tracker");
+        require(task && session.revelationTracker(task) && session.tasks()->record(task)->version == 1.0f &&
+                    desktop.buttons().get("svb_priority 0") && !desktop.takeError(),
+                "The saved executable did not publish its Tracker task");
+        const auto suffix = " " + std::to_string(task.instance);
+        const auto body = "revelation_tracker_list" + suffix + " box";
+        require(caption(desktop, body) == "Listening...", "The tracker lost its listening screen");
+        model.speed = 0;
+        const auto before = encodeSessionRecord(model, *shared->content);
+        desktop.update(5999);
+        require(caption(desktop, body) == "Listening...", "Tracker revealed results before the whole-second gate");
+        const auto captureTracker = [&] {
+            desktop.draw();
+            const auto bounds = desktop.buttons().get(body)->bounds;
+            auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), &bounds), SDL_DestroySurface);
+            check(bool(pixels));
+            check(SDL_RenderPresent(renderer.get()));
+            return pixels;
+        };
+        auto listening = captureTracker();
+        desktop.update(6000);
+        require(caption(desktop, body) == "Infected systems\n10.20.30.41 (time unavailable)\n10.20.30.40 at 16:4" &&
+                    encodeSessionRecord(model, *shared->content) == before,
+                "The first tracker scan changed order, timestamps or saved state");
+        auto populated = captureTracker();
+        require(std::memcmp(listening->pixels, populated->pixels, listening->pitch * listening->h) != 0,
+                "The tracker changed its caption without drawing the results");
+
+        auto &sites = model.companyWorld->computers;
+        sites[1].revelationVersion = 0.0f;
+        model.plotInfections->erase(model.plotInfections->begin());
+        desktop.update(6001);
+        require(caption(desktop, body) == "Infected systems\n10.20.30.40 at 16:4",
+                "Tracker did not update immediately after a cleanup");
+        sites[0].revelationVersion = 0.0f;
+        sites[0].revelationDate.reset();
+        model.plotInfections->clear();
+        desktop.update(6002);
+        require(caption(desktop, body) == "No infected systems", "Tracker lost the empty result");
+        model.plotInfections.reset();
+        desktop.update(6003);
+        require(caption(desktop, body) == "Infection history unavailable", "Tracker treated an unknown list as clean");
+        click(desktop, "revelation_tracker_title" + suffix, 6004);
+        require(session.tasks()->selected() == task, "Tracker title did not select its task");
+        click(desktop, "revelation_tracker_close" + suffix, 6005);
+        desktop.update(6006);
+        require(!session.revelationTracker(task) && !desktop.buttons().get(body) &&
+                    !desktop.buttons().get("scrollbar revelation_tracker_list" + suffix) &&
+                    !desktop.buttons().get("svb_priority 0"),
+                "Closing Tracker retained task, scrollbar or CPU controls");
     }
     {
         auto shared = sharedData();

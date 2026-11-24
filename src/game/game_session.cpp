@@ -65,6 +65,12 @@ void disconnect(SessionState &state) {
     state.connected = false;
     state.route = {"127.0.0.1"};
 }
+constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
+class RevelationTrackerTask final : public Task {
+public:
+    void tick(std::int32_t) override {}
+    void cancel() noexcept override {}
+};
 class TutorialTask final : public Task {
 public:
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
@@ -898,6 +904,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
     if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version);
+    if (title == revelationTrackerProgram)
+        return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
         return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
@@ -916,6 +924,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     }
     if (title != "Tutorial") return addSecurityBypassTask(title, version, content);
     return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+}
+bool GameSession::revelationTracker(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

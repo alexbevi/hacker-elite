@@ -43,6 +43,7 @@
 #include "ui/security_bypass_window.h"
 #include "ui/ip_lookup_window.h"
 #include "ui/agent_directory_window.h"
+#include "ui/revelation_tracker_window.h"
 #include "ui/voice_analyser_window.h"
 #include "ui/progress_tool_window.h"
 #include "ui/decypher_window.h"
@@ -286,6 +287,7 @@ private:
     void serviceGatewayDevices();
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentAgentDirectory(TaskHandle task);
+    void presentRevelationTracker(TaskHandle task, std::uint32_t now);
     void presentDecypher(TaskHandle task, std::uint32_t now);
     void presentProgressTool(TaskHandle task, std::uint32_t now);
     void presentFileTool(FileToolState state, std::uint32_t now);
@@ -401,6 +403,7 @@ private:
     std::vector<std::unique_ptr<SecurityBypassWindow>> _securityBypasses;
     std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
     std::vector<std::unique_ptr<AgentDirectoryWindow>> _agentDirectories;
+    std::vector<std::unique_ptr<RevelationTrackerWindow>> _revelationTrackers;
     std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;
     std::vector<std::unique_ptr<DecypherWindow>> _decyphers;
     std::vector<std::unique_ptr<FileToolWindow>> _fileTools;

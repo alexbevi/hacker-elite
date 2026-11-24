@@ -124,6 +124,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _gatewayDevices.reserve(TaskCpuPolicy::maxTasks);
     _ipLookups.reserve(TaskCpuPolicy::maxTasks);
     _agentDirectories.reserve(TaskCpuPolicy::maxTasks);
+    _revelationTrackers.reserve(TaskCpuPolicy::maxTasks);
     _progressTools.reserve(TaskCpuPolicy::maxTasks);
     _decyphers.reserve(TaskCpuPolicy::maxTasks);
     _fileTools.reserve(TaskCpuPolicy::maxTasks);
@@ -170,6 +171,7 @@ Desktop::~Desktop() {
     _securityBypasses.clear();
     _ipLookups.clear();
     _agentDirectories.clear();
+    _revelationTrackers.clear();
     _progressTools.clear();
     _decyphers.clear();
     _passwordBreakers.clear();
@@ -3279,6 +3281,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     _header->setEventTime(now);
     for (const auto &view : _decyphers) view->setEventTime(now);
     for (const auto &view : _voiceAnalysers) view->setEventTime(now);
+    for (const auto &view : _revelationTrackers) view->event(event);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (_service)
@@ -3889,6 +3892,8 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _agentDirectories)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _revelationTrackers)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _gatewayDevices)
@@ -3982,6 +3987,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
         else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
         else if (_session->agentDirectory(handle)) presentAgentDirectory(handle);
+        else if (_session->revelationTracker(handle)) presentRevelationTracker(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->gatewayDevice(handle)) presentGatewayDevice(handle);
         else if (_session->securityBypass(handle)) presentSecurityBypass(handle);
@@ -4001,6 +4007,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_securityBypasses, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_agentDirectories, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_revelationTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
@@ -4118,6 +4125,11 @@ void Desktop::presentAgentDirectory(TaskHandle task) {
         _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
     _taskViewOrder.push_back(task);
 }
+void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
+    _revelationTrackers.push_back(std::make_unique<RevelationTrackerWindow>(
+        *_renderer, *_shared, _buttons, _messages, *_session, task, now));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
     _traceTrackers.push_back(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
@@ -4185,6 +4197,13 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         if (std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; })) {
             try { presentVoiceAnalyser(handle, now); }
             catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
+        } else raiseTask(handle);
+        return;
+    }
+    if (_session->tasks()->active() && _session->revelationTracker(handle)) {
+        if (std::ranges::none_of(_revelationTrackers, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentRevelationTracker(handle, now); }
+            catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
         } else raiseTask(handle);
         return;
     }
@@ -4363,6 +4382,11 @@ void Desktop::serviceTasks(std::uint32_t now) {
         catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
     }
     std::erase_if(_agentDirectories, [](const auto &view) { return !view->active(); });
+    for (const auto &view : _revelationTrackers) {
+        try { view->update(now); }
+        catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
+    }
+    std::erase_if(_revelationTrackers, [](const auto &view) { return !view->active(); });
     for (const auto &view : _traceTrackers) {
         try {
             view->update(now, _messages.visible());
@@ -4408,6 +4432,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
                std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_revelationTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_securityBypasses, [&](const auto &view) { return view->task() == task; }) &&
@@ -4446,7 +4471,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         const bool fileTool = std::ranges::any_of(_fileTools, [selected](const auto &view) {
             return view->task() == selected;
         });
-        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(selected) || fileTool)
+        if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(selected) || fileTool ||
+            _session->revelationTracker(selected))
             raiseTask(selected);
     }
     for (const auto task : _taskViewOrder) {
@@ -4457,6 +4483,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         for (const auto &view : _ipLookups)
             if (view->task() == task) view->raise();
         for (const auto &view : _agentDirectories)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _revelationTrackers)
             if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();
