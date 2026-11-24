@@ -43,8 +43,11 @@ and [financial missions](evidence/financial-missions.md).
   matches all four scheduled type-3 offers and both transfers seeded by them.
   The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
   matches the four theft and four deletion offers and their file banks.
-  All 31 scheduled offers now have matched replays. The initial offers
-  and full callback outcomes still need matched inputs.
+  All 31 scheduled offers now have matched replays. The
+  [initial offer replay](evidence/session-start-date.md#matching-initial-offer-dates-and-single-file-offers)
+  checks the native dates and order of all 19 initial offers and matches
+  four single-file offers and the same-owner decline. The other 15 initial
+  offers and full callback outcomes still need matched inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

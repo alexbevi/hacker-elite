@@ -200,6 +200,9 @@ and [test-selection policy](TESTING.md).
   receipts. The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
   matches all eight scheduled single-file offers and file banks, completing
   matched generation replays for the 31 scheduled offers in the macOS capture.
+  The [initial offer replay](evidence/session-start-date.md#matching-initial-offer-dates-and-single-file-offers)
+  verifies native backdating and board order, and matches the four initial
+  single-file cases and the same-owner decline in the standalone initializer.
   Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)

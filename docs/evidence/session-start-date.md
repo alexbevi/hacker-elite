@@ -577,6 +577,51 @@ scheduler's two-pass limit and the type-2 callback's 43,200-second advance
 from its prior deadline (`0x0816cf80`). The macOS scheduler ran one attempt
 on each of its 31 ticks.
 
+#### Matching initial offer dates and single-file offers
+
+The windowed macOS 1.6.9 capture reproduced all 86,354 opening draws.
+The twenty calls from `0x10012e059` through `0x10012e0b8` in the
+opening world factory all used rank 0, with the world clock at midnight
+on 24 February 2010 and the game-running flag clear. The initial batch
+used draws 49,275 through 52,950. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+The probe read the date and board before and after each publication at
+`0x1000d4020`. All 19 published dates matched an independent subtraction
+of the captured hour and minute draws from the opening date, and each
+insertion followed the resulting newest-first order. The final dates ran
+from 20 February at 11:07 to 22 February at 08:03.
+
+| Initial path | Attempt numbers | Published |
+| --- | --- | ---: |
+| Single-file theft | 1 | 1 |
+| ALL-file theft | 2, 3, 6, 10, 11, 17 | 5 |
+| Single-file deletion | 7, 14, 18 | 3 |
+| ALL-file deletion | 4, 5, 9, 20 | 4 |
+| Financial | 12, 15, 16 | 3 |
+| Record change | 8, 13, 19 | 3 |
+
+Attempt 3 spent six draws on the family, company, subtype and target.
+The employer and target owner compared equal at `0x100104427`. It
+returned before the ALL-theft constructor or delivery factory, with the
+two existing board entries intact.
+
+The standalone `MissionGeneration::generate(state, true)` replay ran
+the four single-file cases and the same-owner decline at their captured
+attempt numbers. Each case projected the candidate indexes and staged
+the board's earlier dates. The other 19 iterations used synthetic
+academic attempts with no academic host. The default initializer still
+ran all 20 iterations. The four file cases used the captured source
+banks and translated the macOS shuffles into equivalent dense Linux
+swaps. The replay matched the four backdated offers, their terms and
+positions, and the placement and capacity for four new files and 42
+existing file entries. The same-owner case consumed all six captured
+draws and left the board and world intact.
+
+The other 15 published offers have native timestamps and positions from
+this batch. Their generated objectives and world changes still need
+matched replays, as does the complete batch on a common starting world.
+
 #### Comparing scheduled mission generation during warm-up
 
 The macOS initializer at `0x100103f40` reads the rank weights from the table
@@ -823,8 +868,9 @@ file entries, including final order, memory placement and capacity. It
 also matched each description variant, source link, payment, Contact
 maximum, viewing and acceptance ranks, date and board position. This
 comparison covers the captured scheduled single-file path. Encrypted
-files, occupied insertion slots and initial or starter offers need
-separate matched inputs.
+files, occupied insertion slots and starter offers need separate matched
+inputs. The [initial replay](#matching-initial-offer-dates-and-single-file-offers)
+covers the four single-file offers before warm-up.
 
 #### Comparing the starter gates during warm-up
 
