@@ -1256,6 +1256,30 @@ source address, date, actor, type, suspicious flag and caption.
 The replay preserved the prior slots and metadata, using placeholder
 strings for their existing payloads.
 
+##### Carrying ambient logs through housekeeping
+
+A windowed macOS 1.6.9 run reproduced all 86,354 opening draw records.
+It captured the nine destination banks before the first computer sweep
+at `0x10014be53`, around each paired append at `0x1000db0f9`, on
+entry and return from housekeeping at `0x100145630`, and on return
+from New Game. The nine destinations are distinct from the computers on
+the three active NPC routes. Ghidra revision `1792887617858:2b0e7620:3`.
+
+The shared replay starts with the 14 existing pairs. For each captured
+write, it calls `applyComputerActivity` on the carried bank and the
+projected location list. The nine updates consume the observed file
+and log checks for those computers and the nine source selections.
+Each append matches the source, date, owner, type, suspicion, and
+file-access text in both copies. The replay keeps the earlier slots
+and their metadata, using placeholders for the earlier payload text.
+
+All 45 bank visits match the native before and after snapshots across
+the five `MissionExpiry` callbacks. All earlier rows and nine new pairs
+survive in slot order. The 23 final pairs match the retail bank
+snapshots and survive the shared save round trip with the mission board,
+account histories and pending NPC attempt. The replay projects only the
+computer updates that produced the nine writes within the full warm-up.
+
 #### Comparing NPC uptake during warm-up
 
 In macOS 1.6.9, type 6 at `0x100144310` calls the Agent selector at
