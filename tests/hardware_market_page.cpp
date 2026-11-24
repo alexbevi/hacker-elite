@@ -68,13 +68,12 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
         desktop.update(now += 600);
         click("hud_swmenu " + std::to_string(category), true);
         desktop.update(now += 600);
-        for (const auto id : {"hud_software 0", "hud_software 1"}) {
-            const auto button = desktop.buttons().get(id);
-            if (button && button->caption.starts_with(program)) {
-                click(id);
-                const auto task = session.tasks()->first(program);
-                require(bool(task), "Installed program did not launch from Software");
-                return std::to_string(task.instance);
+        for (const auto &row : desktop.buttons().drawing()) {
+            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(program)) {
+                click(row.button->id());
+                const auto task = session.tasks()->record(session.tasks()->selected());
+                require(task && task->title == program, "Installed program did not launch from Software");
+                return std::to_string(task->handle.instance);
             }
         }
         throw std::runtime_error(std::string(program) + " was absent from the Software menu");
@@ -188,15 +187,70 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     session.tasks()->remove(launched->handle);
 
     state.campaignState.set(baseCampaignOwner, "revelation-released", 0);
+    const auto installFaith = [&](float version) {
+        return state.gateway.files.insert({"Faith", 2, 1, 0, 0, version, 10});
+    };
+    const auto faithCues = [&] {
+        return std::ranges::count_if(desktop.takeSoundCommands(), [](const SoundCommand &command) {
+            const auto *sound = std::get_if<PlaySound>(&command);
+            return sound && sound->resource == "sounds/faith.wav";
+        });
+    };
+    const auto oldFaithFile = installFaith(1.0f);
+    require(oldFaithFile.has_value(), "Could not install the older Faith executable");
+    launch("Faith", 10);
+    require(faithCues() == 0, "Faith played its CPU cue before receiving work");
+    desktop.update(now += 110);
+    desktop.messages().update(now, false);
+    require(faithCues() == 1 && !session.tasks()->first("Faith") && desktop.messages().visible() &&
+                desktop.messages().text() == "No Revelation task is running on this gateway.",
+            "Faith did not complete with its local-only notice when Revelation was absent");
+    desktop.messages().close();
+
+    launch("Revelation", 10);
+    const auto firstRelease = session.tasks()->selected();
+    launch("Revelation", 10);
+    const auto nextRelease = session.tasks()->selected();
+    require(nextRelease != firstRelease, "The second Revelation launch reused a live handle");
+    launch("Faith", 10);
+    const auto oldFaith = session.tasks()->selected();
+    (void)faithCues();
+    desktop.update(now += 110);
+    desktop.update(now += 110);
+    require(faithCues() == 2 && session.tasks()->contains(oldFaith) && session.tasks()->contains(firstRelease) &&
+                session.tasks()->contains(nextRelease) && !desktop.messages().visible(),
+            "Older Faith did not keep waiting and playing its cue on each CPU tick");
+
+    const float purgeVersion = custom ? 2.0f : 2.5f;
+    require(state.gateway.files.erase(*oldFaithFile) && installFaith(purgeVersion).has_value(),
+            "Could not install the replacement Faith executable");
+    const auto preparedGateway = state.gateway;
+    launch("Faith", 10);
+    const auto faith = session.tasks()->record(session.tasks()->selected());
+    require(faith && faith->version == purgeVersion, "Faith did not retain the installed binary32 version");
+    (void)faithCues();
+    desktop.update(now += 110);
+    desktop.messages().update(now, false);
+    require(!session.tasks()->contains(faith->handle) && !session.tasks()->contains(firstRelease) &&
+                session.tasks()->contains(nextRelease) && session.tasks()->contains(oldFaith) && faithCues() == 2 &&
+                state.gateway == preparedGateway && desktop.messages().visible() &&
+                desktop.messages().text() == "Faith purged the local Revelation task.",
+            "Faith did not purge the first running Revelation at the selected version boundary");
+    session.tasks()->remove(nextRelease);
+    session.tasks()->remove(oldFaith);
+    desktop.messages().close();
+    desktop.update(now += 15000);
+    require(state.gateway == preparedGateway && !desktop.takeError(), "A purged task left a pending gateway reset");
+
     launch("Revelation", 10);
     const auto resetAt = (now / 1000 + destructionSecond) * 1000;
     desktop.update(now = resetAt - 100);
-    require(state.gateway == infectedGateway && session.tasks()->first("Revelation"),
+    require(state.gateway == preparedGateway && session.tasks()->first("Revelation"),
             "Revelation reset the gateway before its selected whole-second deadline");
     desktop.update(now = resetAt);
     require(state.gateway.selfDestructed && state.gateway.instanceId == 9 && state.gateway.proximity == 0 &&
                 state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
-                state.gateway.security.empty() && state.gateway.files != infectedGateway.files &&
+                state.gateway.security.empty() && state.gateway.files != preparedGateway.files &&
                 atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
                 !state.connected && !session.tasks()->first("Revelation") &&
                 desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),

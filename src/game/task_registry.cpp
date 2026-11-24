@@ -85,6 +85,28 @@ bool TaskRegistry::remove(TaskHandle handle, TaskRetirement reason) {
     const auto states = evaluate([&] { return _policy.remove(inputs(), index); });
     _entries.erase(_entries.begin() + static_cast<std::ptrdiff_t>(index));
     publish(states);
+    retire(*entry, reason);
+    return true;
+}
+bool TaskRegistry::removeTogether(TaskHandle first, TaskHandle second, TaskRetirement reason) {
+    const auto firstEntry = find(first), secondEntry = find(second);
+    if (!firstEntry || !secondEntry || firstEntry == secondEntry) return false;
+    requireActive();
+    const auto firstIndex = std::ranges::find(_entries, firstEntry) - _entries.begin();
+    auto secondIndex = std::ranges::find(_entries, secondEntry) - _entries.begin();
+    if (secondIndex > firstIndex) --secondIndex;
+    // Both CPU reallocations must succeed before either task is retired.
+    const auto remaining = evaluate([&] { return _policy.remove(inputs(), static_cast<std::size_t>(firstIndex)); });
+    const auto states = evaluate([&] { return _policy.remove(remaining, static_cast<std::size_t>(secondIndex)); });
+    _entries.erase(_entries.begin() + firstIndex);
+    _entries.erase(_entries.begin() + secondIndex);
+    publish(states);
+    retire(*firstEntry, reason);
+    retire(*secondEntry, reason);
+    return true;
+}
+void TaskRegistry::retire(const Entry &entry, TaskRetirement reason) noexcept {
+    const auto handle = entry.record.handle;
     if (_selected == handle) deselect();
     if (_lastTarget == handle) {
         _lastTarget = {};
@@ -92,9 +114,8 @@ bool TaskRegistry::remove(TaskHandle handle, TaskRetirement reason) {
     }
     HE_DEBUG(1, Debug::Component::Tasks, "Task retired owner=%llu instance=%llu title=%s reason=%s active-tasks=%zu",
              static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
-             entry->record.title.c_str(), retirementReason(reason), _entries.size());
-    entry->task->cancel();
-    return true;
+             entry.record.title.c_str(), retirementReason(reason), _entries.size());
+    entry.task->cancel();
 }
 void TaskRegistry::changePriority(TaskHandle handle, TaskPriorityChange change) {
     const auto entry = find(handle);

@@ -464,6 +464,8 @@ private:
     std::unique_ptr<SessionState> _before, _after;
     GatewayPurchaseOutcome _outcome;
 };
+enum class FaithOutcome { Waiting, NoRevelation, Purged };
+
 class GameSession {
 public:
     GameSession() = default;
@@ -549,6 +551,7 @@ public:
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
     std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
+    std::optional<FaithOutcome> applyFaithTick(TaskHandle handle);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);

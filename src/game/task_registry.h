@@ -61,6 +61,8 @@ private:
         std::unique_ptr<Task> task;
     };
     std::shared_ptr<Entry> find(TaskHandle handle) const;
+    bool removeTogether(TaskHandle first, TaskHandle second, TaskRetirement reason);
+    void retire(const Entry &entry, TaskRetirement reason) noexcept;
     std::vector<TaskCpuState> inputs() const;
     void publish(std::span<const TaskCpuState> states) noexcept;
     void requireActive();

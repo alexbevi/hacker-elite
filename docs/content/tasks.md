@@ -248,6 +248,28 @@ providers selected. The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
 [Native release path](../evidence/ordinary-missions.md#grand-tour-victory)
 
+## Local Faith executable
+
+Software starts the installed `Faith` executable at its file version. Its
+only running control is its CPU row. On each serviced CPU tick it plays
+`sounds/faith.wav` and checks the first running `Revelation` task in launch
+order. If Revelation is absent, Faith reports that and retires. An older
+Faith version keeps running. An equal or newer version retires both tasks
+and reports the purge. The version comparison uses the two live CPU records.
+A purge before the local Revelation reset prevents that task from resetting
+the gateway.
+
+Runtime v438 exposes `org.hackerelite.base:tasks.faith`, a stateless
+`faith-local-v1` behavior with `tick(version, revelation_version) -> string`.
+Both arguments are the captured binary32 task versions supplied as numbers. A
+target version of zero means the task lookup found no Revelation. The result
+is `wait`, `absent` or `purge`. C++ checks that `absent` has no target and
+`purge` has a live target. The task registry prepares both CPU reallocations
+before removing a pair. Desktop services pending Faith and Revelation work
+in task order and presents the `faith.ui.*` catalog messages. Both tasks are
+transient.
+[Native local Faith task](../evidence/ordinary-missions.md#local-faith-task)
+
 ## Agent Directory
 
 The installed `Uplink_Agent_List` executable opens Agent Directory from the

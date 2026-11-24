@@ -34,6 +34,7 @@
     "hardware-market-v2",
     "gateway-devices-v1",
     "gateway-revelation-v1",
+    "faith-local-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
     "debug-log-v1",
@@ -686,6 +687,14 @@
         "host_calls": 16
       },
       "state_schema": null
+    },
+    "tasks.faith": {
+      "script": "scripts/faith.lua",
+      "exports": {
+        "tick": {"function": "tick", "arguments": ["number", "number"], "result": "string"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.file-copier": {
       "script": "scripts/file_copier.lua",

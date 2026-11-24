@@ -66,6 +66,31 @@ void disconnect(SessionState &state) {
     state.route = {"127.0.0.1"};
 }
 constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
+constexpr std::string_view faithTarget = "org.hackerelite.base:tasks.faith";
+class FaithTask final : public Task {
+public:
+    explicit FaithTask(const ContentSet &content) {
+        using enum ScriptKind;
+        const auto selected = content.behavior(faithTarget);
+        const auto &exports = selected.declaration.exports;
+        if (!selected.requirements.contains("faith-local-v1") || selected.declaration.stateSchema ||
+            exports.size() != 1 || !exports.contains("tick") || exports.at("tick").arguments != std::vector{Number, Number} ||
+            exports.at("tick").result != String)
+            throw std::runtime_error("Faith requires a stateless tick(version, revelation_version) -> string rule");
+        _rule = content.activate(faithTarget, {});
+    }
+    void tick(std::int32_t) override { _ready = true; }
+    void cancel() noexcept override { _ready = false; }
+    bool takeTick() { return std::exchange(_ready, false); }
+    std::string outcome(float version, float revelation) {
+        const std::array<ScriptValue, 2> input{double(version), double(revelation)};
+        return std::get<std::string>(_rule->invoke("tick", input));
+    }
+
+private:
+    std::unique_ptr<BehaviorInstance> _rule;
+    bool _ready = false;
+};
 class RevelationTrackerTask final : public Task {
 public:
     void tick(std::int32_t) override {}
@@ -939,6 +964,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
     if (title == "Revelation" && content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1"))
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationReleaseTask>(*this, launchTime));
+    if (title == "Faith")
+        return _tasks->add((*found)->data.title, version, std::make_unique<FaithTask>(content));
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
         return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
@@ -969,6 +996,19 @@ std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(T
     const auto elapsed = task->takeElapsed();
     if (!elapsed) return {};
     return prepareGatewayReplacement(content, elapsed);
+}
+std::optional<FaithOutcome> GameSession::applyFaithTick(TaskHandle handle) {
+    const auto faith = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = faith ? dynamic_cast<FaithTask *>(faith->task.get()) : nullptr;
+    if (!task || !task->takeTick()) return {};
+    const auto revelation = _tasks->record(_tasks->first("Revelation"));
+    const auto outcome = task->outcome(faith->record.version, revelation ? revelation->version : 0.f);
+    if (outcome == "wait") return FaithOutcome::Waiting;
+    if (outcome == "absent" && !revelation && _tasks->remove(handle, TaskRetirement::Finished))
+        return FaithOutcome::NoRevelation;
+    if (outcome == "purge" && revelation && _tasks->removeTogether(revelation->handle, handle, TaskRetirement::Finished))
+        return FaithOutcome::Purged;
+    throw std::runtime_error("Faith returned an invalid local task outcome");
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

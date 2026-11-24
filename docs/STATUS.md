@@ -285,6 +285,8 @@ and [test-selection policy](TESTING.md).
   Each published deadline starts the [Revelation release task](content/tasks.md#revelation-release)
   with its CPU row and launch sound. Running the installed program uses the
   same task and checks the release flag before the timed gateway reset.
+  [Local Faith](content/tasks.md#local-faith-executable) compares the live task
+  versions and can purge Revelation before that reset.
   Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)
   from the four saved New Game draws.
   The [Revelation Tracker](content/tasks.md#revelation-tracker) opens from Software

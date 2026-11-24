@@ -46,16 +46,18 @@ def fixture(root, base):
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
-    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1"))
+    manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1", "faith-local-v1"))
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
         "devices": base_manifest["behaviors"]["gateway.devices"],
+        "faith": base_manifest["behaviors"]["tasks.faith"],
     }
     manifest["replacements"] = {
         "org.hackerelite.base:hardware.market": "market",
         "org.hackerelite.base:gateway.devices": "devices",
+        "org.hackerelite.base:tasks.faith": "faith",
     }
     write_json(custom / "manifest.json", manifest)
     script = (base / "scripts/hardware_market.lua").read_text()
@@ -73,6 +75,8 @@ def fixture(root, base):
         .replace(", 60, 1, 24", ", 80, 1, 24")
         .replace("elapsed > 10", "elapsed > 12")
     )
+    faith = (base / "scripts/faith.lua").read_text()
+    (custom / "scripts/faith.lua").write_text(faith.replace("version < revelation_version", "version + 0.5 < revelation_version"))
 
 
 if __name__ == "__main__":

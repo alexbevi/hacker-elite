@@ -4537,6 +4537,28 @@ reopens both equal-date victory deadlines, verifies one settlement and
 reloads the frozen report. The replacement outbreak fixture checks
 provider-owned state through two infection callbacks and a codec round trip.
 
+<a id="local-faith-task"></a>
+In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
+`TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the
+installed file version and registers a task. Its creation and show callbacks
+at `0x080c0610` and `0x080c0630` return immediately. The visibility callback
+at `0x080c0640` returns zero.
+
+`Faith::Tick` `0x080c06c0` looks up `Revelation` through
+`SvbGetTask(char*)` `0x0817bbe0`, which returns the first byte-exact name
+match in task-list order. It plays `sounds/faith.wav` on each visit, before
+checking the lookup. An absent task produces a local status message and
+retires Faith. If Faith's version at `+0x14` is lower than Revelation's,
+the function returns with both tasks active. Otherwise it removes the
+Revelation interface, retires both tasks and shows a purge message. The
+predicate uses the task versions and the operation ends at the task registry.
+
+The [standalone task](../content/tasks.md#local-faith-executable) maps this
+predicate to the selected `tasks.faith` export. Desktop publishes the cue
+and a catalog-backed result after CPU work. The hardware fixture covers
+absent, older and equal versions, duplicate Revelation tasks, the cancelled
+reset, and a replacement provider with a different version threshold.
+
 <a id="campaign-endings"></a>
 `PlotGenerator::Disinfected` at `0x0814e8a0` can complete an objective,
 call `Game::WinCode` and schedule a later scene. `WinCode` at `0x0805aa70`

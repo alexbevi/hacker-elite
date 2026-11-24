@@ -226,7 +226,8 @@ The victory saves objective 9, the [derived code](content/sessions.md#campaign-v
 and Uplink's closure report. The published deadline starts the
 [Revelation release task](content/tasks.md#revelation-release). The installed
 program also opens from Software and can reset the gateway after its wall-clock
-deadline. Both ARC endings
+deadline. [Local Faith](content/tasks.md#local-faith-executable) can purge that
+task from Software before its reset. Both ARC endings
 use the [timed campaign interstitial](content/sessions.md#selected-campaign-endings)
 and reopen as frozen reports. The [Revelation Tracker](content/tasks.md#revelation-tracker)
 opens the delivered executable and follows saved infections as they change.

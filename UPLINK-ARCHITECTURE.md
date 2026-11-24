@@ -118,6 +118,8 @@ version-dependent disinfection and saved tracer address to selected campaign rul
 reads the saved infection list after its presentation delay.
 [Revelation release](docs/evidence/ordinary-missions.md#grand-tour-victory)
 maps the automatic and installed launch paths and the timed gateway reset.
+[Local Faith](docs/evidence/ordinary-missions.md#local-faith-task)
+maps the CPU lookup, version comparison and task retirement.
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
