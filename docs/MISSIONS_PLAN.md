@@ -236,7 +236,9 @@ readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
 queue the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
 issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
 first Act 5 deadline. The [ShinyHammer reply](content/mail.md#shinyhammer-reply)
-settles the objective from the running and deletion flags. Scene 12
+settles the objective from the running and deletion flags. The [LAN claim
+check](evidence/ordinary-missions.md#campaign-disruption-objective) earns
+the deletion flag through the generated Arunmor main server's Console. Scene 12
 publishes the bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
 [Scene 2](content/sessions.md#revelation-launch) retires active Act 4

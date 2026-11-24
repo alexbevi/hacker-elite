@@ -31,6 +31,7 @@
 #include <iterator>
 #include <map>
 #include <ranges>
+#include <set>
 #include <tuple>
 #ifndef _WIN32
 #include <csignal>
@@ -50,6 +51,15 @@ void check(bool value) {
 }
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
+};
+struct ChallengePage final : HighSecurityPresentation {
+    ChallengePage(const GameSession &session, SecurityChallengeKind challengeKind)
+        : owner(session), kind(challengeKind) {}
+    bool active() const noexcept override { return true; }
+    bool belongsTo(const GameSession &session) const noexcept override { return &owner == &session; }
+    std::optional<SecurityChallengeKind> challenge() const noexcept override { return kind; }
+    const GameSession &owner;
+    const SecurityChallengeKind kind;
 };
 std::string utf8(const fs::path &path) {
     const auto s = path.u8string();
@@ -879,6 +889,17 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
                           const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {5, 1});
+    // The test jumps over days to reach the campaign deadline in one update.
+    // Keep ordinary callbacks outside the warning and launch checks.
+    const auto afterLaunch = deadline.date + 86400;
+    for (auto &event : world.worldSchedule->events) {
+        if (event.plot || event.date >= afterLaunch) continue;
+        event.date = afterLaunch;
+        if (event.kind == WorldEventKind::LoanInterest) world.loanInterestNext = event.date;
+    }
+    std::ranges::sort(world.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
     const auto isWarning = [](const SessionNews &story) {
         const auto *headline = std::get_if<SessionText>(&story.headline);
         return headline && headline->key == "org.hackerelite.base:plot.revelation-launch.warning-headline";
@@ -937,6 +958,115 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     verifyActFiveLaunch(game, content, storage, reader);
 }
 
+void prepareShinyHammerLan(SessionState &world, std::string_view address) {
+    auto &site = *std::ranges::find(world.companyWorld->computers, address, &SessionComputer::address);
+    require(site.lanTopology.has_value(), "Arunmor has no LAN topology");
+    auto &lan = *site.lanTopology;
+    // Start with reconnaissance and the earlier security tools already completed.
+    for (auto &node : lan.nodes) {
+        node.visibility = 2;
+        if (node.lock) node.lock->enabled = false;
+    }
+    for (auto &link : lan.links) link.visibility = 3;
+    for (auto &system : site.security.systems)
+        if (system.type == 1 || system.type == 2) system.enabled = false;
+}
+
+void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::string_view address) {
+    auto &world = *game.state();
+    const auto &lan = *world.findComputer(address)->lanTopology;
+    struct LanRoute {
+        std::string dial;
+        std::vector<std::uint32_t> nodes;
+    };
+    const auto entry = lan.entry().id;
+    std::vector<LanRoute> paths{{std::string(address), {entry}}};
+    std::set<std::uint32_t> visited{entry};
+    for (const auto &host : world.hosts) {
+        if (host.lanDialUp && host.lanDialUp->computer == address && visited.insert(host.lanDialUp->node).second)
+            paths.push_back({host.address, {host.lanDialUp->node}});
+    }
+    LanRoute route;
+    for (std::size_t index = 0; index < paths.size(); ++index) {
+        const auto path = paths[index];
+        const auto &node = *lan.find(path.nodes.back());
+        if (node.kind == LanNodeKind::MainServer) {
+            route = path;
+            break;
+        }
+        const auto extend = [&](std::uint32_t next) {
+            if (!lan.find(next)->validSubnets.empty() || !visited.insert(next).second) return;
+            auto &extended = paths.emplace_back(path);
+            extended.nodes.push_back(next);
+        };
+        for (const auto &link : lan.links) {
+            if (link.from == node.id) extend(link.to);
+            if (link.to == node.id) extend(link.from);
+        }
+        if (node.kind == LanNodeKind::RadioTransmitter)
+            for (const auto &receiver : lan.nodes)
+                if (receiver.receiverFrequency) extend(receiver.id);
+    }
+    require(!route.nodes.empty(), "The generated Arunmor LAN has no prepared path");
+
+    auto connection = game.prepareConnection({"127.0.0.1", route.dial}, true, content);
+    require(connection.connected(), "Could not dial the Arunmor LAN");
+    game.commitConnection(connection);
+    for (std::size_t i = 1; i < route.nodes.size(); ++i) {
+        const auto path = std::span(route.nodes).first(i + 1);
+        const auto &node = *world.findComputer(address)->lanTopology->find(route.nodes[i]);
+        if (game.currentLanNode()->kind == LanNodeKind::RadioTransmitter && node.receiverFrequency) {
+            while (game.lanRadioFrequency() != *node.receiverFrequency)
+                game.adjustLanRadioFrequency(*node.receiverFrequency - game.lanRadioFrequency());
+            require(game.connectLanRadio(content) && game.currentLanNode()->id == node.id,
+                    "Arunmor's transmitter did not reach the tuned receiver");
+        } else {
+            require(game.enterLanNode(path), "Arunmor's generated LAN route rejected a prepared hop");
+        }
+    }
+    require(game.atLanMainServer() && !game.permitsRemote(RemoteOperation::OpenConsole),
+            "Arunmor LAN traversal skipped the main-server authentication gate");
+    const auto *challenge = game.passwordScreenChallenge();
+    require(challenge, "The generated Arunmor main server lost its password challenge");
+    auto passwordPage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Password);
+    auto password = game.preparePasswordAuthentication(challenge->password, passwordPage);
+    require(password.has_value(), "The Arunmor main server rejected its password");
+    auto passwordReturn = game.prepareHighSecurityReturn(passwordPage, std::move(*password));
+    game.commitHighSecurity(passwordReturn);
+    require(!game.permitsRemote(RemoteOperation::OpenConsole), "Password alone opened Arunmor's Console");
+
+    const auto owner = std::ranges::find(world.companyWorld->companies, "Arunmor", &SessionCompany::name);
+    require(owner != world.companyWorld->companies.end() && owner->administrator, "Arunmor has no voice challenge owner");
+    auto voicePage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Voice);
+    auto voice = game.prepareVoiceAuthentication(*owner->administrator, voicePage);
+    require(voice.has_value(), "The Arunmor main server rejected its administrator's voice");
+    auto voiceReturn = game.prepareHighSecurityReturn(voicePage, std::move(*voice));
+    game.commitHighSecurity(voiceReturn);
+    auto finish = game.prepareHighSecurityFinish(passwordPage);
+    game.commitHighSecurity(finish);
+
+    auto removeSystem = game.prepareConsole({ConsoleAction::Delete, ConsoleDirectory::System});
+    require(removeSystem.outcome() == ConsoleOutcome::Ready, "Arunmor's Console did not admit SYS deletion");
+    game.commitConsole(removeSystem);
+    auto remove = game.prepareConsole({ConsoleAction::Delete, ConsoleDirectory::User});
+    require(remove.outcome() == ConsoleOutcome::Ready, "Arunmor's Console rejected USR deletion");
+    game.commitConsole(remove);
+    auto erase = game.prepareConsole({ConsoleAction::Erase, ConsoleDirectory::User});
+    require(erase.outcome() == ConsoleOutcome::Applied && !world.findHost(address)->files->formatted(),
+            "Arunmor's prepared erase did not preserve the live file bank until commit");
+    game.commitConsole(erase);
+    auto shutdown = game.prepareConsole({ConsoleAction::Shutdown, ConsoleDirectory::System, true});
+    require(shutdown.outcome() == ConsoleOutcome::KernelMissing && shutdown.state().findComputer(address)->running,
+            "The failed-kernel branch would stop the physical Arunmor LAN");
+    game.commitConsole(shutdown);
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    const auto &files = *world.findHost(address)->files;
+    require(world.findComputer(address)->running && files.formatted() &&
+                std::ranges::none_of(files.entries(), [](const auto &file) { return file.has_value(); }) && !world.connected,
+            "Arunmor's Console journey lost the deletion-only claim facts");
+}
+
 void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader, const SessionMission &mission, std::string_view address) {
     auto &world = *game.state();
@@ -989,7 +1119,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
                 "ShinyHammer chose the wrong report, Faith loss or deadline for the saved flags");
     }
 
-    bank(world).format();
+    eraseShinyHammerFiles(game, content, address);
     auto unaligned = world;
     unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     const auto unalignedBefore = unaligned;
@@ -1160,6 +1290,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
         require(std::ranges::any_of(bank(world).entries(), [&](const auto &row) { return row && row->data.title == title(index); }),
                 "The live ShinyHammer assignment lost a Faith file");
     const auto mission = *assignment(world);
+    prepareShinyHammerLan(world, address);
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The saved ShinyHammer files, mission or deadline changed on reopen");
@@ -3825,15 +3956,6 @@ void verifyHarbourLan(const SessionStorage &storage, const ContentSet &content,
                 session.highSecurityRequirements(*session.state())->back().kind == SecurityChallengeKind::Voice,
             "Traversal used another main server's guard or challenge");
 
-    struct ChallengePage final : HighSecurityPresentation {
-        ChallengePage(const GameSession &session, SecurityChallengeKind challengeKind)
-            : owner(session), kind(challengeKind) {}
-        bool active() const noexcept override { return true; }
-        bool belongsTo(const GameSession &session) const noexcept override { return &owner == &session; }
-        std::optional<SecurityChallengeKind> challenge() const noexcept override { return kind; }
-        const GameSession &owner;
-        SecurityChallengeKind kind;
-    };
     auto page = std::make_shared<ChallengePage>(session, SecurityChallengeKind::Password);
     require(!session.preparePasswordAuthentication(firstPassword.password, page), "East password opened the west server");
     auto accepted = session.preparePasswordAuthentication(secondPassword.password, page);

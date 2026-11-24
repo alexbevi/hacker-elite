@@ -285,7 +285,9 @@ and [test-selection policy](TESTING.md).
   deposits ten Faith files and issues ShinyHammer to ARC allies. Other
   factions reduce Faith and queue a bulletin. Both branches schedule Act 5.
   The [ShinyHammer reply](content/mail.md#shinyhammer-reply) settles the
-  successful shutdown and deletion outcomes. Scene 12 publishes the
+  successful shutdown and deletion outcomes. The campaign check earns the
+  deletion flag through an authenticated Arunmor LAN Console and verifies
+  that a failed-kernel shutdown leaves the LAN running. Scene 12 publishes the
   disruption bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
   publishes the Revelation launch warning and saves the launch deadline.
   [Scene 2](content/sessions.md#revelation-launch) starts the selected

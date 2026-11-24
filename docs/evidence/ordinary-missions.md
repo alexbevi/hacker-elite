@@ -4104,7 +4104,8 @@ ten days and `RandomNumber(12)` hours.
 The [default scene](../content/sessions.md#shinyhammer-assignment) uses
 the existing deposit and direct-assignment hosts. The campaign fixture
 checks exact file draws, retention of existing contents, both faction
-outcomes and reopening. It does not traverse the interactive Arunmor LAN.
+outcomes and reopening. The paid [claim check](#campaign-disruption-objective)
+uses the file bank on the generated Arunmor LAN.
 
 <a id="revelation-launch-warning"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene1`
@@ -4441,6 +4442,20 @@ The [base reply](../content/mail.md#shinyhammer-reply) reads the existing
 running and file-bank flags. The campaign fixture tests all four states,
 the empty bank with no pending deletion, faction and claim priority,
 mail order and the bulletin after reopening.
+
+`ConsoleScreenInterface::RunCommand_DELETEALL` at `0x08091f80` formats the
+physical computer's file bank from the delayed USR callback.
+`RunCommand_SHUTDOWN` at `0x08090390` skips `Computer::SetIsRunning(false)`
+for class 15, even on the failed-kernel disconnect path. The resulting
+Arunmor LAN state falls in the running, deletion-pending row above.
+The campaign startup check starts with known links, unlocked nodes and
+the Proxy and Firewall disabled. It follows the generated route, completes
+both main-server challenges, erases USR through Console and checks the
+shutdown exception.
+The mail update then pays objective 8 from the earned flag and saves the
+deletion report and follow-up deadline. The check uses the session entry
+points for Console and disconnect. The [LAN main-server check](#lan-main-server)
+covers the on-screen command and disconnect sequence separately.
 
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
