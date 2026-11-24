@@ -634,6 +634,110 @@ void verifyTracerExpiry(const ContentSet &content, const SessionState &world, bo
             "Tracer expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyDarwinIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                       const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {4, 7});
+    const auto target = std::ranges::find(world.companyWorld->computers, "Darwin Research Associates Local Area Network", &SessionComputer::name);
+    require(target != world.companyWorld->computers.end(), "The Darwin fixture lacks its LAN");
+    const auto address = target->address;
+    const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    const auto checkAssignment = [&](const SessionState &candidate, const FileBank &oldBank) -> const SessionMission & {
+        const auto found = std::ranges::find(candidate.missions, std::optional<std::uint32_t>{6}, &SessionMission::specialMission);
+        require(found != candidate.missions.end() && found->difficulty == 10 && found->payment == 15000 &&
+                    found->contact == "internal@ARC.net" && found->links.size() == 2 && found->links.front() == address &&
+                    found->codes.size() == 1 && found->codes.front().address == found->links[1] &&
+                    std::ranges::all_of(found->links, [&](const auto &link) { return std::ranges::find(candidate.links, link) != candidate.links.end(); }) &&
+                    std::ranges::find(candidate.codes, found->codes.front()) != candidate.codes.end(),
+                "Darwin did not issue the direct objective and its access grants");
+        const auto *server = candidate.findComputer(found->links[1]);
+        const auto code = parseAccessCode(found->codes.front().value);
+        const auto &bank = *candidate.findHost(address)->files;
+        require(server && server->layout == ComputerLayout::FileServer && server->company == "ARC" && code &&
+                    code->hasName && code->code == "darwin" && server->records.first("Name", code->key) &&
+                    found->details.arguments == MessageArguments{{"computer", "Darwin Research Associates Local Area Network"},
+                        {"target", address}, {"source_computer", server->name}, {"source", server->address},
+                        {"login", std::string(code->key)}, {"password", "darwin"}, {"contact", found->contact}},
+                "Darwin's delivery account or briefing is incomplete");
+        for (int part = 0; part < 9; ++part) {
+            const FileData fragment{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+            require(std::ranges::count_if(bank.entries(), [&](const auto &file) { return file && file->data == fragment; }) == 1,
+                    "Darwin did not deposit the nine encrypted fragments");
+        }
+        require(std::ranges::all_of(oldBank.entries(), [&](const auto &file) {
+                    return !file || (bank.find(file->id) && *bank.find(file->id) == *file);
+                }), "Darwin overwrote a pre-existing file");
+        return *found;
+    };
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(world.plotPhase == PlotScene{4, 4} && campaignEvent(world, {4, 7}) == deadline,
+            "Darwin ran on its equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto run = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {4, 7}, source);
+        require(candidate.plotPhase == PlotScene{4, 7}, "Darwin did not advance the campaign phase");
+        return schedule;
+    };
+    const auto sequence = world.worldSchedule->nextSequence;
+    for (const int faction : {0, 1}) {
+        auto alternate = world;
+        alternate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        const auto pending = run(alternate).pendingPlots;
+        SessionRandom random(world.randomSeed);
+        const auto first = world.date + 3600 * random.draw(0, 5);
+        const auto second = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+        require(alternate.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 &&
+                    alternate.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + 2.0f &&
+                    alternate.missions == world.missions && alternate.hosts == world.hosts && alternate.randomSeed == random.state() &&
+                    pending == std::vector<PlotSceneEvent>{{first, sequence, 4, 10}, {second, sequence + 1, 4, 2}},
+                "The non-ARC Darwin branch did not advance Revelation and save both deadlines in order");
+    }
+    world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, address, &SessionComputer::address)->name = "Missing Darwin LAN";
+    const auto unavailable = run(missing);
+    require(unavailable.nextSequence == sequence && missing.randomSeed == world.randomSeed && missing.hosts == world.hosts &&
+                missing.missions == world.missions && missing.messages.size() == world.messages.size() + 2 &&
+                missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+            "A missing Darwin LAN did not stop issuance and both downstream draws");
+    auto crowded = world;
+    FileBank fragmentBank(19);
+    require(fragmentBank.insert({"Existing file", 1, 10}, 9).has_value(), "Cannot prepare the fragmented Darwin bank");
+    std::ranges::find(crowded.hosts, address, &SessionHost::address)->files = fragmentBank;
+    const auto factory = prepareFileServer(content, crowded, "ARC", source);
+    const auto schedule = run(crowded);
+    const auto &prepared = checkAssignment(crowded, fragmentBank);
+    require(crowded.findHost(address)->files->memory().size() == 109, "The Darwin bank did not grow by the fragment size at each miss");
+    SessionRandom random(factory.state.randomSeed);
+    std::string login = "tempaaaa";
+    for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+    require(prepared.links[1] == factory.address && prepared.codes.front().value == userIdAccessCode(login, "darwin") &&
+                schedule.pendingPlots == std::vector<PlotSceneEvent>{{world.date + 4 * 86400 + 3600 * random.draw(0, 11), sequence, 4, 2}} &&
+                crowded.randomSeed == random.state() && crowded.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
+            "Darwin changed the account draws or scheduled the other faction's follow-up");
+
+    const auto before = world;
+    auto assigned = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "Darwin files or grants published before world commit");
+    game.commitSecurity(assigned);
+    checkAssignment(world, *before.findHost(address)->files);
+    require(world.plotPhase == PlotScene{4, 7} && std::ranges::any_of(world.worldSchedule->pendingPlots, [](const auto &event) {
+                return event.act == 4 && event.scene == 2;
+            }), "The world scheduler did not save the common Darwin successor");
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "Darwin equipment, files or deadlines changed on reopen");
+}
+
 void verifyTracerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
@@ -729,6 +833,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
                        headline->key == "org.hackerelite.base:plot.tracer.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 4}; }),
             "The saved Tracer follow-up did not publish its one bulletin");
+    verifyDarwinIssue(game, content, storage, reader);
 }
 
 void verifyTracerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -815,7 +920,6 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                     (std::ranges::find(candidate.links, mission.links[1]) != candidate.links.end()) == direct &&
                     (std::ranges::find(candidate.codes, mission.codes.front()) != candidate.codes.end()) == direct,
                 "Tracer changed its account draws or published access before assignment");
-        std::vector<PlotSceneEvent> expected;
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Tracer lost the board admission ranks");
             const auto expiry = candidate.date + 7 * 86400 + 3600 * random.draw(0, 1);
@@ -823,9 +927,11 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                 return event.plot == PlotScene{4, 13} && event.date == expiry && event.sequence == sequence;
             }), "Tracer did not schedule board expiry");
         }
-        expected.insert(expected.begin(), {candidate.date + 4 * 86400 + 3600 * random.draw(0, 4),
-            sequence + (direct ? 0 : 1), 4, 7});
-        require(candidate.plotPhase == PlotScene{4, 1} && candidate.randomSeed == random.state() && schedule.pendingPlots == expected,
+        const auto darwin = candidate.date + 4 * 86400 + 3600 * random.draw(0, 4);
+        require(candidate.plotPhase == PlotScene{4, 1} && candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
+                    std::ranges::any_of(schedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 7} && event.date == darwin && event.sequence == sequence + (direct ? 0 : 1);
+                    }),
                 "Tracer changed the conditional deadline or its RNG order");
     }
 

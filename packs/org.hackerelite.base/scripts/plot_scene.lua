@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 4 or scene == 13)) or (scene == 1 and (act == 12 or act == 13))
+        (act == 4 and (scene == 1 or scene == 4 or scene == 7 or scene == 13)) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -240,13 +240,17 @@ local function report_arc_investigation(date)
     host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 4, 1)
 end
 
+local function delivery_login()
+    local letters = {}
+    for i = 4, 1, -1 do letters[i] = string.char(97 + host.random(0, 25)) end
+    return "temp" .. table.concat(letters)
+end
+
 local function issue_tracer(date)
     host.set_campaign_phase(4, 1)
     local source = host.delivery_server("Arunmor")
     host.delivery_program(source, "RevelationTracer", 3, 1.0, 0)
-    local letters = {}
-    for i = 4, 1, -1 do letters[i] = string.char(97 + host.random(0, 25)) end
-    local login = "temp" .. table.concat(letters)
+    local login = delivery_login()
     local password = "tracer"
     host.delivery_account(source, login, password, 3)
     local target = host.campaign_computer_address("ARC Internal Services Machine")
@@ -263,6 +267,34 @@ local function issue_tracer(date)
     host.special_contact_terms(1, 11000, tracer .. "money", tracer .. "target", tracer .. "security")
     if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 13) end
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
+end
+
+local function issue_darwin(date)
+    host.set_campaign_phase(4, 7)
+    if faction() == arc then
+        local target = host.campaign_computer_address("Darwin Research Associates Local Area Network")
+        if target == "" then
+            inquiry_unavailable()
+            inquiry_unavailable()
+            return
+        end
+        local source = host.delivery_server("ARC")
+        local login, password = delivery_login(), "darwin"
+        host.delivery_account(source, login, password, 3)
+        local company = host.campaign_computer_company(target)
+        for index = 0, 8 do
+            host.deposit_mission_data(target, company:sub(1, 4) .. "-DARWIN " .. index .. ".dat", 10, 5)
+        end
+        local darwin = "org.hackerelite.base:plot.darwin."
+        host.assign_special_data_delivery(6, 10, 15000, "internal@ARC.net", darwin .. "employer",
+            darwin .. "assignment", darwin .. "briefing", target, source, login, password)
+    else
+        host.campaign_state_set("darwin-resolved", 1)
+        local revelation = host.campaign_program_version("revelation")
+        if revelation >= 0 then host.set_campaign_program_version("revelation", revelation + 2.0) end
+        host.schedule_scene(date + 3600 * host.random(0, 5), 4, 10)
+    end
+    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 2)
 end
 
 local function expire_tracer(date)
@@ -376,6 +408,10 @@ local function run(date, act, scene)
         host.news(0, tracer .. "news-headline", tracer .. "news-details")
         return nil
     end
+    if act == 4 and scene == 7 then
+        issue_darwin(date)
+        return nil
+    end
     if act == 4 and scene == 13 then
         expire_tracer(date)
         return nil
@@ -391,9 +427,7 @@ local function run(date, act, scene)
     if not company then return nil end
     local address = host.delivery_server(company)
     local password = account_password()
-    local letters = {}
-    for i = 4, 1, -1 do letters[i] = string.char(97 + host.random(0, 25)) end
-    local login = "temp" .. table.concat(letters)
+    local login = delivery_login()
     host.delivery_account(address, login, password, 3)
     host.assign_special_delivery(10, 0, 10, "internal@" .. company .. ".net",
         "org.hackerelite.base:world.company.name", "org.hackerelite.base:plot.directory.assignment",

@@ -3730,6 +3730,35 @@ and settlement are available to selected scenes and replies. NPC assignment
 and the built-in campaign predicates remain open.
 [Host and save contract](../content/sessions.md#special-assignments)
 
+<a id="darwin-assignment"></a>
+`Run_Act4Scene7` at `0x0814a820` in Linux revision
+`1792877132011:57ded7a6:15` tests the faction at `+0x190`. Faction -1 calls
+`GenerateMission_Darwin` `0x08147130` and gives the result directly to the
+Player. The factory resolves the registered LAN name from
+`GenerateLANName` `0x0813f6e0` before creating or reusing the ARC File
+Server. A missing LAN fires compatibility checks in the factory and its
+caller. It makes no account and schedules no event.
+
+The factory draws four `RandomNumber(26)` letters, places them in reverse
+order after `temp`, and adds a `darwin` password account with security 3.
+`Computer::SetCompanyName` `0x0810b4b0` confirms the filename prefix bytes
+at `Computer+0x54..0x57` are the first four bytes of the company field.
+For rows 0 through 8 the factory builds `%c%c%c%c-DARWIN %d.dat` and calls
+`Data::SetDetails(1, 10, 5, 0, 1.0, 0)`. `FindValidPlacement` `0x08111b80`
+precedes `DataBank::SetSize` `0x08112480` when space is needed. Growth uses
+the file size. Objective 6 links the LAN first and the File Server second,
+with one code for the File Server. The assignment uses difficulty 10 and
+payment 15,000 with maximum `-1` at `SetPayment`, which keeps the same ceiling.
+
+For other factions the scene sets byte `+0x197`, adds 2.0 to Revelation at
+`+0x250` and schedules `(4, 10)` after `RandomNumber(6)` hours. Both successful
+paths then schedule `(4, 2)` after four days and `RandomNumber(12)` hours.
+The base pack stores the resolution fact in `darwin-resolved` and uses the
+existing [File Server and assignment contracts](../content/sessions.md#darwin-assignment).
+The startup fixture checks fragmented bank growth, existing files, grant
+order, timing and saved reopening. The console fixture covers a replacement
+rule's file and direct delivery assignment.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

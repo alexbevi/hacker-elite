@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v36', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v37', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -141,7 +141,9 @@ end}''')
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.',
             'briefing': {'format': 'icu-mf1', 'text': 'Collect the utility at {source}, use it on {computer} at {target}, and write to {contact}.',
-                         'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')}}})
+                         'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')},
+            'data-briefing': {'format': 'icu-mf1', 'text': 'Collect the file at {computer} ({target}) and deliver to {source_computer} ({source}) as {login} with {password}. Contact {contact}.',
+                              'arguments': dict.fromkeys(('computer', 'target', 'source_computer', 'source', 'login', 'password', 'contact'), 'string')}}})
         (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
     assert(act == 7)
     if scene == 5 then
@@ -150,7 +152,13 @@ end}''')
         return nil
     end
     local server = host.delivery_server("Fixture Company")
-    if scene == 4 then
+    if scene == 6 then
+        local field = "org.example.flow:"
+        local target = "10.20.30.41"
+        host.deposit_mission_data(target, host.campaign_computer_company(target) .. " research", 4, 7)
+        host.assign_special_data_delivery(20, 3, 370, "internal@Fixture.net", field .. "sender", field .. "subject",
+            field .. "data-briefing", target, server, "collector", "field-test")
+    elseif scene == 4 then
         local field = "org.example.flow:"
         host.issue_special_program_delivery(16, 5, 550, "internal@Fixture.net", field .. "sender", field .. "subject",
             field .. "briefing", "10.20.30.41", server, "collector", "field-test", field .. "body", 2, -1)

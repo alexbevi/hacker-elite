@@ -237,6 +237,8 @@ and [test-selection policy](TESTING.md).
   [Tracer confirmation](content/mail.md#tracer-confirmation) uses the saved
   run address to settle objective 1. Scene 13 removes an unaccepted offer.
   Both outcomes advance Faith and schedule the scene 4 bulletin.
+  [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin and its
+  encrypted LAN fragments to ARC allies. Other faction paths advance Revelation.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

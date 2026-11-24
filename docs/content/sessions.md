@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v36` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v37` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 4 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 4, 7 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -560,8 +560,8 @@ is 10,000 credits and the saved Contact ceiling is 11,000.
 
 The board path queues `(4, 13)` for seven days plus 0 or 1 hour. Both paths
 queue `(4, 7)` for four days plus 0 through 4 hours, consuming this draw
-after the board-only draw when both apply. Scene 7 stays queued for its
-future handler. A missing ARC computer leaves the delivery server,
+after the board-only draw when both apply. Scene 7 runs the
+[Darwin branch](#darwin-assignment). A missing ARC computer leaves the delivery server,
 program and account in place and publishes the two compatibility notices.
 The assignment, grants and deadlines use their existing saved forms.
 
@@ -587,6 +587,37 @@ Scene 4 publishes the report of an intrusion at ARC Internal Services. It
 draws no random value and schedules no successor.
 
 [Native scene and factory](../evidence/ordinary-missions.md#campaign-program-delivery)
+
+### Darwin assignment
+
+Act 4 scene 7 gives ARC allies objective 6, a direct assignment with difficulty
+10 and payment of 15,000 credits. It creates or reuses the ARC File Server,
+draws four letters in reverse order for the `temp` account suffix, and adds the
+account with security 3. The Player receives the Darwin LAN and File Server
+links in that order. The code belongs to the File Server. The briefing names
+both sites and includes the issued login and password.
+
+The Darwin LAN receives nine type-1 fragments numbered 0 through 8, using
+the first four bytes of its company name as the filename prefix. Each occupies
+10 Gq and has encryption 5, compression 0, version 1.0 and software type 0.
+The bank grows by one fragment's size when there is no contiguous placement.
+A missing LAN sends two compatibility notices before any file, account or
+deadline work.
+
+The other faction paths set the base pack's `darwin-resolved` key, raise known
+Revelation by 2.0, and schedule `(4, 10)` after one draw of 0 through 5 hours.
+Both successful paths then schedule `(4, 2)` four days later plus one draw of
+0 through 11 hours. Those scenes and the Player's delivery reply remain open.
+
+`plot-scene-v37` inherits version 36 and adds three hosts in runtime v425.
+
+| Host | Result |
+| --- | --- |
+| `campaign_computer_company(address)` | Return the captured computer's raw company name. |
+| `deposit_mission_data(address, title, size, encryption)` | Put a nonzero-size data file in the existing computer bank, growing by the file size only when placement needs it. The file uses type 1, compression 0, version 1.0 and software type 0. |
+| `assign_special_data_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password)` | Give a direct assignment linking the collection site and the verified File Server, with the code for the latter. The briefing receives `contact`, `computer`, `target`, `source_computer`, `source`, `login` and `password`. |
+
+[Native Darwin scene and factory](../evidence/ordinary-missions.md#darwin-assignment)
 
 ### Campaign faction
 

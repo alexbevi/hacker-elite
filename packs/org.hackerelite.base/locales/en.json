@@ -185,6 +185,9 @@
     "plot.tracer.confirmed-details": "We are receiving signals from the Tracer on the ARC system. Keep the installation quiet while we review the results.",
     "plot.tracer.news-headline": "Intrusion reported at ARC Internal Services",
     "plot.tracer.news-details": "Andromeda Research Corporation reported an intrusion on its internal network. The source of the intrusion and its purpose remain unknown.",
+    "plot.darwin.employer": "ARC",
+    "plot.darwin.assignment": "Recover the Darwin research files",
+    "plot.darwin.briefing": {"format": "icu-mf1", "text": "Recover the encrypted Darwin research from {computer} at {target}. Decrypt it and leave the readable files on {source_computer} at {source}. Your delivery login is {login} and the password is {password}. Reply to {contact} when the files are ready. Payment is 15,000 credits.", "arguments": {"computer": "string", "target": "string", "source_computer": "string", "source": "string", "login": "string", "password": "string", "contact": "string"}},
     "plot.maiden-flight.arunmor-thanks": "We received the program and transferred 15,000 credits to your account. Our Faith team can now study the copy you sent. We will contact you when we have another assignment.",
     "plot.maiden-flight.counteroffer-subject": "An offer from Arunmor",
     "plot.maiden-flight.counteroffer-body": {

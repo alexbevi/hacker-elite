@@ -266,7 +266,8 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
-        requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36");
+        requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
+        requirements.contains("plot-scene-v37");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -349,6 +350,7 @@ struct PlotHosts {
     bool publishVersionReport = false;
     bool specialProgramDelivery = false;
     bool expireSpecialOffer = false;
+    bool sceneFileDeposit = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool *deferredReply = nullptr;
@@ -771,20 +773,37 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     return {};
                 }});
                 if (capabilities.specialProgramDelivery) {
-                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
-                            String, String, String, String, String, String, Integer, Integer}, Nil,
-                            [&, newSpecial, deliveryAccount, giveDelivery, publishOffer](auto args) -> ScriptValue {
+                    const auto newFileDelivery = [&, newSpecial, deliveryAccount](std::span<const ScriptValue> args, bool includeCredentials) {
                         const auto &targetAddress = grantAddress(args[7]);
                         const auto *target = candidate.findComputer(targetAddress);
                         const auto &source = deliveryAccount(args.subspan(8));
-                        require(target && targetAddress != source.address, "Program delivery requires a separate target");
-                        auto mission = newSpecial(args, {}, {{"source", source.address}, {"target", targetAddress}, {"computer", target->name}});
+                        require(target && targetAddress != source.address, "File delivery requires a separate target");
+                        MessageArguments details{{"source", source.address}, {"target", targetAddress}, {"computer", target->name}};
+                        if (includeCredentials) {
+                            details.emplace("source_computer", source.name);
+                            details.emplace("login", std::get<std::string>(args[9]));
+                            details.emplace("password", std::get<std::string>(args[10]));
+                        }
+                        auto mission = newSpecial(args, {}, std::move(details));
                         mission.links = {targetAddress, source.address};
                         mission.codes.push_back(grantCode(args.subspan(8)));
+                        return mission;
+                    };
+                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
+                            String, String, String, String, String, String, Integer, Integer}, Nil,
+                            [newFileDelivery, giveDelivery, publishOffer](auto args) -> ScriptValue {
+                        auto mission = newFileDelivery(args, false);
                         if (std::get<std::string>(args[11]).empty()) giveDelivery(std::move(mission));
                         else publishOffer(std::move(mission), args[11], args[12], args[13]);
                         return {};
                     }});
+                    if (capabilities.sceneFileDeposit) {
+                        hosts.push_back({"assign_special_data_delivery", {Integer, Integer, Integer, String, String, String,
+                                String, String, String, String, String}, Nil, [newFileDelivery, giveDelivery](auto args) -> ScriptValue {
+                            giveDelivery(newFileDelivery(args, true));
+                            return {};
+                        }});
+                    }
                     hosts.push_back({"special_contact_terms", {Integer, Integer, String, String, String}, Nil,
                             [&, specialNumber, findSpecial, findOffer](auto args) -> ScriptValue {
                         const auto objective = specialNumber(args[0]);
@@ -1119,6 +1138,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer](auto args) -> ScriptValue {
             auto &computer = deliveryServer(std::get<std::string>(args[0])).first;
             computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])});
+            effects.computersChanged = true;
+            return {};
+        }});
+    }
+    if (capabilities.sceneFileDeposit) {
+        hosts.push_back({"campaign_computer_company", {String}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto *computer = candidate.findComputer(std::get<std::string>(args[0]));
+            require(computer, "File deposit requires a captured computer");
+            return computer->company;
+        }});
+        hosts.push_back({"deposit_mission_data", {String, String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto &address = std::get<std::string>(args[0]);
+            const auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+            require(host != candidate.hosts.end() && host->files && candidate.findComputer(address),
+                    "Mission data requires a captured computer and bank");
+            FileData file{std::get<std::string>(args[1]), 1, integer(args[2]), integer(args[3]), 0, 1.0f, 0};
+            require(file.size > 0, "Mission data must occupy memory");
+            auto &bank = *host->files;
+            if (!bank.findPlacement(file)) bank.grow(bank.memory().size() + static_cast<std::size_t>(file.size));
+            require(bank.insert(std::move(file)).has_value(), "Cannot place mission data");
             effects.computersChanged = true;
             return {};
         }});
@@ -1777,7 +1818,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool expireSpecialOffer = selected.requirements.contains("plot-scene-v36");
+    const bool sceneFileDeposit = selected.requirements.contains("plot-scene-v37");
+    const bool expireSpecialOffer = sceneFileDeposit || selected.requirements.contains("plot-scene-v36");
     const bool specialProgramDelivery = expireSpecialOffer || selected.requirements.contains("plot-scene-v35");
     const bool publishVersionReport = specialProgramDelivery || selected.requirements.contains("plot-scene-v34");
     const bool sceneInfectionNews = publishVersionReport || selected.requirements.contains("plot-scene-v33");
@@ -1836,7 +1878,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
-                    .expireSpecialOffer = expireSpecialOffer},
+                    .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
