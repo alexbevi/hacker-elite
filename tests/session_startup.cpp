@@ -119,7 +119,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
         require(bank.memory().size() == capacity && bank.entries().size() == (capacity == 1 ? 1u : 2u) &&
                     bank.nextId() == (capacity == 1 ? 2u : 3u), "Ambient file tried to grow or consumed an unused file ID");
         if (capacity > 1)
-            require(bank.at(1) && bank.at(1)->data == FileData{"background-data-90484", 1, 7} && bank.memoryIndex(1) == 1,
+            require(bank.at(1) && bank.at(1)->data == FileData{"com-data-90484", 1, 7} && bank.memoryIndex(1) == 1,
                     "Ambient file did not use its chosen metadata and first free placement");
     }
     auto state = fixture(20);

@@ -9,7 +9,7 @@ local function update(computers, locations)
                 host.shutdown_infected_effects(index, stop | format_files | clear_logs | untrack | spread | recover)
             end
             if host.has_files(index) and host.random(0, 999) == 0 then
-                local title = "background-data-" .. host.random(0, 99998)
+                local title = "com-data-" .. host.random(0, 99998)
                 local size = host.random(1, 10)
                 host.add_file(index, title, size)
             end

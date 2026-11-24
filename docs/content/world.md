@@ -453,7 +453,7 @@ to set its release flag and queue [GrandTour victory](sessions.md#grandtour-vict
 
 The default draws a one-in-1,000 file chance for each running computer with
 a live file. A hit draws a suffix and size, then tries to place a file named
-`background-data-<suffix>`. The independent one-in-1,000 log chance runs
+`com-data-<suffix>`. The independent one-in-1,000 log chance runs
 for every running computer. A hit draws one location and uses the file-access
 caption. A refused insertion retains the draws. Invalid or repeated requests,
 script errors and cancellation discard staged banks and RNG together. Saved

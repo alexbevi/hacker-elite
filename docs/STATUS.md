@@ -214,6 +214,9 @@ and [test-selection policy](TESTING.md).
   The [starter replay](evidence/session-start-date.md#matching-the-retail-starter-offers)
   matches the fourteen offers and file banks, including both offers on
   one board when the two gates fire on tick 19.
+  The [background activity replay](evidence/session-start-date.md#matching-retail-background-file-and-log-banks)
+  matches the four native file inserts, including the `com-data-` names,
+  and nine paired log appends on their captured banks.
   Opening financial-record replay covers all 80 records after
   accounting for the macOS/Linux account traversal difference. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)

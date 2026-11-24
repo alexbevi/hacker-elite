@@ -1081,9 +1081,7 @@ the current locations at `0x100139ad5`. The pinned Linux x86 code at
 The standalone probe reproduced the prior portable trace. An independent
 calculation starting with each sweep's seed, computer order and bank
 occupancy predicted every request, the four successful file placements,
-the eight paired log inserts and every final RNG state. The macOS trace
-captures the requested file sizes and log source ranks. Native bank
-retention remains unverified.
+the eight paired log inserts and every final RNG state.
 
 A second probe replayed the 16,030 macOS draws through the standalone
 activity rule on synthetic per-sweep worlds with the captured file and
@@ -1091,8 +1089,8 @@ log check order. It checked the normalized suffix and size, first-free
 placement for two file requests, and rejection without losing draws for
 two deliberately full banks. It also checked all nine paired log
 appends and their source ranks, including locations without computers.
-The probe matches branch inputs and draw consumption. Comparing the
-original target banks and source addresses requires matched worlds.
+The [matched-bank replay](#matching-retail-background-file-and-log-banks)
+also compares the original banks and source addresses.
 
 The earlier standalone comparison used a missing Uplink Internal Services
 bank. After adding the [Agent Directory source](ordinary-missions.md#agent-directory-program-and-data),
@@ -1103,6 +1101,34 @@ Both standalone runs had 30 sweeps. The new run finished registration at draw
 84,858 with 400 computers. The earlier run finished at draw 85,082 with 402.
 The older standalone callback counts in this evidence describe the
 pre-directory opening.
+
+##### Matching retail background file and log banks
+
+A windowed macOS capture reproduced all 86,354 opening draws. The probe
+read the four affected file banks across `PutData` at `0x1000db06c`.
+The filename factory at `0x100115540` takes the first three bytes of the
+literal `companyname`, so the four names began with `com-data-`. The Linux
+caller at `0x08109de0` supplies the same literal. The standalone default
+now uses that prefix. Revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:28`.
+
+The probe read the native location array at `0x100139ad5` and the chosen
+address at `0x1000db0b9`. At the paired log insertion at `0x1000db0f9`,
+it recorded the nine visible and original rows and checked that all
+14 prior pairs retained their slots, pointers and metadata. It
+captured the new file-access caption and the presence of payload fields
+on existing rows.
+
+The standalone activity replay used captured banks at the affected
+addresses and projected the other computers into the observed check
+order. For log draws it remapped the selected location to the
+standalone address tree. It consumed all 16,030 ambient draws across
+31 sweeps. All four file requests succeeded on their original banks.
+The new file fields, first-free memory positions, capacities and 32
+existing file entries matched. All nine new log pairs matched the
+source address, date, actor, type, suspicious flag and caption.
+The replay preserved the prior slots and metadata, using placeholder
+strings for their existing payloads.
 
 #### Comparing NPC uptake during warm-up
 

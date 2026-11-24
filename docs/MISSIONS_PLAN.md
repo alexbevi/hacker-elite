@@ -77,6 +77,8 @@ and [financial missions](evidence/financial-missions.md).
   checks the earlier admin resets and deletion report in order.
   The [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
+  [matched background banks](evidence/session-start-date.md#matching-retail-background-file-and-log-banks)
+  verify the four retail file inserts and nine paired log appends. The
   [housekeeping and interest comparison](evidence/session-start-date.md#comparing-housekeeping-and-interest-during-warm-up)
   checks weekly removals and the pre-registration interest deadline. The
   [remaining ordinary notifications](evidence/session-start-date.md#comparing-breach-checks-deadlines-and-monthly-notices)
