@@ -3643,8 +3643,7 @@ the slot. Its caller is the campaign reply handler `0x08151950`.
 The console transaction records the latest address. Body 103 captures it and
 `plot-reply-v3` exposes it to the selected reply. The console, codec and mail
 checks cover replacement, rollback, reopening and a reply that checks the
-saved location. The base campaign issues the objective in Act 4 scene 1.
-Its completion reply and follow-up remain open.
+saved location. The base campaign uses it in the [Act 4 claim](#tracer-outcomes).
 
 <a id="campaign-program-delivery"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `GenerateMission_Tracer`
@@ -3669,6 +3668,38 @@ Contact. Startup checks the partial setup for a missing target, both delivery
 paths, the four letter draws, both deadlines, and access and reopening after
 Contact acceptance. The console fixture issues different terms and an offer
 from a replacement scene.
+
+<a id="tracer-outcomes"></a>
+
+In Linux revision `1792877132011:57ded7a6:15`, the Act 4 branch in
+`PlayerContactsARUNMOR` `0x08151950` searches the body with `strstr` using
+entry 1 from `SpecialMissionDescription` `0x08143fe0`. That entry at
+`0x08205d84` points to a full installation description at `0x081c9a7c`.
+The caller checks byte `+0x194` before invoking `IsMissionComplete_Tracer`
+`0x08150110`. A missing target sends the compatibility notice. A different
+saved run address sends a retry. On an address match the handler sends the
+confirmation before setting that byte, adding 1.0 to Faith and settling
+objective 1. It schedules `(4, 4)` after `RandomNumber(6) + 2` hours. The
+confirmation and deadline do not depend on having an active assignment.
+
+`Run_Act4Scene13` `0x08146230` calls `RemoveSpecialMission` `0x08145250`,
+which searches the Uplink board by the same description. If it finds a row,
+the scene removes it, schedules `(4, 4)` after `RandomNumber(6)` hours,
+sets the same byte and adds 1.0 to Faith. It never pays the Player or sets
+the completion bit. A prior acceptance removes the board row and leaves
+this path with no work beyond the normal phase change.
+
+`Run_Act4Scene4` `0x08145dd0` constructs one bulletin about the ARC Internal
+Services intrusion. It leaves the type at the zero set by `News::News`
+`0x08106a40` and publishes via `CompanyUplink::CreateNews` `0x08103730`. It
+draws no random value and schedules no event.
+
+Standalone uses the authored installation description, existing objective ID
+and the base campaign key `tracer-resolved`. Startup checks the delivered
+program's saved address, reply gate, order of notices and rewards, and both
+expiry outcomes. It also reopens the settled save and dispatches the bulletin.
+Replacement fixtures check ordered reply publication and removal of a
+separately authored board offer.
 
 `GenerateMission_CounterAttack`
 `0x08147850` resolves the existing file server, formats its bank and inserts

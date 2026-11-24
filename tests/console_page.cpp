@@ -711,6 +711,13 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 offer->mission.codes == std::vector{grant} && state.hosts.size() == hostCount &&
                 state.links == beforeOffers.links && state.codes == beforeOffers.codes,
             "The replacement scene lost its offer terms, existing server or deferred access grants");
+    schedule(5);
+    const auto beforeExpiry = state;
+    auto expired = game.prepareWorldUpdate();
+    game.commitSecurity(expired);
+    require(std::ranges::none_of(state.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 16; }) &&
+                state.missions == beforeExpiry.missions && state.progress == beforeExpiry.progress && state.account == beforeExpiry.account,
+            "Selected board expiry changed assigned objectives, completion or payment");
 }
 } // namespace
 #ifdef _WIN32

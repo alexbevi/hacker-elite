@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v35', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v36', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -144,6 +144,11 @@ end}''')
                          'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')}}})
         (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
     assert(act == 7)
+    if scene == 5 then
+        assert(host.expire_special_offer(16))
+        assert(not host.expire_special_offer(16))
+        return nil
+    end
     local server = host.delivery_server("Fixture Company")
     if scene == 4 then
         local field = "org.example.flow:"

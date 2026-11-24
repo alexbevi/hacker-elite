@@ -159,13 +159,13 @@
     "special-objectives-v1",
     "protovision-completion-v2",
     "agent-directory-launch-v1",
-    "plot-scene-v35",
+    "plot-scene-v36",
     "plot-site-visit-v2",
     "campaign-state-v1",
     "campaign-infection-effects-v1",
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
-    "plot-reply-v16"
+    "plot-reply-v17"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",

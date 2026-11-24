@@ -234,6 +234,9 @@ and [test-selection policy](TESTING.md).
   lead Agent in the investigation report and retains the first Act 4 deadline.
   [Act 4 scene 1](content/sessions.md#tracer-assignment) issues Tracer with
   its File Server executable, direct or board assignment, grants and follow-up deadlines.
+  [Tracer confirmation](content/mail.md#tracer-confirmation) uses the saved
+  run address to settle objective 1. Scene 13 removes an unaccepted offer.
+  Both outcomes advance Faith and schedule the scene 4 bulletin.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

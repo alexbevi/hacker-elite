@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v16`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v17`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -969,6 +969,33 @@ the candidate for ordinary mail evaluation. This outcome cannot defer or
 claim the head. Any failure in either evaluation discards the whole update.
 Runtime v422 exposes these hosts.
 [Native contact and settlement](../evidence/ordinary-missions.md#maiden-flight-contact)
+
+#### Tracer confirmation
+
+During Act 4, a Player reply to `internal@Arunmor.net` claims Tracer when its
+body contains the full mission description. The base rule accepts the
+description captured when the message was composed or its current English
+catalog description. A mention of the executable alone does not claim it.
+
+A missing ARC computer produces the compatibility notice. An absent or
+different saved run address produces Arunmor's retry. Both leave the mission
+open. On a matching run address Arunmor sends the confirmation, sets the
+saved `tracer-resolved` flag and raises Faith by 1.0. The reply settles an
+active objective 1 from its saved payment and difficulty, then queues Act 4
+scene 4 after a draw of 2 to 7 hours. Confirmation advances the campaign
+when there is no assignment to pay. A resolved claim is consumed without
+another reward, notice or deadline. The separate
+[board expiry](sessions.md#tracer-assignment) can resolve the offer without
+Player credit. An unknown historical Faith version remains unknown.
+
+`plot-reply-v17` inherits version 16. `reply_text(key) -> string` renders
+owner-qualified English catalog text without arguments, bounded to 127 bytes.
+`publish_notice(index) -> nil` appends staged notices through the given ID
+in order on the private candidate. Published IDs no longer accept grants or
+attachments. The confirmation uses this host so it appears before any
+promotion notices. Unpublished notices still append after the callback.
+Runtime v424 adds these hosts.
+[Native Tracer reply](../evidence/ordinary-missions.md#tracer-outcomes)
 
 #### Delivery-bank evidence
 

@@ -266,7 +266,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
-        requirements.contains("plot-scene-v35");
+        requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -348,7 +348,9 @@ struct PlotHosts {
     bool explicitInfectionEffects = false;
     bool publishVersionReport = false;
     bool specialProgramDelivery = false;
+    bool expireSpecialOffer = false;
     bool campaignContact = false;
+    bool orderedReplyNotices = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -452,6 +454,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.messages = std::move(rated.messages);
             random = SessionRandom(rated.randomSeed);
             return {};
+        }});
+    }
+    if (capabilities.orderedReplyNotices) {
+        hosts.push_back({"reply_text", {String}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto &key = std::get<std::string>(args[0]);
+            require(!key.empty() && key.size() <= 255, "Invalid campaign reply text key");
+            auto text = formatSessionText(content, "en", {std::string(behavior), key, {}});
+            require(!text.empty() && text.size() <= 127, "Invalid campaign reply text length");
+            return text;
         }});
     }
     if (capabilities.deferredReply) {
@@ -800,6 +812,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }});
             }
             if (capabilities.specialOffers) {
+                if (capabilities.expireSpecialOffer) {
+                    hosts.push_back({"expire_special_offer", {Integer}, Boolean, [&, specialNumber, findOffer](auto args) -> ScriptValue {
+                        const auto number = specialNumber(args[0]);
+                        require(candidate.missionBoard.has_value(), "Special offer expiry requires a mission board");
+                        auto &offers = candidate.missionBoard->offers;
+                        const auto offer = findOffer(number);
+                        if (offer == offers.end()) return false;
+                        offers.erase(offer);
+                        return true;
+                    }});
+                }
                 hosts.push_back({"offer_special", {Integer, Integer, Integer, String, String, String, String, String, Integer, Integer},
                         Nil, [newSpecial, publishOffer](auto args) -> ScriptValue {
                     auto mission = newSpecial(args);
@@ -1550,12 +1573,23 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         MailResponse message;
         MailGrants grants;
         std::optional<FileData> attachment;
+        bool published = false;
     };
     std::vector<Notice> notices;
+    const auto publishNotice = [&](Notice &delivery) {
+        active();
+        if (!delivery.grants.links.empty() || !delivery.grants.codes.empty()) {
+            if (std::holds_alternative<PlayerActor>(delivery.recipient)) effects.playerGrants = true;
+            else effects.agentGrants = true;
+        }
+        appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants),
+                          std::move(delivery.attachment));
+        delivery.published = true;
+    };
     const auto notice = [&](const ScriptValue &value) -> Notice & {
         active();
         const auto position = positive(value);
-        require(position <= notices.size(), "Unknown plot notice");
+        require(position <= notices.size() && !notices[position - 1].published, "Unknown or published plot notice");
         return notices[position - 1];
     };
     const auto stageNotice = [&](const ScriptValue &receiver, MailResponse message) {
@@ -1576,6 +1610,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.notices) {
+        if (capabilities.orderedReplyNotices) {
+            hosts.push_back({"publish_notice", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                auto &last = notice(args[0]);
+                for (auto &delivery : notices) {
+                    if (!delivery.published) publishNotice(delivery);
+                    if (&delivery == &last) break;
+                }
+                return {};
+            }});
+        }
         if (capabilities.closeAgentHome || capabilities.campaignContact) {
             hosts.push_back({"campaign_player_notice", {String, String, String, String, Integer}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -1659,15 +1703,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (math) math->begin();
     auto result = instance->invoke(operation, arguments, cancellation);
     active();
-    for (auto &delivery : notices) {
-        active();
-        if (!delivery.grants.links.empty() || !delivery.grants.codes.empty()) {
-            if (std::holds_alternative<PlayerActor>(delivery.recipient)) effects.playerGrants = true;
-            else effects.agentGrants = true;
-        }
-        appendActorNotice(candidate, delivery.recipient, std::move(delivery.message), std::move(delivery.grants),
-                          std::move(delivery.attachment));
-    }
+    for (auto &delivery : notices)
+        if (!delivery.published) publishNotice(delivery);
     candidate.randomSeed = random.state();
     return {std::move(result), effects, launched};
 }
@@ -1740,7 +1777,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool specialProgramDelivery = selected.requirements.contains("plot-scene-v35");
+    const bool expireSpecialOffer = selected.requirements.contains("plot-scene-v36");
+    const bool specialProgramDelivery = expireSpecialOffer || selected.requirements.contains("plot-scene-v35");
     const bool publishVersionReport = specialProgramDelivery || selected.requirements.contains("plot-scene-v34");
     const bool sceneInfectionNews = publishVersionReport || selected.requirements.contains("plot-scene-v33");
     const bool closeAgentHome = sceneInfectionNews || selected.requirements.contains("plot-scene-v32");
@@ -1797,7 +1835,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
-                    .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery},
+                    .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
+                    .expireSpecialOffer = expireSpecialOffer},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);
@@ -1813,7 +1852,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
-        requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16");
+        requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
+        requirements.contains("plot-reply-v17");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1824,7 +1864,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool acceptsCampaignProgram = selected.requirements.contains("plot-reply-v16");
+    const bool orderedNotices = selected.requirements.contains("plot-reply-v17");
+    const bool acceptsCampaignProgram = orderedNotices || selected.requirements.contains("plot-reply-v16");
     const bool campaignContact = acceptsCampaignProgram || selected.requirements.contains("plot-reply-v15");
     const bool controlsRouting = campaignContact || selected.requirements.contains("plot-reply-v14");
     const bool scopedDelivery = controlsRouting || selected.requirements.contains("plot-reply-v13");
@@ -1868,6 +1909,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .deliveryClaim = scopedDelivery ? std::optional(PlotDeliveryClaim{draft, recipient}) :
                                          std::nullopt,
                                      .campaignContact = campaignContact,
+                                     .orderedReplyNotices = orderedNotices,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

@@ -3,7 +3,9 @@ local prefix = "org.hackerelite.base:plot.directory."
 local fragment = "Uplink_Agent_Data"
 local maiden = "org.hackerelite.base:plot.maiden-flight."
 local inquiry = "org.hackerelite.base:plot.inquiry."
+local tracer = "org.hackerelite.base:plot.tracer."
 local arc = "internal@ARC.net"
+local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
 
 local function whitespace(byte)
@@ -89,7 +91,7 @@ local function finish_maiden_flight(date)
     return true
 end
 
-local function accept_arunmor_counteroffer(date, arunmor)
+local function accept_arunmor_counteroffer(date)
     if host.campaign_scene() ~= 3 or not host.attachment_present() or
         host.attachment_type() ~= 2 or host.attachment_title() ~= "Revelation" then
         return false
@@ -107,9 +109,31 @@ local function accept_arunmor_counteroffer(date, arunmor)
     return false
 end
 
+local function finish_tracer(date, body)
+    local description = host.special_assignment_description(1)
+    if (description == "" or not host.contains_literal(body, description)) and
+        not host.contains_literal(body, host.reply_text(tracer .. "assignment")) then return false end
+    if host.campaign_state_get("tracer-resolved", 0) ~= 0 then return true end
+    local target = host.campaign_computer_address("ARC Internal Services Machine")
+    if target == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+    elseif host.tracer_address() ~= target then
+        host.notice(0, arunmor, tracer .. "employer", tracer .. "retry", tracer .. "retry-details")
+    else
+        host.publish_notice(host.notice(0, arunmor, tracer .. "employer", tracer .. "confirmed", tracer .. "confirmed-details"))
+        host.campaign_state_set("tracer-resolved", 1)
+        local faith = host.campaign_program_version("faith")
+        if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
+        host.complete_special(1, false, tracer .. "receipt")
+        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 4)
+    end
+    return true
+end
+
 local function handle(date, recipient, body)
-    if host.campaign_act() == 2 then
-        if recipient == "internal@Arunmor.net" then return accept_arunmor_counteroffer(date, recipient) end
+    local act = host.campaign_act()
+    if act == 2 then
+        if recipient == arunmor then return accept_arunmor_counteroffer(date) end
         if recipient == arc then
             local scene = host.campaign_scene()
             if scene == 1 then return start_maiden_flight(date) end
@@ -117,9 +141,11 @@ local function handle(date, recipient, body)
             return false
         end
     end
+    if act == 4 and recipient == arunmor and finish_tracer(date, body) then return true end
     local address = delivery_address(recipient, body)
     if not address then
-        if recipient == arc or recipient == "internal@Arunmor.net" then host.defer_reply() end
+        if act == 4 and recipient == arunmor then return true end
+        if recipient == arc or recipient == arunmor then host.defer_reply() end
         return false
     end
     local count = host.delivery_slot_count(address)

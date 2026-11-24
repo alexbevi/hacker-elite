@@ -99,6 +99,8 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.campaignState.get("org.example.flow", "site-visited") == -4 &&
                 resumed.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
             "A verified report did not settle with the reward chosen by the pack");
+    resumed.uplinkRating = 6;
+    resumed.mail->uplinkScore = 89;
     const auto settled = resumed;
     send("Deliver the survey records");
     update();
@@ -106,7 +108,10 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.account.balance == settled.account.balance + 71 &&
                 resumed.mail->uplinkScore == settled.mail->uplinkScore + 3 &&
                 resumed.mail->neuromancerScore == settled.mail->neuromancerScore + 5 &&
-                resumed.progress->completedObjectives.contains(18),
+                resumed.progress->completedObjectives.contains(18) && resumed.messages.size() >= settled.messages.size() + 3 &&
+                resumed.messages[settled.messages.size()].subject.key == "org.example.flow:objective" &&
+                resumed.messages[settled.messages.size() + 1].subject.key == "org.example.flow:receipt" &&
+                resumed.messages[settled.messages.size() + 2].subject.key == "org.hackerelite.base:mail.uplink.subject",
             "The selected campaign credit, scores or objective were discarded on ordinary mail fallthrough");
     const auto completed = resumed;
     send("Hold this request");

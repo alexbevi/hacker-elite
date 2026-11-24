@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (scene == 1 and (act == 4 or act == 12 or act == 13))
+        (act == 4 and (scene == 1 or scene == 4 or scene == 13)) or (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -265,6 +265,15 @@ local function issue_tracer(date)
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
 end
 
+local function expire_tracer(date)
+    host.set_campaign_phase(4, 13)
+    if not host.expire_special_offer(1) then return end
+    host.schedule_scene(date + 3600 * host.random(0, 5), 4, 4)
+    host.campaign_state_set("tracer-resolved", 1)
+    local faith = host.campaign_program_version("faith")
+    if faith >= 0 then host.set_campaign_program_version("faith", faith + 1.0) end
+end
+
 local function delivery_company()
     local pool, eligible = {}, false
     for position = 1, host.company_count() do
@@ -359,6 +368,16 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 1 then
         issue_tracer(date)
+        return nil
+    end
+    if act == 4 and scene == 4 then
+        host.set_campaign_phase(4, 4)
+        local tracer = "org.hackerelite.base:plot.tracer."
+        host.news(0, tracer .. "news-headline", tracer .. "news-details")
+        return nil
+    end
+    if act == 4 and scene == 13 then
+        expire_tracer(date)
         return nil
     end
     if act == 13 then

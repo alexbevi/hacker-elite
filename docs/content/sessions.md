@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v35` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v36` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scene 1, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 4 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -560,8 +560,8 @@ is 10,000 credits and the saved Contact ceiling is 11,000.
 
 The board path queues `(4, 13)` for seven days plus 0 or 1 hour. Both paths
 queue `(4, 7)` for four days plus 0 through 4 hours, consuming this draw
-after the board-only draw when both apply. These deadlines stay saved for
-their future handlers. A missing ARC computer leaves the delivery server,
+after the board-only draw when both apply. Scene 7 stays queued for its
+future handler. A missing ARC computer leaves the delivery server,
 program and account in place and publishes the two compatibility notices.
 The assignment, grants and deadlines use their existing saved forms.
 
@@ -572,6 +572,19 @@ and two delivery hosts in runtime v423.
 | --- | --- |
 | `issue_special_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue a two-link objective using the known target and verified File Server account. The briefing receives `contact`, `computer`, `source` and `target`. Pass an empty overview for a direct assignment with immediate grants. Otherwise publish a board offer with the given overview and ranks, and grant access only on acceptance. |
 | `special_contact_terms(id, maximum_payment, money_key, target_key, security_key)` | Add the negotiated payment ceiling and three catalog answers to the current offer or assignment. |
+
+`plot-scene-v36` adds `expire_special_offer(id) -> boolean` in runtime v424.
+It removes the matching board row if present. Existing assignments and
+completion records stay as saved.
+
+Act 4 scene 13 advances the phase and checks the board offer. If it removes
+the row, it schedules scene 4 for 0 through 5 drawn hours, sets the base
+pack's `tracer-resolved` flag and raises known Faith by 1.0. It consumes no
+draw when the offer was already accepted or removed. The expiry awards no
+Player payment or objective credit. A [matching Player reply](mail.md#tracer-confirmation)
+uses the same resolution flag with its own deadline and payment path.
+Scene 4 publishes the report of an intrusion at ARC Internal Services. It
+draws no random value and schedules no successor.
 
 [Native scene and factory](../evidence/ordinary-missions.md#campaign-program-delivery)
 

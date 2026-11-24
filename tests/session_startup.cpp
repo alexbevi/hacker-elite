@@ -596,6 +596,141 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+void verifyTracerExpiry(const ContentSet &content, const SessionState &world, bool offered) {
+    auto candidate = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
+    selectPlotSceneDispatch(content, *candidate.worldSchedule);
+    const auto expiry = campaignEvent(candidate, {4, 13});
+    auto schedule = std::move(*candidate.worldSchedule);
+    candidate.worldSchedule.reset();
+    std::erase_if(schedule.events, [&](const auto &event) { return event.sequence != expiry.sequence; });
+    require(schedule.detachDue(expiry.date).empty(), "Tracer expiry was due at equality");
+    candidate.date = expiry.date + 1;
+    const auto events = schedule.detachDue(candidate.date);
+    require(events == std::vector{expiry}, "The Tracer expiry fixture lost its scheduled event");
+    const auto sequence = schedule.nextSequence;
+    (void)runPlotScene(content, candidate, schedule, {4, 13}, {});
+    auto expectedBoard = *world.missionBoard;
+    std::erase_if(expectedBoard.offers, [](const auto &row) { return row.mission.specialMission == 1; });
+    require(candidate.plotPhase == PlotScene{4, 13} && candidate.missionBoard == expectedBoard &&
+                candidate.account == world.account && candidate.missions == world.missions &&
+                candidate.progress == world.progress && candidate.messages == world.messages,
+            "Tracer expiry changed an assignment, paid a reward or lost the expired offer");
+    SessionRandom random(world.randomSeed);
+    auto expectedFaith = world.campaignProgramVersion("faith");
+    require(expectedFaith.has_value(), "The Tracer expiry fixture has no Faith history");
+    const auto pending = world.worldSchedule->pendingPlots;
+    if (offered) {
+        const auto followup = candidate.date + 3600 * random.draw(0, 5);
+        require(candidate.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 && schedule.events.size() == 1 &&
+                    schedule.events.front().plot == PlotScene{4, 4} && schedule.events.front().date == followup &&
+                    schedule.events.front().sequence == sequence && schedule.pendingPlots == pending,
+                "A board expiry did not record the separate resolution flag and follow-up");
+        *expectedFaith += 1.0f;
+    } else {
+        require(candidate.campaignState == world.campaignState && schedule.pendingPlots == pending,
+                "A previously accepted Tracer advanced Faith at board expiry");
+    }
+    require(candidate.campaignProgramVersion("faith") == expectedFaith && candidate.randomSeed == random.state(),
+            "Tracer expiry changed Faith or the deadline draw without a removed offer");
+}
+
+void verifyTracerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                       const Resources::Reader &reader, const SessionMission &mission) {
+    auto &world = *game.state();
+    const auto &source = mission.links[1];
+    const auto &target = mission.links[0];
+    const auto program = world.findHost(source)->files->atMemory(0)->data;
+    const auto expiry = campaignEvent(world, {4, 13});
+    const auto hasNotice = [&](const SessionMessage &message, std::string_view key) {
+        return message.sender == mission.contact && message.subject.key == key;
+    };
+    const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
+    auto wrongAddress = world;
+    require(runPlotProgram(content, wrongAddress, source, program, PlotTrace::Idle).ran && wrongAddress.plotTracerAddress == source,
+            "The issued program did not record the wrong test destination");
+    auto unrelated = claim;
+    unrelated.body = "I ran RevelationTracer.";
+    require(runPlotReply(content, wrongAddress, claim.to, unrelated).handled && wrongAddress.messages == world.messages,
+            "Mentioning the executable alone matched the Tracer objective");
+    require(runPlotReply(content, wrongAddress, claim.to, claim).handled && wrongAddress.messages.size() == world.messages.size() + 1 &&
+                hasNotice(wrongAddress.messages.back(), "org.hackerelite.base:plot.tracer.retry") &&
+                wrongAddress.account == world.account && wrongAddress.missions == world.missions &&
+                wrongAddress.campaignState == world.campaignState && wrongAddress.worldSchedule == world.worldSchedule,
+            "An incorrect run location did not leave Tracer open with a retry message");
+
+    require(runPlotProgram(content, world, target, program, PlotTrace::Idle).ran && world.plotTracerAddress == target,
+            "The issued program did not record the ARC destination");
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Unavailable ARC target";
+    require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.account == world.account && missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
+            "A missing Tracer target did not publish only the compatibility notice");
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    game.save(storage, content);
+    auto checkpoint = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(checkpoint.state()->sameWorld(world), "The Tracer run address changed on reopen");
+    game.publish(checkpoint, content);
+    auto &resumed = *game.state();
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "The Tracer reply was not queued");
+    game.commitMailSend(queued);
+    const auto submission = resumed.mail->pending.back().id;
+    ++resumed.date;
+    resumed.worldNextUpdate = resumed.date - 1;
+    const auto before = resumed;
+    auto direct = before;
+    SessionRandom random(before.randomSeed);
+    const auto deadline = before.date + 3600 * (2 + random.draw(0, 5));
+    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+                campaignEvent(direct, {4, 4}).date == deadline &&
+                campaignEvent(direct, {4, 4}).sequence == before.worldSchedule->nextSequence,
+            "Tracer success did not draw once for its exact follow-up deadline");
+    auto payment = game.prepareWorldUpdate();
+    require(resumed.sameWorld(before), "Tracer settled before the live mail commit");
+    game.commitSecurity(payment);
+    const auto confirmed = std::ranges::find_if(resumed.messages, [&](const auto &message) {
+        return hasNotice(message, "org.hackerelite.base:plot.tracer.confirmed");
+    });
+    const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto score = static_cast<std::int32_t>(mission.difficulty);
+    require(resumed.account.balance == before.account.balance + mission.payment &&
+                resumed.mail->uplinkScore == before.mail->uplinkScore + score &&
+                resumed.mail->neuromancerScore == before.mail->neuromancerScore + score &&
+                resumed.progress->completedObjectives.contains(1) &&
+                std::ranges::none_of(resumed.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                resumed.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 &&
+                resumed.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
+                confirmed != resumed.messages.end() && promotion != resumed.messages.end() && confirmed->id < promotion->id &&
+                std::ranges::none_of(resumed.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                campaignEvent(resumed, {4, 4}).date >= before.date + 2 * 3600 &&
+                campaignEvent(resumed, {4, 4}).date <= before.date + 7 * 3600 &&
+                campaignEvent(resumed, {4, 13}) == expiry,
+            "The Tracer claim lost its ordered notice, rewards, guard or follow-up deadline");
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, resumed.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(resumed), "Tracer settlement changed on reopen");
+    auto replay = *saved.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(resumed),
+            "Repeating a resolved Tracer claim paid again or scheduled another follow-up");
+    game.publish(saved, content);
+    auto &report = *game.state();
+    const auto bulletin = campaignEvent(report, {4, 4});
+    report.date = bulletin.date + 1;
+    report.worldNextUpdate = bulletin.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(report.plotPhase == PlotScene{4, 4} && std::ranges::any_of(*report.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == report.date && headline &&
+                       headline->key == "org.hackerelite.base:plot.tracer.news-headline";
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 4}; }),
+            "The saved Tracer follow-up did not publish its one bulletin");
+}
+
 void verifyTracerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -683,7 +818,10 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
         std::vector<PlotSceneEvent> expected;
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Tracer lost the board admission ranks");
-            expected.push_back({candidate.date + 7 * 86400 + 3600 * random.draw(0, 1), sequence, 4, 13});
+            const auto expiry = candidate.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            require(std::ranges::any_of(schedule.events, [&](const auto &event) {
+                return event.plot == PlotScene{4, 13} && event.date == expiry && event.sequence == sequence;
+            }), "Tracer did not schedule board expiry");
         }
         expected.insert(expected.begin(), {candidate.date + 4 * 86400 + 3600 * random.draw(0, 4),
             sequence + (direct ? 0 : 1), 4, 7});
@@ -697,6 +835,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     game.commitSecurity(issued);
     const auto offer = offerFor(world);
     require(world.plotPhase == PlotScene{4, 1} && offer != world.missionBoard->offers.end(), "The Act 4 deadline did not issue Tracer");
+    verifyTracerExpiry(content, world, true);
     checkMission(world, offer->mission);
     const auto mission = offer->mission;
     world.uplinkRating = 11;
@@ -735,8 +874,11 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
     game.commitConnection(disconnect);
     game.save(storage, content);
-    const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "Tracer terms or parallel deadlines changed on reopen");
+    verifyTracerExpiry(content, *reopened.state(), false);
+    game.publish(reopened, content);
+    verifyTracerReply(game, content, storage, reader, mission);
 }
 
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
