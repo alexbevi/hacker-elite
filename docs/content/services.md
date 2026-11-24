@@ -281,9 +281,18 @@ preferred definition and otherwise uses the first mounted definition. The
 rule may then place executable files using `gateway_file(title, size,
 category, slot)`. The default returns false when the device is missing.
 
+Runtime v437 adds `gateway-revelation-v1` for gateway device providers. The
+same hosts are available to `revelation(elapsed_seconds, released) -> boolean`.
+Elapsed whole seconds come from the running task's launch and CPU dispatch
+clocks. `released` reads `revelation-released` from the owners of the selected
+campaign outbreak and scene behaviors. The default calls the shared gateway
+reset when `elapsed_seconds > 10` and the flag is clear. Installed Revelation
+requires this feature in the selected provider.
+
 Successful replacement clears the old hardware and HUD upgrades, installs the
 starting hardware and selected starter files, advances the known instance ID and
-records the self-destruct flag. File IDs continue from the prior bank's next ID.
+records the self-destruct flag and zero proximity. File IDs continue from the
+prior bank's next ID.
 The same candidate clears the live route through the checked disconnect path.
 Pending orders and legal events retain their saved payloads. [Native driver
 evidence](../evidence/hardware-market.md#security-device-drivers)

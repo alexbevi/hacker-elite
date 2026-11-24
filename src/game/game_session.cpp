@@ -71,11 +71,6 @@ public:
     void tick(std::int32_t) override {}
     void cancel() noexcept override {}
 };
-class RevelationReleaseTask final : public Task {
-public:
-    void tick(std::int32_t) override {}
-    void cancel() noexcept override {}
-};
 class TutorialTask final : public Task {
 public:
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
@@ -93,6 +88,28 @@ private:
     const TutorialObservation &_observation;
 };
 }
+class GameSession::RevelationReleaseTask final : public Task {
+public:
+    RevelationReleaseTask(const GameSession &session, std::optional<std::uint32_t> start)
+        : _session(session), _start(start) {}
+
+    void tick(std::int32_t) override {
+        const auto now = (*_session._taskDispatchClock)();
+        if (!_start) _start = now;
+        const auto elapsed = (std::uint64_t(now - *_start) + *_start % 1000) / 1000;
+        if (elapsed == _lastSecond) return;
+        _lastSecond = elapsed;
+        _pending = static_cast<std::int64_t>(elapsed);
+    }
+    void cancel() noexcept override { _pending.reset(); }
+    std::optional<std::int64_t> takeElapsed() { return std::exchange(_pending, std::nullopt); }
+
+private:
+    const GameSession &_session;
+    std::optional<std::uint32_t> _start;
+    std::uint64_t _lastSecond = UINT64_MAX;
+    std::optional<std::int64_t> _pending;
+};
 bool GameSession::PublicationScope::matches(const GameSession &session) const noexcept {
     return owner == &session && session._state && session._state->bootComplete && revision == session._revision &&
            (!access || *access == session._accessEpoch) && (!cancellation || !cancellation->load());
@@ -879,17 +896,18 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
-void GameSession::startRevelationRelease() {
+void GameSession::startRevelationRelease(std::uint32_t now) {
     if (!_state || !_state->bootComplete || _state->obituary || !_tasks)
         throw std::logic_error("Revelation release requires an active booted session");
     const auto version = _state->campaignProgramVersion("revelation");
     if (!version)
         throw std::logic_error("Revelation release has no campaign version");
-    _tasks->add("Revelation", *version, std::make_unique<RevelationReleaseTask>());
+    _tasks->add("Revelation", *version, std::make_unique<RevelationReleaseTask>(*this, now));
 }
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
-                                                            const GatewayDefinitions *gateways) {
+                                                            const GatewayDefinitions *gateways,
+                                                            std::optional<std::uint32_t> launchTime) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
@@ -919,6 +937,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version);
     if (title == revelationTrackerProgram)
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());
+    if (title == "Revelation" && content.behavior(gatewayDeviceTarget).requirements.contains("gateway-revelation-v1"))
+        return _tasks->add((*found)->data.title, version, std::make_unique<RevelationReleaseTask>(*this, launchTime));
     if ((title == "LAN_Scan" || title == "LAN_Probe" || title == "LAN_Spoof" || title == "LAN_Force") &&
         std::ranges::find(_state->gateway.upgrades, "HUD_LANView") != _state->gateway.upgrades.end())
         return addLanDiscoveryTask(content, (*found)->data.version, title == "LAN_Scan" ? LanDiscoveryKind::Scan :
@@ -941,6 +961,14 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
 bool GameSession::revelationTracker(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     return entry && dynamic_cast<const RevelationTrackerTask *>(entry->task.get());
+}
+std::optional<SessionSecurityChange> GameSession::prepareRevelationDestruction(TaskHandle handle, const ContentSet &content) {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<RevelationReleaseTask *>(entry->task.get()) : nullptr;
+    if (!task) return {};
+    const auto elapsed = task->takeElapsed();
+    if (!elapsed) return {};
+    return prepareGatewayReplacement(content, elapsed);
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

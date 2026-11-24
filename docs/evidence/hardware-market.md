@@ -130,7 +130,7 @@ in the scheduled order. The Drivers menu lists the installed file.
 | `MotionSensor::CreateInterface` | `0x080d5540` | Registers a 40×5 indicator at (280, 20). Clicking it removes the task. |
 | `MotionSensor::Tick`, `SensorDraw` | `0x080d5640`, `0x080d59b0` | On a changed proximity reading while visible and running, selects speed 1 and updates the tooltip. Grey, yellow and red represent proximity 0, 1 and 2 or higher. |
 | `GatewayNuke::CreateInterface`, `YesClick`, `NoClick` | `0x080c55e0`, `0x080c5a00`, `0x080c59d0` | Registers the Yes/title/No controls at y=20. Two Yes releases reach the installed-device check. Confirmation and failure captions reveal at 50 ms per character through `EclRegisterCaptionChange` (`0x08178780`). No closes. Missing hardware changes the title and the next Yes closes. |
-| `GatewayNuke::NukeGateway`, `Gateway::Nuke` | `0x080c5910`, `0x081152c0` | Replaces the gateway, then disconnects and resets the route. The reset formats memory, clears hardware and HUD flags, advances the instance ID and sets the saved flag at 0x3c. |
+| `GatewayNuke::NukeGateway`, `Gateway::Nuke` | `0x080c5910`, `0x081152c0` | Replaces the gateway, then disconnects and resets the route. The reset formats memory, clears hardware and HUD flags, advances the instance ID, sets the saved flag at 0x3c and zeros the proximity counter at 0x40. |
 | `Gateway::SetGatewayStart`, `GiveStartingHardware`, `GiveStartingSoftware` | `0x08114af0`, `0x08114c00`, `0x08113b20` | Selects Gateway ALPHA or the first definition. Restores one 60 GHz CPU, bandwidth 1, 24 Gq and File Copier, File Deleter and Tutorial at slots 14, 15 and 17. |
 
 The [driver contract](../content/services.md#gateway-device-drivers) maps the

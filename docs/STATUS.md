@@ -279,7 +279,8 @@ and [test-selection policy](TESTING.md).
   ARC defeat and GrandTour show distinct narratives on the
   [timed interstitial](content/sessions.md#selected-campaign-endings) and reopen as frozen reports.
   Each published deadline starts the [Revelation release task](content/tasks.md#revelation-release)
-  with its CPU row and launch sound.
+  with its CPU row and launch sound. Running the installed program uses the
+  same task and checks the release flag before the timed gateway reset.
   Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)
   from the four saved New Game draws.
   The [Revelation Tracker](content/tasks.md#revelation-tracker) opens from Software

@@ -2263,6 +2263,15 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18") ||
         requirements.contains("plot-reply-v19");
 }
+bool revelationReleased(const ContentSet &content, const SessionState &state) {
+    for (const auto target : {outbreakTarget, plotSceneTarget}) {
+        const auto selected = content.providers().find(target);
+        if (selected == content.providers().end()) continue;
+        const auto owner = std::string_view(selected->second).substr(0, selected->second.find(':'));
+        if (state.campaignState.get(owner, "revelation-released").value_or(0) != 0) return true;
+    }
+    return false;
+}
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
 }

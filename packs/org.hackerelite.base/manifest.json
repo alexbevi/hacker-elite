@@ -33,6 +33,7 @@
     "gateway-exchange-v1",
     "hardware-market-v2",
     "gateway-devices-v1",
+    "gateway-revelation-v1",
     "security-bypass-v1",
     "bank-loan-interest-v3",
     "debug-log-v1",
@@ -924,7 +925,8 @@
       "script": "scripts/gateway_devices.lua",
       "exports": {
         "motion": {"function": "motion", "arguments": ["integer", "integer"], "result": "integer"},
-        "destruct": {"function": "destruct", "arguments": ["boolean"], "result": "boolean"}
+        "destruct": {"function": "destruct", "arguments": ["boolean"], "result": "boolean"},
+        "revelation": {"function": "revelation", "arguments": ["integer", "boolean"], "result": "boolean"}
       },
       "state_schema": null,
       "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}

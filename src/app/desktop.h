@@ -250,6 +250,7 @@ private:
     void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
     void serviceRevelationRelease();
+    void serviceRevelationTasks();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
@@ -286,6 +287,7 @@ private:
     void presentSecurityBypass(TaskHandle task);
     void serviceSecurityBypasses(std::uint32_t now);
     void serviceGatewayDevices();
+    void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now);
     void presentAgentDirectory(TaskHandle task);
     void presentRevelationTracker(TaskHandle task, std::uint32_t now);

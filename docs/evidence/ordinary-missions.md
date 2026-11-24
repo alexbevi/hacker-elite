@@ -4487,6 +4487,22 @@ row and launch sound. The gated branch contains `DrawRevelation`
 The ten-second wall-clock gateway loss branch tests `World+0x2d0`, the
 same release flag the outbreak caller has already set before launching.
 
+`SWInterface::SoftwareClick` `0x080812f0` finds the button's raw title and
+version in the gateway bank, calls the same `RunSoftware` dispatcher and
+then plays `sounds/runsoftware.wav`. `CreateInterface` captures whole Unix
+seconds. Each subsequent `Tick` samples `time(0)` and takes the gateway loss
+branch when `start + 10 < now` and the release flag is clear. It calls
+`Gateway::Nuke` `0x081152c0`, which is also reached by the
+[self-destruct driver](hardware-market.md#security-device-drivers). Then it
+disconnects and resets the route, opens the disconnected screen, and calls
+`EclReset` `0x08179250` to clear the button registry before returning. The
+automatic outbreak caller owns victory scheduling. Standalone uses whole
+seconds of the Desktop task clock and retires the triggering task after the
+checked reset so its controls remain usable. The hardware page fixture checks
+the installed version, both cues, the release flag, the strict deadline and
+the shared hardware replacement. A replacement device provider uses its own
+deadline and starting CPU.
+
 The [standalone release task](../content/tasks.md#revelation-release)
 tracks new published queue insertion IDs for the built-in campaign.
 It adds the CPU row and queues the launch sound. The console fixture

@@ -3516,6 +3516,7 @@ void Desktop::update(std::uint32_t now) {
         record("tasks", error.what());
         _taskFailure = true;
     }
+    serviceRevelationTasks();
     serviceTasks(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
@@ -3533,12 +3534,33 @@ void Desktop::serviceRevelationRelease() {
         try {
             _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
             _sounds.preparePublication();
-            _session->startRevelationRelease();
+            _session->startRevelationRelease(_taskClock ? _taskClock() : _now);
             _sounds.publish();
         } catch (const std::exception &error) {
             _sounds.discardStaged();
             record("desktop.revelation-release", error.what());
             break;
+        }
+    }
+}
+void Desktop::serviceRevelationTasks() {
+    auto *tasks = live() ? _session->tasks() : nullptr;
+    if (!tasks || _session->state()->obituary || _worldUpdates.backgroundPending() ||
+        !tasks->first("Revelation") || !tasks->active()) return;
+    for (const auto &task : tasks->snapshot()) {
+        if (task.title != "Revelation") continue;
+        try {
+            if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
+                publishGatewayDestruction(*change);
+                tasks->remove(task.handle, TaskRetirement::Finished);
+            }
+        } catch (const std::exception &error) {
+            record("desktop.revelation-release", error.what());
+            _taskFailure = true;
+            if (tasks->active()) {
+                try { tasks->remove(task.handle, TaskRetirement::Failed); }
+                catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
+            }
         }
     }
 }
@@ -3990,12 +4012,15 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
     if (!live())
         throw std::runtime_error("Software launch requires a live Desktop");
     try {
+        const bool revelation = selection.title == "Revelation";
+        if (revelation) _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
         _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
         _sounds.preparePublication();
         if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") && _gatewayDefinitions.entries().empty())
             _gatewayDefinitions.load(*_shared->resources);
+        const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
-                                                           _shared->locale, &_gatewayDefinitions);
+                                                           _shared->locale, &_gatewayDefinitions, launchTime);
         if (!handle) {
             _sounds.discardStaged();
             return false;
@@ -4025,7 +4050,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
         else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
-        else presentTutorial(handle, now, {});
+        else if (_session->tutorial(handle)) presentTutorial(handle, now, {});
         _cpu->synchronize(tasks.snapshot(), now);
         if (_session->agentDirectory(handle)) _session->openAgentDirectory(handle, *_shared->content);
     } catch (...) {
@@ -4296,6 +4321,30 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         _taskFailure = true;
     }
 }
+void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
+    const auto reset = [&] {
+        _nextDisconnect.reset();
+        _nextGateway.reset();
+        _effect = Effect::None;
+    };
+    try {
+        const auto &after = change.state();
+        const auto commit = [&] {
+            prepareDisconnect(&after, change.lostLogins());
+            installDisconnection([&] { _session->commitSecurity(change); });
+        };
+        if (_memory) _memory->publishWorld(after, commit);
+        else commit();
+        _layout.reset();
+        _software.reset();
+        if (_analysis || _hardware) installLocal("none");
+        _toolbar->removeConnectionAnalysis();
+    } catch (...) {
+        reset();
+        throw;
+    }
+    reset();
+}
 void Desktop::serviceGatewayDevices() {
     for (const auto &view : _gatewayDevices) {
         if (!view->active()) continue;
@@ -4314,26 +4363,13 @@ void Desktop::serviceGatewayDevices() {
                     view->showMissingDevice(_now);
                     continue;
                 }
-                const auto &after = change->state();
-                const auto commit = [&] {
-                    prepareDisconnect(&after, change->lostLogins());
-                    installDisconnection([&] { _session->commitSecurity(*change); });
-                };
-                if (_memory) _memory->publishWorld(after, commit);
-                else commit();
-                _layout.reset();
-                _software.reset();
-                if (_analysis || _hardware) installLocal("none");
-                _toolbar->removeConnectionAnalysis();
+                publishGatewayDestruction(*change);
             }
             _session->tasks()->remove(view->task(), TaskRetirement::Closed);
         } catch (const std::exception &error) {
             record("gateway.device", error.what());
             _taskFailure = true;
         }
-        _nextDisconnect.reset();
-        _nextGateway.reset();
-        _effect = Effect::None;
     }
     std::erase_if(_gatewayDevices, [](const auto &view) { return !view->active(); });
 }

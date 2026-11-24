@@ -224,6 +224,15 @@ existing world state and uses no additional save fields.
 
 ## Revelation release
 
+Software opens the installed `Revelation` executable at its file version
+and selects its CPU row. Launch queues `sounds/revelation.wav` followed by
+the regular Software cue. During CPU dispatch, the default
+[gateway rule](services.md#gateway-device-drivers) checks the release flag
+after more than ten whole seconds on the task clock. A clear flag triggers
+the starter gateway replacement and disconnect, even without a self-destruct
+device. Desktop retires that task after publication and restores the
+disconnected gateway controls.
+
 The built-in outbreak queues [GrandTour's terminal scene](sessions.md#grandtour-victory)
 after a qualifying infection. Once that insertion publishes, Desktop starts
 a transient Revelation task at the saved campaign version, selects it in

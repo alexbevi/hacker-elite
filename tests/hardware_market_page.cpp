@@ -63,21 +63,21 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
         }
         desktop.event(event, ++now);
     };
-    const auto launch = [&](std::string_view program) {
+    const auto launch = [&](std::string_view program, unsigned category = 2) {
         click("hud_software");
         desktop.update(now += 600);
-        click("hud_swmenu 2", true);
+        click("hud_swmenu " + std::to_string(category), true);
         desktop.update(now += 600);
         for (const auto id : {"hud_software 0", "hud_software 1"}) {
             const auto button = desktop.buttons().get(id);
             if (button && button->caption.starts_with(program)) {
                 click(id);
                 const auto task = session.tasks()->first(program);
-                require(bool(task), "Driver did not launch from the Drivers menu");
+                require(bool(task), "Installed program did not launch from Software");
                 return std::to_string(task.instance);
             }
         }
-        throw std::runtime_error(std::string(program) + " was absent from the Drivers menu");
+        throw std::runtime_error(std::string(program) + " was absent from the Software menu");
     };
 
     click("okbutton 0 0 127.0.0.1");
@@ -144,6 +144,7 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
         return file && file->data.title == title;
     };
     require(state.gateway.selfDestructed && state.gateway.instanceId == 8 && state.account.balance == balance &&
+                state.gateway.proximity == 0 &&
                 !state.connected && state.route == std::vector<std::string>{"127.0.0.1"} &&
                 state.gateway.security.empty() && state.gateway.upgrades.empty() &&
                 state.gateway.definition == "Gateway ALPHA       " &&
@@ -157,6 +158,51 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     require(decodeSessionRecord(encodeSessionRecord(state, *shared.content), state.profile, *shared.content).sameWorld(state),
             "Replacement gateway state did not round trip");
     require(!desktop.takeError(), "Gateway device reported a controller error");
+
+    click("disconnectedscreen_click 0 127.0.0.1");
+    desktop.update(now += 1000);
+    require(state.gateway.files.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}).has_value(),
+            "Could not stage Revelation in gateway memory");
+    state.gateway.proximity = 2;
+    const auto infectedGateway = state.gateway;
+    const auto destructionSecond = custom ? 13u : 11u;
+    state.campaignState.set(baseCampaignOwner, "revelation-released", 1);
+    (void)desktop.takeSoundCommands();
+    launch("Revelation", 10);
+    const auto launched = session.tasks()->record(session.tasks()->selected());
+    const auto row = desktop.buttons().get("svb_priority 0");
+    require(launched && launched->title == "Revelation" && launched->version == 2.5f && row && row->caption == "Revelation",
+            "Revelation did not select the installed version in the CPU panel");
+    std::vector<std::string> launchSounds;
+    for (const auto &command : desktop.takeSoundCommands()) {
+        if (const auto *sound = std::get_if<PlaySound>(&command);
+            sound && (sound->resource == "sounds/revelation.wav" || sound->resource == "sounds/runsoftware.wav"))
+            launchSounds.push_back(sound->resource);
+    }
+    require(launchSounds == std::vector<std::string>{"sounds/revelation.wav", "sounds/runsoftware.wav"},
+            "The manual launch did not queue both launch sounds in order");
+    state.speed = 1;
+    desktop.update(now = (now / 1000 + destructionSecond) * 1000);
+    require(state.gateway == infectedGateway && session.tasks()->contains(launched->handle),
+            "Revelation reset the gateway with the campaign release flag set");
+    session.tasks()->remove(launched->handle);
+
+    state.campaignState.set(baseCampaignOwner, "revelation-released", 0);
+    launch("Revelation", 10);
+    const auto resetAt = (now / 1000 + destructionSecond) * 1000;
+    desktop.update(now = resetAt - 100);
+    require(state.gateway == infectedGateway && session.tasks()->first("Revelation"),
+            "Revelation reset the gateway before its selected whole-second deadline");
+    desktop.update(now = resetAt);
+    require(state.gateway.selfDestructed && state.gateway.instanceId == 9 && state.gateway.proximity == 0 &&
+                state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
+                state.gateway.security.empty() && state.gateway.files != infectedGateway.files &&
+                atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
+                !state.connected && !session.tasks()->first("Revelation") &&
+                desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),
+            "Revelation did not replace the gateway and retire at its deadline without an installed device");
+    desktop.update(now += 1000);
+    require(state.gateway.instanceId == 9 && !desktop.takeError(), "Revelation repeated the reset or reported an error");
 }
 void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::path &root,
              const std::filesystem::path &icu, const std::filesystem::path &base,

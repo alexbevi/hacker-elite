@@ -536,10 +536,11 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
-    void startRevelationRelease();
+    void startRevelationRelease(std::uint32_t now);
     // File Copier and Voice Analyser copy the supplied gateway catalog.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
-                                                   std::string locale, const GatewayDefinitions *gateways = nullptr);
+                                                   std::string locale, const GatewayDefinitions *gateways = nullptr,
+                                                   std::optional<std::uint32_t> launchTime = {});
     const VoiceAnalyserState *voiceAnalyser(TaskHandle handle) const;
     void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
     void playVoiceAnalyser(TaskHandle handle);
@@ -547,6 +548,7 @@ public:
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);
+    std::optional<SessionSecurityChange> prepareRevelationDestruction(TaskHandle handle, const ContentSet &content);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
@@ -863,6 +865,9 @@ private:
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     friend class DetachedWorldUpdate;
     bool currentSecurity(const SessionSecurityChange &change) const;
+    class RevelationReleaseTask;
+    std::optional<SessionSecurityChange> prepareGatewayReplacement(const ContentSet &content,
+                                                                   std::optional<std::int64_t> revelationElapsed);
     void validateSecurityPublication(const SessionSecurityChange &change);
     void publishSecurity(SessionSecurityChange &change) noexcept;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);

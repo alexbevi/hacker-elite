@@ -5,10 +5,7 @@ local function motion(previous, current)
     return -1
 end
 
-local function destruct(installed)
-    if not installed then
-        return false
-    end
+local function reset_gateway()
     host.replace_gateway("Gateway ALPHA       ", 60, 1, 24)
     host.gateway_file("File_Copier", 1, 1, 14)
     host.gateway_file("File_Deleter", 1, 1, 15)
@@ -16,4 +13,12 @@ local function destruct(installed)
     return true
 end
 
-return {motion = motion, destruct = destruct}
+local function destruct(installed)
+    return installed and reset_gateway()
+end
+
+local function revelation(elapsed, released)
+    return elapsed > 10 and not released and reset_gateway()
+end
+
+return {motion = motion, destruct = destruct, revelation = revelation}

@@ -1376,13 +1376,20 @@ std::vector<std::string> GameSession::preparePlayerDisconnect(SessionSecurityCha
 }
 std::optional<SessionSecurityChange> GameSession::prepareGatewayDestruction(TaskHandle handle, const ContentSet &content) {
     const auto *device = gatewayDevice(handle);
-    if (!device || device->kind != GatewaySecurityDevice::SelfDestruct || !_state || !_state->bootComplete ||
+    if (!device || device->kind != GatewaySecurityDevice::SelfDestruct)
+        throw std::logic_error("Gateway self destruct requires a live driver");
+    return prepareGatewayReplacement(content, {});
+}
+std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(const ContentSet &content,
+                                                                          std::optional<std::int64_t> revelationElapsed) {
+    if (!_state || !_state->bootComplete ||
         _state->obituary || !usesGameplay(content) || !_security || !_authentication ||
         (_state->connected && !security()) || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
-        throw std::logic_error("Gateway self destruct requires a live driver and session");
+        throw std::logic_error("Gateway replacement requires a live session");
 
     using Kind = ScriptKind;
     const auto selected = content.behavior(gatewayDeviceTarget);
+    if (revelationElapsed && !selected.requirements.contains("gateway-revelation-v1")) return {};
     if (!selected.requirements.contains("gateway-devices-v1") || selected.declaration.stateSchema)
         throw std::runtime_error("Gateway self destruct requires a stateless gateway-devices-v1 provider");
 
@@ -1409,6 +1416,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayDestruction(Task
             gateway.files = FileBank::restore({}, std::vector<std::int32_t>(gateway.memory, -1), true, gateway.files.nextId());
             gateway.security.clear();
             gateway.upgrades.clear();
+            gateway.proximity = 0;
             if (gateway.instanceId)
                 gateway.instanceId = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(*gateway.instanceId) + 1u);
             gateway.selfDestructed = true;
@@ -1427,13 +1435,21 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayDestruction(Task
             return {};
         }}
     }, cancellation);
-    const auto installed = gatewayDeviceInstalled(_state->gateway, GatewaySecurityDevice::SelfDestruct);
-    const std::array<ScriptValue, 1> args{installed};
     running = true;
-    const auto changed = std::get<bool>(instance->invoke("destruct", args, cancellation));
+    bool changed;
+    if (revelationElapsed) {
+        const std::array<ScriptValue, 2> args{*revelationElapsed, revelationReleased(content, *_state)};
+        changed = std::get<bool>(instance->invoke("revelation", args, cancellation));
+    } else {
+        const auto installed = gatewayDeviceInstalled(_state->gateway, GatewaySecurityDevice::SelfDestruct);
+        const std::array<ScriptValue, 1> args{installed};
+        changed = std::get<bool>(instance->invoke("destruct", args, cancellation));
+        if (changed && !installed)
+            throw std::runtime_error("Gateway self destruct requires an installed device");
+    }
     running = false;
-    if (changed != replaced || (changed && !installed))
-        throw std::runtime_error("Gateway self destruct returned an invalid outcome");
+    if (changed != replaced)
+        throw std::runtime_error("Gateway replacement returned an invalid outcome");
     if (!changed) return {};
 
     auto data = std::make_unique<SessionSecurityChange::Data>();
@@ -1458,7 +1474,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayDestruction(Task
     SessionSecurityChange change(std::move(data));
     prepareComputerPublication(change, cancellation, false);
     change._data->computers->lostLogins = std::move(lost);
-    if (!currentSecurity(change)) throw std::runtime_error("Gateway self destruct became stale");
+    if (!currentSecurity(change)) throw std::runtime_error("Gateway replacement became stale");
     return change;
 }
 SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {
