@@ -1459,9 +1459,44 @@ preserved all draw and callback records in the same-clock comparison.
 The probe used captured world-construction inputs, sweep dates and
 random draws through New Game. The first save verifies standalone
 registration and persistence on that candidate. The retail capture
-gives no registration draw for comparison. Route identities, paired
-logs, news and the remaining retained state still need comparison on
-the continuous candidate.
+gives no registration draw for comparison.
+
+##### Carrying routes and paired logs through the first save
+
+The macOS relay selector at `0x10013a140` reads the computer-name tree
+through the in-order converter at `0x10013b110`. The random location
+selector at `0x1001399e0` uses its own in-order converter at
+`0x10013b010`. Both indexes use the case-insensitive key comparator
+at `0x10000fbc0`. The phone and modem builders at `0x100139710` and
+`0x1000fca30` format ten digits in draw order. The standalone providers
+fill the digits backwards. Rechecked against macOS revision
+`1792887617858:2b0e7620:3`.
+
+The probe sorted the generated locations using their retail address
+keys. It reversed the components of generated dotted addresses,
+kept fixed addresses, and used the native digit order for the 80 person
+phones and ten modem locations. All seven captured location arrays
+matched in order. The probe matched the nine ambient appends in their
+original slots, including both copies' source, owner, type, suspicion
+and file-access caption. Dates used the board capture's sweep seconds.
+
+Case-insensitive relay order produced all three captured routes and
+their first-relay cleanup slots. All 17 original appends matched by
+computer, source, Agent, type and payload presence. Both target copies
+reached confirmed suspicion 3 on the type-2 entries. The first pass
+still selected different sources for the three visible cleanup copies.
+It also differed on 13 of the 14 inherited log pairs at the ambient
+destinations. Using the same retail location order during computer
+construction matched all 14 inherited pairs and all three visible
+cleanup sources. The original bounce entries survived in their slots.
+
+The reopened candidate retained all 23 pairs at the nine ambient
+destinations, the three route effects, and the two theft reports and
+one deletion report. Report order, type and linked computer matched
+the native events. The draw and callback traces, mission board and
+source banks still passed the first-save comparison. This replay used
+temporary address projections and providers. Report text, the remaining
+world state and retail registration still need comparison.
 
 #### Replaying the complete warm-up board
 

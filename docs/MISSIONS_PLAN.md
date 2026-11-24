@@ -44,9 +44,11 @@ and [financial missions](evidence/financial-missions.md).
   matches all 162 callback boundaries and 31 investigator selections
   through New Game return. The [continuous first-save replay](evidence/session-start-date.md#carrying-the-generated-board-and-source-banks-through-the-first-save)
   matches all 27 handoffs, 29 retained offers, 26 source banks and the
-  pending attempt, and verifies their standalone save and reopen. Remaining
-  comparisons include the continuous route, logs, news and other retained
-  world state, and retail registration draws.
+  pending attempt, and verifies their standalone save and reopen. The
+  [route and log replay](evidence/session-start-date.md#carrying-routes-and-paired-logs-through-the-first-save)
+  matches all three active routes, the 23 ambient-bank log pairs and
+  the three news events. Remaining comparisons include report text,
+  the remaining retained world state and retail registration.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
