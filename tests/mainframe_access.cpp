@@ -497,6 +497,19 @@ void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMissi
     const auto source = mission.links.front();
     const auto destination = mission.links.back();
     const auto original = *world.findHost(source)->files;
+    world.speed = 1;
+    if (const auto analyser = game.tasks()->first("Voice_Analyser")) {
+        SDL_Event drop{};
+        drop.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        drop.button.button = SDL_BUTTON_RIGHT;
+        drop.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer));
+        drop.button.x = 200;
+        drop.button.y = 600;
+        t.desktop.event(drop, ++t.f.now);
+        t.click("analyser_close " + std::to_string(analyser.instance));
+        t.frame();
+        require(!game.voiceAnalyser(analyser), "The finished voice task did not close");
+    }
     const auto clickFileRow = [&](std::string_view label) {
         constexpr auto down = "scrolldown fileserverscreen_scroll";
         constexpr auto first = "fileserverscreen_file 0";
@@ -521,19 +534,26 @@ void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMissi
     const auto fragment = [&](std::size_t index) {
         return std::string(research.fragmentPrefix) + " " + std::to_string(index) + ".dat";
     };
+    int memoryOffset = 0;
     const auto targetMemorySlot = [&](int slot) {
-        if (research.objective == 3) {
-            t.click("memory_block " + std::to_string(slot));
-            return;
+        constexpr int visibleRows = 48;
+        while (slot >= memoryOffset + visibleRows) {
+            t.click("scrolldown memory_scroll");
+            ++memoryOffset;
         }
-        const auto *file = world.gateway.files.atMemory(slot);
-        auto target = game.prepareGatewayFileTarget({file ? std::optional(file->id) : std::nullopt, slot});
-        require(target.outcome() == FileTargetOutcome::Copier || target.outcome() == FileTargetOutcome::Decrypter,
-                "The selected research tool did not accept its gateway target");
-        game.commitFileTarget(target);
+        while (slot < memoryOffset) {
+            t.click("scrollup memory_scroll");
+            --memoryOffset;
+        }
+        const auto id = "memory_block " + std::to_string(slot - memoryOffset);
+        const auto row = t.button(id);
+        // An anchored Decrypter can cover the left side of a Memory row.
+        const int column = row->bounds.w - 5;
+        const auto hit = t.desktop.buttons().findAt({row->bounds.x + column, row->bounds.y + 1});
+        require(hit == row, "Memory slot " + std::to_string(slot) + " received " + (hit ? hit->id() : "no control"));
+        t.click(id, 1, column);
     };
     std::vector<std::int32_t> memory(research.fragments);
-    world.speed = 1;
     const auto copier = t.launch("File_Copier", 1);
     t.click("hud_memory");
     t.frames(6);

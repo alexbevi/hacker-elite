@@ -3930,10 +3930,11 @@ full reward at 10 Gq, and publication of the 50 Gq claim and bulletin after
 reopening. The incoming-mail check uses a replacement's data report.
 The main-server contract issues Darwin on a synthetic LAN, copies five
 issued fragments, decrypts them in gateway memory and uploads them with
-the mission's File Server login. It uses the LAN and remote Files controls
-and submits gateway slots through the checked session API. Its 50 Gq claim
-earns the saved payment and raises Revelation by one. Reopening preserves
-the paid session.
+the mission's File Server login. The fixture closes Voice Analyser after
+authentication so its window leaves the Memory rows exposed. It scrolls
+both the remote Files and gateway Memory panes to reach the fragments.
+Its 50 Gq claim earns the saved payment and raises Revelation by one.
+Reopening preserves the paid session.
 
 <a id="arunmor-controlled-test"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene2`
