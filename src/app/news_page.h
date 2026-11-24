@@ -13,8 +13,9 @@ public:
     NewsPage(const NewsPage &) = delete;
     NewsPage &operator=(const NewsPage &) = delete;
     void start() noexcept;
-    bool event(const SDL_Event &event);
-    void update();
+    bool event(const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    bool animating() const;
     void draw();
     bool takeMenuRequest();
     std::optional<std::string> takeError();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/news_page.h"
 #include "game/game_date_text.h"
+#include "ui/caption_reveal.h"
 #include "ui/public_server_controls.h"
 #include "ui/scroll_text.h"
 #include <algorithm>
@@ -10,13 +11,14 @@
 namespace HackerElite {
 namespace {
 using Style = RemoteTextStyle;
-constexpr int visibleStories = 6;
-constexpr SDL_Rect titleBounds{24, 53, 611, 32};
-constexpr SDL_Rect columnsBounds{24, 94, 611, 23};
-constexpr SDL_Rect listBounds{24, 120, 611, 258};
-constexpr SDL_Rect articleBounds{24, 393, 611, 128};
-constexpr SDL_Rect exitBounds{505, 535, 130, 25};
-constexpr int dateWidth = 140;
+constexpr int visibleStories = 10;
+constexpr SDL_Rect listBounds{24, 62, 611, 400};
+constexpr int dateWidth = 112;
+constexpr SDL_Rect dateHeader{listBounds.x, 41, dateWidth - 2, 20};
+constexpr SDL_Rect subjectHeader{listBounds.x + dateWidth, 41, listBounds.w - dateWidth, 20};
+constexpr SDL_Rect articleBounds{24, 471, 611, 158};
+constexpr SDL_Rect exitBounds{505, 640, 130, 25};
+constexpr std::uint32_t revealDuration = 2000;
 constexpr int rowPitch = listBounds.h / visibleStories;
 
 SDL_Rect rowBounds(int index) {
@@ -29,6 +31,10 @@ struct NewsPage::State {
         SessionNews story;
         RemoteText date, headline;
         std::optional<RemoteText> preview;
+    };
+    struct ArticleReveal {
+        CaptionReveal caption;
+        WrappedTextInput shown;
     };
 
     SDL_Renderer &renderer;
@@ -44,11 +50,13 @@ struct NewsPage::State {
     std::vector<Report> reports;
     std::shared_ptr<Button> exit;
     std::optional<SessionNews> selected;
-    RemoteText title, exitLabel;
+    RemoteText exitLabel;
     std::array<RemoteText, 2> columns;
     std::unique_ptr<ScrollBar> archive;
     std::unique_ptr<ScrollBarView> archiveView;
     std::unique_ptr<ScrollText> article;
+    std::optional<ArticleReveal> reveal;
+    std::uint32_t now = 0;
     int offset = 0, observedCount = 0;
     bool observedHistory = false, refreshFailed = false, started = false, returning = false;
     std::optional<std::string> error;
@@ -59,12 +67,9 @@ struct NewsPage::State {
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
           revision(game.revision()), access(game.remoteAccessEpoch()),
           route(game.state() ? game.state()->route : std::vector<std::string>{}),
-          title(text(catalog("title"), Style::Subtitle, titleBounds)),
           exitLabel(text(catalog("return"), Style::Button, exitBounds)),
-          columns{text(catalog("date"), Style::ClippedText,
-                       {columnsBounds.x, columnsBounds.y + 5, dateWidth, 18}),
-                  text(catalog("subject"), Style::ClippedText,
-                       {columnsBounds.x + dateWidth, columnsBounds.y + 5, columnsBounds.w - dateWidth, 18})} {
+          columns{text(catalog("date"), Style::Button, dateHeader),
+                  text(catalog("subject"), Style::Button, subjectHeader)} {
         const auto *active = game.remotePrincipal();
         const auto *state = game.state();
         if (!active || !state || !state->bootComplete || !state->connected || route.size() < 2 ||
@@ -104,6 +109,13 @@ struct NewsPage::State {
                 if (auto s = weak.lock()) s->perform([&] { s->open(i); });
             });
         }
+        constexpr std::array columnIds{"news_date", "news_subject"};
+        for (std::size_t i = 0; i < columns.size(); ++i) {
+            auto column = controls.add(columnIds[i], columns[i].bounds);
+            column->caption = columns[i].text;
+            for (auto action : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
+                column->on(action, {});
+        }
         exit = controls.add("news_exit", exitBounds);
         exit->caption = exitLabel.text;
         exit->on(PointerAction::Up, [weak](Button &) {
@@ -121,7 +133,7 @@ struct NewsPage::State {
         archiveView = std::make_unique<ScrollBarView>(renderer, shared.assets->theme, *archive);
         article = std::make_unique<ScrollText>(renderer, shared.data, shared.assets->fonts, shared.assets->theme,
             controls.buttons(), *shared.resources, "news_details", articleBounds,
-            wrappedTextInput(catalog("select"), reference()),
+            WrappedTextInput{"", shared.locale, reference()},
             ScrollBarText{scroll("scroll.up"), scroll("scroll.track"), scroll("scroll.down")});
         show(0);
     }
@@ -156,8 +168,8 @@ struct NewsPage::State {
                 text(headline, Style::ClippedText, {subjectX, bounds.y + 6, subjectWidth, 18}), std::move(preview)});
         }
         if (!selected) {
-            const auto instruction = catalog(count ? "select" : news ? "empty" : "unknown");
-            article->setText(wrappedTextInput(instruction, reference()));
+            article->setText(count ? WrappedTextInput{"", shared.locale, reference()} :
+                wrappedTextInput(catalog(news ? "empty" : "unknown"), reference()));
         }
         for (std::size_t i = 0; i < headlines.size(); ++i) {
             headlines[i]->caption = i < next.size() ? next[i].headline.text : std::string{};
@@ -173,12 +185,32 @@ struct NewsPage::State {
     void open(std::size_t index) {
         if (index >= reports.size()) return;
         auto story = reports[index].story;
-        article->setText(wrappedTextInput(story.details ? caption(*story.details) : catalog("no-details"), reference()));
+        ArticleReveal next{CaptionReveal(shared.data),
+            wrappedTextInput(story.details ? caption(*story.details) : catalog("no-details"), reference())};
+        next.caption.start(next.shown.text, now, revealDuration);
+        article->setText(next.shown);
+        next.shown.text.clear();
+        article->setText(next.shown, TextPublication::Reveal);
         article->scrollToTop();
+        reveal.emplace(std::move(next));
         selected = std::move(story);
     }
-    void update() {
+    void update(std::uint32_t time) {
+        now = time;
         if (!current()) return;
+        if (reveal) {
+            try {
+                const bool finished = reveal->caption.update(now);
+                if (reveal->shown.text != reveal->caption.text()) {
+                    reveal->shown.text = reveal->caption.text();
+                    article->setText(reveal->shown, TextPublication::Reveal);
+                }
+                if (finished) reveal.reset();
+            } catch (const std::exception &why) {
+                reveal.reset();
+                error = why.what();
+            }
+        }
         const auto &news = session.state()->news;
         const int count = news ? static_cast<int>(news->size()) : 0;
         if (observedHistory == bool(news) && observedCount == count &&
@@ -204,12 +236,11 @@ struct NewsPage::State {
             SDL_Rect bounds;
             ~Restore() { SDL_SetRenderClipRect(&renderer, clipped ? &bounds : nullptr); }
         } restore{renderer, clipped, previous};
-        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
-        backgrounds.panel(titleBounds);
-        painter.draw(title);
-        if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
-        backgrounds.panel(columnsBounds);
-        for (const auto &column : columns) painter.draw(column);
+        for (const auto &column : columns) {
+            if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+            backgrounds.button(column.bounds, ButtonState::Normal);
+            painter.draw(column);
+        }
         for (std::size_t i = 0; i < reports.size(); ++i) {
             const auto &entry = reports[i];
             if (!SDL_SetRenderClipRect(&renderer, nullptr)) throw std::runtime_error(SDL_GetError());
@@ -236,7 +267,8 @@ NewsPage::NewsPage(SDL_Renderer &renderer, const CatalogLoginData &shared, Butto
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 void NewsPage::start() noexcept { _state->started = true; }
-bool NewsPage::event(const SDL_Event &event) {
+bool NewsPage::event(const SDL_Event &event, std::uint32_t now) {
+    _state->now = now;
     if (!_state->current() || _state->controls.messages().visible()) return false;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
         _state->returning = true;
@@ -246,7 +278,8 @@ bool NewsPage::event(const SDL_Event &event) {
     _state->article->event(event);
     return false;
 }
-void NewsPage::update() { _state->update(); }
+void NewsPage::update(std::uint32_t now) { _state->update(now); }
+bool NewsPage::animating() const { return _state->reveal.has_value() && _state->current(); }
 void NewsPage::draw() { _state->draw(); }
 bool NewsPage::takeMenuRequest() { return std::exchange(_state->returning, false) && _state->current(); }
 std::optional<std::string> NewsPage::takeError() { return std::exchange(_state->error, {}); }

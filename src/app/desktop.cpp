@@ -3339,7 +3339,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
-    if (_news && _news->event(event)) { consume(now); serviceErrors(now); return; }
+    if (_news && _news->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_hardwareMarket && _hardwareMarket->event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -3478,7 +3478,7 @@ void Desktop::update(std::uint32_t now) {
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
     if (_help) _help->update(now);
-    if (_news) _news->update();
+    if (_news) _news->update(now);
     if (_gateways) _gateways->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
@@ -3771,7 +3771,8 @@ bool Desktop::animating() const {
             (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
             (_registration && _registration->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
-            (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
+            (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) ||
+            (_news && _news->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
                           (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());

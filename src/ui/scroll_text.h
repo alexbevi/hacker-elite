@@ -9,7 +9,7 @@ namespace HackerElite {
 struct ScrollTextOptions {
     bool editable = false;
 };
-enum class TextPublication { Committed, Preview };
+enum class TextPublication { Committed, Preview, Reveal };
 class ScrollText {
 public:
     // Renderer, ICU, fonts and controls outlive this text view.
@@ -21,7 +21,7 @@ public:
     ScrollText &operator=(const ScrollText &) = delete;
     void event(const SDL_Event &event);
     void draw();
-    // Prepare before publication. Preview never changes the committed caption.
+    // Prepare before publication. Preview leaves the caption intact. Reveal keeps the scroll range.
     void setText(WrappedTextInput text, TextPublication publication = TextPublication::Committed);
     void scrollToTop();
     void restorePreview();

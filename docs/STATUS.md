@@ -54,7 +54,8 @@ and [test-selection policy](TESTING.md).
   Default ALL-deletion parent generation, selected source/file factories and
   running-computer destruction news are implemented. The [Internal Services news reader](content/services.md#internal-services-news-reader)
   displays saved deletion reports after default and replacement recent-hack
-  updates. Its Date and Subject list scrolls above the article and Exit News.
+  updates. Date and Subject head the list, and selected articles reveal below
+  it over two seconds.
   [Type-8 housekeeping](content/missions.md#type-8-housekeeping) ages computer logs and news before available offers. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. The [paid mainframe deletion journey](evidence/file-deleter.md#paid-mainframe-all-deletion)

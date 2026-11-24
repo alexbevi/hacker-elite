@@ -114,7 +114,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (newsMode) {
             Test::addCompanyWorld(state);
             state.news.emplace();
-            for (unsigned i = 0; i < 7; ++i)
+            for (unsigned i = 0; i < 11; ++i)
                 state.news->push_back({state.date - i * 86400, 0, "", "", "Archive report " + std::to_string(i)});
             state.news->back().details = "Résumé du dernier rapport.";
             state.news->back().date = state.date - 40 * 86400;
@@ -217,48 +217,71 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 return formatSessionText(*shared->content, shared->locale, std::get<SessionText>(value));
             };
             const auto first = button("news_item_0");
-            const auto last = button("news_item_5");
+            const auto last = button("news_item_9");
             const auto rail = button("scrollup news_scroll");
             const auto body = button("news_details box");
             const auto exit = button("news_exit");
-            const auto label = [&](std::string_view key) {
-                return shared->content->catalogs().lookup("en", "org.hackerelite.base:remote.news." + std::string(key)).message.text;
-            };
+            const auto dateHeader = button("news_date");
+            const auto subjectHeader = button("news_subject");
             require(first->caption == caption(story.headline), "News changed saved headline order");
-            require(label("date") == "Date" && label("subject") == "Subject" && exit->caption == "Exit News",
+            require(dateHeader->caption == "Date" && subjectHeader->caption == "Subject" && exit->caption == "Exit News",
                     "The News column or exit labels changed");
-            require(first->bounds.x == body->bounds.x && first->bounds.y == rail->bounds.y &&
+            require(dateHeader->bounds.y == subjectHeader->bounds.y && dateHeader->bounds.x == first->bounds.x &&
+                        dateHeader->bounds.x + dateHeader->bounds.w <= subjectHeader->bounds.x &&
+                        dateHeader->bounds.y + dateHeader->bounds.h <= first->bounds.y &&
+                        first->bounds.x == body->bounds.x && first->bounds.y == rail->bounds.y &&
                         first->bounds.x + first->bounds.w <= rail->bounds.x &&
                         last->bounds.y + last->bounds.h <= body->bounds.y &&
                         body->bounds.y + body->bounds.h <= exit->bounds.y,
                     "News did not stack the scrolling headlines above the article and exit");
+            require(body->caption.empty(), "The reader starts with a selected article");
             auto unselected = frame();
             click("news_item_0");
-            require(body->caption == caption(*story.details), "Reader did not display the selected deletion report");
+            require(body->caption.empty(), "Selecting a report skipped the reveal");
+            const auto details = caption(*story.details);
+            advance(600);
+            require(!body->caption.empty() && body->caption != details && details.starts_with(body->caption),
+                    "The reader did not reveal an article prefix");
+            auto partial = frame();
+            advance(1400);
+            require(body->caption == details, "The full report did not appear after two seconds");
             auto selected = frame();
             if (test == "default")
                 check(SDL_SaveBMP(selected.get(), utf8(root / "news-reader.bmp").c_str()));
             Uint8 red, green, blue, a;
             Uint8 oldRed, oldGreen, oldBlue, oldA;
-            unsigned changes = 0;
-            for (int y = body->bounds.y + 1; y < body->bounds.y + 55; ++y)
+            unsigned changes = 0, partialChanges = 0, completedChanges = 0;
+            for (int y = body->bounds.y + 1; y < body->bounds.y + body->bounds.h - 1; ++y)
                 for (int x = body->bounds.x + 5; x < body->bounds.x + 330; ++x) {
                     check(SDL_ReadSurfacePixel(selected.get(), x, y, &red, &green, &blue, &a));
                     check(SDL_ReadSurfacePixel(unselected.get(), x, y, &oldRed, &oldGreen, &oldBlue, &oldA));
                     changes += red != oldRed || green != oldGreen || blue != oldBlue;
+                    Uint8 midRed, midGreen, midBlue, midAlpha;
+                    check(SDL_ReadSurfacePixel(partial.get(), x, y, &midRed, &midGreen, &midBlue, &midAlpha));
+                    partialChanges += midRed != oldRed || midGreen != oldGreen || midBlue != oldBlue;
+                    completedChanges += midRed != red || midGreen != green || midBlue != blue;
                 }
-            require(changes > 100, "Selecting the report did not draw the article");
+            require(changes > 100 && partialChanges > 100 && completedChanges > 100,
+                    "The rendered article did not change during and after the reveal");
             click("scrolldown news_scroll");
             require(first->caption == "Archive report 0" && body->caption == caption(*story.details),
                     "Scrolling one row reordered the archive or displaced the open article");
             click("scrolldown news_scroll");
             click("scrolldown news_scroll");
-            require(first->caption == "Archive report 1" && last->caption == "Archive report 6",
+            require(first->caption == "Archive report 1" && last->caption == "Archive report 10",
                     "Reader did not stop at the last full list of headlines");
-            click("news_item_4");
-            require(body->caption == "This report has no article text.", "Missing article text was fabricated");
-            click("news_item_5");
-            require(body->caption == "Résumé du dernier rapport.", "Reader lost a literal Unicode article");
+            click("news_item_8");
+            advance(200);
+            require(!body->caption.empty() && body->caption != "This report has no article text.",
+                    "The replacement report did not start its reveal");
+            click("news_item_9");
+            require(body->caption.empty(), "Changing reports retained the old reveal");
+            advance(700);
+            const std::string unicode = "Résumé du dernier rapport.";
+            require(body->caption.starts_with("Résumé") && body->caption != unicode && unicode.starts_with(body->caption),
+                    "The Unicode article revealed an invalid prefix or skipped the animation");
+            advance(1300);
+            require(body->caption == unicode, "Reader lost a literal Unicode article");
             click("scrollup news_scroll");
             click("scrollup news_scroll");
             require(button("news_item_0")->caption == caption(story.headline) && snapshot() == before &&
@@ -287,10 +310,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "A newly published report displaced the open article or rewrote the save");
             if (test == "news-custom") {
                 click("news_item_0");
+                advance(2000);
                 require(body->caption == "New article text", "The reader lost the scheduled scene's article");
             }
             for (int i = 0; i < 3; ++i) click("scrolldown news_scroll");
-            require(last->caption == (test == "news-custom" ? "Archive report 6" : "Archive report 5"),
+            require(last->caption == (test == "news-custom" ? "Archive report 10" : "Archive report 9"),
                     "The reader did not reflect the archived news after housekeeping");
             if (test == "news-custom") key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             else click("news_exit");

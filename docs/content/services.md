@@ -49,11 +49,14 @@ records native mappings and the local verification scope.
 The authenticated Internal Services menu opens the [news page](../../src/app/news_page.cpp)
 through the existing selected `news.read` permission. It presents the saved
 [news list](sessions.md#saved-person-legal-events-and-news) in stored order.
-The Date and Subject columns sit above the headline list. Its scrollbar moves
-through the archive one row at a time with the arrows, and by a window with
-the track. Selecting a headline opens its article below the list and resets the
-article scrollbar. New reports and expiry refresh the visible list while the
-selected article stays open. Exit News and Escape reopen the authenticated menu.
+The Date and Subject headings are centered over the ten-row headline list.
+Each preview sits under its headline in the Subject column. The archive
+scrollbar moves one row at a time with its arrows and by a window with its
+track. The article pane starts blank. Selecting a headline resets the article
+scrollbar and reveals the text over two seconds. The scrollbar uses the full
+article's length as the text appears. Selecting another headline starts a new
+reveal. New reports and expiry refresh the list while the article stays open.
+Exit News and Escape reopen the authenticated menu.
 
 C++ owns the reader, scrolling, selection and connection lifetime. The
 `remote.news.*` catalog entries supply its labels and empty states. Headlines
@@ -66,17 +69,21 @@ In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:15`,
 links the security-10 News menu row to page 11, with return to page 1.
 `NewsScreenInterface::Create` at `0x080a6b60` registers Date and Subject,
 places the archive scrollbar beside the headline rows, then puts the article
-and Exit News below them. It starts with no selection. The draw callback at
-`0x080a7400` uses the row index plus the archive offset and previews the
-first line of multi-line articles. Click at `0x080a7930` starts the details at
-the top of the separate article scroll region. `CompanyUplink::CreateNews`
-at `0x08103730` prepends stories. Hacker Elite uses the same arrangement with
-its News desk title, spacing and existing SDL controls.
+and Exit News below them. It starts with no selection and calculates its row
+count from the scaled height. The draw callback at `0x080a7400` adds the archive
+offset to the row index and draws the first line of multi-line articles below
+the subject. Click at `0x080a7930` resets the article scrollbar, measures the
+full text and registers a 2,000 ms caption change. `DrawDetails` at `0x080a7130`
+wraps the current caption. `EclRegisterAnimation` at `0x08178450` cancels a
+previous caption change on the same control. `CompanyUplink::CreateNews` at
+`0x08103730` prepends stories. Hacker Elite uses its own desktop spacing and
+reveals whole graphemes to preserve Unicode.
 
 The `news-reader-contract` fixture opens saved deletion reports after the
 default and replacement [recent-hack rules](security.md#scheduled-recent-hack-updates).
-It checks the stacked layout, labels, rendered article, one-row scrolling,
-missing article text, literal Unicode, denied access and return to the menu.
+It checks the stacked layout, labels, the blank, partial and complete article
+frames, replacement of an active reveal, one-row scrolling, literal Unicode,
+denied access and return to the menu.
 It checks default and replacement [news retention](missions.md#type-8-housekeeping)
 with the reader open, including when a new report replaces an expired one at
 the same count.

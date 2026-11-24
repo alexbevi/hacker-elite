@@ -1349,8 +1349,6 @@
     "remote.internal.userid.known-code.tooltip": "Use this code",
     "remote.internal.menu.news.label": "News Server",
     "remote.internal.menu.news.tooltip": "Read the latest news",
-    "remote.news.title": "News desk",
-    "remote.news.select": "Select a headline to read the report.",
     "remote.news.empty": "No reports have been published.",
     "remote.news.unknown": "News history is unavailable.",
     "remote.news.untitled": "Untitled report",
