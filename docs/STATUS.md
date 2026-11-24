@@ -183,12 +183,12 @@ and [test-selection policy](TESTING.md).
   and LAN computers. The [population
   comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks constructor order and [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
-  at their own boundaries. The [first sweep
-  comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
-  records draw totals by callback and verifies the Linux mission cadence
-  across standalone warm-up. Financial replay covers all 80 records after
-  accounting for the macOS/Linux account traversal difference. Callback
-  outcomes still need comparison.
+  at their own boundaries. The [full callback
+  comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)
+  checks the dispatched deadlines, measured draw spans and final queues,
+  including standalone's Linux-style second pass. Financial replay covers
+  all 80 records after accounting for the macOS/Linux account traversal
+  difference. Matching callback outcomes still requires matched inputs.
   The [opening warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   starts its first sweep one second after midnight. It runs [background
   computer activity](content/world.md#computer-activity) before mail and due

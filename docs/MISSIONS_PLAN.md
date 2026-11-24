@@ -47,6 +47,10 @@ and [financial missions](evidence/financial-missions.md).
   check breach results, assigned deadlines, recent hacks and membership fees.
   The [first campaign deadline comparison](evidence/session-start-date.md#comparing-the-first-campaign-deadline)
   accounts for its opening draw and verifies the warm-up boundary.
+  The [full callback comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)
+  checks both scheduler variants, including zero-draw attempts and the
+  pending queue at the end of warm-up. Comparing the callback state effects
+  still requires matched inputs.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

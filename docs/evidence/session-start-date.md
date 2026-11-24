@@ -214,8 +214,8 @@ and returns. The type-2 callback at `0x100143d10` reschedules from the event's
 own date plus 720 minutes. The pinned Linux scheduler at `0x08169ce0` can
 process a second due prefix if a callback adds an event. Standalone follows
 that Linux rule. Later warm-up ticks can therefore consume different numbers
-of mission draws across the two native builds. The standalone comparison
-through world construction and update callbacks remains open.
+of mission draws across the two native builds. The [full callback comparison](#comparing-all-warm-up-callbacks-and-carryover)
+checks the order and draw spans of the dispatched events and the final queue.
 
 #### Comparing the standalone opening
 
@@ -754,8 +754,10 @@ The seed-123456 macOS trace shows three such connections during warm-up.
 One ALL deletion used two relays. The two ALL thefts used four and two
 relays. The four-relay theft drew 21 at the consequence gate and entered
 investigation generation. The other two drew 56 and 69, above the gate.
-The draw trace reveals the active connection cases. Native no-op
-attempts and resulting file and log banks remain unverified.
+The draw trace reveals the active connection cases. The
+[scheduler trace](#comparing-all-warm-up-callbacks-and-carryover) also counts
+the attempts that consumed no draws. Native file and log bank outcomes
+remain unverified.
 
 The standalone probe matched 51 attempts to the Agents and deadlines
 from the earlier uptake capture. All 51 consumed their current queue head.
@@ -833,8 +835,9 @@ captured ranks, current-account balances and inbox sizes verified
 30 NPC debits of 300 credits and 30 corresponding notices. Each
 debit appended a bank log. The Player still had rank zero and
 received neither a debit nor a notice. Type 7 queued 1 April at
-01:01:01. Types 5 and 7 consumed no RNG. Native state and later
-native dispatch counts remain unverified by the first-sweep trace.
+01:01:01. Types 5 and 7 consumed no RNG. The
+[full callback comparison](#comparing-all-warm-up-callbacks-and-carryover)
+records later native dispatches and the membership calls.
 
 #### Comparing the first campaign deadline
 
@@ -864,6 +867,67 @@ ran at 21:54:01 on 23 March. Its final calendar draws advanced the
 date to 23:44:01 on 24 March. The synthetic startup check separately
 verifies that creation and reopening preserve the deadline. The
 default opening scene remains strictly due and its effects occur in live play.
+
+#### Comparing all warm-up callbacks and carryover
+
+Two additional macOS 1.6.9 captures at seed 123456 reproduced the previous
+86,354 draw records byte for byte. The LLDB probe read the callback target
+from the event vtable at `0x100142970` and the draw cursor before that call
+and at `0x100142973`. Notifications dispatch at `0x1001438f0` using the
+type at event offset `+0x30`. NPC attempts dispatch at `0x100140900`.
+The second capture read the outstanding list at New Game return. The game
+ran against a temporary profile. These reads used Ghidra revision
+`1792887617858:2b0e7620:3` and the executable section hash above.
+
+A standalone probe on baseline `6725530d` instrumented the current
+session and RNG code outside the source tree. With the base pack, macOS
+resources and portable seed 123456, it reproduced 84,858 draws through
+registration. Standalone numbers in this table include the Directory file
+bank added after the earlier warm-up comparisons.
+
+| Callback | macOS calls | macOS draws | Standalone calls | Standalone draws | Standalone second-pass calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Type 1, growth | 2 | 7,002 | 2 | 7,018 | 0 |
+| Type 2, mission generation | 31 | 4,348 | 57 | 6,951 | 27 |
+| Type 3, breach checks | 31 | 15 | 59 | 200 | 29 |
+| Type 4, assigned deadlines | 30 | 0 | 30 | 0 | 3 |
+| Type 5, recent hacks | 4 | 0 | 4 | 0 | 0 |
+| Type 6, NPC uptake | 31 | 382 | 59 | 696 | 29 |
+| Type 7, membership fee | 1 | 0 | 1 | 0 | 0 |
+| Type 8, housekeeping | 5 | 0 | 5 | 0 | 0 |
+| Type 9, loan interest | 1 | 0 | 1 | 0 | 0 |
+| NPC attempt | 26 | 47 | 48 | 61 | 25 |
+| Total | 162 | 11,794 | 266 | 14,926 | 113 |
+
+The independent replay starts from the nine opening notifications and
+the campaign deadline in each build. It uses the 30-day calendar, strict
+due comparison and insertion order for equal deadlines. It reconstructs
+every recurring deadline and each ordinary NPC attempt delay from the
+captured draws. The macOS scheduler detaches one due prefix. Linux
+`EventScheduler::UpdateProcessEvents` at `0x08169b70` reports whether
+the queue size changed after detaching and dispatching the prefix.
+`Update` at `0x08169ce0` repeats on a change, up to two passes total.
+Those reads used revision `1792877132011:57ded7a6:28`.
+The replay matches every observed callback and deadline and the eleven
+queued events in both runs. The measured callback spans account for every
+scheduler draw.
+
+The macOS run schedules 27 NPC attempts, runs 26 and carries one into
+live play. Twenty-three attempts consume no draws. Standalone schedules
+49, runs 48 and also carries one. The final dates are 25 March at 01:17:07
+in the second macOS capture and 24 March at 08:14:01 in standalone.
+In both queues the pending attempt and five recurring notifications are
+already due by those dates. The campaign scene has yet to reach its deadline,
+25 March at 11:00 in macOS and 10:00 in standalone. The observed native
+campaign event uses the scene dispatcher at `0x100147c30`.
+
+At the March membership event the macOS probe counts thirty distinct
+positive-rank recipients at the 300-credit debit call `0x10014524d`
+and thirty notice sends at `0x1001453bb`. None is the Player. The capture
+measures the calls, and the earlier standalone comparison checks the
+balances and paired logs. The generated worlds start these callbacks with
+different banks and actor cohorts. Matching their state effects still
+requires matched callback inputs.
 
 ### Opening notifications and object updates
 
