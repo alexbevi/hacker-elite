@@ -275,7 +275,8 @@ and [test-selection policy](TESTING.md).
   Selected scenes can
   create or reuse a file server, place versioned programs and send access
   grants. [Selected special assignments](content/sessions.md#special-assignments)
-  use saved objective numbers. Repeat scenes can check for an active
+  use saved objective IDs, including IDs above the legacy mask range.
+  Repeat scenes can check for an active
   assignment before drawing RNG. Selected replies can settle one with
   [a file-based award](content/mail.md#variable-awards-for-delivery-replies),
   independent rating changes and a scheduled follow-up. Selected scenes

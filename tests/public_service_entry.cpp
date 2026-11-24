@@ -1914,7 +1914,7 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         require(t.button("protovision_simulation_open")->caption == "Open exercise" &&
                     logs().size() == before + 1, "The briefing altered the connection or omitted the launcher");
         const auto beforeExercise = f.record();
-        const auto flags = state->progress->specialMissions;
+        const auto flags = state->progress->legacySpecialMask();
         constexpr int completionBit = 1 << 11;
         require(flags == (completed ? 0x20 | completionBit : 0x20) && state->news->size() == (completed ? 2 : 1),
                 "The exercise began with the wrong saved progress");
@@ -1939,7 +1939,7 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         t.click("protovision_simulation_close");
         const bool declined = checkpoint == SimulationTest::Declined;
         require(!state->connected && state->route == std::vector<std::string>{"127.0.0.1"} && !f.session.remotePrincipal() &&
-                    state->progress->specialMissions == (declined ? flags : flags | completionBit),
+                    state->progress->legacySpecialMask() == (declined ? flags : flags | completionBit),
                 "Closing the exercise did not publish completion with the disconnect");
         if (completed || declined) require(*state->news == previousNews, "Close added an unexpected article");
         else {

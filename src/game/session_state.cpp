@@ -7,6 +7,7 @@
 #include "content/content_set.h"
 #include "i18n/utf8.h"
 #include <algorithm>
+#include <bit>
 #include <utility>
 #include <charconv>
 #include <cmath>
@@ -16,6 +17,21 @@
 #include <tuple>
 
 namespace HackerElite {
+SessionProgress::SessionProgress(std::int32_t lives, std::int32_t systems, std::int32_t legacyMask)
+    : livesRuined(lives), systemsDestroyed(systems) {
+    const auto bits = std::bit_cast<std::uint32_t>(legacyMask);
+    for (std::uint32_t objective = 0; objective < 32; ++objective)
+        if (bits & (std::uint32_t{1} << objective)) completedObjectives.insert(objective);
+}
+std::int32_t SessionProgress::legacySpecialMask() const {
+    std::uint32_t bits = 0;
+    for (const auto objective : completedObjectives) {
+        if (objective >= 32) break;
+        bits |= std::uint32_t{1} << objective;
+    }
+    return std::bit_cast<std::int32_t>(bits);
+}
+
 bool SessionState::sameWorld(const SessionState &other) const {
     const auto facts = [](const SessionState &s) {
         return std::tie(s.randomSeed, s.date, s.speed, s.age, s.uplinkRating, s.neuromancerRating,
@@ -769,7 +785,7 @@ void SessionState::validate(const ContentSet &content) const {
         if (mission.allDeletionCategory)
             require(mission.type == 2 && mission.data == "ALL" && text(*mission.allDeletionCategory, 63));
         if (mission.type == 0) {
-            require(allowsSpecial && missionBoard && mission.specialMission && *mission.specialMission < 32 &&
+            require(allowsSpecial && missionBoard && mission.specialMission &&
                     specialMissions.insert(*mission.specialMission).second && !mission.contact.empty() &&
                     mission.data.empty() && mission.displayFile.empty());
         } else if (mission.type == 4) {

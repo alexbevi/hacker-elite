@@ -771,11 +771,17 @@ reveals the exercise launcher over the following second. The exercise uses an
 original eight-node signal grid. Selecting a node starts a transient pulse.
 Return leaves the exercise open.
 
-Close evaluates the selected stateless `world.protovision-completion.finish(completed: boolean)`
-rule. When the bit is absent, it may call `complete(headline, details)` once
-with qualified catalog keys. The default emits one dated article and marks
-special mission 11. C++ preflights the save payload and destination, then
-publishes the article, saved bit and normal disconnect together. A repeated
+Close evaluates the selected stateless `world.protovision-completion` rule.
+The public export remains `finish(completed)`. Providers with
+`protovision-completion-v2` receive false in the legacy parameter and use
+`objective_completed(number) -> boolean` to check their own objective.
+They can call `complete(number, headline, details)` once with qualified
+catalog keys.
+The base provider chooses objective 11 and publishes its article once.
+Legacy providers receive the completion flag for objective 11 as the
+`finish(completed)` argument and use `complete(headline, details)`.
+C++ preflights the save payload and destination, then publishes the article,
+objective completion and normal disconnect together. A repeated
 close still disconnects and keeps the existing article. A failed or stale
 candidate leaves the connection and progress intact. [Native entry and close
 mapping](../evidence/initialized-computers.md#remaining-fixed-site-screens).

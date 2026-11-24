@@ -288,7 +288,7 @@ void checkResult(const Json &test, const Json &texts, const SessionState &before
         require(!after.progress, "Trace claim invented unknown progress");
     else
         require(after.progress && after.progress->livesRuined == test.value("lives", 0) &&
-                    after.progress->systemsDestroyed == 17 && after.progress->specialMissions == -5,
+                    after.progress->systemsDestroyed == 17 && after.progress->legacySpecialMask() == -5,
                 "Trace identification counter changed incorrectly");
     require(after.findHost(Test::npcTraceTarget)->recentHacks.recent ==
                 before.findHost(Test::npcTraceTarget)->recentHacks.recent + int(caught),

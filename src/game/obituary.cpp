@@ -76,7 +76,7 @@ SessionObituary captureObituary(const ContentSet &content, const SessionState &s
     const ObituaryFacts facts{
         state.profile.registration.name, state.date, std::move(reason), balance,
         std::int32_t(state.uplinkRating), std::int32_t(state.neuromancerRating),
-        state.progress->specialMissions, state.progress->livesRuined, state.progress->systemsDestroyed,
+        state.progress->legacySpecialMask(), state.progress->livesRuined, state.progress->systemsDestroyed,
         *state.highSecurityHacks, state.mail->uplinkScore, *state.gateway.definitionValue,
         state.obituary && state.obituary->demo, state.obituary && state.obituary->warez};
     auto result = prepareObituary(content, facts, cancellation);

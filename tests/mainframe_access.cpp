@@ -1364,7 +1364,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     saved.account.logs.size() == unpaid.account.logs.size() + 1 &&
                     saved.mail->uplinkScore == unpaid.mail->uplinkScore &&
                     saved.mail->neuromancerScore == unpaid.mail->neuromancerScore - 200 &&
-                    saved.progress->specialMissions == (unpaid.progress->specialMissions | (1 << 10)) &&
+                    saved.progress->legacySpecialMask() == (unpaid.progress->legacySpecialMask() | (1 << 10)) &&
                     std::ranges::none_of(saved.missions, directoryAssignment) && saved.mail->pending.empty() &&
                     saved.messages.back().body.key == "org.hackerelite.base:plot.directory.paid-with-reader" &&
                     *saved.findHost(deliveryAddress)->files == deliveredFiles,

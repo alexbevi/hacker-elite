@@ -217,6 +217,8 @@ def fixtures(root, base):
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v25',
                                  'plot-reply-v4' if board else 'plot-reply-v12']
+        if board:
+            manifest['requires'].append('special-objectives-v1')
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         scene['script'] = 'scripts/scene.lua'
@@ -252,22 +254,22 @@ def fixtures(root, base):
         offered = '''return {run=function(date, act, scene)
             assert(act == 7)
             if scene == 3 or scene == 4 then
-                assert(host.special_completed(29) == 1 and not host.expire_special(29))
-                assert(host.expire_special(30) and not host.expire_special(30))
-                assert(host.special_completed(30) == 0)
+                assert(host.special_completed(4096) == 1 and not host.expire_special(4096))
+                assert(host.expire_special(4097) and not host.expire_special(4097))
+                assert(host.special_completed(4097) == 0)
                 assert(scene == 3)
                 return nil
             end
-            assert(scene == 2 and host.special_completed(29) == 0)
+            assert(scene == 2 and host.special_completed(4096) == 0)
             host.set_campaign_program_version("revelation", 0.625)
             assert(host.campaign_program_version("revelation") == 0.625)
-            for number=29,30 do
+            for number=4096,4097 do
                 host.offer_special(number, 3, 700, "internal@Arunmor.net", "org.example.flow:employer",
                     "org.example.flow:objective", "org.example.flow:briefing", "org.example.flow:public",
-                    2, number == 29 and 3 or -1)
+                    2, number == 4096 and 3 or -1)
             end
-            host.special_offer_link(29, "10.20.30.41")
-            host.special_offer_code(29, "10.20.30.41", "review", "board-code")
+            host.special_offer_link(4096, "10.20.30.41")
+            host.special_offer_code(4096, "10.20.30.41", "review", "board-code")
             host.schedule_scene(date + 60, act, 3)
             return nil
         end}'''
@@ -302,8 +304,8 @@ def fixtures(root, base):
                 assert(host.special_completed(OBJECTIVE) == 1)
                 FAIL
             elseif body == "Late survey" then
-                assert(not host.complete_special(30, true, "org.example.flow:receipt"))
-                assert(host.special_completed(30) == 0)
+                assert(not host.complete_special(4097, true, "org.example.flow:receipt"))
+                assert(host.special_completed(4097) == 0)
             end
             return true
         end}'''
@@ -312,12 +314,12 @@ def fixtures(root, base):
                     host.notice(0, recipient, "org.example.flow:employer", "org.example.flow:retry-subject", "org.example.flow:retry-body")
                     return true
                 end'''
-        complete = '''assert(host.complete_special(29, true, "org.example.flow:receipt") == first)''' if board else '''
+        complete = '''assert(host.complete_special(4096, true, "org.example.flow:receipt") == first)''' if board else '''
                 assert(not host.complete_special_award(28, 100, 1, -8, "org.example.flow:receipt"))
                 assert(host.complete_special_award(31, units * 50, 0, -8, "org.example.flow:receipt") == first)
                 if first then host.schedule_scene(date + 7 * 86400, 7, 2) end'''
         (folder / reply['script']).write_text(('' if board else delivery) +
-            settlement.replace('OBJECTIVE', '29' if board else '31').replace('FAIL', failure)
+            settlement.replace('OBJECTIVE', '4096' if board else '31').replace('FAIL', failure)
             .replace('VERIFY', verify).replace('COMPLETE', complete))
 
     folder = root / 'campaign-notice'

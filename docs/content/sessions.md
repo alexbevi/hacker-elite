@@ -272,8 +272,12 @@ their existing dispatch behavior. Runtime v399 records the host changes.
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
 Player assignment. Only one assignment per number is valid. Earlier bodies
-have no such assignments. A completed objective uses the existing progress mask
-and no longer needs the type-0 record.
+have no such assignments. A completed objective is recorded in
+[session progress](#current-progress-storage) and no longer needs the type-0
+record. Providers with `special-objectives-v1` can use any unsigned 32-bit
+objective ID in the assignment, offer, completion, expiry and Agent Directory
+hosts. Earlier providers retain IDs 0 through 31. Runtime v420 adds the wider
+range.
 [Native settlement](../evidence/ordinary-missions.md#special-assignment-settlement)
 
 Confirmed Abandon can retire one of these assignments while preserving
@@ -1182,17 +1186,19 @@ Disavowed interstitial; its Return opens Login. A later load opens this report.
 
 ## Current progress storage
 
-Body 37 permits an optional top-level progress object with exactly three fields:
+The optional progress object captures signed int32 lives-ruined and
+systems-destroyed counters and a set of completed objective IDs. Missing or
+null progress means those facts are unknown. A present object with an empty
+completion set is known progress.
 
-```text
-lives_ruined, systems_destroyed, special_missions
-```
-
-All are raw signed int32. Special missions is the native plot bit mask, not a
-completed-job count. Negative counters and high mask bits survive unchanged.
-Missing/null means the current progress facts are unknown; encoding omits the
-object. A known object requires all three fields, including known zero values.
-Individual null fields, extra keys and out-of-range or non-integer values reject.
+Body 128 stores `completed_objectives` as an array of unique unsigned 32-bit
+IDs. It also supports IDs above 31 on pending assignments and board offers.
+Earlier bodies use the signed int32 `special_missions` mask introduced by
+Body 37. Each set bit converts to its corresponding objective ID, including
+bit 31. The writer uses that layout when every objective fits it. The native
+ending report captures the 32-bit award projection for display. Session
+inspection includes the legacy projection and lists the full completion set
+when it contains IDs above 31.
 
 [SessionProgress](../../src/game/session_state.h) owns these current facts.
 The existing optional high_security_hacks remains its separate current owner.
@@ -1242,8 +1248,12 @@ Scalar selectors are instance_id, proximity and definition_value. Progress gette
 are lives_ruined, systems_destroyed and special_missions; known also accepts the
 whole progress group. Unknown getters fail. Observations always describe the
 input snapshot, including after a staged write. Set accepts only the three scalar
-selectors, at most once each. Progress replaces the complete group at most once.
-All writes require signed int32. The provider must return nil. It can emit no
+selectors, at most once each. A provider can stage one progress write.
+The legacy `progress(lives, systems, mask)` host replaces the counters and
+objectives 0 through 31. A provider with `special-objectives-v1` can call
+`progress_counters(lives, systems)` to write the counters and preserve all
+completed objectives. The base provider uses this host. All writes require
+signed int32. The provider must return nil. It can emit no
 changes, populate missing fields or replace known facts as explicit game policy.
 It cannot mutate other session fields or the frozen obituary.
 
@@ -1650,9 +1660,9 @@ change no status, administrator or accepted queue. The CLI exposes captured
 legal events and known news for inspection while retaining literal/recipe/null
 distinctions.
 
-[Protovision Close](authentication.md#protovision-game-server) uses bit 11 in
-the existing `progress.special_missions` mask and prepends its article in the
-same connection change. The next save retains both with the existing format.
+[Protovision Close](authentication.md#protovision-game-server) lets Lua
+choose an objective and prepends its article in the same connection change.
+The base provider chooses objective 11.
 
 Selected [person legal preparation](security.md#person-legal-candidates) now
 captures known-empty news for new sessions and explicitly prepares missing old
@@ -1738,7 +1748,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 127. Body 127 stores
+conversion accepts bodies 1 through 128. Body 128 stores
+[extended objective IDs](#current-progress-storage). Body 127 stores
 [Lua-selected report rows](#publishing-the-program-version-report). Body 126 stores [named campaign
 program versions](#campaign-program-versions). Body 125 stores faction in the
 expanded [pack-owned campaign state](#pack-owned-campaign-state) introduced

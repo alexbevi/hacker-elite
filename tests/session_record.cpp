@@ -2476,7 +2476,7 @@ void progressRecords(SessionState state, const ContentSet &content) {
         state.progress = SessionProgress{lives, INT32_MAX, INT32_MIN};
         require(decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state),
             "Raw current progress changed on reload");
-        for (const auto member : {&SessionProgress::livesRuined, &SessionProgress::systemsDestroyed, &SessionProgress::specialMissions}) {
+        for (const auto member : {&SessionProgress::livesRuined, &SessionProgress::systemsDestroyed}) {
             auto changed = state; (*changed.progress).*member = 42;
             require(!changed.sameWorld(state), "Current progress escaped complete-world comparison");
             require(decodeSessionRecord(encodeSessionRecord(changed, content), state.profile, content).obituary == state.obituary,
@@ -2494,6 +2494,22 @@ void progressRecords(SessionState state, const ContentSet &content) {
     }
     bad = body; bad["state"]["progress"]["extra"] = 1; reject(bad);
     bad = body; bad["version"] = 36; legacyRatings(bad); reject(bad);
+
+    auto extended = state;
+    extended.progress->completedObjectives.insert(UINT32_MAX);
+    require(!extended.sameWorld(state), "Extended objective escaped complete-world comparison");
+    const auto namedBytes = encodeSessionRecord(extended, content);
+    auto named = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
+    require(named["version"] == 128 &&
+                named["state"]["progress"]["completed_objectives"] == Json::array({31u, UINT32_MAX}) &&
+                decodeSessionRecord(namedBytes, state.profile, content).sameWorld(extended),
+            "Extended completion did not preserve both the old high bit and the new objective");
+    bad = named;
+    bad["state"]["progress"]["completed_objectives"].push_back(UINT32_MAX);
+    reject(bad);
+    bad = named;
+    bad["version"] = 127;
+    reject(bad);
 }
 void seizureRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;

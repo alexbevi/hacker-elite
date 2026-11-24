@@ -604,6 +604,13 @@ class SessionRecord(unittest.TestCase):
         body["version"] = 37
         self.assertNotIn("definition_value", self.restore(body=body)["gateway"])
 
+    def test_inspection_reports_extended_objectives_with_the_legacy_projection(self):
+        body = account_change_body(self.body)
+        body["version"] = 128
+        body["state"]["progress"] = dict(lives_ruined=11, systems_destroyed=22, completed_objectives=[31, 4096])
+        self.assertEqual(self.restore(body=body)["progress"], dict(lives_ruined=11, systems_destroyed=22,
+                         special_missions=-(2**31), completed_objectives=[31, 4096]))
+
     def test_current_progress_is_raw_and_independent_of_terminal_results(self):
         body = progress_body(self.body)
         loaded = self.restore(body=body)

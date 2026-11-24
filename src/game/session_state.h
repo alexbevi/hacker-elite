@@ -15,6 +15,7 @@
 #include "profiles/onboarding_profile.h"
 #include <array>
 #include <map>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -499,7 +500,12 @@ struct SessionPersonNames {
     bool operator==(const SessionPersonNames &) const = default;
 };
 struct SessionProgress {
-    std::int32_t livesRuined, systemsDestroyed, specialMissions;
+    std::int32_t livesRuined = 0, systemsDestroyed = 0;
+    std::set<std::uint32_t> completedObjectives;
+
+    SessionProgress() = default;
+    SessionProgress(std::int32_t lives, std::int32_t systems, std::int32_t legacyMask);
+    std::int32_t legacySpecialMask() const;
     bool operator==(const SessionProgress &) const = default;
 };
 struct SessionObituary {

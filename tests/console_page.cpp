@@ -355,7 +355,7 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                     state.plotInfections->empty() && state.plotInfectionAttempts == 9,
                 "Selected cleanup callback lost its phase, RNG, world or schedule effects");
         require(state.account.balance == before.account.balance + 175 && state.missions == originalMissions &&
-                    state.progress->specialMissions == (1 << 23) &&
+                    state.progress->legacySpecialMask() == (1 << 23) &&
                     state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     state.mail->neuromancerScore == before.mail->neuromancerScore + 3,
                 "Cleanup lost or repeated the assigned objective reward");

@@ -373,7 +373,10 @@ SessionMission missionValue(const Json &item, unsigned version) {
             string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
             strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0, {}};
     if (version >= 13 && !item.at("contact_terms").is_null()) result.contactTerms = contactValue(item.at("contact_terms"), version);
-    if (kind == 0) result.specialMission = unsigned32(item.at("special_mission"));
+    if (kind == 0) {
+        result.specialMission = unsigned32(item.at("special_mission"));
+        require(version >= 128 || *result.specialMission < 32);
+    }
     if (kind == 4) {
         const auto &change = item.at("record_change");
         fields(change, {"record", "field", "first_fragment", "second_fragment"});
@@ -1437,8 +1440,12 @@ Json stateJson(const SessionState &state, unsigned version) {
             positions.push_back({{"company", company}, {"shares", holding.shares}, {"paid", holding.paid}});
         result["stock_holdings"] = std::move(positions);
     }
-    if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
-        {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
+    if (state.progress) {
+        auto &progress = result["progress"];
+        progress = {{"lives_ruined", state.progress->livesRuined}, {"systems_destroyed", state.progress->systemsDestroyed}};
+        if (version >= 128) progress["completed_objectives"] = state.progress->completedObjectives;
+        else progress["special_missions"] = state.progress->legacySpecialMask();
+    }
     if (state.campaignPrograms && version >= 126) {
         result["campaign_programs"] = *state.campaignPrograms;
     } else {
@@ -1631,9 +1638,17 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.news = newsValue(value.at("news"), version);
     if (version >= 37 && value.contains("progress") && !value.at("progress").is_null()) {
         const auto &progress = value.at("progress");
-        fields(progress, {"lives_ruined", "systems_destroyed", "special_missions"});
-        result.progress = SessionProgress{signed32(progress.at("lives_ruined")),
-            signed32(progress.at("systems_destroyed")), signed32(progress.at("special_missions"))};
+        const auto objectives = version >= 128 ? "completed_objectives" : "special_missions";
+        fields(progress, {"lives_ruined", "systems_destroyed", objectives});
+        const auto lives = signed32(progress.at("lives_ruined"));
+        const auto systems = signed32(progress.at("systems_destroyed"));
+        result.progress.emplace(lives, systems, version < 128 ? signed32(progress.at(objectives)) : 0);
+        if (version >= 128) {
+            const auto &completed = progress.at(objectives);
+            require(completed.is_array());
+            for (const auto &number : completed)
+                require(result.progress->completedObjectives.insert(unsigned32(number)).second);
+        }
     }
     if (version >= 36 && value.contains("obituary") && !value.at("obituary").is_null())
         result.obituary = obituaryValue(value.at("obituary"), version);
@@ -1940,6 +1955,15 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 return entry.first != "revelation" && entry.first != "faith";
             }))) version = 126;
         if (value.hasCampaignVersionReport()) version = 127;
+        const auto extendedObjective = [](const SessionMission &mission) {
+            return mission.specialMission && *mission.specialMission >= 32;
+        };
+        if ((value.progress && !value.progress->completedObjectives.empty() &&
+                *value.progress->completedObjectives.rbegin() >= 32) ||
+            std::ranges::any_of(value.missions, extendedObjective) ||
+            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+                [&](const auto &offer) { return extendedObjective(offer.mission); })))
+            version = 128;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1962,7 +1986,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 127))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 128))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

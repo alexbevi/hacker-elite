@@ -22,7 +22,7 @@ std::optional<std::int32_t> observation(const SessionState &state, std::string_v
     if (!state.progress) return {};
     if (name == "lives_ruined") return state.progress->livesRuined;
     if (name == "systems_destroyed") return state.progress->systemsDestroyed;
-    return state.progress->specialMissions;
+    return state.progress->legacySpecialMask();
 }
 }
 SessionState preparePlayerRuntime(const ContentSet &content, const SessionState &state, bool newSession,
@@ -35,6 +35,7 @@ SessionState preparePlayerRuntime(const ContentSet &content, const SessionState 
     require(entry != selected.declaration.exports.end() && entry->second.arguments == std::vector{ScriptKind::Boolean} &&
             entry->second.result == ScriptKind::Nil);
     auto after = state;
+    const bool extendedObjectives = selected.requirements.contains("special-objectives-v1");
     bool running = false, progressWritten = false;
     std::optional<std::int32_t> sourceValue;
     std::set<std::string> written;
@@ -76,10 +77,25 @@ SessionState preparePlayerRuntime(const ContentSet &content, const SessionState 
         {"progress", std::vector(3, ScriptKind::Integer), ScriptKind::Nil,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active(); require(!progressWritten); progressWritten = true;
-                after.progress = SessionProgress{integer(args[0]), integer(args[1]), integer(args[2])};
+                auto progress = SessionProgress{integer(args[0]), integer(args[1]), integer(args[2])};
+                if (state.progress) {
+                    const auto &objectives = state.progress->completedObjectives;
+                    progress.completedObjectives.insert(objectives.lower_bound(32), objectives.end());
+                }
+                after.progress = std::move(progress);
                 return {};
             }}
     };
+    if (extendedObjectives) {
+        hosts.push_back({"progress_counters", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> args) -> ScriptValue {
+                active(); require(!progressWritten); progressWritten = true;
+                if (!after.progress) after.progress.emplace();
+                after.progress->livesRuined = integer(args[0]);
+                after.progress->systemsDestroyed = integer(args[1]);
+                return {};
+            }});
+    }
     try {
         auto instance = content.activate(behavior, std::move(hosts), cancellation);
         running = true;

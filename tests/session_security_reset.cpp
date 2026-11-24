@@ -392,7 +392,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
                     state.messages.back().sender == "Recovery Office" && !state.obituary,
                 "Last offline recovery lost its live victory or sent more than one notice");
         require(state.plotRecoveryGate == true && state.account.balance == before.account.balance + 125 &&
-                    state.progress->specialMissions == (1 << 24) &&
+                    state.progress->legacySpecialMask() == (1 << 24) &&
                     state.mail->uplinkScore == before.mail->uplinkScore + 3 &&
                     std::ranges::none_of(state.missions, [](const auto &mission) { return mission.specialMission == 24; }),
                 "Last offline recovery lost the saved objective reward");

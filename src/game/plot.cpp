@@ -16,7 +16,6 @@
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <functional>
 #include <iterator>
@@ -610,10 +609,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.specialAssignments || capabilities.settleRecovery) {
-        const auto specialNumber = [&](const ScriptValue &value) {
+        const bool extendedObjectives = content.behavior(behavior).requirements.contains("special-objectives-v1");
+        const auto specialNumber = [&, extendedObjectives](const ScriptValue &value) {
             active();
-            const auto number = integer(value);
-            require(number >= 0 && number < 32, "Special mission number is out of range");
+            const auto number = std::get<std::int64_t>(value);
+            require(number >= 0 && number <= (extendedObjectives ? UINT32_MAX : 31u), "Special mission number is out of range");
             return static_cast<std::uint32_t>(number);
         };
         const auto findSpecial = [&](std::uint32_t number) {
@@ -622,7 +622,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             });
         };
         const auto finished = [&](std::uint32_t number) {
-            return (std::bit_cast<std::uint32_t>(candidate.progress->specialMissions) & (std::uint32_t{1} << number)) != 0;
+            return candidate.progress->completedObjectives.contains(number);
         };
         hosts.push_back({"special_completed", {Integer}, Integer, [&, specialNumber, finished](auto args) -> ScriptValue {
             const auto number = specialNumber(args[0]);
@@ -762,8 +762,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (award.uplink)
                 settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Uplink, *award.uplink, cancellation);
             std::erase_if(settled.missions, [id](const auto &mission) { return mission.id == id; });
-            settled.progress->specialMissions = std::bit_cast<std::int32_t>(
-                std::bit_cast<std::uint32_t>(settled.progress->specialMissions) | (std::uint32_t{1} << number));
+            settled.progress->completedObjectives.insert(number);
             if (award.neuromancer)
                 settled = prepareRatingChange(content, settled, PlayerActor{}, RatingScore::Neuromancer, *award.neuromancer, cancellation);
 
@@ -773,7 +772,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.missions = std::move(settled.missions);
             candidate.mail = std::move(settled.mail);
             candidate.messages = std::move(settled.messages);
-            candidate.progress = settled.progress;
+            candidate.progress = std::move(settled.progress);
             candidate.uplinkRating = settled.uplinkRating;
             candidate.neuromancerRating = settled.neuromancerRating;
             candidate.creditRating = settled.creditRating;

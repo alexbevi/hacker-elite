@@ -117,7 +117,7 @@ version-dependent disinfection and saved tracer address to selected campaign rul
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
-maps payment, both rating changes and the completion bit to selected campaign rules.
+maps payment, both rating changes and completed objective IDs to selected campaign rules.
 [Campaign delivery objectives](docs/evidence/ordinary-missions.md#campaign-delivery-objectives)
 map received claims to the captured File Server bank.
 [Campaign infection objective](docs/evidence/ordinary-missions.md#campaign-infection-objective)

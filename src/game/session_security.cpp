@@ -1624,7 +1624,7 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
 }
 SessionConnectionChange GameSession::prepareProtovisionClose(const ContentSet &content) {
     constexpr auto target = "org.hackerelite.base:world.protovision-completion";
-    constexpr std::int32_t mission = 1 << 11;
+    constexpr std::uint32_t legacyObjective = 11;
     if (!security() || !_state->initializedWorld ||
         _state->initializedWorld->role(_state->route.back()) != InitializedComputerRole::Protovision ||
         !permitsRemote(RemoteOperation::BrowseGames))
@@ -1636,30 +1636,55 @@ SessionConnectionChange GameSession::prepareProtovisionClose(const ContentSet &c
 
     using enum ScriptKind;
     const auto selected = content.behavior(target);
+    const bool selectsObjective = selected.requirements.contains("protovision-completion-v2");
     const auto finish = selected.declaration.exports.find("finish");
     if (selected.declaration.stateSchema || finish == selected.declaration.exports.end() ||
         finish->second.arguments != std::vector{Boolean} || finish->second.result != Nil)
         throw std::runtime_error("Protovision completion requires a stateless finish rule");
 
-    const bool completed = (after.progress->specialMissions & mission) != 0;
-    std::optional<SessionNews> article;
+    struct Completion {
+        std::uint32_t objective;
+        SessionNews article;
+    };
+    std::optional<Completion> completion;
     bool invoking = false;
+    const auto objective = [&](const ScriptValue &input) {
+        const auto number = std::get<std::int64_t>(input);
+        if (!invoking || number < 0 || number > UINT32_MAX)
+            throw std::logic_error("Invalid simulation objective");
+        return static_cast<std::uint32_t>(number);
+    };
+    const auto stageCompletion = [&](std::uint32_t number, std::span<const ScriptValue> keys) -> ScriptValue {
+        if (!invoking || after.progress->completedObjectives.contains(number) || completion ||
+            !after.news || after.news->size() >= 4096)
+            throw std::logic_error("Special mission or news archive cannot accept this completion");
+        completion = Completion{number, {after.date, 0, " ", " ",
+            SessionText{target, std::get<std::string>(keys[0]), {}},
+            SessionText{target, std::get<std::string>(keys[1]), {}}}};
+        return {};
+    };
     try {
-        auto rule = content.activate(target, {{"complete", {String, String}, Nil,
-            [&](std::span<const ScriptValue> args) -> ScriptValue {
-                if (!invoking || completed || article || !after.news || after.news->size() >= 4096)
-                    throw std::logic_error("Special mission or news archive cannot accept this completion");
-                article = SessionNews{after.date, 0, " ", " ",
-                    SessionText{target, std::get<std::string>(args[0]), {}},
-                    SessionText{target, std::get<std::string>(args[1]), {}}};
-                return {};
-            }}}, _security->_cancellation);
+        std::vector<ScriptHostFunction> hosts;
+        if (selectsObjective) {
+            hosts.push_back({"objective_completed", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+                return after.progress->completedObjectives.contains(objective(args[0]));
+            }});
+            hosts.push_back({"complete", {Integer, String, String}, Nil, [&](auto args) -> ScriptValue {
+                return stageCompletion(objective(args[0]), args.subspan(1));
+            }});
+        } else {
+            hosts.push_back({"complete", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                return stageCompletion(legacyObjective, args);
+            }});
+        }
+        auto rule = content.activate(target, std::move(hosts), _security->_cancellation);
         invoking = true;
-        const std::array<ScriptValue, 1> args{completed};
+        const std::array<ScriptValue, 1> args{
+            !selectsObjective && after.progress->completedObjectives.contains(legacyObjective)};
         rule->invoke("finish", args, _security->_cancellation);
-        if (article) {
-            after.news->insert(after.news->begin(), std::move(*article));
-            after.progress->specialMissions |= mission;
+        if (completion) {
+            after.news->insert(after.news->begin(), std::move(completion->article));
+            after.progress->completedObjectives.insert(completion->objective);
             (void)encodeSessionRecord(after, content);
             change._data->world = true;
         }

@@ -4,7 +4,6 @@
 #include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -85,15 +84,16 @@ void GameSession::openAgentDirectory(TaskHandle handle, const ContentSet &conten
             exports.at("open").arguments != std::vector{Integer} || exports.at("open").result != Nil)
             throw std::runtime_error("Directory launch requires a stateless open(date) callback");
 
+        const bool extendedObjectives = selected.requirements.contains("special-objectives-v1");
         std::optional<WorldSchedule> schedule;
         bool invoking = false;
         auto instance = content.activate(target, {
             {"special_completed", {Integer}, Integer, [&](auto args) -> ScriptValue {
                 const auto number = std::get<std::int64_t>(args[0]);
-                if (!invoking || number < 0 || number >= 32) throw std::runtime_error("Invalid directory objective query");
+                if (!invoking || number < 0 || number > (extendedObjectives ? UINT32_MAX : 31u))
+                    throw std::runtime_error("Invalid directory objective query");
                 if (!_state->progress) return std::int64_t(-1);
-                const auto mask = std::bit_cast<std::uint32_t>(_state->progress->specialMissions);
-                return std::int64_t((mask & (std::uint32_t{1} << number)) != 0);
+                return std::int64_t(_state->progress->completedObjectives.contains(static_cast<std::uint32_t>(number)));
             }},
             {"schedule_scene", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
                 const auto date = std::get<std::int64_t>(args[0]);

@@ -95,7 +95,7 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     update();
     require(resumed.mail->pending.empty() && resumed.missions == before.missions &&
                 resumed.account.balance == assigned.account.balance + 413 &&
-                (resumed.progress->specialMissions & (1 << 17)) != 0 &&
+                (resumed.progress->legacySpecialMask() & (1 << 17)) != 0 &&
                 resumed.campaignState.get("org.example.flow", "site-visited") == -4 &&
                 resumed.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
             "A verified report did not settle with the reward chosen by the pack");
@@ -237,7 +237,7 @@ void campaignReplies(const ContentSet &base, const ContentSet &selected, const C
     if (attachment)
         require(restored.account.balance == before.account.balance + 175 &&
                     restored.account.logs.size() == before.account.logs.size() + 1 &&
-                    restored.progress->specialMissions == (1 << 27) && restored.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
+                    restored.progress->legacySpecialMask() == (1 << 27) && restored.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
                     restored.plotPhase == PlotScene{7, 4} &&
                     restored.campaignProgramVersion("faith") == program.version && restored.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation") &&
                     restored.mail->uplinkScore == before.mail->uplinkScore + 3 &&
@@ -396,7 +396,7 @@ void campaignSpecials(const ContentSet &selected, const ContentSet &failing,
                 after.account.balance == originalBalance + 500 && after.account.logs.size() == unpaid.account.logs.size() + 1 &&
                 after.mail->uplinkScore == originalScore.uplinkScore &&
                 after.mail->neuromancerScore == originalScore.neuromancerScore - 8 &&
-                std::bit_cast<std::uint32_t>(after.progress->specialMissions) == ((1u << 31) | (1u << 11)) &&
+                std::bit_cast<std::uint32_t>(after.progress->legacySpecialMask()) == ((1u << 31) | (1u << 11)) &&
                 after.progress->livesRuined == 2 && after.progress->systemsDestroyed == 3 &&
                 std::ranges::count_if(after.worldSchedule->events, matchesFollowUp) == 1,
             "Special completion lost its payment, ratings, mission removal or mask");
@@ -558,7 +558,7 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     require(after.account.balance == originalBalance + 250 && after.mail->uplinkScore == originalUplink + 3 &&
                 after.mail->pending.empty() && after.missions.size() == originalMissions.size() + 1 &&
                 after.missions.back().specialMission == 25 &&
-                after.progress->specialMissions == (1 << 26) && after.plotPhase == PlotScene{7, 2} &&
+                after.progress->legacySpecialMask() == (1 << 26) && after.plotPhase == PlotScene{7, 2} &&
                 after.findComputer(address)->revelationVersion == version,
             "The infection report lost the reward, phase, completion or saved target evidence");
     claim(game);
@@ -608,7 +608,7 @@ void campaignInfection(const ContentSet &selected, const ContentSet &failing,
     const auto &settled = *game.state();
     require(settled.account.balance == originalBalance + 370 && settled.missions == originalMissions &&
                 settled.plotPhase == PlotScene{7, 3} && settled.campaignProgramVersion("faith") == 1.25f &&
-                settled.progress->specialMissions == ((1 << 26) | (1 << 25)),
+                settled.progress->legacySpecialMask() == ((1 << 26) | (1 << 25)),
             "Saved console damage did not settle with the version and phase changes");
 }
 void campaignNotice(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
@@ -710,7 +710,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     const auto &listed = game.state()->missionBoard->offers;
     require(listed.size() == 4 && listed[0].mission.id == 2 && listed[1].mission.id == 4 &&
                 listed[2].mission.id == 5 && listed[3].mission.id == 3 &&
-                listed[1].mission.specialMission == 29 && listed[2].mission.specialMission == 30 &&
+                listed[1].mission.specialMission == 4096 && listed[2].mission.specialMission == 4097 &&
                 listed[1].date == before.date && listed[2].date == before.date &&
                 listed[1].mission.links == std::vector<std::string>{Test::companyInternal} &&
                 listed[1].mission.codes == std::vector{code} && game.state()->missions == before.missions &&
@@ -739,7 +739,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     require(accepted.outcome() == MissionAdmissionOutcome::Accepted, "Campaign automatic admission declined");
     game.commitMissionAdmission(accepted);
     rejects([&] { game.commitMissionAdmission(duplicate); });
-    require(game.state()->missions.back().id == 4 && game.state()->missions.back().specialMission == 29 &&
+    require(game.state()->missions.back().id == 4 && game.state()->missions.back().specialMission == 4096 &&
                 std::ranges::count(game.state()->links, code.address) == 1 && std::ranges::count(game.state()->codes, code) == 1,
             "Campaign automatic admission lost the objective or grants");
     auto start = game.prepareMissionContact(5, selected);
@@ -748,7 +748,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
     require(agreement.outcome() == MissionContactOutcome::Agreed, "Campaign Contact could not transfer the offer");
     game.commitMissionContact(agreement);
-    require(game.state()->missions.back().id == 5 && game.state()->missions.back().specialMission == 30 &&
+    require(game.state()->missions.back().id == 5 && game.state()->missions.back().specialMission == 4097 &&
                 game.state()->missionBoard->offers.size() == 2 && game.state()->account.balance == startingBalance,
             "Campaign Contact changed the identity, unrelated offers, or payment timing");
     auto disconnect = game.prepareConnection({"127.0.0.1"}, false, selected);
@@ -763,7 +763,7 @@ void campaignBoard(const ContentSet &selected, const SessionState &seed, const f
     game.state()->worldNextUpdate = game.state()->date - 1;
     auto completion = game.prepareWorldUpdate();
     game.commitSecurity(completion);
-    require(game.state()->account.balance == startingBalance + 700 && game.state()->progress->specialMissions == (1 << 29) &&
+    require(game.state()->account.balance == startingBalance + 700 && game.state()->progress->completedObjectives == std::set<std::uint32_t>{4096} &&
                 game.state()->mail->pending.empty() && game.state()->missions.size() == before.missions.size() + 1 &&
                 game.state()->missions.back().id == 5,
             "Saved campaign reply did not settle the accepted board objective");

@@ -178,7 +178,7 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
     require(after.mail->uplinkScore == score && after.mail->neuromancerScore == moral, "Mission lost native ratings");
     if(test.contains("counter") && test.at("counter").is_null())require(!after.progress,"Destruction invented unknown progress");
     else require(after.progress && after.progress->systemsDestroyed==test.value("counter",0) &&
-                 after.progress->livesRuined==17+((removeUser||frameUser)&&complete?1:0) && after.progress->specialMissions==-5,"Mission counter differs");
+                 after.progress->livesRuined==17+((removeUser||frameUser)&&complete?1:0) && after.progress->legacySpecialMask()==-5,"Mission counter differs");
     require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&
             after.randomSeed==before.randomSeed,"Claim changed source evidence, computer state, NPC money or RNG");
     require(after.findHost(Test::companyInternal)->display==unsigned(removeUser||!complete),"Mission link visibility differs");

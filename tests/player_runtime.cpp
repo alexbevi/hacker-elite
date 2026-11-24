@@ -53,7 +53,7 @@ Json query(const ContentSet &content, const ContentSet &storageContent, SessionS
             "Preparation changed unrelated world, terminal, storage or RNG facts");
         result = {{"id", number(after.gateway.instanceId)}, {"proximity", number(after.gateway.proximity)},
             {"value", number(after.gateway.definitionValue)}, {"reads", reads}, {"progress", nullptr}};
-        if (after.progress) result["progress"] = {after.progress->livesRuined, after.progress->systemsDestroyed, after.progress->specialMissions};
+        if (after.progress) result["progress"] = {after.progress->livesRuined, after.progress->systemsDestroyed, after.progress->legacySpecialMask()};
         require(!test.contains("failure"), "Expected script failure did not occur");
     } catch (const std::exception &error) {
         require(std::string_view(error.what()).find("private-player-runtime-error") == std::string_view::npos,

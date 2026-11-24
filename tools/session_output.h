@@ -130,8 +130,14 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         }
         result["player_accounts"] = std::move(accounts);
     }
-    if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
-        {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
+    if (state.progress) {
+        auto &progress = result["progress"];
+        progress = {{"lives_ruined", state.progress->livesRuined}, {"systems_destroyed", state.progress->systemsDestroyed},
+            {"special_missions", state.progress->legacySpecialMask()}};
+        const auto &objectives = state.progress->completedObjectives;
+        if (!objectives.empty() && *objectives.rbegin() >= 32)
+            progress["completed_objectives"] = objectives;
+    }
     if (state.obituary) {
         const auto &value = *state.obituary;
         result["obituary"] = {{"handle", value.handle}, {"date", value.date}, {"reason", text(value.reason)},

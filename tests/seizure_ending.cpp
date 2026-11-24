@@ -265,7 +265,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             pendingSeizure.emplace(*seed.state());
         }
         const auto initialBalance = seed.state()->account.balance;
-        const auto finalAwards = seed.state()->progress->specialMissions | (1 << 10);
+        const auto finalAwards = seed.state()->progress->legacySpecialMask() | (1 << 10);
         seed.save(*shared->sessions,*shared->content); seed.reset();
         const auto login=[&](Frontend &front) {
             require(front.login()->input.replace("userid_name",profile.registration.name) && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
