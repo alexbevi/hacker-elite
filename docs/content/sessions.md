@@ -576,23 +576,27 @@ The shipped faction-selection and follow-up rules remain open.
 ### Current campaign phase
 
 Body 111 stores `plot_phase` as an object with unsigned 32-bit `act` and
-`scene`. A new campaign initializes both to zero. Older saves leave both
-unknown until a scene dispatches or a reply sets them. The scheduler
-retains upcoming events separately, including the opening Act 1 scene 2.
+`scene`. A new campaign initializes both to zero. Saves without a captured
+phase start with unknown history. The scheduler stores upcoming events
+separately from the current phase.
 
-Before invoking a scheduled scene, the dispatcher copies the event's act
-and scene into the private world. Its phase and effects publish together.
-`plot-scene-v18` and `plot-reply-v9` inherit their previous contracts and add
-`campaign_act() -> integer` and `campaign_scene() -> integer`. Each returns
--1 for unknown history. A scene sees its own act and scene through these
-queries from the start of its callback.
+The dispatcher passes the event's act and scene to `run(date, act, scene)`.
+For scene providers through `plot-scene-v25`, it also copies those IDs into
+the candidate phase before calling Lua. With `plot-scene-v26` and later,
+the scene selects any phase change by calling
+`set_campaign_phase(act, scene) -> nil`. A side scene can leave the phase
+as it found it.
 
-Replies also get `set_campaign_phase(act, scene) -> nil`. Both inputs must
-be positive uint32 IDs in an initialized campaign. The reply owns the phase
-conditions and transition. The new pair is immediately visible to that
-callback. `schedule_scene` queues a future event without changing the current
-pair. A failed callback or rejected publication leaves the phase, queue and
-other effects intact.
+`campaign_act() -> integer` and `campaign_scene() -> integer` read the
+candidate phase, returning -1 for unknown history. Scenes get these queries
+from `plot-scene-v18`. Replies get both queries and the setter from
+`plot-reply-v9`.
+
+The setter requires positive uint32 IDs and an initialized campaign. Its
+write is immediately visible to the callback. `schedule_scene` only queues a
+future event. Phase changes
+publish with the other effects. A failed callback or rejected publication
+leaves the saved phase, queue and other effects intact.
 [Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
 
 ### Pack-owned campaign state
