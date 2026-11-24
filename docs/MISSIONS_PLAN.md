@@ -28,7 +28,9 @@ and [financial missions](evidence/financial-missions.md).
   replays file and log generation for their 111 Internal Services, mainframe
   and LAN computers. The [population comparison](evidence/session-start-date.md#comparing-person-and-agent-construction)
   checks person and Agent construction and the [record draws](evidence/session-start-date.md#comparing-the-records-after-each-birth)
-  that follow each birth. The [plot-company comparison](evidence/session-start-date.md#comparing-plot-company-officers-and-stock)
+  that follow each birth. The [opening account replay](evidence/session-start-date.md#matching-opening-account-numbers)
+  resolves the seven bank cursors and checks all 80 account numbers through
+  first-save reopen. The [plot-company comparison](evidence/session-start-date.md#comparing-plot-company-officers-and-stock)
   covers six officer draws, computer creation order and initial stock histories.
   The [first sweep
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)

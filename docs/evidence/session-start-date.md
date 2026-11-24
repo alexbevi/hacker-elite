@@ -474,18 +474,41 @@ the same counterparties for the sampled history selections. The temporary
 probe selected those owners across the two traversal orders, changing 128
 index resolutions. All 80 records then consumed their captured draw widths
 and matched reconstructed credit, loans, opening balances and counts of
-outgoing history entries (347 total). Exact account numbers, log payloads and
-whole-world seed parity remain open.
+outgoing history entries (347 total).
+
+##### Matching opening account numbers
+
+The [first-sweep snapshot](#carrying-account-history-through-warm-up)
+records the account numbers, balances, loans and receipt counts grouped
+by native bank. For each of the seven captured bank slots, adding its
+recorded increments to each possible starting cursor gives exactly one
+match to a bank in that snapshot. The resulting mapping resolves the
+16 permutations allowed by the self-account skips and draw widths alone.
+The macOS allocator at `0x1000d88f0` and Linux
+`BankComputer::GenerateUniqueAccountNumber` at `0x081091b0` both advance
+the bank's existing cursor by a draw with bound 999,999 and retry on
+collision. Ghidra revisions `1792887617858:2b0e7620:3` and
+`1792877132011:57ded7a6:28`.
+
+A standalone probe at `b71be889` seeded the seven generated banks with
+those captured cursors in selection order. It used the captured financial
+draws and projected the same counterparty identities into the Linux-style
+account index, changing 117 index resolutions for these numbers.
+The production allocator matched the 80 account numbers, balances and
+loans at the end of population. Every account's paired receipt count
+matched the first-sweep snapshot, for 694 pairs in all. The probe finished
+opening and verified all 80 bank and number references after first-save
+publication and reopening. The banks and people used projected identities.
+Receipt contents and continuous whole-world seed parity remain open.
 
 Applying [Linux bounded arithmetic](#bounded-draw-arithmetic-across-builds)
-to the same captured bank inputs changes three allocation increments,
-each by one. The reconstructed account numbers change for 17 of the 80
-people as those increments carry forward in two banks. All 16 matching
-opening cursor permutations still agree on all 362 counterparty selections,
-including 15 self-account skips. The observed draw widths, credit, loans,
-balances and counts of outgoing history entries agree in both replays.
+to the mapped banks keeps their initial cursors and changes three
+allocation increments by one. The changes carry into 17 of the 80 account
+numbers in two banks. The two arithmetic replays agree on the 362
+counterparty selections, including the 15 self-account skips.
 
-Social Security birth dates have a separate call-order difference.
+##### Social Security birth dates
+
 Linux `GenerateRecord_SocialSecurity` at `0x08153260` draws month then day.
 The macOS routine at `0x10012b350` draws day then month. Reassigning the
 same raw pairs to the Linux call order changes the month or day for 76 of
