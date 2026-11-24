@@ -41,6 +41,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the eleven scheduled academic, social security and criminal offers.
   The [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
   matches all four scheduled type-3 offers and both transfers seeded by them.
+  The [account-history replay](evidence/session-start-date.md#carrying-account-history-through-warm-up)
+  carries both transfers and the March membership charges through all
+  80 opening accounts and the first save.
   The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
   matches the four theft and four deletion offers and their file banks.
   All 31 scheduled offers now have matched replays. The

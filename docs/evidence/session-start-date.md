@@ -1146,6 +1146,44 @@ checks composition from those inputs through the save. A continuous
 run from world construction still needs to produce those inputs and
 execute every generator and computer sweep within the same session.
 
+##### Carrying account history through warm-up
+
+A windowed macOS 1.6.9 run reproduced all 86,354 opening draw records.
+The probe read the seven account trees before the first computer sweep
+at `0x10014be53`, on both sides of the membership event at
+`0x1001450e0` and `0x100145563`, and on return from New Game.
+It read account number, holder, balance, loan and both log counts
+for all 80 accounts. It also identified the account used by each
+membership debit at `0x1000d7d80`. The two captured mission transfers
+and 30 charges account for every change in those snapshots. Ghidra
+revision `1792887617858:2b0e7620:3`.
+
+The shared replay starts with those 80 accounts and 694 existing log
+pairs. Twenty-eight fee payers are the Agents already in the NPC
+replay. It projects the other account holders into the same state and
+checks 65 account visits across the six pools used by the four
+[scheduled financial offers](#matching-scheduled-financial-offers).
+At each transfer publication it applies the captured temporary source
+credit and calls `prepareNpcBankTransfer` on the carried accounts.
+The 800,000-credit transfer settles before the March fee. The
+1,000,000-credit transfer settles after it. The balance and loan
+offers reference the carried accounts at their publication points.
+
+The replay runs `prepareMembershipFee` at the captured dispatch time.
+All 30 charges and notices match their recorded recipients and dates.
+The rule schedules its next deadline for 1 April at 01:01:01. All
+80 balances, loans and paired log counts match before and after
+collection and at the first save. Each of the 34 new receipt pairs
+follows the earlier entries in its account. The save round trip
+preserves the account state alongside the mission board and pending
+attempt.
+
+The probe uses projected identities and account ordering, placeholders
+for the earlier log contents, and the standalone fee wording. It
+imports the already verified typed offers from their separate generation
+replays. A continuous opening still needs to produce the first
+account snapshot and run the financial offer selectors in that same world.
+
 #### Comparing background computer activity during warm-up
 
 The seed-123456 macOS trace contains 31 computer sweeps before the
