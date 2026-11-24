@@ -275,6 +275,7 @@ label_test_domain(startup
     login-restore-contract
     quicksave-contract
     session-startup-contract
+    campaign-startup-contract
     registration-contract
     public-server-membership-contract
     public-server-membership-window

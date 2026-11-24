@@ -353,6 +353,7 @@ struct PlotHosts {
     bool sceneFileDeposit = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
+    bool campaignDataNotice = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -1671,6 +1672,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     sceneText(args[2], 127), sceneText(args[3], 16383, std::move(names))});
             }});
         }
+        if (capabilities.campaignDataNotice) {
+            hosts.push_back({"campaign_data_notice", {String, String, String, String, Integer}, Integer,
+                    [&](auto args) -> ScriptValue {
+                active();
+                const auto units = positive(args[4]);
+                return stageNotice(std::int64_t{0}, {std::get<std::string>(args[0]), sceneText(args[1], 127),
+                    sceneText(args[2], 127), sceneText(args[3], 16383,
+                        {{"player", candidate.profile.registration.name}, {"units", std::int64_t(units)}})});
+            }});
+        }
         if (capabilities.agentPersonalDelivery) {
             hosts.push_back({"deliver_agent_mail", {Integer, String, Integer, String, String, String}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -1895,7 +1906,7 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
         requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
-        requirements.contains("plot-reply-v17");
+        requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1906,7 +1917,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool orderedNotices = selected.requirements.contains("plot-reply-v17");
+    const bool dataNotice = selected.requirements.contains("plot-reply-v18");
+    const bool orderedNotices = dataNotice || selected.requirements.contains("plot-reply-v17");
     const bool acceptsCampaignProgram = orderedNotices || selected.requirements.contains("plot-reply-v16");
     const bool campaignContact = acceptsCampaignProgram || selected.requirements.contains("plot-reply-v15");
     const bool controlsRouting = campaignContact || selected.requirements.contains("plot-reply-v14");
@@ -1952,6 +1964,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                          std::nullopt,
                                      .campaignContact = campaignContact,
                                      .orderedReplyNotices = orderedNotices,
+                                     .campaignDataNotice = dataNotice,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

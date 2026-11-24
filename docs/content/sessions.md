@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v37` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 4, 7 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 4, 7, 10 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -607,7 +607,10 @@ deadline work.
 The other faction paths set the base pack's `darwin-resolved` key, raise known
 Revelation by 2.0, and schedule `(4, 10)` after one draw of 0 through 5 hours.
 Both successful paths then schedule `(4, 2)` four days later plus one draw of
-0 through 11 hours. Those scenes and the Player's delivery reply remain open.
+0 through 11 hours. The [ARC delivery reply](mail.md#darwin-delivery-reply)
+queues its own scene 10 deadline after settlement. Scene 10 publishes the
+Digital Life research bulletin without drawing or scheduling another event.
+Scene 2 remains open.
 
 `plot-scene-v37` inherits version 36 and adds three hosts in runtime v425.
 

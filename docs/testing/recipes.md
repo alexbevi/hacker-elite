@@ -763,7 +763,9 @@ to the shared company-world dispatcher also select its affected existing domain
 checks. financial-opening-contract covers the complete normal opening, explicit
 new/legacy history policy, known/empty restoration under changed providers and
 first-save retry. Select session-startup-contract for Frontend publication and a
-paid mission journey when new world phases change target/RNG/offer ordering.
+paid ordinary mission journey when new world phases change target/RNG/offer
+ordering. Select campaign-startup-contract for the shipped campaign from the
+generated first save through its scheduled scenes, mailbox replies and reopening.
 Playable customer-account acceptance remains separate.
 
 For financial world/reference changes, financial-record-contract selects the

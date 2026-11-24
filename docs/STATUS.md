@@ -239,6 +239,8 @@ and [test-selection policy](TESTING.md).
   Both outcomes advance Faith and schedule the scene 4 bulletin.
   [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin and its
   encrypted LAN fragments to ARC allies. Other faction paths advance Revelation.
+  The [Darwin delivery reply](content/mail.md#darwin-delivery-reply) settles
+  the saved assignment and queues the scene 10 bulletin.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

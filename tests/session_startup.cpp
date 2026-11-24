@@ -634,6 +634,134 @@ void verifyTracerExpiry(const ContentSet &content, const SessionState &world, bo
             "Tracer expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                          const Resources::Reader &reader, const SessionMission &mission) {
+    auto &world = *game.state();
+    const auto &delivery = mission.links[1];
+    const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
+    const auto bank = [&](SessionState &input) -> FileBank & {
+        return *std::ranges::find(input.hosts, delivery, &SessionHost::address)->files;
+    };
+    const auto copyReadable = [&](SessionState &input, int part) {
+        const FileData encrypted{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+        const auto &files = world.findHost(mission.links.front())->files->entries();
+        const auto source = std::ranges::find_if(files, [&](const auto &file) { return file && file->data == encrypted; });
+        require(source != files.end(), "The issued Darwin fragment is unavailable");
+        auto readable = (*source)->data;
+        readable.encrypted = 0;
+        require(bank(input).insert(std::move(readable)).has_value(), "The test could not stage a readable Darwin fragment");
+    };
+    const auto confirmed = "org.hackerelite.base:plot.darwin.confirmed";
+    const auto isConfirmation = [&](const SessionMessage &message, std::int64_t units) {
+        return message.sender == mission.contact && message.subject.key == confirmed &&
+            message.body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"units", units}};
+    };
+    auto retry = world;
+    require(bank(retry).insert({"Darw-DARWIN 0.dat", 1, 10, 5}).has_value(), "Could not stage the encrypted delivery");
+    require(runPlotReply(content, retry, claim.to, claim).handled && retry.messages.size() == world.messages.size() + 1 &&
+                retry.messages.back().subject.key == "org.hackerelite.base:plot.darwin.retry" &&
+                retry.missions == world.missions && retry.account == world.account && retry.worldSchedule == world.worldSchedule &&
+                retry.campaignState == world.campaignState && retry.randomSeed == world.randomSeed,
+            "Unreadable Darwin data paid or consumed the assignment");
+    auto missing = world;
+    std::ranges::find(missing.companyWorld->computers, delivery, &SessionComputer::address)->name = "Missing ARC delivery site";
+    require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
+            "A missing ARC delivery site did not produce only the compatibility notice");
+
+    auto partial = world;
+    copyReadable(partial, 0);
+    require(runPlotReply(content, partial, claim.to, claim).handled && partial.account.balance == world.account.balance + mission.payment &&
+                partial.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation") &&
+                std::ranges::any_of(partial.messages, [&](const auto &message) { return isConfirmation(message, 10); }),
+            "A sub-45 Gq Darwin delivery did not pay the full reward with zero version gain");
+
+    const auto discarded = bank(world).insert({"Discarded slot", 1, 5});
+    require(discarded.has_value(), "Could not stage a sparse Darwin bank");
+    for (int part = 0; part < 5; ++part) copyReadable(world, part);
+    require(bank(world).insert({"Different-DARWIN +0.dat", 1, 20}).has_value() &&
+                bank(world).insert({"Encrypted-DARWIN 9.dat", 1, 5, 5}).has_value() &&
+                bank(world).insert({"Outside-DARWIN 10.dat", 1, 5}).has_value() &&
+                bank(world).insert({"Malformed-DARWIN other.dat", 1, 5}).has_value() && bank(world).erase(*discarded),
+            "Could not populate the Darwin scan fixture");
+    auto otherFaction = world;
+    otherFaction.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    const auto unaligned = otherFaction;
+    require(runPlotReply(content, otherFaction, claim.to, claim).handled && otherFaction.sameWorld(unaligned),
+            "An unaligned Player claimed the ARC-only Darwin delivery");
+    auto unrelated = claim;
+    unrelated.body = "I found DARWIN files.";
+    auto ignored = world;
+    require(runPlotReply(content, ignored, claim.to, unrelated).handled && ignored.sameWorld(world),
+            "Mentioning the filename marker alone claimed Darwin");
+
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    game.save(storage, content);
+    auto savedDelivery = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(savedDelivery.state()->sameWorld(world), "The readable delivery changed on reopen");
+    game.publish(savedDelivery, content);
+    auto &resumed = *game.state();
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not send the Darwin claim");
+    game.commitMailSend(queued);
+    const auto submission = resumed.mail->pending.back().id;
+    ++resumed.date;
+    resumed.worldNextUpdate = resumed.date - 1;
+    const auto before = resumed;
+    auto direct = before;
+    SessionRandom random(before.randomSeed);
+    const auto expectedDeadline = before.date + 3600 * (2 + random.draw(0, 5));
+    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+                campaignEvent(direct, {4, 10}).date == expectedDeadline &&
+                campaignEvent(direct, {4, 10}).sequence == before.worldSchedule->nextSequence,
+            "Darwin did not draw once for its exact follow-up deadline");
+    auto paid = game.prepareWorldUpdate();
+    require(resumed.sameWorld(before), "Darwin settlement was visible before publication");
+    game.commitSecurity(paid);
+    const auto confirmation = std::ranges::find_if(resumed.messages, [&](const auto &message) {
+        return message.sender == mission.contact && message.subject.key == confirmed;
+    });
+    const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
+    const auto followup = campaignEvent(resumed, {4, 10});
+    require(confirmation != resumed.messages.end() && promotion != resumed.messages.end() && confirmation->id < promotion->id &&
+                confirmation->body.arguments == MessageArguments{{"player", resumed.profile.registration.name}, {"units", std::int64_t(50)}} &&
+                resumed.account.balance == before.account.balance + mission.payment &&
+                resumed.mail->uplinkScore == before.mail->uplinkScore + difficulty &&
+                resumed.mail->neuromancerScore == before.mail->neuromancerScore - difficulty &&
+                resumed.campaignProgramVersion("revelation") == *before.campaignProgramVersion("revelation") + 1.0f &&
+                resumed.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 && resumed.progress->completedObjectives.contains(6) &&
+                std::ranges::none_of(resumed.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                std::ranges::none_of(resumed.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                resumed.findHost(delivery)->files == before.findHost(delivery)->files &&
+                followup.date >= before.date + 2 * 3600 && followup.date <= before.date + 7 * 3600 &&
+                resumed.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
+            "The received Darwin payment, version, delivery bank or parallel deadline is wrong");
+
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, resumed.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(resumed), "The settled Darwin claim changed on reopen");
+    auto replay = *saved.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(resumed),
+            "Darwin paid twice or duplicated its bulletin deadline");
+    game.publish(saved, content);
+    auto &newsWorld = *game.state();
+    newsWorld.date = followup.date + 1;
+    newsWorld.worldNextUpdate = followup.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(newsWorld.plotPhase == PlotScene{4, 10} && std::ranges::any_of(*newsWorld.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == newsWorld.date && headline &&
+                    headline->key == "org.hackerelite.base:plot.darwin.news-headline";
+            }) && std::ranges::none_of(newsWorld.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 10}; }),
+            "The durable Darwin deadline did not publish the intrusion bulletin");
+}
+
 void verifyDarwinIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -690,14 +818,17 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     for (const int faction : {0, 1}) {
         auto alternate = world;
         alternate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
-        const auto pending = run(alternate).pendingPlots;
+        const auto alternateSchedule = run(alternate);
         SessionRandom random(world.randomSeed);
         const auto first = world.date + 3600 * random.draw(0, 5);
         const auto second = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
         require(alternate.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 &&
                     alternate.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + 2.0f &&
                     alternate.missions == world.missions && alternate.hosts == world.hosts && alternate.randomSeed == random.state() &&
-                    pending == std::vector<PlotSceneEvent>{{first, sequence, 4, 10}, {second, sequence + 1, 4, 2}},
+                    alternateSchedule.pendingPlots == std::vector<PlotSceneEvent>{{second, sequence + 1, 4, 2}} &&
+                    std::ranges::any_of(alternateSchedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 10} && event.date == first && event.sequence == sequence;
+                    }),
                 "The non-ARC Darwin branch did not advance Revelation and save both deadlines in order");
     }
     world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
@@ -729,13 +860,15 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     auto assigned = game.prepareWorldUpdate();
     require(world.sameWorld(before), "Darwin files or grants published before world commit");
     game.commitSecurity(assigned);
-    checkAssignment(world, *before.findHost(address)->files);
+    const auto mission = checkAssignment(world, *before.findHost(address)->files);
     require(world.plotPhase == PlotScene{4, 7} && std::ranges::any_of(world.worldSchedule->pendingPlots, [](const auto &event) {
                 return event.act == 4 && event.scene == 2;
             }), "The world scheduler did not save the common Darwin successor");
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "Darwin equipment, files or deadlines changed on reopen");
+    game.publish(saved, content);
+    verifyDarwinDelivery(game, content, storage, reader, mission);
 }
 
 void verifyTracerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -2403,7 +2536,9 @@ private:
     SignalHandler _signal;
 };
 #endif
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, bool authoredLanOnly) {
+enum class StartupScope { Full, AuthoredLan, Campaign };
+
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, StartupScope scope) {
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -2507,16 +2642,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData();
-        const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
-        const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
-        const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
-        const auto shutdownOnly = ContentSet::load({base, root / "boot-fixtures/activity-infection-effects"}, &shared->data);
-        const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
-        const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
-        const auto outbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-observer"}, &shared->data);
-        const auto failedOutbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-error"}, &shared->data);
-        verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
-                               declinedTransmission, failedTransmission, outbreak, failedOutbreak);
+        if (scope != StartupScope::Campaign) {
+            const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
+            const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
+            const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
+            const auto shutdownOnly = ContentSet::load({base, root / "boot-fixtures/activity-infection-effects"}, &shared->data);
+            const auto declinedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-declined"}, &shared->data);
+            const auto failedTransmission = ContentSet::load({base, root / "boot-fixtures/transmission-error"}, &shared->data);
+            const auto outbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-observer"}, &shared->data);
+            const auto failedOutbreak = ContentSet::load({base, root / "boot-fixtures/outbreak-error"}, &shared->data);
+            verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
+                                   declinedTransmission, failedTransmission, outbreak, failedOutbreak);
+        }
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
@@ -2532,6 +2669,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::Campaign) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
+            std::cout << "Shipped campaign from generated first save through Darwin settlement and bulletin passed\n";
+            return;
+        }
         std::size_t agentsWithCodes = 0;
         for (const auto &facts : state.financial->people) {
             const auto *person = state.findPerson(facts.person);
@@ -2650,7 +2792,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
         verifyOpeningPlot(state, 0.2f, plotStart, plotStart + 11 * 3600);
         verifyPlotSiteVisit(root, *shared->content, state.profile, shared->resources->reader(), "ARC");
-        verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
         verifyFirstSaveCampaignHandoff(root, base, shared->data, state, shared->resources->reader());
         auto plotInput = state;
         plotInput.campaignPrograms.reset();
@@ -2939,7 +3080,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         leave(frontend, 100003);
         removeAgent("MaskRetry");
     }
-    if (authoredLanOnly) {
+    if (scope == StartupScope::AuthoredLan) {
         require(snapshot(root / "active") == original, "Authored LAN startup changed unrelated profiles");
         std::cout << "Default and replacement authored LAN startup and restoration checks passed\n";
         return;
@@ -3117,14 +3258,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        const bool authoredLanOnly = argc == 6 && std::string_view(argv[5]) == "--authored-lan";
-        if (argc != 5 && !authoredLanOnly)
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan]");
+        const auto option = argc == 6 ? std::string_view(argv[5]) : std::string_view{};
+        if (argc != 5 && option != "--authored-lan" && option != "--campaign")
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign]");
+        const auto scope = option == "--authored-lan" ? StartupScope::AuthoredLan :
+            option == "--campaign" ? StartupScope::Campaign : StartupScope::Full;
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), authoredLanOnly);
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), scope);
         return 0;
     } catch (const std::exception &failure) {
         std::cerr << failure.what() << '\n';

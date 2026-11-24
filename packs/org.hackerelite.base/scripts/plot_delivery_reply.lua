@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local prefix = "org.hackerelite.base:plot.directory."
-local fragment = "Uplink_Agent_Data"
 local maiden = "org.hackerelite.base:plot.maiden-flight."
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local tracer = "org.hackerelite.base:plot.tracer."
+local darwin = "org.hackerelite.base:plot.darwin."
 local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
@@ -12,15 +12,8 @@ local function whitespace(byte)
     return byte == 32 or (byte and byte >= 9 and byte <= 13)
 end
 
-local function part_index(title)
-    local has_marker = false
-    for i = 1, #title - #fragment + 1 do
-        if title:sub(i, i + #fragment - 1) == fragment then
-            has_marker = true
-            break
-        end
-    end
-    if not has_marker then return nil end
+local function part_index(title, marker)
+    if not host.contains_literal(title, marker) then return nil end
     local i = 1
     while whitespace(title:byte(i)) do i = i + 1 end
     while i <= #title and not whitespace(title:byte(i)) do i = i + 1 end
@@ -37,6 +30,24 @@ local function part_index(title)
     end
     if i == first or (negative and part ~= 0) then return nil end
     return part
+end
+
+local function delivery_contents(address, marker, program_title)
+    local count = host.delivery_slot_count(address)
+    if count < 0 then error("Campaign delivery bank is unavailable") end
+    local seen, units, program = {}, 0, false
+    for slot = 0, count - 1 do
+        local title = host.delivery_slot_title(address, slot)
+        if title ~= "" and host.delivery_slot_encryption(address, slot) == 0 then
+            if title == program_title then program = true end
+            local part = part_index(title, marker)
+            if part and not seen[part] then
+                units = units + host.delivery_slot_size(address, slot)
+                seen[part] = true
+            end
+        end
+    end
+    return units, program
 end
 
 local function award(units, reader)
@@ -109,10 +120,13 @@ local function accept_arunmor_counteroffer(date)
     return false
 end
 
+local function claims_assignment(body, objective, key)
+    local description = host.special_assignment_description(objective)
+    return (description ~= "" and host.contains_literal(body, description)) or host.contains_literal(body, host.reply_text(key))
+end
+
 local function finish_tracer(date, body)
-    local description = host.special_assignment_description(1)
-    if (description == "" or not host.contains_literal(body, description)) and
-        not host.contains_literal(body, host.reply_text(tracer .. "assignment")) then return false end
+    if not claims_assignment(body, 1, tracer .. "assignment") then return false end
     if host.campaign_state_get("tracer-resolved", 0) ~= 0 then return true end
     local target = host.campaign_computer_address("ARC Internal Services Machine")
     if target == "" then
@@ -130,6 +144,28 @@ local function finish_tracer(date, body)
     return true
 end
 
+local function finish_darwin(date, body)
+    if not claims_assignment(body, 6, darwin .. "assignment") then return false end
+    if host.campaign_state_get("darwin-resolved", 0) ~= 0 then return true end
+    local address = host.delivery_bank_address("ARC File Server")
+    if address == "" then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        return true
+    end
+    local units = delivery_contents(address, "DARWIN")
+    if units == 0 then
+        host.notice(0, arc, darwin .. "employer", darwin .. "retry", darwin .. "retry-details")
+        return true
+    end
+    host.publish_notice(host.campaign_data_notice(arc, darwin .. "employer", darwin .. "confirmed", darwin .. "confirmed-details", units))
+    host.campaign_state_set("darwin-resolved", 1)
+    local revelation = host.campaign_program_version("revelation")
+    if revelation >= 0 then host.set_campaign_program_version("revelation", revelation + units // 45) end
+    host.complete_special(6, true, darwin .. "receipt")
+    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 10)
+    return true
+end
+
 local function handle(date, recipient, body)
     local act = host.campaign_act()
     if act == 2 then
@@ -141,27 +177,17 @@ local function handle(date, recipient, body)
             return false
         end
     end
-    if act == 4 and recipient == arunmor and finish_tracer(date, body) then return true end
+    if act == 4 then
+        if recipient == arunmor and finish_tracer(date, body) then return true end
+        if recipient == arc and host.campaign_faction() == "arc" and finish_darwin(date, body) then return true end
+    end
     local address = delivery_address(recipient, body)
     if not address then
-        if act == 4 and recipient == arunmor then return true end
+        if act == 4 and (recipient == arc or recipient == arunmor) then return true end
         if recipient == arc or recipient == arunmor then host.defer_reply() end
         return false
     end
-    local count = host.delivery_slot_count(address)
-    if count < 0 then error("Directory delivery bank is unavailable") end
-    local seen, units, reader = {}, 0, false
-    for slot = 0, count - 1 do
-        local title = host.delivery_slot_title(address, slot)
-        if title ~= "" and host.delivery_slot_encryption(address, slot) == 0 then
-            if title == "Uplink_Agent_List" then reader = true end
-            local part = part_index(title)
-            if part and not seen[part] then
-                units = units + host.delivery_slot_size(address, slot)
-                seen[part] = true
-            end
-        end
-    end
+    local units, reader = delivery_contents(address, "Uplink_Agent_Data", "Uplink_Agent_List")
     if units == 0 then
         host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
             prefix .. (reader and "reader-only" or "no-data"))

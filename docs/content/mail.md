@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v17`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v18`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -996,6 +996,30 @@ attachments. The confirmation uses this host so it appears before any
 promotion notices. Unpublished notices still append after the callback.
 Runtime v424 adds these hosts.
 [Native Tracer reply](../evidence/ordinary-missions.md#tracer-outcomes)
+
+#### Darwin delivery reply
+
+During Act 4, an ARC-aligned Player claims Darwin by including the full
+mission description in a reply to `internal@ARC.net`. The rule accepts the
+description captured at composition or the current English catalog text.
+It resolves the ARC File Server by name and scans its saved file slots in
+order. The first unencrypted file with the `DARWIN` marker and each parsed
+index from 0 through 9 contributes its size. A missing bank produces the
+compatibility notice. Zero total sends a retry and leaves the assignment open.
+
+A positive total sends a personalized confirmation with the counted Gq
+before settlement. The rule records `darwin-resolved`, adds one level to known
+Revelation per full 45 Gq, settles active objective 6 at its saved payment and
+difficulty, and queues Act 4 scene 10 after one draw of 2 to 7 hours. The
+assignment pays in full even below 45 Gq. The bank and other deadlines are
+preserved. A repeated claim after resolution produces no additional effects.
+
+`plot-reply-v18` inherits version 17 and adds
+`campaign_data_notice(sender, sender_key, subject_key, body_key, units)`.
+It stages a Player notice with `player` and positive unsigned 32-bit `units`
+arguments in the body. It returns an ordinary notice ID, including for use
+with `publish_notice`. Runtime v426 adds the host.
+[Native Darwin reply](../evidence/ordinary-missions.md#darwin-delivery-reply)
 
 #### Delivery-bank evidence
 

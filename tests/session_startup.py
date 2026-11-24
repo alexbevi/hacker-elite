@@ -254,8 +254,8 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    if scope not in ([], ["--authored-lan"]):
-        raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan]")
+    if scope not in ([], ["--authored-lan"], ["--campaign"]):
+        raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan | --campaign]")
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))

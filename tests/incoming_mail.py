@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v17', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v18', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -64,6 +64,8 @@ def fixtures(root, base):
     write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
         'employer': 'Survey Office', 'objective': 'Survey the relay', 'receipt': 'Relay survey verified',
         'brief': {'format': 'icu-mf1', 'text': 'Report back to {contact}.', 'arguments': {'contact': 'string'}},
+        'data-report': {'format': 'icu-mf1', 'text': '{player}, your delivery contains {units,number,::precision-integer group-off} Gq.',
+                        'arguments': {'player': 'string', 'units': 'integer'}},
     }})
     (folder / reply['script']).write_text("""return {handle=function(date, recipient, body)
         if recipient ~= "dispatch@survey.net" then return false end
@@ -84,7 +86,7 @@ def fixtures(root, base):
             local key = "org.example.flow:"
             assert(host.reply_text(key .. "objective") == "Survey the relay")
             host.notice(0, recipient, key .. "employer", key .. "objective", key .. "receipt")
-            local notice = host.notice(0, recipient, key .. "employer", key .. "receipt", key .. "objective")
+            local notice = host.campaign_data_notice(recipient, key .. "employer", key .. "receipt", key .. "data-report", 37)
             host.publish_notice(notice)
             host.credit_player(71, "org.example.flow:receipt")
             host.change_player_score("uplink", 3)

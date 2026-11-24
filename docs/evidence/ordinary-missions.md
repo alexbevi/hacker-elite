@@ -3759,6 +3759,33 @@ The startup fixture checks fragmented bank growth, existing files, grant
 order, timing and saved reopening. The console fixture covers a replacement
 rule's file and direct delivery assignment.
 
+<a id="darwin-delivery-reply"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARC`
+`0x08151e90` requires act 4, faction -1 and a body match against
+`SpecialMissionDescription(6)`. The table entry at `0x08205d98` supplies the
+description. The handler checks byte `+0x197` before calling
+`IsMissionComplete_Darwin` `0x0814f3c0`. The completion routine resolves
+the named ARC File Server, scans the physical bank in order, and takes each
+readable index only once. A missing server sends the compatibility notice.
+An empty total sends ARC's retry. The scan never consumes a file.
+
+The positive path sends the Player's name and total in its confirmation
+before setting `+0x197` and paying objective 6. `FDIV` at `0x0814f6d7`
+uses the binary32 constant 90.0 at `0x081ade7c`. The function doubles
+the quotient and sets x87 truncation before `FISTP` at `0x0814f705`.
+Thus nonnegative delivered Gq adds `total // 45` to Revelation. A positive
+total below 45 still pays the assignment. The function schedules scene 10
+after `RandomNumber(6) + 2` hours. `Run_Act4Scene10` `0x08145b90`
+publishes one default-type bulletin through `CompanyUplink::CreateNews`
+and schedules no event.
+
+The [base reply](../content/mail.md#darwin-delivery-reply) uses the authored
+description and skips malformed index fields. It preserves unknown historical
+program versions. Startup checks encrypted and missing deliveries, staged
+readable copies from issued fragments, duplicate and malformed indices, the
+full reward at 10 Gq, and publication of the 50 Gq claim and bulletin after
+reopening. The incoming-mail check uses a replacement's data report.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

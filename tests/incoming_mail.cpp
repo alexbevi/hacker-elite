@@ -111,6 +111,8 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.progress->completedObjectives.contains(18) && resumed.messages.size() >= settled.messages.size() + 3 &&
                 resumed.messages[settled.messages.size()].subject.key == "org.example.flow:objective" &&
                 resumed.messages[settled.messages.size() + 1].subject.key == "org.example.flow:receipt" &&
+                resumed.messages[settled.messages.size() + 1].body.arguments ==
+                    MessageArguments{{"player", resumed.profile.registration.name}, {"units", std::int64_t(37)}} &&
                 resumed.messages[settled.messages.size() + 2].subject.key == "org.hackerelite.base:mail.uplink.subject",
             "The selected campaign credit, scores or objective were discarded on ordinary mail fallthrough");
     const auto completed = resumed;
