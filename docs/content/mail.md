@@ -37,8 +37,8 @@ inbox, or a canonical person-mailbox ID. These IDs are bounded UTF-8 values up t
 PLAYER and the exact player handle first, then internal@Uplink.net, the saved
 Person and Agent names, and company mailboxes. Matching uses the entire raw
 recipient. Removing a job does not remove its employer mailbox. Replacements
-can define additional known IDs. Built-in campaign contacts still need their
-reply rules.
+can define additional known IDs. The campaign reply provider evaluates ARC
+and Arunmor mail after routing. [Campaign replies](#campaign-replies)
 
 ### Named recipient routing
 

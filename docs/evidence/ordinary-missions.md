@@ -131,11 +131,25 @@ that deadline and records news using the saved alias.
 
 #### Parallel campaign scenes
 
-In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Scene`
+In Linux revision `1792877132011:57ded7a6:28`, `PlotGenerator::Run_Scene`
 at `0x081503d0` has 39 distinct named scene callees. Acts 1 through 6
 contribute 7, 3, 4, 15, 7 and 3 respectively. Act 1 dispatches scenes
-1–5, 7 and 8. This count covers dispatcher entries and excludes reply
-and objective rules.
+1–5, 7 and 8. `RunPlotSceneEvent::Run` at `0x0816dc00` supplies the
+saved act and scene. Act −1 goes to the demo dispatcher. Replies and
+objective rules enter through separate callbacks.
+
+A standalone probe passed acts 1–14 and scenes 1–16 through
+`selectPlotSceneDispatch` with the shipped pack. It admitted all 39
+dispatcher pairs and the two [Directory notifications](session-start-date.md#opening-notifications-and-object-updates)
+represented as scenes (12, 1) and (13, 1). All 183 other pairs stayed
+pending. Admission kept each deadline and insertion ID, left an
+equal-date ordinary event ahead of the scene, and produced the same
+schedule on a second selection. The probe checked admission and queue
+order. `campaign-startup-contract` separately checks selected effects
+from the generated first save through the Act 5 launch.
+`seizure-ending-contract` starts from prepared checkpoints and verifies
+the saved terminal state and presentation for ARC defeat, GrandTour
+victory, and a release queued before the defeat deadline.
 
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
 `PlotGenerator::Run_Act5Scene2` `0x0814d700` has branches that allocate and
