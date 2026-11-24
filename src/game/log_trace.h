@@ -89,6 +89,8 @@ class LogTraceRule {
                       std::span<const std::string> computers);
     LogTraceCandidate trace(const SessionCompanyWorld &world, std::string bank, std::string destination,
                             std::uint32_t date, std::int32_t skill);
+    LogTraceCandidate trace(const SessionState &state, std::string source, std::string destination,
+                            std::uint32_t date, std::int32_t skill);
     // People retain native creation order, including Player and mailbox people.
     LogTraceAttempt attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
                             std::size_t suspect, std::string target, std::int32_t skill);

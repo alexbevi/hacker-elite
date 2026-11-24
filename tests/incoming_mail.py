@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v18', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v19', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -85,6 +85,8 @@ def fixtures(root, base):
         if body == "Deliver the survey records" then
             local key = "org.example.flow:"
             assert(host.reply_text(key .. "objective") == "Survey the relay")
+            assert(host.campaign_log_count("absent") == -1)
+            assert(not host.campaign_has_news(2, "Nobody", "absent"))
             host.notice(0, recipient, key .. "employer", key .. "objective", key .. "receipt")
             local notice = host.campaign_data_notice(recipient, key .. "employer", key .. "receipt", key .. "data-report", 37)
             host.publish_notice(notice)

@@ -186,6 +186,18 @@ LogTraceCandidate LogTraceRule::trace(const SessionCompanyWorld &world, std::str
     const auto computers = validateWorld(world);
     return tracePrepared(world, computers, std::move(bank), std::move(destination), date, skill);
 }
+LogTraceCandidate LogTraceRule::trace(const SessionState &state, std::string source, std::string destination,
+                                     std::uint32_t date, std::int32_t skill) {
+    require(state.companyWorld && date);
+    address(destination);
+    const auto computer = state.computerAddressAt(source);
+    if (computer.empty() || !state.findComputer(computer))
+        return {LogTraceStop::ComputerUnavailable, {}, std::move(source), {}, {}};
+    auto computers = validateWorld(*state.companyWorld);
+    for (const auto &host : state.hosts)
+        if (host.lanDialUp) computers.push_back(host.address);
+    return tracePrepared(*state.companyWorld, computers, std::string(computer), std::move(destination), date, skill, &state);
+}
 LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, std::span<const std::string> computers,
                                              std::string bank, std::string destination, std::uint32_t date, std::int32_t skill,
                                              const SessionState *locations) {

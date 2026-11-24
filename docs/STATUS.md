@@ -247,7 +247,9 @@ and [test-selection policy](TESTING.md).
   and scene 14 can expire an unaccepted offer. Both paths can queue the
   scene 5 arrest bulletin. [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
   saves the target and bank for ARC's next assignment. Other factions reduce
-  Faith and queue the alternate bulletin.
+  Faith and queue the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
+  settles objective 7 on a matching trace or arrest. Scene 11 publishes the
+  report from either branch.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)
   opens its password field, Files and Mail settings. Selected scene rules can
   publish news and queue [several scene deadlines](content/sessions.md#campaign-scene-queue),

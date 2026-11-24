@@ -3879,6 +3879,38 @@ base campaign owner. The startup check covers the three faction paths,
 selection order, missing home, empty pools and reopening the assignment.
 The console fixture verifies ordered computer queries in a replacement scene.
 
+<a id="arc-jury-reply"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARC`
+`0x08151e90` checks faction -1 in Act 4, matches the objective 7
+description after Darwin, and reads the resolution byte at `+0x198`.
+`IsMissionComplete_SaveItForTheJury` `0x0814ed30` resolves the saved name
+at `+0x19a`, the generated personal-computer name and the bank address
+at `+0x21a`. A missing person uses the compatibility notice. The native
+home and bank lookups assert on missing objects.
+
+The claim scans visible bank logs by increasing physical slot. It tests for
+type 2 and nonzero suspicion and calls `LogBank::TraceLog` `0x0811bd70` on
+the source computer with skill 10, the bank as destination and the entry's
+date. The first result equal to the personal computer address clears
+suspicion in the bank entry and its present original. Target slots receive
+no initial restoration. Relay banks still use the normal recovery rule,
+including restoration when a trace fails. If no matching endpoint was
+found, the Uplink news list qualifies on type 2 with the person's raw name
+in data1 and the bank address in data2. A different nonempty trace endpoint
+chooses different retry mail from a null result or absent connection.
+
+Success sends mail, reduces Faith by 1.0 down to a 0.2 minimum, sets
+the resolution byte, calls `PlayerCompletesSpecialMission(7)` and queues
+`(4, 11)` in `RandomNumber(6) + 2` hours. There is no cutoff on the
+incident or story's age. `Run_Act4Scene11` `0x08145ad0` publishes a
+type-0 story about the technical director's arrest and queues nothing.
+
+The [default reply](../content/mail.md#arcs-jury-reply) uses captured
+addresses and the selected log trace rule. The campaign fixture checks
+a failed trace that restores relay evidence, both retry notices, exact news
+fields, paired clearing on the first good trace and the bulletin after
+reopening. The received outcome uses the existing checked mail publication.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

@@ -190,8 +190,10 @@ issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,
 and scene 14 can expire an unaccepted offer. Both paths can schedule the
 scene 5 arrest bulletin. The separate [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
-issues objective 7 to ARC or reduces Faith for the other factions. Recover
-its reply and scenes 11 and 3, then continue the remaining campaign.
+issues objective 7 to ARC or reduces Faith for the other factions.
+[ARC's reply](content/mail.md#arcs-jury-reply) checks the trace or named
+arrest, settles the objective and queues the scene 11 bulletin.
+Recover the separate scene 3 deadline and the remaining campaign.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

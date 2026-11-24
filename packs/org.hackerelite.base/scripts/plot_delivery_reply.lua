@@ -4,6 +4,7 @@ local maiden = "org.hackerelite.base:plot.maiden-flight."
 local inquiry = "org.hackerelite.base:plot.inquiry."
 local tracer = "org.hackerelite.base:plot.tracer."
 local darwin = "org.hackerelite.base:plot.darwin."
+local jury = "org.hackerelite.base:plot.jury."
 local leader = "org.hackerelite.base:plot.leader."
 local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
@@ -186,6 +187,58 @@ local function finish_darwin(date, body)
     return true
 end
 
+local function jury_bank()
+    local address = {}
+    for chunk = 1, 4 do
+        local bytes = host.campaign_state_get("jury-bank-" .. chunk, 0)
+        for shift = 0, 40, 8 do
+            local byte = (bytes >> shift) & 255
+            if byte == 0 then return table.concat(address) end
+            address[#address + 1] = string.char(byte)
+        end
+    end
+    return table.concat(address)
+end
+
+local function finish_jury(date, body)
+    if not claims_assignment(body, 7, jury .. "assignment") then return false end
+    if host.campaign_state_get("jury-resolved", 0) ~= 0 then return true end
+    local id = host.campaign_state_get("jury-target", 0)
+    local person = id > 0 and host.campaign_person_text(id, "name") or ""
+    local home = person ~= "" and host.campaign_person_text(id, "home") or ""
+    local bank = jury_bank()
+    local slots = host.campaign_log_count(bank)
+    if home == "" or slots < 0 then
+        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        return true
+    end
+    local matched, wrong = false, false
+    for slot = 0, slots - 1 do
+        if host.campaign_log_integer(bank, slot, "type") == 2 and
+            host.campaign_log_integer(bank, slot, "suspicious") ~= 0 then
+            local endpoint = host.campaign_trace_log(bank, slot, 10)
+            if endpoint == home then
+                host.campaign_clear_suspicion(bank, slot)
+                matched = true
+                break
+            end
+            if endpoint ~= "" then wrong = true end
+        end
+    end
+    if not matched and not host.campaign_has_news(2, person, bank) then
+        local kind = wrong and "wrong-person" or "retry"
+        host.notice(0, arc, jury .. "employer", jury .. kind, jury .. kind .. "-details")
+        return true
+    end
+    host.publish_notice(host.notice(0, arc, jury .. "employer", jury .. "confirmed", jury .. "confirmed-details"))
+    local faith = host.campaign_program_version("faith")
+    if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
+    host.campaign_state_set("jury-resolved", 1)
+    host.complete_special(7, true, jury .. "receipt")
+    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 11)
+    return true
+end
+
 local function handle(date, recipient, body)
     local act = host.campaign_act()
     if act == 2 then
@@ -199,7 +252,7 @@ local function handle(date, recipient, body)
     end
     if act == 4 then
         if recipient == arunmor and (finish_tracer(date, body) or finish_leader(date, body)) then return true end
-        if recipient == arc and host.campaign_faction() == "arc" and finish_darwin(date, body) then return true end
+        if recipient == arc and host.campaign_faction() == "arc" and (finish_darwin(date, body) or finish_jury(date, body)) then return true end
     end
     local address = delivery_address(recipient, body)
     if not address then

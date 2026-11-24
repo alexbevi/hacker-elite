@@ -5,6 +5,7 @@
 #include "game/company_administrators.h"
 #include "game/game_date.h"
 #include "game/incoming_mail.h"
+#include "game/log_trace.h"
 #include "game/mission_board.h"
 #include "game/npc_connection.h"
 #include "game/npc_mission_dispatch.h"
@@ -358,6 +359,7 @@ struct PlotHosts {
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
+    bool campaignTraceEvidence = false;
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -1108,6 +1110,72 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
         hosts.push_back({"attachment_version", {}, Number, [attachedFile](auto) -> ScriptValue {
             return double(attachedFile().version);
+        }});
+    }
+    if (capabilities.campaignTraceEvidence) {
+        const auto logBank = [&](const ScriptValue &value) -> AccessLogBank * {
+            active();
+            if (!candidate.companyWorld) return nullptr;
+            auto &computers = candidate.companyWorld->computers;
+            auto entry = std::ranges::find(computers, std::get<std::string>(value), &SessionComputer::address);
+            return entry != computers.end() && entry->logs ? &*entry->logs : nullptr;
+        };
+        const auto logSlot = [&](const AccessLogBank *bank, const ScriptValue &value) {
+            const auto slot = integer(value);
+            require(bank && slot >= 0 && std::size_t(slot) < bank->entries().size(), "Unknown campaign log slot");
+            return std::size_t(slot);
+        };
+        hosts.push_back({"campaign_person_text", {Integer, String}, String, [&](auto args) -> ScriptValue {
+            active();
+            const auto *person = candidate.findPerson(positive(args[0]));
+            const auto &field = std::get<std::string>(args[1]);
+            if (field == "name") return person ? person->name : std::string{};
+            require(field == "home", "Unknown campaign person field");
+            const auto *home = person ? sceneHome(*person) : nullptr;
+            return home ? home->address : std::string{};
+        }});
+        hosts.push_back({"campaign_log_count", {String}, Integer, [logBank](auto args) -> ScriptValue {
+            const auto *bank = logBank(args[0]);
+            return bank ? std::int64_t(bank->entries().size()) : -1;
+        }});
+        hosts.push_back({"campaign_log_integer", {String, Integer, String}, Integer, [logBank, logSlot](auto args) -> ScriptValue {
+            const auto *bank = logBank(args[0]);
+            const auto slot = logSlot(bank, args[1]);
+            const auto &visible = bank->entries()[slot].visible;
+            const auto &field = std::get<std::string>(args[2]);
+            if (field == "type") return visible ? std::int64_t(visible->type) : 0;
+            require(field == "suspicious", "Unknown campaign log field");
+            return visible ? std::int64_t(visible->suspicious) : 0;
+        }});
+        hosts.push_back({"campaign_trace_log", {String, Integer, Integer}, String, [&, logBank, logSlot](auto args) -> ScriptValue {
+            const auto *bank = logBank(args[0]);
+            const auto slot = logSlot(bank, args[1]);
+            const auto &log = bank->entries()[slot].visible;
+            require(log.has_value(), "Cannot trace an invisible campaign log");
+            LogTraceRule rule(content, cancellation);
+            auto trace = rule.trace(candidate, log->source, std::get<std::string>(args[0]), log->date, integer(args[2]));
+            for (auto &edit : trace.banks) {
+                auto &computers = candidate.companyWorld->computers;
+                auto entry = std::ranges::find(computers, edit.address, &SessionComputer::address);
+                require(entry != computers.end() && entry->logs, "Campaign trace returned an unavailable log bank");
+                entry->logs = std::move(edit.bank);
+            }
+            return std::move(trace.endpoint);
+        }});
+        hosts.push_back({"campaign_clear_suspicion", {String, Integer}, Nil, [logBank, logSlot](auto args) -> ScriptValue {
+            auto *bank = logBank(args[0]);
+            const auto slot = logSlot(bank, args[1]);
+            bank->setSuspicious(slot, 0);
+            return {};
+        }});
+        hosts.push_back({"campaign_has_news", {Integer, String, String}, Boolean, [&](auto args) -> ScriptValue {
+            active();
+            const auto type = integer(args[0]);
+            const auto &first = std::get<std::string>(args[1]);
+            const auto &second = std::get<std::string>(args[2]);
+            return candidate.news && std::ranges::any_of(*candidate.news, [&](const auto &story) {
+                return story.type == type && story.data1 == first && story.data2 == second;
+            });
         }});
     }
     if (capabilities.specialDelivery) {
@@ -2054,7 +2122,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
         requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
         requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
-        requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18");
+        requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18") ||
+        requirements.contains("plot-reply-v19");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -2065,7 +2134,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool dataNotice = selected.requirements.contains("plot-reply-v18");
+    const bool traceEvidence = selected.requirements.contains("plot-reply-v19");
+    const bool dataNotice = traceEvidence || selected.requirements.contains("plot-reply-v18");
     const bool orderedNotices = dataNotice || selected.requirements.contains("plot-reply-v17");
     const bool acceptsCampaignProgram = orderedNotices || selected.requirements.contains("plot-reply-v16");
     const bool campaignContact = acceptsCampaignProgram || selected.requirements.contains("plot-reply-v15");
@@ -2112,7 +2182,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                          std::nullopt,
                                      .campaignContact = campaignContact,
                                      .orderedReplyNotices = orderedNotices,
-                                     .campaignDataNotice = dataNotice,
+                                     .campaignDataNotice = dataNotice, .campaignTraceEvidence = traceEvidence,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

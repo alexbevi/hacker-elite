@@ -636,6 +636,137 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyJuryReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                     const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto mission = *std::ranges::find(world.missions, std::optional<std::uint32_t>{7}, &SessionMission::specialMission);
+    const auto &bank = mission.links[0];
+    const auto &home = mission.links[1];
+    const auto person = world.findPerson(static_cast<PersonId>(*world.campaignState.get(baseCampaignOwner, "jury-target")))->name;
+    const auto relay = std::ranges::find_if(world.companyWorld->computers, [&](const auto &site) {
+        return site.address != bank && site.address != home && site.security.type == 2 && site.logs.has_value();
+    });
+    require(relay != world.companyWorld->computers.end(), "The jury fixture lacks a relay");
+    const auto relayAddress = relay->address;
+    const auto site = [](SessionState &state, std::string_view address) -> SessionComputer & {
+        return *std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
+    };
+    const auto logs = [&](SessionState &state, std::string_view address) -> AccessLogBank & { return *site(state, address).logs; };
+    const auto incident = world.date - 120;
+    const auto suspicious = [&](std::string source, std::int32_t type = 2) {
+        return AccessLog{incident, std::move(source), "Unrelated account", type, 9, {}};
+    };
+    const auto route = [&](SessionState &state, std::int32_t type) {
+        const auto original = AccessLog{incident, home, "Route", type, 0, {bank, {}, {}}};
+        auto marker = original;
+        marker.type = -1;
+        site(state, relayAddress).logs = AccessLogBank::restore({{marker, original}});
+    };
+    const SessionDraft claim{mission.contact, "Bank evidence", formatSessionText(content, "en", mission.description), {}};
+    const auto retry = [&](SessionState &candidate, std::string_view subject) {
+        const auto before = candidate;
+        require(runPlotReply(content, candidate, claim.to, claim).handled &&
+                    candidate.messages.size() == before.messages.size() + 1 && candidate.messages.back().subject.key == subject &&
+                    candidate.account == before.account && candidate.missions == before.missions && candidate.campaignState == before.campaignState &&
+                    candidate.worldSchedule == before.worldSchedule && candidate.randomSeed == before.randomSeed,
+                "A jury retry lost its feedback or advanced the assignment");
+    };
+    auto missing = world;
+    site(missing, home).name = "Unavailable home";
+    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable");
+    auto noEvidence = world;
+    site(noEvidence, bank).logs.emplace();
+    logs(noEvidence, bank).append(suspicious(home, 1));
+    logs(noEvidence, bank).append(suspicious(""));
+    noEvidence.news->push_back({world.date, 2, person, relayAddress, "Other bank"});
+    noEvidence.news->push_back({world.date, 2, "Other person", bank, "Other person"});
+    noEvidence.news->push_back({world.date, 0, person, bank, "News without an arrest"});
+    retry(noEvidence, "org.hackerelite.base:plot.jury.retry");
+
+    auto wrong = world;
+    site(wrong, bank).logs.emplace();
+    logs(wrong, bank).append(suspicious(relayAddress));
+    route(wrong, 4);
+    retry(wrong, "org.hackerelite.base:plot.jury.wrong-person");
+    require(logs(wrong, relayAddress).entries().front().visible->type == 4 &&
+                logs(wrong, bank).entries().front().visible->suspicious == 9,
+            "A failed jury trace lost its relay recovery or cleared the bank suspicion");
+    auto arrest = wrong;
+    arrest.news->push_back({world.date - 86400, 2, person, bank, "Matching arrest"});
+    require(runPlotReply(content, arrest, claim.to, claim).handled && arrest.account.balance == world.account.balance + mission.payment &&
+                logs(arrest, bank) == logs(wrong, bank) && arrest.progress->completedObjectives.contains(7),
+            "The matching arrest did not settle the jury claim independently of the trace");
+
+    auto both = claim;
+    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.darwin.assignment").message.text;
+    auto competing = world;
+    require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
+            "A jury claim ran before the resolved Darwin claim in the same reply");
+    site(world, bank).logs.emplace();
+    logs(world, bank).append(suspicious(home, 1));
+    logs(world, bank).append(suspicious(relayAddress));
+    logs(world, bank).append(suspicious(relayAddress));
+    route(world, 5);
+    world.setCampaignProgramVersion("faith", 0.5f);
+    world.uplinkRating = 6;
+    world.mail->uplinkScore = 85;
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not queue the jury reply");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto direct = before;
+    SessionRandom random(world.randomSeed);
+    const auto expected = world.date + 3600 * (2 + random.draw(0, 5));
+    require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
+                campaignEvent(direct, {4, 11}).date == expected &&
+                campaignEvent(direct, {4, 11}).sequence == before.worldSchedule->nextSequence,
+            "The jury reply changed the exact bulletin draw");
+
+    auto paid = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The jury reply published before world commit");
+    game.commitSecurity(paid);
+    const auto followup = campaignEvent(world, {4, 11});
+    const auto confirmation = std::ranges::find_if(world.messages, [](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:plot.jury.confirmed";
+    });
+    const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
+        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+    });
+    const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
+    const auto &bankLogs = logs(world, bank).entries();
+    require(world.account.balance == before.account.balance + mission.payment && world.progress->completedObjectives.contains(7) &&
+                world.mail->uplinkScore == before.mail->uplinkScore + difficulty &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore - difficulty &&
+                confirmation != world.messages.end() && promotion != world.messages.end() && confirmation->id < promotion->id &&
+                world.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 && world.campaignProgramVersion("faith") == 0.2f &&
+                std::ranges::none_of(world.missions, [&](const auto &row) { return row.id == mission.id; }) &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                bankLogs[0].visible->suspicious == 9 && bankLogs[1].visible->suspicious == 0 && bankLogs[1].original->suspicious == 0 &&
+                bankLogs[2].visible->suspicious == 9 && logs(world, relayAddress).entries().front().visible->type == 5 &&
+                world.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
+            "The jury settlement changed its first match, recovery, reward or parallel deadline");
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The jury settlement changed on reopen");
+    auto replay = *reopened.state();
+    require(runPlotReply(content, replay, claim.to, claim).handled && replay.sameWorld(world),
+            "A repeated jury claim published a second outcome");
+    game.publish(reopened, content);
+    auto &report = *game.state();
+    report.date = followup.date + 1;
+    report.worldNextUpdate = followup.date;
+    auto news = game.prepareWorldUpdate();
+    game.commitSecurity(news);
+    require(report.plotPhase == PlotScene{4, 11} && std::ranges::any_of(*report.news, [&](const auto &story) {
+                const auto *headline = std::get_if<SessionText>(&story.headline);
+                return story.type == 0 && story.date == report.date && headline && headline->key == "org.hackerelite.base:plot.jury.news-headline";
+            }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 11}; }),
+            "The saved jury bulletin did not publish once");
+}
+
 void verifyJuryScene(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                      const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -700,7 +831,9 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
         const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
         require(candidate.missions == world.missions && candidate.campaignProgramVersion("faith") == expected &&
                     candidate.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 &&
-                    hasDeadline(schedule, 11, bulletin, sequence) && hasDeadline(schedule, 3, next, sequence + 1) &&
+                    std::ranges::any_of(schedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 11} && event.date == bulletin && event.sequence == sequence;
+                    }) && hasDeadline(schedule, 3, next, sequence + 1) &&
                     candidate.randomSeed == random.state(),
                 "The non-ARC jury scene changed its Faith floor or deadline order");
     }
@@ -769,8 +902,10 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
             "The saved jury deadline did not issue the assignment and queue its successor");
     checkAssignment(world, static_cast<PersonId>(*selected), assignmentLive->links.front());
     game.save(storage, content);
-    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The jury targets, links or deadline changed on reopen");
+    game.publish(saved, content);
+    verifyJuryReply(game, content, storage, reader);
 }
 
 void verifyLeaderReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -3026,7 +3161,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through the Act 4 jury assignment passed\n";
+            std::cout << "Shipped campaign from generated first save through the Act 4 jury bulletin passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

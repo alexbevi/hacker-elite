@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v18`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v19`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -1020,6 +1020,47 @@ It stages a Player notice with `player` and positive unsigned 32-bit `units`
 arguments in the body. It returns an ordinary notice ID, including for use
 with `publish_notice`. Runtime v426 adds the host.
 [Native Darwin reply](../evidence/ordinary-missions.md#darwin-delivery-reply)
+
+#### ARC's jury reply
+
+During Act 4, an ARC ally claims objective 7 by including its captured
+description or current English catalog description in a reply to
+`internal@ARC.net`. Darwin has priority if both descriptions appear. The
+handler consumes a resolved claim without checking the evidence again.
+
+The base rule resolves the saved person, personal computer and bank. Missing
+facts produce the compatibility notice. It reads visible physical slots in the
+bank computer's log, in order. For each type-2 connection with nonzero
+suspicion it traces the source at skill 10 using the entry's date. The first
+trace that reaches the person's home clears suspicion in that bank slot and
+its original. The other slots retain their suspicion. Relay recoveries from
+the selected trace rule persist even if the claim is unsuccessful.
+
+Without a matching trace, a type-2 arrest story with both the raw person name
+and bank address also qualifies and leaves the bank flags alone. The rule
+checks the saved archive without a date cutoff. With neither form of evidence
+it sends one of two retries. A trace reaching a different address receives
+the wrong-person reply. An unresolved trace or absent incident receives the
+insufficient-evidence reply.
+
+The success notice precedes settlement of any active assignment at its saved
+payment and difficulty. Uplink score rises and Neuromancer score falls. The
+rule sets `jury-resolved`, lowers known Faith by 1.0 with a 0.2 minimum, and
+queues scene 11 after 2 to 7 drawn hours. The confirmation and progression
+also run when there is no assignment to pay.
+
+`plot-reply-v19` inherits version 18 in runtime v429 and adds these hosts.
+
+| Host | Result |
+| --- | --- |
+| `campaign_person_text(person, field)` | Read the raw `name` or matching personal computer's `home` address by person ID. Return empty text when the fact is missing. |
+| `campaign_log_count(address)` | Return the computer log's physical slot count or -1 if unavailable. |
+| `campaign_log_integer(address, slot, field)` | Read visible `type` or `suspicious` at a zero-based slot. A hole has neither fact and returns zero. |
+| `campaign_trace_log(address, slot, skill)` | Trace the visible entry using the selected [log-trace rule](logs.md#passive-log-lookup) and stage recovered banks. Return the endpoint or empty text. |
+| `campaign_clear_suspicion(address, slot)` | Set visible and original suspicion to zero at the specified visible slot. |
+| `campaign_has_news(type, data1, data2)` | Test exact raw fields of a saved news item. |
+
+[Native evidence and bulletin](../evidence/ordinary-missions.md#arc-jury-reply)
 
 #### Arunmor's controlled test reply
 

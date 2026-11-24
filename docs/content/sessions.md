@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v39` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 2, 4, 5, 7, 8, 10, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 2, 4, 5, 7, 8, 10, 11, 13 and 14, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -673,12 +673,13 @@ to the bank and home, in that order. It grants no access codes. The base
 provider stores the selected person ID as `jury-target` and the bank's raw
 address bytes as `jury-bank-1` through `jury-bank-4` under
 `org.hackerelite.base`. These retain the selected evidence
-independently of the assignment. Its reply remains open.
+independently of the assignment for the [reply](mail.md#arcs-jury-reply).
 
 For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
 known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
 successful paths queue scene 3 four days later plus a draw of 0 to 11 hours.
-Scenes 3 and 11 remain pending.
+Scene 11 advances the phase and publishes the arrest of Arunmor's technical
+director as type-0 news. It draws no successor. Scene 3 remains pending.
 
 `plot-scene-v39` inherits version 38 in runtime v428. It adds these hosts.
 

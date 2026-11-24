@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 8 or scene == 10 or scene == 13 or scene == 14)) or
+        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 5 or scene == 7 or scene == 8 or scene == 10 or scene == 11 or scene == 13 or scene == 14)) or
         (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -520,6 +520,12 @@ local function run(date, act, scene)
         host.set_campaign_phase(4, 10)
         local darwin = "org.hackerelite.base:plot.darwin."
         host.news(0, darwin .. "news-headline", darwin .. "news-details")
+        return nil
+    end
+    if act == 4 and scene == 11 then
+        host.set_campaign_phase(4, 11)
+        local jury = "org.hackerelite.base:plot.jury."
+        host.news(0, jury .. "news-headline", jury .. "news-details")
         return nil
     end
     if act == 4 and scene == 13 then
