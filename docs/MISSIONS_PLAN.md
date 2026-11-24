@@ -85,6 +85,9 @@ and [financial missions](evidence/financial-missions.md).
   matches their admission, paired log flags and counters. The
   [detection replay](evidence/session-start-date.md#matching-detection-deletion-news-and-the-admin-reset)
   checks the earlier admin resets and deletion report in order.
+  The [combined security replay](evidence/session-start-date.md#matching-attempt-detection-and-counter-rollover)
+  carries the three attempts' generated logs and deletion flag through
+  detection, confirmation, the four recent-hack callbacks and the save.
   The [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
   replays the ambient file and log requests across all sweeps. The
   [matched background banks](evidence/session-start-date.md#matching-retail-background-file-and-log-banks)

@@ -1365,8 +1365,9 @@ the synthetic word list and the base rule's username draw order. The
 existing board entries kept their order and fields. The
 [shared session replay](#matching-retail-npc-grants-and-queue-carryover)
 also executes these three attempts in order and carries their results
-through the subsequent NPC callbacks. Growth, generation and security
-still need to produce their inputs in the full opening replay.
+through the subsequent NPC callbacks. The
+[security replay](#matching-attempt-detection-and-counter-rollover) follows
+their generated logs through confirmation and monthly rollover.
 
 #### Matching detection, deletion news and the admin reset
 
@@ -1423,8 +1424,35 @@ offer counts. The probe checked that the prepared update left the live
 state untouched until commit. Each overdue standalone update ran a second
 sweep under the Linux scheduler rule and advanced the stored deadline
 twice by eight hours. The consumed row produced one result across both
-passes. The retail macOS update ran one sweep. Complete NPC route effects
-and other breach inputs still need a matched replay.
+passes. The retail macOS update ran one sweep.
+
+#### Matching attempt detection and counter rollover
+
+The combined standalone replay joins the attempt, detection, confirmation
+and counter captures by target and warm-up sweep. It uses each callback's
+recorded date. The independent captures differ by up to one second on
+the attempt log dates. The shared state retains the log date produced
+by its attempt.
+
+The replay ran the public `GameSession::prepareSecurityReset` command on
+checkpoints of that state. Each command received the type-2 log with the
+original Agent and date from `prepareNpcMissionAttempt`. Detection changed
+both copies from suspicion 1 to 2 and reset the target's admin credential.
+The deletion produced one Customer report, consumed the format flag and
+kept the empty 132-slot bank. Confirmation advanced both copies to 3 and
+incremented each target's recent and current-period counts once. The six
+security commands used the captured action gates and draw results, including
+the base pack's extra discarded password draw for each detection. Each
+commit matched its prepared snapshot. The resulting logs, accounts, banks,
+news and counters fed the subsequent steps of the shared replay.
+
+The first confirmation fed the March 1 recent-hack rollover in the same
+sweep. The deletion target moved from `(1, 1, 0)` to `(1, 0, 1)` in
+recent, current-period, previous-period order. All four recent-hack callbacks
+matched the captured nonzero counters and successor deadlines without draws.
+The final save round trip retained the three confirmed log pairs, counters,
+reports and pending attempt. Other opening callbacks still need to generate
+the input world and its full event stream.
 
 #### Comparing housekeeping and interest during warm-up
 
