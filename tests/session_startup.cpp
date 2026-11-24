@@ -630,7 +630,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     auto staged = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The ARC investigation published before commit");
     game.commitSecurity(staged);
-    require(world.plotPhase == PlotScene{3, 4} && world.plotVersionsPublished &&
+    require(world.plotPhase == PlotScene{3, 4} && world.hasCampaignVersionReport() &&
                 std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, true); }) &&
                 world.worldSchedule->pendingPlots.size() == 1 && world.worldSchedule->pendingPlots.front().act == 4 &&
                 world.worldSchedule->pendingPlots.front().scene == 1,
@@ -679,7 +679,7 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     auto staged = game.prepareWorldUpdate();
     require(world.sameWorld(before), "Arunmor findings published before commit");
     game.commitSecurity(staged);
-    require(world.plotPhase == PlotScene{3, 3} && world.plotVersionsPublished &&
+    require(world.plotPhase == PlotScene{3, 3} && world.hasCampaignVersionReport() &&
                 std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, open); }) &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {3, 4}).date > world.date,
             "Scheduled Arunmor findings lost the bulletin, report unlock or scene 4");
@@ -698,7 +698,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     world.worldNextUpdate = deadline.date - 1;
     auto exact = game.prepareWorldUpdate();
     game.commitSecurity(exact);
-    require(!world.plotVersionsPublished && campaignEvent(world, {3, 2}) == deadline,
+    require(!world.hasCampaignVersionReport() && campaignEvent(world, {3, 2}) == deadline,
             "The report opened on its equal-date tick");
 
     world.date = deadline.date + 1;
@@ -734,7 +734,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
         checkNews(candidate);
         require(candidate.news->size() == before.news->size() + 2, "The version scene changed unrelated news");
         if (missingService) {
-            require(!candidate.plotVersionsPublished && candidate.randomSeed == before.randomSeed &&
+            require(!candidate.hasCampaignVersionReport() && candidate.randomSeed == before.randomSeed &&
                         schedule.nextSequence == sequence && schedule.pendingPlots.empty() &&
                         candidate.messages.size() == before.messages.size() + 1 &&
                         candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
@@ -743,7 +743,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
             SessionRandom random(before.randomSeed);
             const auto successor = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
             const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 3}}, &WorldEvent::plot);
-            require(candidate.plotVersionsPublished && candidate.randomSeed == random.state() &&
+            require(candidate.hasCampaignVersionReport() && candidate.randomSeed == random.state() &&
                         schedule.pendingPlots.empty() && next != schedule.events.end() &&
                         next->date == successor && next->sequence == sequence,
                     "The report did not unlock with its one-draw successor");
@@ -756,7 +756,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     require(world.sameWorld(before), "The report or its stories published before commit");
     game.commitSecurity(staged);
     checkNews(world);
-    require(world.plotVersionsPublished && world.worldSchedule->pendingPlots.empty() &&
+    require(world.hasCampaignVersionReport() && world.worldSchedule->pendingPlots.empty() &&
                 campaignEvent(world, {3, 3}).date > world.date,
             "Scheduled publication lost the version report or its successor");
     game.save(storage, content);
@@ -2078,7 +2078,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                          customOpening.profile, customStart);
         require(restoredOpening.sameWorld(customOpening) &&
                     restoredOpening.campaignProgramVersion("survey") == 3.25f &&
-                    !restoredOpening.campaignProgramVersion("revelation"),
+                    !restoredOpening.campaignProgramVersion("revelation") &&
+                    restoredOpening.campaignVersionReport.size() == 1 &&
+                    restoredOpening.campaignVersionReport.front().program == "survey" &&
+                    restoredOpening.campaignVersionReport.front().label.key == "org.example.opening-deadlines:sample.text",
                 "The custom version did not survive scene dispatch and save/reload");
         plotInput.campaignState.set("org.example.opening-deadlines", "skip", 1);
         const auto noScene = prepareOpeningPlot(customStart, plotInput);

@@ -483,8 +483,9 @@ drawn hour from 0 through 11.
 `plot-scene-v15` and `plot-reply-v7` inherit their previous contracts and
 add these hosts. `campaign-program-versions-v1` allows any program ID
 using 1–64 ASCII letters, digits, periods, underscores or hyphens.
-The registry can hold up to 64 entries. Earlier scene and reply providers
-accept `revelation` and `faith`. Opening version 4 uses the same hosts.
+The session registry can hold up to 64 entries. Campaign callbacks share
+these IDs. Earlier scene and reply providers accept `revelation` and `faith`.
+Opening version 4 uses the same hosts.
 
 | Host | Result |
 | --- | --- |
@@ -507,8 +508,15 @@ and Lua-owned initial versions.
 
 `plot-scene-v34` inherits version 33 and adds `publish_version_report(address) -> boolean`.
 It returns false for an address outside the canonical Uplink Internal Services
-role. In an initialized campaign it stages the report unlock on that service.
-Body 123 retains the unlock. Earlier bodies restore the report closed.
+role. In an initialized campaign it publishes the report on that service.
+
+A provider with `campaign-version-report-v1` stages up to four ordered rows
+using `version_report_row(program, label_key)`. The program is an ID in the
+named registry and the label is a qualified catalog key. Publication requires
+at least one row. Each entry displays the current version or Unknown.
+The base scene publishes Faith followed by Revelation. Body 127 stores report
+rows. The reader maps the older Body 123 unlock to those original two rows.
+Runtime v419 adds the row selection host.
 
 Act 3 scene 2 publishes the Arunmor research story before the story announcing
 the report. It resolves the Uplink service by its raw computer name and unlocks
@@ -1730,7 +1738,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 126. Body 126 stores [named campaign
+conversion accepts bodies 1 through 127. Body 127 stores
+[Lua-selected report rows](#publishing-the-program-version-report). Body 126 stores [named campaign
 program versions](#campaign-program-versions). Body 125 stores faction in the
 expanded [pack-owned campaign state](#pack-owned-campaign-state) introduced
 by Body 124. Body 123 retains the [program version

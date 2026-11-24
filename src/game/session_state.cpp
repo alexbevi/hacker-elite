@@ -26,7 +26,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.campaignPrograms, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
-                        s.campaignState, s.plotVersionsPublished, s.plotAgents,
+                        s.campaignState, s.campaignVersionReport, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -364,6 +364,11 @@ void SessionState::setCampaignProgramVersion(std::string_view name, float versio
     require(campaignPrograms->size() < maxCampaignPrograms || campaignPrograms->contains(name));
     campaignPrograms->insert_or_assign(std::string(name), version);
 }
+const std::vector<SessionState::CampaignVersionRow> &SessionState::legacyCampaignVersionReport() {
+    static const std::vector<CampaignVersionRow> rows{{"faith", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.faith", {}}},
+            {"revelation", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}}};
+    return rows;
+}
 void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
@@ -376,7 +381,14 @@ void SessionState::validate(const ContentSet &content) const {
     }
     if (plotPhase)
         require(campaignPrograms && (plotPhase->act == 0) == (plotPhase->scene == 0));
-    require(!plotVersionsPublished || campaignPrograms.has_value());
+    require(campaignVersionReport.size() <= maxCampaignVersionRows &&
+            (campaignVersionReport.empty() || campaignPrograms.has_value()));
+    for (const auto &row : campaignVersionReport) {
+        require(validPlotRole(row.program) &&
+                !row.label.key.empty() && row.label.key.size() <= 255 && row.label.arguments.empty() &&
+                row.label.references.empty());
+        require(text(formatSessionText(content, "en", row.label), 127));
+    }
     require(!plotRecoveryGate || campaignPrograms.has_value());
     if (plotVictory) {
         require(campaignPrograms.has_value());

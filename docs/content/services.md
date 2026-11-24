@@ -103,8 +103,9 @@ report as the sixth item in the authenticated Uplink Internal Services menu.
 The selected `campaign.versions.read` permission defaults to security level 10.
 An open Internal Services main menu refreshes on publication.
 
-[RemoteComputerPage](../../src/app/remote_computer.cpp) reads the saved versions
-on each entry and shows Faith first, then Revelation, both to one decimal place.
+[RemoteComputerPage](../../src/app/remote_computer.cpp) reads the saved rows
+and their current versions on each entry. It formats the values to one decimal
+place. The base scene chooses Faith first and Revelation second.
 The caption reveals over two seconds. Close and Escape return to the same
 connection and principal. The `remote.internal.versions.*` entries provide the
 report's text. [Native page](../evidence/ordinary-missions.md#act-3-services-update)

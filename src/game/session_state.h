@@ -602,7 +602,15 @@ struct SessionState {
     void setCampaignProgramVersion(std::string_view name, float version);
     std::optional<PlotScene> plotPhase{};
     CampaignState campaignState;
-    bool plotVersionsPublished = false;
+    struct CampaignVersionRow {
+        std::string program;
+        SessionText label;
+        bool operator==(const CampaignVersionRow &) const = default;
+    };
+    static constexpr std::size_t maxCampaignVersionRows = 4;
+    static const std::vector<CampaignVersionRow> &legacyCampaignVersionReport();
+    std::vector<CampaignVersionRow> campaignVersionReport;
+    bool hasCampaignVersionReport() const { return !campaignVersionReport.empty(); }
     std::optional<SessionCampaignVictory> plotVictory{};
     std::optional<bool> plotRecoveryGate{};
     std::map<std::string, PersonId, std::less<>> plotAgents;

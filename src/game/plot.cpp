@@ -125,7 +125,7 @@ void appendCampaignProgramHosts(std::vector<ScriptHostFunction> &hosts, SessionS
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     require(state.worldSchedule && !state.campaignPrograms &&
                 !state.plotPhase && !state.plotVictory && !state.plotRecoveryGate && !state.plotInfectionAttempts &&
-                !state.plotVersionsPublished && state.worldSchedule->pendingPlots.empty(),
+                !state.hasCampaignVersionReport() && state.worldSchedule->pendingPlots.empty(),
             "Plot opening requires the new world's schedule");
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -467,13 +467,26 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return candidate.plotPhase ? std::int64_t(candidate.plotPhase->scene) : -1;
         }});
     }
+    std::vector<SessionState::CampaignVersionRow> versionRows;
     if (capabilities.publishVersionReport) {
-        hosts.push_back({"publish_version_report", {String}, Boolean, [&](auto args) -> ScriptValue {
+        const bool namedRows = content.behavior(behavior).requirements.contains("campaign-version-report-v1");
+        if (namedRows) {
+            hosts.push_back({"version_report_row", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                active();
+                const auto &program = std::get<std::string>(args[0]);
+                require(validPlotRole(program) && versionRows.size() < SessionState::maxCampaignVersionRows,
+                        "Invalid campaign version report row");
+                versionRows.push_back({program, sceneText(args[1], 127)});
+                return {};
+            }});
+        }
+        hosts.push_back({"publish_version_report", {String}, Boolean, [&, namedRows](auto args) -> ScriptValue {
             active();
             const auto &address = std::get<std::string>(args[0]);
             if (!candidate.findComputer(address) || !candidate.isInternalServices(address)) return false;
             require(candidate.campaignPrograms.has_value(), "Version report requires an initialized campaign");
-            candidate.plotVersionsPublished = true;
+            require(!namedRows || !versionRows.empty(), "Version report requires at least one row");
+            candidate.campaignVersionReport = namedRows ? versionRows : SessionState::legacyCampaignVersionReport();
             return true;
         }});
     }

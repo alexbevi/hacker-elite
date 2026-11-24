@@ -744,7 +744,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation : remoteComputerOperations(
-                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
+                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);
                 _nextAuthentication.emplace(std::move(*authentication));
@@ -780,7 +780,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::Help;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadCampaignVersions &&
                      _computer->isMainMenu() && destination() == "internal-services" &&
-                     _session->state()->plotVersionsPublished) {
+                     _session->state()->hasCampaignVersionReport()) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::CampaignVersions);
                 _effect = Effect::CampaignVersions;
             } else if (permitted && *_remoteOperation == RemoteOperation::ExchangeGateway &&
@@ -850,7 +850,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation : remoteComputerOperations(
-                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
+                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
             }
@@ -941,7 +941,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (const auto *principal=_session->remotePrincipal()) {
             RemoteMenuAccess access{*principal,{}};
             for (const auto operation:remoteComputerOperations(
-                     *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->plotVersionsPublished))
+                     *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
         }
@@ -1718,7 +1718,7 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, cons
         throw std::logic_error("Remote menu requires its current authenticated computer");
     RemoteMenuAccess access{*principal, {}};
     const auto operations = entry == RemoteComputerPage::Entry::Administration
-        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind, state.plotVersionsPublished);
+        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind, state.hasCampaignVersionReport());
     for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
     return access;
 }
@@ -3620,8 +3620,8 @@ void Desktop::serviceSecurity() {
                         _service = std::move(notice);
                         _service->start();
                         replacement.commit();
-                    } else if (change.dispatchesWorld() && after->plotVersionsPublished &&
-                               !_session->state()->plotVersionsPublished && _computer && _computer->isMainMenu() &&
+                    } else if (change.dispatchesWorld() && after->hasCampaignVersionReport() &&
+                               !_session->state()->hasCampaignVersionReport() && _computer && _computer->isMainMenu() &&
                                destination() == "internal-services" && _session->remotePrincipal()) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
                         auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,

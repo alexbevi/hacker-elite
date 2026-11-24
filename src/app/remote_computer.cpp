@@ -164,7 +164,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           administration(entry == Entry::Administration),
           campaignVersions(entry == Entry::CampaignVersions),
           security(entry == Entry::Security),
-          showVersions(kind == RemoteComputerKind::Uplink && !administration && snapshot.plotVersionsPublished),
+          showVersions(kind == RemoteComputerKind::Uplink && !administration && snapshot.hasCampaignVersionReport()),
           accessEpoch(administration || security ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
@@ -351,17 +351,20 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         reference = false;
         label("campaign-versions-title", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
         label("campaign-versions-subtitle", prepare("versions.subtitle", RemoteTextStyle::Subtitle, {80, 93, 350, 20}));
-        const auto version = [&](std::string_view name, std::optional<float> value, int y) {
-            const auto key = "versions." + std::string(name);
-            label("campaign-versions-" + std::string(name) + "-label",
-                prepare(key, RemoteTextStyle::Subtitle, {90, y, 155, 25}));
+        const int rowSpacing = snapshot.campaignVersionReport.size() > 2 ? 26 : 56;
+        for (std::size_t index = 0; index < snapshot.campaignVersionReport.size(); ++index) {
+            const auto &row = snapshot.campaignVersionReport[index];
+            const auto button = "campaign-versions-row-" + std::to_string(index);
+            const auto y = 145 + rowSpacing * static_cast<int>(index);
+            label(button + "-label", prepareRemoteText(shared->data, shared->assets->fonts,
+                formatSessionTextSelection(*shared->content, shared->locale, row.label),
+                RemoteTextStyle::Subtitle, {90, y, 155, 25}, reference));
+            const auto value = snapshot.campaignProgramVersion(row.program);
             const auto formatted = value ? shared->content->catalogs().format(shared->locale,
                 std::string(prefix) + "versions.value", {{"version", double(*value)}}) : lookup("versions.unknown");
-            label("campaign-versions-" + std::string(name), prepareRemoteText(shared->data, shared->assets->fonts,
+            label(button, prepareRemoteText(shared->data, shared->assets->fonts,
                 formatted, RemoteTextStyle::Subtitle, {260, y, 175, 25}, reference));
-        };
-        version("faith", snapshot.campaignProgramVersion("faith"), 145);
-        version("revelation", snapshot.campaignProgramVersion("revelation"), 201);
+        }
         revealedBody = lookup("versions.body");
         (void)prepareRemoteText(shared->data, shared->assets->fonts, revealedBody, RemoteTextStyle::Body, versionReportBody, reference);
         auto empty = revealedBody;

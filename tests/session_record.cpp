@@ -1550,6 +1550,17 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                 !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
+    auto legacyReport = plotBody;
+    legacyReport["version"] = 123;
+    legacyReport["state"]["plot_versions_published"] = true;
+    const auto restoredReport = decodeSessionRecord(wireFrame(legacyReport), state.profile, content);
+    require(restoredReport.campaignVersionReport == SessionState::legacyCampaignVersionReport(),
+            "The legacy report unlock did not restore the original rows");
+    const auto reportBytes = encodeSessionRecord(restoredReport, content);
+    const auto report = Json::parse(reportBytes.begin() + 8, reportBytes.end() - 4);
+    require(report["version"] == 127 && !report["state"].contains("plot_versions_published") &&
+                decodeSessionRecord(reportBytes, state.profile, content).sameWorld(restoredReport),
+            "The saved report did not replace its legacy unlock with explicit rows");
     auto multiple = plot;
     multiple.worldSchedule->insertPlotScene(*state.loanInterestNext, {2, 3});
     const auto dormant = multiple.worldSchedule->pendingPlots;

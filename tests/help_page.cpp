@@ -122,7 +122,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (!newsMode && test == "default") {
             state.setCampaignProgramVersion("faith", 0.2f);
             state.setCampaignProgramVersion("revelation", 1.0f);
-            state.plotVersionsPublished = true;
+            state.campaignVersionReport = SessionState::legacyCampaignVersionReport();
         }
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -361,8 +361,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         button(reportRow)->bounds.y < button("menuscreentext 5 12 128.185.0.8")->bounds.y,
                     "The report is outside its fifth-index position in the authenticated menu");
             click(reportRow);
-            const auto faith = button("campaign-versions-faith");
-            const auto revelation = button("campaign-versions-revelation");
+            const auto faith = button("campaign-versions-row-0");
+            const auto revelation = button("campaign-versions-row-1");
             require(faith->caption == "Version 0.2" && revelation->caption == "Version 1.0" &&
                         faith->bounds.y < revelation->bounds.y && !desktop.buttons().get(reportRow) &&
                         button("campaign-versions-message")->caption.empty(),
@@ -373,9 +373,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(1000);
             require(!desktop.buttons().contains(faith) && session.remotePrincipal() && *session.remotePrincipal() == principal,
                     "Closing the report displaced the authenticated principal");
-            session.state()->setCampaignProgramVersion("faith", 0.4f);
+            session.state()->setCampaignProgramVersion("survey", 0.4f);
+            session.state()->campaignVersionReport = {
+                {"survey", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}},
+                {"faith", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.faith", {}}},
+                {"unknown", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}}
+            };
             click(reportRow);
-            require(button("campaign-versions-faith")->caption == "Version 0.4", "Reopening the report kept a stale version");
+            require(button("campaign-versions-row-0")->caption == "Version 0.4" &&
+                        button("campaign-versions-row-0-label")->caption == "Revelation" &&
+                        button("campaign-versions-row-1")->caption == "Version 0.2" &&
+                        button("campaign-versions-row-2")->bounds.y + 25 <= button("campaign-versions-message")->bounds.y,
+                    "Reopening did not show the selected row, catalog label and current version");
             key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             advance(1000);
             require(desktop.buttons().get(reportRow) && !desktop.buttons().get("campaign-versions-close") &&
