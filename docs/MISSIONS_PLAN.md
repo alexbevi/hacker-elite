@@ -185,7 +185,9 @@ Both outcomes schedule the scene 4 bulletin about ARC Internal Services.
 [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin to ARC
 allies and advances Revelation for other players. The [delivery reply](content/mail.md#darwin-delivery-reply)
 settles objective 6 from the saved delivery bank. Both paths can publish the
-scene 10 bulletin. Finish later submissions and the remaining campaign scenes.
+scene 10 bulletin. [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
+issues Arunmor's controlled test from the existing File Server. Finish its
+reply and follow-ups, later submissions and the remaining campaign scenes.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

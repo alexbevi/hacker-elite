@@ -634,6 +634,114 @@ void verifyTracerExpiry(const ContentSet &content, const SessionState &world, bo
             "Tracer expiry changed Faith or the deadline draw without a removed offer");
 }
 
+void verifyLeaderIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                       const Resources::Reader &reader) {
+    auto &world = *game.state();
+    const auto deadline = campaignEvent(world, {4, 2});
+    const auto named = [&](std::string_view name) {
+        const auto found = std::ranges::find(world.companyWorld->computers, name, &SessionComputer::name);
+        require(found != world.companyWorld->computers.end(), "The leader fixture lacks an Arunmor site");
+        return found->address;
+    };
+    const auto target = named("Arunmor Internal Services Machine");
+    const auto source = named("Arunmor File Server");
+    const auto locateOffer = [](const SessionState &state) {
+        return std::ranges::find_if(state.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 2; });
+    };
+    const auto verifyMission = [&](const SessionState &state, const SessionMission &mission) {
+        require(mission.specialMission == 2 && mission.difficulty == 10 && mission.payment == 30000 &&
+                    mission.contact == "internal@Arunmor.net" && mission.contactTerms && mission.contactTerms->maximumPayment == 33000 &&
+                    mission.links == std::vector{target, source} && mission.codes.size() == 1 && mission.codes.front().address == source,
+                "The leader assignment has incorrect terms or access grants");
+        const auto code = parseAccessCode(mission.codes.front().value);
+        require(code && code->hasName && code->code == "takemetoyourleader" &&
+                    state.findComputer(source)->records.first("Name", code->key) &&
+                    mission.details.arguments == MessageArguments{{"computer", "Arunmor Internal Services Machine"}, {"target", target},
+                        {"source_computer", "Arunmor File Server"}, {"source", source}, {"login", std::string(code->key)},
+                        {"password", "takemetoyourleader"}, {"contact", mission.contact}},
+                "The leader assignment lost its issued account or briefing");
+    };
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(campaignEvent(world, {4, 2}) == deadline && locateOffer(world) == world.missionBoard->offers.end(),
+            "The leader assignment ran at its equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto sequence = world.worldSchedule->nextSequence;
+    const auto run = [&](SessionState &candidate) {
+        auto schedule = std::move(*candidate.worldSchedule);
+        candidate.worldSchedule.reset();
+        (void)schedule.detachDue(candidate.date);
+        (void)runPlotScene(content, candidate, schedule, {4, 2}, {});
+        require(candidate.plotPhase == PlotScene{4, 2}, "The leader assignment did not set its phase");
+        return schedule;
+    };
+    for (const auto &missingSite : {target, source}) {
+        auto missing = world;
+        std::ranges::find(missing.companyWorld->computers, missingSite, &SessionComputer::address)->name = "Unavailable Arunmor site";
+        const auto schedule = run(missing);
+        require(missing.hosts == world.hosts && missing.missions == world.missions && missing.missionBoard == world.missionBoard &&
+                    missing.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
+                    missing.messages.size() == world.messages.size() + 2 &&
+                    missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                    missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                "Missing Arunmor infrastructure did not stop the leader scene before deposit and draws");
+    }
+    const auto payload = FileData{"Revelation", 2, 3, 0, 0, 1.0f, 0};
+    for (const int faction : {-1, 0, 1}) {
+        auto candidate = world;
+        candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        const bool direct = faction == 1;
+        const auto oldBank = *candidate.findHost(source)->files;
+        const auto schedule = run(candidate);
+        SessionRandom random(world.randomSeed);
+        std::string login = "tempaaaa";
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+        const auto offer = locateOffer(candidate);
+        const auto assignment = std::ranges::find(candidate.missions, std::optional<std::uint32_t>{2}, &SessionMission::specialMission);
+        require((offer != candidate.missionBoard->offers.end()) != direct && (assignment != candidate.missions.end()) == direct,
+                "Leader assignment went to the wrong owner for the selected faction");
+        const auto &mission = direct ? *assignment : offer->mission;
+        verifyMission(candidate, mission);
+        const auto &files = *candidate.findHost(source)->files;
+        require(candidate.hosts.size() == world.hosts.size() && candidate.companyWorld->computers.size() == world.companyWorld->computers.size() &&
+                    std::ranges::any_of(files.entries(), [&](const auto &entry) { return entry && entry->data == payload; }) &&
+                    std::ranges::all_of(oldBank.entries(), [&](const auto &entry) { return !entry || (files.find(entry->id) && *files.find(entry->id) == *entry); }) &&
+                    mission.codes.front().value == userIdAccessCode(login, "takemetoyourleader") &&
+                    (std::ranges::find(candidate.codes, mission.codes.front()) != candidate.codes.end()) == direct,
+                "The leader scene replaced its server, changed prior files or granted access at the wrong time");
+        auto expected = world.worldSchedule->pendingPlots;
+        if (!direct) {
+            require(offer->minimumRating == 10 && offer->acceptRating == 99, "Leader offer lost the native rank gates");
+            expected.push_back({world.date + 7 * 86400 + 3600 * random.draw(0, 1), sequence, 4, 14});
+        }
+        expected.push_back({world.date + 4 * 86400 + 3600 * random.draw(0, 4), sequence + (direct ? 0 : 1), 4, 8});
+        std::ranges::sort(expected, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+        require(candidate.randomSeed == random.state() && schedule.pendingPlots == expected,
+                "The leader scene changed the conditional deadline order or RNG");
+    }
+    auto full = world;
+    FileBank filled(2);
+    require(filled.insert({"Existing file", 1, 2}).has_value(), "Could not fill the leader delivery bank");
+    std::ranges::find(full.hosts, source, &SessionHost::address)->files = filled;
+    (void)run(full);
+    require(full.findHost(source)->files == filled && locateOffer(full) != full.missionBoard->offers.end(),
+            "A full bank damaged an existing file or suppressed the native offer");
+
+    const auto before = world;
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The leader scene published its payload or offer before commit");
+    game.commitSecurity(staged);
+    const auto offer = locateOffer(world);
+    require(offer != world.missionBoard->offers.end() && world.plotPhase == PlotScene{4, 2}, "The saved leader deadline did not issue the offer");
+    verifyMission(world, offer->mission);
+    game.save(storage, content);
+    const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "Leader terms, payload or parallel deadlines changed on reopen");
+}
+
 void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
@@ -760,6 +868,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
                     headline->key == "org.hackerelite.base:plot.darwin.news-headline";
             }) && std::ranges::none_of(newsWorld.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 10}; }),
             "The durable Darwin deadline did not publish the intrusion bulletin");
+    verifyLeaderIssue(game, content, storage, reader);
 }
 
 void verifyDarwinIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -825,9 +934,11 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
         require(alternate.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 &&
                     alternate.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + 2.0f &&
                     alternate.missions == world.missions && alternate.hosts == world.hosts && alternate.randomSeed == random.state() &&
-                    alternateSchedule.pendingPlots == std::vector<PlotSceneEvent>{{second, sequence + 1, 4, 2}} &&
+                    alternateSchedule.pendingPlots.empty() &&
                     std::ranges::any_of(alternateSchedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 10} && event.date == first && event.sequence == sequence;
+                    }) && std::ranges::any_of(alternateSchedule.events, [&](const auto &event) {
+                        return event.plot == PlotScene{4, 2} && event.date == second && event.sequence == sequence + 1;
                     }),
                 "The non-ARC Darwin branch did not advance Revelation and save both deadlines in order");
     }
@@ -851,8 +962,11 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     SessionRandom random(factory.state.randomSeed);
     std::string login = "tempaaaa";
     for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+    const auto nextDate = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
     require(prepared.links[1] == factory.address && prepared.codes.front().value == userIdAccessCode(login, "darwin") &&
-                schedule.pendingPlots == std::vector<PlotSceneEvent>{{world.date + 4 * 86400 + 3600 * random.draw(0, 11), sequence, 4, 2}} &&
+                schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
+                    return event.plot == PlotScene{4, 2} && event.sequence == sequence && event.date == nextDate;
+                }) &&
                 crowded.randomSeed == random.state() && crowded.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
             "Darwin changed the account draws or scheduled the other faction's follow-up");
 
@@ -861,9 +975,8 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     require(world.sameWorld(before), "Darwin files or grants published before world commit");
     game.commitSecurity(assigned);
     const auto mission = checkAssignment(world, *before.findHost(address)->files);
-    require(world.plotPhase == PlotScene{4, 7} && std::ranges::any_of(world.worldSchedule->pendingPlots, [](const auto &event) {
-                return event.act == 4 && event.scene == 2;
-            }), "The world scheduler did not save the common Darwin successor");
+    require(world.plotPhase == PlotScene{4, 7} && campaignEvent(world, {4, 2}).date > world.date,
+            "The world scheduler did not save the common Darwin successor");
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "Darwin equipment, files or deadlines changed on reopen");
@@ -2671,7 +2784,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::Campaign) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
-            std::cout << "Shipped campaign from generated first save through Darwin settlement and bulletin passed\n";
+            std::cout << "Shipped campaign from generated first save through Act 4 scene 2 passed\n";
             return;
         }
         std::size_t agentsWithCodes = 0;

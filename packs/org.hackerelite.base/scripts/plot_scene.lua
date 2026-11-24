@@ -5,7 +5,8 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and (scene == 1 or scene == 4 or scene == 7 or scene == 10 or scene == 13)) or (scene == 1 and (act == 12 or act == 13))
+        (act == 4 and (scene == 1 or scene == 2 or scene == 4 or scene == 7 or scene == 10 or scene == 13)) or
+        (scene == 1 and (act == 12 or act == 13))
 end
 
 local inquiry = "org.hackerelite.base:plot.inquiry."
@@ -269,6 +270,29 @@ local function issue_tracer(date)
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
 end
 
+local function issue_leader(date)
+    host.set_campaign_phase(4, 2)
+    local target = host.campaign_computer_address("Arunmor Internal Services Machine")
+    local source = target ~= "" and host.campaign_computer_address("Arunmor File Server") or ""
+    if source == "" then
+        inquiry_unavailable()
+        inquiry_unavailable()
+        return
+    end
+    -- The assignment is still issued if the existing bank has no room.
+    host.try_delivery_program(source, "Revelation", 3, 1.0, 0)
+    local login, password = delivery_login(), "takemetoyourleader"
+    host.delivery_account(source, login, password, 3)
+    local leader = "org.hackerelite.base:plot.leader."
+    local direct = faction() == arunmor
+    host.issue_credentialed_program_delivery(2, 10, 30000, "internal@Arunmor.net", leader .. "employer",
+        leader .. "assignment", leader .. "briefing", target, source, login, password,
+        direct and "" or leader .. "overview", 10, 99)
+    host.special_contact_terms(2, 33000, leader .. "money", leader .. "target", leader .. "security")
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 14) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 8)
+end
+
 local function issue_darwin(date)
     host.set_campaign_phase(4, 7)
     if faction() == arc then
@@ -400,6 +424,10 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 1 then
         issue_tracer(date)
+        return nil
+    end
+    if act == 4 and scene == 2 then
+        issue_leader(date)
         return nil
     end
     if act == 4 and scene == 4 then

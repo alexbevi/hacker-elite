@@ -3786,6 +3786,32 @@ readable copies from issued fragments, duplicate and malformed indices, the
 full reward at 10 Gq, and publication of the 50 Gq claim and bulletin after
 reopening. The incoming-mail check uses a replacement's data report.
 
+<a id="arunmor-controlled-test"></a>
+In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene2`
+`0x0814ac80` calls `GenerateMission_TakeMeToYourLeader` `0x08148520`.
+The factory resolves Arunmor Internal Services first and the existing Arunmor
+File Server second. It publishes a compatibility notice for a missing site,
+then returns null and the caller publishes another. After resolving both, it
+passes Revelation with `Data::SetDetails(2, 3, 0, 0, 1.0, 0)` to
+`DataBank::PutData` `0x08112540`. That function returns false if it cannot
+place the file. The factory ignores the return and continues without growing
+or replacing the bank.
+
+The factory draws four `RandomNumber(26)` letters in reverse order for the
+`temp` suffix and adds the `takemetoyourleader` account with security 3.
+Objective 2 has difficulty 10, payments 30,000 and 33,000, listing rank 10
+and automatic acceptance rank 99. It grants the target link, File Server link
+and only the code for the File Server. Faction +1 takes the direct assignment.
+Other factions post it to the board and queue `(4, 14)` after seven days plus
+`RandomNumber(2)` hours. Both successful paths queue `(4, 8)` after four days
+plus `RandomNumber(5)` hours, with the board deadline drawing first.
+
+The [base scene](../content/sessions.md#arunmors-controlled-test) uses the
+existing server bank and grant mechanisms. The campaign check covers the
+faction split, missing sites, full bank, credentialed briefing, draw order
+and reopening. The console fixture checks optional placement and a
+credentialed offer from a replacement provider.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

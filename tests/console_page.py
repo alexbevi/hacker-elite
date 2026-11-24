@@ -131,7 +131,7 @@ end}''')
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v37', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v38', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -152,7 +152,14 @@ end}''')
         return nil
     end
     local server = host.delivery_server("Fixture Company")
-    if scene == 6 then
+    if scene == 7 then
+        local field = "org.example.flow:"
+        local target = "10.20.30.41"
+        assert(not host.try_delivery_program(server, "Too large", 101, 1.0, 0))
+        assert(host.try_delivery_program(server, "Second program", 4, 1.0, 0))
+        host.issue_credentialed_program_delivery(21, 3, 440, "internal@Fixture.net", field .. "sender", field .. "subject",
+            field .. "data-briefing", target, server, "collector", "field-test", field .. "body", 2, -1)
+    elseif scene == 6 then
         local field = "org.example.flow:"
         local target = "10.20.30.41"
         host.deposit_mission_data(target, host.campaign_computer_company(target) .. " research", 4, 7)

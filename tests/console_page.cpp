@@ -727,6 +727,16 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 std::ranges::any_of(state.findHost(Test::companyInternal)->files->entries(), [](const auto &file) {
                     return file && file->data == FileData{"Fixture Company research", 1, 4, 7, 0, 1.0f, 0};
                 }), "The replacement scene lost its authored data, credential or assignment");
+    schedule(7);
+    auto credentialedDelivery = game.prepareWorldUpdate();
+    game.commitSecurity(credentialedDelivery);
+    const auto credentialed = std::ranges::find_if(state.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 21; });
+    require(credentialed != state.missionBoard->offers.end() && credentialed->mission.payment == 440 &&
+                credentialed->mission.codes == std::vector{grant} &&
+                credentialed->mission.details.arguments.at("login") == MessageArgument{std::string("collector")} &&
+                std::ranges::any_of(state.findHost(address)->files->entries(), [](const auto &file) {
+                    return file && file->data == FileData{"Second program", 2, 4, 0, 0, 1.0f, 0};
+                }), "The replacement scene could not continue after an optional deposit failed");
 }
 } // namespace
 #ifdef _WIN32

@@ -267,7 +267,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
         requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
         requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
-        requirements.contains("plot-scene-v37");
+        requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38");
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -351,6 +351,7 @@ struct PlotHosts {
     bool specialProgramDelivery = false;
     bool expireSpecialOffer = false;
     bool sceneFileDeposit = false;
+    bool credentialedProgramDelivery = false;
     bool campaignContact = false;
     bool orderedReplyNotices = false;
     bool campaignDataNotice = false;
@@ -790,14 +791,24 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         mission.codes.push_back(grantCode(args.subspan(8)));
                         return mission;
                     };
-                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
-                            String, String, String, String, String, String, Integer, Integer}, Nil,
-                            [newFileDelivery, giveDelivery, publishOffer](auto args) -> ScriptValue {
-                        auto mission = newFileDelivery(args, false);
+                    const auto issueDelivery = [newFileDelivery, giveDelivery, publishOffer](auto args, bool includeCredentials) {
+                        auto mission = newFileDelivery(args, includeCredentials);
                         if (std::get<std::string>(args[11]).empty()) giveDelivery(std::move(mission));
                         else publishOffer(std::move(mission), args[11], args[12], args[13]);
-                        return {};
+                        return ScriptValue{};
+                    };
+                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
+                            String, String, String, String, String, String, Integer, Integer}, Nil,
+                            [issueDelivery](auto args) -> ScriptValue {
+                        return issueDelivery(args, false);
                     }});
+                    if (capabilities.credentialedProgramDelivery) {
+                        hosts.push_back({"issue_credentialed_program_delivery", {Integer, Integer, Integer, String, String, String,
+                                String, String, String, String, String, String, Integer, Integer}, Nil,
+                                [issueDelivery](auto args) -> ScriptValue {
+                            return issueDelivery(args, true);
+                        }});
+                    }
                     if (capabilities.sceneFileDeposit) {
                         hosts.push_back({"assign_special_data_delivery", {Integer, Integer, Integer, String, String, String,
                                 String, String, String, String, String}, Nil, [newFileDelivery, giveDelivery](auto args) -> ScriptValue {
@@ -1127,15 +1138,22 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             deliveryServer(std::get<std::string>(args[0])).second.format();
             return {};
         }});
-        hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [deliveryServer](auto args) -> ScriptValue {
+        const auto placeProgram = [deliveryServer](auto args) {
             auto &bank = deliveryServer(std::get<std::string>(args[0])).second;
             const auto size = integer(args[2]);
             const auto version = std::get<double>(args[3]);
             require(size > 0 && std::isfinite(version) && version > 0 && version <= 1000, "Invalid delivery program size or version");
-            require(bank.insert({std::get<std::string>(args[1]), 2, size, 0, 0, static_cast<float>(version), integer(args[4])}).has_value(),
-                    "Program does not fit the delivery bank");
+            return bank.insert({std::get<std::string>(args[1]), 2, size, 0, 0, static_cast<float>(version), integer(args[4])}).has_value();
+        };
+        hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [placeProgram](auto args) -> ScriptValue {
+            require(placeProgram(args), "Program does not fit the delivery bank");
             return {};
         }});
+        if (capabilities.credentialedProgramDelivery) {
+            hosts.push_back({"try_delivery_program", {String, String, Integer, Number, Integer}, Boolean, [placeProgram](auto args) -> ScriptValue {
+                return placeProgram(args);
+            }});
+        }
         hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer](auto args) -> ScriptValue {
             auto &computer = deliveryServer(std::get<std::string>(args[0])).first;
             computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])});
@@ -1829,7 +1847,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool sceneFileDeposit = selected.requirements.contains("plot-scene-v37");
+    const bool credentialedProgramDelivery = selected.requirements.contains("plot-scene-v38");
+    const bool sceneFileDeposit = credentialedProgramDelivery || selected.requirements.contains("plot-scene-v37");
     const bool expireSpecialOffer = sceneFileDeposit || selected.requirements.contains("plot-scene-v36");
     const bool specialProgramDelivery = expireSpecialOffer || selected.requirements.contains("plot-scene-v35");
     const bool publishVersionReport = specialProgramDelivery || selected.requirements.contains("plot-scene-v34");
@@ -1889,7 +1908,8 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
-                    .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit},
+                    .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
+                    .credentialedProgramDelivery = credentialedProgramDelivery},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))
         selectPlotSceneDispatch(content, schedule);

@@ -147,10 +147,10 @@ With `plot-scene-admission-v1`, the selected scene provider uses
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
-`plot-scene-v1` through `plot-scene-v37` that omits the admission feature
+`plot-scene-v1` through `plot-scene-v38` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1, 4, 7, 10 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
+Act 4 scenes 1, 2, 4, 7, 10 and 13, the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
@@ -610,7 +610,7 @@ Both successful paths then schedule `(4, 2)` four days later plus one draw of
 0 through 11 hours. The [ARC delivery reply](mail.md#darwin-delivery-reply)
 queues its own scene 10 deadline after settlement. Scene 10 publishes the
 Digital Life research bulletin without drawing or scheduling another event.
-Scene 2 remains open.
+Scene 2 prepares the [Arunmor assignment](#arunmors-controlled-test).
 
 `plot-scene-v37` inherits version 36 and adds three hosts in runtime v425.
 
@@ -621,6 +621,33 @@ Scene 2 remains open.
 | `assign_special_data_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password)` | Give a direct assignment linking the collection site and the verified File Server, with the code for the latter. The briefing receives `contact`, `computer`, `target`, `source_computer`, `source`, `login` and `password`. |
 
 [Native Darwin scene and factory](../evidence/ordinary-missions.md#darwin-assignment)
+
+### Arunmor's controlled test
+
+Act 4 scene 2 resolves Arunmor Internal Services and the File Server used by
+Tracer. It adds a 3 Gq Revelation 1.0 executable if the existing bank has room.
+The scene draws four letters in reverse order for the `temp` login suffix and
+records an account with security 3. It issues objective 2 with difficulty 10,
+payment of 30,000 credits and a Contact ceiling of 33,000. The two mission
+links and briefing identify the target and the File Server, with one code for
+the File Server. The brief includes the source login and password.
+
+Arunmor allies receive the assignment and access immediately. Other factions
+get a board offer with visibility rank 10 and automatic acceptance rank 99.
+That path schedules `(4, 14)` seven days later plus 0 or 1 drawn hour. Both
+paths then schedule `(4, 8)` four days later plus 0 through 4 drawn hours.
+An absent target or delivery server produces two compatibility notices before
+the deposit, account or draws. A full existing bank still allows the account,
+objective and deadlines. The reply and follow-up scenes remain open.
+
+`plot-scene-v38` inherits version 37 in runtime v427.
+
+| Host | Result |
+| --- | --- |
+| `try_delivery_program(address, title, size, version, software_type) -> boolean` | Use the same file placement as `delivery_program`. An unavailable placement returns false and leaves the bank intact. |
+| `issue_credentialed_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue the same direct assignment or board offer as `issue_special_program_delivery`. The briefing also receives `source_computer`, `login` and `password`. |
+
+[Native Act 4 scene 2](../evidence/ordinary-missions.md#arunmor-controlled-test)
 
 ### Campaign faction
 
