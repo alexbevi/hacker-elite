@@ -8,6 +8,7 @@
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
+#include "game/session_mail.h"
 #include "game/game_date.h"
 #include "game/access_codes.h"
 #include "game/access_log.h"
@@ -979,6 +980,81 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     verifyAct3Opening(game, content, storage, reader);
 }
 
+void verifyMaidenFlight(GameSession &game, const ContentSet &content) {
+    auto &world = *game.state();
+    const auto arunmorLaunch = campaignEvent(world, {2, 2});
+    const SessionDraft reply{"internal@ARC.net", "Inquiry reply", "I received your message.", {}};
+    const FileData program{"Revelation", 2, 3, 0, 0, 1.0f, 10};
+    const auto welcomeKey = "org.hackerelite.base:plot.maiden-flight.welcome-subject";
+    const auto counterofferKey = "org.hackerelite.base:plot.maiden-flight.counteroffer-subject";
+    const auto isSubject = [](const SessionMessage &message, std::string_view key) { return message.subject.key == key; };
+
+    auto missing = world;
+    const auto site = std::ranges::find(missing.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+    require(site != missing.companyWorld->computers.end(), "The Act 2 fixture has no Arunmor service");
+    site->name = "Unavailable Arunmor site";
+    const auto result = runPlotReply(content, missing, reply.to, reply, {});
+    require(result.handled && missing.plotPhase == world.plotPhase && missing.account.balance == world.account.balance + 10000 &&
+                missing.missions == world.missions && missing.worldSchedule == world.worldSchedule &&
+                missing.messages.size() == world.messages.size() + 3 &&
+                isSubject(missing.messages[world.messages.size()], welcomeKey) &&
+                isSubject(missing.messages[world.messages.size() + 1], "org.hackerelite.base:plot.inquiry.unavailable") &&
+                isSubject(missing.messages.back(), "org.hackerelite.base:plot.inquiry.unavailable"),
+            "Missing Arunmor service did not retain the welcome and credit without issuing Maiden Flight");
+
+    auto queued = game.prepareMailSend(reply, "en");
+    require(queued.outcome() == MailAdmission::Queued, "ARC did not accept an ordinary Player reply");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto before = world;
+    auto staged = game.prepareWorldUpdate();
+    require(world.sameWorld(before), "The Maiden Flight assignment published before acceptance");
+    game.commitSecurity(staged);
+    const auto assignment = std::ranges::find(world.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission);
+    const auto welcome = std::ranges::find_if(world.messages, [&](const auto &message) { return isSubject(message, welcomeKey); });
+    require(world.plotPhase == PlotScene{2, 2} && world.campaignState == before.campaignState &&
+                world.account.balance == before.account.balance + 10000 &&
+                assignment != world.missions.end() && assignment->difficulty == 6 && assignment->payment == 10000 &&
+                assignment->contact == reply.to && assignment->links.empty() && assignment->codes.empty() &&
+                welcome != world.messages.end() && welcome->sender == reply.to && welcome->attachment == program &&
+                welcome->body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
+                std::ranges::none_of(world.mail->pending, [&](const auto &item) { return item.id == submission; }),
+            "ARC did not publish the credit, program and direct assignment with the consumed submission");
+    require(std::ranges::any_of(world.gateway.files.entries(), [&](const auto &file) { return file && file->data == program; }),
+            "ARC's attached program did not enter gateway memory");
+    const auto deadline = campaignEvent(world, {2, 3});
+    require(deadline.date == before.date + 120 && campaignEvent(world, {2, 2}) == arunmorLaunch,
+            "ARC did not schedule its parallel counteroffer for two minutes later");
+    auto restored = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
+    selectPlotSceneDispatch(content, *restored.worldSchedule);
+    require(restored.sameWorld(world) && campaignEvent(restored, {2, 3}) == deadline,
+            "The Maiden Flight delivery or counteroffer deadline changed on reload");
+
+    world.date = deadline.date;
+    world.worldNextUpdate = deadline.date - 1;
+    auto exact = game.prepareWorldUpdate();
+    game.commitSecurity(exact);
+    require(campaignEvent(world, {2, 3}) == deadline &&
+                std::ranges::none_of(world.messages, [&](const auto &message) { return isSubject(message, counterofferKey); }),
+            "The Arunmor counteroffer ran on the equal-date tick");
+    ++world.date;
+    world.worldNextUpdate = deadline.date;
+    const auto balance = world.account.balance;
+    const auto missions = world.missions;
+    auto counteroffer = game.prepareWorldUpdate();
+    game.commitSecurity(counteroffer);
+    const auto letter = std::ranges::find_if(world.messages, [&](const auto &message) { return isSubject(message, counterofferKey); });
+    require(world.plotPhase == PlotScene{2, 3} && world.account.balance == balance && world.missions == missions &&
+                letter != world.messages.end() && letter->sender == "internal@Arunmor.net" && !letter->attachment &&
+                letter->body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
+                std::ranges::count_if(world.messages, [&](const auto &message) { return isSubject(message, counterofferKey); }) == 1 &&
+                std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{2, 3}; }) &&
+                campaignEvent(world, {2, 2}) == arunmorLaunch,
+            "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -1083,6 +1159,10 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The closed home, ARC message or scene 2 deadline changed on reopen");
+    auto arcOpening = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    GameSession arc;
+    arc.publish(arcOpening, content);
+    verifyMaidenFlight(arc, content);
     game.publish(reopened, content);
     verifyAct2Launch(game, content, storage, reader);
 }

@@ -277,6 +277,26 @@ opening captures that role by Person ID. Scene 3 now publishes an original
 bulletin with that alias and saves the scene 4 deadline. The startup check
 also covers the missing role, exact hour draw and restored bulletin.
 
+### Maiden Flight contact
+
+In Linux revision `1792877132011:57ded7a6:15`,
+`PlotGenerator::PlayerContactsARC` at `0x08151e90` checks for act 2 and scene 1.
+It sends ARC's welcome with `Data::SetDetails(2, 3, 0, 0, 1.0, 10)` on the
+Revelation attachment, credits 10,000 through `Person::ChangeBalance`, then
+calls `GenerateMission_MaidenFlight` at `0x08146780`. The factory looks up the
+Arunmor Internal Services computer by name. It creates a type-0 mission for
+objective 5 with ARC as employer and contact, difficulty 6 and both payment
+fields set to 10,000. It supplies no link or code. Success gives the mission
+to the Player, sets phase `(2, 2)` and schedules `(2, 3)` using `AdvanceMinute(2)`.
+The two failed target assertions at `0x08146780` and `0x08151e90` each send a
+compatibility message through `0x08145050`. The welcome and credit precede
+both failures.
+
+`Run_Act2Scene3` at `0x081463c0` addresses the Player by name and sends an
+Arunmor counteroffer for 15,000 credits in exchange for the ARC attachment.
+It schedules no successor. The [standalone reply and scene](../content/mail.md#maiden-flight-contact-and-counteroffer)
+use the same effects and timing with original English text.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act2Scene1` at

@@ -885,7 +885,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v14`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v15`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -915,11 +915,35 @@ return `false`. A deferral still lets other recipients proceed on the same
 tick. Explicitly deferring and returning `true` rejects the update. All three
 outcomes use the existing mail and scheduler save records.
 
-The shipped rule handles matching Directory claims and defers unhandled ARC
-and Arunmor mail in Lua. `plot-reply-v13` providers keep their assignment gate
-and reserved-recipient handling. Sessions without a world schedule retain
+The shipped rule handles the first ARC contact during Act 2 scene 1 and
+matching Directory claims. It defers unhandled ARC and Arunmor mail in Lua.
+`plot-reply-v13` providers keep their assignment gate and reserved-recipient
+handling. Sessions without a world schedule retain
 reserved mail through the legacy path. Runtime v410 adds the reply disposition
 and assignment observations.
+
+#### Maiden Flight contact and counteroffer
+
+`plot-reply-v15` inherits version 14 and enables the existing
+`campaign_player_notice` and `notice_attach_program` hosts on replies. It
+adds `credit_player(amount, receipt_key) -> nil`. The amount must be a positive
+signed 32-bit integer. The selected Player balance-change rule owns the credit
+and account history. Runtime v421 exposes the reply hosts.
+
+A Player message to `internal@ARC.net` in Act 2 scene 1 triggers the welcome,
+a 3 Gq Revelation 1.0 program attachment and a 10,000 credit deposit. The
+scene also needs the named Arunmor Internal Services computer to issue objective
+5. The direct assignment has difficulty 6 and pays 10,000 credits on
+completion. It grants no links or codes. On success the reply advances the
+phase to Act 2 scene 2 and queues scene 3 for two minutes later. The reply
+leaves the current faction and the existing scene 2 deadline intact.
+
+A missing Arunmor computer leaves the welcome and credit and publishes both
+compatibility notices. That branch leaves the phase and schedule as saved.
+Scene 3 sends the Player Arunmor's 15,000 credit offer. The deposit, attachment,
+assignment and deadlines use the existing saved forms. Maiden Flight settlement
+and Arunmor's response to the attached program are still open.
+[Native ARC contact](../evidence/ordinary-missions.md#maiden-flight-contact)
 
 #### Delivery-bank evidence
 

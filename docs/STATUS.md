@@ -218,7 +218,9 @@ and [test-selection policy](TESTING.md).
   replaces the lead's home with a public notice at the same address and
   chooses which banks and records to discard. It raises Revelation to `1.0`,
   selects ARC's mail from the saved facts and retains
-  the scene 2 deadline. The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
+  the scene 2 deadline. The [Maiden Flight reply](content/mail.md#maiden-flight-contact-and-counteroffer)
+  delivers the program, deposit, assignment and two-minute deadline for
+  Arunmor's counteroffer. The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
   now shuts down a clean target, publishes the report and sets Faith 0.2
   before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes

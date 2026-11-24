@@ -53,7 +53,30 @@ local function delivery_address(recipient, body)
     end
 end
 
+local function start_maiden_flight(date)
+    local arc = "internal@ARC.net"
+    local contact = "org.hackerelite.base:plot.maiden-flight."
+    local arc_sender = "org.hackerelite.base:plot.inquiry.arc-sender"
+    local welcome = host.campaign_player_notice(arc, arc_sender, contact .. "welcome-subject", contact .. "welcome-body", 0)
+    host.notice_attach_program(welcome, "Revelation", 3, 1.0, 10)
+    host.credit_player(10000, contact .. "donation")
+    if host.campaign_computer_address("Arunmor Internal Services Machine") == "" then
+        local inquiry = "org.hackerelite.base:plot.inquiry."
+        for _ = 1, 2 do
+            host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        end
+        return true
+    end
+    host.assign_special(5, 6, 10000, arc, contact .. "employer", contact .. "assignment", contact .. "briefing")
+    host.set_campaign_phase(2, 2)
+    host.schedule_scene(date + 120, 2, 3)
+    return true
+end
+
 local function handle(date, recipient, body)
+    if recipient == "internal@ARC.net" and host.campaign_act() == 2 and host.campaign_scene() == 1 then
+        return start_maiden_flight(date)
+    end
     local address = delivery_address(recipient, body)
     if not address then
         if recipient == "internal@ARC.net" or recipient == "internal@Arunmor.net" then host.defer_reply() end

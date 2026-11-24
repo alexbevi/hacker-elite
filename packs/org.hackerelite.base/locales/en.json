@@ -152,6 +152,27 @@
     "plot.launch.details.protected": {"format": "icu-mf1", "text": "The infection took {computer} at {company} offline despite its defenses.", "arguments": {"computer": "string", "company": "string"}},
     "plot.launch.details.partial": {"format": "icu-mf1", "text": "Some defenses were inactive when the infection took {computer} at {company} offline.", "arguments": {"computer": "string", "company": "string"}},
     "plot.launch.details.unprotected": {"format": "icu-mf1", "text": "The infection took {computer} at {company} offline before its defenses could respond.", "arguments": {"computer": "string", "company": "string"}},
+    "plot.maiden-flight.welcome-subject": "An assignment from ARC",
+    "plot.maiden-flight.welcome-body": {
+      "format": "icu-mf1",
+      "text": "Agent {player},\n\nLook for our assignment in your mission list. The program you need is attached. We have transferred 10,000 credits to your account.",
+      "arguments": {"player": "string"}
+    },
+    "plot.maiden-flight.donation": "Anonymous campaign deposit",
+    "plot.maiden-flight.employer": "ARC",
+    "plot.maiden-flight.assignment": "Maiden Flight",
+    "plot.maiden-flight.briefing": {
+      "format": "icu-mf1",
+      "text": "Run Revelation at Arunmor Internal Services and report back to {contact}. ARC will pay 10,000 credits on completion.",
+      "arguments": {"contact": "string"}
+    },
+    "plot.maiden-flight.arunmor-sender": "Arunmor Operations",
+    "plot.maiden-flight.counteroffer-subject": "An offer from Arunmor",
+    "plot.maiden-flight.counteroffer-body": {
+      "format": "icu-mf1",
+      "text": "Agent {player},\n\nSend us the ARC program attached to your reply. Arunmor will pay 15,000 credits and offer you work with our team. Think about the two agents ARC lost before you decide whom to trust.",
+      "arguments": {"player": "string"}
+    },
     "plot.arunmor-incident.warning-subject": "Your work for Arunmor",
     "plot.arunmor-incident.warning-body": "ARC knows that you are working with Arunmor. We expect you to end that arrangement.",
     "plot.arunmor-incident.response-headline": "Arunmor responds to the network incident",

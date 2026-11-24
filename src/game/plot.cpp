@@ -345,6 +345,7 @@ struct PlotHosts {
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
     bool publishVersionReport = false;
+    bool campaignContact = false;
     bool *deferredReply = nullptr;
 };
 struct PlotRun {
@@ -410,6 +411,23 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     PlotEffects effects;
     bool launched = false;
     bool launchReported = false;
+    if (capabilities.campaignContact) {
+        hosts.push_back({"credit_player", {Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            active();
+            const auto payment = integer(args[0]);
+            require(payment > 0, "Campaign credit must be positive");
+            const auto receipt = sceneText(args[1], 127);
+            candidate.randomSeed = random.state();
+            auto credited = preparePlayerBalanceChange(content, candidate, payment, receipt, cancellation);
+            candidate.account = std::move(credited.account);
+            candidate.missionBoard = std::move(credited.missionBoard);
+            candidate.missions = std::move(credited.missions);
+            candidate.mail = std::move(credited.mail);
+            candidate.messages = std::move(credited.messages);
+            random = SessionRandom(credited.randomSeed);
+            return {};
+        }});
+    }
     if (capabilities.deferredReply) {
         hosts.push_back({"defer_reply", {}, Nil, [&](auto) -> ScriptValue {
             active();
@@ -1489,7 +1507,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.notices) {
-        if (capabilities.closeAgentHome) {
+        if (capabilities.closeAgentHome || capabilities.campaignContact) {
             hosts.push_back({"campaign_player_notice", {String, String, String, String, Integer}, Integer,
                     [&](auto args) -> ScriptValue {
                 active();
@@ -1724,7 +1742,8 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v7") || requirements.contains("plot-reply-v8") ||
         requirements.contains("plot-reply-v9") || requirements.contains("plot-reply-v10") ||
         requirements.contains("plot-reply-v11") || requirements.contains("plot-reply-v12") ||
-        requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14");
+        requirements.contains("plot-reply-v13") || requirements.contains("plot-reply-v14") ||
+        requirements.contains("plot-reply-v15");
 }
 bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
@@ -1735,7 +1754,8 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool controlsRouting = selected.requirements.contains("plot-reply-v14");
+    const bool campaignContact = selected.requirements.contains("plot-reply-v15");
+    const bool controlsRouting = campaignContact || selected.requirements.contains("plot-reply-v14");
     const bool scopedDelivery = controlsRouting || selected.requirements.contains("plot-reply-v13");
     const bool specialAward = scopedDelivery || selected.requirements.contains("plot-reply-v12");
     const bool inspectDisruption = specialAward || selected.requirements.contains("plot-reply-v11");
@@ -1768,12 +1788,14 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                     {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
-                                     .campaignVersions = versions, .readFaction = faction, .chooseFaction = faction,
+                                     .campaignVersions = versions, .noticePrograms = campaignContact,
+                                     .readFaction = faction, .chooseFaction = faction,
                                      .readPhase = phase, .setPhase = phase, .inspectInfection = inspectInfection,
                                      .inspectDisruption = inspectDisruption, .readSpecialAssignment = controlsRouting,
                                      .specialAward = specialAward,
                                      .deliveryClaim = scopedDelivery ? std::optional(PlotDeliveryClaim{draft, recipient}) :
                                          std::nullopt,
+                                     .campaignContact = campaignContact,
                                      .deferredReply = controlsRouting ? &deferred : nullptr},
                                     std::move(cancellation));
         const auto handled = std::get<bool>(result.result);
