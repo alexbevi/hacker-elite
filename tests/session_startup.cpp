@@ -701,12 +701,8 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         return *found;
     };
     const auto deadlines = [](const WorldSchedule &schedule, std::uint32_t date, auto sequence, unsigned scene) {
-        if (scene == 5)
-            return std::ranges::any_of(schedule.events, [&](const auto &row) {
-                return row.plot == PlotScene{5, 5} && row.date == date && row.sequence == sequence;
-            });
-        return std::ranges::any_of(schedule.pendingPlots, [&](const auto &row) {
-            return row.act == 5 && row.scene == scene && row.date == date && row.sequence == sequence;
+        return std::ranges::any_of(schedule.events, [&](const auto &row) {
+            return row.plot == PlotScene{5, scene} && row.date == date && row.sequence == sequence;
         });
     };
     const auto run = [&](SessionState &candidate) {
@@ -870,10 +866,8 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     checkArc(world, before);
     require(world.plotPhase == PlotScene{5, 2} &&
                 std::ranges::count_if(world.worldSchedule->events, [](const auto &row) {
-                    return row.plot == PlotScene{5, 5};
-                }) == 1 && std::ranges::count_if(world.worldSchedule->pendingPlots, [](const auto &row) {
-                    return row.act == 5 && row.scene == 6;
-                }) == 1,
+                    return row.plot == PlotScene{5, 5} || row.plot == PlotScene{5, 6};
+                }) == 2,
             "The live launch failed to save both independent successors");
     game.save(storage, content);
     const auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);

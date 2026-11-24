@@ -150,7 +150,7 @@ runnable list, even after it becomes overdue. A provider with
 `plot-scene-v1` through `plot-scene-v41` that omits the admission feature
 continues to admit every queued scene. The default policy admits Act 1
 scenes 2 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
-Act 4 scenes 1 through 15, Act 5 scenes 1 through 5, Act 6 scenes 1 through 3,
+Act 4 scenes 1 through 15, Act 5 scenes 1 through 6, Act 6 scenes 1 through 3,
 the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
@@ -814,7 +814,8 @@ list consumes no draws. Both branches queue one repeat after
 `max(1, truncate(3 - (active version - opposing version)))` minutes. The
 unaligned branch ends the tick without queuing a repeat. An armed
 `skip-outbreak-tick` campaign key is cleared and the tick ends before any
-draw. The deadline scene that arms that key remains open.
+draw. The [Act 5 deadline](#revelation-deadline-and-counterattack-recovery)
+arms that key.
 
 Runtime v432 adds `plot-scene-faith-v1` for scene providers with
 `plot-scene-v41`. `tracked_infection_count() -> integer` returns the stored
@@ -837,10 +838,28 @@ phase. Both add a single type-0 article and queue Act 6 scene 1 two days
 later plus a draw of 0 to 11 hours. These scenes leave awards and
 infection state to the rules that scheduled them.
 
-The unaligned launch schedules scene 4. The native CounterAttack recovery
-schedules scene 3. Implementing that recovery transition remains open.
+The unaligned launch schedules scene 4. The
+[CounterAttack recovery](#revelation-deadline-and-counterattack-recovery)
+schedules scene 3.
 
 [Native aftermath dispatch](../evidence/ordinary-missions.md#revelation-aftermath)
+
+### Revelation deadline and CounterAttack recovery
+
+Act 5 scene 6 sets the campaign phase, arms the saved recovery gate and
+marks the next recurring outbreak tick to stop. ARC players receive a
+terminal report. Arunmor players receive a raid notice and keep playing.
+The base scene uses the existing terminal message and checked save.
+The native interstitial timing remains open.
+
+After a tracked disinfection, the base recovery rule checks the remaining
+list, gate, Arunmor faction and unfinished objective 4. Once eligible it
+publishes Arunmor's notice before settling the active assignment, then
+records the victory with the opaque `ARU` suffix and queues the containment
+report three hours later. An absent assignment leaves balance, ratings and
+the completion bit alone. The victory leaves the session playable.
+
+[Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward)
 
 ### Revelation investigation reports
 
@@ -998,7 +1017,8 @@ reason. The caption begins after the first whole-second gate and Return
 appears after the second. Return opens Login. Reopening the terminal save
 opens its [frozen report](#saved-obituary-presentation). Scene failure,
 presentation failure or a rejected save keep the live session and queue.
-The built-in ending branches remain open.
+[Act 5 scene 6](#revelation-deadline-and-counterattack-recovery) uses this
+path for the loss on the ARC deadline. The ARC success scene remains open.
 [Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)
 
 ### Campaign victory
@@ -1015,8 +1035,8 @@ scene on the same candidate. A scene can also request an
 [ending](#selected-campaign-endings) with a victory already recorded.
 Body 112 saves the result in `plot_victory` with a typed description and a
 nullable code. It restores separately from the terminal report. Earlier
-records leave the victory unknown. The original winning-code derivation and
-built-in recovery rule remain open.
+records leave the victory unknown. The base CounterAttack recovery stores
+the native suffix `ARU`. The original winning-code derivation remains open.
 [Native victory storage and continuation](../evidence/ordinary-missions.md#campaign-victory)
 
 ### Campaign recovery rewards
@@ -1037,10 +1057,17 @@ rule decides whether the phase, faction, remaining infection count and
 objective qualify. It can settle an existing assignment, publish its notice
 and victory and schedule a successor on the cleanup candidate.
 
+`plot-recovery-v6` inherits version 5 and adds `publish_notice(handle) -> nil`
+in runtime v433. It delivers the staged Player notices up to that handle on
+the private candidate, before any later settlement or its rating messages.
+Unpublished notices are delivered when the callback returns.
+
 Settlement uses the selected balance and rating rules. The award, receipt,
 scoring, completion bit, assignment removal and any selected fine publish
 with the recovery. A failed callback leaves the infection, assignment and
-other effects in the prior state. The shipped recovery rule remains open.
+other effects in the prior state. The
+[base CounterAttack rule](#revelation-deadline-and-counterattack-recovery)
+uses version 6.
 [Native recovery gate and award](../evidence/ordinary-missions.md#campaign-recovery-reward)
 
 ### Campaign scene infection launches

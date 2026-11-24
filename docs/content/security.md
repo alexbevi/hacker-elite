@@ -1091,7 +1091,7 @@ positive binary32 zero and acknowledges deletion, with a report if requested.
 The v2 `recover_infected(computer)` adapter stages the default infected effects.
 The campaign notification invokes the selected
 `org.hackerelite.base:world.plot-recovery` provider with
-`plot-recovery-v1` through `plot-recovery-v5` and the stateless export
+`plot-recovery-v1` through `plot-recovery-v6` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
 `random`, `news` and `schedule_scene` from the scene contract. The sweep
@@ -1117,6 +1117,8 @@ the same catalog and inbox limits as scene mail. The returned value is its
 one-based handle for the invocation. A failure rolls back the notice,
 victory and cleanup together. Version 5 can also read the saved
 [campaign recovery gate and settle an assignment](sessions.md#campaign-recovery-rewards).
+Version 6 can make a notice visible on the private candidate before an award
+adds rating mail. The base CounterAttack rule uses this ordering.
 [Console programs](#selected-console-programs)
 
 For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`

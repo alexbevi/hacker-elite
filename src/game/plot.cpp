@@ -307,6 +307,7 @@ struct PlotHosts {
     bool infections = false;
     std::optional<PlotRecoveryPhase> recovery{};
     bool recoveryPhaseQuery = false;
+    bool orderedRecoveryNotices = false;
     SessionComputer *programComputer = nullptr;
     bool sceneFaith = false;
     bool recordTracer = false;
@@ -1514,7 +1515,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (content.providers().contains(recoveryTarget)) {
                     const auto &requirements = content.behavior(recoveryTarget).requirements;
                     if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4") ||
-                        requirements.contains("plot-recovery-v5")) {
+                        requirements.contains("plot-recovery-v5") || requirements.contains("plot-recovery-v6")) {
                         candidate.randomSeed = random.state();
                         runPlotRecovery(content, candidate, schedule, target->address, *target->revelationVersion,
                                         PlotRecoveryPhase::Program, cancellation);
@@ -1938,17 +1939,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                                      sceneText(a[4], 16383)});
         }});
     }
+    if (capabilities.orderedReplyNotices || capabilities.orderedRecoveryNotices) {
+        hosts.push_back({"publish_notice", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            auto &last = notice(args[0]);
+            for (auto &delivery : notices) {
+                if (!delivery.published) publishNotice(delivery);
+                if (&delivery == &last) break;
+            }
+            return {};
+        }});
+    }
     if (capabilities.notices) {
-        if (capabilities.orderedReplyNotices) {
-            hosts.push_back({"publish_notice", {Integer}, Nil, [&](auto args) -> ScriptValue {
-                auto &last = notice(args[0]);
-                for (auto &delivery : notices) {
-                    if (!delivery.published) publishNotice(delivery);
-                    if (&delivery == &last) break;
-                }
-                return {};
-            }});
-        }
         if (capabilities.closeAgentHome || capabilities.campaignContact) {
             hosts.push_back({"campaign_player_notice", {String, String, String, String, Integer}, Integer,
                     [&](auto args) -> ScriptValue {
@@ -2293,7 +2294,8 @@ bool hasPlotRecoveryAfterShutdown(const ContentSet &content) {
     if (!content.providers().contains(recoveryTarget)) return false;
     const auto selected = content.behavior(recoveryTarget);
     return selected.requirements.contains("plot-recovery-v2") || selected.requirements.contains("plot-recovery-v3") ||
-        selected.requirements.contains("plot-recovery-v4") || selected.requirements.contains("plot-recovery-v5");
+        selected.requirements.contains("plot-recovery-v4") || selected.requirements.contains("plot-recovery-v5") ||
+        selected.requirements.contains("plot-recovery-v6");
 }
 void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                      std::string_view address, float version, PlotRecoveryPhase phase, ScriptCancellation cancellation) {
@@ -2301,7 +2303,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     const auto selected = content.behavior(recoveryTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool settleRecovery = selected.requirements.contains("plot-recovery-v5");
+    const bool orderedNotices = selected.requirements.contains("plot-recovery-v6");
+    const bool settleRecovery = orderedNotices || selected.requirements.contains("plot-recovery-v5");
     const bool recordVictory = settleRecovery || selected.requirements.contains("plot-recovery-v4");
     const bool phaseQuery = recordVictory || selected.requirements.contains("plot-recovery-v3");
     const bool phaseHost = phaseQuery || selected.requirements.contains("plot-recovery-v2");
@@ -2317,7 +2320,7 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
     try {
         (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
                       {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
-                       .readFaction = settleRecovery, .recordVictory = recordVictory,
+                       .orderedRecoveryNotices = orderedNotices, .readFaction = settleRecovery, .recordVictory = recordVictory,
                        .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery},
                       std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);

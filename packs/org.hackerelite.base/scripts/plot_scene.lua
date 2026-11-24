@@ -5,7 +5,7 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function admits(act, scene)
     return (act == 1 and ((scene >= 2 and scene <= 5) or scene == 7 or scene == 8)) or
         (act == 2 and scene >= 1 and scene <= 3) or (act == 3 and scene >= 1 and scene <= 4) or
-        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 5) or
+        (act == 4 and scene >= 1 and scene <= 15) or (act == 5 and scene >= 1 and scene <= 6) or
         (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
 end
 
@@ -550,6 +550,19 @@ local function continue_outbreak(date)
     host.schedule_scene(date + 60 * math.max(minutes, 1), 5, 5)
 end
 
+local function close_outbreak_window()
+    host.set_campaign_phase(5, 6)
+    host.campaign_state_set("skip-outbreak-tick", 1)
+    host.arm_campaign_recovery()
+    local alignment = faction()
+    local deadline = "org.hackerelite.base:plot.revelation-deadline."
+    if alignment == arc then
+        host.end_campaign(deadline .. "arc-defeat")
+    elseif alignment == arunmor then
+        host.notice(0, "internal@Arunmor.net", deadline .. "arunmor", deadline .. "raid", deadline .. "raid-details")
+    end
+end
+
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
     host.set_campaign_phase(4, scene)
     if not host.expire_special_offer(objective) then return end
@@ -742,6 +755,10 @@ local function run(date, act, scene)
     end
     if act == 5 and scene == 5 then
         continue_outbreak(date)
+        return nil
+    end
+    if act == 5 and scene == 6 then
+        close_outbreak_window()
         return nil
     end
     if act == 6 then

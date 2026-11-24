@@ -209,8 +209,11 @@ assignments and starts GrandTour, CounterAttack or the unaligned path.
 aftermath reports and queue Act 6. The [Act 6 sequence](content/sessions.md#revelation-investigation-reports)
 publishes the statement, verdict and retrospective on their saved deadlines.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
-faction-specific Revelation or Faith action. Recover the outbreak threshold
-response, CounterAttack recovery, the ending scenes and the Revelation Tracker.
+faction-specific Revelation or Faith action. The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
+stops the recurring action and publishes ARC's defeat or arms CounterAttack
+recovery. Clearing the last infection can settle objective 4 and queue
+the containment report. Recover the outbreak threshold, ARC success scene,
+native ending presentation and the Revelation Tracker.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and
 [ALL-deletion](evidence/file-deleter.md#paid-generated-lan-all-deletion) journeys

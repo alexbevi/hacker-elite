@@ -41,6 +41,20 @@ local function execute(date, address, title, version, trace)
     return nil
 end
 
+local function recover(date, address, version, remaining)
+    if remaining ~= 0 or host.campaign_recovery_gate() ~= 1 or host.campaign_faction() ~= "arunmor" or
+        host.special_completed(4) ~= 0 then return nil end
+
+    local deadline = "org.hackerelite.base:plot.revelation-deadline."
+    local notice = host.notice(0, "internal@Arunmor.net", deadline .. "arunmor",
+        deadline .. "recovered", deadline .. "recovered-details")
+    host.publish_notice(notice)
+    host.complete_special(4, false, deadline .. "receipt")
+    host.record_campaign_victory(deadline .. "victory", "ARU")
+    host.schedule_scene(date + 3 * 3600, 5, 3)
+    return nil
+end
+
 return {
     initialize=function()
         host.set_campaign_program_version("revelation", 0.2)
@@ -49,7 +63,7 @@ return {
         host.schedule_scene(host.date(2010, 3, 25, host.random(0, 11)), 1, 2)
         return nil
     end,
-    recover=function() return nil end,
+    recover=recover,
     observe=function() return nil end,
     execute=execute
 }

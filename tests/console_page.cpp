@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/console_page.h"
 #include "app/desktop.h"
-#include "company_world_fixture.h"
+#include "financial_world_fixture.h"
+#include "game/player_financial.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/access_codes.h"
@@ -26,6 +27,7 @@ void require(bool value,std::string_view reason) { if(!value)throw std::runtime_
 struct FixtureOptions {
     bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false;
     std::string_view extraPack{};
+    bool financial = false;
 };
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
@@ -45,8 +47,11 @@ struct Fixture {
         profile.stage=OnboardingProfile::Stage::GatewayConnected;
         auto make=[&](ScriptCancellation) {
             auto state=createSession(*shared->content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
-            Test::addCompanyWorld(state);
-            auto &target=state.companyWorld->computers[1];target.security={2,15,0,{{1,1,options.proxy,false},{2,1,false,false}}};target.revelationVersion=0.0f;
+            if (options.financial) Test::addFinancialWorld(state);
+            else Test::addCompanyWorld(state);
+            auto &target=state.companyWorld->computers[1];
+            if (!options.financial) target.security={2,15,0,{{1,1,options.proxy,false},{2,1,false,false}}};
+            target.revelationVersion=0.0f;
             if(options.test) {
                 constexpr auto address="128.185.0.4";
                 auto test=target;test.address=address;test.name="Uplink Test Machine";test.security={0,30,1,{{4,1,true,false}}};
@@ -79,6 +84,7 @@ struct Fixture {
                 require(bank.insert({"RevelationTracer", 2, 2}).has_value(), "Cannot add the tracer fixture program");
                 require(bank.insert({"Revelation", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot add the infection fixture program");
             }
+            if (options.financial) return preparePlayerFinancial(*shared->content, state, true);
             return state;
         };
         auto captured=make({});shared->sessions->save(captured,*shared->content);
@@ -386,6 +392,157 @@ void cleanupChecks(const fs::path &root, const fs::path &data, const fs::path &b
                 "The reopened victory did not continue to its scheduled scene");
     }
 }
+void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    phase = "CounterAttack deadline";
+    constexpr auto address = Test::companyInternal;
+    constexpr auto sender = "internal@Arunmor.net";
+    const std::string prefix = "org.hackerelite.base:plot.revelation-deadline.";
+    const auto prepare = [](SessionState &state, int faction) {
+        state.progress.emplace();
+        state.highSecurityHacks = 0;
+        state.setCampaignProgramVersion("revelation", 2.5f);
+        state.setCampaignProgramVersion("faith", 2.0f);
+        state.plotRecoveryGate = false;
+        state.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+        state.worldSchedule->insertPlotScene(state.date, {5, 6});
+        state.worldNextUpdate = state.date - 1;
+    };
+    {
+        Fixture fixture(root, data, base, font, "counterattack", {.programs = true});
+        auto &game = fixture.game;
+        const auto &content = *fixture.shared->content;
+        const auto &storage = *fixture.shared->sessions;
+        auto &world = *game.state();
+        prepare(world, 1);
+        world.uplinkRating = 1;
+        world.mail->uplinkScore = 1;
+        const std::string producer(plotSceneTarget);
+        auto &assignment = world.missions.emplace_back();
+        assignment.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
+        assignment.specialMission = 4;
+        assignment.contact = sender;
+        assignment.difficulty = 20;
+        assignment.payment = 50000;
+        assignment.employer = {producer, prefix + "arunmor", {}};
+        assignment.description = {producer, "org.hackerelite.base:plot.revelation-launch.counterattack", {}};
+        assignment.details = {producer, "org.hackerelite.base:plot.revelation-launch.counterattack-brief",
+            {{"address", std::string(address)}, {"login", std::string("repair")}, {"password", std::string("repair")},
+             {"contact", std::string(sender)}}};
+        const auto mission = assignment;
+        auto equal = game.prepareWorldUpdate();
+        game.commitSecurity(equal);
+        require(world.plotRecoveryGate == false, "The deadline ran at an equal-date tick");
+
+        world.worldSchedule->insertPlotScene(world.date + 1, {5, 5});
+        ++world.date;
+        world.worldNextUpdate = world.date - 1;
+        const auto prior = world;
+        auto deadline = game.prepareWorldUpdate();
+        require(world.sameWorld(prior), "The deadline changed the campaign before commit");
+        game.commitSecurity(deadline);
+        require(world.plotRecoveryGate == true && world.plotPhase == PlotScene{5, 6} && !world.obituary &&
+                    world.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+                    world.messages.back().sender == sender && world.messages.back().subject.key == prefix + "raid" &&
+                    !world.plotVictory && world.account == prior.account && world.missions == prior.missions,
+                "The CounterAttack deadline did not arm recovery and send the raid notice");
+
+        ++world.date;
+        world.worldNextUpdate = world.date - 1;
+        auto stopped = game.prepareWorldUpdate();
+        game.commitSecurity(stopped);
+        require(world.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
+                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) {
+                        return event.plot == PlotScene{5, 5};
+                    }), "The queued outbreak tick did not consume the deadline flag");
+
+        auto &computer = *std::ranges::find(world.companyWorld->computers, address, &SessionComputer::address);
+        computer.revelationVersion = 1.5f;
+        computer.revelationDate = world.date;
+        world.plotInfections = std::vector<std::string>{address};
+        auto &bank = *std::ranges::find(world.hosts, address, &SessionHost::address)->files;
+        const auto faith = std::ranges::find_if(bank.entries(), [](const auto &entry) {
+            return entry && entry->data.title == "Faith";
+        });
+        require(faith != bank.entries().end() && bank.erase((*faith)->id) &&
+                    bank.insert({"Faith", 2, 2, 0, 0, 2.0f}).has_value(),
+                "Cannot prepare the CounterAttack executable");
+
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(reopened.state()->sameWorld(world), "The recovery gate or last infection changed on reopen");
+        game.publish(reopened, content);
+        fixture.connect();
+        auto &resumed = *game.state();
+        const auto before = resumed;
+        constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
+        auto cleared = game.prepareConsole(launch);
+        require(resumed.sameWorld(before), "Faith settled CounterAttack before commit");
+        game.commitConsole(cleared);
+        const auto message = std::ranges::find_if(resumed.messages, [&](const auto &row) {
+            return row.subject.key == prefix + "recovered";
+        });
+        const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &row) {
+            return row.subject.key == "org.hackerelite.base:mail.uplink.subject" && row.id >= before.mail->nextMessageId;
+        });
+        require(resumed.connected && !resumed.obituary && resumed.plotInfections->empty() &&
+                    resumed.findComputer(address)->revelationVersion == 0.0f && resumed.plotVictory &&
+                    resumed.plotVictory->description.key == prefix + "victory" && resumed.plotVictory->code == "ARU" &&
+                    resumed.account.balance == before.account.balance + mission.payment &&
+                    resumed.mail->uplinkScore == before.mail->uplinkScore + 20 &&
+                    resumed.mail->neuromancerScore == before.mail->neuromancerScore + 20 &&
+                    resumed.progress->completedObjectives.contains(4) &&
+                    std::ranges::find(resumed.missions, mission.id, &SessionMission::id) == resumed.missions.end() &&
+                    message != resumed.messages.end() && promotion != resumed.messages.end() && message->id < promotion->id,
+                "Last-infection cleanup lost the ordered mail, objective reward or playable victory");
+        const auto due = std::ranges::find(resumed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot);
+        require(due != resumed.worldSchedule->events.end() && due->date == resumed.date + 3 * 3600,
+                "CounterAttack did not queue the containment report");
+        const auto dueDate = due->date;
+        auto repeat = resumed;
+        auto queue = *repeat.worldSchedule;
+        runPlotRecovery(content, repeat, queue, address, 1.5f, PlotRecoveryPhase::OfflineSweep);
+        require(repeat.sameWorld(resumed) && queue == *resumed.worldSchedule, "Completed CounterAttack paid twice");
+
+        game.save(storage, content);
+        const auto saved = storage.load(resumed.profile, content);
+        require(saved && saved->state.sameWorld(resumed), "CounterAttack victory or its successor changed in storage");
+        auto won = prepareSession(storage, content, resumed.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(won.state()->plotVictory == resumed.plotVictory && won.state()->worldSchedule == resumed.worldSchedule,
+                "CounterAttack victory or its successor changed on reopen");
+        game.publish(won, content);
+        auto &continuing = *game.state();
+        continuing.date = dueDate + 1;
+        continuing.worldNextUpdate = dueDate;
+        auto report = game.prepareWorldUpdate();
+        game.commitSecurity(report);
+        require(continuing.plotPhase == PlotScene{5, 3} &&
+                    std::ranges::any_of(continuing.worldSchedule->events, [](const auto &event) {
+                        return event.plot == PlotScene{6, 1};
+                    }), "The saved victory did not continue to the investigation reports");
+    }
+    {
+        phase = "ARC defeat deadline";
+        Fixture fixture(root, data, base, font, "arc-defeat", {.financial = true});
+        auto &game = fixture.game;
+        const auto &content = *fixture.shared->content;
+        const auto &storage = *fixture.shared->sessions;
+        auto &world = *game.state();
+        prepare(world, -1);
+        world.gateway.definitionValue = 15000;
+        ++world.date;
+        world.worldNextUpdate = world.date - 1;
+        const auto before = world;
+        auto deadline = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "ARC defeat published before the checked save");
+        (void)game.completeTerminal(deadline, storage, content);
+        require(world.plotRecoveryGate == true && world.plotPhase == PlotScene{5, 6} && world.obituary &&
+                    world.obituary->reason.key == prefix + "arc-defeat" && world.speed == 0 && !world.plotVictory,
+                "ARC defeat did not publish its terminal report");
+        const auto saved = storage.load(world.profile, content);
+        require(saved && saved->state.sameWorld(world), "The frozen defeat report changed on reload");
+    }
+}
+
 void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     phase = "campaign Faith";
     const auto run = [](Fixture &fixture, std::int64_t faction, float infection, bool skip, bool custom) {
@@ -834,6 +991,7 @@ int main(int argc,char **argv) {
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         cleanupChecks(argv[3],argv[1],argv[2],argv[4]);
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
+        outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         launchChecks(argv[3],argv[1],argv[2],argv[4]);
         selectedLaunchChecks(argv[3],argv[1],argv[2],argv[4]);

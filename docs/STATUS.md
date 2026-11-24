@@ -267,6 +267,9 @@ and [test-selection policy](TESTING.md).
   or widespread damage and save the Act 6 deadline.
   [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats
   Revelation launches or Faith cleanup using the saved versions.
+  The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
+  ends the ARC run or opens the final CounterAttack cleanup. Eligible
+  cleanup pays objective 4 and saves the playable victory and aftermath deadline.
   [Act 6](content/sessions.md#revelation-investigation-reports) publishes
   the statement, verdict and retrospective through the same saved queue.
   A saved [plot personal computer](content/authentication.md#plot-personal-computer)

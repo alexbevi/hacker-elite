@@ -3628,10 +3628,11 @@ notification before clearing the positive version.
 
 The default `world.plot-program` rule runs that decision. The host removes
 the tracked address and passes the prior version and the remaining count to
-an opted-in `plot-recovery-v3` through `plot-recovery-v5` provider, then clears the local version and
+an opted-in `plot-recovery-v3` through `plot-recovery-v6` provider, then clears the local version and
 date. The console check uses exact cutoffs, known and unknown history, a
-changed callback, a late callback failure and save/reopen. The built-in
-campaign notification remains open.
+changed callback, a late callback failure and save/reopen. The
+[base CounterAttack callback](#campaign-recovery-reward) sends its notice
+and settles the objective on eligible cleanup.
 
 `RunRevelationTracer` `0x08146340` copies the computer address into the 24-byte
 slot at `PlotGenerator+0x232`. The zero write at `+0x249` terminates that slot.
@@ -4073,7 +4074,7 @@ Both sides repeat scene 5. The x87 conversions at `0x0814e20f` and
 `0x0814e32b` truncate `3 - (active version - opposing version)` toward
 zero. The next instructions clamp to one minute before advancing the date.
 Other faction values return without any successor. Scene 6 writes the byte
-at `+0x26d`; the base deadline response remains open.
+at `+0x26d`; the base scene sets the equivalent pack-owned flag.
 
 The [base recurrence](../content/sessions.md#recurring-revelation-outbreak)
 reuses the direct launch and selected Faith rule. The campaign fixture
@@ -4102,7 +4103,8 @@ The [base scenes](../content/sessions.md#revelation-aftermath) use the
 existing phase, news and queue operations. The campaign check reopens
 the unaligned launch's deadline and a supplied containment deadline.
 It checks strict admission, the two dated articles and their saved
-Act 6 successors. CounterAttack's recovery callback is still open.
+Act 6 successors. The [CounterAttack journey](#campaign-recovery-reward)
+also reaches scene 3 through real program cleanup.
 
 <a id="revelation-investigation-reports"></a>
 The pinned Linux x86 program at revision `1792877132011:57ded7a6:15`
@@ -4407,9 +4409,10 @@ narrative strictly after four whole seconds and register Return after
 another such interval. These reads used the pinned Linux program at
 revision `1792877132011:57ded7a6:3`.
 
-Standalone scenes can request a terminal report with their own narrative.
-The save-before-retirement and frozen report reuse the ordinary terminal
-publication. [Selected endings](../content/sessions.md#selected-campaign-endings)
+The base ARC defeat uses the checked terminal save and frozen report.
+Its presentation uses the existing campaign message. The native
+interstitial cadence and ARC success branch remain open.
+[Selected endings](../content/sessions.md#selected-campaign-endings)
 
 <a id="campaign-victory"></a>
 `Disinfected` at `0x0814e8a0` removes the host from the infection list.
@@ -4434,9 +4437,12 @@ result. Selected recovery mail can make the result visible during play.
 
 <a id="campaign-recovery-reward"></a>
 Both PlotGenerator constructors (`0x081515d0` and `0x08151790`) clear
-`PlotGenerator+0x26e`. `Run_Act5Scene6` (`0x0814a300`) sets it before
-branching on faction. Save (`0x08144340`) and Load (`0x081446f0`) store it
-as a single byte.
+`PlotGenerator+0x26e`. `Run_Act5Scene6` (`0x0814a300`) sets both that
+byte and the pending outbreak-stop byte at `+0x26d` before branching on
+faction. Faction -1 invokes `GameOver` because the Player worked for ARC.
+Faction +1 sends mail about the raid and the need to contain the ongoing
+outbreak. Save (`0x08144340`) and Load (`0x081446f0`) store the gate as a
+single byte.
 
 `Disinfected` at `0x0814e8a0` removes matching infected hosts first.
 Its reward path checks that the list is empty, the gate byte is set, the
@@ -4445,14 +4451,20 @@ faction is +1 and objective 4 is still clear in the completion mask.
 mission, pays its recorded amount, applies both score changes, removes the
 assignment and sets the completion bit. An absent assignment causes the
 settlement helper to return without changing those values. The enclosing
-recovery path also sends mail, records the victory and schedules a successor.
-These reads used the pinned Linux program at revision
-`1792877132011:57ded7a6:3`.
+recovery path sends mail before settlement, then records the `ARU` win
+suffix and schedules scene 3 after three hours. Native
+`Computer::Update` `0x08109de0` also calls `Disinfected` after timed
+shutdown. `Computer::CheckForSecurityBreaches` `0x0810aec0` invokes
+`DisinfectRevelation` from offline recovery. These reads used the pinned
+Linux program at revision `1792877132011:57ded7a6:15`.
 
-Standalone keeps the gate in saved campaign state. The selected recovery
-rule owns the eligibility and uses the same settlement as scene and reply
-rules. Settlement applies its Player effects while recovery retains its
-current computer and event queue.
+The base Lua scene stores the flags and chooses the faction outcome. The
+selected recovery uses the same award operations as scenes and replies,
+with the recovery notice published before any rating notices. The console
+fixture crosses the deadline, reloads the gate, clears the last infection
+with Faith, checks ordered mail and the award, then reloads the playable
+victory and dispatches its report. It also reopens the frozen ARC defeat.
+The replacement fixture exercises the ordered notice host.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
 
 <a id="scheduled-campaign-expiry"></a>
