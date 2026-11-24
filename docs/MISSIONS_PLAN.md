@@ -49,8 +49,11 @@ and [financial missions](evidence/financial-missions.md).
   four single-file offers and the same-owner decline. The
   [initial ALL-file replay](evidence/session-start-date.md#matching-initial-all-file-offers)
   matches five theft and four deletion offers, including source growth
-  and all five delivery servers. The six initial financial and record
-  offers and full callback outcomes still need matched inputs.
+  and all five delivery servers. The
+  [initial financial and record replay](evidence/session-start-date.md#matching-initial-financial-and-record-offers)
+  matches the other six published offers. The full initial batch on a
+  common starting world and full callback outcomes still need matched
+  inputs.
   The [starter comparison](evidence/session-start-date.md#comparing-the-starter-gates-during-warm-up)
   checks both gates through the final tick and accounts for the shuffle variant.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)

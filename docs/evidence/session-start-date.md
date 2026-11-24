@@ -590,7 +590,7 @@ The probe read the date and board before and after each publication at
 `0x1000d4020`. All 19 published dates matched an independent subtraction
 of the captured hour and minute draws from the opening date, and each
 insertion followed the resulting newest-first order. The final dates ran
-from 20 February at 11:07 to 22 February at 08:03.
+from 20 February at 11:07 to 22 February at 23:19.
 
 | Initial path | Attempt numbers | Published |
 | --- | --- | ---: |
@@ -618,10 +618,11 @@ positions, and the placement and capacity for four new files and 42
 existing file entries. The same-owner case consumed all six captured
 draws and left the board and world intact.
 
-The [initial ALL-file replay](#matching-initial-all-file-offers) covers
-nine more offers. The three financial and three record change offers
-still need matched replays of their objectives and world changes. The
-full batch still needs a replay on a common starting world.
+The [ALL-file replay](#matching-initial-all-file-offers) and
+[financial and record replay](#matching-initial-financial-and-record-offers)
+cover the other 15 published offers. All 20 attempts, including the
+decline, now have individual replays. The full batch still needs a
+replay on a common starting world.
 
 #### Matching initial ALL-file offers
 
@@ -662,6 +663,43 @@ the Linux-based rule and used equivalent dense Linux shuffle swaps.
 The nine constructor streams went from 2,687 native draws to 1,885
 replay inputs, with 59 dispatcher draws in either case. The five theft
 cases cover new delivery servers. Reuse requires a different capture.
+
+#### Matching initial financial and record offers
+
+A windowed macOS 1.6.9 run reproduced all 86,354 opening draw records
+and the earlier capture's publication dates and board positions.
+The probe followed the financial factory at `0x1001092d0` and the
+criminal, academic and social security factories at `0x10010bfd0`,
+`0x10010a130` and `0x10010b3c0`. It captured the ordered bank and
+account pools at `0x10013a3d7` and `0x1000d8ec6`, and the full and
+eligible record lists around `0x1000ee970`. Ghidra macOS revision
+`1792887617858:2b0e7620:3`.
+
+| Attempt | Objective | Result pool | Payment | Draws |
+| ---: | --- | ---: | ---: | ---: |
+| 8 | Add a high-tech fraud conviction | 55 records | 7,300 | 32 |
+| 12 | Query balance | 11 accounts | 5,300 | 33 |
+| 13 | Add an academic qualification | 73 records | 2,900 | 42 |
+| 15 | Query balance | 6 accounts | 6,000 | 32 |
+| 16 | Query balance | 6 accounts | 5,400 | 33 |
+| 19 | Restore a social security identity | 20 records | 5,500 | 32 |
+
+An independent filter matched the eligible rows of each 83-row record
+bank. The standalone initializer used the captured account keys,
+owners, balances and loans in order, and the captured record fields.
+Synthetic company and bank names retained the selected identities
+and eleven rejected employer draws. Each replay supplied one captured
+attempt at its original position and staged the earlier board dates.
+The other 19 iterations used synthetic record attempts without the
+requested database.
+
+The replay consumed all 204 captured draws at their observed bounds.
+The six offers matched the selected employer, account or record and
+typed objective, payment, Contact maximum, ranks, link, backdate and
+insertion position. Generating the offers left the financial and
+record banks intact. The capture contains three Balance offers.
+The [scheduled financial replay](#matching-scheduled-financial-offers)
+also covers Loan and successful TraceTransfer offers.
 
 #### Comparing scheduled mission generation during warm-up
 
@@ -829,9 +867,9 @@ current-date stamp and the source link. Nine offers went at the head of
 the board. Two followed an equal-date offer. Standalone left the record
 banks and unrelated world state intact.
 
-This replay covers the scheduled offers in the captured opening. Academic
-degree creation and downgrade, criminal record clearance and the
-pre-warm-up record offers have separate inputs to verify.
+The [initial replay](#matching-initial-financial-and-record-offers) covers
+the three pre-warm-up record offers. Academic degree creation and
+downgrade, and criminal record clearance still need separate inputs.
 
 #### Matching scheduled financial offers
 
@@ -868,10 +906,11 @@ transferred 800,000 and 1,000,000 credits. The source returned to its
 pre-credit balance, the receiver gained the transfer amount, and both
 standalone copies of each type-6 and type-7 receipt matched the captured
 date, source address, actor, flags, counterpart, amount and owner. The
-replay used empty preexisting histories to isolate the new entries. It
-covers scheduled offer generation from matched inputs. Initial offers,
-declines and the full scheduler and account-history replay remain
-separate checks. See the [type-3 financial contract](financial-missions.md#type-3-offer-generation).
+replay used empty preexisting histories to isolate the new entries.
+The [initial replay](#matching-initial-financial-and-record-offers)
+covers the three pre-warm-up Balance offers. Declines and matched
+scheduler and account-history replay remain separate checks. See the
+[type-3 financial contract](financial-missions.md#type-3-offer-generation).
 
 #### Matching scheduled single-file offers
 
