@@ -23,14 +23,20 @@ struct PlotEffects {
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);
+bool hasOrderedPlotReplies(const ContentSet &content);
 bool isBuiltInPlotRecipient(std::string_view mailbox);
+struct PlotReplyScope {
+    enum class Mode { Combined, Contact, Assignment };
+    Mode mode = Mode::Combined;
+    std::uint32_t objective = 0;
+};
 struct PlotReply {
     bool handled;
     PlotEffects effects;
     bool retain = false;
 };
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
-                       const SessionDraft &draft, ScriptCancellation cancellation = {});
+                       const SessionDraft &draft, ScriptCancellation cancellation = {}, PlotReplyScope scope = {});
 namespace InfectionEffects {
 inline constexpr unsigned stop = 1, formatFiles = 2, clearLogs = 4;
 }

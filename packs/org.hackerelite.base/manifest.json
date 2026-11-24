@@ -27,7 +27,7 @@
     "file-deleter-v1",
     "file-mission-v1",
     "all-file-theft-v1",
-    "world-mail-v18",
+    "world-mail-v19",
     "mission-board-v6",
     "gateway-catalogue-v1",
     "gateway-exchange-v1",
@@ -171,7 +171,7 @@
     "campaign-infection-effects-v1",
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
-    "plot-reply-v21"
+    "plot-reply-v22"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",

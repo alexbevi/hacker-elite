@@ -49,7 +49,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    const bool personRouting = selected.requirements.contains("world-mail-v18");
+    _campaignAssignments = selected.requirements.contains("world-mail-v19");
+    const bool personRouting = _campaignAssignments || selected.requirements.contains("world-mail-v18");
     _frameUsers = personRouting || selected.requirements.contains("world-mail-v17");
     _removeUsers = _frameUsers || selected.requirements.contains("world-mail-v16");
     _removeComputers = _removeUsers || selected.requirements.contains("world-mail-v15");
@@ -98,6 +99,24 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
     read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
     read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    if (_campaignAssignments) {
+        hosts.push_back({"campaign_assignment", {ScriptKind::Integer}, ScriptKind::Nil, [this](auto args) -> ScriptValue {
+            const auto &value = mission(args[0]).mission;
+            require(_event == MailEvent::Recipient && value.specialMission && value.contact == _input->submission.mailbox);
+            if (!_input->campaignAssignment) return {};
+            try {
+                validateReplies();
+                const auto result = _input->campaignAssignment(*_pending, value);
+                _pending->balance = result.balance;
+                _pending->ratings = result.ratings;
+                _messageCount = result.messageCount;
+                _logCount = result.logCount;
+                if (result.removed) _remaining.erase(_remaining.begin() + integer(args[0]));
+                return {};
+            } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
+            catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
+        }});
+    }
     const auto newsResult = [&](std::string name, std::uint32_t kind, auto evaluate) {
         hosts.push_back({std::move(name), {ScriptKind::Integer}, ScriptKind::String,
             [this, kind, evaluate](std::span<const ScriptValue> a) -> ScriptValue {
@@ -401,7 +420,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          active();
                          require(_event != MailEvent::GatewayEscape && _input->changeBalance &&
-                                 _input->logCount + _pending->logs.size() < SessionAccountLogBank::maxSlots);
+                                 _logCount < SessionAccountLogBank::maxSlots);
                          const auto amount = signed32(a[0]);
                          SessionText description{std::string(mailRuleTarget), string(a[1]), {}};
                          validateReference(description, *_content);
@@ -410,11 +429,12 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          } catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
                          catch (...) { _nestedFailure = ScriptFailure::Runtime; throw; }
                          _pending->logs.push_back(std::move(description));
+                         ++_logCount;
                          return {};
                      }});
     auto replies = mailReplyHosts({_content, std::string(mailRuleTarget), [this] { active(); },
         [this]() -> std::vector<MailResponse> & { return _pending->responses; },
-        [this] { return _input->messageCount; }});
+        [this] { return _messageCount; }});
     for (auto &binding : replies) hosts.push_back(std::move(binding));
     hosts.push_back({"employer",
                      {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
@@ -502,6 +522,11 @@ const MailMission &MailRule::mission(const ScriptValue &index) const {
 MailText &MailRule::messageText(std::string_view slot) {
     active();
     return mailReplyText(_pending->responses, slot);
+}
+void MailRule::validateReplies() const {
+    for (const auto &response : _pending->responses)
+        for (const auto *value : {&response.from, &response.subject, &response.body})
+            (void)formatMailText(*_content, "en", *value);
 }
 void MailRule::idle() noexcept {
     _phase = Phase::Idle;
@@ -647,6 +672,8 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         remaining[i] = i;
     _pending = MailEvaluation{input.balance, input.ratings, {}, {}, {}, {}, {}};
     _remaining = std::move(remaining);
+    _messageCount = input.messageCount;
+    _logCount = input.logCount;
     _phase = Phase::Process;
     _event = event;
     _input = &input;
@@ -667,9 +694,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
             require(std::ranges::find(_pending->completed, id) != _pending->completed.end());
         require(event != MailEvent::GatewayEscape || (_pending->balance == input.balance &&
                 _pending->logs.empty() && _pending->hidden.empty() && _pending->completed.empty() && _pending->failed.empty()));
-        for (const auto &response : _pending->responses)
-            for (const auto *value : {&response.from, &response.subject, &response.body})
-                (void)formatMailText(*_content, "en", *value);
+        validateReplies();
         auto result = std::move(*_pending);
         idle();
         return result;

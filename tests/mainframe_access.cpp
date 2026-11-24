@@ -1562,6 +1562,54 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(fullReceipt.find("nearly all") != std::string::npos && fullReceipt.find("50,000 credit award") != std::string::npos,
                 "The rendered full receipt lost the full-coverage or full-award wording");
 
+        auto mixed = unpaid;
+        mixed.mail->pending.clear();
+        const auto directoryMission = *std::ranges::find_if(mixed.missions, directoryAssignment);
+        constexpr auto missionOwner = "org.hackerelite.base:missions.generate";
+        const auto ordinaryClaim = SessionText{missionOwner, "org.hackerelite.base:missions.deletion.description.key-files", {}};
+        const auto addDeletion = [&](std::int32_t credits) {
+            SessionMission row;
+            row.id = mixed.missionBoard->nextMissionId++;
+            row.type = 2;
+            row.payment = credits;
+            row.contact = contact;
+            row.target = deliveryAddress;
+            row.data = row.displayFile = "Deleted survey notes";
+            row.employer = directoryMission.employer;
+            row.description = ordinaryClaim;
+            row.details = {missionOwner, "org.hackerelite.base:missions.deletion.details",
+                {{"employer", "Survey Office"}, {"location", "Fixture"}, {"address", deliveryAddress},
+                 {"target_file", row.displayFile}, {"storage", std::int64_t(1)}, {"contact", contact}}};
+            return row;
+        };
+        const auto beforeDirectory = addDeletion(101), firstSkipped = addDeletion(202);
+        const auto secondSkipped = addDeletion(303), afterDirectory = addDeletion(404);
+        mixed.missions = {beforeDirectory, firstSkipped, directoryMission, secondSkipped, afterDirectory};
+        const auto report = claim + "\n" + formatSessionText(content, "en", ordinaryClaim);
+        SessionMail mail(content);
+        const auto queued = mail.prepareSend(mixed, {contact, "Combined delivery", report, {}}, "en");
+        require(queued.outcome == MailAdmission::Queued, "Cannot submit the combined mission report");
+        const auto evaluated = mail.prepare(queued.state);
+        const auto &settled = evaluated.state;
+        std::vector<std::string> outcomes;
+        for (auto i = mixed.messages.size(); i < settled.messages.size(); ++i)
+            if (settled.messages[i].sender == contact) outcomes.push_back(settled.messages[i].body.key);
+        require(settled.mail->pending.empty() && settled.missions == std::vector{firstSkipped, secondSkipped} &&
+                    settled.account.balance == mixed.account.balance + 101 + 46200 + 404 &&
+                    settled.mail->neuromancerScore == mixed.mail->neuromancerScore + 5 - 200 + 5 &&
+                    outcomes == std::vector<std::string>{"org.hackerelite.base:mail.completed.full",
+                        "org.hackerelite.base:plot.directory.delivery-summary", "org.hackerelite.base:mail.completed.full"},
+                "Mixed mail did not settle in assignment order or preserve the two shifted skips");
+
+        mixed.missions = {beforeDirectory, directoryMission, afterDirectory};
+        const auto skipsDirectory = mail.prepareSend(mixed, {contact, "Combined delivery", report, {}}, "en");
+        const auto skipped = mail.prepare(skipsDirectory.state);
+        require(skipsDirectory.outcome == MailAdmission::Queued && skipped.state.missions == std::vector{directoryMission} &&
+                    skipped.state.account.balance == mixed.account.balance + 101 + 404 &&
+                    skipped.state.worldSchedule == mixed.worldSchedule &&
+                    !skipped.state.progress->completedObjectives.contains(10),
+                "An ordinary removal did not skip the adjacent directory assignment");
+
         auto payment = settling.prepareWorldUpdate();
         require(saved.sameWorld(unpaid), "Directory payment published during preparation");
         settling.commitSecurity(payment);

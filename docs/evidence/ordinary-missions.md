@@ -4274,9 +4274,12 @@ objective number and uses `plot.directory.withdrawn-details` for this reply.
 The directory check reopens a fixture with objective 10 completed, its
 assignment retained and its server link removed, then dispatches the claim.
 The native recipient checks the directory and ordinary assignments in the
-same list. After removal it increments the list index. Standalone routes a
-matching directory claim before the ordinary evaluator. Reports that claim
-both kinds of assignment still need the native traversal.
+same list. After removal it increments the list index. The
+[selected mail rule](../content/mail.md#campaign-assignments-in-recipient-order)
+invokes the directory reply from that scan. The mixed-report fixture confirms
+employer replies and balance and rating changes in assignment order. It also
+checks the entries skipped after each removal, including an adjacent
+Directory assignment skipped after ordinary settlement.
 
 For a pending objective, the special checker resolves the File Server by the
 address captured on the assignment. It counts the first unencrypted file for each

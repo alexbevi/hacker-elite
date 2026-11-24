@@ -99,7 +99,7 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     require(resumed.mail->pending.empty() && resumed.missions == assigned.missions &&
                 resumed.account.balance == assigned.account.balance,
             "A report that failed the pack's success condition settled the assignment");
-    send("Verified survey");
+    send("Verified survey: Survey the relay");
     update();
     require(resumed.mail->pending.empty() && resumed.missions == before.missions &&
                 resumed.account.balance == assigned.account.balance + 413 &&

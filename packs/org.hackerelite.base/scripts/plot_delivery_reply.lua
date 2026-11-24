@@ -312,7 +312,34 @@ local function finish_shiny_hammer(date, body)
     return true
 end
 
+local function handle_directory(date, recipient, body)
+    if not claims_directory_assignment(recipient, body) then return false end
+    if host.special_completed(10) == 1 then
+        host.publish_notice(host.notice(0, recipient, prefix .. "desk", prefix .. "withdrawn", prefix .. "withdrawn-details"))
+        assert(host.withdraw_completed_special(10))
+        return true
+    end
+    if host.special_assignment_link_count(10) ~= 1 then return false end
+    local units, reader = delivery_contents(host.special_assignment_link(10, 0), "Uplink_Agent_Data", "Uplink_Agent_List")
+    if units == 0 then
+        host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
+            prefix .. (reader and "reader-only" or "no-data"))
+    else
+        local credits, percent = award(units, reader)
+        local notice = host.campaign_delivery_receipt(recipient, prefix .. "desk", prefix .. "paid",
+            prefix .. "delivery-summary", percent == 100 and "complete" or "partial", (percent // 10) * 10,
+            reader and "included" or "missing", credits)
+        host.publish_notice(notice)
+        assert(host.complete_special_award(10, credits, 0, -200, prefix .. "receipt"))
+        host.schedule_scene(date + 7 * 86400, 13, 1)
+    end
+    return true
+end
+
 local function handle(date, recipient, body)
+    local scope = host.reply_scope(10)
+    if scope == "assignment" then return handle_directory(date, recipient, body) end
+    if scope == "skip" then return false end
     local act = host.campaign_act()
     if act == 2 then
         if recipient == arunmor then return accept_arunmor_counteroffer(date) end
@@ -332,31 +359,10 @@ local function handle(date, recipient, body)
         if recipient == arc and host.campaign_faction() == "arc" and
             (finish_darwin(date, body) or finish_jury(date, body) or finish_shiny_hammer(date, body)) then return true end
     end
-    local matches_directory = claims_directory_assignment(recipient, body)
-    if matches_directory and host.special_completed(10) == 1 then
-        host.publish_notice(host.notice(0, recipient, prefix .. "desk", prefix .. "withdrawn", prefix .. "withdrawn-details"))
-        assert(host.withdraw_completed_special(10))
-        return true
-    end
-    if not matches_directory or host.special_assignment_link_count(10) ~= 1 then
-        if act == 4 and (recipient == arc or recipient == arunmor) then return true end
-        if recipient == arc or recipient == arunmor then host.defer_reply() end
-        return false
-    end
-    local units, reader = delivery_contents(host.special_assignment_link(10, 0), "Uplink_Agent_Data", "Uplink_Agent_List")
-    if units == 0 then
-        host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
-            prefix .. (reader and "reader-only" or "no-data"))
-    else
-        local credits, percent = award(units, reader)
-        local notice = host.campaign_delivery_receipt(recipient, prefix .. "desk", prefix .. "paid",
-            prefix .. "delivery-summary", percent == 100 and "complete" or "partial", (percent // 10) * 10,
-            reader and "included" or "missing", credits)
-        host.publish_notice(notice)
-        assert(host.complete_special_award(10, credits, 0, -200, prefix .. "receipt"))
-        host.schedule_scene(date + 7 * 86400, 13, 1)
-    end
-    return true
+    if scope == "combined" and handle_directory(date, recipient, body) then return true end
+    if act == 4 and (recipient == arc or recipient == arunmor) then return true end
+    if recipient == arc or recipient == arunmor then host.defer_reply() end
+    return false
 end
 
 return {handle=handle}

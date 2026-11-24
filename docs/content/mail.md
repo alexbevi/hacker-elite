@@ -5,7 +5,7 @@
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v18, behaviors-v1 and
+The current provider requires world-mail-v19, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
@@ -53,6 +53,21 @@ attachment, captured claims and saved inbox predecessor. The commit checks the
 addressed actor, selected recipient actor and predecessor again. The later world update processes the
 reply through the selected mission evaluator in the saved actor order. Older
 unattributed submissions keep their raw-key traversal.
+
+### Campaign assignments in recipient order
+
+`world-mail-v19` inherits version 18 and adds `campaign_assignment(index)`
+for a saved special assignment at the current zero-based index. When the
+selected plot reply supports v22, the recipient first runs its contact hook.
+If that hook falls through, the mail rule calls `campaign_assignment` at the
+matching employer and description in its ordinary scan. Earlier ordinary
+effects and replies are applied to the private candidate before the call.
+The plot reply may remove the current assignment. The host then updates the
+live index view and the balance and rating values seen by later checks. The
+default scan advances by one even after removal, skipping the assignment
+that shifted into the vacated index. A retry leaves the assignment in place.
+The inbox head and all effects publish together. Older provider pairs use the
+combined plot reply before ordinary mail processing.
 
 ### Frame-user completion mail
 
@@ -885,7 +900,7 @@ Player messages without a literal Body remain unsupported.
 ### Campaign replies
 
 When a selected `org.hackerelite.base:world.plot-reply` provider declares
-`plot-reply-v1` through `plot-reply-v21`, recipient evaluation can call its
+`plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
 and literal body. `true` handles the head. `false` falls through to ordinary
@@ -1298,6 +1313,13 @@ returns true when completion is recorded and the assignment is present. The
 base rule uses it after publishing `plot.directory.withdrawn-details` for a
 matching objective 10 claim. The withdrawal needs no delivery bank and has
 no payout, rating change or new deadline.
+
+`plot-reply-v22` inherits v21 in runtime v441. `reply_scope(objective)`
+returns `contact` before the assignment scan, `assignment` at a matching
+special objective, `skip` at another objective, or `combined` with an older
+mail provider. During an assignment call the rule can handle a retry or
+remove that assignment. The recipient rejects deferral and changes to the
+identity or order of the other active assignments.
 [Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs

@@ -59,15 +59,16 @@ FinePaymentSource finePaymentSource(const SessionState &state) {
                 FinePaymentOwner{FinePaymentOwner::State::Missing, {}};
         }};
 }
+MailRatings mailRatings(const SessionState &state) {
+    return {state.mail->uplinkScore, state.mail->neuromancerScore, state.uplinkRating, state.neuromancerRating, state.creditRating};
+}
 MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmission submission, MailEvent event,
                    ScriptCancellation cancellation) {
     MailInput input;
-    const auto &mail = *after.mail;
     input.agent = after.profile.registration.name;
     input.date = after.date;
     input.balance = after.account.balance;
-    input.ratings = {mail.uplinkScore, mail.neuromancerScore, after.uplinkRating, after.neuromancerRating,
-                     after.creditRating};
+    input.ratings = mailRatings(after);
     input.connectionAnalysis =
         std::ranges::find(after.gateway.upgrades, "HUD_ConnectionAnalysis") != after.gateway.upgrades.end();
     input.messageCount = after.messages.size();
@@ -257,6 +258,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
         const auto order = recipients ? MailRecipientOrder{} : captureMailRecipientOrder(after);
         std::optional<IncomingMailRule> incomingRule;
         const bool plotReply = hasPlotReply(*_content);
+        const bool orderedPlot = _rule.supportsCampaignAssignments() && hasOrderedPlotReplies(*_content);
         validateIncomingMailGameplay(after);
         for (const auto &[mailbox, actor] : recipients.value_or(order.recipients)) {
             auto &mail = *after.mail;
@@ -293,7 +295,8 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
             }
             bool handled = false;
             if (dispatchPlot) {
-                const auto result = runPlotReply(*_content, after, mailbox, submission.draft, _cancellation);
+                const auto scope = orderedPlot ? PlotReplyScope::Mode::Contact : PlotReplyScope::Mode::Combined;
+                const auto result = runPlotReply(*_content, after, mailbox, submission.draft, _cancellation, {scope});
                 if (result.retain) continue;
                 prepared.plot.merge(result.effects);
                 handled = result.handled;
@@ -302,6 +305,26 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 if (fromInbox) captureMissingClaims(*_content, after, "en", submission.draft);
                 auto input = mailInput(*_content, after, std::move(submission), MailEvent::Recipient, _cancellation);
                 AppliedMail applied;
+                if (dispatchPlot && orderedPlot) {
+                    input.campaignAssignment = [&](MailEvaluation &effects, const SessionMission &mission) {
+                        applyMailEffects(after, effects, applied);
+                        std::vector<MailResponse> replies;
+                        replies.swap(effects.responses);
+                        applyMailReplies(after, std::move(replies));
+                        std::vector<std::uint32_t> assignmentIds;
+                        for (const auto &current : after.missions) assignmentIds.push_back(current.id);
+                        const auto reply = runPlotReply(*_content, after, mailbox, input.submission.draft, _cancellation,
+                            {PlotReplyScope::Mode::Assignment, *mission.specialMission});
+                        const bool removed = std::ranges::find(after.missions, mission.id, &SessionMission::id) == after.missions.end();
+                        if (removed) std::erase(assignmentIds, mission.id);
+                        if (reply.retain || (removed && !reply.handled) ||
+                            !std::ranges::equal(after.missions, assignmentIds, {}, &SessionMission::id))
+                            throw std::runtime_error("Campaign assignment reply changed the recipient scan");
+                        prepared.plot.merge(reply.effects);
+                        return CampaignAssignmentResult{removed, after.account.balance, mailRatings(after),
+                            after.messages.size(), after.account.logs.size()};
+                    };
+                }
                 input.recordLifeRuined = [&](const MailEvaluation &effects, const SessionMission &mission) {
                     applyMailEffects(after, effects, applied);
                     if (mission.type != 5 && mission.type != 6 && mission.type != 10)

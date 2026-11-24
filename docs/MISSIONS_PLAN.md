@@ -8,9 +8,7 @@ and [financial missions](evidence/financial-missions.md).
 ## Open work
 
 - Finish built-in campaign parity. Verify the remaining NPC actions,
-  objectives, replies and program handoffs. Preserve native assignment order
-  for reports that claim both the [Agent Directory delivery](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
-  and ordinary missions.
+  objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
 - Compare standalone opening draws with the [recorded macOS
@@ -303,6 +301,8 @@ changes five statuses and publishes one news item. The
 [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus. A matching
 claim withdraws a retained assignment if objective 10 is already complete.
+Mixed reports evaluate the Directory assignment inside the ordinary recipient
+scan, including the skipped slot after a removal.
 [Campaign board offers](content/sessions.md#campaign-board-offers)
 
 ## Native fidelity gates

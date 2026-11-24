@@ -400,6 +400,7 @@ struct PlotHosts {
     bool campaignTraceEvidence = false;
     bool campaignDeliveryReceipt = false;
     bool completedSpecialWithdrawal = false;
+    std::optional<PlotReplyScope> replyScope{};
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
 };
@@ -534,6 +535,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             auto text = formatSessionText(content, "en", {std::string(behavior), key, {}});
             require(!text.empty() && text.size() <= 127, "Invalid campaign reply text length");
             return text;
+        }});
+    }
+    if (capabilities.replyScope) {
+        hosts.push_back({"reply_scope", {Integer}, String, [&](auto args) -> ScriptValue {
+            active();
+            switch (capabilities.replyScope->mode) {
+            case PlotReplyScope::Mode::Combined: return std::string("combined");
+            case PlotReplyScope::Mode::Contact: return std::string("contact");
+            case PlotReplyScope::Mode::Assignment:
+                return std::string(std::get<std::int64_t>(args[0]) == capabilities.replyScope->objective ? "assignment" : "skip");
+            }
+            throw std::runtime_error("Invalid plot reply scope");
         }});
     }
     if (capabilities.deferredReply) {
@@ -2293,7 +2306,10 @@ bool hasPlotReply(const ContentSet &content) {
         requirements.contains("plot-reply-v15") || requirements.contains("plot-reply-v16") ||
         requirements.contains("plot-reply-v17") || requirements.contains("plot-reply-v18") ||
         requirements.contains("plot-reply-v19") || requirements.contains("plot-reply-v20") ||
-        requirements.contains("plot-reply-v21");
+        requirements.contains("plot-reply-v21") || requirements.contains("plot-reply-v22");
+}
+bool hasOrderedPlotReplies(const ContentSet &content) {
+    return content.providers().contains(replyTarget) && content.behavior(replyTarget).requirements.contains("plot-reply-v22");
 }
 bool revelationReleased(const ContentSet &content, const SessionState &state) {
     for (const auto target : {outbreakTarget, plotSceneTarget}) {
@@ -2308,12 +2324,13 @@ bool isBuiltInPlotRecipient(std::string_view mailbox) {
     return mailbox == "internal@ARC.net" || mailbox == "internal@Arunmor.net";
 }
 PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::string_view recipient,
-                       const SessionDraft &draft, ScriptCancellation cancellation) {
+                       const SessionDraft &draft, ScriptCancellation cancellation, PlotReplyScope scope) {
     require(candidate.worldSchedule.has_value(), "Plot replies require a saved world schedule");
     const auto selected = content.behavior(replyTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool completedSpecialWithdrawal = selected.requirements.contains("plot-reply-v21");
+    const bool orderedAssignments = selected.requirements.contains("plot-reply-v22");
+    const bool completedSpecialWithdrawal = orderedAssignments || selected.requirements.contains("plot-reply-v21");
     const bool deliveryReceipt = completedSpecialWithdrawal || selected.requirements.contains("plot-reply-v20");
     const bool traceEvidence = deliveryReceipt || selected.requirements.contains("plot-reply-v19");
     const bool dataNotice = traceEvidence || selected.requirements.contains("plot-reply-v18");
@@ -2338,6 +2355,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
     const bool legacyScope = scopedDelivery && !controlsRouting;
+    require(orderedAssignments || scope.mode == PlotReplyScope::Mode::Combined, "Plot reply does not support an ordered scope");
     const bool retainOnDecline = legacyScope && isBuiltInPlotRecipient(recipient);
     if (legacyScope && std::ranges::none_of(candidate.missions, [&](const auto &mission) {
             return mission.specialMission && mission.contact == recipient;
@@ -2366,6 +2384,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .campaignDataNotice = dataNotice, .campaignTraceEvidence = traceEvidence,
                                      .campaignDeliveryReceipt = deliveryReceipt,
                                      .completedSpecialWithdrawal = completedSpecialWithdrawal,
+                                     .replyScope = orderedAssignments ? std::optional(scope) : std::nullopt,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},
                                     std::move(cancellation));

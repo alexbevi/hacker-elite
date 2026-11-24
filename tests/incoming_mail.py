@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v21', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v22', 'messageformat-v1', 'campaign-state-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -80,7 +80,8 @@ def fixtures(root, base):
             host.schedule_scene(date + 600, 30, 1)
             return true
         end
-        if body == "Verified survey" then
+        if body == "Verified survey: Survey the relay" then
+            if host.reply_scope(17) ~= "assignment" then return false end
             assert(host.campaign_state_get("site-visited", 0) == 73)
             host.campaign_state_set("site-visited", -4)
             return host.complete_special_award(17, 413, 0, 0, "org.example.flow:receipt")

@@ -41,6 +41,12 @@ struct MailRatingDelta {
     std::int32_t uplink, neuromancer;
 };
 struct MailEvaluation;
+struct CampaignAssignmentResult {
+    bool removed;
+    std::int32_t balance;
+    MailRatings ratings;
+    std::size_t messageCount, logCount;
+};
 struct MailInput {
     std::string agent;
     std::uint32_t date = 0;
@@ -65,6 +71,7 @@ struct MailInput {
     std::function<std::int32_t(const MailEvaluation &, const SessionMission &)> traceConsequence{};
     // A full destruction is recorded before the common reward path.
     std::function<void(const MailEvaluation &, const SessionMission &)> recordDestruction{};
+    std::function<CampaignAssignmentResult(MailEvaluation &, const SessionMission &)> campaignAssignment{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon, GatewayEscape };
 struct MailEvaluation {
@@ -94,6 +101,7 @@ class MailRule {
     // Unknown is distinct from a protected computer; persisted facts win on reload.
     std::optional<bool> targetable(std::string_view address);
     bool checkActive();
+    bool supportsCampaignAssignments() const { return _campaignAssignments; }
     void cancel() noexcept { fail(); }
 
   private:
@@ -103,6 +111,7 @@ class MailRule {
     void active() const;
     const MailMission &mission(const ScriptValue &index) const;
     MailText &messageText(std::string_view slot);
+    void validateReplies() const;
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::unique_ptr<FileMissionRule> _files;
@@ -111,6 +120,7 @@ class MailRule {
     const MailInput *_input = nullptr;
     std::optional<MailEvaluation> _pending;
     std::vector<std::size_t> _remaining;
+    std::size_t _messageCount = 0, _logCount = 0;
     std::map<std::uint32_t, AllFileTheftResult> _theftResults;
     std::set<std::uint32_t> _transferConsequences;
     std::set<std::uint32_t> _traceAccepted, _livesRuined, _traceConsequences;
@@ -124,6 +134,7 @@ class MailRule {
     bool _fineAbandonment = false, _fineFailureRequested = false;
     bool _traceUsers = false;
     bool _frameUsers = false, _removeUsers = false, _removeComputers = false;
+    bool _campaignAssignments = false;
     std::optional<ScriptFailure> _nestedFailure;
 };
 } // namespace HackerElite

@@ -183,7 +183,11 @@ return {
             host.text("body", "offence", host.fine_offence(i))
             if fine == "paid" then host.complete(i) end
           end
-        elseif kind ~= 0 then
+        elseif kind == 0 then
+          if host.campaign_assignment and host.contains(host.body(), host.claim_description(i)) then
+            host.campaign_assignment(i)
+          end
+        else
           if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 and
               (kind ~= 5 or not host.frame_user_result) and
               (kind ~= 7 or not host.account_change_result) and
