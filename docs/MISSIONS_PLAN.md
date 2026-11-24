@@ -62,6 +62,9 @@ and [financial missions](evidence/financial-missions.md).
   The [starter replay](evidence/session-start-date.md#matching-the-retail-starter-offers)
   matches all fourteen offers and their file banks, including the
   same-tick pair and final deletion.
+  The [full board replay](evidence/session-start-date.md#replaying-the-complete-warm-up-board)
+  carries every generated publication through NPC uptake and housekeeping
+  to the 29 retained offers at the first save.
   The [first growth callback](evidence/session-start-date.md#comparing-the-first-growth-callback)
   comparison accounts for its draw difference. The
   [retail growth replay](evidence/session-start-date.md#matched-retail-company-growth-replay)

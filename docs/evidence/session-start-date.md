@@ -757,9 +757,9 @@ IDs and typed objectives. It also carried the six generated delivery
 sites, accounts and matching codes. Across 416 board appearances the
 replay used those generated offers. Ten reached handoff, including both
 initial active objectives and the active theft from the first scheduled
-callback. All three executed in the shared session. The remaining
-ordinary board changes and later source-bank snapshots still come from
-captures.
+callback. All three executed in the shared session. The
+[full board replay](#replaying-the-complete-warm-up-board) carries the
+remaining ordinary publications and housekeeping on the same board.
 
 #### Comparing scheduled mission generation during warm-up
 
@@ -1085,6 +1085,37 @@ and a viewing rank of 2 after the starter override. The deletion offer
 on tick 31 also matched, including its file and board insertion before
 warm-up ended.
 
+#### Replaying the complete warm-up board
+
+A windowed macOS 1.6.9 capture reproduced all 86,354 draw records.
+The probe read the board around publication at `0x1000d4020`, before each
+NPC dispatch at `0x100144367` and at the end of New Game. Warm-up
+published 31 scheduled offers, 14 starter offers and one investigation.
+The probe joined each ordinary publication to the corresponding
+generator replay by draw position and checked the offer kind, ordered
+links, difficulty and payment. Ghidra revision `1792887617858:2b0e7620:3`.
+
+The same draws can select a different equal-difficulty offer across runs.
+Two difficulty-2 thefts paying 1,800 and 1,700 appeared in the opposite
+order in two captures after their timestamps changed. Dispatch 23 chose
+the offer in the same slot both times. The combined replay uses one
+capture's publication order and board dates. For the changed handoff it
+projects the observed link under the recovered prepend and deduplication
+rules.
+
+The shared board started with the 20 generated offers, then imported
+the remaining 44 ordinary outputs from the matched production generator
+fixtures at their captured insertion positions. Each kept its typed
+objective and terms. The eight generated delivery sites and their
+accounts followed the offers. The replay generated the investigation
+from the theft attempt, matched all 31 pre-dispatch board orders and ran
+`MissionExpiry` at the five captured housekeeping callbacks. Twenty-seven
+offers went to NPCs and nine expired. The final 29 offers matched in
+order, including the last scheduled theft and starter deletion after the
+final dispatch. That board survived the save round trip. The generators
+still use captured inputs, and their ordinary source-bank changes still
+need to feed into one continuously generated world.
+
 #### Comparing background computer activity during warm-up
 
 The seed-123456 macOS trace contains 31 computer sweeps before the
@@ -1298,9 +1329,10 @@ decoded it with the same head and already-due event. The next dispatch
 used that event's Agent and consumed the retained head. The recurring
 uptake deadline also survived decoding. The
 [generated checkpoint](#carrying-the-generated-board-into-npc-uptake)
-supplies the first 20 ordinary offers. The replay still supplies the
-eligible cohort, the later ordinary board changes and the relay and
-file-bank inputs.
+supplies the first 20 ordinary offers. The
+[full board replay](#replaying-the-complete-warm-up-board) uses later
+generator outputs in their observed order. The replay still supplies
+the eligible cohort, relay and source-bank inputs.
 
 #### Retail attempt effects and breach counters
 
