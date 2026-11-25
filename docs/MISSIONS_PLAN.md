@@ -401,7 +401,9 @@ program also opens from Software and can reset the gateway after its wall-clock
 deadline. [Local Faith](content/tasks.md#local-faith-executable) can purge that
 task from Software before its reset. Both ARC endings
 use the [timed campaign interstitial](content/sessions.md#selected-campaign-endings)
-and reopen as frozen reports. The [Revelation Tracker](content/tasks.md#revelation-tracker)
+and reopen as frozen reports. The [windowed retail ARC defeat check](evidence/ordinary-missions.md#macos-grandtour-handoff-and-defeat)
+covers the two attachments with limited gateway space, GrandTour, the launch
+deadlines and reopening the defeat report. The [Revelation Tracker](content/tasks.md#revelation-tracker)
 opens the delivered executable and follows saved infections as they change.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and

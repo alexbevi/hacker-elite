@@ -5105,6 +5105,32 @@ selected custom ending. It covers blank start, authored text, delayed
 Return, rejected saves and frozen report reopening.
 [Selected endings](../content/sessions.md#selected-campaign-endings)
 
+#### macOS GrandTour handoff and defeat
+
+Windowed retail macOS 1.6.9 (`/macOS/Uplink`, revision
+`1792887617858:2b0e7620:3`) reopened a private copy of the
+[Act 5 checkpoint](#macos-unaligned-act-4-handoff). The probe set the faction
+to ARC and left 3 Gq of empty gateway memory. Act 5 scene 2
+(`0x1001217e0`) published Tracker 1.0 before Revelation 3.0 through
+`0x10013dfd0`. Both 3 Gq attachments remained queued in mail. Gateway
+placement (`0x1000dfe60`) succeeded for Tracker and failed for Revelation.
+The scene still assigned GrandTour at difficulty 20 for 50,000 credits,
+selected speed 1 and queued scenes 5 and 6 for three and 15 minutes later.
+
+The probe then advanced the clock just past each deadline. Four scene 5
+dispatches (`0x1001221d0`) each queued another tick three minutes later
+with an empty infection list. Scene 6 (`0x1001225b0`) set plot bytes
+`+0x289` and `+0x28a` to 1 and called `GameOver` (`0x100010f90`).
+The game entered speed -1 with the ARC defeat reason saved to the obituary.
+
+Saving and reloading through `App` (`0x1000024d0` and `0x100002020`)
+reopened menu screen 5 with speed 0 and the same reason. The native
+terminal save and load routines (`0x1000114f0` and `0x1000112b0`) handle
+the obituary and game metadata and skip live world state at saved speed -1.
+A replay of the bundled Lua scene rule with the captured inputs matched
+both attachments, the assignment, the six scheduled events and the defeat
+request.
+
 <a id="campaign-victory"></a>
 `Disinfected` at `0x0814e8a0` removes the host from the infection list.
 When the list is empty, the ending gate at `PlotGenerator+0x26e` is set,
