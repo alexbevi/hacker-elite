@@ -608,6 +608,8 @@ Act 6 statements and the final save.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
 faction-specific Revelation or Faith action. The [windowed ARC recurrence check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
 covers the cleanup threshold, stopped target and preserved deadlines across reload.
+The standalone scheduler check follows the same three target selections and
+retains each successor and the defeat deadline through saved reopen.
 The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
 stops the recurring action and publishes ARC's defeat or arms CounterAttack
 recovery. [Remote Faith](evidence/ordinary-missions.md#remote-faith-results)

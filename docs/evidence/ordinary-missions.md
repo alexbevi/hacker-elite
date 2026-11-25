@@ -5990,6 +5990,13 @@ draw results to the bundled scene and Faith exports. It matched the
 three transitions and successor dates. The forced seeds and stopped
 flag isolate these branches in the private retail checkpoint.
 
+`console-page-contract` replays the three transitions through the standalone
+world scheduler with portable seed 62207. Both fixture targets stay stopped
+to isolate the scene's draws from computer activity. Each tick stays queued
+at deadline equality, then runs one second later. The saves retain the
+ordered infection list, the consumed RNG state, the three-minute successor
+and the independent defeat deadline through every reopen.
+
 <a id="revelation-aftermath"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`
 `0x081495d0` publishes the containment story and `Run_Act5Scene4`

@@ -1205,6 +1205,70 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     require(terminal && terminal->state.sameWorld(resumed), "The frozen GrandTour result changed on reload");
 }
 
+void verifyScheduledFaithTicks(Fixture &fixture) {
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    const auto &storage = *fixture.shared->sessions;
+    auto &state = *game.state();
+    const auto strong = Test::companyInternal;
+    const auto weak = Test::companyPublic;
+    state.setCampaignProgramVersion("revelation", 3.0f);
+    state.setCampaignProgramVersion("faith", 2.2f);
+    state.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    state.plotPhase = PlotScene{5, 2};
+    state.plotInfections = std::vector<std::string>{strong, weak};
+    for (auto &computer : state.companyWorld->computers) computer.running = false;
+    for (const auto &[address, version] : {std::pair{strong, 3.0f}, std::pair{weak, 2.0f}}) {
+        const auto computer = std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
+        require(computer != state.companyWorld->computers.end(), "The scheduled Faith fixture is missing a target");
+        computer->revelationVersion = version;
+        computer->revelationDate = state.date;
+    }
+    // This portable seed selects the first entry twice with rolls 61 and 60, then selects the singleton.
+    state.randomSeed = 62207;
+    auto deadline = state.date + 60;
+    state.worldSchedule->insertPlotScene(deadline, {5, 5});
+    state.worldSchedule->insertPlotScene(state.date + 900, {5, 6});
+    const auto defeat = *std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 6}}, &WorldEvent::plot);
+    const std::vector<std::string> remaining[]{{strong, weak}, {weak}, {}};
+    const std::uint32_t randomAfter[] = {147387267, 1958062400, 3909824044};
+    const auto reopen = [&] {
+        auto &live = *game.state();
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, live.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(reopened.state()->sameWorld(live), "The scheduled Faith state changed on reopen");
+        game.publish(reopened, content);
+    };
+    reopen();
+    for (std::size_t tick = 0; tick < std::size(remaining); ++tick) {
+        auto &live = *game.state();
+        live.date = deadline;
+        live.worldNextUpdate = deadline - 1;
+        const auto before = live;
+        auto equal = game.prepareWorldUpdate();
+        game.commitSecurity(equal);
+        require(live.worldSchedule == before.worldSchedule && live.plotInfections == before.plotInfections &&
+                    live.randomSeed == before.randomSeed,
+                "The scheduled Faith tick fired at deadline equality");
+
+        ++live.date;
+        live.worldNextUpdate = deadline;
+        auto due = game.prepareWorldUpdate();
+        game.commitSecurity(due);
+        const auto &events = live.worldSchedule->events;
+        const auto next = std::ranges::find(events, std::optional{PlotScene{5, 5}}, &WorldEvent::plot);
+        require(live.plotPhase == PlotScene{5, 5} && live.plotInfections == remaining[tick] &&
+                    live.randomSeed == randomAfter[tick] && next != events.end() && next->date == live.date + 180 &&
+                    std::ranges::find(events, defeat) != events.end() &&
+                    live.findComputer(strong)->revelationVersion == (tick == 0 ? 3.0f : 0.0f) &&
+                    live.findComputer(weak)->revelationVersion == (tick < 2 ? 2.0f : 0.0f) &&
+                    !live.findComputer(strong)->running && !live.findComputer(weak)->running,
+                "A scheduled Faith tick changed the wrong infection, RNG state or deadline");
+        deadline = next->date;
+        reopen();
+    }
+}
+
 void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
     phase = "campaign Faith";
     const auto run = [](Fixture &fixture, std::int64_t faction, float infection, bool skip, bool custom) {
@@ -1261,7 +1325,10 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
         run(defaults, -1, 0.0f, false, false);
         run(defaults, -1, 1.0f, true, false);
         run(defaults, 0, 1.0f, false, false);
+        phase = "scheduled campaign Faith";
+        verifyScheduledFaithTicks(defaults);
     }
+    phase = "replacement campaign Faith";
     Fixture replacement(root, data, base, font, "outbreak-replacement", {.extraPack = "scene-faith"});
     run(replacement, -1, 1.0f, false, true);
 }
