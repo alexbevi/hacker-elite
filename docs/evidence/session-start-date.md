@@ -3715,6 +3715,21 @@ standalone world at draw 96,830. The comparison checks phase and role
 presence on both sides. It uses the standalone role ordering and checks
 account arithmetic from the recorded native draws.
 
+###### Standalone inquiry on the first menu sweep
+
+With the synthetic startup resources and portable seed 31, the bundled
+opening schedules the inquiry for 25 March at 02:00 and finishes warm-up
+at 04:45:01. At the first menu update, the world clock reaches 04:45:02
+and the inquiry runs while the Player is still unregistered. The test uses
+the default providers and the original generated deadlines and draws.
+
+`campaign-startup-contract` verifies both Agent roles, the lead's home
+challenge, the dated bulletin and the scene 3 deadline. It registers the
+Player, selects a gateway and publishes the first save. Reopening retains
+the entire world, including the phase, deadline and RNG. This exercises
+the ordering seen in the seed-7 macOS capture on a separate standalone
+world.
+
 ###### Social Security record order across builds
 
 The six captures each supplied the five native draws for the first 80

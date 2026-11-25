@@ -5706,6 +5706,65 @@ private:
 #endif
 enum class StartupScope { Full, AuthoredLan, Campaign };
 
+void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
+                                     const Resources::Reader &reader, bool defcon) {
+    require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
+    const SessionStorage storage(home);
+    constexpr std::uint32_t menuStart = 100;
+    auto opening = prepareUnregisteredOpening(storage, content, defcon, SessionRandom(31), reader, menuStart);
+    const auto cutover = opening.state()->date;
+    const auto inquiry = campaignEvent(*opening.state(), {1, 2});
+    require(inquiry.date <= cutover && opening.state()->unregisteredOpening() && opening.state()->plotAgents.empty(),
+            "The opening fixture must reach a due inquiry before dispatch or registration");
+
+    opening.updateOpeningMenus(menuStart + 1001);
+    const auto &leadState = *opening.state();
+    require(leadState.date == cutover + 1 && leadState.unregisteredOpening() && leadState.uplinkRating == 0 &&
+                leadState.plotPhase == PlotScene{1, 2} && leadState.plotAgents.size() == 2 && fs::is_empty(home),
+            "The first menu sweep did not run the inquiry on the private unregistered world");
+    const auto roles = leadState.plotAgents;
+    require(roles.at("opening-lead") != roles.at("opening-runner-up"), "The inquiry reused one Agent for both roles");
+    const auto *lead = leadState.findPerson(roles.at("opening-lead"));
+    const auto *computer = lead ? leadState.findComputer(lead->localHost) : nullptr;
+    require(computer && computer->layout == ComputerLayout::PlotPersonal && computer->passwordChallenge && leadState.news &&
+                computer->passwordChallenge->difficulty == 50 &&
+                std::ranges::count_if(*leadState.news, [&](const auto &story) {
+                    const auto *headline = std::get_if<SessionText>(&story.headline);
+                    return story.date == leadState.date && headline && headline->key == "org.hackerelite.base:plot.inquiry.headline";
+                }) == 1, "The pre-registration inquiry lost the lead's home or dated bulletin");
+    const auto homeAddress = computer->address;
+    const auto phaseDate = leadState.date;
+    const auto followUp = campaignEvent(leadState, {1, 3});
+    const auto earliest = phaseDate + 4 * 86400;
+    require(followUp.date >= earliest && followUp.date <= earliest + 11 * 3600 &&
+                (followUp.date - earliest) % 3600 == 0, "The inquiry queued the wrong follow-up deadline");
+
+    opening.registerOpeningPlayer({"InquiryAgent", "startup-private-key"}, content);
+    const auto &registered = *opening.state();
+    const auto *registeredHome = registered.findComputer(homeAddress);
+    require(!registered.unregisteredOpening() && registered.uplinkRating == 1 && registered.plotAgents == roles &&
+                registered.plotPhase == PlotScene{1, 2} && registered.date == phaseDate && registeredHome &&
+                registeredHome->layout == ComputerLayout::PlotPersonal && registeredHome->passwordChallenge &&
+                registeredHome->passwordChallenge->difficulty == 50 && campaignEvent(registered, {1, 3}) == followUp &&
+                fs::is_empty(home), "Registration lost the inquiry or published before gateway selection");
+
+    const GatewaySelection gateway{1, defcon};
+    opening.selectOpeningGateway(gateway, resolveGatewayLocations(content, defcon).at(gateway.index));
+    auto profile = opening.state()->profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Could not create the pre-registration inquiry profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    opening.finishOpeningMenus(profile, content);
+    const auto beforeSave = *opening.state();
+    GameSession game;
+    game.publish(opening, content);
+    auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    require(game.state()->generation == 1 && game.state()->sameWorld(beforeSave) && reopened.state()->sameWorld(*game.state()),
+            "The pre-registration inquiry changed on first save or reopen");
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback, StartupScope scope) {
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -5847,6 +5906,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Campaign) {
             constexpr std::uint32_t startedAt = 100;
             const auto reader = shared->resources->reader();
+            verifyInquiryBeforeRegistration(root / "pre-registration-inquiry", *shared->content, reader, shared->defconMap);
             for (const auto elapsed : {1000u, 1001u}) {
                 auto opening = prepareUnregisteredOpening(*shared->sessions, *shared->content,
                     shared->defconMap, SessionRandom(12345), reader, startedAt);

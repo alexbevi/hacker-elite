@@ -171,6 +171,9 @@ and [financial missions](evidence/financial-missions.md).
   A [continuous seed-7 replay](evidence/session-start-date.md#seed-7-campaign-handoff-before-registration)
   adds nine live sweeps and carries Act 1 scene 2 through registration
   and first-save reopen at draw 96,830.
+  The [standalone opening check](evidence/session-start-date.md#standalone-inquiry-on-the-first-menu-sweep)
+  reaches the inquiry before registration on portable seed 31 and reopens
+  its first save with both roles and the follow-up deadline.
   On the same six draw streams, the [Social Security replay](evidence/session-start-date.md#social-security-record-order-across-builds)
   accounts for the changed record fields and checks that both mission filters
   retain the order of the eligible people.
