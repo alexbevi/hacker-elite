@@ -2899,9 +2899,8 @@ resetting the route and entering boot. Ghidra Linux revision
 `world.access-logs` disconnect on the private localhost-to-public route.
 It keeps the session's live connection state local. Boot preparation
 publishes the candidate once and the first save retains it. The startup
-check compares the two copies, date, RNG, retry and reopen. The full
-computer-log comparison still has differences in generated sources.
-The [terminal replay](#equal-computer-names-in-the-activity-sweep)
+check compares the two copies, date, RNG, retry and reopen. The
+[terminal replay](#equal-computer-names-in-the-activity-sweep)
 accounts for the two ambient destination differences.
 
 ###### Equal computer names in the activity sweep
@@ -2948,8 +2947,54 @@ produced these destinations, expressed in retail address order.
 
 Each reopened save held one type-1 file-access row in both banks at
 the expected address. The seven other terminals had empty banks.
-The replay check covers both tied terminal groups. The full comparison
-of generated log sources remains open.
+
+###### Generated log sources after the two-pass replay
+
+Windowed macOS 1.6.9 captures repeated both openings through the first
+save and reopen. They used the same conditional second scheduler pass,
+controlled clock and recorded map draw counts as the terminal comparison.
+The probe recorded the location keys at insertion and the complete
+selection array and chosen index at `0x100139ad5`. At `0x100139b17`
+it checked the address of the resolved location. It read the source and
+physical slot at `LogBank::AddLog` (`0x1000ea880`).
+
+Every source index matched an independent bounded conversion on the
+captured raw draw. The Linux x86 extended and macOS binary32 conversions
+gave the same index at each of these bounds. Sorting the captured locations
+by their retail address keys reproduced every source. The projection
+reverses the components of generated dotted addresses and the ten generated
+telephone digits. Fixed addresses and telephone punctuation are preserved.
+The capture checked the text produced by each address generator against
+its raw draws.
+
+| Location selection | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Source draws | 562 | 641 |
+| Different sources when sorting by standalone address spelling | 520 | 615 |
+| Different sources using standalone's Linux preorder on the captured locations | 545 | 620 |
+
+The Linux x86 ambient append calls `WorldGenerator::GetRandomLocation`
+at `0x08109fe6`. It uses the same address tree as the
+[constructor calls](ordinary-missions.md#constructor-log-source-order).
+The default standalone rule uses that preorder. The source replay uses
+the captured location cohorts to compare its order with macOS.
+
+The NPC relay cleanup probe read the donor slot at `0x1000d23db` and
+the visible replacement at `0x1000d2473`. The fallback draws a source at
+`0x1000d212c` and replaces the visible slot at `0x1000d2293`. The
+[relay cleanup contract](ordinary-missions.md#lead-agents-connection-and-log-cleanup)
+preserves the original bounce in both cases.
+
+| File-access rows by source | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Constructor and ambient rows per bank | 561 | 640 |
+| Visible replacements using a donor entry | 17 | 11 |
+| Visible replacements using a new source draw | 1 | 1 |
+| Visible rows after reopening | 579 | 652 |
+
+The replay matched the source of every type-1, single-space-owner row in
+both reopened banks by computer and physical slot. End-to-end standalone
+generation of the same log banks on these two streams remains open.
 
 ###### RNG and queue behavior on retail reopen
 

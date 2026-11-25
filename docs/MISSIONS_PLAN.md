@@ -117,8 +117,11 @@ and [financial missions](evidence/financial-missions.md).
   records the public-server disconnect on the first save. The [equal-name
   sweep comparison](evidence/session-start-date.md#equal-computer-names-in-the-activity-sweep)
   replays both ambient log draws in macOS tie order and verifies their
-  physical destinations after reopening. The wider generated log-source
-  comparison remains open. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  physical destinations after reopening. The [source replay](evidence/session-start-date.md#generated-log-sources-after-the-two-pass-replay)
+  matches all file-access sources and the relay replacements on the
+  captured location cohorts. A continuous standalone run through these
+  two first-save log banks remains open.
+  [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.
