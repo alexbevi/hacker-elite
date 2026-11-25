@@ -6846,6 +6846,22 @@ mail and recorded the `ARU` prefix. The next scene 3 was due three hours
 after shutdown. The completed objective, cleared assignment, prefix and
 report deadline survived a save and reopen before offline recovery.
 
+On macOS, `0x1000d9f20` restores the running flag, then calls `0x100129eb0`
+for a positive infection version before clearing the version and deletion
+flag. The callback checks the empty list even when it finds no matching
+address. The Linux sweep at `0x0810aec0` reaches the same check through
+`Computer::DisinfectRevelation` at `0x08109d90`. Ghidra revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
+
+A windowed macOS 1.6.9 probe ran that offline branch on the saved shutdown
+host. With objective 4 complete it kept the single notice and report.
+The debugger then reloaded the shutdown save, cleared completion bit 4
+with the assignment already absent and advanced the clock ten seconds.
+The restart sent a second notice and queued another report for three
+hours after restart. Both deadlines survived reopen. The balance and
+infection date stayed fixed. The standalone Console fixture covers both
+branches through the saved timed shutdown and the security reset.
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

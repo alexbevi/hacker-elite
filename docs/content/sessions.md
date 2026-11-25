@@ -1013,20 +1013,24 @@ the launch, processes the saved outbreak ticks and publishes the defeat
 after the independent 15-minute deadline. The reloaded session preserves
 the report, unfinished assignment and balance.
 
-After a tracked disinfection, the base recovery rule checks the remaining
+After infection cleanup, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it
 publishes Arunmor's notice before settling the first matching assignment
 in list order. It records the victory using the `ARU` code prefix and
 queues the containment report three hours later. An absent assignment
-leaves balance, ratings and the completion bit alone. If a fresh outbreak
-is then cleared while the gate remains armed and the assignment is still
-absent, the rule sends another notice and queues another report. Once
-completion is recorded, a later cleanup leaves any other assignment and
-the original award and report intact. The victory leaves the session playable.
+leaves balance, ratings and the completion bit alone. With the gate still
+armed and the objective incomplete, clearing a fresh outbreak can send
+another notice and queue another report. So can restarting a host whose
+timed shutdown already removed its address from the list. The offline
+sweep still sees the saved positive infection version and calls recovery
+before clearing it. Once completion is recorded, a later cleanup leaves
+any other assignment and the original award and report intact. The victory
+leaves the session playable.
 
 [Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward).
 [Paired raids and recovery](../evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery).
 [Recovery without an assignment](../evidence/ordinary-missions.md#counterattack-recovery-without-an-assignment).
+[Restart after timed shutdown](../evidence/ordinary-missions.md#counterattack-settlement-on-timed-shutdown).
 
 ### GrandTour victory
 

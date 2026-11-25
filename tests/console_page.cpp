@@ -646,6 +646,56 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                 return row.subject.key == prefix + "recovered";
             });
         };
+        const auto reports = [](const SessionState &state) {
+            std::vector<std::uint32_t> dates;
+            for (const auto &event : state.worldSchedule->events)
+                if (event.plot == PlotScene{5, 3}) dates.push_back(event.date);
+            return dates;
+        };
+        const auto checkRestart = [&](SessionState shutdown, bool completed) {
+            require(!shutdown.findComputer(address)->running && shutdown.plotInfections->empty() &&
+                        shutdown.findComputer(address)->revelationVersion == infectionVersion &&
+                        shutdown.findHost(address)->files->formatted() &&
+                        reports(shutdown) == std::vector{shutdown.date + 3 * 3600} &&
+                        shutdown.progress->completedObjectives.contains(4) == completed,
+                    "Timed shutdown did not retain an offline infection and its first report");
+            shutdown.date += 10;
+            const auto dir = root / (completed ? "counterattack-restart-paid" : "counterattack-restart-unassigned");
+            fs::copy(fixture.home, dir, fs::copy_options::recursive);
+            const SessionStorage restartStorage(dir);
+            restartStorage.save(shutdown, content);
+            auto opening = prepareSession(restartStorage, content, shutdown.profile, {}, {}, nullptr,
+                                          fixture.shared->resources->reader());
+            GameSession restart;
+            restart.publish(opening, content);
+            auto sweep = restart.prepareSecurityReset();
+            restart.commitSecurity(sweep);
+            restart.save(restartStorage, content);
+            const auto saved = restartStorage.load(shutdown.profile, content);
+            require(saved.has_value(), "CounterAttack offline sweep lost its save");
+            const auto &recovered = saved->state;
+            const auto *host = recovered.findComputer(address);
+            auto expectedReports = reports(shutdown);
+            if (!completed) expectedReports.push_back(shutdown.date + 3 * 3600);
+            require(host->running && host->revelationVersion == 0.0f && host->revelationDate == infectionDate &&
+                        !recovered.findHost(address)->files->formatted() && recovered.plotInfections->empty() &&
+                        recovered.plotVictory == shutdown.plotVictory && recovered.account == shutdown.account &&
+                        recovered.mail->uplinkScore == shutdown.mail->uplinkScore &&
+                        recovered.mail->neuromancerScore == shutdown.mail->neuromancerScore &&
+                        recovered.progress->completedObjectives.contains(4) == completed &&
+                        recoveredNotices(recovered) == recoveredNotices(shutdown) + (completed ? 0 : 1) &&
+                        reports(recovered) == expectedReports,
+                    "Restarting the timed shutdown host changed the award or mishandled the containment report");
+        };
+        checkRestart(timed, true);
+        auto unassignedShutdown = unassigned;
+        std::ranges::find(unassignedShutdown.companyWorld->computers, address, &SessionComputer::address)->revelationDate = infectionDate;
+        unassignedShutdown.date = timed.date;
+        applyComputerActivity(content, unassignedShutdown, {}, &source);
+        require(unassignedShutdown.account == abandonedAccount &&
+                    recoveredNotices(unassignedShutdown) == recoveredNotices(unassigned) + 1,
+                "Unassigned timed shutdown lost its first notice or paid a reward");
+        checkRestart(std::move(unassignedShutdown), false);
         const auto beforeNotices = recoveredNotices(unassigned);
         const auto reopenUnassigned = [&] {
             unassigned = decodeSessionRecord(encodeSessionRecord(unassigned, content), unassigned.profile, content);
@@ -657,16 +707,13 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
             (void)runPlotProgram(content, unassigned, address, faith, {PlotTrace::Idle, nullptr});
             containmentDates.push_back(unassigned.date + 3 * 3600);
             reopenUnassigned();
-            std::vector<std::uint32_t> actualDates;
-            for (const auto &event : unassigned.worldSchedule->events)
-                if (event.plot == PlotScene{5, 3}) actualDates.push_back(event.date);
             require(unassigned.plotInfections->empty() && unassigned.plotVictory &&
                         unassigned.plotVictory->code == "ARUEHGEBKDBFEDBACAC" &&
                         unassigned.account == abandonedAccount &&
                         std::pair{unassigned.mail->uplinkScore, unassigned.mail->neuromancerScore} == abandonedRatings &&
                         !unassigned.progress->completedObjectives.contains(4) &&
                         recoveredNotices(unassigned) == beforeNotices + static_cast<std::ptrdiff_t>(containmentDates.size()) &&
-                        actualDates == containmentDates,
+                        reports(unassigned) == containmentDates,
                     "Recovery without an assignment lost its notice, victory or deadline, or paid an award");
         };
         const auto dispatchUnassigned = [&](std::uint32_t due, PlotScene scene) {
