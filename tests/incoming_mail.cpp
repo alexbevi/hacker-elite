@@ -163,6 +163,9 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
     };
     constexpr std::array cases{
         Case{arc, PlotScene{1, 8}, true},
+        Case{arc, PlotScene{2, 2}, false},
+        Case{arc, PlotScene{2, 3}, false},
+        Case{arc, PlotScene{2, 4}, true},
         Case{arc, PlotScene{3, 2}, true},
         Case{arc, PlotScene{4, 1}, false},
         Case{arunmor, PlotScene{3, 2}, false},
@@ -173,6 +176,9 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
     input.setCampaignProgramVersion("revelation", 1.0f);
     input = prepareWorldSchedule(content, input, false);
     Test::useCompanyMission(input);
+    auto &target = *std::ranges::find(input.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+    target.name = "Arunmor Internal Services Machine";
+    target.revelationVersion = 0.0f;
     auto &source = *std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files;
     require(source.erase(source.entries().front()->id), "Cannot prepare the campaign mailbox deletion claim");
     SessionMail mail(content);
@@ -203,6 +209,10 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
         require(delivered.completed == unsigned(settles) && after.missions.size() == world.missions.size() - settles &&
                     after.account.balance == world.account.balance + (settles ? mission.payment : 0),
                 "Campaign contact applied the wrong ordinary settlement");
+        if (!settles) {
+            require(after.missions == world.missions && after.messages == world.messages,
+                    "Campaign contact changed the assignment or sent a reply without settling the claim");
+        }
         require(after.plotPhase == phase && after.campaignState == world.campaignState &&
                     after.worldSchedule == restored.worldSchedule && after.randomSeed == world.randomSeed,
                 "Ordinary fallthrough changed the campaign or used a draw");

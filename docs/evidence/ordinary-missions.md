@@ -623,6 +623,13 @@ through the public relay, and Console RUN shuts down the target and disconnects.
 After reopening the infected save, the check claims payment through mail and
 reopens the settled result with both earlier deadlines still queued.
 
+In `(2, 4)`, `PlayerContactsARC` returns zero and `Person::Update` scans
+ordinary claims. The incoming-mail check reopens the same payable deletion
+claim in all three scenes with the infection float at zero. Scenes 2 and 3
+consume the claim silently and retain the ordinary assignment. Scene 4 pays
+and removes it. The check verifies the later inbox entry and saved campaign
+schedule in each case.
+
 #### Repeated Maiden Flight recruitment and settlement
 
 The Act 2 scene 1 branch at Linux `0x08151e90` issues Maiden Flight
