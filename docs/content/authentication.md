@@ -1112,7 +1112,8 @@ actions are `none`, `alert`, `follow`,
 each publish one `wait_for(milliseconds)` in 0 through INT32_MAX. The host exposes
 the session `random31` draw and extended arithmetic with binary32 stores.
 
-The default wakes on a main server or a dedicated log server. At the alert deadline the administrator
+The alert can start on a main server, a dedicated log server or a saved
+File Server. At the alert deadline the administrator
 enters at the beginning of the staged path and starts an active trace. At
 successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
@@ -1143,6 +1144,17 @@ Close has no next page. LAN View remains available for navigating away.
 The node and its password persist in [body 79](sessions.md#saves-and-compatibility).
 
 [Native mapping and verification](../evidence/ordinary-missions.md#lan-log-servers).
+
+### Saved LAN File Server without an entry page
+
+A `file-server` node in a [body 135 record](sessions.md#saves-and-compatibility)
+represents the native kind with no entry page. After the Player stages a path
+and selects Connect, the File Server becomes the active node. LAN View and
+the previous page stay open. The connection stays in place and any previous
+node's grant is revoked. The next admitted world tick can start administrator
+pursuit. The node grants no Files access on its own.
+
+[Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 
 ### Captured fax printers and session key servers
 

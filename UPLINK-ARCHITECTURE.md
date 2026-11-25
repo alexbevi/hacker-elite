@@ -276,7 +276,8 @@ records the kind-7 table entry and
 Stock generation omits the kind. The saved record can supply it with
 its entry and note pages. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
 follows the staged node's assigned page through drawing, a file access and
-its configured return.
+its configured return. The [no-entry branch](docs/evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
+keeps LAN View and the previous page while still waking pursuit.
 [Mounted LAN startup](docs/evidence/ordinary-missions.md#mounted-lan-definitions)
 maps authored modem placement and dial-up locations in node order.
 [Constructor log source order](docs/evidence/ordinary-missions.md#constructor-log-source-order)

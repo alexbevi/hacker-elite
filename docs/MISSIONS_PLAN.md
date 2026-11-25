@@ -30,8 +30,9 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock retail paths. They create no kind-7 node.
-  A restored kind-7 record supplies its own page IDs. Entry, permissions
-  and return still need an unstaged captured record with its owning pages.
+  Standalone handles [kind 7 without an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page).
+  The assigned-page path needs an unstaged capture to establish the entry,
+  permissions and return for its owning pages.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the Linux

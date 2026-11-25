@@ -3573,6 +3573,19 @@ entered alert and armed a deadline while the router page stayed open.
 A second update before that deadline kept the same timer. The control
 isolates the kind check from screen dispatch on a staged node.
 
+A read-only recheck of macOS Connect at `0x1000314b0` found that it applies
+the node change at `0x1000e8c80` and trims the staged route before the
+entry-ID check. Only an assigned entry reaches the remote page dispatcher
+`0x10006c720` and closes LAN View through `0x100033480`. The monitor's
+kind check is independent of both calls.
+
+Standalone records the no-entry File Server as `file-server` in body 135.
+`PublicServicePage` uses `public-service.lan-router.view.file-server`
+and keeps the previous page. The existing `world.lan-pursuit` rule receives
+the sensitive-node flag on the next admitted update. The status-node check
+stages and enters the node, then reopens the saved topology in a fresh
+process. [Standalone contract](../content/authentication.md#saved-lan-file-server-without-an-entry-page)
+
 #### LAN modem dial-up
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateModem`

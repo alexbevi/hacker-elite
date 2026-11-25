@@ -78,7 +78,7 @@ struct SessionPasswordChallenge {
 };
 enum class ComputerLayout { FileServer, LanRouter, AccessTerminal, PlotPersonal };
 enum class LanNodeKind { Router, Hub, MainServer, Modem, Terminal, Authentication, Lock, IsolationBridge,
-                         RadioTransmitter, RadioReceiver, LogServer, FaxPrinter, SessionKeyServer };
+                         RadioTransmitter, RadioReceiver, LogServer, FaxPrinter, SessionKeyServer, FileServer };
 inline constexpr int lanRadioMinFrequency = 1400, lanRadioMaxFrequency = 1809;
 struct LanDiscoveryParameters {
     std::uint32_t threshold;

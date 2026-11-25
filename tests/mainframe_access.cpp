@@ -820,8 +820,18 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
-    Tour t(f, renderer);
     auto &game = f.session;
+    auto &computers = game.state()->companyWorld->computers;
+    auto &topology = *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
+    constexpr unsigned fileServer = 5;
+    if (!restore) {
+        topology.nodes.push_back({fileServer, LanNodeKind::FileServer, 600, 100, 2});
+        topology.links.push_back({4, fileServer, 3});
+    }
+    const auto *captured = topology.find(fileServer);
+    require(captured && captured->kind == LanNodeKind::FileServer && !captured->passwordChallenge,
+            "The save lost the page-less File Server node");
+    Tour t(f, renderer);
     t.dial("hud_lanview");
     game.state()->speed = 1;
     const auto connection = game.lanConnectionEpoch();
@@ -850,8 +860,37 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                                    : "Network fax and print service.\n\nShift note: Réseau review at 09:20.");
     t.click("hud_lanview");
     enter(4, "Fax Printer", "Network fax and print service.");
+
+    t.click("hud_lanview");
+    const auto file = "lansystem " + std::to_string(fileServer);
+    require(t.button(file)->caption == "File Server", "The saved File Server lost its LAN View label");
+    t.click(file, 13, 42);
+    require(game.currentLanNode()->id == 4, "Staging a File Server changed the active node");
+    t.click("lan_connect");
+    const auto subtitle = t.button("messagescreen_subtitle");
+    const auto overlay = t.button("lan_title");
+    require(game.currentLanNode()->id == fileServer && game.lanPath().back() == fileServer &&
+                game.lanConnectionEpoch() == connection && overlay->bounds.w > 0 &&
+                subtitle->caption == "Fax Printer" && read() == "Network fax and print service." &&
+                !game.lanPasswordNode() && !game.remoteIdentity() &&
+                !game.permitsRemote(RemoteOperation::ListFiles) && game.lanPursuit().phase == LanPursuitPhase::Dormant,
+            "Connecting to a page-less File Server replaced the page or skipped the pursuit gate");
+    std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
+        return event.kind == WorldEventKind::NpcMissionDispatch;
+    });
+    game.state()->date = game.state()->worldNextUpdate + 1;
+    t.frame();
+    require(game.lanPursuit().phase == LanPursuitPhase::Alert && overlay->bounds.w > 0 &&
+                t.button("lan_pursuit_status")->caption == "Administrator on alert" &&
+                game.state()->findComputer(f.address)->logs == before,
+            "A saved File Server did not wake pursuit while leaving the page open");
+    t.click("lan_title");
+    require(overlay->bounds.w == 0 && subtitle->caption == "Fax Printer" &&
+                read() == "Network fax and print service." && game.currentLanNode()->id == fileServer,
+            "Closing LAN View discarded the preserved status page or changed the active node");
+
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
-    std::cout << "Authored LAN status nodes, fax note and reveal passed\n";
+    std::cout << "LAN status nodes, saved File Server traversal and pursuit passed\n";
 }
 
 void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {

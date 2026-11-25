@@ -2093,7 +2093,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
             }
             const auto path = lanPath();
             const auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
-                node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer,
+                node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer ||
+                    node->kind == LanNodeKind::FileServer,
                 path, random, owner->_cancellation);
             if (step.state != _lanPursuit || step.caught || step.random != random)
                 data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step});

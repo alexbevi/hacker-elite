@@ -2894,6 +2894,7 @@
     "public-service.lan-router.view.log-server": "Log Server",
     "public-service.lan-router.view.fax-printer": "Fax Printer",
     "public-service.lan-router.view.session-key-server": "Session Key Server",
+    "public-service.lan-router.view.file-server": "File Server",
     "public-service.lan-router.view.modem": "Modem",
     "public-service.lan-router.modem.body": {
       "format": "icu-mf1",

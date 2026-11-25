@@ -144,6 +144,7 @@ void LanTopology::validate() const {
         require(node.visibility <= 2 && (!node.scan || node.scan->threshold < 1024) &&
                 (node.kind == LanNodeKind::Router || node.kind == LanNodeKind::Hub || node.kind == LanNodeKind::MainServer ||
                  modem || terminal || logServer || faxPrinter || node.kind == LanNodeKind::SessionKeyServer ||
+                 node.kind == LanNodeKind::FileServer ||
                  bridge || receiver || node.kind == LanNodeKind::RadioTransmitter ||
                  node.kind == LanNodeKind::Authentication || node.kind == LanNodeKind::Lock) &&
                 (modem || terminal || logServer) == node.passwordChallenge.has_value() &&

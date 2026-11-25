@@ -133,6 +133,11 @@ struct PublicServicePage::State {
         std::shared_ptr<Button> pursuitLabel;
         std::optional<RemoteText> mainServerOk, logServerOk;
         std::shared_ptr<Button> overlay, previewLabel, mainServerGate, logServerGate, modemGate, terminalGate;
+        struct RetainedPage {
+            std::uint32_t node;
+            bool passwordPending, accepted;
+        };
+        std::optional<RetainedPage> retainedPage;
         struct NodeStatusPage {
             CatalogSelection entry, accepted;
             RemoteText subtitle, acknowledge, visibleBody;
@@ -183,6 +188,7 @@ struct PublicServicePage::State {
         void reset() {
             current = selected = inspected = root;
             path.resize(1);
+            retainedPage.reset();
         }
     };
     const CatalogLoginData &shared;
@@ -795,27 +801,37 @@ struct PublicServicePage::State {
         const auto *node = started ? session.lanPasswordNode() : nullptr;
         return node && node->kind == LanNodeKind::Terminal;
     }
+    const LanNode &displayedLanNode() const {
+        const auto id = lan->retainedPage ? lan->retainedPage->node : lan->current;
+        return *lan->topology.find(id);
+    }
+    bool displayedLanPasswordPending() const {
+        return lan->retainedPage ? lan->retainedPage->passwordPending :
+            modemPasswordPending() || terminalPasswordPending();
+    }
     const RemoteText &lanSubtitle() const {
-        const auto kind = lan->topology.find(lan->current)->kind;
+        const auto &node = displayedLanNode();
+        const auto kind = node.kind;
         if (kind == LanNodeKind::Terminal)
-            return terminalPasswordPending() ? lan->guardedSubtitle : lan->terminal->subtitle;
+            return displayedLanPasswordPending() ? lan->guardedSubtitle : lan->terminal->subtitle;
         if (kind == LanNodeKind::Authentication)
-            return lockControlsAvailable() ? lan->authentication->subtitle : lan->guardedSubtitle;
+            return nodeStatusAccepted() ? lan->authentication->subtitle : lan->guardedSubtitle;
         if (kind == LanNodeKind::IsolationBridge) return lan->bridge->subtitle;
         if (kind == LanNodeKind::RadioTransmitter) return lan->transmitter->subtitle;
-        if (const auto status = lan->informationalNodes.find(lan->current); status != lan->informationalNodes.end())
+        if (const auto status = lan->informationalNodes.find(node.id); status != lan->informationalNodes.end())
             return status->second.subtitle;
         if (kind == LanNodeKind::Modem) return lan->guardedSubtitle;
         return text[1];
     }
     const RemoteText &lanBody() const {
-        switch (lan->topology.find(lan->current)->kind) {
+        const auto &node = displayedLanNode();
+        switch (node.kind) {
         case LanNodeKind::Terminal: return lan->terminal->visibleBody;
         case LanNodeKind::Authentication: return lan->authentication->visibleBody;
         case LanNodeKind::IsolationBridge: return lan->bridge->body;
         case LanNodeKind::RadioTransmitter: return lan->transmitter->body;
         case LanNodeKind::Modem:
-            if (modemPasswordPending()) return *lan->guarded;
+            if (displayedLanPasswordPending()) return *lan->guarded;
             [[fallthrough]];
         case LanNodeKind::MainServer:
         case LanNodeKind::LogServer:
@@ -824,7 +840,8 @@ struct PublicServicePage::State {
         case LanNodeKind::Lock:
         case LanNodeKind::RadioReceiver:
         case LanNodeKind::FaxPrinter:
-        case LanNodeKind::SessionKeyServer: return lan->informationalNodes.at(lan->current).visibleBody;
+        case LanNodeKind::SessionKeyServer: return lan->informationalNodes.at(node.id).visibleBody;
+        case LanNodeKind::FileServer: break;
         }
         throw std::logic_error("Unknown LAN node");
     }
@@ -834,29 +851,32 @@ struct PublicServicePage::State {
         return prepareRemoteText(shared.data, shared.assets->fonts, selection, style, bounds, reference);
     }
     const LanView::NodeStatusPage *nodeStatusPage() const {
-        if (!lan || modemPasswordPending()) return nullptr;
-        if (atAuthentication()) return &*lan->authentication;
-        if (const auto status = lan->informationalNodes.find(lan->current); status != lan->informationalNodes.end())
+        if (!lan) return nullptr;
+        const auto &node = displayedLanNode();
+        if (node.kind == LanNodeKind::Modem && displayedLanPasswordPending()) return nullptr;
+        if (node.kind == LanNodeKind::Authentication) return &*lan->authentication;
+        if (const auto status = lan->informationalNodes.find(node.id); status != lan->informationalNodes.end())
             return &status->second;
-        return lan->topology.find(lan->current)->kind == LanNodeKind::Terminal ? &*lan->terminal : nullptr;
+        return node.kind == LanNodeKind::Terminal ? &*lan->terminal : nullptr;
     }
     LanView::NodeStatusPage *nodeStatusPage() {
         return const_cast<LanView::NodeStatusPage *>(std::as_const(*this).nodeStatusPage());
     }
     bool nodeStatusAccepted() const {
-        const auto kind = lan->topology.find(lan->current)->kind;
+        if (lan->retainedPage) return lan->retainedPage->accepted;
+        const auto kind = displayedLanNode().kind;
         return kind == LanNodeKind::Authentication ? lockControlsAvailable() :
                kind == LanNodeKind::Terminal && !terminalPasswordPending();
     }
     const CatalogSelection &nodeStatusBody(const LanView::NodeStatusPage &page) const {
         if (!nodeStatusAccepted()) return page.entry;
-        const auto note = lan->terminalBodies.find(lan->current);
+        const auto note = lan->terminalBodies.find(displayedLanNode().id);
         return note == lan->terminalBodies.end() ? page.accepted : note->second;
     }
     void updateStatusBody(LanView::NodeStatusPage &page) {
         auto value = nodeStatusBody(page);
         if (page.reveal) value.message.text = page.reveal->text();
-        const auto &node = *lan->topology.find(lan->current);
+        const auto &node = displayedLanNode();
         const bool authoredNote = node.authoredNote &&
             (lan->informationalNodes.contains(node.id) || nodeStatusAccepted());
         const auto bounds = page.visibleBody.bounds;
@@ -907,6 +927,7 @@ struct PublicServicePage::State {
             return;
         }
         lan->current = lan->selected = session.currentLanNode()->id;
+        lan->retainedPage.reset();
         const auto path = session.lanPath();
         lan->path.assign(path.begin(), path.end());
         lan->open = false;
@@ -969,9 +990,22 @@ struct PublicServicePage::State {
         } else {
             if (!lan->canConnect()) return;
             const auto afterSelection = std::ranges::find(lan->path | std::views::reverse, lan->selected).base();
+            const bool hasEntryPage = lan->topology.find(lan->selected)->kind != LanNodeKind::FileServer;
+            std::optional<LanView::RetainedPage> previousPage;
+            if (!hasEntryPage) {
+                previousPage = lan->retainedPage;
+                if (!previousPage)
+                    previousPage.emplace(lan->current, displayedLanPasswordPending(), nodeStatusAccepted());
+            }
             if (!session.enterLanNode({lan->path.begin(), afterSelection})) return;
             lan->current = lan->selected;
             lan->path.erase(afterSelection, lan->path.end());
+            lan->retainedPage = std::move(previousPage);
+            if (!hasEntryPage) {
+                resetRadio();
+                setLanControls();
+                return;
+            }
             lan->open = false;
         }
         if (atRadioTransmitter()) resetRadio();
@@ -1182,6 +1216,7 @@ struct PublicServicePage::State {
                              node.kind == LanNodeKind::Modem ? "view.modem" :
                              node.kind == LanNodeKind::MainServer ? "view.main-server" :
                              node.kind == LanNodeKind::LogServer ? "view.log-server" :
+                             node.kind == LanNodeKind::FileServer ? "view.file-server" :
                              node.kind == LanNodeKind::FaxPrinter ? "view.fax-printer" :
                              node.kind == LanNodeKind::SessionKeyServer ? "view.session-key-server" :
                              node.kind == LanNodeKind::Hub ? "view.hub" : "view.router";

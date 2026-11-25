@@ -2295,7 +2295,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 134. Body 134 retains
+conversion accepts bodies 1 through 135. Body 135 retains
+[LAN File Server nodes without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page).
+Body 134 retains
 [repeated personal mail copies](#personal-computer-mail). Body 133 retains
 [repeated special offers](#campaign-board-offers). Body 132 retains
 [repeated special assignments](#special-assignments). Body 131 retains
