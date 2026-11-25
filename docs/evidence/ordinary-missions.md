@@ -4709,8 +4709,19 @@ A second branch staged the unaligned faction before scene 7. Scene 2 listed
 the offer for that faction. Submitting the zero-infection claim before
 acceptance sent the confirmation, raised Faith and queued scene 5. It
 kept the board offer and its expiry deadline. Balance, ratings and the
-objective completion flag stayed at their prior values. The probe supplied
-replies and infection values through the debugger.
+objective completion flag stayed at their prior values.
+
+After a native reload, the first scene 5 ran with the offer still on the
+board. At scene 14's exact deadline the offer was still present. One second
+later, scene 14 at `0x100121470` removed it, added another 1.0 to Faith
+and queued a second scene 5 two hours after dispatch. The expiry uses
+`0x1001230f0` to remove objective 2 from the board and does not check the
+resolution byte before raising Faith. Linux `0x08146120` has the same gate.
+The probe reopened with the offer gone, the second deadline intact and
+the objective completion bit still clear. The debugger supplied the reply,
+infection value and clock advances. `campaign-startup-contract` checks
+the pre-acceptance reply and dispatches the retained expiry on a reopened
+standalone candidate with other events isolated.
 
 <a id="arc-jury-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene8`

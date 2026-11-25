@@ -694,8 +694,11 @@ objective and deadlines.
 and queue scene 5. Scene 14 advances the phase and removes a matching board
 offer if it remains unaccepted. A removal records `leader-resolved`, adds
 1.0 to known Faith and queues scene 5 after a draw of 0 to 5 hours. It pays
-nothing and leaves accepted assignments and objective credit alone. Scene 5
-advances the phase and publishes the arrest bulletin as type-0 news.
+nothing and leaves accepted assignments and objective credit alone. A
+successful reply before acceptance leaves the offer on the board. If it
+expires there, scene 14 adds another 1.0 to Faith and queues a second
+arrest bulletin. Scene 5 advances the phase and publishes the bulletin
+as type-0 news.
 The separate [scene 8 deadline](#arcs-jury-assignment) runs regardless of this outcome.
 
 `plot-scene-v38` inherits version 37 in runtime v427.

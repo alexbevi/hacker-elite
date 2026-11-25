@@ -1958,8 +1958,6 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
                        const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
     verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", 1.0f, true);
-    assignMissionOffer(content, world, mission.id, std::nullopt, {});
-    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", 1.0f, false);
 
     const auto expiry = campaignEvent(world, {4, 14});
     const auto &target = mission.links.front();
@@ -1970,6 +1968,26 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     site(world).revelationDate.reset();
     if (world.plotInfections) std::erase(*world.plotInfections, target);
     const SessionDraft claim{mission.contact, "Controlled test report", formatSessionText(content, "en", mission.description), {}};
+
+    auto boardClaim = world;
+    SessionRandom boardRandom(world.randomSeed);
+    const auto boardBulletin = world.date + 3600 * (2 + boardRandom.draw(0, 5));
+    require(runPlotReply(content, boardClaim, claim.to, claim).handled &&
+                boardClaim.missionBoard == world.missionBoard && boardClaim.missions == world.missions &&
+                boardClaim.account == world.account && boardClaim.progress == world.progress &&
+                boardClaim.mail->uplinkScore == world.mail->uplinkScore &&
+                boardClaim.mail->neuromancerScore == world.mail->neuromancerScore &&
+                boardClaim.messages.size() == world.messages.size() + 1 &&
+                boardClaim.messages.back().subject.key == "org.hackerelite.base:plot.leader.confirmed" &&
+                boardClaim.campaignState.get(baseCampaignOwner, "leader-resolved") == 1 &&
+                boardClaim.campaignProgramVersion("faith") == *world.campaignProgramVersion("faith") + 1.0f &&
+                boardClaim.randomSeed == boardRandom.state() && campaignEvent(boardClaim, {4, 5}).date == boardBulletin &&
+                campaignEvent(boardClaim, {4, 14}) == expiry,
+            "A Leader claim before acceptance lost its separate progression or paid without an assignment");
+    verifyArunmorExpiry(content, boardClaim, 2, 14, 5, "leader-resolved", 1.0f, true);
+
+    assignMissionOffer(content, world, mission.id, std::nullopt, {});
+    verifyArunmorExpiry(content, world, 2, 14, 5, "leader-resolved", 1.0f, false);
     auto unknown = world;
     site(unknown).revelationVersion.reset();
     const auto unknownBefore = unknown;
