@@ -9,6 +9,7 @@
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
+#include "game/gateway_locations.h"
 #include <chrono>
 #include <cstdio>
 #include <utility>
@@ -66,12 +67,13 @@ Debug::ErrorReference reportSessionFailure(std::string_view operation, std::stri
 }
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
-                   AutosaveWriter autosaveWriter)
+                   AutosaveWriter autosaveWriter, OpeningRandom openingRandom)
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(frontendResources(shared), _audio),
       _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
       _writeAutosave(std::move(autosaveWriter)),
+      _openingRandom(std::move(openingRandom)),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
@@ -482,6 +484,16 @@ void Frontend::enterGateway(std::uint32_t now) {
             _shared->localized,_shared->defconMap?GatewayMapVariant::Defcon:GatewayMapVariant::Original,_shared->resources.get(),now);
         if(next->takeError())throw std::runtime_error("Gateway preparation failed");
         auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
+        if (!_opening && _shared->sessions && _shared->onboarding && _shared->resources &&
+            supportsOpeningBeforeGatewaySelection(*_shared->content)) {
+            try {
+                _opening.emplace(prepareRegisteredOpening(*_shared->sessions, *_shared->content, *_registrationDraft,
+                    _shared->defconMap, _openingRandom(), frontendResources(*_shared).reader(), now));
+            } catch (...) {
+                // The connected checkpoint owns startup error reporting and retry.
+                HE_DEBUG(2, Debug::Component::World, "Opening world preparation deferred to connection");
+            }
+        }
         _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
@@ -502,9 +514,13 @@ void Frontend::consumeGateway(std::uint32_t now) {
             auto identity = captureOnboardingIdentity(*_shared->content);
             std::optional<OnboardingProfile> prepared{OnboardingProfile{*_registrationDraft, *choice,
                 OnboardingProfile::Stage::GatewaySelected, std::move(identity)}};
+            std::optional<WorldPoint> location;
+            if (_opening && _opening->runningInMenus())
+                location = resolveGatewayLocations(*_shared->content, choice->defcon).at(choice->index);
             result = _shared->onboarding->create(*prepared);
             if (result.succeeded()) {
                 _onboardingProfile.swap(prepared);
+                if (location) _opening->selectOpeningGateway(*choice, *location);
                 _gateway->commitSelection();
             }
         } catch (const std::exception &) {
@@ -600,12 +616,14 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             failure = "org.hackerelite.base:session.open.unavailable";
             throw std::runtime_error("Session storage is not selected");
         }
-        if (!_opening) {
+        std::optional<StoredSession> stored;
+        if (!_opening || _opening->runningInMenus()) {
             stage = "read saved session";
             const auto storageStarted = SDL_GetTicks();
-            auto stored = _shared->sessions->load(profile, *_shared->content);
+            stored = _shared->sessions->load(profile, *_shared->content);
             HE_DEBUG(2, Debug::Component::SaveLoad, "Login storage prepared elapsed-ms=%llu",
                      static_cast<unsigned long long>(SDL_GetTicks() - storageStarted));
+            if (stored) _opening.reset();
             if (stored && stored->state.obituary) {
                 stage = "prepare saved obituary";
                 auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile, std::move(*stored));
@@ -637,6 +655,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 if (terminal->recovered()) std::fputs("Hacker Elite: Recovered terminal session record\n", stderr);
                 return;
             }
+        }
+        if (!_opening) {
             std::optional<Image> mask;
             stage = "prepare session state";
             const CompanyWorldSource worldSource{
@@ -656,12 +676,14 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 failure = "org.hackerelite.base:session.open.resources";
                 const auto map = worldSource.mask();
                 failure = "org.hackerelite.base:session.open.content";
-                return createOpeningSession(*_shared->content, profile, map, acquireSessionRandom(),
+                return createOpeningSession(*_shared->content, profile, map, _openingRandom(),
                                             std::move(cancellation));
             };
             _opening.emplace(prepareLoadedSession(*_shared->sessions, *_shared->content, profile, std::move(stored), makeNew, {}, &worldSource,
                                             frontendResources(*_shared).reader()));
         }
+        stage = "finish the opening menus";
+        _opening->finishOpeningMenus(profile, *_shared->content);
         std::unique_ptr<Desktop> desktop;
         std::unique_ptr<GatewayBoot> boot;
         std::unique_ptr<GatewayBootView> view;
@@ -1195,7 +1217,8 @@ void Frontend::requestClose(std::uint32_t now) {
     }
 }
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
-    if (autosavePending() || animating() || _music.active())
+    if (autosavePending() || animating() || _music.active() ||
+        (_opening && _opening->runningInMenus() && _opening->state()->speed))
         return 16;
     if (_session.autosaveRunning())
         return static_cast<int>(1000 - now % 1000);
@@ -1293,6 +1316,7 @@ void Frontend::update(std::uint32_t now) {
     if (_close) return;
     if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
     try {
+        if (_opening) _opening->updateOpeningMenus(now);
         if (!_desktop || !_desktop->worldClockHeld())
             _session.updateClock(now);
     }

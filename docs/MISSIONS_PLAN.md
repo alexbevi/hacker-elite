@@ -60,9 +60,10 @@ and [financial missions](evidence/financial-missions.md).
   in two retail runs. The private opening candidate runs its first due
   sweep before registration. The [next live capture](evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
   follows sweeps before registration and on the gateway picker, and
-  replays the computer draws on synthetic banks. Standalone still needs
-  those menu-time updates and a comparison of the other world changes and
-  the draw stream across menu frames.
+  replays the computer draws on synthetic banks. Standalone runs the
+  registered world through the gateway picker and connection menus before
+  its first save. Sweeps before accepting the registration form and a
+  comparison of the remaining world changes and draw stream are open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

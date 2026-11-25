@@ -228,7 +228,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     if(!retail.empty()) {
         auto resources=std::make_unique<Resources>();resources->load(retail,retailVariant);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
-        CatalogLoginData actual{shared->data,std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),retailVariant};
+        CatalogLoginData actual{shared->data,std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data)),
+            std::move(assets),"en",false,{},{},{},std::move(resources),retailVariant};
         actual.defconMap=retailVariant==ResourceVariant::WindowsLinux;actual.profiles.emplace(root/"active");actual.onboarding.emplace(root/"active");
         Frontend frontend(*window,*renderer,actual,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);require(frontend.gateway() && !frontend.failed(),"Retail map did not load");frontend.update(3105);frontend.draw(0);

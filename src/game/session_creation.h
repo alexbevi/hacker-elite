@@ -38,6 +38,7 @@ struct NewSessionCandidate {
     SessionState state;
     std::optional<std::int32_t> openingRank;
 };
+bool supportsOpeningBeforeGatewaySelection(const ContentSet &content);
 NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
                                          const Image &mask, SessionRandom random, ScriptCancellation cancellation);
 SessionState prepareOpeningDelivery(const ContentSet &content, const SessionState &state,

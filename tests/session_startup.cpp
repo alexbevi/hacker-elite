@@ -10,6 +10,7 @@
 #include "game/session_record.h"
 #include "game/session_mail.h"
 #include "game/game_date.h"
+#include "game/gateway_locations.h"
 #include "game/access_codes.h"
 #include "game/access_log.h"
 #include "game/company_world.h"
@@ -4717,7 +4718,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                             &event.button.x, &event.button.y));
         frontend.event(event, now);
     };
-    const auto reachExplanation = [&](Frontend &frontend, std::string_view name) {
+    const auto reachExplanation = [&](Frontend &frontend, std::string_view name, unsigned gateway = 0,
+                                      std::uint32_t wait = 0) {
         click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(Test::onboardingTime(100)));
         Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(100)));
         require(frontend.about() != nullptr, "Loading did not enter About");
@@ -4732,13 +4734,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Could not fill registration");
         click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, Test::onboardingTime(1105));
         require(frontend.gateway() != nullptr, "Registration did not enter gateway map");
-        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, Test::onboardingTime(1106));
+        const auto beforeChoice = snapshot(root / "active");
+        for (std::uint32_t elapsed = 1001; elapsed <= wait; elapsed += 1001)
+            frontend.update(Test::onboardingTime(1105) + elapsed);
+        require(!frontend.session() && snapshot(root / "active") == beforeChoice,
+                "Waiting on the gateway picker published a private world");
+        if (wait)
+            require(!frontend.animating() && frontend.waitTimeout(Test::onboardingTime(1105) + wait) == 16,
+                    "An idle gateway picker stopped waking the opening clock");
+        const auto marker = "nearestgateway_location " + std::to_string(gateway);
+        click(frontend, frontend.gateway()->buttons.get(marker)->bounds, Test::onboardingTime(1106) + wait);
         require(frontend.explanation() && frontend.onboardingProfile() && !frontend.session(),
                 "Selected checkpoint did not precede session startup");
     };
-    const auto start = [&](Frontend &frontend) {
-        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, Test::onboardingTime(1107));
-        Test::finishGatewayConnection(frontend,Test::onboardingTime(1107));
+    const auto start = [&](Frontend &frontend, std::uint32_t wait = 0) {
+        const auto now = Test::onboardingTime(1107) + wait;
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, now);
+        Test::finishGatewayConnection(frontend, now);
     };
     const auto retry = [&](Frontend &frontend, std::uint32_t now) {
         require(frontend.connection() && frontend.connection()->buttons.get("gateway_retry"),
@@ -4772,7 +4784,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto deliveredStarter = [](const SessionState &state) {
         return std::ranges::count_if(state.messages, [&](const auto &message) {
             return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject" &&
-                message.date == state.date && message.codes.size() == 1;
+                message.date <= state.date && message.codes.size() == 1;
         }) == 1 && std::ranges::count_if(state.missions, [](const auto &mission) {
             return mission.description.key == "org.hackerelite.base:session.mission.test.description" &&
                 mission.contactTerms.has_value();
@@ -4798,10 +4810,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
                                    declinedTransmission, failedTransmission, outbreak, failedOutbreak);
         }
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
-        reachExplanation(frontend, "Fresh");
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
+                          &SessionStorage::save, [] { return SessionRandom(12345); });
+        constexpr std::uint32_t pickerWait = 4004;
+        reachExplanation(frontend, "Fresh", 1, pickerWait);
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
-        start(frontend);
+        start(frontend, pickerWait);
         require(frontend.boot() && !frontend.connection() && previous.expired() && frontend.session() &&
                     !frontend.failed(),
                 "Published session did not replace the preceding owners with real boot");
@@ -4810,11 +4824,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     state.route == std::vector<std::string>{"127.0.0.1"} && deliveredStarter(state),
                 "New session lost its boot checkpoint or one-time initial delivery");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
-        const auto interestDeadline = state.date > cutoff ? cutoff + 30 * 86400 : cutoff;
-        require(state.date >= cutoff && state.worldNextUpdate == state.date + 2 &&
+        const auto welcome = std::ranges::find_if(state.messages, [](const auto &message) {
+            return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject";
+        });
+        const auto interestDeadline = welcome->date > cutoff ? cutoff + 30 * 86400 : cutoff;
+        require(welcome->date >= cutoff && state.worldNextUpdate >= state.date && state.worldNextUpdate <= state.date + 2 &&
                     state.worldSchedule && state.loanInterestNext == interestDeadline &&
                     state.account.loan == 3000 && state.account.balance == 3000 && state.uplinkRating == 1,
                 "First save lost the pre-registration sweep or registered the account before interest ran");
+        require(state.date >= welcome->date + 7 && state.profile.gateway.index == 1 &&
+                    state.findHost("127.0.0.1")->location == resolveGatewayLocations(*shared->content, state.profile.gateway.defcon)[1],
+                "The first save lost the menu-time sweeps or selected gateway location");
         const auto saved = snapshot(root / "active");
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
@@ -5175,7 +5195,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Saved authored LAN did not reopen at its modem or rewrote storage");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
-        for (std::uint32_t now = 2000; now < 20000; now += 101)
+        for (std::uint32_t now = 2000 + pickerWait; now < 20000 + pickerWait; now += 101)
             frontend.update(now);
         require(frontend.boot() && frontend.boot()->messages.visible() && !frontend.desktop() &&
                     !frontend.session()->bootComplete && snapshot(root / "active") == saved,

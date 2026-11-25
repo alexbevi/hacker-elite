@@ -372,6 +372,14 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     return createSessionCandidate(content, profile, mask, random, std::move(cancellation), facts, {});
 }
 
+bool supportsOpeningBeforeGatewaySelection(const ContentSet &content) {
+    const auto initializer = content.behavior(behavior);
+    // A replacement initializer can use the selected gateway coordinates during initialization.
+    return initializer.provider == behavior && usesWorldWarmup(content) && defersOpeningRegistration(content) &&
+        supportsPhasedWorldOpening(content) && initializer.requirements.contains(orderedFixedLocationsFeature) &&
+        content.behavior(initializedComputersTarget).requirements.contains(orderedFixedLocationsFeature);
+}
+
 NewSessionCandidate createOpeningSession(const ContentSet &content, const OnboardingProfile &profile,
                                          const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
     if (!usesWorldWarmup(content))

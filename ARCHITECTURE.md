@@ -153,6 +153,10 @@ Refilling a bank preserves its pending flag until accepted news consumes it.
 Opening and boot completion reserve bounded canonical storage before views borrow
 it, so checked births append without moving existing host/computer/actor owners.
 New security descriptions and authentication authority are prepared before commit.
+The registration form can prepare a private registered world before gateway
+selection. The frontend advances it through the remaining onboarding menus.
+When the connected checkpoint is ready, opening rebuilds authentication and
+security from that world before publishing the first save.
 Selected caught-legal scheduling owns both native legal bits, event kinds, catalog
 reason keys, dates and request order. C++ supplies invocation-only event captures,
 immutable canonical payloads and validated private queue insertion. Warning copies

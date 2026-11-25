@@ -17,6 +17,7 @@ public:
     // at the date limit. Failure preserves date and permanently stops this clock.
     void update(std::uint32_t &date, unsigned speed, std::uint32_t now);
     void update(SessionState &state, std::uint32_t now);
+    void rebase(std::uint32_t now) { _lastUpdate = now; }
     bool failed() const { return _failed; }
     const std::string &provider() const { return _instance->provider(); }
 

@@ -39,6 +39,7 @@ class SessionSecurity {
     void cancel() noexcept;
     // Internal opening dispatch. The caller owns an unpublished, disconnected candidate.
     void warmUp(SessionState &state, const CompanyWorldSource &source);
+    void advanceOpening(SessionState &state, const CompanyWorldSource &source);
 
   private:
     friend class GameSession;
@@ -50,6 +51,7 @@ class SessionSecurity {
     void connectionChanged() noexcept;
     MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source,
                                    std::optional<std::span<const MailRecipient>> recipients = {});
+    void sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source);
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;

@@ -2723,13 +2723,11 @@ sweeps were three game seconds apart.
 A local replay fed the captured dates, thresholds and wall-clock
 intervals to the bundled `session.clock` and `world.security` rules.
 They matched all ten sweep admissions, including the first admission
-without a clock advance. In the standalone, `Frontend::completeConnection`
-enters the session after the gateway checkpoint, and
-`createSessionCandidate` requires that connected profile. The private
-candidate in `prepareLoadedSession` runs warm-up and one cutover sweep
-when the selected world gate admits it and the Player bank is pending.
-It then places the chosen gateway, registers the Player and delivers mail
-in the same preparation call.
+without a clock advance. The private standalone candidate runs warm-up and
+one cutover sweep before registration when the selected world gate admits
+it and the Player bank is pending. [Interactive opening](../content/sessions.md#session-starting-date-and-world-warm-up)
+continues the registered candidate through gateway selection. The frontend
+publishes the first save after the connected checkpoint.
 
 ##### World changes on both sides of registration
 

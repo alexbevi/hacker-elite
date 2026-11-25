@@ -27,10 +27,11 @@ namespace HackerElite {
 class Frontend {
 public:
     using AutosaveWriter = std::function<SessionPublication(const SessionStorage &, SessionState &, const ContentSet &)>;
+    using OpeningRandom = std::function<SessionRandom()>;
     // Main thread, with the app's 1024x768 logical canvas. Window/renderer and
     // shared startup services outlive the screens and autosave job.
     Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared, std::uint32_t now,
-             AutosaveWriter autosaveWriter = &SessionStorage::save);
+             AutosaveWriter autosaveWriter = &SessionStorage::save, OpeningRandom openingRandom = acquireSessionRandom);
     void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
@@ -142,6 +143,7 @@ private:
         std::uint32_t generation, completed;
     };
     AutosaveWriter _writeAutosave;
+    OpeningRandom _openingRandom;
     // The async future joins on destruction, before the caller releases shared storage and content.
     std::future<AutosaveResult> _autosave;
     std::optional<bool> _pendingPreferenceValue;

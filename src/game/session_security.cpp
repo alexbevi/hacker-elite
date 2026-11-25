@@ -787,17 +787,29 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     after.validate(*_content);
     return effects;
 }
+void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source) {
+    state.worldNextUpdate = next;
+    applyComputerActivity(*_content, state, _cancellation, &source);
+    if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
+    std::vector<SecurityBreachObservation> breaches;
+    (void)prepareEvents(state, breaches, {}, &source);
+}
+void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSource &source) {
+    if (state.generation || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
+        throw std::logic_error("Opening update requires a private new-world candidate");
+    const auto next = _rule.idle(state.date, state.worldNextUpdate);
+    if (next == state.worldNextUpdate) return;
+    auto candidate = state;
+    sweepOpening(candidate, next, source);
+    if (candidate.obituary) throw std::runtime_error("Opening world reached a terminal state");
+    state = std::move(candidate);
+}
 void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation != 0 || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
         throw std::logic_error("World warm-up requires a private new-world candidate");
     const auto sweep = [&] {
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
-        if (next == state.worldNextUpdate) return;
-        state.worldNextUpdate = next;
-        applyComputerActivity(*_content, state, _cancellation, &source);
-        if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
-        std::vector<SecurityBreachObservation> breaches;
-        (void)prepareEvents(state, breaches, {}, &source);
+        if (next != state.worldNextUpdate) sweepOpening(state, next, source);
     };
     runWorldWarmup(*_content, state, sweep, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);

@@ -55,20 +55,31 @@ The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up.
 The full opening with a pending Player bank checks the world gate at the
-final warm-up date and runs one due sweep before placing the selected
-gateway. It then
-[registers the Player](#opening-player-registration) and assigns the rank supplied
-by session initialization for the registered agent.
-This models the [first live retail sweep](../evidence/session-start-date.md#live-updates-before-retail-registration)
-at the cutover date. Subsequent menu-time updates remain open.
+final warm-up date and runs one due sweep. It then
+[registers the Player](#opening-player-registration), assigns the registered
+rank and delivers the welcome mail and test mission.
+For a fresh interactive opening with the bundled initializer and ordered world
+construction, accepting the registration form creates this private world before
+the gateway picker opens. Normal-speed clock updates and due sweeps continue
+through the picker and connection menus, including idle frames. The selected
+gateway replaces the localhost reservation when its checkpoint is written. The connected checkpoint
+admits the first world save. An existing save takes precedence at connection.
+Returning to Login discards an unpublished world.
+A checkpoint restored after a restart prepares a world at connection if it
+has no saved world. Opening also prepares at connection when early preparation
+fails or the initializer uses the selected gateway location during setup.
+The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
+also includes later sweeps before registration. Standalone still prepares its
+world when the form is accepted.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 
 All dates are nonzero uint32 serials. Hosts run only during their owning export.
-A child error, invalid result, script limit or cancellation discards the private
-opening. The first save takes the resulting date, world cursor, queue, board,
-files and RNG together. Save retry uses that candidate, and restore never
-replays its warm-up. These hosts change the runtime contract to v318 with
+A child error, invalid result, script limit or cancellation during preparation
+discards the private opening. A failed menu sweep stops the clock and retains
+the effects of the last completed sweep. The first save takes the resulting
+date, world cursor, queue, board, files and RNG together. Save retry uses that
+candidate, and restore never replays its warm-up. These hosts change the runtime contract to v318 with
 pack version 0.1.0 and the current save schema.
 
 ## Opening campaign state

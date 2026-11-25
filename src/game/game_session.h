@@ -86,11 +86,17 @@ public:
     // after consumption; destination preparation can inspect it without writes.
     const SessionState *state() const { return _state.get(); }
     bool gatewayExchanged() const { return _gatewayExchanged; }
+    bool runningInMenus() const { return _menuResources.has_value(); }
+    void updateOpeningMenus(std::uint32_t now);
+    void selectOpeningGateway(const GatewaySelection &gateway, WorldPoint location) noexcept;
+    void finishOpeningMenus(const OnboardingProfile &profile, const ContentSet &content);
 private:
     friend class GameSession;
 
     friend SessionOpening prepareLoadedSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, std::optional<StoredSession>, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
+    friend SessionOpening prepareRegisteredOpening(const SessionStorage &, const ContentSet &,
+        const AgentRegistration &, bool, SessionRandom, const Resources::Reader &, std::uint32_t);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::optional<StoredSession> stored, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
@@ -112,7 +118,14 @@ private:
     std::unique_ptr<SoftwareMarket> _market;
     std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
+    std::optional<Resources::Reader> _menuResources;
+    bool _openingGatewaySelected = false;
 };
+// Build and register a private opening before the player chooses a gateway.
+// The preparation cannot be published until it has the connected checkpoint.
+SessionOpening prepareRegisteredOpening(const SessionStorage &storage, const ContentSet &content,
+    const AgentRegistration &registration, bool defcon, SessionRandom random,
+    const Resources::Reader &resources, std::uint32_t now);
 class TerminalSessionOpening;
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. A supplied world source also prepares missing
