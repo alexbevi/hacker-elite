@@ -5416,7 +5416,10 @@ before setting `+0x197` and paying objective 6. `FDIV` at `0x0814f6d7`
 uses the binary32 constant 90.0 at `0x081ade7c`. The function doubles
 the quotient and sets x87 truncation before `FISTP` at `0x0814f705`.
 Thus nonnegative delivered Gq adds `total // 45` to Revelation. A positive
-total below 45 still pays the assignment. The function schedules scene 10
+total below 45 still pays the assignment. The macOS checker at
+`0x100123bf0` divides by 90.0 in binary32 at `0x100124014`, doubles the
+quotient and truncates at `0x100124020`. Both calculations give zero at
+44 Gq and one at 45 Gq. The function schedules scene 10
 after `RandomNumber(6) + 2` hours. `Run_Act4Scene10` `0x08145b90`
 publishes one default-type bulletin through `CompanyUplink::CreateNews`
 and schedules no event.
@@ -5426,7 +5429,11 @@ description and skips malformed index fields. It preserves unknown historical
 program versions. Startup checks encrypted and missing deliveries, staged
 readable copies from issued fragments, duplicate and malformed indices, the
 full reward at 10 Gq, and publication of the 50 Gq claim and bulletin after
-reopening. The incoming-mail check uses a replacement's data report.
+reopening. Two saved claims use a renamed, compressed fragment at 44 and
+45 Gq. The marker can appear after the index, and `%d` assigns the signed
+index before the literal `.dat` is matched. The scan checks encryption and
+leaves compression and file contents intact. The incoming-mail check uses a
+replacement's data report.
 The main-server contract issues Darwin on a synthetic LAN, copies five
 issued fragments, decrypts them in gateway memory and uploads them with
 the mission's File Server login. The fixture closes Voice Analyser after

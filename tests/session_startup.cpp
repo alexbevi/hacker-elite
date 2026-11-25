@@ -2523,6 +2523,24 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
                 std::ranges::any_of(partial.messages, [&](const auto &message) { return isConfirmation(message, 10); }),
             "A sub-45 Gq Darwin delivery did not pay the full reward with zero version gain");
 
+    SessionMail mail(content);
+    for (const auto [units, gain] : {std::pair{44, 0.0f}, std::pair{45, 1.0f}}) {
+        auto candidate = world;
+        require(bank(candidate).insert({"Report +9.backup DARWIN", 1, units, 0, 2}).has_value(),
+                "Could not stage a renamed, compressed Darwin fragment");
+        const auto deliveryBefore = bank(candidate);
+        auto queued = mail.prepareSend(candidate, claim, "en");
+        require(queued.outcome == MailAdmission::Queued, "Could not queue the Darwin boundary claim");
+        auto reopened = decodeSessionRecord(encodeSessionRecord(queued.state, content), candidate.profile, content);
+        auto paid = mail.prepare(reopened).state;
+        require(paid.mail->pending.empty() && paid.account.balance == world.account.balance + mission.payment &&
+                    paid.progress->completedObjectives.contains(6) &&
+                    paid.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + gain &&
+                    bank(paid) == deliveryBefore &&
+                    std::ranges::any_of(paid.messages, [&](const auto &message) { return isConfirmation(message, units); }),
+                "Darwin did not count the renamed fragment or truncated the version gain incorrectly");
+    }
+
     const auto discarded = bank(world).insert({"Discarded slot", 1, 5});
     require(discarded.has_value(), "Could not stage a sparse Darwin bank");
     for (int part = 0; part < 5; ++part) copyReadable(world, part);
