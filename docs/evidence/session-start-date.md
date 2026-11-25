@@ -447,11 +447,17 @@ With the bundled level-one radio and level-two section generators, an
 unforced replay of the same capture matches every request through the
 first 23 ordinary companies. It keeps the macOS password, stock and
 company-name adapters and uses the bundled graphs without skipping draw
-spans or inserting modem locations. The next mismatch occurs in company
-24 at draw 20,866. macOS upper-tier choice 3 at `0x100101780` enters the
-level-zero constructor with bound 7. The bundled upper-tier graph starts
-with a node threshold of bound 1,024. Linux x86 choice 3 at `0x0812b320`
-also starts by drawing a level-zero section.
+spans or inserting modem locations. The earlier upper-tier graph diverged
+at company 24, draw 20,866. macOS upper-tier choice 3 at `0x100101780`
+entered the level-zero constructor with bound 7. The previous bundled
+graph started with a node threshold of bound 1,024.
+
+The bundled serial upper-tier generator matches all 89 graph requests
+for company 24, which drew sections 1, 0, and 0 in order. The trace
+includes seven temporary merge threshold draws at `0x100103932` and 20
+final link draws at `0x1000e762f`. The replay completes all 30 ordinary
+companies without graph skips. It reaches the first bank's extra
+Linux name selection at draw 26,242.
 
 ##### Carrying the opening trace into the first person record
 
@@ -485,6 +491,12 @@ The probe matched 30,436 draw requests outside the 20 graph spans. The
 added locations model placement and source-pool membership. They have
 synthetic identifiers and no dial-up routes. The comparison stops during
 construction, before first-save publication.
+
+With the bundled serial upper-tier generator and the same name, password
+and stock adapters, the current replay matches 31,671 consecutive
+requests. It reaches the same Social Security birth-date ordering
+difference after all 37 company births, using the bundled LAN generators
+for every graph and their modem locations for the later source pools.
 
 ##### Comparing generated computer contents
 

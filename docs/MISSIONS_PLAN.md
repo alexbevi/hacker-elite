@@ -31,11 +31,10 @@ and [financial missions](evidence/financial-missions.md).
   identifies the affected file suffixes, bank account increments and social
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
-  growth and alignment draws. The [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-through-ordinary-companies)
-  now matches the first 23 ordinary companies using bundled LAN generation.
-  The next mismatch is the upper-tier LAN in company 24. An earlier
-  [replay with captured modem placements](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record)
-  reached all 37 company constructors and the first person.
+  growth and alignment draws. With the macOS name, password and stock
+  adapters, the [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record)
+  matches all 37 company births through draw 31,671 using bundled LAN
+  generation. The next mismatch is the first Social Security birth date.
   The [continuous population replay](evidence/session-start-date.md#carrying-the-opening-trace-through-population-records)
   accounts for record and Agent draw-order variants and matches all 80
   opening account numbers, balances and loans on that generated candidate.

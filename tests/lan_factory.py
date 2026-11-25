@@ -72,13 +72,8 @@ UPPER_LAYOUTS = {
          (4, 2, "radio-receiver", 1), (4, 3, "authentication", 3), (4, 4, "lock", 3),
          (4, 0, "main-server", 1), (3, 0, "hub", 2)],
         [(0, 1), (0, 2), (0, 13), (13, 12), (3, 4), (4, 5), (6, 7), (7, 8), (9, 10), (10, 11)], 12),
-    3: ([(0, 0, "hub", 1), (1, 0, "terminal", 1), (0, 1, "authentication", 2), (0, 2, "lock", 3),
-         (1, 2, "hub", 2), (1, 3, "authentication", 3), (2, 2, "lock", 3), (3, 2, "terminal", 3),
-         (3, 1, "radio-transmitter", 3), (4, 3, "radio-receiver", 3), (3, 4, "hub", 2),
-         (4, 4, "lock", 3), (2, 4, "authentication", 3), (4, 5, "main-server", 3)],
-        [(0, 1), (0, 2), (0, 3), (3, 4), (4, 5), (4, 6), (6, 7), (6, 8), (9, 10), (10, 11), (10, 12), (11, 13)], 13),
 }
-UPPER_AUTH_LOCKS = {0: {1: 2, 4: 5}, 1: {2: 3, 5: 8}, 2: {4: 5, 7: 8, 10: 11}, 3: {2: 3, 5: 6, 12: 11}}
+UPPER_AUTH_LOCKS = {0: {1: 2, 4: 5}, 1: {2: 3, 5: 8}, 2: {4: 5, 7: 8, 10: 11}}
 
 
 def expected(case, before):
@@ -113,6 +108,14 @@ def expected(case, before):
         return complex_password()
     nodes, aliases = [], []
     main_password = None
+    reserved_channels = set()
+
+    def receiver_frequency():
+        ghz = draw(140, 179)
+        while ghz in reserved_channels:
+            ghz = draw(140, 179)
+        reserved_channels.add(ghz)
+        return ghz * 10 + draw(0, 9)
 
     def section(level, choice, layout, edges, output, origin=(0, 100), turns=0, grid=None):
         nonlocal main_password
@@ -140,8 +143,8 @@ def expected(case, before):
                           LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output)
                 node["authentication"] = dict(password=password(difficulty), difficulty=150, cypher_difficulty=180,
                                               password_level=10, cypher_level=10, locks=[target, None, None])
-                if level >= 3 and (choice, index) in {(1, 5), (3, 2)}:
-                    node["valid_subnets"] = [6] if choice == 1 else [1]
+                if level >= 3 and (choice, index) == (1, 5):
+                    node["valid_subnets"] = [6]
             if kind == "lock":
                 node["lock_state"] = dict(enabled=not open_lock, auxiliary=False)
             if kind == "isolation-bridge":
@@ -159,22 +162,14 @@ def expected(case, before):
             node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
             local_nodes.append(node)
         if level == 1 and choice in {3, 4}:
-            local_nodes[output]["receiver_frequency"] = draw(140, 179) * 10 + draw(0, 9)
+            local_nodes[output]["receiver_frequency"] = receiver_frequency()
             clue = 1 if choice == 3 else draw(5, 7)
             local_nodes[clue]["terminal_radio"] = output
-        if level >= 3 and choice in {2, 3}:
-            receiver_ids = [3, 6, 9] if choice == 2 else [9]
-            reserved = set()
+        if level >= 3 and choice == 2:
+            receiver_ids = [3, 6, 9]
             for receiver in receiver_ids:
-                ghz = 140 + draw(0, 39)
-                while ghz in reserved:
-                    ghz = 140 + draw(0, 39)
-                reserved.add(ghz)
-                local_nodes[receiver]["receiver_frequency"] = ghz * 10 + draw(0, 9)
-            if choice == 2:
-                local_nodes[1]["terminal_radios"] = receiver_ids
-            else:
-                local_nodes[7]["terminal_radio"] = 9
+                local_nodes[receiver]["receiver_frequency"] = receiver_frequency()
+            local_nodes[1]["terminal_radios"] = receiver_ids
         for _ in edges:
             draw(0, 1023)
         if output is None:
@@ -258,6 +253,18 @@ def expected(case, before):
         output = junction("main-server", hx + 105, hy - 40, 1, main_server_guards=guards)
         for endpoint in [*entrances, output]:
             add_edge(edges, entrance, endpoint)
+    elif level >= 3 and choice == 3:
+        entrance, first_exit, edges = draw_section(0, (35, 140))
+        second, second_exit, second_edges = draw_section(1, (365, 160))
+        third, third_exit, third_edges = draw_section(1, (100, 660), turns=3)
+        for _ in third_edges:
+            draw(0, 1023)
+        edges.extend(second_edges)
+        edges.extend(third_edges)
+        main_password = password(3)
+        output = junction("main-server", 560, 680, 3)
+        for start, finish in ((first_exit, second), (second_exit, third), (third_exit, output)):
+            add_edge(edges, start, finish)
     elif level >= 3:
         grid, edges, output = UPPER_LAYOUTS[choice]
         layout = [(40 + col * 90, 100 + row * 90, kind) for col, row, kind, _ in grid]
@@ -432,6 +439,7 @@ if __name__ == "__main__":
             for index, seed in enumerate(upper):
                 company_size = size if index % 2 == 0 else size + (9 if size == 30 else 1)
                 cases.append(dict(seed=seed, size=company_size, save=size == 40 and seed == 32))
+        cases.append(dict(seed=9333, size=30))
         cases.append(dict(size=2**31 - 1))
         cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up"])
         cases.append(dict(reject=True, cancelled=True))
@@ -449,7 +457,7 @@ if __name__ == "__main__":
         observed_rotations = {(v["level"], v["choice"], v["rotation"]) for v in generated}
         expected_rotations = {
             (level, choice, rotation)
-            for level, choices in [(0, range(7)), (1, LEVEL_ONE_LAYOUTS), (2, range(4)), (3, UPPER_LAYOUTS), (4, UPPER_LAYOUTS)]
+            for level, choices in [(0, range(7)), (1, LEVEL_ONE_LAYOUTS), (2, range(4)), (3, range(4)), (4, range(4))]
             for choice in choices for rotation in range(4)}
         assert observed_rotations == expected_rotations, expected_rotations - observed_rotations
         assert {node["id"] for v in generated if (v["level"], v["choice"]) == (1, 4)

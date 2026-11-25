@@ -248,7 +248,7 @@ and password strengths.
 [Multi-frequency terminal clues](docs/evidence/ordinary-missions.md#multi-frequency-terminal-clues)
 maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)
-records the shared dispatch and the original upper-tier LAN routes.
+records the shared dispatch, the serial merge, and the upper-tier LAN routes.
 [Ordinary-company LAN population](docs/evidence/ordinary-missions.md#ordinary-company-lan-population)
 maps the startup call order and composition of the selected mainframe and LAN factories.
 [Ordinary-company access terminals](docs/evidence/ordinary-missions.md#ordinary-company-access-terminals)

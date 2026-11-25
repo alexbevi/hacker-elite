@@ -1046,11 +1046,13 @@ two choices place their sections differently and use the same draw order.
 Modem placement checks positions already picked by sections of the same
 graph. The first two layouts give the main server a complex password and
 scan difficulty 3. The other two use an easy password and scan difficulty 1.
-Levels 3 and 4 use the same four original layouts. They combine a series of
-lock and bridge controls, a separate dial-up route, three receiver sections
-with independent guards, or subnet and lock controls followed by a wireless
-hop. The three-receiver layout uses an easy main-server password and scan
-difficulty 1. The other three use complex passwords and scan difficulty 3.
+Levels 3 and 4 use the same four choices. They combine a series of lock and
+bridge controls, a separate dial-up route, three receiver sections with
+independent guards, or one level-zero and two level-one sections in series.
+The serial route rotates and merges the last section before placing the
+main server. The three-receiver layout uses an easy main-server password
+and scan difficulty 1. The other three use complex passwords and scan
+difficulty 3.
 Company sizes 40 and above select level 4.
 Empty results may only return an unmodified world apart from RNG. Malformed emission, provider failures and
 cancellation reject the entire candidate. A custom provider may return any

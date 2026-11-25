@@ -326,17 +326,6 @@ local upper_lan_layouts = {
         guards = {5, 8, 11},
         radio_note = {1, {3, 6, 9}},
     },
-    {
-        nodes = {
-            {"hub", 0, 0, 1}, {"terminal", 1, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 3},
-            {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"lock", 2, 2, 3}, {"terminal", 3, 2, 3},
-            {"radio-transmitter", 3, 1, 3}, {"radio-receiver", 4, 3, 3}, {"hub", 3, 4, 2},
-            {"lock", 4, 4, 3}, {"authentication", 2, 4, 3}, {"main-server", 4, 5, 3},
-        },
-        links = {{0, 1}, {0, 2}, {0, 3}, {3, 4}, {4, 5}, {4, 6}, {6, 7}, {6, 8}, {9, 10}, {10, 11}, {10, 12}, {11, 13}},
-        authentication = {{2, 3, {1}}, {5, 6}, {12, 11}},
-        radio_note = {7, {9}},
-    },
 }
 
 local function lan_computer(company)
@@ -614,6 +603,14 @@ local function lan_computer(company)
         return entrance, output
     end
 
+    local function merge_section(generate, max_choice, x, y, turns)
+        local first_link = #links + 1
+        local entrance, output = place_section(generate, max_choice, x, y, turns)
+        -- The temporary section's links are created again at the merge.
+        for _ = first_link, #links do host.random(0, 1023) end
+        return entrance, output
+    end
+
     local function level_two()
         if choice == 0 then
             local left, left_exit = place_section(level_zero, 6, 40, 270)
@@ -632,10 +629,7 @@ local function lan_computer(company)
             return input
         elseif choice == 1 then
             local input, first_exit = place_section(level_one, 5, 40, 160)
-            local first_link = #links + 1
-            local second, second_exit = place_section(level_zero, 6, 445, 240, 3)
-            -- The temporary section's links are created again at the merge.
-            for _ = first_link, #links do host.random(0, 1023) end
+            local second, second_exit = merge_section(level_zero, 6, 445, 240, 3)
             local main = main_server(710, 355, 3)
             link(first_exit, second)
             link(second_exit, main)
@@ -661,6 +655,16 @@ local function lan_computer(company)
     end
 
     local function level_high()
+        if choice == 3 then
+            local input, first_exit = place_section(level_zero, 6, 35, 140)
+            local second, second_exit = place_section(level_one, 5, 365, 160)
+            local third, third_exit = merge_section(level_one, 5, 100, 660, 3)
+            local main = main_server(560, 680, 3)
+            link(first_exit, second)
+            link(second_exit, third)
+            link(third_exit, main)
+            return input
+        end
         local layout = upper_lan_layouts[choice + 1]
         for _, spec in ipairs(layout.nodes) do
             local kind, nx, ny, strength = spec[1], 40 + 90 * spec[2], 100 + 90 * spec[3], spec[4]

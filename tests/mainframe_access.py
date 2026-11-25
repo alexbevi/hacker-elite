@@ -299,7 +299,7 @@ if __name__ == '__main__':
                          'lan-generated-level-two-cross', 'lan-generated-level-two-bridge',
                          'lan-generated-level-two-guards', 'lan-generated-level-two-remote',
                          'lan-generated-upper-cross', 'lan-generated-upper-dial-up',
-                         'lan-generated-upper-frequencies', 'lan-generated-upper-relay'):
+                         'lan-generated-upper-frequencies', 'lan-generated-upper-serial'):
                 run_generated(mode)
             (root / 'graphics/passwordscreen.tif').unlink()
             run_generated('lan-generated-modem-error')

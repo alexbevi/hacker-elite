@@ -3695,20 +3695,31 @@ three main-server guards. Choices 0, 1 and 3 pass strength 3 to
 `GenerateMainServer` `0x08127f30`. Choice 2 passes strength 1. The shared
 constructor adds the external router after the composite graph has a server.
 
-The base pack uses four original graphs for these choices. One route
-passes two authentication gates and switches a bridge. Another unlocks
-the modem's separate exit before the player dials the number from a terminal.
-A third uses one transmitter and three frequency clues to reach independent
-guard controllers. The last uses a spoof to reach the first controller,
-then crosses a locked wired section and a radio link before the final guard.
-Node, credential, frequency and link draws follow the authored graph order.
+The base pack defines original layouts for choices 0 through 2. The
+first passes two authentication gates and switches a bridge. The second
+unlocks a modem's separate exit before the player dials the number from
+a terminal. Choice 2 uses one transmitter and three frequency clues to
+reach independent guard controllers. Their draws follow the authored
+graph order.
+
+Choice 3 in Linux `0x0812b320` and macOS `0x100101780` draws a level-zero
+section and two level-one sections. The third section is rotated three
+quarter turns and merged, drawing one fresh threshold per link before
+the main-server password and threshold. Three ordered links join each
+exit to the next entrance and then to the main server. The bundled
+generator uses this draw sequence with its own map positions. The
+[company 24 replay](session-start-date.md#carrying-the-opening-trace-through-ordinary-companies)
+matches the 89 recorded graph draws, including seven merge thresholds
+and 20 final link draws.
 
 `lan-factory-contract` covers the four choices and their rotations at both
 levels, the upper company-size cap, and a fresh-process restore of ordered
 frequency references and server guards. `lan-generated-entry-contract`
 walks each graph from discovered wiring to its main-server gate. The
 modem journey ends one connection, dials the generated number and uses the
-previously opened exit in the new connection.
+previously opened exit in the new connection. The serial journey uses a
+generated layout with two radio sections and retains the first receiver
+in the path through the second hop.
 
 #### Ordinary-company LAN population
 

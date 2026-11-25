@@ -15,6 +15,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>
+#include <tuple>
 
 namespace {
 using namespace HackerElite;
@@ -123,7 +124,7 @@ struct Fixture {
             }
             if (generatedUpper) {
                 constexpr std::array seeds{std::pair{"cross", 3u}, std::pair{"dial-up", 2u},
-                    std::pair{"frequencies", 32u}, std::pair{"relay", 33u}};
+                    std::pair{"frequencies", 32u}, std::pair{"serial", 9333u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown upper-tier fixture");
                 state.randomSeed = seed->second;
@@ -2146,6 +2147,16 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         if (!t.button("lan_overlay")->bounds.w) t.click("hud_lanview");
     };
     const auto node = [&](unsigned id) {
+        if (f.name == "lan-generated-upper-serial") {
+            // The larger map leaves some adjacent buttons with only their edges exposed.
+            constexpr std::array positions{std::tuple{4u, 21, 76}, std::tuple{5u, 5, 8},
+                std::tuple{6u, 5, 76}, std::tuple{12u, 5, 8}, std::tuple{13u, 10, 76}};
+            const auto offset = std::ranges::find_if(positions, [id](auto entry) { return std::get<0>(entry) == id; });
+            if (offset != positions.end()) {
+                t.click("lansystem " + std::to_string(id), std::get<1>(*offset), std::get<2>(*offset));
+                return;
+            }
+        }
         t.click("lansystem " + std::to_string(id), 13, 42);
     };
     const auto stagePath = [&](std::initializer_list<unsigned> path) {
@@ -2288,25 +2299,22 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
                 require(game.lanPath().back() == 13, "A still-guarded upper-tier main server admitted staging");
             }
         }
-    } else if (f.name == "lan-generated-upper-relay") {
-        stagePath({0});
-        spoofSubnet(1);
-        back(0);
-        enter({2});
-        disableGeneratedLanLock(t, 3);
-        back(0);
-        enter({3, 4, 5});
-        disableGeneratedLanLock(t, 6);
-        back(4);
-        enter({6, 7});
-        const auto frequency = frequencyNote(7, 9);
-        back(6);
-        enter({8});
-        transmit(9, frequency);
-        enter({10, 12});
-        disableGeneratedLanLock(t, 11);
-        back(10);
-        enter({11});
+    } else if (f.name == "lan-generated-upper-serial") {
+        stagePath({0, 4});
+        for (const unsigned start : {5u, 11u}) {
+            enter({start, start + 1});
+            const auto frequency = frequencyNote(start + 1, start + 5);
+            enter({start + 2});
+            openView();
+            node(start + 3);
+            require(game.lanPath().back() == start + 2, "Serial section admitted a closed lock");
+            t.click("lan_title");
+            disableGeneratedLanLock(t, start + 3);
+            enter({start + 3, start + 4});
+            transmit(start + 5, frequency);
+        }
+        require(std::ranges::find(game.lanPath(), 10u) != game.lanPath().end(),
+                "The second hop discarded the receiver in the preceding section");
     } else if (f.name == "lan-generated-level-two-cross" || f.name == "lan-generated-level-two-bridge") {
         const bool parallel = f.name == "lan-generated-level-two-cross";
         const unsigned section = parallel ? 7 : 0;
