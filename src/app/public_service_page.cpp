@@ -215,7 +215,6 @@ struct PublicServicePage::State {
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
     std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> mailActions;
-    std::vector<std::uint32_t> mailRows;
     std::optional<std::size_t> mailBodyIndex;
     std::vector<TextBoxLine> mailBodyLines;
     std::size_t mailBodyOffset = 0, mailPageSize = 0;
@@ -306,8 +305,9 @@ struct PublicServicePage::State {
     bool topicPage() const { return topicAccess && !topicAccess->topic.empty() && !simulationPage(); }
     bool personalMailPage() const { return kind == PublicServiceKind::PlotPersonal && topicAccess && topicAccess->topic == "mail"; }
     bool pendingPersonalMail(const SessionPersonalMail &message) const {
+        const auto &rows = topicAccess->personalMailRows;
         return message.computer == route.back() && message.pending() &&
-               std::ranges::find(topicAccess->hiddenPersonalMail, message.id) == topicAccess->hiddenPersonalMail.end();
+               (!rows || std::ranges::find(*rows, message.id) != rows->end());
     }
     bool personalMailNeedsRefresh() const {
         auto pending = session.state()->personalMail |
@@ -315,7 +315,7 @@ struct PublicServicePage::State {
             std::views::transform(&SessionPersonalMail::id);
         if (topicAccess->personalMessage)
             return std::ranges::find(pending, *topicAccess->personalMessage) == pending.end();
-        return !std::ranges::equal(pending, mailRows);
+        return !std::ranges::equal(pending, *topicAccess->personalMailRows);
     }
     bool messagePage() const { return welcome || topicPage(); }
     PublicServiceRequest messageAction() const {
@@ -389,6 +389,11 @@ struct PublicServicePage::State {
         lines.assign(first, first + mailPageSize);
     }
     void presentPersonalMail(const SessionState &snapshot) {
+        std::vector<std::uint32_t> rows;
+        for (const auto &message : snapshot.personalMail) {
+            if (pendingPersonalMail(message)) rows.push_back(message.id);
+        }
+        topicAccess->personalMailRows = std::move(rows);
         const auto button = [&](std::string id, std::string_view key, SDL_Rect bounds) {
             const auto index = text.size();
             auto control = label(std::move(id), prepare(key, RemoteTextStyle::Button, bounds));
@@ -443,7 +448,6 @@ struct PublicServicePage::State {
             int y = 116;
             for (const auto &message : snapshot.personalMail) {
                 if (!pendingPersonalMail(message)) continue;
-                mailRows.push_back(message.id);
                 const auto suffix = std::to_string(message.id);
                 field("personal-mail-subject " + suffix, subject(message), {57, y, 212, 23});
                 field("personal-mail-recipient " + suffix, recipient(message), {57, y + 23, 212, 23});
@@ -1510,26 +1514,26 @@ std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
 }
 bool PublicServicePage::isTopic() const { return _state->topicPage(); }
 bool PublicServicePage::isPersonalMail() const { return _state->personalMailPage(); }
-std::span<const std::uint32_t> PublicServicePage::hiddenPersonalMail() const {
-    return _state->topicAccess->hiddenPersonalMail;
+std::span<const std::uint32_t> PublicServicePage::personalMailRows() const {
+    return *_state->topicAccess->personalMailRows;
 }
 void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::span<const PlotMailDelivery> deliveries,
                                             const std::function<void()> &publish) {
     auto &s = *_state;
     auto access = *s.topicAccess;
-    auto &hidden = access.hiddenPersonalMail;
+    auto &rows = *access.personalMailRows;
+    const auto rowCount = rows.size();
     for (const auto &delivery : deliveries) {
-        if (delivery.computer != s.route.back() || std::ranges::find(hidden, delivery.id) != hidden.end()) continue;
-        hidden.push_back(delivery.id);
-        if (access.personalMessage == delivery.id) access.personalMessage.reset();
+        if (delivery.computer == s.route.back() && std::erase(rows, delivery.id) && access.personalMessage == delivery.id)
+            access.personalMessage.reset();
     }
-    if (hidden.size() == s.topicAccess->hiddenPersonalMail.size()) {
+    if (rows.size() == rowCount) {
         publish();
         return;
     }
     if (access.personalMessage) {
         publish();
-        s.topicAccess->hiddenPersonalMail.swap(hidden);
+        s.topicAccess->personalMailRows->swap(rows);
         return;
     }
 

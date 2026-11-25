@@ -482,10 +482,20 @@ remover used by Cancel. The macOS remover is at `0x1000dc310`, revision
 `1792887617858:2b0e7620:81`. An open Mail Settings dialog loses its
 displayed row, and reopening registers any saved duplicate.
 
-The standalone `Desktop` and `PublicServicePage` carry the cancelled and
-delivered row IDs through View and Back for the active Mail Settings visit.
-A scheduled delivery publishes the message, grants and control retirement
-together. Reentering the topic reads the pending copies again.
+Linux `DialogScreen::AddWidget` at `0x0810dd50` and `0x0810de50` adds the
+widget to the saved list. `DialogScreenInterface` inherits the no-op
+`RemoteInterfaceScreen::Update` at `0x080af2c0`. Its active registrations
+therefore stay as they were when `Create` ran, except when a widget is removed.
+A windowed macOS 1.6.9 debugger probe called scene 5 with an empty Mail
+Settings dialog open. All six row controls entered the saved list. The open
+dialog registered zero after eight main-loop frames and all six on reopening.
+The 1024 × 796 window ran on a 1792 × 1120 display.
+
+The standalone `Desktop` and `PublicServicePage` capture pending row IDs on
+entry and carry them through View and Back. Cancel and scheduled delivery
+retire a row from that list. Delivery publishes the message, grants and
+control retirement together. Reentering the topic reads the pending rows
+again, including any added during the visit.
 
 #### Warning delivery after lead replacement
 

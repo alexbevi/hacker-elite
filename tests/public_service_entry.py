@@ -104,6 +104,11 @@ def prepare(root, base):
             assert(host.personal_mail_state(address, 10) == "pending")
             return nil
         end
+        if scene == 11 then
+            host.queue_personal_mail("10.20.30.54", 30, "weather@fixture.test",
+                "org.example.flow:weather-subject", "org.example.flow:weather-body")
+            return nil
+        end
         if scene == 3 then
             assert(host.personal_mail_state("10.20.30.54", 10) == "sent")
             assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")

@@ -492,11 +492,12 @@ if the existing row has the same recipient and catalog references. Delivery
 or cancellation consumes one pending copy. A cancellation stays recorded
 and `personal_mail_state` reports it ahead of any remaining pending copies.
 Otherwise a remaining copy reports `pending` even after an earlier send.
-Mail Settings uses one control set for all pending copies of the same row.
-Cancellation or delivery removes that control set for the current visit.
-Reopen Mail Settings to view any remaining copy. A world update carries the
-computer and ID of each delivered queue row to Desktop so it can prepare
-control retirement before publishing the delivery. This covers a send and
+Mail Settings captures the pending rows when it opens and uses one control
+set for all copies of each row. Cancellation or delivery removes that control
+set for the current visit. Reopen Mail Settings to see newly queued rows or
+remaining copies. A world update carries the computer and ID of each
+delivered queue row to Desktop so it can prepare control retirement before
+publishing the delivery. This covers a send and
 replacement in the same update, even when the saved queue compares equal.
 Body 134 adds a positive `additional_pending` count to rows with extra copies.
 Omitting the count retains the original single-row interpretation.

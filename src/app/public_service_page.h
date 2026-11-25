@@ -20,7 +20,8 @@ public:
         bool topicsPermitted;
         std::string topic;
         std::optional<std::uint32_t> personalMessage{};
-        std::vector<std::uint32_t> hiddenPersonalMail{};
+        // An absent list starts a new Mail Settings visit. An empty list can continue one.
+        std::optional<std::vector<std::uint32_t>> personalMailRows{};
     };
     static std::span<const std::string_view> topics(PublicServiceKind kind);
     static RemoteOperation topicOperation(PublicServiceKind kind);
@@ -47,7 +48,7 @@ public:
     bool canLaunchSimulation() const;
     std::string_view requestedTopic() const;
     std::optional<std::uint32_t> requestedPersonalMessage() const;
-    std::span<const std::uint32_t> hiddenPersonalMail() const;
+    std::span<const std::uint32_t> personalMailRows() const;
     void publishPersonalMail(const SessionState &snapshot, std::span<const PlotMailDelivery> deliveries,
                              const std::function<void()> &publish);
     std::shared_ptr<HighSecurityPresentation> presentation() const;

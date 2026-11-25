@@ -565,10 +565,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (action != "personal-mail-back" && !message) throw std::logic_error("Personal mail action requires a message");
             if (action == "personal-mail-cancel")
                 _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
-            const auto hidden = _service->hiddenPersonalMail();
+            const auto rows = _service->personalMailRows();
             _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
-                action == "personal-mail-view" ? message : std::nullopt, {hidden.begin(), hidden.end()}};
-            if (_nextPersonalMailCancel) _nextTopicAccess->hiddenPersonalMail.push_back(*message);
+                action == "personal-mail-view" ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
+            if (_nextPersonalMailCancel) std::erase(*_nextTopicAccess->personalMailRows, *message);
             _effect = Effect::PublicService;
         } else if (action == "menu" && _service->kind() == PublicServiceKind::Andromeda &&
                    (_service->isWelcome() || _service->isTopic())) {

@@ -805,8 +805,9 @@ An accepted password records the normal access log and opens the personal menu.
 The selected authentication rule admits `personal.browse` and `files.list`
 through security level 10 by default. The menu lists Files, then Mail settings.
 Files opens the computer's saved bank in the shared Files page. Mail Settings
-lists pending outgoing messages queued by a
-[selected scene](sessions.md#personal-computer-mail). View opens the subject,
+captures the pending outgoing messages queued by a
+[selected scene](sessions.md#personal-computer-mail) when the topic opens.
+Messages added during a visit appear on reopening. View opens the subject,
 recipient and body, with paging for longer messages. Back returns to the queue.
 Cancel records cancellation and consumes one pending copy. A scheduled
 delivery consumes one copy and publishes its message and grants. Both
@@ -820,8 +821,8 @@ computer, a standalone challenge, and a file bank. A
 [selected scene](sessions.md#opening-campaign-state) can install or rotate the
 challenge during play. The UI journey covers staged installation, preservation
 of an existing bank, Files and Mail Settings after authentication, cancellation,
-scheduled delivery while viewing the outgoing message, and reopening the
-saved queue. It also checks grant retirement on password rotation.
+delivery while viewing a message, and queued rows appearing on reopening.
+It also checks grant retirement on password rotation.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Andromeda bulletin

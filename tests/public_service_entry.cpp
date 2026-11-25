@@ -1671,6 +1671,27 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     require(!t.desktop.buttons().get("personal-mail-body") && !t.desktop.buttons().get("personal-mail-view 10") &&
                 !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-cancel 20"),
             "Mail Settings retained controls for sent or cancelled messages");
+    if (restore) {
+        state.worldSchedule->insertPlotScene(state.date - 1, {2, 11});
+        state.worldNextUpdate = state.date - 1;
+        t.frame();
+        t.frame();
+        require(state.personalMail.size() == 3 && state.personalMail.back().id == 30 &&
+                    state.personalMail.back().pending() &&
+                    !t.desktop.buttons().get("personal-mail-view 30") &&
+                    !t.desktop.buttons().get("personal-mail-cancel 30"),
+                "A scheduled addition changed the open Mail Settings controls");
+        t.click(closeMail);
+        t.wait(12);
+        t.click("plot-personal_topic mail");
+        require(t.button("personal-mail-subject 30")->caption == "Weather dispatch" &&
+                    t.desktop.buttons().get("personal-mail-cancel 30"),
+                "Reopening Mail Settings lost the newly queued row");
+        t.click("personal-mail-view 30");
+        require(t.button("personal-mail-body")->caption == "The noon readings are ready.",
+                "Mail Settings could not read the newly queued message");
+        t.click(closeMail);
+    }
     t.click(closeMail);
     require(t.button("menuscreen_subtitle")->caption == "Personal workspace" && f.session.remotePrincipal(),
             "Mail settings did not return through the same authenticated connection");
