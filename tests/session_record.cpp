@@ -1554,13 +1554,27 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     legacyReport["version"] = 123;
     legacyReport["state"]["plot_versions_published"] = true;
     const auto restoredReport = decodeSessionRecord(wireFrame(legacyReport), state.profile, content);
-    require(restoredReport.campaignVersionReport == SessionState::legacyCampaignVersionReport(),
-            "The legacy report unlock did not restore the original rows");
+    require(restoredReport.campaignVersionReport == SessionState::legacyCampaignVersionReport() &&
+                restoredReport.campaignVersionReportEntries() == 1,
+            "The legacy report unlock did not restore one entry and the original rows");
     const auto reportBytes = encodeSessionRecord(restoredReport, content);
     const auto report = Json::parse(reportBytes.begin() + 8, reportBytes.end() - 4);
     require(report["version"] == 127 && !report["state"].contains("plot_versions_published") &&
                 decodeSessionRecord(reportBytes, state.profile, content).sameWorld(restoredReport),
             "The saved report did not replace its legacy unlock with explicit rows");
+    auto repeatedReport = restoredReport;
+    repeatedReport.additionalCampaignVersionReportEntries = 1;
+    const auto repeatedReportBytes = encodeSessionRecord(repeatedReport, content);
+    const auto repeatedReportBody = Json::parse(repeatedReportBytes.begin() + 8, repeatedReportBytes.end() - 4);
+    require(repeatedReportBody["version"] == 131 &&
+                decodeSessionRecord(repeatedReportBytes, state.profile, content).sameWorld(repeatedReport),
+            "The additional report entry did not round trip");
+    auto oldRepeat = repeatedReportBody;
+    oldRepeat["version"] = 130;
+    reject(oldRepeat);
+    auto detachedEntry = repeatedReportBody;
+    detachedEntry["state"].erase("campaign_version_report");
+    reject(detachedEntry);
     auto multiple = plot;
     multiple.worldSchedule->insertPlotScene(*state.loanInterestNext, {2, 3});
     const auto dormant = multiple.worldSchedule->pendingPlots;

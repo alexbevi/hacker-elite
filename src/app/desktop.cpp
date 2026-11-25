@@ -3686,8 +3686,8 @@ void Desktop::serviceSecurity() {
                         _service = std::move(notice);
                         _service->start();
                         replacement.commit();
-                    } else if (change.dispatchesWorld() && after->hasCampaignVersionReport() &&
-                               !_session->state()->hasCampaignVersionReport() && _computer && _computer->isMainMenu() &&
+                    } else if (change.dispatchesWorld() && _computer && _computer->isMainMenu() &&
+                               after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
                                destination() == "internal-services" && _session->remotePrincipal()) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
                         auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,

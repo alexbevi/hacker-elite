@@ -651,6 +651,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             if (!candidate.findComputer(address) || !candidate.isInternalServices(address)) return false;
             require(candidate.campaignPrograms.has_value(), "Version report requires an initialized campaign");
             require(!namedRows || !versionRows.empty(), "Version report requires at least one row");
+            if (candidate.hasCampaignVersionReport()) {
+                require(candidate.campaignVersionReportEntries() < std::numeric_limits<std::uint32_t>::max(),
+                        "Version report entry limit reached");
+                ++candidate.additionalCampaignVersionReportEntries;
+            }
             candidate.campaignVersionReport = namedRows ? versionRows : SessionState::legacyCampaignVersionReport();
             return true;
         }});

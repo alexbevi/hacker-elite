@@ -553,21 +553,27 @@ and Lua-owned initial versions.
 
 `plot-scene-v34` inherits version 33 and adds `publish_version_report(address) -> boolean`.
 It returns false for an address outside the canonical Uplink Internal Services
-role. In an initialized campaign it publishes the report on that service.
+role. Each successful call adds one menu entry and publishes the shared
+report on that service.
 
 A provider with `campaign-version-report-v1` stages up to four ordered rows
 using `version_report_row(program, label_key)`. The program is an ID in the
 named registry and the label is a qualified catalog key. Publication requires
 at least one row. Each entry displays the current version or Unknown.
 The base scene publishes Faith followed by Revelation. Body 127 stores report
-rows. The reader maps the older Body 123 unlock to those original two rows.
-Runtime v419 adds the row selection host.
+rows. The reader maps the older Body 123 unlock to one entry with the two
+default rows. Body 131 adds the optional `campaign_version_report_extra_entries`
+count when there is more than one entry. Decoding requires report rows and a
+nonzero extra count that fits the total entry count in uint32. Older reports
+with rows reopen with one entry. Runtime v419 adds row selection. Runtime v450
+adds an entry on each publication, with all entries using the latest rows.
 
 Act 3 scene 2 publishes the Arunmor research story before the story announcing
-the report. It resolves the Uplink service by its raw computer name and unlocks
-the report, then schedules scene 3 for two days and one drawn hour from 0 through
-11. An absent service leaves both stories and sends the compatibility notice.
-The event removal, stories, unlock and successor publish in the same world update.
+the report. It resolves the Uplink service by its raw computer name and adds
+the report entry, then schedules scene 3 for two days and one drawn hour from 0
+through 11. An absent service leaves both stories and sends the compatibility
+notice. The event removal, stories, entry and successor publish in the same world
+update.
 The [Internal Services page](services.md#campaign-program-version-report) displays
 the saved versions on entry. [Native scene](../evidence/ordinary-missions.md#act-3-services-update)
 
@@ -2188,7 +2194,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 130. Body 130 keeps the
+conversion accepts bodies 1 through 131. Body 131 retains
+[additional report entries](#publishing-the-program-version-report).
+Body 130 keeps the
 [last infection date after recovery](#saved-revelation-observations).
 Body 129 stores the optional
 `winning_code_mask` as an unsigned 32-bit value with each byte in 1..254.

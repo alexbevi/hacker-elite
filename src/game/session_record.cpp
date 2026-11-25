@@ -1462,6 +1462,8 @@ Json stateJson(const SessionState &state, unsigned version) {
         for (const auto &row : state.campaignVersionReport)
             rows.push_back({{"program", row.program}, {"label", textJson(row.label)}});
         result["campaign_version_report"] = std::move(rows);
+        if (state.additionalCampaignVersionReportEntries)
+            result["campaign_version_report_extra_entries"] = state.additionalCampaignVersionReportEntries;
     }
     if (state.plotVictory) {
         const auto &victory = *state.plotVictory;
@@ -1523,6 +1525,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 124 && value.contains("campaign_state") ? "campaign_state" : nullptr,
             version >= 126 && value.contains("campaign_programs") ? "campaign_programs" : nullptr,
             version >= 127 && value.contains("campaign_version_report") ? "campaign_version_report" : nullptr,
+            version >= 131 && value.contains("campaign_version_report_extra_entries")
+                ? "campaign_version_report_extra_entries" : nullptr,
             version >= 129 && value.contains("winning_code_mask") ? "winning_code_mask" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
@@ -1598,6 +1602,10 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             return SessionState::CampaignVersionRow{boundedString(row.at("program"), 64), text(row.at("label"), version)};
         }, SessionState::maxCampaignVersionRows);
         require(result.hasCampaignVersionReport());
+    }
+    if (value.contains("campaign_version_report_extra_entries")) {
+        result.additionalCampaignVersionReportEntries = unsigned32(value.at("campaign_version_report_extra_entries"));
+        require(result.additionalCampaignVersionReportEntries > 0);
     }
     if (version >= 99 && value.contains("plot_agents")) {
         const auto &roles = value.at("plot_agents");
@@ -1973,6 +1981,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
                 [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
             version = 130;
+        if (value.additionalCampaignVersionReportEntries) version = 131;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1995,7 +2004,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 130))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 131))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

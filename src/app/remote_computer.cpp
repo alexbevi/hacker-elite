@@ -18,6 +18,8 @@ constexpr std::string_view mainframePrefix = "org.hackerelite.base:remote.mainfr
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin", "versions"};
 constexpr std::size_t versionMenuPosition = 5;
+constexpr int menuFirstRow = 115, menuRowStep = 30;
+constexpr std::size_t maxVisibleMenuRows = 1 + (767 - menuFirstRow) / menuRowStep;
 constexpr SDL_Rect versionReportBody{80, 251, 340, 95};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
                                         RemoteOperation::PurchaseSoftware, RemoteOperation::PurchaseHardware,
@@ -136,7 +138,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::uint32_t now, startedAt;
     bool started = false, failed = false, reference;
     RemoteComputerKind kind;
-    bool welcome, administration, campaignVersions, security, showVersions;
+    bool welcome, administration, campaignVersions, security;
+    std::size_t versionReportEntries;
     std::optional<std::uint64_t> accessEpoch;
     std::string company;
     std::optional<RemoteMenuAccess> access;
@@ -164,7 +167,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           administration(entry == Entry::Administration),
           campaignVersions(entry == Entry::CampaignVersions),
           security(entry == Entry::Security),
-          showVersions(kind == RemoteComputerKind::Uplink && !administration && snapshot.hasCampaignVersionReport()),
+          versionReportEntries(kind == RemoteComputerKind::Uplink && !administration ? snapshot.campaignVersionReportEntries() : 0),
           accessEpoch(administration || security ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
@@ -178,7 +181,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Security settings require current administrator access");
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
-        if (campaignVersions && (!showVersions || !access || !access->permitted.back()))
+        if (campaignVersions && (!versionReportEntries || !access || !access->permitted.back()))
             throw std::logic_error("Version report requires its unlocked authenticated service");
         if (kind == RemoteComputerKind::FileServer && access)
             throw std::logic_error("Dedicated file servers have no intermediate menu");
@@ -190,11 +193,12 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); });
     }
     std::span<const RemoteOperation> operations() const {
-        return administration ? remoteAdministrationOperations(kind) : remoteComputerOperations(kind, showVersions);
+        return administration ? remoteAdministrationOperations(kind) : remoteComputerOperations(kind, versionReportEntries != 0);
     }
     std::size_t menuOperationIndex(std::size_t row) const {
-        if (!showVersions || row < versionMenuPosition) return row;
-        return row == versionMenuPosition ? internalOperations.size() - 1 : row - 1;
+        if (!versionReportEntries || row < versionMenuPosition) return row;
+        if (row - versionMenuPosition < versionReportEntries) return internalOperations.size() - 1;
+        return row - versionReportEntries;
     }
     bool menuPermitted(std::size_t row) const {
         const auto index = menuOperationIndex(row);
@@ -527,7 +531,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         texture(2, "menuscreenoption_c.tif", .85f);
         texture(3, "menuscreenoption.tif", .5f);
         const auto requests = operations();
-        const auto count = requests.size() + (administration ? 1 : 0);
+        const auto extraRows = versionReportEntries ? std::min(versionReportEntries - 1, maxVisibleMenuRows) : 0;
+        const auto count = std::min(requests.size() + extraRows + (administration ? 1 : 0), maxVisibleMenuRows);
         const bool stockMarket = kind == RemoteComputerKind::StockMarket;
         for (unsigned visible = 0; visible < count; ++visible) {
             const auto i = menuOperationIndex(visible);
@@ -541,7 +546,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
                               kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
                               std::array{11, 4, 6, 7, 8, 12, 20, 13, 3}[i];
-            const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
+            auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
+            if (!exit && requests[i] == RemoteOperation::ReadCampaignVersions && visible != versionMenuPosition)
+                suffix += " " + std::to_string(visible - versionMenuPosition);
             const auto key = stockMarket ? std::string(administration ?
                 std::array{"admin.logs", "admin.exit"}[i] : std::array{"menu.quotes", "menu.admin"}[i]) :
                 administration ? "admin." + std::string(kind == RemoteComputerKind::Uplink ?
@@ -551,12 +558,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
                                        (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
-            auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(visible), 16, 16});
+            const int y = menuFirstRow + menuRowStep * static_cast<int>(visible);
+            auto icon = controls.add("menuscreenimage " + suffix, {-350, y + 5, 16, 16});
             auto row =
                 label("menuscreentext " + suffix,
                       siteText(key + ".label",
                                permitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
-                               {-300, 115 + 30 * static_cast<int>(visible), 300, 32}));
+                               {-300, y, 300, 32}));
             if (kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) {
                 const auto tooltip = siteLookup(key + ".tooltip").message.text;
                 buttons->validateTooltip(tooltip);

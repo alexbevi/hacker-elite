@@ -2343,6 +2343,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->campaignPrograms = std::move(d.after->campaignPrograms);
         _state->plotPhase = d.after->plotPhase;
         _state->campaignVersionReport = std::move(d.after->campaignVersionReport);
+        _state->additionalCampaignVersionReportEntries = d.after->additionalCampaignVersionReportEntries;
         _state->plotVictory.swap(d.after->plotVictory);
         _state->plotRecoveryGate = d.after->plotRecoveryGate;
         _state->plotAgents.swap(d.after->plotAgents);

@@ -123,6 +123,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             state.setCampaignProgramVersion("faith", 0.2f);
             state.setCampaignProgramVersion("revelation", 1.0f);
             state.campaignVersionReport = SessionState::legacyCampaignVersionReport();
+            state.additionalCampaignVersionReportEntries = 1;
         }
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -356,9 +357,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (test == "default") {
             require(session.remotePrincipal(), "Login did not grant the report principal");
             const auto principal = *session.remotePrincipal();
+            const auto repeatReportRow = "menuscreentext 8 3 128.185.0.8 1";
             require(session.permitsRemote(RemoteOperation::ReadCampaignVersions) &&
                         button("menuscreentext 4 8 128.185.0.8")->bounds.y < button(reportRow)->bounds.y &&
-                        button(reportRow)->bounds.y < button("menuscreentext 5 12 128.185.0.8")->bounds.y,
+                        button(reportRow)->bounds.y < button(repeatReportRow)->bounds.y &&
+                        button(repeatReportRow)->bounds.y < button("menuscreentext 5 12 128.185.0.8")->bounds.y,
                     "The report is outside its fifth-index position in the authenticated menu");
             click(reportRow);
             const auto faith = button("campaign-versions-row-0");
@@ -379,7 +382,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 {"faith", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.faith", {}}},
                 {"unknown", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}}
             };
-            click(reportRow);
+            click(repeatReportRow);
             require(button("campaign-versions-row-0")->caption == "Version 0.4" &&
                         button("campaign-versions-row-0-label")->caption == "Revelation" &&
                         button("campaign-versions-row-1")->caption == "Version 0.2" &&
@@ -387,7 +390,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Reopening did not show the selected row, catalog label and current version");
             key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             advance(1000);
-            require(desktop.buttons().get(reportRow) && !desktop.buttons().get("campaign-versions-close") &&
+            require(desktop.buttons().get(reportRow) && desktop.buttons().get(repeatReportRow) &&
+                        !desktop.buttons().get("campaign-versions-close") &&
                         session.remotePrincipal() && *session.remotePrincipal() == principal && !desktop.takeError(),
                     "Escape did not return to the authenticated menu");
         } else {

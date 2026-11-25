@@ -11,6 +11,7 @@
 #include <utility>
 #include <charconv>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -42,7 +43,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.companyWorld, s.stockHoldings, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.campaignPrograms, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
-                        s.campaignState, s.campaignVersionReport, s.plotAgents,
+                        s.campaignState, s.campaignVersionReport, s.additionalCampaignVersionReportEntries, s.plotAgents,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -410,6 +411,8 @@ void SessionState::validate(const ContentSet &content) const {
         require(campaignPrograms && (plotPhase->act == 0) == (plotPhase->scene == 0));
     require(campaignVersionReport.size() <= maxCampaignVersionRows &&
             (campaignVersionReport.empty() || campaignPrograms.has_value()));
+    require(additionalCampaignVersionReportEntries < std::numeric_limits<std::uint32_t>::max() &&
+            (!additionalCampaignVersionReportEntries || hasCampaignVersionReport()));
     for (const auto &row : campaignVersionReport) {
         require(validPlotRole(row.program) &&
                 !row.label.key.empty() && row.label.key.size() <= 255 && row.label.arguments.empty() &&

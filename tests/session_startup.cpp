@@ -3025,12 +3025,42 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     require(world.sameWorld(before), "The report or its stories published before commit");
     game.commitSecurity(staged);
     checkNews(world);
-    require(world.hasCampaignVersionReport() && world.worldSchedule->pendingPlots.empty() &&
+    require(world.campaignVersionReportEntries() == 1 && world.worldSchedule->pendingPlots.empty() &&
                 campaignEvent(world, {3, 3}).date > world.date,
             "Scheduled publication lost the version report or its successor");
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The published report changed after save and reload");
+
+    GameSession repeatGame;
+    auto repeatOpening = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    repeatGame.publish(repeatOpening, content);
+    auto &repeated = *repeatGame.state();
+    const auto firstSuccessor = campaignEvent(world, {3, 3});
+    repeated.worldSchedule->insertPlotScene(repeated.date - 1, {3, 2});
+    repeated.worldNextUpdate = repeated.date - 1;
+    const auto secondSequence = repeated.worldSchedule->nextSequence;
+    const auto earliestSuccessor = repeated.date + 2 * 86400;
+    auto repeat = repeatGame.prepareWorldUpdate();
+    require(repeated.campaignVersionReportEntries() == 1, "The repeat published before commit");
+    repeatGame.commitSecurity(repeat);
+    const auto &events = repeated.worldSchedule->events;
+    const auto secondSuccessor = std::ranges::find(events, secondSequence, &WorldEvent::sequence);
+    require(repeated.campaignVersionReportEntries() == 2 &&
+                repeated.campaignVersionReport == world.campaignVersionReport,
+            "Repeating the scene did not add an entry to the shared report");
+    require(repeated.news->size() == world.news->size() + 2,
+            "Repeating the report did not publish another pair of stories");
+    require(std::ranges::find(events, firstSuccessor) != events.end(),
+            "Repeating the report lost its earlier successor");
+    require(secondSuccessor != events.end() && secondSuccessor->plot == PlotScene{3, 3} &&
+                secondSuccessor->date >= earliestSuccessor &&
+                secondSuccessor->date <= earliestSuccessor + 11 * 3600 &&
+                (secondSuccessor->date - earliestSuccessor) % 3600 == 0,
+            "Repeating the report did not queue a second findings deadline within the native range");
+    require(decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content).sameWorld(repeated),
+            "Repeating the report did not preserve both entries and deadlines on reopen");
+
     game.publish(reopened, content);
     verifyArunmorFindings(game, content, storage, reader);
 }

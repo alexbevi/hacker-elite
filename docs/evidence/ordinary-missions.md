@@ -811,9 +811,11 @@ native execution check used macOS revision `1792887617858:2b0e7620:50`.
 
 The standalone replay fed the two captured dates and hour offsets through
 `GameSession::prepareWorldUpdate`. It matched all four news publications
-and both exact successors through save and reopen. The C++ menu exposed
-one report operation after each dispatch, and each publication supplied
-the same ordered Faith and Revelation row definitions.
+and both exact successors through save and reopen. The campaign startup
+check exercises a repeated publication on a reopened world and checks
+both successors, both menu entries and the shared report after a codec
+round trip. The Internal Services check opens both entries in the
+authenticated menu and returns to it with the same principal.
 
 ##### Act 2 launch and prior recovery
 

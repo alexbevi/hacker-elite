@@ -621,7 +621,11 @@ struct SessionState {
     static constexpr std::size_t maxCampaignVersionRows = 4;
     static const std::vector<CampaignVersionRow> &legacyCampaignVersionReport();
     std::vector<CampaignVersionRow> campaignVersionReport;
+    std::uint32_t additionalCampaignVersionReportEntries = 0;
     bool hasCampaignVersionReport() const { return !campaignVersionReport.empty(); }
+    std::size_t campaignVersionReportEntries() const {
+        return hasCampaignVersionReport() ? std::size_t{1} + additionalCampaignVersionReportEntries : 0;
+    }
     std::optional<SessionCampaignVictory> plotVictory{};
     std::optional<bool> plotRecoveryGate{};
     std::map<std::string, PersonId, std::less<>> plotAgents;

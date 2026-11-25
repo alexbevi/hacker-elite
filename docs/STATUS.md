@@ -291,7 +291,8 @@ and [test-selection policy](TESTING.md).
   now shuts down a clean target, publishes the report and sets Faith 0.2
   before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes
-  two stories and publishes the Lua-selected rows in the [program version report](content/services.md#campaign-program-version-report).
+  two stories and adds a [program version report entry](content/services.md#campaign-program-version-report).
+  Repeat publications keep each entry and update the shared Lua-selected rows.
   [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
   [Act 3 Revelation submissions](content/mail.md#act-3-revelation-submissions)
   buy eligible attachments and save the new Faith version.
