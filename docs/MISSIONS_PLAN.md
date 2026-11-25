@@ -58,8 +58,11 @@ and [financial missions](evidence/financial-missions.md).
   identify the frame path and count its activity, file-bank and mission
   draws. The bundled clock and world gate match the first five live sweeps
   in two retail runs. The private opening candidate runs its first due
-  sweep before registration. Subsequent menu-time updates and comparison
-  of the resulting retail world changes remain open.
+  sweep before registration. The [next live capture](evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
+  follows sweeps before registration and on the gateway picker, and
+  replays the computer draws on synthetic banks. Standalone still needs
+  those menu-time updates and a comparison of the other world changes and
+  the draw stream across menu frames.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

@@ -2729,8 +2729,38 @@ enters the session after the gateway checkpoint, and
 candidate in `prepareLoadedSession` runs warm-up and one cutover sweep
 when the selected world gate admits it and the Player bank is pending.
 It then places the chosen gateway, registers the Player and delivers mail
-in the same preparation call. Subsequent menu-time updates and the retail
-world changes during the interval remain outside the replay.
+in the same preparation call.
+
+##### World changes on both sides of registration
+
+A separate windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
+`1792887617858:2b0e7620:3` and followed nine admitted sweeps after the
+native New Game action. The first ran at the cutover date and each next
+sweep ran three game seconds later. During the first seven the Player still
+had the provisional identity and no welcome mail or test assignment.
+
+The public access constructor at `0x1001334a0` installs the registration
+form at page 3 and the gateway picker at page 4. The probe opened page 3
+and filled the fields through the debugger. The native registration action
+at `0x100013df0` took one account draw, sent the welcome and assigned the
+test mission before opening page 4. It did not advance the world date.
+The next two sweeps ran at speed 1 with the registered Player while page 4
+was still active.
+
+The computer phase made 4,685 draws across the nine sweeps. The trace
+recorded no ambient file request and six background log appends with a copy
+in each log bank. Five appends had before-and-after captures preserving
+the earlier rows. The sixth pair was read after the sweep. Replaying the
+recorded gate draws and source ranks through the base computer activity
+rule produced six paired logs on synthetic banks.
+
+The native world-map animation update at `0x100043870` calls the animation
+routine at `0x100046480`, which uses the same random source as the world.
+The trace counted 825 animation draws between the first two sweeps and
+1,246 between registration return and the next sweep. The computer replay
+uses the captured draw ranges at each sweep and excludes these draws.
+The remaining scheduler effects and the uninterrupted stream across menu
+frames still need comparison.
 
 ### Monthly company growth
 
