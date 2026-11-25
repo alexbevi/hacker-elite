@@ -437,7 +437,9 @@ follows the launch through all four reports with a reopen between them.
 The [windowed retail trace](evidence/ordinary-missions.md#macos-unaligned-launch-and-aftermath)
 checks the same sequence at and after the deadlines and reopens the final phase.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
-faction-specific Revelation or Faith action. The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
+faction-specific Revelation or Faith action. The [windowed ARC recurrence check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
+covers the cleanup threshold, stopped target and preserved deadlines across reload.
+The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
 stops the recurring action and publishes ARC's defeat or arms CounterAttack
 recovery. [Remote Faith](evidence/ordinary-missions.md#remote-faith-results)
 reports whether Revelation remains on the target after the command.

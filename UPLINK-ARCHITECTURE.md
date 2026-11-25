@@ -119,6 +119,8 @@ bypass flag is clear. Low-version scene launches and Console share the
 [Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
 with exposure-specific details and company names in the first two headline groups.
 Console presents the Faith result from the computer's post-run infection version.
+[ARC's recurring Faith dispatch](docs/evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
+uses the tracked list and keeps the independent defeat deadline.
 [Revelation Tracker](docs/evidence/ordinary-missions.md#revelation-tracker)
 reads the saved infection list after its presentation delay.
 [Revelation release](docs/evidence/ordinary-missions.md#grand-tour-victory)

@@ -4815,6 +4815,32 @@ The console fixture checks the ARC branch with and without tracked targets,
 probability draws, a skipped tick, an unaligned tick, and a replacement
 Faith provider.
 
+#### macOS ARC outbreak with tracked infections
+
+A windowed macOS 1.6.9 probe reopened the Act 5 warning checkpoint on
+Ghidra revision `1792887617858:2b0e7620:3`. It staged the ARC faction,
+dispatched the saved launch deadline and added two tracked infections
+through the native direct-launch routine at `0x100125d50`. Their
+versions were 3.0 and 2.0, with campaign Faith at binary32 2.2.
+Scene 5 stayed queued at the exact deadline. At deadline plus one
+second, the native scheduler entered the scene at `0x1001221d0`.
+
+The first two ticks each drew from two tracked infections and selected
+the 3.0 target. Faith at `0x100125e00` drew below 100. A result of 61
+left both infections active. A result of 60 cleared the selected target
+and removed it from the list. The probe stopped the remaining 2.0
+target at the third scene's entry, after the other due callbacks.
+That tick drew once from the singleton list, made no probability
+draw and cleared the infection without restarting the computer.
+
+Each tick scheduled its successor three minutes after dispatch and
+preserved the independent defeat deadline. Reload retained the empty
+infection list, both computers' resulting states, phase `(5, 5)` and
+both deadlines. A replay through test hosts supplied the five recorded
+draw results to the bundled scene and Faith exports. It matched the
+three transitions and successor dates. The forced seeds and stopped
+flag isolate these branches in the private retail checkpoint.
+
 <a id="revelation-aftermath"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`
 `0x081495d0` publishes the containment story and `Run_Act5Scene4`
