@@ -377,7 +377,9 @@ The [campaign visit
 rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
 used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).
 Act 2 scene 1 closes the lead's home, checks the manifest, cancellation and
-visit for ARC mail, and saves the next deadline. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
+visit for ARC mail, and saves the next deadline. The [retail recruitment comparison](evidence/ordinary-missions.md#macos-inquiry-recruitment-precedence)
+matches all eight input combinations and wrong-case filename handling
+through reopening. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
 counts the unsigned-player launch at Arunmor, sets Faith 0.2 and schedules
 the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
 expires objective 5 and publishes the faction bulletin. [Act 3 scene 2](content/sessions.md#publishing-the-program-version-report)

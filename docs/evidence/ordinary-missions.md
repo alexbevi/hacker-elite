@@ -633,6 +633,33 @@ found the visit branch in Act 2 scene 1 and the cancellation branches in
 Act 1 scenes 7–8 and Act 2 scene 1. Those are the gameplay reads of the two
 bytes identified by the scan. Save and Load also retain them.
 
+#### macOS inquiry recruitment precedence
+
+A windowed macOS 1.6.9 probe reopened the scene 5 checkpoint for all
+eight combinations of gateway copy, warning cancellation and ARC visit.
+It called the native cancellation and visit setters at `0x100122a10`
+and `0x10012a490`. For the copy cases it used the file copy constructor
+`0x1000e1380` and first-fit insertion `0x1000dfe60` to put the encrypted
+size-three file from the Agent's home in the gateway bank. A ninth case
+changed only the copy's filename case. The probe saved and reloaded each
+input before invoking the native scheduler at `0x1001427f0`, one second
+after each of the next three scene deadlines. Ghidra revision
+`1792887617858:2b0e7620:49`.
+
+Scene 1 of Act 2 sent one ARC notice for the exact encrypted copy in
+all four cases. Without it, cancellation took precedence over a visit.
+The visit alone sent its own notice. With both flags clear, an absent
+copy or a wrong-case filename yielded no ARC notice. Native
+reload retained the notice outcome, the closed home and its empty bank,
+Revelation 1.0, the gateway copy's metadata and the exact scene 2 deadline.
+
+The standalone `runPlotScene` replay used the corresponding authored
+filename and catalog notices. For all nine inputs it matched mail
+selection, home closure and the successor time using the captured dates
+and the hour offsets recovered from the retail deadlines. The session
+codec round-trip retained each result. The probe stages the visit through
+the setter, while the standalone startup check above covers a live dial.
+
 `Run_Act2Scene2` at `0x0814ded0` tests faction at `+0x190`. For zero it
 finds Arunmor's Internal Services, increments `+0x24c`, and calls
 `RunRevelation` at `0x0814d5d0` for version `1.0f`, passing exposure 2.
