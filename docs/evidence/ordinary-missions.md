@@ -4991,6 +4991,33 @@ part. The journey reopens the pending report and the paid save, then
 checks the five status changes, an affected company's new
 administrator, one news item and the consumed deadline.
 
+#### macOS Agent Directory award and follow-up
+
+A windowed macOS 1.6.9 probe used revision `1792887617858:2b0e7620:3`.
+The debugger invoked the Directory window's launch action `0x46`
+through `0x100012610` twice on the same game date. Both type-12
+deadlines were seven days later. Native reload retained both. The
+scheduler kept them at equality and dispatched them one second later.
+The type-12 handler at `0x100016450` issued one assignment and skipped
+the repeat. The issued File Server had 100 units and one account.
+Reopening retained the server, link, code and matching briefing.
+
+The debugger staged the files and sent a matching report through
+`0x10013b8d0`. The employer's mailbox handler `0x10013d690` called the
+delivery checker at `0x100111c60`. The unencrypted reader with one
+encrypted part produced a retry. All nine readable stock parts plus the reader
+reported 90 percent coverage, credited 46,200, left the delivery bank
+intact, and removed the assignment. The raw Uplink score stayed the
+same and Neuromancer fell by 200. Repeating the report yielded no
+second award. Launch action `0x46` stopped adding deadlines.
+
+Native reload retained the payment, objective bit and type-13 deadline
+seven days after settlement. The scheduler kept the deadline at
+equality. At deadline plus one second, the handler at `0x100016be0`
+changed five people from active status to status 2, published one
+type-0 bulletin and consumed the deadline. Reload retained the statuses
+and bulletin.
+
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
 campaign phase to `IsMissionComplete_MaidenFlight` at `0x0814f860`. The

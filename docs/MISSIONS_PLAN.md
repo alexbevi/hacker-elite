@@ -515,6 +515,9 @@ checks the saved bank when the employer receives a matching claim. The receipt
 reports coverage, reader delivery and payment before settlement. The
 [seven-day follow-up](content/sessions.md#campaign-agent-status)
 changes five statuses and publishes one news item. The
+[windowed retail Directory check](evidence/ordinary-missions.md#macos-agent-directory-award-and-follow-up)
+follows two launch deadlines through one assignment, the 90 percent award
+and the saved status changes. The
 [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 replays the nine constructor parts and the optional reader bonus. A matching
 claim withdraws a retained assignment if objective 10 is already complete.
