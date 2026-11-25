@@ -496,14 +496,19 @@ Omitting the count retains the original single-row interpretation.
 | `deliver_agent_mail(index, address, id, sender_key, subject_key, body_key) -> integer` | Stage a Player notice from the indexed Agent with the saved alias in the sender catalog argument. A supplied address must identify the Agent's own queued row. Consume one pending copy, or return zero if none remains. An empty address delivers directly. The scene supplies the final delivery text and can add links and codes to the returned notice. |
 | `campaign_computer_address(name) -> string` | Return the address of the first exact saved computer name, or an empty string. This lookup also serves campaign replies. |
 
+Runtime v461 adds `personal_mail_cancelled(id, recipient) -> boolean` for
+`plot-scene-v41`. It matches a positive ID and exact raw recipient across
+all homes and returns whether any matching row has saved cancellation.
+
 Act 1 scene 5 appends a copy of rows 1 and 2 at the lead's home on each
-dispatch. In scene 7 the base rule checks row 2 for cancellation before
-resolving the lead and the ARC mainframe. It sends the warning with the
-mainframe link and code, using
-the lead's saved alias and the scene 2 personal password. Mail Settings
-keeps the row visible while a pending copy remains. A repeat dispatch after
-the last send delivers directly and leaves the row hidden. Both the
-cancelled and delivered paths schedule scene 8 for
+dispatch. In scene 7 the base rule checks saved cancellation for row 2
+and the warning recipient across homes before resolving the current lead
+and the ARC mainframe. It sends the warning with the mainframe link and
+code, using the current lead's saved alias and scene 2 personal password.
+Delivery consumes one pending copy at the current lead's home when
+available. Mail Settings keeps that row visible while a pending copy
+remains. Delivery proceeds directly when that home has no pending copy.
+Both the cancelled and delivered paths schedule scene 8 for
 two hours plus one drawn hour from 0 through 11. An unavailable lead or
 mainframe produces an inquiry notice before delivery.
 An unavailable home produces the notice after delivery. Compatibility

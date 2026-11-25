@@ -410,6 +410,8 @@ uncancelled warning and saves the transition into Act 2. The
 checks the saved cancellation, warning grants, bulletin and the home closure.
 The [tied warning comparison](evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
 checks repeat delivery and both successor deadlines with the home in place.
+The [lead replacement comparison](evidence/ordinary-missions.md#warning-delivery-after-lead-replacement)
+follows delivery to the new lead's home and cancellation at the former home.
 The [late warning comparison](evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
 checks that a saved cancellation suppresses both late scenes' publications
 after home closure and preserves their successor deadlines.

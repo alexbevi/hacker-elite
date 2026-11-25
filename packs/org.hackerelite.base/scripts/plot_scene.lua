@@ -16,12 +16,9 @@ local warning_recipient = "all-agents@Uplink.net"
 local inquiry_file = "r7-manifest.dat"
 local warning_cancelled_key = "inquiry-warning-cancelled"
 
-local function inquiry_warning()
-    if host.campaign_state_get(warning_cancelled_key, 0) == 1 then
-        return "", "cancelled"
-    end
-    local address = host.personal_mail_address(warning_row, warning_recipient)
-    return address, host.personal_mail_state(address, warning_row)
+local function inquiry_warning_cancelled()
+    return host.campaign_state_get(warning_cancelled_key, 0) == 1 or
+        host.personal_mail_cancelled(warning_row, warning_recipient)
 end
 
 local function inquiry_unavailable()
@@ -113,8 +110,7 @@ end
 
 local function deliver_inquiry_warning(date)
     host.set_campaign_phase(1, 7)
-    local mail_address, state = inquiry_warning()
-    if state ~= "cancelled" then
+    if not inquiry_warning_cancelled() then
         local lead = host.remembered_agent("opening-lead")
         if lead == 0 then
             inquiry_unavailable()
@@ -125,7 +121,8 @@ local function deliver_inquiry_warning(date)
             inquiry_unavailable()
             return
         end
-        local pending_address = state == "sent" and "" or mail_address
+        local home = host.agent_personal_address(lead)
+        local pending_address = host.personal_mail_state(home, warning_row) == "pending" and home or ""
         local notice = host.deliver_agent_mail(lead, pending_address, warning_row, inquiry .. "warning-sender",
             inquiry .. "warning-subject", inquiry .. "warning-body")
         if notice ~= 0 then
@@ -142,8 +139,7 @@ end
 
 local function report_inquiry_warning(date)
     host.set_campaign_phase(1, 8)
-    local _, state = inquiry_warning()
-    if state ~= "cancelled" then
+    if not inquiry_warning_cancelled() then
         host.news(0, inquiry .. "warning-headline", inquiry .. "warning-details")
     end
     host.schedule_scene(date + 3 * 86400 + 3600 * host.random(0, 11), 2, 1)
@@ -152,7 +148,7 @@ end
 local function close_inquiry(date)
     host.set_campaign_phase(2, 1)
     local lead = host.remembered_agent("opening-lead")
-    local _, warning = inquiry_warning()
+    local warning_cancelled = inquiry_warning_cancelled()
     local discard_files, discard_logs, discard_records = 1, 2, 4
     local discard_recent_hacks, discard_mail, clear_infection = 8, 16, 32
     local effects = discard_files | discard_logs | discard_records | discard_recent_hacks | discard_mail | clear_infection
@@ -161,14 +157,14 @@ local function close_inquiry(date)
         inquiry_unavailable()
         return
     end
-    if warning == "cancelled" then
+    if warning_cancelled then
         host.campaign_state_set(warning_cancelled_key, 1)
     end
     host.set_campaign_program_version("revelation", 1.0)
     local branch, subject_agent = nil, 0
     if host.gateway_has_file(inquiry_file) then
         branch = "manifest"
-    elseif warning == "cancelled" then
+    elseif warning_cancelled then
         branch, subject_agent = "cancelled", lead
     elseif host.campaign_state_get("site-visited", 0) ~= 0 then
         branch = "visit"

@@ -451,6 +451,30 @@ The base scene uses `queue_repeatable_personal_mail` for both row IDs.
 Standalone retains the pending counts and cancellation history in the
 same row and presents one set of controls for each ID.
 
+#### Warning delivery after lead replacement
+
+macOS `Run_Act1Scene2` at `0x10011c200` can replace the lead stored at
+`+0x90`. It leaves the cancellation byte at `+0x191` intact.
+Scene 7 at `0x10011e080` checks that byte before looking up the saved role.
+It builds the sender and ARC access code from the current Agent's alias,
+sends the warning, then looks up the current home and removes its first
+`email2`, `view2` and `cancel2` controls. Linux scene 7 at `0x0814bb70`
+uses the same order with the cancellation byte at `+0x18d` and the role
+at `+0x8c`. Revisions `1792877132011:57ded7a6:28` (Linux) and
+`1792887617858:2b0e7620:81` (macOS).
+
+The windowed macOS 1.6.9 probe reopened a save after scene 5 and invoked
+scenes 2 and 5 through the dispatcher. The new lead had a different home.
+On reopening, both scheduled warnings sent with the new lead's alias and
+ARC access code. The new home lost its controls at the first delivery. The
+former home's controls survived both deliveries and a second reload. A
+second branch used Cancel's remover and flag setter at the former home
+before replacing the lead. Both warnings were suppressed and the new home's
+controls survived reopening. The probe measured a 923 × 717 window on a
+1792 × 1120 display.
+
+[Standalone mail contract](../content/sessions.md#personal-computer-mail)
+
 #### macOS warning delivery and cancellation
 
 Two windowed macOS 1.6.9 probes started from the

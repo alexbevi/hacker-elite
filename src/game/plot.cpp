@@ -764,6 +764,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 require(std::none_of(std::next(found), candidate.personalMail.end(), matches), "Ambiguous personal mail row");
                 return found->computer;
             }});
+            if (capabilities.sceneLaunchPreparation) {
+                hosts.push_back({"personal_mail_cancelled", {Integer, String}, Boolean, [&](auto args) -> ScriptValue {
+                    active();
+                    const auto id = positive(args[0]);
+                    const auto &recipient = std::get<std::string>(args[1]);
+                    require(!recipient.empty() && recipient.size() <= 127, "Invalid personal mail recipient");
+                    return std::ranges::any_of(candidate.personalMail, [&](const auto &row) {
+                        return row.status == MailStatus::Cancelled && row.id == id && row.recipient == recipient;
+                    });
+                }});
+            }
         }
     }
     const auto computerNamed = [&](const ScriptValue &key) -> const SessionComputer * {

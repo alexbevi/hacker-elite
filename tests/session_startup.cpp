@@ -4110,6 +4110,7 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
             "The repeated Maiden Flight fixture requires a clean target");
     arunmor->revelationVersion = 1.0f;
     arunmor->revelationDate = world.date;
+    if (!world.plotInfections) world.plotInfections.emplace();
     world.plotInfections->push_back(arunmor->address);
     const auto settle = [&](const std::vector<std::uint32_t> &remaining) {
         const auto prior = world;
@@ -4880,6 +4881,54 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         }
         require(std::ranges::count(pending.events, std::optional{PlotScene{1, 8}}, &WorldEvent::plot) == 2,
                 "Repeated warnings did not add both bulletin deadlines");
+    }
+
+    for (const bool cancel : {false, true}) {
+        auto rebound = world;
+        if (cancel) rebound.personalMail.back().retirePending(MailStatus::Cancelled);
+        auto queue = std::move(*rebound.worldSchedule);
+        rebound.worldSchedule.reset();
+        (void)runPlotScene(content, rebound, queue, {1, 2}, {});
+        const auto currentLead = rebound.plotAgents.at("opening-lead");
+        const auto &currentAgent = *rebound.findPerson(currentLead);
+        const auto currentHome = currentAgent.localHost;
+        const auto currentAlias = currentAgent.agent->handle;
+        require(currentLead != lead && currentHome != home, "The repeated inquiry did not replace the lead");
+        (void)runPlotScene(content, rebound, queue, {1, 5}, {});
+        rebound.worldSchedule = std::move(queue);
+        rebound = reopen(rebound);
+        queue = std::move(*rebound.worldSchedule);
+        rebound.worldSchedule.reset();
+        const auto warningAt = [&](std::string_view address) -> const SessionPersonalMail & {
+            const auto found = std::ranges::find_if(rebound.personalMail, [&](const auto &row) {
+                return row.computer == address && row.id == 2;
+            });
+            require(found != rebound.personalMail.end(), "A warning row was lost during lead replacement");
+            return *found;
+        };
+        require(warningAt(currentHome).pending(), "The replacement lead's home has no pending warning");
+        const auto beforeDelivery = rebound.messages.size();
+        for (int i = 0; i < 2; ++i) {
+            const auto due = std::ranges::find(queue.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot);
+            require(due != queue.events.end(), "A warning deadline was lost during lead replacement");
+            rebound.date = due->date + 1;
+            queue.events.erase(due);
+            (void)runPlotScene(content, rebound, queue, {1, 7}, {});
+            require(warningAt(home).status == (cancel ? MailStatus::Cancelled : MailStatus::Pending) &&
+                        warningAt(currentHome).status == (cancel ? MailStatus::Pending : MailStatus::Sent) &&
+                        rebound.messages.size() == beforeDelivery + (cancel ? 0 : i + 1),
+                    "A warning used the former lead's row or missed the former lead's cancellation");
+            if (!cancel) {
+                const auto &message = rebound.messages.back();
+                const SessionCode currentCode{mainframe, userIdAccessCode(currentAlias, "relayarchive")};
+                require(message.sender == "Agent " + currentAlias && message.codes == std::vector{currentCode},
+                        "A warning kept the former lead's sender or access code");
+            }
+        }
+        const auto bulletins = rebound.news->size();
+        (void)runPlotScene(content, rebound, queue, {1, 8}, {});
+        require(rebound.news->size() == bulletins + (cancel ? 0 : 1),
+                "The bulletin ignored the warning cancellation at the former lead's home");
     }
 
     game.save(storage, content);

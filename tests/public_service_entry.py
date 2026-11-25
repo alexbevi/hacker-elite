@@ -99,6 +99,9 @@ def prepare(root, base):
             assert(host.personal_mail_state("10.20.30.54", 10) == "sent")
             assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")
             assert(host.personal_mail_state("10.20.30.55", 20) == "absent")
+            assert(host.personal_mail_cancelled(20, "archive@fixture.test"))
+            assert(not host.personal_mail_cancelled(20, "dispatch@fixture.test"))
+            assert(not host.personal_mail_cancelled(10, "dispatch@fixture.test"))
             host.append_scene_log("10.20.30.54", "unknown", " ", "org.example.flow:log-antenna")
             return nil
         end

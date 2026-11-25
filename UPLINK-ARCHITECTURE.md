@@ -216,6 +216,8 @@ and the shared notice path. [Tied warning events](docs/evidence/ordinary-mission
 retain separate notices and deadlines when the warning is uncancelled.
 [Repeated inquiry loss](docs/evidence/ordinary-missions.md#repeated-inquiry-loss)
 retains both deposits and mail copies, with one copy consumed per delivery.
+[Lead replacement](docs/evidence/ordinary-missions.md#warning-delivery-after-lead-replacement)
+uses the current home for delivery and honors cancellation at the former home.
 [Late warning events](docs/evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
 use the saved cancellation after the lead's outbox is retired.
 [Repeated inquiry closure](docs/evidence/ordinary-missions.md#repeated-inquiry-home-closure)
