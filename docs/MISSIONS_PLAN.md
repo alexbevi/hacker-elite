@@ -144,7 +144,10 @@ and [financial missions](evidence/financial-missions.md).
   and successor survive first-save reopen. The [seed-7 NPC replay](evidence/session-start-date.md#seed-7-npc-attempt-deadlines-and-offer-selection)
   matches all 35 executed attempt deadlines and the pending attempt when
   supplied the retail delays. The sixth dispatch still chooses a different
-  offer, with differences in the board, Agent rank and variance draws.
+  offer. The [investigator comparison](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch)
+  matches the sixth rank by substituting the retail draw on the standalone
+  pool. The resulting theft still differs from the retail financial offer,
+  which was on the board before the first dispatch.
   The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
   nine live sweeps. It matches all 42 bundled LAN constructions and all

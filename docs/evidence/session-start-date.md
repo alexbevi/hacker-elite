@@ -3513,6 +3513,44 @@ chose the deletion. Deadline matching alone leaves differences in board
 contents, Agent selection and offer variance. Ghidra revisions
 `1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
 
+###### Seed 7 investigator selection at the sixth dispatch
+
+The macOS seed-7 capture had 29 eligible Agents at each of the first eight
+dispatches. The calendar-and-deadline-matched standalone run had 26.
+Four of its 30 generated Agents were untargetable. All 26 eligible Agents
+had positive ranks and status zero. Capturing their input rows left the
+portable draw log, callback boundaries and first-save state identical to
+the earlier diagnostic run.
+
+The macOS selector at `0x10013a630` enumerates the name tree in order
+through `0x10013b190` and draws one bounded index. Its key comparison
+uses `strcasecmp` at `0x10000fbc0`. The Linux selector at `0x08156aa0`
+enumerates root, left and right through `0x08162770`. Its person-tree
+lookup at `0x08172340` uses `strcmp`. The bundled rule reconstructs the
+Linux traversal from the saved actor order. These reads used revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
+
+An independent replay reconstructed the ordered pools and matched the
+selected Agent in each of the first eight captures. For the sixth dispatch,
+the table shows the one-based index and the rank selected by each draw
+rule on each pool.
+
+| Eligible Agents in selection order | Count | Retail draw: slot, rank | Portable draw: slot, rank |
+| --- | ---: | --- | --- |
+| macOS, in order | 29 | 6, 5 | 7, 12 |
+| Standalone, sorted as on macOS | 26 | 5, 5 | 14, 9 |
+| Standalone, bundled preorder | 26 | 5, 5 | 14, 9 |
+
+Changing traversal alone leaves the sixth rank at 9. A private opening
+substituted slot 5 for slot 14 at that dispatch, while still consuming the
+portable draw. Its first five dispatches and all raw draws through the
+sixth matched the control. The sixth then assigned a difficulty-2 theft
+to a rank-5 Agent at the same attempt deadline. The altered opening saved
+and reopened its world without replaying warm-up. The retail difficulty-5
+financial offer was already on the board at the first dispatch. Matching
+the rank changes the standalone choice, and matching the retail choice
+also requires the earlier board inputs.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw
