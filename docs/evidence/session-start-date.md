@@ -2550,34 +2550,43 @@ probes stopped before live menu updates and registration.
 
 ###### Carrying the two-pass probe through the first save
 
-A third windowed macOS 1.6.9 probe extended seed 7 from New Game return
-at draw 92,846 through nine live menu sweeps. It applied the same
-conditional second pass at `0x10014be85`. The native clock stayed eight
-seconds ahead of the standalone diagnostic. The diagnostic consumed
-357 captured map draws after sweep one and 1,259 after registration,
-from the map label and optimization paths. It matched the request
-widths and results for the other 5,148 draws, and all 55 scheduler
-callbacks by pass, kind, deadline and draw span. The ordered pending
-queue matched after each sweep.
+Two more windowed macOS 1.6.9 probes continued seeds 7 and 123456
+through nine live sweeps using the same conditional second pass at
+`0x10014be85`. The replay supplied the native map draws after sweep one
+and after registration. Each run matched the other draw requests and
+results, the pass, kind, deadline and draw span of every scheduler
+callback, and the ordered pending queue after each sweep.
+
+| Seed | New Game return draw | Retail clock lead during live sweeps | Map draws after sweep one / registration | Matched draws | Matched callbacks |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 92,846 | 8 seconds | 357 / 1,259 | 5,148 | 55 |
+| 123456 | 91,237 | 9 seconds | 712 / 1,075 | 6,059 | 58 |
 
 The debugger invoked registration at `0x100013df0` after sweep seven.
-The account increment at `0x1000d891c` was draw 97,274. Both runs
-created account 1,427,389 with a 3,000-credit balance and loan, one
-welcome message and one test assignment. After sweep nine the probe
-selected New York at (171, 98) through the marker callback
-`0x100064cb0`, then invoked the gateway and boot callbacks
+After sweep nine it selected New York at (171, 98) through the marker
+callback `0x100064cb0`, then invoked the gateway and boot callbacks
 `0x100014950` and `0x100015490`. It called the retail save and load
-routines `0x1000024d0` and `0x100002020` against a private profile.
+routines `0x1000024d0` and `0x100002020` against private profiles.
 Ghidra macOS revision `1792887617858:2b0e7620:81`.
 
-Both runs saved at draw 99,610. Both reopened with the selected
-location, account terms, message and assignment counts, campaign phase,
-and the same ten pending events in the same order and at the same
-deadlines. Retail reopening took eight more draws at `0x1000d87b2`,
-which initializes a bank's account-number cursor. Standalone reopening
-left its draw cursor unchanged. The probe used debugger-triggered UI
-callbacks and the modified macOS scheduler. It leaves seed 123456's
-live path and stock Linux save and reopen behavior unverified.
+For each seed, both executables saved and reopened the same account
+number, 3,000-credit balance and loan, one welcome message, one test
+assignment, gateway location, campaign phase and ordered event deadlines.
+
+| Seed | Registration draw at `0x1000d891c` | Account number | First-save draw | Pending events |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 97,274 | 1,427,389 | 99,610 | 10 |
+| 123456 | 96,896 | 497,270 | 99,083 | 11 |
+
+Retail reopening consumed eight additional draws per seed at
+`0x1000d87b2`. The saved-object factory's bank case at `0x10000af10`
+constructs the bank and initializes `PreviousAccountNumber` at offset
+`+0x268`. The bank loader at `0x1000d90d0` overwrites it with the
+value written by `0x1000d9120`. The seed-123456 probe measured
+497,270 before save and after reopen. Standalone preserves its RNG
+cursor across reopen. These comparisons used debugger-triggered UI
+callbacks and the modified macOS scheduler. Stock Linux save and reopen
+remain unverified.
 
 ##### Matching the macOS warm-up dates
 
