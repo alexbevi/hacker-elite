@@ -385,7 +385,9 @@ the first Act 3 deadline. The [launch comparison](evidence/ordinary-missions.md#
 checks the running-infection and faction gates and follows a stopped
 target through the earlier security sweep and relaunch.
 [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
-expires objective 5 and publishes the faction bulletin. [Act 3 scene 2](content/sessions.md#publishing-the-program-version-report)
+expires objective 5 and publishes the faction bulletin. The [tied deadline comparison](evidence/ordinary-missions.md#tied-act-3-expiry-deadlines)
+checks both dispatches, the retained completion mask and both successors
+through reopening. [Act 3 scene 2](content/sessions.md#publishing-the-program-version-report)
 adds two stories and opens the [program version report](content/services.md#campaign-program-version-report)
 at Uplink Internal Services. The [windowed retail trace](evidence/ordinary-missions.md#macos-arunmor-incident-and-services-update)
 follows the launch and report installation through the saved scene 3 deadline.

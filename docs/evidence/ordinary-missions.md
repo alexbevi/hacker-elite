@@ -6087,6 +6087,29 @@ This read used the pinned Linux program at revision
 number to identify the assignment and the same saved scheduler for the deadline.
 [Selected expiry contract](../content/sessions.md#scheduled-campaign-expiry)
 
+#### Tied Act 3 expiry deadlines
+
+A windowed macOS probe added two Act 3 scene 1 events at the same time
+using the native insertion routine `0x100142270`. It used a checkpoint
+with Maiden Flight active for factions 1 and 2, and the paid checkpoint
+from the [counteroffer branch](#macos-maiden-flight-and-the-arunmor-counteroffer)
+for faction 1. Save and reload retained the two staged events and any
+later Act 3 scene 1 deadlines.
+
+At the exact deadline the scheduler left both events queued. One second
+later it ran both. The expiry call at `0x100122df0` removed the active
+assignment once, with the other assignments, balance, scores and
+completion mask intact. `0x10011f7c0` published two type-0 bulletins in
+each case. Faction 1 also received two ARC warnings. Each dispatch added
+an Act 3 scene 2 deadline, and another native reload retained both and
+the later queued events. Ghidra revision `1792887617858:2b0e7620:50`.
+
+The standalone `GameSession::prepareWorldUpdate` replay checked both
+sides of the deadline in all three cases. It supplied the hour offsets
+from the captured successor dates and matched the assignment, reward and
+publication outcomes and all six successor dates. The session codec
+round-trip retained the final state.
+
 <a id="campaign-board-placement"></a>
 The board branch goes through `CompanyUplink::CreateMission` at
 `0x08103920`. It stamps the current date for a mission with the year-1000
