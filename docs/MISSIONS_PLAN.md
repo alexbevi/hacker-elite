@@ -44,8 +44,9 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock retail paths, including the Humble i386 Mac
-  build. Their factories create no kind-7 node. The save loaders read its
-  kind and page assignments from the supplied record. [Kind 7 without
+  build and the Linux 1.31, 1.54 and 1.55 retail patches. Their factories
+  create no kind-7 node. The save loaders read its kind and page assignments
+  from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files or computer Logs view visible after revoking its
   grant. Scheduled world updates continue while either view is retained.

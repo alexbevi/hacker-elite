@@ -3655,6 +3655,50 @@ of 7 at `+0x04` found only 25 stack argument writes. The six decoded
 archives and loose Resources tree for this distribution contain no
 authored LAN definition or bundled profile.
 
+The archived Linux retail patches 1.54 and 1.55 list `LANSYSTEM_FILESERVER`
+in `mods.txt`. The authored loader in each stripped ELF reaches the same 13
+factories as the Ghidra reference. The constructor calls supply literal kinds
+1, 2, 4, 5 and 8 through 16. The factory that adds File Server to the menu
+passes kind 5. The typed computer insertion has no direct call or jump in
+either executable. The constructor's remaining caller allocates objects for
+four save readers, which invoke the virtual loader. The node loader reads
+the kind at `+0x04` and the page IDs at `+0x1c` and `+0x20`.
+[Publisher release announcement](https://forums.introversion.co.uk/viewtopic.php?t=37053) ·
+[Patch archive](https://files.holarse-linuxgaming.de/native/Spiele/Uplink/Patch/)
+
+| Patch | Authored loader | Typed cluster insertion | Typed computer insertion | Node constructor | Save object factory | Node loader |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.54 | `0x08136d64` | `0x0812e30c` | `0x081210fe` | `0x08120d2c` | `0x080575c2` | `0x081204c6` |
+| 1.55 | `0x08127606` | `0x0811f658` | `0x081131a6` | `0x08112dd4` | `0x08056ec6` | `0x08112382` |
+
+The 1.54 executable SHA-256 is
+`2028d19f780f32f6db6b82c7d16f6ff527c710e632dcfa419c4ff98bf18945f9`.
+The 1.55 executable SHA-256 is
+`e0fbe34c4cef203145677782a2a91627cd00ad9857492820d0dca8c9467b1c77`.
+Each patch's four data archives contain the same `data/lans/sample.txt`
+as the GOG mount and contain no saved profile. The patches were inspected
+on macOS without running their executables.
+
+The Linux 1.31 static and dynamic retail patches also supply that same
+sample in `patch.dat` and contain no saved profile. Both contain packed
+executables. UPX 5.3.0 produced separate files for read-only disassembly.
+Each typed cluster insertion has 13 direct calls with the same literal kinds
+as the later patches. Neither typed computer insertion has any direct
+call or jump. In both builds the other constructor call is in the object
+factory, which has four callers that read from the save and dispatch to the
+virtual loader. That loader reads the same kind and page offsets.
+[Patch archive](https://files.holarse-linuxgaming.de/native/Spiele/Uplink/Patch/)
+
+| 1.31 patch | Typed cluster insertion | Typed computer insertion | Node constructor | Save object factory | Node loader |
+| --- | --- | --- | --- | --- | --- |
+| Static | `0x080e8fa0` | `0x080d6db0` | `0x080d7020` | `0x08057900` | `0x080d7130` |
+| Dynamic | `0x080e4e10` | `0x080d2c20` | `0x080d2e90` | `0x08053770` | `0x080d2fa0` |
+
+The unpacked static executable SHA-256 is
+`221130f0c3672b5826d2c42b6246c854f9b190f90e4e9ec00a78b14661809c6a`.
+The unpacked dynamic executable SHA-256 is
+`70a742e933d01fc50ee5ed84c78dbd17b37d95a76b66725a37a66f67adf65767`.
+
 The Linux x86, macOS and Windows profile entry points
 (`0x0804de90`, `0x100002020` and `0x00409870`) open the selected
 Player profile from its `.usr` path. An inventory of the inspected GOG
