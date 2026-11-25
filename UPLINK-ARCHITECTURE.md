@@ -76,6 +76,8 @@ Protected-source paid mission acceptance remains open.
 
 [Opening constructor arithmetic](docs/evidence/session-start-date.md#linux-x86-64-constructor-order-and-normal-draws)
 maps the shared Linux draw order and the separate x86 and x86-64 numeric paths.
+[Opening normal draws](docs/evidence/session-start-date.md#normal-draws-through-first-save)
+carry that comparison through warm-up and registration and check file-bank rounding boundaries.
 [Native world warm-up](docs/evidence/session-start-date.md#native-world-warm-up)
 maps world and queue construction, the startup mission draws and calendar exit.
 The [opening calendar](docs/content/sessions.md#session-starting-date-and-world-warm-up)

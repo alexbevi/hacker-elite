@@ -51,7 +51,10 @@ and [financial missions](evidence/financial-missions.md).
   account references. The [x86-64 constructor comparison](evidence/session-start-date.md#linux-x86-64-constructor-order-and-normal-draws)
   checks the Linux constructor order and both numeric paths across 74
   captured company births. The stock regression covers a quote that differs
-  at an integer boundary. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
+  at an integer boundary. The [full normal-draw comparison](evidence/session-start-date.md#normal-draws-through-first-save)
+  checks the remaining normal calls on those streams, including the
+  TraceTransfer amount and new Internal Services boundary checks.
+  The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. With the macOS name, password and stock
   adapters, the [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record)

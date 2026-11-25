@@ -728,6 +728,9 @@ and cancellation categories survive the host boundary. There is no fallback.
 The default preserves native placement/IP, normal-number truncation, security
 thresholds/action, bank capacity, background file draw/placement order, paired
 type-1 background logs with suspicion zero, and the final admin password draw.
+Capacity and file count truncate the Linux x86 extended result.
+[Boundary checks](../evidence/session-start-date.md#normal-draws-through-first-save)
+exercise cases where binary32 would produce a larger bank or one more file.
 It requests one admin account at security 1.
 Only Government is untargetable. Failed file placement is deliberately ignored,
 without growth. Native three-byte file prefixes become the short company name

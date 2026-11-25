@@ -110,6 +110,9 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='he internal services ') as directory:
         root=Path(directory);fixtures(root,base)
         cases=[dict(seed=seed,size=size) for seed in [1,17,12345,2**32-1] for size in [0,1,2,5,8,9,10,11,12,25,2**31-1]]
+        # The x87 capacity is 95 at seed 11042 and the file count is 9 at seed 876486.
+        # Binary32 normal arithmetic gives 96 and 10, respectively.
+        cases.extend([dict(seed=11042), dict(seed=876486)])
         cases += [dict(seed=7,alternating=True),dict(company='Government'),dict(company='A'),dict(company='AB'),dict(company='éA'),dict(company='€x'),dict(company='A'*37)]
         random=ConstructorRandom(12345);occupied=[[random.draw(0,592),random.draw(0,313)] for _ in range(33)]
         cases.append(dict(seed=12345,occupied=occupied))

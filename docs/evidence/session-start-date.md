@@ -465,6 +465,50 @@ boundary. The x87 quote is 39 and the x86-64 quote is 40. The
 the bundled x87 quote, all eleven backfill quotes and the final draw
 state in `company-world-contract`.
 
+##### Normal draws through first save
+
+Two windowed macOS 1.6.9 probes repeated the
+[two-pass experiment](#carrying-the-two-pass-probe-through-the-first-save).
+At the first draw of each normal call, `0x10011ac87`, the probe read
+the caller and the saved binary32 mean and spread from the current frame.
+Each call then matched all twelve draw sites. Seed 123456 reopened its first
+save. Seed 7 reached the ninth gateway-picker sweep at the recorded first-save
+cursor. Both reproduced every original call site, bound and raw value
+through their respective cursors. The windows measured 923 × 717 on a
+1792 × 1120 display.
+
+An independent replay rounded the macOS and Linux x86-64 operations to
+binary32 and the Linux x86 operations to extended precision with the observed
+binary32 sum stores. It compared both normal results as binary32 and, for
+calls outside `ApplyVariance`, as integers truncated toward zero.
+
+| Comparison | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Opening cursor | 99,610 | 99,083 |
+| Normal calls | 3,969 | 3,968 |
+| Different normal results as binary32 | 2,210 | 2,268 |
+| Different truncated results outside `ApplyVariance` | 1 | 0 |
+
+The seed-7 change at draw 48,769 was the raw TraceTransfer amount.
+MacOS truncates to 1,483,754 at `0x100109d8d`. The Linux x86 conversion
+at `0x0813b51b` on the same inputs produces 1,483,753. Both then divide
+and multiply by 100,000, preserving the 1,400,000-credit transfer. The
+seed-7 probe also read the integer base passed to all 553 stock
+`ApplyVariance` calls. Replaying their final scaling and truncation
+changed no integer result. The seed-123456 probe recorded the normal
+operands through this wrapper without recording its integer base.
+
+Internal Services truncates the normal bank capacity and file count
+directly at Linux x86 `0x08159a45` and `0x08159a84`. MacOS uses
+`CVTTSS2SI` at `0x100138787` and `0x1001387af`, and Linux x86-64
+uses it at `0x004f2916` and `0x004f2947`. Synthetic portable-RNG
+seed 11042 gives capacity 95 under the bundled rule and 96 with binary32
+normal arithmetic. Seed 876486 places nine files under the bundled rule
+and ten with binary32 arithmetic. A temporary copy of the base pack with
+binary32 normal operations confirmed both differences. The existing
+[`internal-services-factory-contract`](../../tests/internal_services_factory.py)
+now checks both seeds with its independent x87 oracle and save round trip.
+
 #### Comparing ordinary and bank company construction
 
 The macOS capture and a standalone probe with the same retail data and
