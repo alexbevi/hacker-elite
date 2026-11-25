@@ -3991,6 +3991,29 @@ paths, the four letter draws, both deadlines, and access and reopening after
 Contact acceptance. The console fixture issues different terms and an offer
 from a replacement scene.
 
+#### macOS Tracer on a full File Server
+
+A windowed macOS 1.6.9 probe loaded the
+[Act 3 checkpoint](#macos-arunmor-incident-and-services-update) and
+filled a test Arunmor File Server's 100-unit bank using the native file
+placement routine. The debugger advanced to one second after each scene
+deadline. Act 3 scene 3 published the unaligned findings, and scene 4
+included the saved lead's real name. Each used one hour draw for its
+successor.
+
+The Tracer factory at `0x100126b10` reused the File Server.
+`0x1000dfe60` returned zero, and the factory proceeded with its four
+letter draws, account and mission. The unaligned scene at `0x100120330`
+published the offer with the ARC target and File Server links, one File
+Server code, and the board expiry and Darwin deadlines. A native save and
+reload retained the full bank, account, offer terms and both exact dates.
+
+Linux `0x08148b50` also proceeds after `DataBank::PutData` returns
+without inspecting its result. The base rule uses the existing optional
+placement host. The campaign startup check fills the bank for both a
+board offer and a direct assignment and checks the bank, account, grants
+and deadline order.
+
 <a id="act-4-claim-order"></a>
 The Linux campaign contacts at `0x08151950` and `0x08151e90` and their
 macOS counterparts at `0x100124ca0` and `0x1001233e0` check the current

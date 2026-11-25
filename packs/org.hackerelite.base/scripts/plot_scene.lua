@@ -253,7 +253,7 @@ end
 local function issue_tracer(date)
     host.set_campaign_phase(4, 1)
     local source = host.delivery_server("Arunmor")
-    host.delivery_program(source, "RevelationTracer", 3, 1.0, 0)
+    host.try_delivery_program(source, "RevelationTracer", 3, 1.0, 0)
     local login = delivery_login()
     local password = "tracer"
     host.delivery_account(source, login, password, 3)

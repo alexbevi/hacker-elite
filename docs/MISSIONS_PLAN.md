@@ -332,7 +332,9 @@ The [Act 4 claim-order check](evidence/ordinary-missions.md#act-4-claim-order)
 verifies both recipients against competing descriptions in reopened mail.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other
-players. [Console installation](content/security.md#tracer-installation)
+players. The [full File Server check](evidence/ordinary-missions.md#macos-tracer-on-a-full-file-server)
+verifies that a placement failure still issues the mission and deadlines.
+[Console installation](content/security.md#tracer-installation)
 records the run address, removes the visible copy when its slot qualifies,
 and reports the installation. [A matching reply](content/mail.md#tracer-confirmation)
 settles the assignment from the saved run address. Scene 13 handles expiry

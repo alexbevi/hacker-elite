@@ -2634,7 +2634,8 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto assignmentFor = [=](const SessionState &candidate) {
         return std::ranges::find(candidate.missions, objective, &SessionMission::specialMission);
     };
-    const auto checkMission = [&](const SessionState &candidate, const SessionMission &mission) {
+    const auto checkMission = [&](const SessionState &candidate, const SessionMission &mission,
+                                  const FileBank *unchangedBank = nullptr) {
         require(mission.type == 0 && mission.difficulty == 10 && mission.payment == 10000 &&
                     mission.contact == "internal@Arunmor.net" && mission.contactTerms && mission.contactTerms->maximumPayment == 11000 &&
                     mission.links.size() == 2 && mission.links[0] == targetAddress && mission.codes.size() == 1 &&
@@ -2646,9 +2647,14 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
         const auto *computer = candidate.findComputer(server);
         const auto *host = candidate.findHost(server);
         require(computer && computer->layout == ComputerLayout::FileServer && computer->company == "Arunmor" &&
-                    host && host->files && std::ranges::any_of(host->files->entries(), [](const auto &file) {
-                        return file && file->data == FileData{"RevelationTracer", 2, 3, 0, 0, 1.0f, 0};
-                    }), "Tracer did not put the executable into its delivery bank");
+                    host && host->files, "Tracer lost its delivery bank");
+        if (unchangedBank) {
+            require(*host->files == *unchangedBank, "Tracer changed the full delivery bank");
+            return;
+        }
+        require(std::ranges::any_of(host->files->entries(), [](const auto &file) {
+                    return file && file->data == FileData{"RevelationTracer", 2, 3, 0, 0, 1.0f, 0};
+                }), "Tracer did not put the executable into its delivery bank");
     };
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
@@ -2677,8 +2683,14 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                 missingSchedule.nextSequence == missingSequence && missing.missions == world.missions &&
                 missing.missionBoard == world.missionBoard,
             "A missing Tracer target lost the delivery setup or published a mission or deadline");
-    for (const auto faction : {0, 1, -1}) {
-        auto candidate = world;
+    auto fullServer = preparedServer.state;
+    const auto fullHost = std::ranges::find(fullServer.hosts, preparedServer.address, &SessionHost::address);
+    require(fullHost != fullServer.hosts.end() && fullHost->files, "Tracer fixture has no delivery bank to fill");
+    auto &fullBank = *fullHost->files;
+    const auto capacity = static_cast<std::int32_t>(fullBank.memory().size());
+    require(fullBank.insert({"Existing archive", 1, capacity}).has_value(), "Tracer fixture could not fill the delivery bank");
+    for (const auto &[faction, filled] : {std::pair{0, false}, {1, false}, {-1, false}, {0, true}, {1, true}}) {
+        auto candidate = filled ? fullServer : world;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
@@ -2692,7 +2704,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                     (offer != candidate.missionBoard->offers.end()) != direct && effects.playerGrants == direct,
                 "Tracer was sent to the wrong faction destination");
         const auto &mission = direct ? *assignment : offer->mission;
-        checkMission(candidate, mission);
+        checkMission(candidate, mission, filled ? &fullBank : nullptr);
         SessionRandom random(preparedServer.state.randomSeed);
         std::string login = "tempaaaa";
         for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));

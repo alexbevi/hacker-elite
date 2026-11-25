@@ -566,8 +566,10 @@ that offset after two days.
 
 ### Tracer assignment
 
-Act 4 scene 1 creates or reuses the Arunmor File Server. It puts a 3 Gq
-RevelationTracer 1.0 executable in its bank and adds the issued account.
+Act 4 scene 1 creates or reuses the Arunmor File Server and attempts to
+place the 3 Gq RevelationTracer 1.0 executable. If the executable cannot
+fit, the scene preserves the bank and continues with the account, assignment
+and deadlines.
 The mission links to ARC Internal Services and the delivery server in that
 order. Only the delivery server gets a code. An Arunmor ally receives the
 assignment and both grants immediately. Other players receive a board offer
@@ -577,8 +579,8 @@ is 10,000 credits and the saved Contact ceiling is 11,000.
 The board path queues `(4, 13)` for seven days plus 0 or 1 hour. Both paths
 queue `(4, 7)` for four days plus 0 through 4 hours, consuming this draw
 after the board-only draw when both apply. Scene 7 runs the
-[Darwin branch](#darwin-assignment). A missing ARC computer leaves the delivery server,
-program and account in place and publishes the two compatibility notices.
+[Darwin branch](#darwin-assignment). A missing ARC computer leaves the delivery
+setup already performed and publishes the two compatibility notices.
 The assignment, grants and deadlines use their existing saved forms.
 
 `plot-scene-v35` inherits version 34 and exposes `campaign_computer_address`
