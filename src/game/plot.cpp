@@ -877,7 +877,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             };
             hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
                     [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}); }});
-            if (capabilities.repeatableSpecialAssignments) {
+            if (capabilities.repeatableSpecialAssignments ||
+                (capabilities.sceneLaunchPreparation && capabilities.repeatablePlayerAssignment)) {
                 hosts.push_back({"assign_repeatable_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
                         [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}, AssignmentMode::RepeatableAssignment); }});
             }

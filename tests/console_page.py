@@ -176,6 +176,7 @@ end}''')
                          'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')},
             'player-briefing': {'format': 'icu-mf1', 'text': '{player}, contact {contact}.',
                                 'arguments': dict.fromkeys(('player', 'contact'), 'string')},
+            'contact-briefing': {'format': 'icu-mf1', 'text': 'Report to {contact}.', 'arguments': {'contact': 'string'}},
             'person-briefing': {'format': 'icu-mf1', 'text': 'Follow {person} at {home} to {computer} ({target}). Contact {contact}.',
                                 'arguments': dict.fromkeys(('person', 'home', 'computer', 'target', 'contact'), 'string')},
             'credential-briefing': {'format': 'icu-mf1', 'text': 'Use {login} and {password} at {address}. Contact {contact}.',
@@ -216,6 +217,14 @@ end}''')
             field .. "sender", field .. "subject", field .. "player-briefing")
         host.assign_repeatable_special_for_player(17, 6, 750, "internal@Fixture.net",
             field .. "sender", field .. "subject", field .. "player-briefing")
+        return nil
+    end
+    if scene == 14 then
+        local field = "org.example.flow:"
+        host.assign_special(23, 5, 600, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "contact-briefing")
+        host.assign_repeatable_special(23, 6, 750, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "contact-briefing")
         return nil
     end
     local server = host.delivery_server("Fixture Company")

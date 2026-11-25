@@ -23,8 +23,10 @@ and [financial missions](evidence/financial-missions.md).
   preserve both grants through the first claim and reload.
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)
   retain both briefings and deadlines and use the latest selection for
-  the first settlement. Verify the remaining NPC actions, objectives,
-  replies and program handoffs.
+  the first settlement.
+  [Paired ShinyHammer assignments](evidence/ordinary-missions.md#paired-shinyhammer-assignments)
+  retain both deposits and warning deadlines through the first award.
+  Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock retail paths. They create no kind-7 node.

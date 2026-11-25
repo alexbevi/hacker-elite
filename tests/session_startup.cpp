@@ -1509,6 +1509,54 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
                 hasDeadline(schedule, {5, 1}, act5, sequence),
             "The ARC ShinyHammer branch replaced a prior file or changed its common successor");
 
+    const auto firstAssignment = *assignment(candidate);
+    candidate.worldSchedule = schedule;
+    candidate.worldSchedule->insertPlotScene(candidate.date, {4, 9});
+    auto paired = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+    ++paired.date;
+    const auto repeatSequence = paired.worldSchedule->nextSequence;
+    paired.worldSchedule = run(paired);
+    checkAssignment(paired);
+    require(paired.missions.size() == candidate.missions.size() + 1 && *assignment(paired) == firstAssignment,
+            "The second ShinyHammer dispatch did not preserve the first assignment");
+    const auto secondAssignment = paired.missions.back();
+    require(secondAssignment.specialMission == 8 && secondAssignment.id != firstAssignment.id &&
+                secondAssignment.links.empty() && secondAssignment.codes.empty(),
+            "The second ShinyHammer assignment lost its identity or granted access");
+    const auto &pairedRows = bank(paired).entries();
+    require(pairedRows.size() == rows.size() + 10 && std::ranges::equal(rows, pairedRows | std::views::take(rows.size())),
+            "The second ShinyHammer dispatch replaced existing files");
+    for (int index = 0; index < 10; ++index) {
+        const auto size = random.draw(1, 10);
+        const auto encryption = random.draw(0, 4);
+        const FileData expected{title(index), 1, size, encryption, 0, 1.0f, 0};
+        const auto &file = pairedRows[rows.size() + index];
+        require(file && file->data == expected, "The repeated Faith deposit changed the file draws");
+    }
+    const auto repeatAct5 = paired.date + 10 * 86400 + 3600 * random.draw(0, 11);
+    require(paired.randomSeed == random.state() && hasDeadline(*paired.worldSchedule, {5, 1}, act5, sequence) &&
+                hasDeadline(*paired.worldSchedule, {5, 1}, repeatAct5, repeatSequence),
+            "Repeating ShinyHammer changed the Act 5 warning deadlines");
+
+    auto claimWorld = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);
+    require(claimWorld.sameWorld(paired), "The ShinyHammer assignments, files or warnings changed on reopen");
+    std::ranges::find(claimWorld.hosts, address, &SessionHost::address)->files->format();
+    claimWorld.setCampaignProgramVersion("faith", 3.0f);
+    const SessionDraft claim{firstAssignment.contact, "ShinyHammer report", formatSessionText(content, "en", firstAssignment.description), {}};
+    require(runPlotReply(content, claimWorld, claim.to, claim).handled &&
+                claimWorld.account.balance == paired.account.balance + firstAssignment.payment &&
+                claimWorld.campaignProgramVersion("faith") == 2.0f &&
+                claimWorld.progress->completedObjectives.contains(8) &&
+                std::ranges::find(claimWorld.missions, firstAssignment) == claimWorld.missions.end() &&
+                std::ranges::find(claimWorld.missions, secondAssignment) != claimWorld.missions.end() &&
+                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plot) == 1 &&
+                hasDeadline(*claimWorld.worldSchedule, {5, 1}, act5, sequence) &&
+                hasDeadline(*claimWorld.worldSchedule, {5, 1}, repeatAct5, repeatSequence),
+            "The ShinyHammer reply did not settle only the first assignment and preserve both warnings");
+    auto award = decodeSessionRecord(encodeSessionRecord(claimWorld, content), claimWorld.profile, content);
+    require(runPlotReply(content, award, claim.to, claim).handled && award.sameWorld(claimWorld),
+            "A repeated ShinyHammer claim changed the saved award or consumed the remaining assignment");
+
     const auto before = world;
     auto issued = game.prepareWorldUpdate();
     require(world.sameWorld(before), "ShinyHammer published before world commit");

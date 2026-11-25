@@ -6027,6 +6027,33 @@ which passed a type-0 bulletin to the news publisher at `0x1000d4fd0`.
 The retail cases used debugger-staged flags and replies. The standalone
 Console check above covers earning the deletion flag through the LAN route.
 
+#### Paired ShinyHammer assignments
+
+Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`
+runs the ShinyHammer factory at `0x08146930` on each ARC scene 9
+dispatch at `0x0814a3e0`. The factory adds ten files to the existing
+bank and returns a fresh assignment. The scene appends it and schedules
+Act 5 scene 1. The reply at `0x0814eaa0` uses the LAN flags and calls
+`PlayerCompletesSpecialMission(this, 8)`. The corresponding macOS
+`/macOS/Uplink` revision `1792887617858:2b0e7620:81` functions are
+`0x1001291b0`, `0x100120f80` and `0x1001249e0`.
+
+A windowed macOS retail 1.6.9 probe reopened the paired Jury save and
+dispatched its two scene 3 deadlines to create two scene 9 deadlines.
+At equality each scene stayed queued. Dispatch a second later preserved
+the earlier assignment and file contents, added ten files per assignment,
+and queued an Act 5 warning ten days plus 0 to 11 drawn hours later.
+Both assignments, file sets and warnings survived reload. The probe set
+Faith to 3.0 and staged deletion on the running LAN. The ARC reply paid
+30,000 credits, retired the first assignment, reduced Faith by 1.0 and queued
+one scene 12 bulletin. Both Act 5 warnings remained. Replaying the
+reply after reload preserved the second assignment and first award.
+The window measured 923 × 717 on a 1792 × 1120 display.
+
+The default `world.plot-scene` provider uses `assign_repeatable_special`
+for objective 8. The existing `world.plot-reply` provider settles the
+first match and uses the saved resolution flag to consume repeat claims.
+
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
 `PlotGenerator::PlayerContactsARUNMOR` at `0x08151950` gets that copy

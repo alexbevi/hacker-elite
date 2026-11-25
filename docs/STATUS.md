@@ -344,7 +344,8 @@ and [test-selection policy](TESTING.md).
   The [delivery reply](content/mail.md#revelation-research-delivery-reply) settles
   readable research, and scene 15 expires an unaccepted offer. Both outcomes
   can publish the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
-  deposits ten Faith files and issues ShinyHammer to ARC allies. Other
+  deposits ten Faith files and issues ShinyHammer to ARC allies. A repeat
+  dispatch adds another assignment, file set and Act 5 warning. Other
   factions reduce Faith and queue a bulletin. Both branches schedule Act 5.
   The [ShinyHammer reply](content/mail.md#shinyhammer-reply) settles the
   successful shutdown and deletion outcomes. The campaign check earns the

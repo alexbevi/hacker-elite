@@ -1534,6 +1534,17 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 secondPerson.details.arguments.at("person") == MessageArgument{personName},
             "The replacement scene lost a person assignment's destinations or briefing");
 
+    auto followups = state;
+    (void)runPlotScene(content, followups, *followups.worldSchedule, {7, 14}, {});
+    require(followups.missions.size() == state.missions.size() + 2,
+            "The replacement scene did not append both direct assignments");
+    const auto &firstFollowup = followups.missions[state.missions.size()];
+    const auto &secondFollowup = followups.missions.back();
+    require(firstFollowup.specialMission == 23 && secondFollowup.specialMission == 23 &&
+                firstFollowup.id != secondFollowup.id && firstFollowup.payment == 600 && secondFollowup.payment == 750 &&
+                followups.links == state.links && followups.codes == state.codes,
+            "Repeatable scene assignment lost its payment or granted access");
+
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;

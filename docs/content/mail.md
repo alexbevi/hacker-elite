@@ -1196,12 +1196,14 @@ reply reads the running flag and the pending file deletion flag.
 | No | Yes | Confirm both effects and reduce Faith by 2.0. |
 
 All reports use the same subject. A successful reply keeps known Faith
-at or above 0.2, records `shiny-hammer-resolved` and pays any active
-assignment in full. Its report precedes the rating notices. Settlement
-increases Uplink score and decreases Neuromancer score. It queues
-Act 4 scene 12 after 2 to 4 drawn hours independently of Act 5.
+at or above 0.2, records `shiny-hammer-resolved` and pays and removes the
+first active assignment. Later assignments stay in the list. The report
+precedes the rating notices. Settlement increases Uplink score and
+decreases Neuromancer score. It queues Act 4 scene 12 after 2 to 4 drawn
+hours independently of Act 5.
 
 [Native outcome matrix and bulletin](../evidence/ordinary-missions.md#campaign-disruption-objective)
+[Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)
 
 #### Delivery-bank evidence
 

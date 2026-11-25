@@ -835,6 +835,8 @@ prefix. It draws 1 to 10 Gq for the size, then encryption from 0 to 4.
 A placement miss grows the existing bank by the incoming file's size.
 The assignment pays 30,000 credits at difficulty 15. The briefing names
 the target and the requested disruption. It grants no link or access code.
+Each ARC dispatch appends another assignment and another ten files with
+the same numbered names, while retaining earlier files and assignments.
 A missing LAN produces two compatibility notices and ends the scene
 before any draws or deadlines.
 
@@ -847,6 +849,7 @@ type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 [Act 5 scene 1](#revelation-launch-warning) is a separate deadline.
 
 [Native scene and factory](../evidence/ordinary-missions.md#shiny-hammer-assignment)
+[Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)
 
 ### Revelation launch warning
 
@@ -913,13 +916,14 @@ Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
 With `repeatable-special-v1` and `plot-scene-v41`,
-`assign_repeatable_special_for_player` (runtime v455) and
-`assign_repeatable_special_delivery_with_credentials` (runtime v456) take
-the same arguments as their original hosts. Each appends a distinct
-assignment even if the objective is already assigned or completed. A board
-offer for the same objective still conflicts. The base scene uses these
-operations for GrandTour and CounterAttack. Each assignment uses the
-existing save schema.
+`assign_repeatable_special_for_player` (runtime v455),
+`assign_repeatable_special_delivery_with_credentials` (runtime v456) and
+`assign_repeatable_special` (runtime v459) take the same arguments as
+their original hosts. Each appends a distinct assignment even if the
+objective is already assigned or completed. A board offer for the same
+objective still conflicts. The base scene uses these
+operations for GrandTour, CounterAttack and ShinyHammer. Each assignment
+uses the existing save schema.
 
 [Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch).
 [Paired ARC launches](../evidence/ordinary-missions.md#paired-arc-launches).

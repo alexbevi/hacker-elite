@@ -444,7 +444,7 @@ local function issue_shiny_hammer(date)
             host.deposit_mission_data(target, title, size, encryption)
         end
         local hammer = "org.hackerelite.base:plot.shiny-hammer."
-        host.assign_special(8, 15, 30000, "internal@ARC.net", hammer .. "employer",
+        host.assign_repeatable_special(8, 15, 30000, "internal@ARC.net", hammer .. "employer",
             hammer .. "assignment", hammer .. "briefing")
     else
         reduce_faith("shiny-hammer-resolved")
