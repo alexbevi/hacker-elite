@@ -475,8 +475,9 @@ tracked positive infections and let a selected campaign rule react to the
 remaining hosts. [Computer activity](content/world.md#computer-activity)
 uses saved infection dates to select two transmission targets before local
 shutdown, including Internal Services births for empty pools. The sweep
-clears the source's banks, runs the selected plot callback and retires the
-connection before ordinary log activity. The saved attempt count includes
+clears the source's banks and runs the selected plot callback. A connection
+to the primary address closes before ordinary log activity, while a modem
+route stays connected through the shutdown. The saved attempt count includes
 resisted attempts on clean targets. Selected outbreak rules can publish news
 and schedule a follow-up scene after a new infection. [Console RUN](content/security.md#selected-console-programs)
 resolves saved executable files and invokes selected rules after the command

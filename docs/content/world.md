@@ -392,10 +392,12 @@ the computer offline. Lua can add `2` to format files, `4` to clear logs,
 `8` to remove the address from the active infection list, `16` to run the
 selected transmission, and `32` to invoke the selected shutdown recovery
 callback. Transmission accepts any captured positive infection version and
-runs before the local updates. Recovery observes the
-chosen updates, and going offline disconnects a Player on that computer.
-The ordinary log draw follows any disconnect. The callback, disconnect, banks
-and RNG publish together. A later failure drops the whole candidate.
+runs before the local updates. Recovery observes the chosen updates.
+Going offline disconnects the Player when the dialed address matches the
+computer's primary address. A modem route to the same computer stays connected
+through timed shutdown as of runtime v447. The ordinary log draw follows any
+disconnect. The callback, disconnect, banks and RNG publish together.
+A later failure drops the whole candidate.
 
 The shipped Lua rule combines all six effects for versions above 1.0 strictly
 after 180 seconds. Earlier providers keep their shutdown bindings. Runtime

@@ -225,7 +225,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                     runPlotRecovery(content, candidate, *candidate.worldSchedule, stopped.address, *stopped.revelationVersion,
                                     PlotRecoveryPhase::RunningShutdown, cancellation);
                 }
-                if (candidate.connected && candidate.computerAddressAt(candidate.route.back()) == stopped.address) {
+                if (candidate.connected && candidate.route.back() == stopped.address) {
                     require(bool(context.disconnect), "Infected shutdown requires the connection owner");
                     context.disconnect(candidate);
                 }

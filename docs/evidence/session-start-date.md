@@ -2580,8 +2580,8 @@ file and log branches during opening and live updates, with a standalone
 generated filename. The activity rule also supports timed local shutdown,
 bank clearing and disconnection. The native infection branch can
 start two transmissions, shut down the source, clear files and logs, notify the
-plot owner and disconnect a Player connected to the source before the
-ordinary log draw. Standalone runs the selected version 2 plot callback
+plot owner and disconnect a Player dialed to the source's primary address
+before the ordinary log draw. Standalone runs the selected version 2 plot callback
 and the checked connection teardown before that draw in the same private
 sweep. It also dispatches both propagation draws before the source
 shutdown. Built-in campaign outcomes remain open.
@@ -2590,9 +2590,19 @@ In revision `1792877132011:57ded7a6:8`, `World::Update` `0x081702f0` walks
 the computer tree at `World+0x380` before the person tree at `World+0x390`.
 `Computer::Update` `0x08109de0` can disconnect the Player through
 `Connection::Disconnect` `0x0811fff0` during the computer pass. The Player's
-later update sees the disconnected state. The synthetic startup contract puts
-an infected endpoint's shutdown and the final physical trace hop on the same
-tick and checks the disconnect, log ordering, RNG and rollback on a late error.
+later update sees the disconnected state. The shutdown compares the address
+on the Player's remote location with the computer's primary address using
+`strcmp`. `Connection::Connect` `0x08120520` saves the last route address
+through `Person::SetRemoteHost` `0x08164b50`. `Person::GetRemoteHost`
+`0x08164380` looks up that location, so a modem alias keeps its own address.
+The macOS update at `0x1000dadf0` makes the same comparison. Rechecked
+revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
+
+The synthetic startup contract puts a direct endpoint's shutdown and the
+final physical trace hop on the same tick and checks the disconnect, log
+ordering, RNG and rollback on a late error. It also dials an authored modem
+to that computer and checks the retained route and ordinary access log when
+the physical computer goes offline.
 
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::GiveMessage` `0x081645f0` appends to a single message list through

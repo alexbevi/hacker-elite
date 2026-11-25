@@ -338,16 +338,22 @@ void verifyLiveComputerActivity(GameSession &session, const ContentSet &content,
     session.commitSecurity(proposal);
     require(state.sameWorld(expected), "Live activity did not publish the proposed files, logs and RNG");
 }
-void verifyInfectedConnection(GameSession &session, const ContentSet &content, bool fail) {
+enum class InfectedConnectionCase { Primary, Failing, DialUp };
+
+void verifyInfectedConnection(GameSession &session, const ContentSet &content, InfectedConnectionCase scenario) {
     auto &state = *session.state();
     isolateComputerActivity(state);
-    auto connection = session.prepareConnection({"127.0.0.1", authoredAddress}, true, content);
+    const bool dialUp = scenario == InfectedConnectionCase::DialUp;
+    const auto address = dialUp ? "012" : authoredAddress;
+    auto connection = session.prepareConnection({"127.0.0.1", address}, true, content);
     require(connection.outcome() == ConnectionOutcome::Allowed, "Cannot connect to the infected fixture");
     session.commitConnection(connection);
-    auto trace = session.prepareSecurity(SecurityEvent::TraceRequest);
-    session.commitSecurity(trace);
-    require(session.security()->progress.tracing, "Infected connection fixture needs an active trace");
-    state.date = std::max(state.date, session.security()->progress.deadline) + 1;
+    if (!dialUp) {
+        auto trace = session.prepareSecurity(SecurityEvent::TraceRequest);
+        session.commitSecurity(trace);
+        require(session.security()->progress.tracing, "Infected connection fixture needs an active trace");
+        state.date = std::max(state.date, session.security()->progress.deadline) + 1;
+    }
     auto &target = *std::ranges::find(state.companyWorld->computers, authoredAddress, &SessionComputer::address);
     auto &host = *std::ranges::find(state.hosts, authoredAddress, &SessionHost::address);
     require(host.files && target.logs, "Infected connection fixture needs both banks");
@@ -357,7 +363,7 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
     state.worldNextUpdate = state.date - 1;
     state.randomSeed = 12345;
     const auto before = state;
-    if (fail) {
+    if (scenario == InfectedConnectionCase::Failing) {
         bool rejected = false;
         try { (void)session.prepareLiveWorldUpdate(); }
         catch (const ScriptError &) { rejected = true; }
@@ -366,6 +372,23 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, b
         return;
     }
     auto change = session.prepareLiveWorldUpdate();
+    if (dialUp) {
+        const auto &preview = change.state();
+        require(change.outcome() == SecurityCaughtOutcome::None && preview.connected && preview.route == before.route &&
+                    state.sameWorld(before), "Timed shutdown disconnected a modem alias");
+        const auto *computer = preview.findComputer(authoredAddress);
+        require(computer && computer->logs, "The dial-up route lost its physical computer or log bank");
+        const auto &logs = computer->logs->entries();
+        require(!computer->running && preview.findHost(authoredAddress)->files->formatted() &&
+                    logs.size() == 1 && logs.front().visible && logs.front().visible->type == 1,
+                "The modem case lost the physical shutdown or appended a disconnection log");
+        const auto expected = preview;
+        session.commitSecurity(change);
+        require(state.sameWorld(expected) && session.security() &&
+                    session.currentLanNode() && session.currentLanNode()->id == 4,
+                "Publishing timed shutdown lost the live modem route");
+        return;
+    }
     require(change.outcome() == SecurityCaughtOutcome::Disconnect && !change.caught() && !change.state().connected &&
                 state.sameWorld(before), "Infected shutdown did not precede the due physical trace hop");
     const auto &preview = change.state();
@@ -5199,14 +5222,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             fallback.publish(fallbackOpening, *shared->content);
             verifyTransmissionFallback(fallback, *shared->content);
         }
-        for (const bool fail : {false, true}) {
-            const auto name = fail ? "ordered-shutdown-error" : "ordered-shutdown";
+        for (const auto scenario : {InfectedConnectionCase::Primary, InfectedConnectionCase::Failing,
+                                    InfectedConnectionCase::DialUp}) {
+            const auto name = scenario == InfectedConnectionCase::Failing ? "ordered-shutdown-error" : "ordered-shutdown";
             const auto selected = ContentSet::load({base, root / "boot-fixtures" / name}, &shared->data);
             auto infectedOpening = prepareSession(*shared->sessions, selected, state.profile, {}, {}, nullptr,
                                                   reopened.reader());
             GameSession infectedConnection;
             infectedConnection.publish(infectedOpening, selected);
-            verifyInfectedConnection(infectedConnection, selected, fail);
+            verifyInfectedConnection(infectedConnection, selected, scenario);
         }
         resumed.state()->bootComplete = true;
         auto connection = resumed.prepareConnection({"127.0.0.1", authoredAddress}, true, *shared->content);

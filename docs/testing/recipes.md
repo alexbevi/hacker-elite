@@ -976,7 +976,8 @@ rules. Built-in campaign disinfection outcomes remain open.
 Timed shutdown uses session-startup-contract for the strict deadline, the
 legacy activity provider, both plot callback phases and the disconnect-before-log
 order. The connected fixture checks rollback after the disconnect and both
-log entries have been staged. The transmission cases cover duplicate draws,
+log entries have been staged. Its modem case keeps the dial-up route when the
+physical computer goes offline. The transmission cases cover duplicate draws,
 counted resistance, custom decline and rollback, and publication of a computer
 born from an empty pool. The outbreak fixture checks selected news, scheduling
 and RNG, including rollback after a late error. Session-record-contract checks
