@@ -219,7 +219,10 @@ short-date/action formats are retained. Appends preserve the old base and scroll
 index until interaction; shrinking may clamp the index and counts below fifteen
 reset to newest. Existing scrollbar controls retain an active thumb grab.
 Row refresh and compound world publication preflight text before changing the
-view; actual bank values remain in SessionState.
+view. Entering a [File Server without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
+on the same LAN keeps the prepared computer Logs rows visible after access is
+revoked. Those rows no longer refresh or accept input. Scheduled changes still
+publish to SessionState.
 
 remote.logs.* owns headings, tooltips, title/subtitle and action templates;
 calendar.short owns dates. Type -1 renders a deleted marker. Types 2..5 describe

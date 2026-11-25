@@ -146,7 +146,7 @@ if __name__ == '__main__':
                        key=lambda record: record['state']['generation'])
             lan = next(computer['lan_topology'] for computer in wire['state']['company_world']['computers']
                        if computer['address'] == '77.8.9.10')
-            assert lan['nodes'][-1]['kind'] == 'log-server'
+            assert [node['kind'] for node in lan['nodes']][-2:] == ['log-server', 'file-server']
             run('lan-log-server-restore')
             assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
             run('lan-log-server-rollback')

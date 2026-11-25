@@ -363,6 +363,22 @@ struct Tour {
         if(checkError) if(auto error=desktop.takeError()) throw std::runtime_error(stage+": "+*error);
     }
     void frames(unsigned count) { while(count--)frame(); }
+    unsigned whiteInk(SDL_Rect bounds) {
+        desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        require(bool(pixels), "Could not read the rendered desktop");
+        unsigned count = 0;
+        for (int y = bounds.y; y < bounds.y + bounds.h; ++y) {
+            for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
+                SDL_Color color{};
+                require(SDL_ReadSurfacePixel(pixels.get(), x, y, &color.r, &color.g, &color.b, &color.a),
+                        "Could not sample the rendered desktop");
+                if (color.r > 200 && color.g > 200 && color.b > 200) ++count;
+            }
+        }
+        return count;
+    }
     void pressReturn() {
         SDL_Event event{};
         event.type = SDL_EVENT_KEY_DOWN;
@@ -814,23 +830,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         t.click(t.menu(0)); t.frames(10);
         const auto row = t.button("fileserverscreen_file 0");
         const auto bounds = t.button("fileserverscreen_filenametitle")->bounds;
-        const auto headerInk = [&] {
-            t.desktop.draw();
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-                SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
-            require(bool(pixels), "Could not read the Files header");
-            unsigned count = 0;
-            for (int y = bounds.y; y < bounds.y + bounds.h; ++y) {
-                for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
-                    SDL_Color color{};
-                    require(SDL_ReadSurfacePixel(pixels.get(), x, y, &color.r, &color.g, &color.b, &color.a),
-                            "Could not sample the Files header");
-                    if (color.r > 200 && color.g > 200 && color.b > 200) ++count;
-                }
-            }
-            return count;
-        };
-        const auto header = headerInk();
+        const auto header = t.whiteInk(bounds);
         t.click("hud_lanview");
         t.click("lansystem " + std::to_string(pageLess)); t.click("lan_connect");
         require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
@@ -851,7 +851,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
                         return event.kind == WorldEventKind::OfferExpiry && event.date == overdue;
                     }), "A retained Files page blocked an unrelated world update at " +
                         std::to_string(state.date) + " with cursor " + std::to_string(state.worldNextUpdate));
-        require(header > 0 && headerInk() == header, "A page-less File Server blanked the retained Files view");
+        require(header > 0 && t.whiteInk(bounds) == header, "A page-less File Server blanked the retained Files view");
         const auto beforeRow = logs->entries().size();
         t.click(row->id());
         require(t.desktop.buttons().contains(row) && logs->entries().size() == beforeRow,
@@ -1112,6 +1112,13 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 }
 
 void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    constexpr auto pageLess = 3u;
+    if (!restore && f.name == "lan-log-server") {
+        auto &computers = f.session.state()->companyWorld->computers;
+        auto &lan = *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
+        lan.nodes.push_back({pageLess, LanNodeKind::FileServer, 450, 50, 2});
+        lan.links.push_back({2, pageLess, 3});
+    }
     Tour t(f, renderer);
     auto &game = f.session;
     t.dial("hud_lanview");
@@ -1169,13 +1176,45 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("logscreen_close");
     t.frames(3);
     require(game.atLanLogServer() && game.permitsRemote(RemoteOperation::ReadLogs), "Log close followed an absent next page");
+    const auto row = t.button("logscreen_log 0");
+    if (f.name == "lan-log-server") {
+        const auto physical = game.lanConnectionEpoch();
+        const auto bounds = t.button("logscreen_maintitle")->bounds;
+        const auto title = t.whiteInk(bounds);
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(pageLess));
+        t.click("lan_connect");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
+                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ReadLogs),
+                "A page-less File Server inherited a Logs grant");
+        t.click("lan_title");
+
+        auto &state = *game.state();
+        state.speed = 1;
+        const auto overdue = state.date - 1;
+        std::erase_if(state.worldSchedule->events, [](const auto &event) {
+            return event.kind == WorldEventKind::OfferExpiry;
+        });
+        state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
+        state.worldNextUpdate = overdue;
+        t.frame();
+        require(state.worldNextUpdate > overdue &&
+                    std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
+                        return event.kind == WorldEventKind::OfferExpiry && event.date == overdue;
+                    }), "A retained Logs page blocked an unrelated world update");
+        require(title > 0 && t.whiteInk(bounds) == title, "A page-less File Server blanked the retained Logs title");
+        const auto beforeRow = entries();
+        t.click(row->id());
+        t.frame();
+        require(t.desktop.buttons().contains(row) && entries() == beforeRow, "A retained log row used revoked access");
+    }
     t.click("hud_lanview");
     t.click("lansystem 1");
     t.click("lan_connect");
     t.frames(4);
     require(game.currentLanNode()->kind == LanNodeKind::Hub && !game.remoteIdentity() &&
-                !t.desktop.buttons().get("logscreen_maintitle"),
-            "Leaving the log server retained Logs or its scope");
+                !t.desktop.buttons().contains(row) && !t.desktop.buttons().get("logscreen_maintitle"),
+            "An entered hub retained Logs or its scope");
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }

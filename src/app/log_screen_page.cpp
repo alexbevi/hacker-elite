@@ -51,6 +51,7 @@ struct LogScreenPage::State {
     AgentRegistration registration;
     RemotePrincipal principal;
     std::uint64_t revision, access;
+    std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
     bool started = false, failed = false, returning = false, preparing = false;
     std::optional<std::string> error;
@@ -63,7 +64,8 @@ struct LogScreenPage::State {
           rowBackgrounds{{
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,0}, {8.f/255,20.f/255,80.f/255})},
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,80.f/255}, {8.f/255,20.f/255,0})}}},
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
+          now(time) {
         if (!game.usesGameplay(*s.content)) throw std::logic_error("Logs require the active content selection");
         if (source == LogScreenSource::BankStatement) {
             auto snapshot = game.remoteBankStatement();
@@ -98,15 +100,23 @@ struct LogScreenPage::State {
         return prepareRemoteText(shared->data, shared->assets->fonts, value, style, bounds,
                                  !shared->localized && shared->locale == "en");
     }
-    bool current() const {
-        const auto *state = session->state(); const auto *identity = session->remotePrincipal();
+    bool attached() const {
+        const auto *state = session->state();
         const auto owned = [&](const auto &list) {
             return std::ranges::all_of(list, [&](const auto &b) { return buttons->contains(b); });
         };
         return state && state->bootComplete && state->connected && state->route == route &&
             state->profile.registration == registration && session->revision() == revision &&
-            session->remoteAccessEpoch() == access && identity && *identity == principal &&
             owned(controls.registrations()) && owned(rows) && (!scroll || owned(scroll->registrations()));
+    }
+    bool current() const {
+        const auto *identity = session->remotePrincipal();
+        return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
+    }
+    bool retainedOnLan() const {
+        const auto *node = session->currentLanNode();
+        return !account && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+               node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
     void failure(const std::exception &why) { if (!failed) error = why.what(); failed = true; }
@@ -367,12 +377,16 @@ void LogScreenPage::update(std::uint32_t now) {
 }
 void LogScreenPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s=*_state;
+    if (s.retainedOnLan()) return publish();
     if (!s.current() || s.failed || !preview.connected || preview.route!=s.route)
         throw std::logic_error("World publication has stale Logs");
     auto data=s.preview(preview);
     if (data!=s.page->logs) s.rebuild(std::move(data),{},publish); else publish();
 }
-void LogScreenPage::draw() { auto &s=*_state; if (s.current()) s.preflight(*s.page,s.rows,s.scroll.get(),s.scrollView.get()); }
+void LogScreenPage::draw() {
+    auto &s=*_state;
+    if (s.current() || s.retainedOnLan()) s.preflight(*s.page,s.rows,s.scroll.get(),s.scrollView.get());
+}
 bool LogScreenPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
 bool LogScreenPage::isStatement() const noexcept { return _state->account.has_value(); }
 std::optional<std::string> LogScreenPage::takeError() { return std::exchange(_state->error,{}); }

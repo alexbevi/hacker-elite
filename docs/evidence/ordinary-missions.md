@@ -3690,11 +3690,21 @@ level 10. The prior Files page and its widget registrations stayed in place.
 The existing row reached `0x1000584e0` again during the next 12 app frames.
 Revision `1792887617858:2b0e7620:81`. The test used a 1024 × 796 window.
 
-Standalone retains the prepared Files rows on the same physical LAN
-connection. Its row and tool callbacks require the original scoped grant.
-Later world publication leaves the retained rows alone. The LAN main-server
-check enters from authenticated Files, runs an unrelated due event and
-checks the retained header and denied row access before entering a hub.
+A third windowed probe on the same revision pointed the staged node at
+the physical LAN's existing Logs page (page 13, type 0x26). The dispatcher
+at `0x10006c720` selected the Logs controller. Its Create at `0x100062fd0`
+registered `logscreen_log 0` with draw callback `0x100062ca0`. Entering
+the node with entry −1 restored Guest at level 10 and preserved the page
+ID and widget registrations. The existing row reached its draw callback
+again during the next 12 app frames. This run also used a 1024 × 796 window.
+
+Standalone retains the prepared Files or computer Logs rows on the same
+physical LAN connection. Their input callbacks require the original scoped
+grant. Later world publication leaves the retained rows alone. The
+`lan-main-server-contract` and `lan-log-server-contract` journeys enter the
+page-less node from the authenticated views. They check an unrelated due
+event, pixels from the retained view, inert row input and removal on entering
+a hub. The Logs journey repeats the transition after reopening the save.
 
 ##### File Copier on the staged kind-7 page
 
