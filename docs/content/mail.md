@@ -967,6 +967,8 @@ active. The next ARC reply issues another welcome, deposit, assignment
 and counteroffer deadline.
 
 `repeatable-special-v1` extends `plot-reply-v22` in runtime v452.
+Runtime v455 also allows the feature with
+[`plot-scene-v41`](sessions.md#revelation-launch).
 
 | Host | Result |
 | --- | --- |
@@ -1375,8 +1377,8 @@ attached file's title from its inbox snapshot under `desktop.mail.attachment`.
 Body 109 adds the optional `attachment` field to Player inbox rows, using
 the same file value as a draft attachment. Reopening restores the inbox and
 gateway bank as saved. The selected scene chooses the program and delivery
-date. The shipped scene handler remains open.
-[Native delivery evidence](../evidence/ordinary-missions.md#campaign-notice-attachments)
+date. The base GrandTour scene sends both equipment notices each time it runs.
+[Native delivery evidence](../evidence/ordinary-missions.md#campaign-notice-attachments).
 
 ### Composer Send
 

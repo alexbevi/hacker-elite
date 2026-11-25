@@ -6211,6 +6211,38 @@ A replay of the bundled Lua scene rule with the captured inputs matched
 both attachments, the assignment, the six scheduled events and the defeat
 request.
 
+#### Paired ARC launches
+
+The Linux branch at `0x0814d700` and macOS branch at `0x1001217e0`
+send both programs and append an assignment on each ARC dispatch. Neither
+checks for an earlier assignment. In the macOS program at revision
+`1792887617858:2b0e7620:81`, the Player's mail handler `0x10013dfd0`
+appends each message via `0x1000d0070` and `0x10013c300` before trying
+to copy the file to the gateway.
+
+A windowed macOS 1.6.9 check drove the retail scheduler from the saved
+[paired Act 4 route](#repeated-leader-and-infiltration-offers). The probe set
+the faction to ARC, staged a second scene 2 event 30 seconds after the
+first and left 9 Gq of gateway memory. At each equal-date tick the event
+stayed queued. One second later it appended GrandTour and two consecutive
+messages carrying the tracker and payload. Three files fit. The second
+payload stayed attached until the next save and reload. Both reloads
+retained the messages and installed files, but stripped Data from the
+inbox. Linux serializes the same message fields without attached Data.
+[Retail message storage](file-banks.md#native-persistence-and-current-gaps).
+
+Each dispatch added its own scene 5 and scene 6 events. The first scene
+6 ended the live session with both assignments still present and the
+second deadline pending. Retail reopened the terminal report at speed 0.
+
+The bundled `world.plot-scene` rule uses
+`assign_repeatable_special_for_player` with the existing
+`org.hackerelite.base:plot.revelation-launch.*` catalog entries. The
+standalone campaign check asserts both launches, three installed files,
+both deadline pairs and the first defeat through reopening. Standalone
+saves preserve mail attachments and freeze the pending queue with the
+terminal report.
+
 <a id="campaign-victory"></a>
 `Disinfected` at `0x0814e8a0` removes the host from the infection list.
 When the list is empty, the ending gate at `PlotGenerator+0x26e` is set,

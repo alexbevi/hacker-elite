@@ -14,7 +14,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v454";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v455";
 
 namespace {
 
@@ -367,8 +367,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
           features.contains("plot-scene-v34") || features.contains("plot-scene-v35") || features.contains("plot-scene-v36") || features.contains("plot-scene-v37") || features.contains("plot-scene-v38") || features.contains("plot-scene-v39") || features.contains("plot-scene-v40") || features.contains("plot-scene-v41"))))
         fail(context, "campaign-agent-home-effects-v1 requires behaviors-v1 and plot-scene-v32 or later");
     if (features.contains("repeatable-special-v1") &&
-        (!gameplay || !features.contains("plot-reply-v22")))
-        fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22");
+        (!gameplay || !(features.contains("plot-reply-v22") || features.contains("plot-scene-v41"))))
+        fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22 or plot-scene-v41");
     if (features.contains("repeatable-program-delivery-v1") &&
         (!gameplay || !(features.contains("plot-scene-v35") || features.contains("plot-scene-v36") ||
           features.contains("plot-scene-v37") || features.contains("plot-scene-v38") || features.contains("plot-scene-v39") ||

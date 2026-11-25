@@ -11,7 +11,9 @@ and [financial missions](evidence/financial-missions.md).
   checks all 39 retail dispatcher IDs and both Directory notifications.
   The [macOS inquiry handoff](evidence/ordinary-missions.md#macos-inquiry-handoff)
   follows the selected roles and scene 3 deadline through a retail reload.
-  Verify the remaining NPC actions, objectives, replies and program handoffs.
+  [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
+  check both GrandTour handoffs and the first defeat. Verify the remaining
+  NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. A staged kind-7
   node has running File Server controls. The [fresh-world inventory](evidence/ordinary-missions.md#macos-fresh-world-inventory)
   checks every generator choice across six retail worlds. Stock entry,

@@ -466,7 +466,7 @@ local function assign_grand_tour(revelation)
     host.notice_attach_program(tracker, "Revelation_Tracker", 3, 1.0, 10)
     local payload = host.notice(0, sender, launch .. "arc-sender", launch .. "payload-subject", launch .. "payload-details")
     host.notice_attach_program(payload, "Revelation", 3, revelation, 10)
-    host.assign_special_for_player(9, 20, 50000, sender, launch .. "arc-sender", launch .. "grand-tour", launch .. "grand-tour-brief")
+    host.assign_repeatable_special_for_player(9, 20, 50000, sender, launch .. "arc-sender", launch .. "grand-tour", launch .. "grand-tour-brief")
 end
 
 local function assign_counterattack(faith)

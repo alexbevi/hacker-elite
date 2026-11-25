@@ -162,6 +162,8 @@ replacement to a selected scene and C++ notice page.
 maps two independent successor insertions to the saved scene queue.
 [Paired unaligned reports](docs/evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
 preserve both paths from the launch warning through the final Act 6 reports.
+[Paired ARC launches](docs/evidence/ordinary-missions.md#paired-arc-launches)
+append assignments and equipment notices and queue independent deadlines.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
 [Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)

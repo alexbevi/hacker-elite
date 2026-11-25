@@ -163,7 +163,7 @@ end}''')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
         delivery['requires'].extend(('plot-scene-v41', 'plot-scene-offline-delivery-v1',
-                                     'repeatable-program-delivery-v1', 'messageformat-v1'))
+                                     'repeatable-program-delivery-v1', 'repeatable-special-v1', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -174,6 +174,8 @@ end}''')
             'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.',
             'briefing': {'format': 'icu-mf1', 'text': 'Collect the utility at {source}, use it on {computer} at {target}, and write to {contact}.',
                          'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')},
+            'player-briefing': {'format': 'icu-mf1', 'text': '{player}, contact {contact}.',
+                                'arguments': dict.fromkeys(('player', 'contact'), 'string')},
             'data-briefing': {'format': 'icu-mf1', 'text': 'Collect the file at {computer} ({target}) and deliver to {source_computer} ({source}) as {login} with {password}. Contact {contact}.',
                               'arguments': dict.fromkeys(('computer', 'target', 'source_computer', 'source', 'login', 'password', 'contact'), 'string')}}})
         (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
@@ -202,6 +204,14 @@ end}''')
         assert(host.try_delivery_program(address, "Offline program", 3, 1.0, 10))
         host.delivery_account(address, "offline", "field-test", 3)
         host.set_campaign_speed(2)
+        return nil
+    end
+    if scene == 11 then
+        local field = "org.example.flow:"
+        host.assign_special_for_player(17, 5, 600, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "player-briefing")
+        host.assign_repeatable_special_for_player(17, 6, 750, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "player-briefing")
         return nil
     end
     local server = host.delivery_server("Fixture Company")

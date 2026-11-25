@@ -1436,6 +1436,18 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 second.contactTerms && second.contactTerms->maximumPayment == 850,
             "Contact terms did not attach to their distinct program assignments");
 
+    auto personalized = state;
+    (void)runPlotScene(content, personalized, *personalized.worldSchedule, {7, 11}, {});
+    require(personalized.missions.size() == state.missions.size() + 2,
+            "The replacement scene did not append a second personalized assignment");
+    const auto &original = personalized.missions[state.missions.size()];
+    const auto &repeat = personalized.missions.back();
+    const MessageArguments briefing{{"player", state.profile.registration.name}, {"contact", "internal@Fixture.net"}};
+    require(original.specialMission == 17 && repeat.specialMission == 17 && original.id != repeat.id &&
+                original.payment == 600 && repeat.payment == 750 &&
+                original.details.arguments == briefing && repeat.details.arguments == briefing,
+            "The repeated assignment did not preserve each briefing and payment");
+
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;

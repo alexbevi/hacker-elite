@@ -852,7 +852,9 @@ one free 3 Gq run, only the tracker installs. The personalized
 GrandTour assignment has objective 9, difficulty 20, a 50,000-credit
 payment and no site grants. The scene sets normal speed. It queues
 scene 5 after `truncate(3 - (Faith - Revelation))` minutes and scene 6
-independently after 15 minutes.
+independently after 15 minutes. Each ARC launch appends another assignment
+with its own ID, sends both notices and schedules its own two deadlines.
+The first defeat leaves later events pending in the frozen standalone save.
 
 Arunmor allies use the existing File Server. The scene formats its bank,
 tries to place the tracker and known Faith executable in that order,
@@ -888,7 +890,15 @@ publish the resulting news.
 Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
-[Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch)
+With `repeatable-special-v1`, runtime v455 adds
+`assign_repeatable_special_for_player` to `plot-scene-v41`. It takes the
+same arguments as `assign_special_for_player` and appends a distinct
+assignment even if the objective is already assigned or completed. A board
+offer for the same objective still conflicts. The base scene uses this
+operation for GrandTour. Each assignment uses the existing save schema.
+
+[Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch).
+[Paired ARC launches](../evidence/ordinary-missions.md#paired-arc-launches).
 
 ### Recurring Revelation outbreak
 

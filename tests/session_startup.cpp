@@ -751,24 +751,26 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
     verifyReport({6, 3}, prefix + "retrospective", 0, {});
 }
 
-void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage) {
+void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
+                               const WorldEvent &deadline, const WorldEvent &laterDeadline) {
     auto &world = *game.state();
-    const auto deadline = campaignEvent(world, {5, 6});
-    require(deadline.date == world.date + 15 * 60, "The saved ARC launch lost its fifteen-minute deadline");
-
     auto outbreak = campaignEvent(world, {5, 5});
     unsigned outbreakTicks = 0;
     while (outbreak.date < deadline.date) {
         world.date = std::max(world.date, outbreak.date + 1);
         world.worldNextUpdate = world.date - 1;
+        const auto nextSequence = world.worldSchedule->nextSequence;
         auto tick = game.prepareWorldUpdate();
         game.commitSecurity(tick);
-        const auto successor = campaignEvent(world, {5, 5});
+        const auto &events = world.worldSchedule->events;
         require(world.plotPhase == PlotScene{5, 5} && !world.obituary && !world.plotVictory &&
-                    campaignEvent(world, {5, 6}) == deadline && successor.date >= world.date + 60 &&
-                    successor.sequence > outbreak.sequence,
-                "The recurring outbreak changed the ARC deadline or lost its successor");
-        outbreak = successor;
+                    campaignEvent(world, {5, 6}) == deadline && std::ranges::find(events, laterDeadline) != events.end() &&
+                    std::ranges::any_of(events, [&](const auto &event) {
+                        return event.plot == PlotScene{5, 5} && event.sequence >= nextSequence &&
+                            event.date >= world.date + 60;
+                    }),
+                "A recurring outbreak changed a deadline or lost its successor");
+        outbreak = campaignEvent(world, {5, 5});
         ++outbreakTicks;
     }
     require(outbreakTicks > 0, "The generated ARC launch did not exercise a recurring outbreak");
@@ -789,7 +791,7 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
     require(world.plotPhase == PlotScene{5, 6} && world.plotRecoveryGate == true && world.obituary &&
                 world.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
                 world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
-                world.missions == before.missions,
+                world.missions == before.missions && campaignEvent(world, {5, 6}) == laterDeadline,
             "The generated defeat lost its terminal outcome or settled the unfinished assignment");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
@@ -829,14 +831,18 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     };
     const auto tracker = FileData{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10};
     const auto checkArc = [&](const SessionState &state, const SessionState &before) {
-        const auto &mission = assignment(state, 9);
+        require(!state.missions.empty(), "The ARC launch did not issue an assignment");
+        const auto &mission = state.missions.back();
         const auto version = *state.campaignProgramVersion("revelation");
         const auto payload = FileData{"Revelation", 2, 3, 0, 0, version, 10};
+        require(mission.specialMission == 9 && mission.id >= before.missionBoard->nextMissionId,
+                "The ARC launch did not append a new GrandTour assignment");
         require(mission.contact == "internal@ARC.net" && mission.difficulty == 20 && mission.payment == 50000 &&
                     mission.links.empty() && mission.codes.empty() &&
-                    mission.details.arguments == MessageArguments{{"player", state.profile.registration.name}, {"contact", mission.contact}} &&
-                    state.speed == 1 && state.plotInfections == before.plotInfections,
-                "GrandTour lost its personalized assignment or infected a site before the Player acts");
+                    mission.details.arguments == MessageArguments{{"player", state.profile.registration.name}, {"contact", mission.contact}},
+                "GrandTour lost its assignment terms or briefing");
+        require(state.speed == 1 && state.plotInfections == before.plotInfections,
+                "The ARC launch did not select normal speed or changed the active infections");
         const auto first = std::ranges::find_if(state.messages, [&](const auto &message) {
             return message.sender == mission.contact && message.attachment == tracker && message.id >= before.mail->nextMessageId;
         });
@@ -999,6 +1005,12 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     }
 
     world.speed = 3;
+    const auto repeatDate = deadline.date + 30;
+    world.worldSchedule->insertPlotScene(repeatDate, {5, 2});
+    world.gateway.files = FileBank(world.gateway.memory);
+    const auto occupied = static_cast<int>(world.gateway.memory) - 9;
+    require(occupied > 0 && world.gateway.files.insert({"Fixture data", 1, occupied}, 0),
+            "Could not leave 9 Gq for both ARC launches");
     const auto before = world;
     auto launched = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The launch published before world commit");
@@ -1009,11 +1021,46 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     return row.plot == PlotScene{5, 5} || row.plot == PlotScene{5, 6};
                 }) == 2,
             "The live launch failed to save both independent successors");
+    const auto firstAssignment = world.missions.back();
+    const auto firstOutbreak = campaignEvent(world, {5, 5});
+    const auto firstDefeat = campaignEvent(world, {5, 6});
+    require(firstOutbreak.date > repeatDate && firstDefeat.date == world.date + 900,
+            "The first launch did not leave time for the second launch before its successors");
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The saved launch, equipment or deadlines changed after reopening");
     game.publish(saved, content);
-    verifyArcDefeatFromLaunch(game, content, storage);
+
+    auto &reopened = *game.state();
+    reopened.date = repeatDate;
+    reopened.worldNextUpdate = repeatDate - 1;
+    auto repeatEqual = game.prepareWorldUpdate();
+    game.commitSecurity(repeatEqual);
+    const auto beforeRepeat = reopened;
+    require(campaignEvent(reopened, {5, 2}).date == repeatDate &&
+                !beforeRepeat.missions.empty() && beforeRepeat.missions.back() == firstAssignment,
+            "The second launch ran at its equal-date tick");
+    ++reopened.date;
+    reopened.worldNextUpdate = repeatDate;
+    auto repeated = game.prepareWorldUpdate();
+    game.commitSecurity(repeated);
+    checkArc(reopened, beforeRepeat);
+    auto expectedFiles = beforeRepeat.gateway.files;
+    require(expectedFiles.insert(tracker, occupied + 6).has_value() && reopened.gateway.files == expectedFiles,
+            "The second tracker did not take the remaining space before the second payload");
+    const auto nextSequence = beforeRepeat.worldSchedule->nextSequence;
+    require(reopened.missions.size() == beforeRepeat.missions.size() + 1 &&
+                std::ranges::equal(beforeRepeat.missions, std::span(reopened.missions).first(beforeRepeat.missions.size())) &&
+                reopened.messages.size() == beforeRepeat.messages.size() + 2 &&
+                deadlines(*reopened.worldSchedule, firstOutbreak.date + 30, nextSequence, 5) &&
+                deadlines(*reopened.worldSchedule, firstDefeat.date + 30, nextSequence + 1, 6),
+            "The second launch replaced an assignment or lost its independent successors");
+    const auto laterDefeat = *std::ranges::find(reopened.worldSchedule->events, nextSequence + 1, &WorldEvent::sequence);
+    game.save(storage, content);
+    auto paired = prepareSession(storage, content, reopened.profile, {}, {}, nullptr, reader);
+    require(paired.state()->sameWorld(reopened), "The paired launch, equipment or deadlines changed after reopening");
+    game.publish(paired, content);
+    verifyArcDefeatFromLaunch(game, content, storage, firstDefeat, laterDefeat);
 }
 
 void verifyActFiveOpening(GameSession &game, const ContentSet &content, const SessionStorage &storage,

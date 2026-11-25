@@ -402,6 +402,7 @@ struct PlotHosts {
     bool offlineDeliveryAccount = false;
     bool offlineDeliveryServer = false;
     bool sceneLaunchPreparation = false;
+    bool repeatablePlayerAssignment = false;
     bool sceneFaithDispatch = false;
     bool calendarDate = false;
     bool campaignContact = false;
@@ -881,10 +882,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}, AssignmentMode::RepeatableAssignment); }});
             }
             if (capabilities.sceneLaunchPreparation) {
+                const auto assignForPlayer = [&, assignSpecial](auto args, AssignmentMode mode) {
+                    return assignSpecial(args, {{"player", candidate.profile.registration.name}}, mode);
+                };
                 hosts.push_back({"assign_special_for_player", {Integer, Integer, Integer, String, String, String, String}, Nil,
-                        [&, assignSpecial](auto args) -> ScriptValue {
-                    return assignSpecial(args, {{"player", candidate.profile.registration.name}});
-                }});
+                        [assignForPlayer](auto args) { return assignForPlayer(args, AssignmentMode::Unique); }});
+                if (capabilities.repeatablePlayerAssignment) {
+                    hosts.push_back({"assign_repeatable_special_for_player",
+                            {Integer, Integer, Integer, String, String, String, String}, Nil,
+                            [assignForPlayer](auto args) { return assignForPlayer(args, AssignmentMode::RepeatableAssignment); }});
+                }
             }
             if (capabilities.specialDelivery) {
                 const auto deliveryAccount = [&](std::span<const ScriptValue> args) -> const SessionComputer & {
@@ -2407,6 +2414,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .offlineDeliveryAccount = offlineDeliveryAccount,
                     .offlineDeliveryServer = selected.requirements.contains("plot-scene-offline-delivery-v1"),
                     .sceneLaunchPreparation = sceneLaunchPreparation,
+                    .repeatablePlayerAssignment = selected.requirements.contains("repeatable-special-v1"),
                     .sceneFaithDispatch = sceneFaithDispatch,
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));
