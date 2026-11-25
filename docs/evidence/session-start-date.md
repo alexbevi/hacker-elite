@@ -2880,8 +2880,54 @@ states and prior deadlines to the current `SecurityResetRule`. It
 used synthetic computer names and log text. All nine sweeps returned
 no writes or observations, retained the supplied seed and matched
 the next deadlines. These checks cover the observed inputs around
-registration. The continuous standalone draw stream still needs
-comparison.
+registration.
+
+##### Continuous standalone opening through first save
+
+A local probe at `34b19a52` ran the bundled pack and mounted macOS data
+through `prepareUnregisteredOpening`, `updateOpeningMenus`,
+`registerOpeningPlayer` and the first publication. It seeded
+`SessionRandom` with 123456 and advanced the menu clock in 1,001 ms
+steps. The first sweep ran at warm-up cutover. Registration followed
+sweep 7, with two more sweeps before the gateway checkpoint. The probe
+instrumented the opening code without substituting draws. A separate
+process capped the scheduler at one pass to isolate the macOS pass limit.
+
+| Opening boundary or measure | macOS retail | Standalone | Standalone one pass |
+| --- | ---: | ---: | ---: |
+| Draws before first live sweep | 86,476 | 84,857 | 80,808 |
+| Draws before registration | 92,277 | 89,369 | 85,790 |
+| Draws after registration | 92,278 | 89,370 | 85,791 |
+| Draws after sweep 9 | 95,062 | 90,434 | 87,149 |
+| Live computer-phase draws | 4,685 | 4,710 | 4,695 |
+| Live scheduler draws | 1,829 | 866 | 1,645 |
+| Live map draws | 2,071 | 0 | 0 |
+| Live scheduler callbacks | 38 | 57 | 38 |
+| Live mission generation callbacks | 9 | 4 | 9 |
+
+The computer, scheduler, map and single registration draws account for
+the entire measured live interval in each run. The first bounded draw
+already differs on the same seed. With a one-based range of 254 slots,
+the portable generator yields 38 and macOS yields 246. The independent
+replay reproduced each xorshift state and wrapped value, then checked
+the result against its recorded bounds through the first save.
+
+The default run dispatched 28 live callbacks on second passes. It
+entered the menu with a mission generation backlog different from
+retail's. The one-pass run matched all 38 live callback kinds by sweep
+and 32 at the same scheduled deadline. Its different generated world
+and earlier NPC delays still changed the attempt queue. Both standalone
+runs advanced three game seconds between live sweeps. Registration
+made one account draw, kept the queued deadlines, and produced one
+account with a 3,000-credit balance and loan, one welcome message and
+one assignment. First save and reopen preserved the complete world and
+the draw cursor, including the 27 default or 31 one-pass board offers.
+
+This comparison records the uninterrupted default and one-pass
+standalone baselines against the windowed retail trace through sweep 9.
+Both runs use the standalone construction rules and RNG throughout.
+A matched-input replay through the live HUD warm-up and registration
+remains open.
 
 ##### Loan interest on the gateway picker
 

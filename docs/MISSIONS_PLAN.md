@@ -74,8 +74,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the nine due queue-head removals. The [live generation replay](evidence/session-start-date.md#mission-offers-around-registration)
   matches the nine resulting offers, their file and bank effects, and rollover
   deadlines. The [security replay](evidence/session-start-date.md#security-checks-around-registration)
-  matches all nine sweeps and their successor deadlines. The continuous
-  standalone draw stream still needs comparison.
+  matches all nine sweeps and their successor deadlines. The [continuous standalone comparison](evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
+  measures both scheduler modes through the menu sweeps, first save and
+  reopen. A matched-input replay carrying the live retail stream from HUD
+  setup through registration remains open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

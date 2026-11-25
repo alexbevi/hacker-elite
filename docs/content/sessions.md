@@ -77,8 +77,10 @@ and deliver its notice while the gateway picker is open.
 The retail HUD uses the world RNG to [place labels before warm-up](../evidence/session-start-date.md#hud-label-draws-before-warm-up)
 when enabled and [optimize labels between live sweeps](../evidence/session-start-date.md#map-layout-draws-between-opening-sweeps).
 The standalone map uses its own UI seed.
-The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
-what remains of the native world, notification and plot updates.
+The [continuous opening comparison](../evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
+measures the default and one-pass scheduler runs through the first save.
+The [native evidence](../evidence/session-start-date.md#native-world-warm-up)
+records the world, notification and plot update order.
 
 All dates are nonzero uint32 serials. Hosts run only during their owning export.
 A child error, invalid result, script limit or cancellation during preparation
