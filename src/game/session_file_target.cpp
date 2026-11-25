@@ -38,6 +38,19 @@ const FileBank *SessionFileTarget::bankAfter() const {
     if (!_data) throw std::logic_error("Consumed file target preparation");
     return _data->task ? _data->task->bankAfter() : nullptr;
 }
+void GameSession::recordFileServerEntry() {
+    if (!_security || !permitsRemote(RemoteOperation::ListFiles))
+        throw std::logic_error("File-server entry requires current remote access");
+    if (!_state->companyWorld) return;
+    const auto address = _state->computerAddressAt(_state->route.back());
+    auto &computers = _state->companyWorld->computers;
+    const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+    if (computer == computers.end() || !computer->logs) return;
+
+    auto candidate = *_state;
+    _security->_logs.evaluate(candidate, AccessLogEvent::FileServer);
+    computer->logs.swap(candidate.companyWorld->computers[computer - computers.begin()].logs);
+}
 void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                         std::optional<std::string_view> address) {
     auto &data = *target._data;

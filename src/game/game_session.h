@@ -620,6 +620,8 @@ public:
     // it; errors never publish progress/RNG/code or fall back to a default rule.
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name);
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target);
+    // For a preflighted page opened from an authenticated menu.
+    void recordFileServerEntry();
     SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection);
     SessionFileTarget prepareGatewayFileTarget(FileSelection selection);
     void commitFileTarget(SessionFileTarget &target);

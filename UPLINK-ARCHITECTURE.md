@@ -282,7 +282,8 @@ records the kind-7 table entry and
 Stock generation omits the kind. The saved record can supply it with
 its entry and note pages. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
 follows the staged node's assigned page through drawing, a file access and
-its configured return. The [row callback](docs/evidence/file-servers.md#file-row-access)
+its configured return. [Creating the page](docs/evidence/file-servers.md#file-server-entry-from-a-menu)
+writes one paired entry on the physical server. The [row callback](docs/evidence/file-servers.md#file-row-access)
 checks the Firewall and logs occupied and free-space clicks on the physical
 computer. The [no-entry branch](docs/evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 keeps LAN View and the previous page while still waking pursuit.

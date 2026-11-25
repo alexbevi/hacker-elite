@@ -147,12 +147,17 @@ publishes no log or changed authentication facts. The log writer chooses evidenc
 it cannot change record fields or the Commit permission.
 
 Dedicated file-server UserID acceptance next runs file_server in the same private
-authentication candidate. The default appends type 1/suspicion 0, owner PLAYER,
-the preceding source and data[0] Accessed fileserver. Its other data fields are
-null, and the paired original is independent. This is the native direct page
-transition, after the login entry. Failed permission, log writer or file-page
-preflight discards both entries and the grant. Committed diagnostics use event
-file-server and counts only.
+authentication candidate, after the login entry. Failed permission, log writer
+or file-page preflight discards both entries and the grant. Committed
+authentication diagnostics use event file-server and counts only.
+
+Opening Files from an authenticated menu runs the same event after page
+preflight, once per successful open. The event writes to the physical computer,
+including for a LAN main-server menu, when a paired bank is captured. If the
+writer fails, Desktop keeps the menu and the prior bank. The default appends
+type 1, suspicion 0, owner PLAYER, the preceding route address and data[0]
+Accessed fileserver. The other data fields are null, and the paired original is
+independent. [Native page entry](../evidence/file-servers.md#file-server-entry-from-a-menu)
 
 #### File Server row access
 

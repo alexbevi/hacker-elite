@@ -1880,6 +1880,7 @@ void Desktop::installFiles(std::uint32_t now) {
         _nextAuthentication ? &*_nextAuthentication : nullptr);
     next->draw();
     if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
+    else _session->recordFileServerEntry();
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();

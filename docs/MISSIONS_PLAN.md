@@ -318,8 +318,9 @@ preserved their supplied screen IDs through native reload. The
 [staged dispatch check](evidence/ordinary-missions.md#macos-file-server-dispatch-on-a-staged-kind-7-node)
 opened an assigned File Server page as Guest using the physical LAN's file
 bank. The [windowed control check](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
-reloaded that node, drew its file row, checked the paired access logs
-and followed the borrowed page's Close destination.
+reloaded that node, drew its file row, checked the paired row access logs
+and followed the borrowed page's Close destination. [Page entry](evidence/file-servers.md#file-server-entry-from-a-menu)
+also adds a paired log on the physical computer.
 The [File Copier check](evidence/ordinary-missions.md#file-copier-on-the-staged-kind-7-page)
 copies from that page as Guest and checks denial with a running Firewall.
 The [free-space click](evidence/file-servers.md#file-row-access) checks the

@@ -141,6 +141,27 @@ The later [parent integration](all-file-theft.md#live-generation-selection-and-p
 adds default ALL target selection and checked generation publication. Its checks
 remain distinct from this factory and interface evidence.
 
+### File Server entry from a menu
+
+In `/Linux/uplink.bin.x86` at revision `1792877132011:57ded7a6:28`,
+`RemoteInterface::RunScreen` at `0x080ae120` selects the same File Server
+interface for a Generic subtype 6 page reached from a menu. The title button
+serves as the duplicate-creation guard. For a new page, `Create` at
+`0x0809aa30` appends the entry to the computer's LogBank before registering
+the buttons.
+
+A windowed macOS 1.6.9 LLDB run opened the assigned page of a staged LAN
+kind-7 node with Connect at `0x1000314b0`. This added one visible/original pair
+to the physical LAN computer before row activation. Both entries contained
+`Accessed fileserver`, type 1, suspicion 0 and owner `PLAYER`. The assignment
+was staged through the [existing LAN probe](ordinary-missions.md#macos-file-server-controls-after-reload).
+
+In Hacker Elite, `Desktop::installFiles` calls `GameSession::recordFileServerEntry`
+after page preflight for menu entry, including from a LAN main server.
+`world.access-logs` reuses `file_server` and
+`org.hackerelite.base:access-log.file-server`. The dedicated UserID path keeps
+the entry in its authentication candidate.
+
 ### File row access
 
 Linux `FileServerScreenInterface::FileClick` at `0x0809af70` and macOS

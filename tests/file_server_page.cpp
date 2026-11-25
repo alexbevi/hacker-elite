@@ -58,7 +58,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const std::string scenario :
          {"default", "observations", "fallback", "translated", "firewall", "override", "permission-error", "bad-entry",
-          "bad-denial", "scroll", "missing-bank", "access", "file-denied", "row-log-error"}) {
+          "bad-denial", "scroll", "missing-bank", "access", "file-denied", "entry-log-error", "row-log-error"}) {
         const bool full = scenario == "default" || scenario == "observations";
         std::cout << "Checking " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
@@ -67,7 +67,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   scenario == "fallback" ? "fr" : "en"};
         if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
-            scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied" || scenario == "row-log-error")
+            scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied" ||
+            scenario == "entry-log-error" || scenario == "row-log-error")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (scenario == "observations") args.insert(args.end(), {"--pack", utf8(root / "observations")});
         if (scenario == "bad-denial")
@@ -172,7 +173,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             check(SDL_RenderPresent(renderer.get()));
         };
         const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
-        const auto withRowLog = [&](std::string detail) {
+        const auto withFileLog = [&](std::string detail) {
             auto candidate = *session.state();
             auto &computers = candidate.companyWorld->computers;
             const auto computer = std::ranges::find(computers, "128.185.0.4", &SessionComputer::address);
@@ -233,9 +234,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(session.permitsRemote(RemoteOperation::ListFiles), "Real test login did not permit file listing");
         session.state()->speed = 0;
         const auto beforeEntry = snapshot();
+        const auto afterEntry = withFileLog("Accessed fileserver");
         const auto menu = button("menuscreentext 0 4 128.185.0.4");
         click(menu->id());
-        if (scenario == "bad-entry" || scenario == "missing-bank") {
+        if (scenario == "bad-entry" || scenario == "missing-bank" || scenario == "entry-log-error") {
             require(desktop.messages().visible() && desktop.buttons().get(menu->id()) == menu &&
                         !desktop.buttons().get("fileserverscreen_file 0") && snapshot() == beforeEntry,
                     "Failed page preparation replaced menu or changed state");
@@ -246,6 +248,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         }
         require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
                 "File Server did not replace its menu");
+        require(snapshot() == afterEntry, "Opening Files did not append exactly one paired access log");
+        if (scenario == "default") {
+            click("fileserverscreen_click 2 128.185.0.4");
+            advance(0);
+            advance(1000);
+            require(button(menu->id())->bounds.x >= 0, "Files menu did not return after Close");
+            require(snapshot() == afterEntry, "Closing Files changed its access log");
+            const auto reopened = withFileLog("Accessed fileserver");
+            click(menu->id());
+            require(snapshot() == reopened, "Reopening Files did not append exactly one new access log");
+        }
         const SDL_Rect firstBounds{15, 140, 400, 14};
         require(SDL_RectsEqual(&button("fileserverscreen_file 0")->bounds, &firstBounds),
                 "Native file row geometry differs");
@@ -270,7 +283,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             check(SDL_SaveBMP(surface.get(), path.c_str()));
         }
         if (full) {
-            const auto expected = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
+            const auto expected = withFileLog("Accessed file " + host().files->atMemory(0)->data.title);
             auto staleLog = session.prepareRemoteFileTarget(
                 FileSelection{.file = host().files->atMemory(0)->id, .memoryStart = 0, .serverRow = 0});
             click("fileserverscreen_file 0");
@@ -290,7 +303,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(0);
         observed(1 | 2 | 4, 32);
         const auto beforeClick = snapshot();
-        const auto afterClick = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
+        const auto afterClick = withFileLog("Accessed file " + host().files->atMemory(0)->data.title);
         click("fileserverscreen_file 0");
         if (scenario == "firewall" || scenario == "bad-denial" || scenario == "permission-error" || scenario == "row-log-error") {
             require(desktop.messages().visible() && session.tasks()->selected() == tutorial &&
@@ -321,7 +334,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     const auto task = session.runInstalledSoftware(title, 1, *shared->content, "en");
                     require(bool(task), "Purchased tool launch failed");
                     session.tasks()->select(*task);
-                    const auto expected = withRowLog("Accessed free space at row 3");
+                    const auto expected = withFileLog("Accessed free space at row 3");
                     click("fileserverscreen_file 3");
                     require(!session.tasks()->selected() && session.tasks()->isLastTarget(*task) &&
                                 snapshot() == expected,
@@ -349,7 +362,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(bool(copier) && desktop.buttons().get("filecopier_progress " + std::to_string(copier.instance)),
                         "File server did not retain a real launched copier");
                 observed(1 | 2 | 4 | 512, 32 | 128 | 256);
-                const auto afterCopy = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
+                const auto afterCopy = withFileLog("Accessed file " + host().files->atMemory(0)->data.title);
                 click("fileserverscreen_file 0");
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Source &&
                             session.fileCopier(copier)->required == 270 && session.tasks()->isLastTarget(copier) &&
@@ -525,7 +538,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("scrolldown fileserverscreen_scroll");
                 require(button("fileserverscreen_file 0")->caption.starts_with("Free space"),
                         "Scrollbar did not advance memory intervals");
-                const auto expected = withRowLog("Accessed free space at row 1");
+                const auto expected = withFileLog("Accessed free space at row 1");
                 click("fileserverscreen_file 0");
                 require(snapshot() == expected, "Scrolled free-space log used a visible row index");
                 host().files = FileBank(15);

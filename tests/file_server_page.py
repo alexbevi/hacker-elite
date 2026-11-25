@@ -87,19 +87,20 @@ def variants(root, base):
             )
         (folder / "scripts/flow.lua").write_text(script)
 
-    folder = root / "row-log-error"
-    manifest = gameplay_pack(folder)
-    manifest["requires"] += ["access-logs-v5", "access-logs-file-row-v1", "optional-exports-v1"]
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["world.access-logs"]
     declaration["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"access-logs": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.access-logs": "access-logs"}
-    write_json(folder / "manifest.json", manifest)
     source = (base / "scripts/access_logs.lua").read_text()
-    line = "    append(c, host.route_address(last - 1), 1, 0, host.file_row_text())"
-    assert source.count(line) == 1
-    (folder / "scripts/flow.lua").write_text(source.replace(line, line + '\n    error("row log failed")'))
+    for scenario, formatter in [("entry-log-error", "file_server_text"), ("row-log-error", "file_row_text")]:
+        folder = root / scenario
+        manifest = gameplay_pack(folder)
+        manifest["requires"] += ["access-logs-v5", "access-logs-file-row-v1", "optional-exports-v1"]
+        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["behaviors"] = {"access-logs": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.access-logs": "access-logs"}
+        write_json(folder / "manifest.json", manifest)
+        line = f"    append(c, host.route_address(last - 1), 1, 0, host.{formatter}())"
+        assert source.count(line) == 1
+        (folder / "scripts/flow.lua").write_text(source.replace(line, line + '\n    error("file log failed")'))
 
 
 if __name__ == "__main__":

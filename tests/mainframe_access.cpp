@@ -783,7 +783,15 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
             game.permitsRemote(RemoteOperation::ReadLogs) == !f.custom &&
             game.permitsRemote(RemoteOperation::OpenConsole) == !f.custom, "LAN menu thresholds differ");
     capture("lan-main-server-menu.bmp");
-    t.click(t.menu(0)); t.frames(10);
+    const auto *logs = &*game.state()->findComputer(f.address)->logs;
+    const auto logCount = logs->entries().size();
+    const auto date = game.state()->date;
+    const auto &route = game.state()->route;
+    const AccessLog entry{date, route[route.size() - 2], "PLAYER", 1, 0, {"Accessed fileserver"}};
+    t.click(t.menu(0));
+    require(logs->entries().size() == logCount + 1 && logs->entries().back().visible == entry &&
+            logs->entries().back().original == entry, "LAN Files did not log entry on the physical server");
+    t.frames(10);
     require(t.button("fileserverscreen_maintitle")->caption == "Main Server" &&
             t.button("fileserverscreen_subtitle")->caption == "File server", "LAN file authority did not open Files");
     if (research) {
