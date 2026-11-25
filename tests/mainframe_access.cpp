@@ -1859,6 +1859,12 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
 }
 
+constexpr std::array lanRadioDelays{700, 200, 100, 100, 100, 100, 100, 500, 200, 250, 250, 250, 250};
+
+void advanceLanRadio(Tour &tour, std::span<const int> delays = lanRadioDelays) {
+    for (const auto delay : delays) tour.frame(true, delay + 1);
+}
+
 void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -1910,8 +1916,12 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto seed = game.state()->randomSeed;
     t.click("lan_radio_test");
     require(status->caption == "Waiting for a reply...", "Transmitter did not start its delay");
-    t.frame(true, 3099);
-    require(status->caption == "Waiting for a reply...", "Radio click did not wait the full delay");
+    t.frame(true, 3100);
+    require(status->caption == "Waiting for a reply..." && game.currentLanNode()->id == transmitter,
+            "A delayed frame finished the radio signal before its remaining callbacks");
+    advanceLanRadio(t, std::span(lanRadioDelays).subspan(1, lanRadioDelays.size() - 2));
+    t.frame(true, lanRadioDelays.back());
+    require(status->caption == "Waiting for a reply...", "The last radio callback fired at its exact deadline");
     t.frame(false, 1);
     if (f.name == "lan-radio-invalid") {
         const auto error = t.desktop.takeError();
@@ -1957,14 +1967,12 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.desktop.event(enter, ++f.now);
     game.state()->speed = 0;
     require(status->caption == "Waiting for a reply...", "Return did not start the radio test");
-    const auto startedAt = f.now;
-    t.frame(true, 1000);
+    t.frame(true, lanRadioDelays[0] + 1);
+    const auto firstCallback = f.now;
     t.click("lan_radio_up_fine");
     require(readout->caption == frequency, "The pending test did not allow retuning");
-    t.frame(true, 3099 - (f.now - startedAt));
-    require(status->caption == "Waiting for a reply..." && network().find(receiver)->visibility == 0,
-            "Radio selected the receiver before its delay expired");
-    t.frame(true, 1);
+    t.frame(true, lanRadioDelays[1] + 1 - (f.now - firstCallback));
+    advanceLanRadio(t, std::span(lanRadioDelays).subspan(2));
     require(network().links == wired && game.state()->randomSeed == seed && network().find(decoy)->visibility == 0,
             "Radio changed RNG, a wired link or the unrelated receiver");
     if (f.name == "lan-radio-refused") {
@@ -2000,7 +2008,8 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_radio_test");
     t.click("hud_lanview");
     require(t.button("lan_title")->bounds.w, "LAN View did not open during the pending transmission");
-    t.frame(true, 1499 - (f.now - relayStartedAt));
+    for (const auto elapsed : {301, 402, 503, 604, 701, 705, 802, 1003, 1206, 1254, 1457, 1504})
+        t.frame(true, relayStartedAt + elapsed - f.now);
     require(game.currentLanNode()->id == relay, "Repeated activation finished before its due step");
     t.frame(true, 1);
     require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), repeatedPath),
@@ -2261,7 +2270,7 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.click(fine > 0 ? "lan_radio_up_fine" : "lan_radio_down_fine");
         require(game.lanRadioFrequency() == frequency, "Generated clue could not be tuned");
         t.click("lan_radio_test");
-        t.frame(true, 3100);
+        advanceLanRadio(t);
         require(game.currentLanNode()->id == receiver && network().find(receiver)->visibility == 2 &&
                 game.lanPath().back() == receiver && !game.remoteIdentity(),
                 "Generated radio hop did not reveal and enter its receiver");

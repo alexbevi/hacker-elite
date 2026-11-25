@@ -917,14 +917,11 @@ struct PublicServicePage::State {
     void updateRadio() {
         if (!atRadioTransmitter() || lan->parked) return;
         auto &deadlines = lan->transmitter->signalDeadlines;
-        const auto until = [&](std::uint32_t deadline) { return std::int32_t(deadline - now); };
-        while (!deadlines.empty()) {
-            const auto next = std::ranges::min_element(deadlines, {}, until);
-            if (until(*next) > 0) break;
-            const auto when = *next;
+        const auto expired = [&](std::uint32_t deadline) { return std::int32_t(now - deadline) > 0; };
+        for (auto next = std::ranges::find_if(deadlines, expired); next != deadlines.end();
+             next = std::ranges::find_if(deadlines, expired)) {
             deadlines.erase(next);
-            // A delayed frame can process several steps without stretching the signal.
-            advanceRadio(when);
+            advanceRadio(now);
         }
     }
     CatalogSelection radioFrequencyText(std::string_view key, int frequency) const {

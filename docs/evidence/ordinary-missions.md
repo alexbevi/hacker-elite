@@ -3669,13 +3669,16 @@ frequency control editable, but the only write references to the two tuning
 globals are the four step controls. The display and match callbacks both read
 those globals. Caption edits leave the frequency unchanged. The click callback at `0x080ab080` runs the transmit script
 on every activation. The script advances from the displayed caption and
-`GciTimerFunc` `0x08176570` allocates a fresh timer on each call.
-`GciMainLoop` `0x08176200` visits the registered timers after input.
-Standalone advances repeated activations through the same delay sequence.
-It processes overdue steps at their scheduled times, with equal deadlines in
-registration order, so a delayed frame retains the elapsed-time boundary.
-Native dispatch instead runs each expired callback at the current tick.
-Standalone retires callbacks when leaving or parking the transmitter.
+`GciTimerFunc` `0x08176570` appends a fresh timer with a deadline of
+`SDL_GetTicks()` plus the requested delay. `GciMainLoop` `0x08176200` visits
+the registered timers in list order after input and dispatches when the
+current tick is strictly greater than the deadline. Each callback starts
+the next positive delay from its actual dispatch tick. The macOS script
+at `0x1000174d0`, timer registration at `0x1000a4790` and loop at
+`0x1000a4820` use the same boundary. Checked at Linux revision
+`1792877132011:57ded7a6:28` and macOS revision `1792887617858:2b0e7620:3`.
+Standalone uses that dispatch boundary and retires callbacks when leaving
+or parking the transmitter.
 
 `RadioTransmitterScreenInterface::Connect` `0x080aa870` checks receivers
 for an exact two-part match in physical-computer node order. A match calls
@@ -3704,9 +3707,11 @@ through LAN View and checks that the reveal starts over. The route visits the
 same receiver from two transmitters and checks Back and Connect at the second
 visit. It also retunes during an in-flight signal, enters a subnet-restricted
 receiver by radio and checks that discovery alone leaves its wired route gated.
-A second activation at 100 ms resolves the replay at 1,500 ms. A separate
-wired transfer between transmitters checks that changing nodes retires the
-old callbacks.
+The timer fixture stalls for 3,100 ms, then checks that the remaining
+steps still wait and that the last callback waits past equality. With
+updates one millisecond after each due time, a second activation at
+100 ms resolves at 1,505 ms. A separate wired transfer between transmitters
+checks that changing nodes retires the old callbacks.
 
 #### Default radio layouts
 
