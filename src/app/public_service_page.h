@@ -20,6 +20,7 @@ public:
         bool topicsPermitted;
         std::string topic;
         std::optional<std::uint32_t> personalMessage{};
+        std::vector<std::uint32_t> hiddenPersonalMail{};
     };
     static std::span<const std::string_view> topics(PublicServiceKind kind);
     static RemoteOperation topicOperation(PublicServiceKind kind);
@@ -46,6 +47,7 @@ public:
     bool canLaunchSimulation() const;
     std::string_view requestedTopic() const;
     std::optional<std::uint32_t> requestedPersonalMessage() const;
+    std::span<const std::uint32_t> hiddenPersonalMail() const;
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);

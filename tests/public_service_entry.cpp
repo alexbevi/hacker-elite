@@ -1582,8 +1582,19 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         catch (const std::logic_error &) { rejected = true; }
         require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == queue[0] &&
                     state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20 &&
-                    state.personalMail[1].additionalPending == 1 && t.desktop.buttons().get("personal-mail-cancel 20"),
+                    state.personalMail[1].additionalPending == 1 && !t.desktop.buttons().get("personal-mail-cancel 20") &&
+                    !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-subject 20"),
                 "Cancel changed the wrong row or accepted a stale cancellation");
+        t.click("personal-mail-view 10");
+        t.click(closeMail);
+        t.frame();
+        require(!t.desktop.buttons().get("personal-mail-cancel 20"),
+                "Returning from another message restored a cancelled row during the same visit");
+        t.click(closeMail);
+        t.wait(12);
+        t.click("plot-personal_topic mail");
+        require(t.desktop.buttons().get("personal-mail-cancel 20") && state.personalMail[1].additionalPending == 1,
+                "Reopening Mail Settings lost the remaining copy");
         t.click("personal-mail-cancel 20");
         require(!state.personalMail[1].pending() && !t.desktop.buttons().get("personal-mail-cancel 20"),
                 "Cancelling the remaining copy left its controls visible");

@@ -306,7 +306,8 @@ struct PublicServicePage::State {
     bool topicPage() const { return topicAccess && !topicAccess->topic.empty() && !simulationPage(); }
     bool personalMailPage() const { return kind == PublicServiceKind::PlotPersonal && topicAccess && topicAccess->topic == "mail"; }
     bool pendingPersonalMail(const SessionPersonalMail &message) const {
-        return message.computer == route.back() && message.pending();
+        return message.computer == route.back() && message.pending() &&
+               std::ranges::find(topicAccess->hiddenPersonalMail, message.id) == topicAccess->hiddenPersonalMail.end();
     }
     bool personalMailNeedsRefresh() const {
         auto pending = session.state()->personalMail |
@@ -1509,6 +1510,9 @@ std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
 }
 bool PublicServicePage::isTopic() const { return _state->topicPage(); }
 bool PublicServicePage::isPersonalMail() const { return _state->personalMailPage(); }
+std::span<const std::uint32_t> PublicServicePage::hiddenPersonalMail() const {
+    return _state->topicAccess->hiddenPersonalMail;
+}
 bool PublicServicePage::isSimulation() const { return _state->simulation.has_value(); }
 bool PublicServicePage::canLaunchSimulation() const {
     return _state->live() && _state->launcher && !_state->launcher->button->caption.empty();

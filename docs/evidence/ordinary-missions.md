@@ -464,8 +464,21 @@ suppressed and the other set remained saved. The retail window measured
 923 × 717 on a 1792 × 1120 display.
 
 The base scene uses `queue_repeatable_personal_mail` for both row IDs.
-Standalone retains the pending counts and cancellation history in the
-same row and presents one set of controls for each ID.
+Standalone retains the pending counts and cancellation history in the same row.
+
+In Linux revision `1792877132011:57ded7a6:28`, `DialogScreenInterface::Create`
+at `0x08097a80` registers the saved widget list when the page opens.
+`EclRegisterButton` at `0x08179710` keeps one registration per generated
+button name. Cancel scripts 60 and 61 at `0x0805e5b0` and `0x0805e680`
+remove the three named widgets for their row through
+`DialogScreen::RemoveWidget` at `0x0810dc60`. It deletes the first saved
+match and, for the active dialog, removes the registered buttons through
+`DialogScreenInterface::RemoveWidget` at `0x08097810`. The active row
+disappears. Opening the dialog again registers any saved duplicate.
+
+The standalone `Desktop` and `PublicServicePage` carry the cancelled row IDs
+through View and Back for the active Mail Settings visit. Reentering the
+topic reads the pending copies again.
 
 #### Warning delivery after lead replacement
 

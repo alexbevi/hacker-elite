@@ -493,6 +493,8 @@ or cancellation consumes one pending copy. A cancellation stays recorded
 and `personal_mail_state` reports it ahead of any remaining pending copies.
 Otherwise a remaining copy reports `pending` even after an earlier send.
 Mail Settings uses one control set for all pending copies of the same row.
+Cancel removes that control set for the current visit. Reopen Mail Settings
+to view any remaining copy.
 Body 134 adds a positive `additional_pending` count to rows with extra copies.
 Omitting the count retains the original single-row interpretation.
 
