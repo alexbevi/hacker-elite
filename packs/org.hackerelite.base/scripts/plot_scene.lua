@@ -148,12 +148,11 @@ end
 
 local function close_inquiry(date)
     host.set_campaign_phase(2, 1)
-    local lead = host.remembered_agent("opening-lead")
     local warning_cancelled = inquiry_warning_cancelled()
     local discard_files, discard_logs, discard_records = 1, 2, 4
     local discard_recent_hacks, discard_mail, clear_infection = 8, 16, 32
     local effects = discard_files | discard_logs | discard_records | discard_recent_hacks | discard_mail | clear_infection
-    if lead == 0 or not host.close_agent_home_effects(lead, effects, inquiry .. "closed-title",
+    if not host.close_saved_agent_home("opening-lead", effects, inquiry .. "closed-title",
             inquiry .. "closed-subtitle", inquiry .. "closed-body") then
         inquiry_unavailable()
         return
@@ -166,7 +165,12 @@ local function close_inquiry(date)
     if host.gateway_has_file(inquiry_file) then
         branch = "manifest"
     elseif warning_cancelled then
-        branch, subject_agent = "cancelled", lead
+        subject_agent = host.remembered_agent_by_name("opening-lead")
+        if subject_agent == 0 then
+            inquiry_unavailable()
+            return
+        end
+        branch = "cancelled"
     elseif host.campaign_state_get("site-visited", 0) ~= 0 then
         branch = "visit"
     end

@@ -784,8 +784,11 @@ dispatches both Act 3 deadlines from the reopened standalone save.
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:28`, `Run_Act2Scene1` at
-`0x0814b4e0` first finds the lead's named home or exits through the
-compatibility notice. It replaces the home under the same name and IP
+`0x0814b4e0` derives the home name from the captured real name at plot
+offset `+0x8c` and calls `World::GetComputer`. A missing computer triggers
+the compatibility notice. The macOS handler at `0x10011e960` uses the
+corresponding name at `+0x90` in revision `1792887617858:2b0e7620:81`.
+It replaces the home under the same name and IP
 with a non-targetable type-16 computer, trace speed zero, trace action 1,
 and a single message screen. It then sets Revelation to `1.0f` and checks
 for the copied research file by exact name in the Player's own file bank.
@@ -798,8 +801,10 @@ place. The lookup calls `DataBank::GetData` at `0x08112f40` for
 `RevelationCoreV0.7`. The exact `strcmp` compares the file title and
 ignores encryption.
 With the file present, ARC sends one message. With the file absent, a
-cancelled warning leads to a saved-lead lookup and a different ARC message;
-a missing lead exits before scheduling. If the warning was uncancelled
+cancelled warning calls `World::GetPerson` using the captured real name
+to obtain the alias for a different ARC message. A missing Person sends a
+compatibility notice and exits before the hour draw, after replacing the
+home and setting Revelation. If the warning was uncancelled
 and the Player visited ARC, ARC sends a third message. With neither the
 file, cancellation nor visit, the scene schedules directly without mail.
 Successful branches schedule Act 2 scene 2 at the world date plus seven
@@ -825,8 +830,11 @@ uses authored notice and mail text and looks up the base pack's
 `r7-manifest.dat`. The startup check authenticates to the lead's home with
 the fixture password, copies the deposited file with File Copier and saves
 it while encrypted. After reopening, the scene recognizes the copy, sends
-the manifest reply and replaces the home. Separate branches check exact
-filename matching, mail precedence and the missing home.
+the manifest reply and replaces the home. The standalone scene resolves
+the captured name independently of the Agent role. The startup check
+covers the manifest branch when the Person is unavailable, the cancellation
+branch with and without a matching Person, and the fallback for older saves.
+It also checks filename matching, mail precedence and the missing home.
 
 The Linux instruction scan for byte operands at `+0x18c` and `+0x18d`
 found the visit branch in Act 2 scene 1 and the cancellation branches in

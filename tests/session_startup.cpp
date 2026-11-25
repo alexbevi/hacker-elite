@@ -4658,8 +4658,23 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         require(candidate.plotPhase == PlotScene{2, 1}, "Act 2 did not advance to its first scene");
         return schedule;
     };
-    for (const std::string_view branch : {"", "visit", "cancelled", "manifest"}) {
+    enum class LeadBinding { Current, LegacyRole, SavedNameOnly, MissingPerson };
+    const struct {
+        std::string_view branch;
+        LeadBinding lead;
+    } inputs[] = {
+        {"", LeadBinding::Current}, {"visit", LeadBinding::Current},
+        {"cancelled", LeadBinding::Current}, {"manifest", LeadBinding::Current},
+        {"manifest", LeadBinding::LegacyRole}, {"cancelled", LeadBinding::SavedNameOnly},
+        {"manifest", LeadBinding::MissingPerson}, {"cancelled", LeadBinding::MissingPerson},
+    };
+    for (const auto &[branch, binding] : inputs) {
         auto candidate = world;
+        if (binding == LeadBinding::LegacyRole) candidate.plotAgentNames.erase("opening-lead");
+        if (binding == LeadBinding::SavedNameOnly || binding == LeadBinding::MissingPerson)
+            candidate.plotAgents.erase("opening-lead");
+        if (binding == LeadBinding::MissingPerson)
+            candidate.findPerson(lead)->name = "Different saved Person name";
         candidate.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, branch.empty() ? 0 : 1);
         const bool warningCancelled = branch == "cancelled" || branch == "manifest";
         if (warningCancelled)
@@ -4677,9 +4692,18 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         const auto sequence = candidate.worldSchedule->nextSequence;
         const auto schedule = dispatch(candidate);
         checkHome(candidate);
-        checkMail(candidate, branch);
         require(candidate.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled").has_value() == warningCancelled,
                 "Home closure did not preserve the cancellation independently of ARC's reply");
+        if (branch == "cancelled" && binding == LeadBinding::MissingPerson) {
+            require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
+                        candidate.messages.size() == world.messages.size() + 1 &&
+                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
+                        schedule.pendingPlots.empty(),
+                    "A missing named Agent did not stop the cancellation reply after home closure");
+            continue;
+        }
+        checkMail(candidate, branch);
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plot);
         require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
                     candidate.randomSeed == random.state() && schedule.pendingPlots.empty() && next != schedule.events.end() &&

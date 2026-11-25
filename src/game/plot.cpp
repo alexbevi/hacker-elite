@@ -392,6 +392,7 @@ struct PlotHosts {
     bool agentPersonalDelivery = false;
     bool closeAgentHome = false;
     bool agentHomeEffects = false;
+    bool savedAgentHome = false;
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
     bool infectionHeadlines = false;
@@ -457,10 +458,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(person, "Unknown scene person");
         return *person;
     };
-    const auto sceneHome = [&](const SessionPerson &person) -> const SessionComputer * {
+    const auto sceneHome = [&](std::string_view name) -> const SessionComputer * {
         if (!candidate.companyWorld) return nullptr;
         const auto &computers = candidate.companyWorld->computers;
-        const auto found = std::ranges::find(computers, person.name + "'s Personal Computer", &SessionComputer::name);
+        const auto found = std::ranges::find(computers, std::string(name) + "'s Personal Computer", &SessionComputer::name);
         return found == computers.end() ? nullptr : &*found;
     };
     const auto grantAddress = [&](const ScriptValue &value) -> const std::string & {
@@ -947,7 +948,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (capabilities.scenePersonAssignment) {
                     const auto assignPerson = [&, newSpecial, giveSpecialWithAccess](auto args, AssignmentMode mode) -> ScriptValue {
                         const auto &person = scenePerson(args[7]);
-                        const auto *home = sceneHome(person);
+                        const auto *home = sceneHome(person.name);
                         const auto *site = candidate.findComputer(grantAddress(args[8]));
                         require(home && site && site->address != home->address, "Special assignment requires two captured sites");
                         auto mission = newSpecial(args, {}, {{"person", person.name}, {"home", home->address},
@@ -1385,7 +1386,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto &field = std::get<std::string>(args[1]);
             if (field == "name") return person ? person->name : std::string{};
             require(field == "home", "Unknown campaign person field");
-            const auto *home = person ? sceneHome(*person) : nullptr;
+            const auto *home = person ? sceneHome(person->name) : nullptr;
             return home ? home->address : std::string{};
         }});
         hosts.push_back({"campaign_log_count", {String}, Integer, [logBank](auto args) -> ScriptValue {
@@ -1507,7 +1508,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return std::int64_t(*status);
         }});
         hosts.push_back({"scene_person_has_home", {Integer}, Boolean, [&](auto args) -> ScriptValue {
-            return sceneHome(scenePerson(args[0])) != nullptr;
+            return sceneHome(scenePerson(args[0]).name) != nullptr;
         }});
         hosts.push_back({"create_scene_person", {}, Integer, [&](auto) -> ScriptValue {
             active();
@@ -1965,6 +1966,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto found = candidate.plotAgents.find(plotRole(key));
         return found == candidate.plotAgents.end() ? nullptr : candidate.findPerson(found->second);
     };
+    const auto savedAgentName = [&](const ScriptValue &key) -> const std::string * {
+        const auto found = candidate.plotAgentNames.find(plotRole(key));
+        return found == candidate.plotAgentNames.end() ? nullptr : &found->second;
+    };
     const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
         const auto *person = rolePerson(key);
         return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
@@ -1980,9 +1985,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     if (capabilities.agentNameNews) {
         hosts.push_back({"agent_name_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
             if (capabilities.snapshotAgentNames) {
-                const auto name = candidate.plotAgentNames.find(plotRole(args[3]));
-                if (name != candidate.plotAgentNames.end()) {
-                    appendNews(args, {{"person", name->second}});
+                if (const auto *name = savedAgentName(args[3])) {
+                    appendNews(args, {{"person", *name}});
                     return true;
                 }
             }
@@ -2071,14 +2075,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }});
             }
         }
-        const auto compatibleHome = [&](const SessionPerson &person, const SessionComputer *computer) {
-            return computer && computer->company == person.name && computer->address != "127.0.0.1" &&
+        const auto compatibleHome = [&](std::string_view owner, const SessionComputer *computer) {
+            return computer && computer->company == owner && computer->address != "127.0.0.1" &&
                 (!candidate.initializedWorld || !candidate.initializedWorld->role(computer->address)) &&
                 computer->security.type == 16 && !computer->highSecurity &&
                 (!computer->layout || computer->layout == ComputerLayout::PlotPersonal);
         };
         const auto openHome = [compatibleHome](const SessionPerson &person, const SessionComputer *computer) {
-            return compatibleHome(person, computer) && !computer->siteNotice;
+            return compatibleHome(person.name, computer) && !computer->siteNotice;
         };
         if (capabilities.inspectAgentHome) {
             hosts.push_back({"agent_home_available", {Integer}, Boolean, [&, openHome](auto a) -> ScriptValue {
@@ -2092,14 +2096,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             constexpr unsigned discardRecentHacks = 8, discardMail = 16, clearInfection = 32;
             constexpr unsigned legacyClosure = discardFiles | discardLogs | discardRecords |
                 discardRecentHacks | discardMail | clearInfection;
-            const auto closeHome = [&, compatibleHome](const ScriptValue &owner,
+            const auto closeHome = [&, compatibleHome](std::string_view owner, std::string_view address,
                     std::span<const ScriptValue> text, unsigned mask) -> ScriptValue {
-                const auto &person = agent(owner);
                 if (!candidate.companyWorld) return false;
                 auto &computers = candidate.companyWorld->computers;
-                const auto computer = std::ranges::find(computers, person.localHost, &SessionComputer::address);
-                const auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
-                if (host == candidate.hosts.end() || !compatibleHome(person, computer != computers.end() ? &*computer : nullptr))
+                const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+                const auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+                if (host == candidate.hosts.end() || !compatibleHome(owner, computer != computers.end() ? &*computer : nullptr))
                     return false;
                 SessionComputer::SiteNotice notice{sceneText(text[0], 127), sceneText(text[1], 127), sceneText(text[2], 4096)};
                 if (computer->siteNotice && *computer->siteNotice != notice) return false;
@@ -2131,18 +2134,46 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 effects.computerLogsChanged |= (mask & discardLogs) != 0;
                 return true;
             };
+            const auto closureMask = [](const ScriptValue &value) {
+                const auto mask = integer(value);
+                require(mask >= 0 && static_cast<unsigned>(mask) <= legacyClosure,
+                        "Invalid Agent home closure effects");
+                return static_cast<unsigned>(mask);
+            };
+            if (capabilities.savedAgentHome) {
+                hosts.push_back({"close_saved_agent_home", {String, Integer, String, String, String}, Boolean,
+                    [&, closeHome, closureMask](auto args) -> ScriptValue {
+                        const auto mask = closureMask(args[1]);
+                        if (const auto *name = savedAgentName(args[0])) {
+                            const auto *home = sceneHome(*name);
+                            return home ? closeHome(*name, home->address, args.subspan(2), mask) : ScriptValue{false};
+                        }
+                        const auto *person = rolePerson(args[0]);
+                        return person ? closeHome(person->name, person->localHost, args.subspan(2), mask) : ScriptValue{false};
+                    }});
+                hosts.push_back({"remembered_agent_by_name", {String}, Integer, [&](auto args) -> ScriptValue {
+                    const auto *name = savedAgentName(args[0]);
+                    const auto *person = name ? nullptr : rolePerson(args[0]);
+                    if (!name && !person) return std::int64_t(0);
+                    const auto &people = cohort();
+                    const auto &expected = name ? *name : person->name;
+                    const auto position = std::ranges::find_if(people, [&](PersonId id) {
+                        return candidate.findPerson(id)->name == expected;
+                    });
+                    return position == people.end() ? std::int64_t(0) : std::int64_t(position - people.begin() + 1);
+                }});
+            }
             if (capabilities.agentHomeEffects) {
                 hosts.push_back({"close_agent_home_effects", {Integer, Integer, String, String, String}, Boolean,
-                    [closeHome](auto args) -> ScriptValue {
-                        const auto mask = integer(args[1]);
-                        require(mask >= 0 && static_cast<unsigned>(mask) <= legacyClosure,
-                                "Invalid Agent home closure effects");
-                        return closeHome(args[0], args.subspan(2), static_cast<unsigned>(mask));
+                    [&, closeHome, closureMask](auto args) -> ScriptValue {
+                        const auto &person = agent(args[0]);
+                        return closeHome(person.name, person.localHost, args.subspan(2), closureMask(args[1]));
                     }});
             } else {
                 hosts.push_back({"close_agent_home", {Integer, String, String, String}, Boolean,
-                    [closeHome](auto args) -> ScriptValue {
-                        return closeHome(args[0], args.subspan(1), legacyClosure);
+                    [&, closeHome](auto args) -> ScriptValue {
+                        const auto &person = agent(args[0]);
+                        return closeHome(person.name, person.localHost, args.subspan(1), legacyClosure);
                     }});
             }
             hosts.push_back({"campaign_site_visited", {}, Boolean, [&](auto) -> ScriptValue {
@@ -2493,6 +2524,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
+                    .savedAgentHome = selected.requirements.contains("saved-agent-home-v1"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1"),

@@ -1213,15 +1213,25 @@ body references. The host applies the requested cleanup again. A different valid
 notice returns false. `agent_home_available` and `protect_agent_home`
 still require an open home.
 
-Act 2 scene 1 requests all six effects before setting Revelation to `1.0f`.
-The base scene selects ARC's response in order from an exact gateway copy
-of the manifest, the captured warning cancellation, then the saved ARC
-visit. A Player with none of those facts receives no ARC message. An
-unavailable home takes the inquiry notice branch before the version change
-and successor draw. Success schedules Act 2 scene 2 at the current date
-plus seven days and a drawn hour from 0 through 11. Each queued scene 1
-reapplies the closure effects, selects ARC's response from the current
-facts and saves a separate scene 2 deadline.
+Runtime v467 adds `saved-agent-home-v1` for providers requiring both
+`plot-agent-name-snapshot-v1` and `campaign-agent-home-effects-v1`.
+`close_saved_agent_home(role, effects, title_key, subtitle_key, body_key) -> boolean`
+uses the captured name to find the exact named personal computer and applies
+the same closure effects to a compatible home. An older save with only an
+Agent ID uses that Agent's home address. `remembered_agent_by_name(role) -> integer`
+looks for the captured name in the current Agent cohort and returns its
+one-based index, or zero if unavailable. Older saves use the name of the Agent
+resolved from the saved ID.
+
+Act 2 scene 1 closes the named lead's home with all six effects before setting
+Revelation to `1.0f`. The base scene checks for an exact gateway copy of the
+manifest, then warning cancellation, then the saved ARC visit. When none
+apply, only the successor is scheduled. The cancellation reply needs the
+Agent's alias. If that lookup fails, the scene keeps the closure and version
+change, sends the inquiry notice and queues no successor. An unavailable home takes the inquiry notice branch before the
+version change and successor draw. Successful branches schedule Act 2 scene 2
+at the current date plus seven days and a drawn hour from 0 through 11. Each
+queued scene 1 reapplies these checks and effects.
 
 When closure discards a cancelled warning row, the base scene saves
 `inquiry-warning-cancelled = 1` in pack-owned campaign state. A queued

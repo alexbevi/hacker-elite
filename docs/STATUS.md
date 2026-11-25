@@ -291,9 +291,9 @@ and [test-selection policy](TESTING.md).
   the saved cancellation for its bulletin and saves the first Act 2 deadline.
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
   before authentication. The Lua rule stores it in [pack-owned campaign state](content/sessions.md#pack-owned-campaign-state). [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
-  replaces the lead's home with a public notice at the same address and
-  chooses which banks and records to discard. It preserves the warning
-  cancellation for scenes 7 and 8 that dispatch after closure. It raises
+  locates the home by the lead's saved name, installs a public notice at
+  the same address and chooses which banks and records to discard. It
+  preserves cancellation for scenes 7 and 8 that dispatch after closure and raises
   Revelation to `1.0`, selects ARC's mail from the saved facts and queues
   scene 2. A second closure repeats those effects and retains a separate
   scene 2 deadline. The [Maiden Flight reply](content/mail.md#maiden-flight-contact-and-counteroffer)
