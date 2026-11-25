@@ -379,7 +379,10 @@ verifies the grant, counted fragments, one-time payment and saved bulletin.
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,
 and scene 14 can expire an unaccepted offer. Both paths can schedule the
-scene 5 arrest bulletin. The separate [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
+scene 5 arrest bulletin. The [windowed retail Leader check](evidence/ordinary-missions.md#macos-leader-issue-and-settlement)
+follows the direct grant, the zero-infection reply, the saved bulletin and
+the claim before board acceptance.
+The separate [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
 issues objective 7 to ARC or reduces Faith for the other factions.
 [ARC's reply](content/mail.md#arcs-jury-reply) checks the trace or named
 arrest, settles the objective and queues the scene 11 bulletin.

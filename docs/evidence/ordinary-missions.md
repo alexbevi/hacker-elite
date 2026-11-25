@@ -4368,6 +4368,35 @@ existing hosts. The campaign fixture checks the known-zero and unknown
 values, missing site, Tracer priority, board removal, mail settlement order
 and bulletin after reopening.
 
+#### macOS Leader issue and settlement
+
+A windowed macOS 1.6.9 probe at revision `1792887617858:2b0e7620:3`
+reopened the [settled Tracer checkpoint](#macos-tracer-direct-issue-and-settlement)
+and dispatched its saved Act 4 deadlines through `0x1001427f0`. Scene 2
+(`0x100120560`) remained queued at equality. One second later it called
+the factory at `0x100127320` and granted objective 2 directly to the
+Arunmor ally. Issuance added one account to Arunmor's File Server. Native
+reload retained the 3 Gq Revelation 1.0 executable, the briefing login,
+the two mission links and the single File Server code. The scene 8
+deadline was 98 hours after dispatch. The direct grant left no scene 14
+deadline.
+
+The debugger submitted a matching reply body to `0x100124ca0`, which
+called the objective check at `0x100125380`. A staged negative infection
+value consumed the reply without an award, notice or follow-up. At
+zero, the same reply paid 30,000, added 10 to each raw rating, removed the
+assignment and set the objective and resolution flags. It raised Faith by
+1.0 and queued scene 5 seven hours later. A repeat had no effect. Reload
+retained both deadlines and the award. Scene 5 (`0x100120a50`) published
+one type-0 arrest bulletin at deadline plus one second.
+
+A second branch staged the unaligned faction before scene 7. Scene 2 listed
+the offer for that faction. Submitting the zero-infection claim before
+acceptance sent the confirmation, raised Faith and queued scene 5. It
+kept the board offer and its expiry deadline. Balance, ratings and the
+objective completion flag stayed at their prior values. The probe supplied
+replies and infection values through the debugger.
+
 <a id="arc-jury-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene8`
 `0x0814a600` calls `GenerateMission_SaveItForTheJury` `0x08146c60` for
