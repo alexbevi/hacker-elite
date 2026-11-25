@@ -2604,6 +2604,11 @@ ordering, RNG and rollback on a late error. It also dials an authored modem
 to that computer and checks the retained route and ordinary access log when
 the physical computer goes offline.
 
+The [stock macOS modem check](ordinary-missions.md#retail-revelation-on-stock-modem)
+confirms that `Computer::Update` leaves the computer online at exactly
+180 seconds. At 181 seconds the computer shuts down on both routes. Only
+the primary address triggers a disconnect.
+
 `Agent::Update` `0x080ff800` delegates to `Person::Update` `0x08163a20`.
 `Person::GiveMessage` `0x081645f0` appends to a single message list through
 `LList<Message*>::PutData` `0x08165520`. `Person::Update` skips the Player

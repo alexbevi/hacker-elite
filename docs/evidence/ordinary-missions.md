@@ -4042,6 +4042,32 @@ executable from Console. The physical computer stops and gets its report,
 and the modem route and Console stay active without a disconnect log.
 The default offline recovery clears a tracked infection on the later sweep.
 
+<a id="retail-revelation-on-stock-modem"></a>
+On windowed macOS retail, revision `1792887617858:2b0e7620:3`, a debugger
+check reopened a copy of the same registration save for each case. Native
+location lookup `0x10014b210` returned distinct objects for the primary
+address and a generated kind-9 modem. Both resolved to the same running LAN
+computer through `0x100149580`. Native dial dispatch `0x10003d1a0` stored
+the dialed address and entered LAN access for the primary or modem access
+for the alias.
+
+The debugger invoked the Console's launch wrapper `0x100125b70` with the
+target's primary address, disconnect enabled and Revelation 0.5. In both
+cases the wrapper stopped the computer and formatted its file bank. The
+primary route disconnected and left one log entry. The alias retained its
+route and modem access page and left the log bank empty. The same results
+held after ten frame updates.
+
+Two more runs seeded Revelation 1.25 through `0x100125d50` and set the world
+clock before calling `Computer::Update` at `0x1000dadf0`. Both routes stayed
+connected at 180 seconds. At 181 seconds the computer stopped and formatted
+its file bank on both routes. The primary route disconnected and left one
+log entry. The alias kept its route and modem access page and left the log
+bank empty, including after ten frame updates. The debugger drove the
+launch and update calls. This check establishes the native effects and
+route handling at those calls. The standalone Console check above covers
+the command entry and the authenticated LAN flow.
+
 `PlotGenerator::RunFaith` `0x0814e030` reads the computer's version at `+0xb8`.
 A nonzero version at or below the file's version jumps directly to
 `Computer::DisinfectRevelation` `0x08109d90`. The other branch subtracts the
