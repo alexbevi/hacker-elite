@@ -1473,8 +1473,32 @@ the board. Two followed an equal-date offer. Standalone left the record
 banks and unrelated world state intact.
 
 The [initial replay](#matching-initial-financial-and-record-offers) covers
-the three pre-warm-up record offers. Academic degree creation and
-downgrade, and criminal record clearance still need separate inputs.
+the three pre-warm-up record offers.
+
+Three additional 1024 × 796 retail runs used isolated profiles and
+New Game seeds 7, 42 and 161803. The debugger supplied the seed and
+called New Game. The ordinary scheduler selected all offer subtypes and
+record rows. The captures used the same executable text section and
+factory boundaries, checked at Ghidra macOS revision
+`1792887617858:2b0e7620:81`. A separate libc replay matched all
+87,902, 86,113 and 85,184 raw draws in those openings.
+
+| Newly observed scheduled type-4 objective | Seed | Sweep | Eligible rows | Completion fields |
+| --- | --- | --- | --- | --- |
+| Create a degree | 42 | 22 | 40 | University, Systems Engineering, 1 |
+| Create a degree | 42 | 26 | 40 | University, Software Engineering, 1 |
+| Downgrade a degree | 161803 | 11 | 9 | University, 3, 3 |
+| Clear convictions | 42 | 28 | 17 | Convictions, None, None |
+
+An independent filter checked each captured eligibility list and selected
+row. The standalone diagnostic at `ef07aaf2` replayed the 18 additional
+offers and the 11 original offers through `MissionGeneration::generate`.
+It matched all 1,005 bounded or normal-operand draws, the typed objectives,
+payment and maximum, ranks, dates and board positions. Each result retained
+its generated offer through the standalone save codec. The four captures cover all nine scheduled record-change subtypes.
+The diagnostic supplies matched record banks, employer positions and
+draws separately to each offer. The continuous opening and its later
+callback effects remain a separate comparison.
 
 #### Matching scheduled financial offers
 

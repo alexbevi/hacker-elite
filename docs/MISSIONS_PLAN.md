@@ -206,7 +206,9 @@ and [financial missions](evidence/financial-missions.md).
   The [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches all five retail offers and the contents and placement of their files.
   The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
-  matches the eleven scheduled academic, social security and criminal offers.
+  matches all 11 scheduled offers in the original capture. Four seeds cover
+  all nine academic, social security and criminal subtypes across 29
+  offers, with a save-record round trip after each replay.
   The [financial offer replay](evidence/session-start-date.md#matching-scheduled-financial-offers)
   matches all four scheduled type-3 offers and both transfers seeded by them.
   The [account-history replay](evidence/session-start-date.md#carrying-account-history-through-warm-up)
