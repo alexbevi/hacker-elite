@@ -71,8 +71,10 @@ and [financial missions](evidence/financial-missions.md).
   The [NPC handoff replay](evidence/session-start-date.md#npc-handoffs-around-registration)
   matches all nine dispatch decisions and deadlines on the captured inputs.
   The [NPC attempt replay](evidence/session-start-date.md#npc-attempts-around-registration)
-  matches the nine due queue-head removals. The offer generation, security
-  checks and continuous standalone draw stream still need comparison.
+  matches the nine due queue-head removals. The [live generation replay](evidence/session-start-date.md#mission-offers-around-registration)
+  matches the nine resulting offers, their file and bank effects, and rollover
+  deadlines. The live security checks and continuous standalone draw stream
+  still need comparison.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

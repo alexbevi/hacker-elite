@@ -2820,8 +2820,41 @@ A local replay gave the current `prepareNpcMissionAttempt` the captured
 kinds and file objectives, with synthetic actors, banks and record targets.
 Each call consumed one queue head and preserved the rest of the world,
 the RNG and the detached schedule. The capture and replay cover the
-observed head kinds and effects. The offer generation, security checks
-and continuous standalone stream still need comparison.
+observed head kinds and effects.
+
+##### Mission offers around registration
+
+A windowed macOS capture at revision `1792887617858:2b0e7620:3`
+reproduced all 95,062 draws and recorded the nine type-2 callbacks at
+`0x100143d10`. The generator at `0x100104200` read Player rank 0 for
+the first seven callbacks and rank 1 for both callbacks on the gateway
+picker. Each generated one offer and inserted it at the front through
+`0x1000d4020`, retaining the 27 other entries in order. The offers
+used the dispatch date after both backdate draws. The callback scheduled
+each successor 720 minutes after its prior deadline.
+
+| Captured family | Offers |
+| --- | ---: |
+| ALL-file theft | 4 |
+| Named-file deletion | 2 |
+| Financial | 2 |
+| Academic record change | 1 |
+
+The callbacks used 1,703 draws. The bundled generator replays matched
+all nine objectives, insertion positions, dates, payment and admission
+ranks. They also matched the deposited source files and their final
+bank order and capacity. Three theft offers created delivery servers.
+Sweep 8 reused the sweep 3 server and added a second temporary account.
+The replay carried that server and its first account into sweep 8.
+The financial offers were Loan and TraceTransfer. The latter seeded
+an 800,000-credit transfer, matching the captured balances and both
+paired receipts.
+
+The fixtures use captured selection positions with projected Linux
+name indexes and feed the native sparse shuffles to the default rules
+as equivalent dense permutations. They compare the observed generation
+effects at each callback. The live security checks and the continuous
+standalone draw stream still need comparison.
 
 ##### Loan interest on the gateway picker
 

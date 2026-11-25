@@ -1573,6 +1573,9 @@ A no-offer result keeps the RNG draws already made and schedules one successor.
 The [generation check](../../tests/mission_generation.py) exercises consecutive
 no-offer attempts across save and reload with both the default and a replacement
 rule. The default cases reject same-owner targets in both file-selection paths.
+The [windowed opening replay](../evidence/session-start-date.md#mission-offers-around-registration)
+checks offers and their file and bank effects on both sides of the rank change
+at registration.
 
 After generation, next_deadline(prior_event_date, false) must return a nonzero
 uint32 strictly later than that event date. Default cadence is 720 minutes.
