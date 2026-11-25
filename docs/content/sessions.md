@@ -57,6 +57,9 @@ opening reserves localhost at `(284, 73)` during generation and warm-up. The pre
 chosen gateway position. After warm-up, the full opening
 [registers the Player](#opening-player-registration) and assigns the rank supplied
 by session initialization for the registered agent.
+Standalone registration uses the warm-up cutover date. Retail runs
+[live world updates before registration](../evidence/session-start-date.md#live-updates-before-retail-registration)
+while the opening menus are on screen.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 

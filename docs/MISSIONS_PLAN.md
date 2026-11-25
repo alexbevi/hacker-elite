@@ -52,8 +52,11 @@ and [financial missions](evidence/financial-missions.md).
   the three news events. The [continuous account and growth comparison](evidence/session-start-date.md#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
   checks all 80 opening NPC accounts, 728 receipt pairs, 127 company
   histories and 11 pending events at first save. The [retail registration comparison](evidence/session-start-date.md#matching-the-macos-registration-draw)
-  isolates the account draw from the live updates while the retail form
-  is open and checks the account, welcome grant and test assignment.
+  isolates the account draw from the updates that precede the registration
+  callback. It checks the account, welcome grant and test assignment.
+  The [pre-registration updates](evidence/session-start-date.md#live-updates-before-retail-registration)
+  identify the positive-speed frame path and count its activity, file-bank
+  and mission draws. Replaying that interval's world changes remains open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

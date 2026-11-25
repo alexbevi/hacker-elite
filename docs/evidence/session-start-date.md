@@ -2679,16 +2679,37 @@ subsequent type-1, difficulty-1 test assignment carried the separate
 Test Machine link. Neither the records nor the delivery drew randomness.
 The retail profile completed gateway setup and reopened its saved gateway.
 
-The callback began after 18,560 intervening draws, including 13,993
-computer file and log checks while the registration menus were open.
 The standalone diagnostic replayed the isolated registration draw
 immediately after the matched New Game prefix. Its first save and
 reopen preserved the matching account and terms, registered records,
 welcome grant and test assignment. Its welcome message used the
-standalone candidate's cutover date. The intervening retail menu
-time accounts for a later retail welcome date. The comparison covers
-the callback and registration effects using the isolated draw. The
-menu-time simulation falls outside the replay.
+standalone candidate's cutover date.
+
+##### Live updates before retail registration
+
+macOS New Game (`0x100010b00`) sets speed 1 before returning. The app
+frame (`0x100002970`) checks for positive speed and invokes the game update
+via vtable slot `+0x28`, which resolves to `0x1000116d0`. That update
+runs the world, view and interface updates before the app ticks the
+active menu. The world update (`0x10014be20`) advances its clock, then
+applies the strict update threshold before visiting objects and dispatching
+the scheduler. A completed sweep sets the threshold to its date plus two
+game seconds. The game-update positive-speed gate and world-first order
+also appear in Linux `Game::Update` at `0x0805ab80`. These paths were
+checked in macOS revision `1792887617858:2b0e7620:3` and Linux revision
+`1792877132011:57ded7a6:28`.
+
+In the captured macOS session, New Game returned at draw 86,354 and the
+registration callback began after draw 104,914. The 18,560 intervening
+draws contain 10,565 computer log gates and 3,428 file gates in
+`0x1000dadf0`, 2,176 FileBank shuffle requests in `0x1000e0d30`, and
+1,872 draws across 156 calls to the normal sampler at `0x10011ac70`.
+The other 519 include 27 weighted mission choices and 27 ranked Agent
+selections. A separate run of macOS libc `rand()` from seed 123456 matched
+all 104,915 consecutive raw values through the account draw. The replay
+establishes continuity of the retail RNG stream in this capture.
+Per-screen durations and the intervening world changes remain outside
+the standalone replay.
 
 ### Monthly company growth
 
