@@ -330,11 +330,27 @@ all ten appends, the visible and original entries, and both resets. It
 used synthetic computer names to reproduce the recorded pool order and
 compared owner classes and payload presence using synthetic text.
 
-The third retail run used four relays and selected the third relay. Its
-bank had only the lead's bounce. Cleanup drew a replacement source from
-404 locations at `0x100139ad0` and wrote a visible type-1 entry with a
-single-space owner and suspicion 0. The original bounce stayed intact.
-The standalone comparison for that location draw remains open.
+The third run reached the fallback at `0x1000d212c` after choosing a relay
+whose bank held only the lead's bounce. A fourth windowed run reached it
+with three relays and selected the second. The probe read all 404 location
+keys before the draw at `0x100139ad0` and verified the selected address on
+return at `0x1000d2131`. The visible bounce became a type-1 entry with a
+single-space owner, one payload field and suspicion 0. It kept the bounce
+timestamp. The original bounce stayed intact.
+
+The macOS converter `0x10013b010` visits the left branch, node and right
+branch. The Linux x86 route routine `0x080ffab0` calls `GetRandomLocation`
+at `0x08154e50`, whose converter `0x081629e0` visits the node before its
+branches. Standalone uses that Linux order. On the fourth run's captured
+tree, index 105 selected `145.403.94.223` in macOS order and
+`14.754.486.577` in Linux order. Ghidra revisions
+`1792887617858:2b0e7620:31` and `1792877132011:57ded7a6:28`.
+
+The standalone fallback replay supplied the six bounded results and used
+a synthetic host insertion order to put the macOS address at index 105.
+It matched the route, all six log appends, the edited visible entry, the
+preserved original and the final reset. This checks cleanup after source
+selection with the captured relay pool and a projected location pool.
 
 <a id="campaign-personal-mail"></a>
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
