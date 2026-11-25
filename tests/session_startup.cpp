@@ -2470,8 +2470,11 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto address = target->address;
     const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
-    const auto checkAssignment = [&](const SessionState &candidate, const FileBank &oldBank) -> const SessionMission & {
-        const auto found = std::ranges::find(candidate.missions, std::optional<std::uint32_t>{6}, &SessionMission::specialMission);
+    const auto checkAssignment = [&](const SessionState &candidate, const FileBank &oldBank,
+                                     std::uint32_t previous = 0, int copies = 1) -> const SessionMission & {
+        const auto found = std::ranges::find_if(candidate.missions, [&](const auto &mission) {
+            return mission.specialMission == 6 && mission.id != previous;
+        });
         require(found != candidate.missions.end() && found->difficulty == 10 && found->payment == 15000 &&
                     found->contact == "internal@ARC.net" && found->links.size() == 2 && found->links.front() == address &&
                     found->codes.size() == 1 && found->codes.front().address == found->links[1] &&
@@ -2489,8 +2492,8 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
                 "Darwin's delivery account or briefing is incomplete");
         for (int part = 0; part < 9; ++part) {
             const FileData fragment{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
-            require(std::ranges::count_if(bank.entries(), [&](const auto &file) { return file && file->data == fragment; }) == 1,
-                    "Darwin did not deposit the nine encrypted fragments");
+            require(std::ranges::count_if(bank.entries(), [&](const auto &file) { return file && file->data == fragment; }) == copies,
+                    "Darwin did not deposit nine encrypted fragments per assignment");
         }
         require(std::ranges::all_of(oldBank.entries(), [&](const auto &file) {
                     return !file || (bank.find(file->id) && *bank.find(file->id) == *file);
@@ -2559,6 +2562,51 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
                 }) &&
                 crowded.randomSeed == random.state() && crowded.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
             "Darwin changed the account draws or scheduled the other faction's follow-up");
+
+    auto paired = crowded;
+    paired.worldSchedule = schedule;
+    paired = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);
+    auto pairedQueue = std::move(*paired.worldSchedule);
+    paired.worldSchedule.reset();
+    paired.date += 30;
+    const auto repeatSequence = pairedQueue.nextSequence;
+    std::string repeatLogin = "tempaaaa";
+    for (auto i = repeatLogin.size(); i-- > 4;) repeatLogin[i] = static_cast<char>('a' + random.draw(0, 25));
+    const auto repeatDate = paired.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    (void)runPlotScene(content, paired, pairedQueue, {4, 7}, source);
+    const auto repeat = checkAssignment(paired, *crowded.findHost(address)->files, prepared.id, 2);
+    require(paired.missions.size() == crowded.missions.size() + 1 &&
+                std::ranges::find(paired.missions, prepared) != paired.missions.end() &&
+                repeat.links == prepared.links && repeatLogin != login &&
+                repeat.codes == std::vector{SessionCode{factory.address, userIdAccessCode(repeatLogin, "darwin")}} &&
+                paired.findComputer(factory.address)->records.first("Name", login) &&
+                std::ranges::find(paired.codes, prepared.codes.front()) != paired.codes.end() &&
+                paired.randomSeed == random.state() && pairedQueue.nextSequence == repeatSequence + 1 &&
+                std::ranges::all_of(schedule.events, [&](const auto &event) {
+                    return std::ranges::find(pairedQueue.events, event) != pairedQueue.events.end();
+                }) &&
+                std::ranges::any_of(pairedQueue.events, [&](const auto &event) {
+                    return event.plot == PlotScene{4, 2} && event.sequence == repeatSequence && event.date == repeatDate;
+                }),
+            "The second Darwin issue replaced the first grant or deadline");
+    paired.worldSchedule = std::move(pairedQueue);
+    auto reopenedPair = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);
+    require(reopenedPair.sameWorld(paired), "The paired Darwin assignments, grants or deadlines changed on reopen");
+
+    auto &deliveryBank = *std::ranges::find(reopenedPair.hosts, factory.address, &SessionHost::address)->files;
+    for (int part = 0; part < 5; ++part)
+        require(deliveryBank.insert({"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10}).has_value(),
+                "Could not stage a readable fragment to claim one of the paired assignments");
+    const SessionDraft pairedClaim{prepared.contact, "Operation report", formatSessionText(content, "en", prepared.description), {}};
+    require(runPlotReply(content, reopenedPair, pairedClaim.to, pairedClaim).handled &&
+                reopenedPair.account.balance == paired.account.balance + prepared.payment &&
+                reopenedPair.progress->completedObjectives.contains(6) &&
+                std::ranges::find(reopenedPair.missions, prepared) == reopenedPair.missions.end() &&
+                std::ranges::find(reopenedPair.missions, repeat) != reopenedPair.missions.end(),
+            "Darwin did not pay and remove just the first assignment");
+    auto reopenedAward = decodeSessionRecord(encodeSessionRecord(reopenedPair, content), reopenedPair.profile, content);
+    require(runPlotReply(content, reopenedAward, pairedClaim.to, pairedClaim).handled && reopenedAward.sameWorld(reopenedPair),
+            "A repeated Darwin claim changed the saved award or consumed the remaining assignment");
 
     const auto before = world;
     auto assigned = game.prepareWorldUpdate();

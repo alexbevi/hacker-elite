@@ -5015,6 +5015,32 @@ The startup fixture checks fragmented bank growth, existing files, grant
 order, timing and saved reopening. The console fixture covers a replacement
 rule's file and direct delivery assignment.
 
+#### Paired Darwin assignments
+
+Linux Act 4 scene 7 at `0x0814a820` and macOS at `0x100120b70` call
+the Darwin factory on every ARC dispatch. Both give the result directly
+to the Player and queue the common successor. The factories
+(`0x08147130` and `0x100128580`) append the account and nine files.
+Neither scene tests for an existing assignment. The inspected revisions
+are `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe reopened the
+[tied Tracer board save](#tied-tracer-offers-and-expiry) and selected ARC
+alignment before the two saved Act 4 scene 7 deadlines. Both issues
+appended their own assignment, login and nine encrypted fragments.
+Reopening preserved the 18 fragments, both assignments and both Act 4
+scene 2 deadlines. The probe staged five readable copies on the ARC File
+Server and invoked the native reply at `0x1001233e0`. The first assignment
+paid 15,000 credits and Revelation increased by 1.0. A repeated claim
+after reopening preserved the second assignment and the first bulletin
+deadline.
+
+The bundled `world.plot-scene` uses
+`issue_repeatable_credentialed_delivery` for direct issues with the
+existing `org.hackerelite.base:plot.darwin.*` catalog entries. The
+campaign startup check follows both issues through reopening and checks
+first-assignment settlement and repeat claim handling.
+
 <a id="darwin-delivery-reply"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARC`
 `0x08151e90` requires act 4, faction -1 and a body match against

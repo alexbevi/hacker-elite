@@ -321,9 +321,10 @@ and [test-selection policy](TESTING.md).
   run address to settle objective 1. Scene 13 removes an unaccepted offer.
   Both outcomes advance Faith and schedule the scene 4 bulletin.
   [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin and its
-  encrypted LAN fragments to ARC allies. Other faction paths advance Revelation.
+  encrypted LAN fragments to ARC allies. A repeat dispatch preserves both
+  grants, fragment sets and deadlines. Other faction paths advance Revelation.
   The [Darwin delivery reply](content/mail.md#darwin-delivery-reply) settles
-  the saved assignment and queues the scene 10 bulletin.
+  the first saved assignment and queues the scene 10 bulletin.
   [Act 4 scene 2](content/sessions.md#arunmors-controlled-test) issues
   objective 2 from the existing Arunmor File Server and queues its deadlines.
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,

@@ -1079,10 +1079,11 @@ compatibility notice. Zero total sends a retry and leaves the assignment open.
 
 A positive total sends a personalized confirmation with the counted Gq
 before settlement. The rule records `darwin-resolved`, adds one level to known
-Revelation per full 45 Gq, settles active objective 6 at its saved payment and
-difficulty, and queues Act 4 scene 10 after one draw of 2 to 7 hours. The
-assignment pays in full even below 45 Gq. The bank and other deadlines are
-preserved. A repeated claim after resolution produces no additional effects.
+Revelation per full 45 Gq, settles the first active objective 6 at its saved
+payment and difficulty, and queues Act 4 scene 10 after one draw of 2 to 7
+hours. The assignment pays in full even below 45 Gq. The bank and other
+deadlines are preserved. After resolution a repeated claim leaves any
+remaining Darwin assignment and the first award intact.
 
 `plot-reply-v18` inherits version 17 and adds
 `campaign_data_notice(sender, sender_key, subject_key, body_key, units)`.

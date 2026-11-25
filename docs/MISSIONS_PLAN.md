@@ -18,7 +18,9 @@ and [financial missions](evidence/financial-missions.md).
   [login collision check](evidence/ordinary-missions.md#campaign-delivery-account-name-collisions)
   covers repeated File Server names. The
   [paired raid check](evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery)
-  follows the first award and renewed outbreak through reopening. Verify the
+  follows the first award and renewed outbreak through reopening.
+  [Paired Darwin assignments](evidence/ordinary-missions.md#paired-darwin-assignments)
+  preserve both grants through the first claim and reload. Verify the
   remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

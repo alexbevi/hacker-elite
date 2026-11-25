@@ -675,6 +675,8 @@ both sites and includes the issued login and password.
 The Darwin LAN receives nine type-1 fragments numbered 0 through 8, using
 the first four bytes of its company name as the filename prefix. Each occupies
 10 Gq and has encryption 5, compression 0, version 1.0 and software type 0.
+A repeat dispatch appends an assignment, a login record and another nine
+fragments. Each issue queues its own scene 2 deadline.
 The bank grows by one fragment's size when there is no contiguous placement.
 A missing LAN sends two compatibility notices before any file, account or
 deadline work.
@@ -695,7 +697,10 @@ Scene 2 prepares the [Arunmor assignment](#arunmors-controlled-test).
 | `deposit_mission_data(address, title, size, encryption)` | Put a nonzero-size data file in the existing computer bank, growing by the file size only when placement needs it. The file uses type 1, compression 0, version 1.0 and software type 0. |
 | `assign_special_data_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password)` | Give a direct assignment linking the collection site and the verified File Server, with the code for the latter. The briefing receives `contact`, `computer`, `target`, `source_computer`, `source`, `login` and `password`. |
 
-[Native Darwin scene and factory](../evidence/ordinary-missions.md#darwin-assignment)
+The base rule uses the repeatable credentialed delivery host with an
+empty overview to issue each assignment directly to the Player.
+[Native Darwin scene and factory](../evidence/ordinary-missions.md#darwin-assignment).
+[Paired Darwin assignments](../evidence/ordinary-missions.md#paired-darwin-assignments).
 
 ### Arunmor's controlled test
 

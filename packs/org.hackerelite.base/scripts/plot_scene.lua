@@ -346,8 +346,8 @@ local function issue_darwin(date)
             host.deposit_mission_data(target, company:sub(1, 4) .. "-DARWIN " .. index .. ".dat", 10, 5)
         end
         local darwin = "org.hackerelite.base:plot.darwin."
-        host.assign_special_data_delivery(6, 10, 15000, "internal@ARC.net", darwin .. "employer",
-            darwin .. "assignment", darwin .. "briefing", target, source, login, password)
+        host.issue_repeatable_credentialed_delivery(6, 10, 15000, "internal@ARC.net", darwin .. "employer",
+            darwin .. "assignment", darwin .. "briefing", target, source, login, password, "", 0, 0)
     else
         host.campaign_state_set("darwin-resolved", 1)
         local revelation = host.campaign_program_version("revelation")
