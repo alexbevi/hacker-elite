@@ -357,6 +357,8 @@ allies and advances Revelation for other players. The [delivery reply](content/m
 settles objective 6 from the saved delivery bank. Both paths can publish the
 scene 10 bulletin. The [Darwin delivery check](evidence/ordinary-missions.md#darwin-delivery-reply)
 downloads, decrypts and uploads five issued fragments before claiming payment.
+The [windowed retail Darwin check](evidence/ordinary-missions.md#macos-darwin-issue-and-settlement)
+verifies the grant, counted fragments, one-time payment and saved bulletin.
 [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,

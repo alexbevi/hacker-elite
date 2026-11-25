@@ -4201,6 +4201,28 @@ both the remote Files and gateway Memory panes to reach the fragments.
 Its 50 Gq claim earns the saved payment and raises Revelation by one.
 Reopening preserves the paid session.
 
+#### macOS Darwin issue and settlement
+
+Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3` opened
+the [saved Act 4 checkpoint](#macos-tracer-on-a-full-file-server) with
+the faction set to ARC for the probe. The scheduler dispatched scene 7
+at `0x100120b70`. Its factory (`0x100128580`) placed nine 10 Gq files
+at encryption level 5 on the Darwin LAN. The assigned payment and
+ceiling were both 15,000 credits at difficulty 10. Scene 2 remained
+scheduled after the four-day advance and hour draw.
+
+The probe staged copies in the ARC File Server using the native bank
+routines and invoked the reply handler (`0x1001233e0`). An
+encrypted-only submission produced a retry and left the assignment open.
+The saved delivery held that encrypted copy, five readable indices and a
+readable duplicate. After reload, the confirmation from `0x100123bf0`
+reported 50 Gq and the bank retained all seven files. The claim raised
+Revelation by 1.0, paid 15,000 credits, set objective 6 and removed the
+assignment. A second reply was consumed without another payment, notice
+or deadline. Reload kept the award and the scene 10 deadline, which
+dispatched one type-0 bulletin through `0x1001211b0`. The standalone
+main-server check above covers the player-operated transfer and decryption.
+
 <a id="arunmor-controlled-test"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene2`
 `0x0814ac80` calls `GenerateMission_TakeMeToYourLeader` `0x08148520`.
