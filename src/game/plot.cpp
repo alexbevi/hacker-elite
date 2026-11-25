@@ -409,6 +409,7 @@ struct PlotHosts {
     bool campaignTraceEvidence = false;
     bool campaignDeliveryReceipt = false;
     bool completedSpecialWithdrawal = false;
+    bool repeatableSpecialAssignments = false;
     std::optional<PlotReplyScope> replyScope{};
     bool *deferredReply = nullptr;
     bool *continueReply = nullptr;
@@ -828,14 +829,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     return offer.mission.specialMission == number;
                 });
             };
+            enum class AssignmentMode { Unique, Repeatable };
             const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](
-                    std::span<const ScriptValue> args, MessageArguments employerArgs = {}, MessageArguments briefArgs = {}) {
+                    std::span<const ScriptValue> args, MessageArguments employerArgs = {}, MessageArguments briefArgs = {},
+                    AssignmentMode mode = AssignmentMode::Unique) {
                 const auto number = specialNumber(args[0]);
                 const auto difficulty = integer(args[1]);
                 const auto &contact = std::get<std::string>(args[3]);
-                require(candidate.progress && !finished(number) && candidate.missionBoard &&
-                            candidate.missionBoard->nextMissionId <= UINT32_MAX &&
-                            findSpecial(number) == candidate.missions.end() && findOffer(number) == candidate.missionBoard->offers.end() &&
+                require(candidate.progress && candidate.missionBoard && candidate.missionBoard->nextMissionId <= UINT32_MAX &&
+                            (mode == AssignmentMode::Repeatable ||
+                                (!finished(number) && findSpecial(number) == candidate.missions.end())) &&
+                            findOffer(number) == candidate.missionBoard->offers.end() &&
                             difficulty >= 0 && difficulty <= 65535 &&
                             !contact.empty() && contact.size() <= 127,
                         "Cannot issue this special objective");
@@ -862,13 +866,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto position = std::ranges::find_if(offers, [&](const auto &offer) { return offer.date < candidate.date; });
                 offers.insert(position, {std::move(mission), candidate.date, sceneText(overview, 16383), minimum, acceptance});
             };
-            const auto assignSpecial = [&, newSpecial](auto args, MessageArguments details) -> ScriptValue {
+            const auto assignSpecial = [&, newSpecial](auto args, MessageArguments details,
+                    AssignmentMode mode = AssignmentMode::Unique) -> ScriptValue {
                 require(candidate.missions.size() < 256, "Special assignment list is full");
-                candidate.missions.push_back(newSpecial(args, {}, std::move(details)));
+                candidate.missions.push_back(newSpecial(args, {}, std::move(details), mode));
                 return {};
             };
             hosts.push_back({"assign_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
                     [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}); }});
+            if (capabilities.repeatableSpecialAssignments) {
+                hosts.push_back({"assign_repeatable_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
+                        [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}, AssignmentMode::Repeatable); }});
+            }
             if (capabilities.sceneLaunchPreparation) {
                 hosts.push_back({"assign_special_for_player", {Integer, Integer, Integer, String, String, String, String}, Nil,
                         [&, assignSpecial](auto args) -> ScriptValue {
@@ -1088,15 +1097,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.randomSeed = settled.randomSeed;
             random = SessionRandom(candidate.randomSeed);
         };
-        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
-                [pendingSpecial, settleSpecial](auto args) -> ScriptValue {
-            const auto *assignment = pendingSpecial(args[0]);
+        const auto completeSpecial = [specialAssignment, settleSpecial](auto args, bool includeCompleted) -> ScriptValue {
+            const auto *assignment = specialAssignment(args[0], includeCompleted);
             if (!assignment) return false;
             const auto difficulty = static_cast<std::int32_t>(assignment->difficulty);
             const auto moralScore = std::get<bool>(args[1]) ? -difficulty : difficulty;
             settleSpecial(*assignment, {assignment->payment, difficulty, moralScore}, args[2]);
             return true;
-        }});
+        };
+        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
+                [completeSpecial](auto args) -> ScriptValue { return completeSpecial(args, false); }});
+        if (capabilities.repeatableSpecialAssignments) {
+            hosts.push_back({"complete_repeatable_special", {Integer, Boolean, String}, Boolean,
+                    [completeSpecial](auto args) -> ScriptValue { return completeSpecial(args, true); }});
+        }
         if (const auto *claim = capabilities.deliveryClaim ? &*capabilities.deliveryClaim : nullptr) {
             const auto description = [&, claim](const SessionMission &assignment) {
                 const auto wording = std::ranges::find(claim->draft.claims, assignment.id, &MissionClaim::mission);
@@ -2453,6 +2467,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
                                      .campaignDataNotice = dataNotice, .campaignTraceEvidence = traceEvidence,
                                      .campaignDeliveryReceipt = deliveryReceipt,
                                      .completedSpecialWithdrawal = completedSpecialWithdrawal,
+                                     .repeatableSpecialAssignments = selected.requirements.contains("repeatable-special-v1"),
                                      .replyScope = orderedAssignments ? std::optional(scope) : std::nullopt,
                                      .deferredReply = controlsRouting ? &deferred : nullptr,
                                      .continueReply = acceptsCampaignProgram ? &continueReply : nullptr},

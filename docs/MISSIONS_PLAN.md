@@ -420,8 +420,11 @@ checks both reports and their successors through reload for each faction.
 An [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
 issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
 missing, the welcome, credit and compatibility notices precede ordinary mail
-evaluation. An ARC reply after a successful launch settles objective 5. An
-eligible reply to Arunmor pays for the executable and records objective 0.
+evaluation. The [repeated recruitment comparison](evidence/ordinary-missions.md#repeated-maiden-flight-recruitment-and-settlement)
+checks two assignments and payments against one objective bit through reopen.
+An ARC reply after a successful launch settles the first objective 5
+assignment. An eligible reply to Arunmor pays for the executable and records
+objective 0.
 Both paths save the faction and queue Act 3.
 The [windowed retail branch check](evidence/ordinary-missions.md#macos-maiden-flight-and-the-arunmor-counteroffer)
 verifies both payments, the recorded faction, the retained deadlines and

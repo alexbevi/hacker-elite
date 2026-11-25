@@ -576,6 +576,36 @@ through the public relay, and Console RUN shuts down the target and disconnects.
 After reopening the infected save, the check claims payment through mail and
 reopens the settled result with both earlier deadlines still queued.
 
+#### Repeated Maiden Flight recruitment and settlement
+
+The Act 2 scene 1 branch at Linux `0x08151e90` issues Maiden Flight
+whenever the named target exists. `Agent::GiveMission` at `0x08101cf0`
+appends the new assignment. `PlayerCompletesSpecialMission` at
+`0x0814e6d0` pays and removes the first matching description, then records
+the objective bit. Its scan also runs when that bit is already set.
+On macOS the corresponding entry points are `0x1001233e0`,
+`0x1000ce960` and `0x100122a20`. Revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe replied to ARC after each of two scheduled
+[inquiry home closures](#repeated-inquiry-home-closure). The second
+contact appended another objective 5 with the same terms. Each contact
+granted its own welcome, Revelation attachment, donation and two-minute
+counteroffer. Both launch deadlines and both assignments survived reopening.
+The probe staged a positive infection at Arunmor. The first claim removed
+the earlier assignment. After a reload, the second counteroffer returned
+the campaign to scene 3 while objective 5 was already complete. The next
+claim paid for the remaining assignment. Both claims credited 10,000,
+changed Uplink and Neuromancer by +6 and −6, and kept one objective bit.
+The two Act 3 deadlines and empty assignment list survived reopening.
+
+The base `world.plot-reply` rule uses the repeatable assignment hosts for
+objective 5. Body 132 keeps distinct IDs in order when Player assignments
+share a number. The campaign startup check follows the repeated closure
+and both routed claims across record round trips. The custom contact check
+pays two different saved rewards in insertion order for one completed
+objective. The codec check retains older-body and duplicate-ID validation.
+
 #### macOS Maiden Flight and the Arunmor counteroffer
 
 A windowed macOS 1.6.9 probe used `/macOS/Uplink` revision

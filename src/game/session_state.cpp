@@ -799,8 +799,7 @@ void SessionState::validate(const ContentSet &content) const {
         if (mission.allDeletionCategory)
             require(mission.type == 2 && mission.data == "ALL" && text(*mission.allDeletionCategory, 63));
         if (mission.type == 0) {
-            require(allowsSpecial && missionBoard && mission.specialMission &&
-                    specialMissions.insert(*mission.specialMission).second && !mission.contact.empty() &&
+            require(allowsSpecial && missionBoard && mission.specialMission && !mission.contact.empty() &&
                     mission.data.empty() && mission.displayFile.empty());
         } else if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
@@ -858,7 +857,10 @@ void SessionState::validate(const ContentSet &content) const {
                 if (*answer)
                     display(**answer);
     };
-    for (const auto &mission : missions) missionFields(mission, true);
+    for (const auto &mission : missions) {
+        missionFields(mission, true);
+        if (mission.specialMission) specialMissions.insert(*mission.specialMission);
+    }
     std::set<std::uint32_t> npcMissionIds;
     if (npcWorld) {
         require(population && npcWorld->people.size() == population->people.size());
@@ -912,6 +914,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(offer.date && offer.minimumRating >= 0 && offer.minimumRating <= 65535 &&
                     offer.acceptRating >= -1 && offer.acceptRating <= 65535 && !claims.contains(offer.mission.id));
             missionFields(offer.mission, true);
+            require(!offer.mission.specialMission || specialMissions.insert(*offer.mission.specialMission).second);
             display(offer.publicDetails);
         }
         for (const auto id : ids) require(id < missionBoard->nextMissionId);

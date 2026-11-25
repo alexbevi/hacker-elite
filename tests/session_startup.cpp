@@ -3667,6 +3667,90 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
     verifyArunmorSubmission(game, content, storage, reader, issuedId);
 }
 
+void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, const SessionDraft &reply) {
+    const auto readAssignments = [&] {
+        std::vector<std::uint32_t> ids;
+        for (const auto &mission : world.missions)
+            if (mission.specialMission == 5) ids.push_back(mission.id);
+        return ids;
+    };
+    const auto firstAssignments = readAssignments();
+    require(firstAssignments.size() == 1, "The first Maiden Flight assignment is missing");
+    const auto firstLaunch = campaignEvent(world, {2, 2});
+    const auto firstCounteroffer = campaignEvent(world, {2, 3});
+    const auto secondClosure = firstCounteroffer.date + 3600;
+    world.worldSchedule->insertPlotScene(secondClosure, {2, 1});
+    const auto dispatch = [&](std::uint32_t deadline, PlotScene scene) {
+        world.date = deadline + 1;
+        auto schedule = std::move(*world.worldSchedule);
+        world.worldSchedule.reset();
+        const auto ready = schedule.detachDue(world.date);
+        require(std::ranges::any_of(ready, [&](const auto &event) { return event.plot == scene && event.date == deadline; }),
+                "The repeated Maiden Flight fixture lost a due scene");
+        (void)runPlotScene(content, world, schedule, scene, {});
+        world.worldSchedule = std::move(schedule);
+    };
+    dispatch(firstCounteroffer.date, {2, 3});
+    dispatch(secondClosure, {2, 1});
+
+    SessionMail mail(content);
+    const auto submit = [&] {
+        auto queued = mail.prepareSend(world, reply, "en");
+        require(queued.outcome == MailAdmission::Queued, "Cannot queue a repeated Maiden Flight reply");
+        const auto queuedId = queued.state.mail->pending.back().id;
+        world = mail.prepare(queued.state).state;
+        require(std::ranges::none_of(world.mail->pending, [queuedId](const auto &item) { return item.id == queuedId; }),
+                "A repeated Maiden Flight reply was left pending");
+    };
+    const auto reopen = [&] {
+        auto restored = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
+        require(restored.sameWorld(world), "Repeated Maiden Flight state changed on reopen");
+        world = std::move(restored);
+    };
+    const auto before = world;
+    submit();
+    const auto both = readAssignments();
+    const auto counteroffer = campaignEvent(world, {2, 3});
+    require(world.plotPhase == PlotScene{2, 2} && both.size() == 2 &&
+                both.front() == firstAssignments.front() && both.back() == before.missionBoard->nextMissionId &&
+                world.account.balance == before.account.balance + 10000 &&
+                world.messages.size() == before.messages.size() + 1 &&
+                world.messages.back().subject.key == "org.hackerelite.base:plot.maiden-flight.welcome-subject" &&
+                world.messages.back().attachment == FileData{"Revelation", 2, 3, 0, 0, 1.0f, 10} &&
+                counteroffer.date == world.date + 120 &&
+                std::ranges::find(world.worldSchedule->events, firstLaunch) != world.worldSchedule->events.end(),
+            "The second ARC contact did not append an independent assignment and counteroffer");
+    reopen();
+
+    const auto arunmor = std::ranges::find(world.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+    require(arunmor != world.companyWorld->computers.end() && arunmor->revelationVersion == 0.0f,
+            "The repeated Maiden Flight fixture requires a clean target");
+    arunmor->revelationVersion = 1.0f;
+    arunmor->revelationDate = world.date;
+    world.plotInfections->push_back(arunmor->address);
+    const auto settle = [&](const std::vector<std::uint32_t> &remaining) {
+        const auto prior = world;
+        const auto sequence = world.worldSchedule->nextSequence;
+        submit();
+        const auto event = std::ranges::find(world.worldSchedule->events, sequence, &WorldEvent::sequence);
+        require(readAssignments() == remaining && world.progress->completedObjectives.contains(5) &&
+                    world.account.balance == prior.account.balance + 10000 &&
+                    world.mail->uplinkScore == prior.mail->uplinkScore + 6 &&
+                    world.mail->neuromancerScore == prior.mail->neuromancerScore - 6 &&
+                    world.plotPhase == PlotScene{2, 4} && event != world.worldSchedule->events.end() &&
+                    event->plot == PlotScene{3, 1} && event->date >= world.date + 2 * 3600 && event->date <= world.date + 7 * 3600,
+                "The ARC claim did not pay and remove only the first matching assignment");
+        return *event;
+    };
+    const auto firstIncident = settle({both.back()});
+    reopen();
+    dispatch(counteroffer.date, {2, 3});
+    settle({});
+    require(std::ranges::find(world.worldSchedule->events, firstIncident) != world.worldSchedule->events.end(),
+            "The second payment replaced the first Act 3 deadline");
+    reopen();
+}
+
 void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
@@ -3751,6 +3835,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
     selectPlotSceneDispatch(content, *restored.worldSchedule);
     require(restored.sameWorld(world) && campaignEvent(restored, {2, 3}) == deadline,
             "The Maiden Flight delivery or counteroffer deadline changed on reload");
+    verifyRepeatedMaidenFlight(content, restored, reply);
     verifyArcSettlement(content, reader, restored, program);
 
     world.date = deadline.date;

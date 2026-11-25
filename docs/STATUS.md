@@ -284,7 +284,9 @@ and [test-selection policy](TESTING.md).
   scene 2. A second closure repeats those effects and retains a separate
   scene 2 deadline. The [Maiden Flight reply](content/mail.md#maiden-flight-contact-and-counteroffer)
   delivers the program, deposit, assignment and two-minute deadline for
-  Arunmor's counteroffer. A missing target triggers the program, deposit and
+  Arunmor's counteroffer. Repeat recruitment preserves each assignment and
+  deadline. ARC can pay each assignment when a positive infection and eligible
+  reply phase permit it. A missing target triggers the program, deposit and
   two compatibility notices before ordinary claim evaluation. An eligible
   Arunmor reply pays the reward, copies the attached version into Faith,
   records objective 0 and schedules Act 3.

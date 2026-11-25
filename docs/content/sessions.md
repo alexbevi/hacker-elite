@@ -312,12 +312,13 @@ so a side assignment can leave the phase unchanged. Earlier providers keep
 their existing dispatch behavior. Runtime v399 records the host changes.
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
-Player assignment. Only one assignment per number is valid. Earlier bodies
-have no such assignments. A completed objective is recorded in
-[session progress](#current-progress-storage) and no longer needs the type-0
-record. Providers with `special-objectives-v1` can use any unsigned 32-bit
-objective ID in the assignment, offer, completion, expiry and Agent Directory
-hosts. Earlier providers retain IDs 0 through 31. Runtime v420 adds the wider
+Player assignment. Body 132 permits distinct Player assignment IDs to share
+that number. Bodies 104 through 131 allow one row per objective. Board
+offers each reserve a unique special objective across the board and active assignments.
+[Session progress](#current-progress-storage) records completion history
+independently of the ordered mission list. Providers with
+`special-objectives-v1` can use any unsigned 32-bit objective ID in the
+assignment, offer, completion, expiry and Agent Directory hosts. Earlier providers retain IDs 0 through 31. Runtime v420 adds the wider
 range.
 [Native settlement](../evidence/ordinary-missions.md#special-assignment-settlement)
 
@@ -327,12 +328,11 @@ its completion history. [Campaign abandonment](mission-contact.md#campaign-assig
 ### Scheduled campaign expiry
 
 `plot-scene-v14` inherits version 13 and adds
-`expire_special(number) -> boolean`. It removes the active Player assignment
-for that objective number and returns true. An absent assignment returns
-false, including when the objective was already completed or is still on
-the board. The operation keeps payment, ratings, notices, grants and the
-completion mask intact. A scene can publish its own consequences alongside
-the removal. Manual Abandon uses its existing failure rule.
+`expire_special(number) -> boolean`. It removes the first active Player
+assignment with that objective number and returns true. The host returns
+false if no match is assigned. The operation keeps payment, ratings,
+notices, grants and the completion mask intact. A scene can publish its
+own consequences alongside the removal. Manual Abandon uses its existing failure rule.
 
 The selected scene chooses the deadline through `schedule_scene` and uses
 the ordinary scheduler's strictly due dispatch. A rejected scene keeps the
@@ -2208,7 +2208,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 131. Body 131 retains
+conversion accepts bodies 1 through 132. Body 132 retains
+[repeated special assignments](#special-assignments). Body 131 retains
 [additional report entries](#publishing-the-program-version-report).
 Body 130 keeps the
 [last infection date after recovery](#saved-revelation-observations).

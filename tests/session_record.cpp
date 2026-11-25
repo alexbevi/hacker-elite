@@ -3425,6 +3425,17 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     bad["state"]["mission_board"]["next_mission_id"] = state.missionBoard->nextMissionId + 1;
     bad["state"]["missions"].push_back(std::move(duplicate));
     rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    auto repeated = state;
+    auto second = mission;
+    second.id = static_cast<std::uint32_t>(repeated.missionBoard->nextMissionId++);
+    repeated.missions.push_back(std::move(second));
+    const auto repeatRecord = encodeSessionRecord(repeated, content);
+    auto repeatBody = Json::parse(repeatRecord.begin() + 8, repeatRecord.end() - 4);
+    require(repeatBody["version"] == 132 &&
+                decodeSessionRecord(repeatRecord, state.profile, content).sameWorld(repeated),
+            "Body 132 lost the order or identity of repeated special assignments");
+    repeatBody["state"]["missions"].back()["id"] = mission.id;
+    rejects([&] { decodeSessionRecord(wireFrame(repeatBody), state.profile, content); }, SessionRecordCode::InvalidFields);
 
     const auto offered = SessionMissionOffer{mission, state.date, mission.description, 2, 3};
     state.missions.erase(state.missions.begin());

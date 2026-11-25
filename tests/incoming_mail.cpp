@@ -107,6 +107,20 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.campaignState.get("org.example.flow", "site-visited") == -4 &&
                 resumed.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey) == 1,
             "A verified report did not settle with the reward chosen by the pack");
+    auto repeat = resumed;
+    const auto apply = [&](std::string body) {
+        return runPlotReply(selected, repeat, contact, {contact, "Survey", std::move(body), {}}).handled;
+    };
+    require(apply("Request two more surveys") && repeat.missions.size() == resumed.missions.size() + 2 &&
+                repeat.missions.back().payment == 41,
+            "The replacement contact could not repeat its completed objective");
+    require(apply("Complete one more survey") && repeat.account.balance == resumed.account.balance + 31 &&
+                repeat.missions.size() == resumed.missions.size() + 1 && repeat.missions.back().payment == 41,
+            "The replacement contact did not pay the earliest assignment");
+    require(apply("Complete one more survey") && repeat.account.balance == resumed.account.balance + 72 &&
+                repeat.missions == resumed.missions && repeat.progress == resumed.progress && !apply("Complete one more survey"),
+            "The replacement contact did not pay both distinct assignments exactly once");
+
     resumed.uplinkRating = 6;
     resumed.mail->uplinkScore = 89;
     const auto settled = resumed;

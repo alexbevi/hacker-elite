@@ -962,6 +962,20 @@ scene also needs the named Arunmor Internal Services computer to issue objective
 completion. It grants no links or codes. On success the reply advances the
 phase to Act 2 scene 2 and queues scene 3 for two minutes later. The reply
 leaves the current faction and the existing scene 2 deadline intact.
+A repeated home closure can restore scene 1 while the first assignment is
+active. The next ARC reply issues another welcome, deposit, assignment
+and counteroffer deadline.
+
+`repeatable-special-v1` extends `plot-reply-v22` in runtime v452.
+
+| Host | Result |
+| --- | --- |
+| `assign_repeatable_special(number, difficulty, payment, contact, employer_key, description_key, details_key) -> nil` | Append a Player assignment with its own ID and the given terms. An earlier assignment or recorded completion for the number still permits issue. A board offer for the same objective conflicts with the new assignment. |
+| `complete_repeatable_special(number, arc, receipt_key) -> boolean` | Pay and remove the first active assignment in list order, even when completion is already recorded. Use its saved terms, the selected balance and rating rules and the same score direction as `complete_special`. Return false if none is assigned. |
+
+The earlier hosts keep their one-assignment and completion gates. The default
+reply uses the repeatable hosts for Maiden Flight. The [save format](sessions.md#special-assignments)
+keeps the ordered assignments and shared completion history.
 
 A missing Arunmor computer triggers the welcome, credit and both compatibility
 notices before passing the same message to ordinary mission evaluation through
@@ -972,16 +986,17 @@ scene qualifies when it carries a type-2 executable named exactly `Revelation`.
 Arunmor adopts its version for Faith, deposits the payment, adds 10 to each
 of the Player's Uplink and Neuromancer scores, and sends an acknowledgement.
 The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
-and schedules `(3, 1)` after one draw of 0 to 11 hours. Objective 5 remains
-assigned until the scene's expiry check. A missing or mismatched attachment
-falls through to ordinary delivery without these effects.
+and schedules `(3, 1)` after one draw of 0 to 11 hours. Each dispatch of that
+scene can expire one pending objective 5 assignment. A missing or
+mismatched attachment falls through to ordinary delivery.
 After a successful purchase, the same message can also settle a matching
 ordinary claim. The acknowledgement precedes that claim's reply.
 
 In scenes 2 and 3, any Player reply to ARC checks the named Arunmor computer.
 A clean target leaves the assignment active. A missing target produces a
-compatibility notice. A positive infection settles an active objective 5 at
-its saved payment and difficulty. Difficulty raises the Uplink score and
+compatibility notice. A positive infection settles the first active objective
+5 assignment at its saved payment and difficulty. A later claim in an eligible
+phase can settle the next assignment. Difficulty raises the Uplink score and
 lowers the Neuromancer score. ARC acknowledges a positive target even if the
 assignment is absent. In both positive cases the reply selects ARC, advances
 to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after

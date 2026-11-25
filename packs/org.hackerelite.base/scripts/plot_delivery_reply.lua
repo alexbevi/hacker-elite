@@ -81,7 +81,7 @@ local function start_maiden_flight(date)
         host.continue_reply()
         return false
     end
-    host.assign_special(5, 6, 10000, arc, maiden .. "employer", maiden .. "assignment", maiden .. "briefing")
+    host.assign_repeatable_special(5, 6, 10000, arc, maiden .. "employer", maiden .. "assignment", maiden .. "briefing")
     host.set_campaign_phase(2, 2)
     host.schedule_scene(date + 120, 2, 3)
     return true
@@ -92,7 +92,7 @@ local function finish_maiden_flight(date)
     if target == "" then
         host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
     elseif host.campaign_infection_version(target) > 0 then
-        host.complete_special(5, true, maiden .. "donation")
+        host.complete_repeatable_special(5, true, maiden .. "donation")
         host.notice(0, arc, inquiry .. "arc-sender", maiden .. "arc-accepted", maiden .. "arc-thanks")
         host.set_campaign_faction("arc")
         host.set_campaign_phase(2, 4)

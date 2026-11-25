@@ -343,6 +343,12 @@ Json missionJson(const SessionMission &mission) {
     if (mission.npcPriority) result["npc_priority"] = true;
     return result;
 }
+bool repeatedSpecialAssignments(std::span<const SessionMission> missions) {
+    std::set<std::uint32_t> objectives;
+    return std::ranges::any_of(missions, [&](const auto &mission) {
+        return mission.specialMission && !objectives.insert(*mission.specialMission).second;
+    });
+}
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
     require((kind == 0 && version >= 104) || kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
@@ -1764,6 +1770,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
     result.messages = array(value.at("messages"), [version](const Json &item) { return messageValue(item, version); });
     result.missions = array(value.at("missions"), [version](const Json &item) { return missionValue(item, version); });
+    require(version >= 132 || !repeatedSpecialAssignments(result.missions));
     if (version >= 8 && !value.at("mission_board").is_null()) result.missionBoard = boardValue(value.at("mission_board"), version);
     const auto &draft = value.at("draft");
     result.draft = draftValue(draft, version);
@@ -1982,6 +1989,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
             version = 130;
         if (value.additionalCampaignVersionReportEntries) version = 131;
+        if (repeatedSpecialAssignments(value.missions)) version = 132;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2004,7 +2012,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 131))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 132))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

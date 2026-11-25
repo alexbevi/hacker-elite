@@ -55,7 +55,7 @@ def fixtures(root, base):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(('plot-reply-v22', 'messageformat-v1', 'campaign-state-v1'))
+    manifest['requires'].extend(('plot-reply-v22', 'messageformat-v1', 'campaign-state-v1', 'repeatable-special-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
@@ -79,6 +79,17 @@ def fixtures(root, base):
                 "org.example.flow:objective", "org.example.flow:brief")
             host.schedule_scene(date + 600, 30, 1)
             return true
+        end
+        if body == "Request two more surveys" then
+            for _, payment in ipairs({31, 41}) do
+                host.assign_repeatable_special(17, 5, payment, recipient, "org.example.flow:employer",
+                    "org.example.flow:objective", "org.example.flow:brief")
+            end
+            return true
+        end
+        if body == "Complete one more survey" then
+            assert(not host.complete_special(17, false, "org.example.flow:receipt"))
+            return host.complete_repeatable_special(17, false, "org.example.flow:receipt")
         end
         if body == "Verified survey: Survey the relay" then
             if host.reply_scope(17) ~= "assignment" then return false end
