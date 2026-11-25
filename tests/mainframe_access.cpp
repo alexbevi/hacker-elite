@@ -653,6 +653,13 @@ void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMissi
 void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     std::optional<SessionMission> research;
     auto &game = f.session;
+    constexpr auto pageLess = 14u;
+    if (f.custom && !restore && !f.research) {
+        auto &computers = game.state()->companyWorld->computers;
+        auto &lan = *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
+        lan.nodes.insert(lan.nodes.end() - 1, {pageLess, LanNodeKind::FileServer, 590, 290, 2});
+        lan.links.push_back({15, pageLess, 3});
+    }
     if (f.research) {
         auto &world = *game.state();
         for (auto &event : world.worldSchedule->events) {
@@ -804,11 +811,56 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     if (f.custom) {
         t.click(t.menu(1)); t.frames(2);
         require(!t.desktop.buttons().get("logscreen_maintitle"), "Read-only LAN access opened Logs");
+        t.click(t.menu(0)); t.frames(10);
+        const auto row = t.button("fileserverscreen_file 0");
+        const auto bounds = t.button("fileserverscreen_filenametitle")->bounds;
+        const auto headerInk = [&] {
+            t.desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+            require(bool(pixels), "Could not read the Files header");
+            unsigned count = 0;
+            for (int y = bounds.y; y < bounds.y + bounds.h; ++y) {
+                for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
+                    SDL_Color color{};
+                    require(SDL_ReadSurfacePixel(pixels.get(), x, y, &color.r, &color.g, &color.b, &color.a),
+                            "Could not sample the Files header");
+                    if (color.r > 200 && color.g > 200 && color.b > 200) ++count;
+                }
+            }
+            return count;
+        };
+        const auto header = headerInk();
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(pageLess)); t.click("lan_connect");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
+                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles),
+                "A page-less File Server inherited another node's Files grant");
+        t.click("lan_title");
+        auto &state = *game.state();
+        state.speed = 1;
+        const auto overdue = state.date - 1;
+        std::erase_if(state.worldSchedule->events, [](const auto &event) {
+            return event.kind == WorldEventKind::OfferExpiry;
+        });
+        state.worldSchedule->insert(WorldEventKind::OfferExpiry, overdue);
+        state.worldNextUpdate = overdue;
+        t.frame();
+        require(state.worldNextUpdate > overdue &&
+                    std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
+                        return event.kind == WorldEventKind::OfferExpiry && event.date == overdue;
+                    }), "A retained Files page blocked an unrelated world update at " +
+                        std::to_string(state.date) + " with cursor " + std::to_string(state.worldNextUpdate));
+        require(header > 0 && headerInk() == header, "A page-less File Server blanked the retained Files view");
+        const auto beforeRow = logs->entries().size();
+        t.click(row->id());
+        require(t.desktop.buttons().contains(row) && logs->entries().size() == beforeRow,
+                "A retained file row used revoked access");
         t.click("hud_lanview");
         t.click("lansystem 7"); t.click("lan_connect");
         require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical && !game.remoteIdentity() &&
-                !t.desktop.buttons().get(t.menu(0)) && !game.permitsRemote(RemoteOperation::ListFiles),
-                "A hub inherited the main-server menu or authority");
+                !t.desktop.buttons().contains(row) && !game.permitsRemote(RemoteOperation::ListFiles),
+                "A hub inherited the retained Files page or authority");
         t.click("worldmap_connect"); t.frames(10);
     } else {
         t.click(t.menu(1)); t.frames(10);

@@ -3682,6 +3682,20 @@ page. The active LAN node was still 14 after the transition.
 A different captured kind-7 node would need its own entry page,
 permission checks and return destination established.
 
+A second windowed macOS 1.6.9 probe opened the borrowed Files page, set a
+test principal at level 1 and connected to a staged kind-7 node whose entry
+was −1. Connect at `0x1000314b0` calls the node setter at `0x1000e8c80`
+before checking the entry ID. The setter reset the principal to Guest at
+level 10. The prior Files page and its widget registrations stayed in place.
+The existing row reached `0x1000584e0` again during the next 12 app frames.
+Revision `1792887617858:2b0e7620:81`. The test used a 1024 × 796 window.
+
+Standalone retains the prepared Files rows on the same physical LAN
+connection. Its row and tool callbacks require the original scoped grant.
+Later world publication leaves the retained rows alone. The LAN main-server
+check enters from authenticated Files, runs an unrelated due event and
+checks the retained header and denied row access before entering a hub.
+
 ##### File Copier on the staged kind-7 page
 
 The Linux row callback `0x0809af70` and macOS callback `0x100057da0`

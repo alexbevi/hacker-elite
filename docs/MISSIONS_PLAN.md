@@ -37,7 +37,10 @@ and [financial missions](evidence/financial-missions.md).
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock retail paths, including the Humble i386 Mac
   build. Their factories create no kind-7 node. The save loaders read its
-  kind and page assignments from the supplied record. Standalone handles [kind 7 without an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page).
+  kind and page assignments from the supplied record. [Kind 7 without
+  an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
+  keeps the prior Files view visible while revoking its grant. The
+  retained view allows scheduled world updates to continue.
   The assigned-page path needs an unstaged capture to establish the entry,
   permissions and return for its owning pages.
 - Compare standalone opening draws with the [recorded macOS

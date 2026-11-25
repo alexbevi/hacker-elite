@@ -1160,8 +1160,11 @@ A `file-server` node in a [body 135 record](sessions.md#saves-and-compatibility)
 represents the native kind with no entry page. After the Player stages a path
 and selects Connect, the File Server becomes the active node. LAN View and
 the previous page stay open. The connection stays in place and any previous
-node's grant is revoked. The next admitted world tick can start administrator
-pursuit. The node grants no Files access on its own.
+node's grant is revoked. A retained Files page draws its previously prepared
+rows with the old grant retired. Clicking a row cannot access the bank or write
+an access log. World and file changes continue to publish independently of the
+retained view. The next admitted world tick can start administrator pursuit.
+The node grants no Files access on its own.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 

@@ -57,6 +57,7 @@ struct FileServerPage::State {
     RemotePrincipal principal;
     AgentRegistration registration;
     std::uint64_t revision, access, generation = 0;
+    std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
     std::optional<std::string> error;
     bool started = false, failed = false, returning = false, preparing = false;
@@ -71,7 +72,8 @@ struct FileServerPage::State {
           rowBackgrounds{
               {{r, makeButtonBackground(400, 14, {8.f / 255, 20.f / 255, 0}, {8.f / 255, 20.f / 255, 80.f / 255})},
                {r, makeButtonBackground(400, 14, {8.f / 255, 20.f / 255, 80.f / 255}, {8.f / 255, 20.f / 255, 0})}}},
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time), kind(RemoteComputerKind::TestMachine) {
+          revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
+          now(time), kind(RemoteComputerKind::TestMachine) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
             state->route.size() < 2 ||
@@ -124,16 +126,24 @@ struct FileServerPage::State {
         }
         return value;
     }
-    bool current() const {
+    bool attached() const {
         const auto *state = session->state();
-        const auto *active = session->remotePrincipal();
         return state && state->bootComplete && state->connected && state->route == route &&
-               session->revision() == revision && session->remoteAccessEpoch() == access &&
-               state->profile.registration == registration && active && *active == principal &&
+               session->revision() == revision && state->profile.registration == registration &&
                std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); }) &&
                std::ranges::all_of(rows, [&](const auto &b) { return buttons->contains(b); }) &&
                (!scroll ||
                 std::ranges::all_of(scroll->registrations(), [&](const auto &b) { return buttons->contains(b); }));
+    }
+    bool current() const {
+        const auto *active = session->remotePrincipal();
+        return active && *active == principal && session->remoteAccessEpoch() == access && attached();
+    }
+    bool retainedOnLan() const {
+        const auto *node = session->currentLanNode();
+        return kind == RemoteComputerKind::LanMainServer && lanConnection &&
+               session->lanConnectionEpoch() == lanConnection && node && node->kind == LanNodeKind::FileServer &&
+               attached();
     }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
     void failure(const std::exception &why) {
@@ -425,6 +435,7 @@ bool FileServerPage::event(const SDL_Event &event, std::uint32_t now) {
 }
 void FileServerPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
+    if (s.retainedOnLan()) return publish();
     const auto *host = preview.connected && !preview.route.empty() ? preview.findHost(preview.computerAddressAt(preview.route.back())) : nullptr;
     if (!s.current() || s.failed || !host || !host->files)
         throw std::logic_error("World update has a stale file-server page");
@@ -434,6 +445,7 @@ void FileServerPage::publishWorld(const SessionState &preview, const std::functi
 void FileServerPage::publishFileBank(std::string_view address, const FileBank &preview,
                                      const std::function<void()> &publish) {
     auto &s = *_state;
+    if (s.retainedOnLan()) return publish();
     if (!s.current() || s.failed) throw std::logic_error("File update has a stale file-server page");
     const auto &state = *s.session->state();
     if (address == state.computerAddressAt(state.route.back()) && preview != s.page->bank)
@@ -452,7 +464,8 @@ void FileServerPage::update(std::uint32_t now) {
 }
 void FileServerPage::draw() {
     auto &s = *_state;
-    if (!s.started || s.current()) s.preflight(*s.page, s.rows, s.scroll.get(), s.scrollView.get());
+    if (!s.started || s.current() || s.retainedOnLan())
+        s.preflight(*s.page, s.rows, s.scroll.get(), s.scrollView.get());
 }
 bool FileServerPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> FileServerPage::takeError() { return std::exchange(_state->error, {}); }
