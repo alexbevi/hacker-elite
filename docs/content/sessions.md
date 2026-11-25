@@ -640,7 +640,10 @@ Act 3 scene 4 uses the saved `opening-lead` name for its type-0 investigation
 bulletin. Historical saves without that role get a general report. Already
 published alias-based reports retain their original catalog key and argument.
 Both paths draw one hour from 0 through 11 and schedule Act 4 scene 1 for
-that offset after two days.
+that offset after two days. Each saved findings or investigation deadline
+publishes its own bulletin and successor, including equal-date findings.
+[Paired deadline check](../evidence/ordinary-missions.md#paired-findings-and-federal-investigation-deadlines)
+
 [Linux scene](../evidence/ordinary-missions.md#act-3-federal-investigation) ·
 [macOS report and reload checks for all three factions](../evidence/ordinary-missions.md#macos-findings-and-federal-investigation)
 

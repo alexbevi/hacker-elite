@@ -3365,6 +3365,86 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     verifyArcInvestigation(game, content, storage, reader);
 }
 
+SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name);
+
+void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint) {
+    constexpr PlotScene findings{3, 3}, investigation{3, 4}, tracer{4, 1};
+    const auto deadline = campaignEvent(checkpoint, findings).date;
+    checkpoint.worldSchedule->insertPlotScene(deadline, findings);
+    checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+    // Keep ordinary deadlines outside the report chain, including both random offsets.
+    for (auto &event : checkpoint.worldSchedule->events) {
+        if (event.plot || event.date > deadline + 7 * 86400) continue;
+        event.date = deadline + 7 * 86400;
+        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+    }
+    std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    const auto storage = saveCampaignBranch(content, checkpoint, "paired-act3-reports");
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto lead = game.state()->findPerson(game.state()->plotAgents.at("opening-lead"))->name;
+    const auto events = [&](PlotScene scene) {
+        std::vector<WorldEvent> result;
+        for (const auto &event : game.state()->worldSchedule->events)
+            if (event.plot == scene) result.push_back(event);
+        return result;
+    };
+    const auto advance = [&](std::uint32_t date) {
+        game.state()->date = date;
+        game.state()->worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+    const auto dispatch = [&](PlotScene scene, PlotScene successor, std::string_view headline,
+                              std::string_view details, const MessageArguments &arguments) {
+        int publications = 0;
+        while (!events(scene).empty()) {
+            const auto before = events(scene);
+            const auto previousSuccessors = events(successor).size();
+            const auto due = before.front().date;
+            const auto count = std::ranges::count(before, due, &WorldEvent::date);
+            advance(due);
+            require(events(scene) == before && events(successor).size() == previousSuccessors,
+                    "A paired Act 3 report dispatched at its exact deadline");
+            advance(due + 1);
+            const auto after = events(successor);
+            require(game.state()->plotPhase == scene && events(scene).size() + count == before.size() &&
+                        after.size() == previousSuccessors + count,
+                    "Paired Act 3 reports lost a dispatch or successor insertion");
+            require(std::ranges::count_if(*game.state()->news, [&](const auto &story) {
+                const auto *title = std::get_if<SessionText>(&story.headline);
+                const auto *body = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
+                return story.date == due + 1 && story.type == 0 && title && body && title->key == headline &&
+                       body->key == details && body->arguments == arguments;
+            }) == count, "A paired Act 3 dispatch lost its bulletin or chose the wrong text");
+            publications += count;
+        }
+        require(publications == 2, "The paired Act 3 replay did not publish both reports");
+    };
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "Paired Act 3 reports or their deadlines changed on reopen");
+        game.publish(saved, content);
+    };
+
+    const auto initial = events(findings);
+    require(initial.size() == 2 && initial.front().date == initial.back().date &&
+                initial.front().sequence < initial.back().sequence,
+            "The staged findings deadlines did not survive reopening in insertion order");
+    dispatch(findings, investigation, "org.hackerelite.base:plot.arunmor-findings.headline",
+             "org.hackerelite.base:plot.arunmor-findings.aligned-details", {});
+    reopen();
+    dispatch(investigation, tracer, "org.hackerelite.base:plot.arc-investigation.headline",
+             "org.hackerelite.base:plot.arc-investigation.named-details", {{"person", lead}});
+    reopen();
+    require(events(tracer).size() == 2, "Reopening lost an Act 4 successor from the federal reports");
+}
+
 void verifyVersionReport(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -3467,6 +3547,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     require(decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content).sameWorld(repeated),
             "Repeating the report did not preserve both entries and deadlines on reopen");
 
+    verifyPairedAct3Reports(content, reader, *reopened.state());
     game.publish(reopened, content);
     verifyArunmorFindings(game, content, storage, reader);
 }

@@ -1139,6 +1139,28 @@ the handle, and that the bulletin and successor survive reopening. The
 standalone articles use their own English catalog text. The retail probe
 checks saved article data and dispatch before drawing the News page.
 
+##### Paired findings and federal investigation deadlines
+
+A windowed macOS 1.6.9 probe reopened the scene 2 checkpoint and used the
+native insertion routine at `0x100142270` to add a second findings event
+at the existing deadline. After saving and reopening, neither entry ran
+at equality. At plus one second the scheduler at `0x1001427f0` ran both
+through `0x10011fc90`. Both published type-0 copies of the selected article
+and left federal investigation deadlines four and eight hours beyond the
+two-day offset. Separate runs checked the Arunmor and unaligned articles.
+
+The next reopen retained both articles and both deadlines. The federal
+handler at `0x10011fff0` published each report one second past its deadline,
+using the same saved lead name. Two Act 4 scene 1 deadlines and both reports
+survived another reopen. The probe used Ghidra revision
+`1792887617858:2b0e7620:81` and a 1024 × 796 window. It staged the faction
+and the duplicate deadline and exercised native scheduler and save callbacks.
+
+The campaign startup check stages the tied findings on a separate saved
+Arunmor branch. It exercises both report handlers through
+`GameSession::prepareWorldUpdate` and checks strict deadline admission,
+the saved report details and both successor insertions through reopening.
+
 ### Company and computer facts
 
 Additional read-only recovery at standalone baseline `ce75f8c`, with the same

@@ -312,6 +312,8 @@ and [test-selection policy](TESTING.md).
   two stories and adds a [program version report entry](content/services.md#campaign-program-version-report).
   Repeat publications keep each entry and update the shared Lua-selected rows.
   [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
+  [Paired findings](evidence/ordinary-missions.md#paired-findings-and-federal-investigation-deadlines)
+  retain both federal reports and both Act 4 deadlines through reopening.
   [Act 3 Revelation submissions](content/mail.md#act-3-revelation-submissions)
   buy eligible attachments and save the new Faith version.
   [Scene 4](content/sessions.md#federal-investigation-bulletin) names the saved

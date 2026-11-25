@@ -477,6 +477,9 @@ publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](cont
 reports the inquiry into ARC with the lead Agent's real name and saves the
 opening Act 4 deadline. The [windowed retail replay](evidence/ordinary-missions.md#macos-findings-and-federal-investigation)
 checks both reports and their successors through reload for each faction.
+The [paired findings check](evidence/ordinary-missions.md#paired-findings-and-federal-investigation-deadlines)
+carries two equal-date findings through both investigation reports and both
+Act 4 deadlines.
 An [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
 issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
 missing, the welcome, credit and compatibility notices precede ordinary mail
