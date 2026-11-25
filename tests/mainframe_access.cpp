@@ -1373,6 +1373,29 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     t.click(menu(2)); t.frames(10);
     t.command("exit", 10);
     require(t.desktop.buttons().get(menu(0)) != nullptr, "Console did not return through the alias");
+    if (restore) {
+        auto &state = *game.state();
+        state.setCampaignProgramVersion("revelation", 0.5f);
+        state.plotInfectionAttempts = 0;
+        if (!state.news) state.news.emplace();
+        const auto reports = state.news->size();
+        auto &bank = *std::ranges::find(state.hosts, f.address, &SessionHost::address)->files;
+        require(bank.insert({"Revelation", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot place the modem launch fixture");
+        auto trace = game.prepareSecurity(SecurityEvent::EndTrace);
+        game.commitSecurity(trace);
+
+        t.click(menu(2)); t.frames(10);
+        t.command("cd usr", 10);
+        t.command("run revelation", 40);
+        require(state.connected && state.route.back() == modemNumber && game.atLanMainServer() &&
+                    t.desktop.buttons().get("console_typehere"),
+                "Console launch disconnected the modem route");
+        require(!physical()->running && physical()->revelationVersion == 0.5f &&
+                    state.findHost(f.address)->files->formatted() && physical()->logs->entries().empty() &&
+                    state.plotInfectionAttempts == 1 && state.news->size() == reports + 1 &&
+                    state.news->front().data1 == f.address,
+                "Console launch lost the physical infection, file format, logs or report");
+    }
     t.click("worldmap_connect"); t.frames(10);
     require(!game.state()->connected && !game.currentLanNode() && !game.remoteIdentity(), "Alias disconnect retained node authority");
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);

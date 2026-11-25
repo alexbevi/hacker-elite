@@ -2265,7 +2265,7 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
                                           std::move(cancellation));
     if (!result) return {};
     selectPlotSceneDispatch(content, *schedule);
-    return {.ran = true, .disconnect = result->launched, .tracerInstalled = result->tracerInstalled};
+    return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {

@@ -56,7 +56,7 @@ void runPlotTransmission(const ContentSet &content, SessionState &candidate, flo
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 struct PlotProgramResult {
     bool ran = false;
-    bool disconnect = false;
+    bool launchAttempted = false;
     bool tracerInstalled = false;
 };
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,

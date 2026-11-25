@@ -1066,7 +1066,7 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                 const bool infected = exposure > 0;
                 const bool stopped = infected && version <= 1;
                 const auto &files = *candidate.findHost(address)->files;
-                require(result.ran && result.disconnect && candidate.plotInfectionAttempts == 1 &&
+                require(result.ran && result.launchAttempted && candidate.plotInfectionAttempts == 1 &&
                             target.revelationVersion == (infected ? version : 0) &&
                             target.revelationDate == (infected ? std::optional{candidate.date} : std::nullopt) &&
                             target.running == !stopped && candidate.randomSeed == before.randomSeed &&
@@ -1093,7 +1093,7 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                 } else require(candidate.news->empty(), "Timed infection produced an immediate report");
                 if (infected) {
                     const auto accepted = candidate;
-                    require(!runPlotProgram(*f.shared->content, candidate, address, file, {trace}).disconnect && candidate.sameWorld(accepted),
+                    require(!runPlotProgram(*f.shared->content, candidate, address, file, {trace}).launchAttempted && candidate.sameWorld(accepted),
                             "Already infected computer acquired a second launch attempt");
                 }
             }

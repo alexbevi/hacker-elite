@@ -484,9 +484,10 @@ resolves saved executable files and invokes selected rules after the command
 delay. The default cleanup program clears tracked infections using the saved
 file version and can invoke a selected recovery callback. The tracer records
 its latest computer for a selected campaign reply after save and reopen.
-Console infection launch now applies trace resistance, immediate or delayed
-infection, and checked Player disconnect. The offline sweep can clear the
-resulting infection under the default selection. [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)
+Console infection launch applies trace resistance and immediate or delayed
+infection. It checks the dialed address for disconnection and preserves modem
+routes. The offline sweep can clear the resulting infection under the default
+selection. [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)
 can draw a target through the transmission selector, including an Internal
 Services birth when the pool is empty. Scenes can apply immediate shutdown
 or start a timed infection, with explicit attempt counting. Selected scenes can deliver

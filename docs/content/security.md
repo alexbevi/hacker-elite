@@ -1762,9 +1762,11 @@ successfully infected computer offline immediately and reports the attempt
 even when resisted. Its English details report containment, local file
 and log loss, damage to nearby systems, or damage across the company network
 for exposures 0 through 3. Higher versions leave the computer running for the
-timed sweep. Either attempted outcome prepares a disconnect after the program effects.
-Desktop preflights the disconnected screen before publishing the world change,
-including disconnect logs and any lost logins. The
+timed sweep. Either attempted outcome disconnects a route dialed to the
+computer's primary address after applying the program effects. Through a modem
+route, the effects apply to the physical computer and the connection stays open.
+When a disconnect is due, Desktop preflights the destination screen before
+publishing the world change, disconnect logs and any lost logins. The
 [campaign scenes](sessions.md#revelation-launch) can stage executable files on
 File Servers. The [CounterAttack recovery](sessions.md#revelation-deadline-and-counterattack-recovery)
 settles eligible cleanup and queues the later report.

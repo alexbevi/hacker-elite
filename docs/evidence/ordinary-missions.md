@@ -4022,13 +4022,24 @@ scene rules share the report arguments, including the affected company in
 the first two headline groups. The startup check covers both company
 headlines, a save with unknown attempt history and reopening a new report.
 The console check reopens a plain headline from an earlier provider.
-The wrapper then disconnects and resets the matching Player route.
+The Linux wrapper disconnects only if the location resolved by the
+Console's primary computer address is the same object as
+`Person::GetRemoteHost` `0x08164380` returns. The macOS Console at
+`0x10004f130` also passes the primary address. Its wrapper at
+`0x100125b70` uses the same location identity check. A modem location
+resolves to the same physical computer for launch effects and has a separate
+location identity for the disconnect check. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
 
 The default launch rule uses those outcomes and original catalog text.
 Console supplies the live security description to the rule. The Maiden Flight
 check reaches the launch with an active trace and a bypassed firewall. The
 checked console candidate stages the report and infection before using the
-shared disconnect publisher. Desktop preflights the destination screen.
+shared disconnect publisher for a direct route. Desktop preflights the
+destination screen. After reopening a saved LAN, the synthetic modem journey
+dials its modem, authenticates at the main server and runs a low-version
+executable from Console. The physical computer stops and gets its report,
+and the modem route and Console stay active without a disconnect log.
 The default offline recovery clears a tracked infection on the later sweep.
 
 `PlotGenerator::RunFaith` `0x0814e030` reads the computer's version at `+0xb8`.

@@ -112,8 +112,8 @@ initial Revelation version and scheduler deadline to saved session data.
 [Campaign infection attempts](docs/evidence/ordinary-missions.md#campaign-infection-attempts)
 cover clean-target resistance, the saved counter and the selected outbreak callback.
 [Console program entry](docs/evidence/ordinary-missions.md#console-program-entry)
-maps the delayed executable, infection launch and disconnection,
-version-dependent disinfection and tracer installation to selected campaign rules.
+maps the delayed executable, infection launch, primary-location disconnect
+check, version-dependent disinfection and tracer installation.
 Revelation launches and timed transmissions count enabled systems whose live
 bypass flag is clear. Low-version scene launches and Console share the
 [Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
