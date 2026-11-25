@@ -299,7 +299,10 @@ checks the log pairs, file placement and saved warning deadline.
 [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
 Both paths schedule scene 8, which publishes the bulletin only for an
-uncancelled warning and saves the transition into Act 2. The [campaign visit
+uncancelled warning and saves the transition into Act 2. The
+[retail branch comparison](evidence/ordinary-missions.md#macos-warning-delivery-and-cancellation)
+checks the saved cancellation, warning grants, bulletin and the home closure.
+The [campaign visit
 rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
 used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).
 Act 2 scene 1 closes the lead's home, checks the manifest, cancellation and

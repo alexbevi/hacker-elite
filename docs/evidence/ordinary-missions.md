@@ -212,7 +212,8 @@ Linux program at revision `1792877132011:57ded7a6:3`.
 
 Selected scenes can request the status change through the existing
 administrator-replacement owner. The shipped scene uses it after the file
-and mail rows are staged. The later delivery remains open.
+and mail rows are staged. The [warning delivery](#campaign-personal-mail)
+reads the saved state of the second row.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
 
 <a id="campaign-computer-logs"></a>
@@ -351,6 +352,35 @@ in scene 7 and the bulletin in scene 8. With the manifest absent from gateway
 memory, the check follows the saved deadlines through the home closure and
 ARC's alternate reply. Separate comparisons check the single hour draw.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
+
+#### macOS warning delivery and cancellation
+
+Two windowed macOS 1.6.9 probes started from the
+[saved scene 5 checkpoint](#macos-arc-mainframe-and-home-handoff).
+For the cancelled fixture, the debugger used the widget remover and the
+flag setter `0x100122a10` called by the native Cancel callback
+`0x100016260`. A fresh native load retained the flag at plot offset
+`+0x191`, the removed warning row and the intact first row. Each probe
+advanced the clock to one second after the saved deadlines.
+
+Scene 7 at `0x10011e080` on the uncancelled branch built a code, added it
+with the ARC mainframe link, sent the message, then removed the warning
+row's three controls. Scene 8 at `0x10011e640` published the bulletin.
+The cancelled branch skipped both publications. Both branches queued
+scene 8 after two hours plus the drawn hours, then Act 2 scene 1 after
+three days plus a new draw.
+
+Act 2 scene 1 at `0x10011e960` replaced the lead's home under the same
+name and address in both branches. The replacement was non-targetable
+type 16 with trace speed 0, trace action 1, an empty file bank and a
+single notice page. Both probes set Revelation to 1.0 and queued
+Act 2 scene 2 after seven days and an hour draw. With the research file
+absent from gateway memory and ARC unvisited, only the cancelled branch
+sent an ARC notice.
+
+A replay of the shipped `plot_scene.lua` with captured scene dates and
+hour draws matched the publication gates, closure operations and all six
+successor dates. The replay exercised the Lua rules through test hosts.
 
 In the pinned Linux build, `PlotGenerator::Save` `0x08144340` writes
 both names with `SaveDynamicString` using a size of `0x80`.
