@@ -1547,6 +1547,23 @@ retains the birth when no offer follows. A protected newborn leaves no offer
 when the remaining pool cannot yield an eligible target. The generation check
 compares both factory declines against the isolated birth and its expected RNG.
 
+### ALL-file target birth on a same-owner decline
+
+Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28` uses mask
+`0x46` on the ALL branch of `Generate_StealFile` (`0x0813ed20`) and
+`Generate_DestroyFile` (`0x0813dad0`). `GetRandomComputer` (`0x0815a0d0`)
+draws a company when its filtered pool is empty. `GenerateComputer`
+(`0x0815a050`) tests bit 2 before bits 4 and 64, so it builds Internal
+Services and returns that computer without a separate target draw. The
+two callers compare the newborn's owner with the employer before entering
+the offer constructor. A match keeps the birth and returns null.
+
+`mission-generation-contract` exercises both declines with synthetic
+rank-1 worlds and the standalone RNG. Each result matches the selected
+Internal Services birth on the RNG state immediately after the type,
+employer, ALL and owner draws. The new computer and RNG survive a record
+round trip with no new offer or delivery server.
+
 ### MS3 initial supported offers
 
 Recovery uses the same exact project/program/hash above. The current MCP project

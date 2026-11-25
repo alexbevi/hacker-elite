@@ -385,6 +385,39 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
             "An occupied high-security pool was treated as empty");
 }
 
+void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &initial,
+                               const CompanyWorldSource &source) {
+    // Rank 1 seeds that choose ALL deletion and theft, respectively, then the employer's own company.
+    for (const auto [seed, kind] : {std::pair{7u, 2}, std::pair{9u, 1}}) {
+        auto input = initial;
+        require(input.uplinkRating == 1, "ALL-file fallback fixture requires registered rank");
+        input.randomSeed = seed;
+        for (auto &computer : input.companyWorld->computers)
+            if ((computer.security.type & 0x46) != 0) computer.running = false;
+
+        SessionRandom random(seed);
+        const auto ticket = (std::uint64_t(random.draw(0, INT32_MAX)) * 100) >> 31;
+        require((kind == 1 ? ticket < 40 : ticket >= 40 && ticket < 80), "Expected a file mission draw");
+        const auto employer = random.draw(1, 2) - 1;
+        require(random.draw(0, 1) == 1 && random.draw(1, 2) - 1 == employer,
+                "Expected the ALL-file branch and a same-owner birth");
+        auto childInput = input;
+        childInput.randomSeed = random.state();
+        const auto expected = prepareInternalServices(content, childInput,
+            input.companyWorld->companies[employer].name, source);
+        require(expected.state.hosts.size() == input.hosts.size() + 1 &&
+                    expected.state.findComputer(expected.address)->security.type == 2,
+                "Expected the empty ALL-file pool to create Internal Services");
+
+        const auto before = encodeSessionRecord(input, content);
+        const auto actual = MissionGeneration(content).generate(input, false, &source);
+        require(encodeSessionRecord(input, content) == before && actual.sameWorld(expected.state),
+                "An ALL-file same-owner decline lost the birth, rerolled, or staged an offer");
+        require(decodeSessionRecord(encodeSessionRecord(actual, content), input.profile, content).sameWorld(actual),
+                "The ALL-file same-owner birth or its RNG changed on reload");
+    }
+}
+
 void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
                  const std::string &name,const std::string &phase,bool deletion=false) {
     IcuData data(dataFile);
@@ -609,6 +642,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     scheduled(data, base, root);
     scheduledNoOffer(data, base, root);
     emptySingleFilePool(content, initial, source);
+    emptyAllFilePoolSameOwner(content, initial, source);
     indexedCompanies(content, initial, source);
     {
         auto input = initial;
