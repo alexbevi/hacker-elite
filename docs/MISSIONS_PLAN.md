@@ -381,8 +381,10 @@ issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
 first Act 5 deadline. The [ShinyHammer reply](content/mail.md#shinyhammer-reply)
 settles the objective from the running and deletion flags. The [LAN claim
 check](evidence/ordinary-missions.md#campaign-disruption-objective) earns
-the deletion flag through the generated Arunmor main server's Console. Scene 12
-publishes the bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
+the deletion flag through the generated Arunmor main server's Console. The
+[windowed retail probe](evidence/ordinary-missions.md#macos-shinyhammer-issue-and-settlement)
+checks the issue, the four flag combinations, and the scene 12 bulletin
+after reload. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
 The [unaligned retail sequence](evidence/ordinary-missions.md#macos-unaligned-act-4-handoff)
 follows the board expiries and Infiltration handoff through that saved deadline.

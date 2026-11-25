@@ -4912,6 +4912,33 @@ deletion report and follow-up deadline. The check uses the session entry
 points for Console and disconnect. The [LAN main-server check](#lan-main-server)
 covers the on-screen command and disconnect sequence separately.
 
+#### macOS ShinyHammer issue and settlement
+
+A windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
+`1792887617858:2b0e7620:3` and a copy of the
+[Act 4 Leader checkpoint](#macos-tracer-expiry-and-leader-handoff). With
+faction set to ARC, scene 9 at `0x100120f80` called the factory at
+`0x1001291b0`. The Arunmor LAN retained its prior files and gained ten
+numbered Faith data files with sizes 1–10 and encryption levels 0–4.
+Objective 8 had difficulty 15, a 30,000-credit payment and ceiling, and no
+links or codes. The first Act 5 deadline was 10 days and 8 hours later in
+this run.
+
+The probe reopened the issued save for each case, staged the LAN flags,
+and submitted through the native ARC contact handler at `0x1001233e0`.
+The reply at `0x1001249e0` matched all four rows above. An empty running
+bank with its deletion flag clear still gave a retry, and offline deletion
+at Faith 0.7 left Faith at 0.2. Each successful case credited 30,000 once,
+retired the objective and queued scene 12 two to four hours later. A
+second submission in the running deletion case left the balance and
+deadline unchanged.
+
+Native reload retained the settlement and the exact deadline. Advancing
+the clock to one second past it dispatched scene 12 at `0x1001212d0`,
+which passed a type-0 bulletin to the news publisher at `0x1000d4fd0`.
+The retail cases used debugger-staged flags and replies. The standalone
+Console check above covers earning the deletion flag through the LAN route.
+
 <a id="campaign-program-submissions"></a>
 `Message::AttachData` at `0x08162ec0` constructs an owned copy of the file.
 `PlotGenerator::PlayerContactsARUNMOR` at `0x08151950` gets that copy
