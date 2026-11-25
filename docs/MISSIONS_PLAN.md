@@ -391,6 +391,9 @@ through reopening. [Act 3 scene 2](content/sessions.md#publishing-the-program-ve
 adds two stories and opens the [program version report](content/services.md#campaign-program-version-report)
 at Uplink Internal Services. The [windowed retail trace](evidence/ordinary-missions.md#macos-arunmor-incident-and-services-update)
 follows the launch and report installation through the saved scene 3 deadline.
+The [repeat publication check](evidence/ordinary-missions.md#repeated-program-version-publication)
+matches both bulletin pairs and successor dates. Retail adds a second
+entry for the same page. Standalone exposes one report action.
 [Act 3 scene 3](content/sessions.md#arunmors-findings)
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC with the lead Agent's real name and saves the

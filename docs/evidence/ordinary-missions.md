@@ -793,6 +793,28 @@ an exact zero faction. The base rule now skips the effects for any
 stored nonzero value. The startup check covers a value beyond the two
 named factions and preserves the older record case.
 
+##### Repeated program-version publication
+
+A windowed macOS probe followed the two saved deadlines from the
+[counteroffer branch](#macos-maiden-flight-and-the-arunmor-counteroffer)
+through both Act 3 scene 1 and both scene 2 dispatches. At each scene 2
+deadline the event stayed queued. One second later it published the two
+stories and drew its scene 3 successor. Both versions stayed at 1.0.
+
+The first dispatch inserted the report option at index 5. The second
+inserted another at index 5 and shifted the first to index 6. Both options
+pointed to page 3 at security level 10. Page 3 held one type-25 report
+with return page 1 after each native reload. The macOS list insertion
+`0x1000de340` increases the menu count. Linux `MenuScreen::AddOption`
+`0x08110420` also inserts at the fixed index through `0x08110710`. The
+native execution check used macOS revision `1792887617858:2b0e7620:50`.
+
+The standalone replay fed the two captured dates and hour offsets through
+`GameSession::prepareWorldUpdate`. It matched all four news publications
+and both exact successors through save and reopen. The C++ menu exposed
+one report operation after each dispatch, and each publication supplied
+the same ordered Faith and Revelation row definitions.
+
 ##### Act 2 launch and prior recovery
 
 A windowed macOS probe reused the saved Act 2 deadline for eight cases.

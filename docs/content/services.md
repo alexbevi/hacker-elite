@@ -101,7 +101,8 @@ the same count.
 [Act 3 scene 2](sessions.md#publishing-the-program-version-report) adds the
 report as the sixth item in the authenticated Uplink Internal Services menu.
 The selected `campaign.versions.read` permission defaults to security level 10.
-An open Internal Services main menu refreshes on publication.
+An open Internal Services main menu refreshes on publication. Repeat
+publications update the same report action.
 
 [RemoteComputerPage](../../src/app/remote_computer.cpp) reads the saved rows
 and their current versions on each entry. It formats the values to one decimal
