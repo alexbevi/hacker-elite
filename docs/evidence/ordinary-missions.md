@@ -691,6 +691,33 @@ uses the Person name behind the saved opening-lead ID. A historical save
 without the role receives a general report. The startup check uses distinct
 name and handle values and checks the bulletin, deadline and saved reopening.
 
+#### macOS findings and federal investigation
+
+Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`
+reopened private copies of the [Act 3 scene 2 checkpoint](#macos-arunmor-incident-and-services-update).
+The probe staged each faction in turn and set the clock one second past
+each retained deadline. The findings scene at `0x10011fc90` used the
+hired-agents paragraph for faction 1. Factions 0 and -1 received the
+mission-board paragraph and the 48-hour reward window. The federal scene
+at `0x10011fff0` inserted the name stored at plot offset `+0x90` for all
+three factions, without a Person lookup.
+
+Each callback published one type-0 story through `0x1000d4fd0` before
+drawing an hour with bound 12 at `0x10011feae` or `0x1001201d3`.
+Each scene added two days and the drawn hour to its dispatch date.
+Reload after each callback retained the article, faction, lead name and
+exact successor date, and the completed scene had left the queue. The
+successors were Act 3 scene 4 and Act 4 scene 1.
+
+A replay of the shipped `plot_scene.lua` used the six captured dispatch
+dates and hour draws. It matched the news type, faction branch and
+successor deadline, and checked that the federal report requested the
+saved opening-lead name. `campaign-startup-contract` separately verifies
+that the standalone host supplies the Person name when it differs from
+the handle, and that the bulletin and successor survive reopening. The
+standalone articles use their own English catalog text. The retail probe
+checks saved article data and dispatch before drawing the News page.
+
 ### Company and computer facts
 
 Additional read-only recovery at standalone baseline `ce75f8c`, with the same

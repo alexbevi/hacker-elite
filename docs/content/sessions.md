@@ -583,7 +583,8 @@ bulletin. Historical saves without that role get a general report. Already
 published alias-based reports retain their original catalog key and argument.
 Both paths draw one hour from 0 through 11 and schedule Act 4 scene 1 for
 that offset after two days.
-[Native scene](../evidence/ordinary-missions.md#act-3-federal-investigation)
+[Linux scene](../evidence/ordinary-missions.md#act-3-federal-investigation) ·
+[macOS report and reload checks for all three factions](../evidence/ordinary-missions.md#macos-findings-and-federal-investigation)
 
 ### Tracer assignment
 

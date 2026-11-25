@@ -336,8 +336,9 @@ follows the launch and report installation through the saved scene 3 deadline.
 [Act 3 scene 3](content/sessions.md#arunmors-findings)
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC with the lead Agent's real name and saves the
-opening Act 4 deadline. An
-[ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
+opening Act 4 deadline. The [windowed retail replay](evidence/ordinary-missions.md#macos-findings-and-federal-investigation)
+checks both reports and their successors through reload for each faction.
+An [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
 issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
 missing, the welcome, credit and compatibility notices precede ordinary mail
 evaluation. An ARC reply after a successful launch settles objective 5. An
