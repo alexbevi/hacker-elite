@@ -380,6 +380,8 @@ aftermath reports and queue Act 6. The [Act 6 sequence](content/sessions.md#reve
 publishes the statement, verdict and retrospective on their saved deadlines.
 The [unaligned check](evidence/ordinary-missions.md#revelation-investigation-reports)
 follows the launch through all four reports with a reopen between them.
+The [windowed retail trace](evidence/ordinary-missions.md#macos-unaligned-launch-and-aftermath)
+checks the same sequence at and after the deadlines and reopens the final phase.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
 faction-specific Revelation or Faith action. The [Act 5 deadline](content/sessions.md#revelation-deadline-and-counterattack-recovery)
 stops the recurring action and publishes ARC's defeat or arms CounterAttack

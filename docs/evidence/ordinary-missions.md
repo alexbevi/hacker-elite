@@ -4603,6 +4603,29 @@ the damage report and all three Act 6 articles using world updates. It
 advances the clock to each deadline and reopens between reports. The last
 report leaves the session playable with no further campaign scene queued.
 
+#### macOS unaligned launch and aftermath
+
+A windowed macOS 1.6.9 run loaded the
+[saved launch deadline](#macos-unaligned-act-4-handoff). The test gave
+the Player one Leader assignment through the native factory and grant
+routine. For each of the five remaining scenes, the debugger ran the
+scheduler at the exact deadline and again one second later. The
+equal-date pass kept the phase and deadline. The later pass dispatched
+the scene.
+
+Act 5 scene 2 at `0x1001217e0` called the expiry routine in order for
+objectives 1, 2, 3, 6, 7 and 8. It removed the seeded Leader assignment
+and kept the existing ordinary assignment. The unaligned branch queued
+scene 4 with one draw of zero or one hour. It sent no campaign mail.
+
+Scene 4 at `0x100122070` and Act 6 scenes 1–3 at `0x1001226c0`,
+`0x100122820` and `0x100122980` each published a type-0 bulletin.
+The final scene left the campaign queue empty. Native reload retained
+phase `(6, 3)`, the program versions, one recorded launch attempt,
+the empty infection list and the ordinary assignment. The bundled
+Lua replay matched the expiry calls, four bulletin operations and
+four successor dates on the captured inputs through test hosts.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its
