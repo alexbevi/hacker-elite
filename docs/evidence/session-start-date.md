@@ -2820,6 +2820,33 @@ NPC attempt. Seed 123456 retained the same Agent, deadline and one
 assigned objective. The comparison uses the modified macOS scheduler
 and the recorded opening draws and map gaps.
 
+###### Reopened news after the two-pass replay
+
+Both macOS first saves reopened in 1024 × 796 windows. The probe
+walked the Uplink news list at `+0x208`, which the housekeeping
+handler at `0x100145630` scans. The story load and save routines at
+`0x1000d65f0` and `0x1000d6680` retain its date, type, headline,
+article and two data fields. Ghidra macOS revision
+`1792887617858:2b0e7620:81`.
+
+The retail and standalone lists matched in order by type and source.
+Seed 7 retained ten theft and nine deletion stories, all at the exact
+same dates. Seed 123456 retained nine theft and three deletion stories.
+Five dates matched as stored, and seven matched at the one-second
+offset in the live menu sweeps. The comparison reversed the
+components of generated addresses. Retail stores a space in the
+second field of a deletion story, where standalone stores an empty
+string. The ALL-deletion claim uses the type and first data field.
+
+The English catalog probe formatted the saved arguments. All 31
+article bodies and 26 headlines matched the macOS text exactly. The
+other five headlines selected the scientific deletion category.
+The macOS generator at `0x1001192e0` uses “blamed”. The pinned Linux
+generator at `0x08141aa0` uses “blaimed”, which the English catalog
+preserves. Ghidra Linux revision `1792877132011:57ded7a6:28`.
+The comparison uses the captured inputs and modified macOS scheduler
+from the two-pass experiment.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start

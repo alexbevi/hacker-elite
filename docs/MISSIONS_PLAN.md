@@ -109,7 +109,9 @@ and [financial missions](evidence/financial-missions.md).
   also match all account balances, loans, allocation cursors and ordered
   receipt pairs for both seeds. The [reopened boards](evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks)
   match all 55 offers and the sole queued NPC attempt when the replay
-  uses the captured sweep clocks. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  uses the captured sweep clocks. The [reopened news](evidence/session-start-date.md#reopened-news-after-the-two-pass-replay)
+  matches the 31 retained theft and deletion stories in order and records
+  the scientific headline's platform spelling. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.
