@@ -313,17 +313,21 @@ tree preorder indices, raw company names and type values. `delivery_wordlist()`
 reads the mounted password data. The selected rule owns employer and
 password draws. The new
 `assign_special_delivery(number, difficulty, payment, contact, employer_key, description_key, details_key, address, login, password)`
-records the issued File Server account and grants its link and code to the
-Player. The employer catalog key receives `company`. The briefing receives
-`address` and `contact`. The assignment and grants publish with the scheduled
+records the File Server as the assignment's completion target and grants
+its link and issued account code to the Player. The employer catalog key
+receives `company`. The briefing receives `address` and `contact`. The
+assignment and grants publish with the scheduled
 event and are restored from the existing mission fields. Version 26 changes
 the current campaign phase only when its rule calls `set_campaign_phase`,
 so a side assignment can leave the phase unchanged. Earlier providers keep
 their existing dispatch behavior. Runtime v399 records the host changes.
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
-Player assignment. Body 132 permits distinct Player assignment IDs to share
-that number. Bodies 104 through 131 allow one row per objective.
+Player assignment. Body 136 also allows its existing `target` field to
+reference a captured File Server independently of the navigation links.
+Older bodies leave the completion target empty. Body 132 permits distinct
+Player assignment IDs to share that number. Bodies 104 through 131 allow
+one row per objective.
 [Session progress](#current-progress-storage) records completion history
 independently of the ordered mission list. Providers with
 `special-objectives-v1` can use any unsigned 32-bit objective ID in the
@@ -935,7 +939,7 @@ publish the resulting news.
 | --- | --- |
 | `set_campaign_speed(speed)` | Set the staged session speed from 0 to 4. Existing HUD controls present the committed speed. |
 | `assign_special_for_player(id, difficulty, payment, contact, employer_key, description_key, briefing_key)` | Give a direct assignment and supply `player` alongside `contact` in the briefing. |
-| `assign_special_delivery_with_credentials(id, difficulty, payment, contact, employer_key, description_key, briefing_key, address, login, password)` | Give a direct single-site assignment with the checked File Server code. Supply `address`, `login`, `password` and `contact` in its briefing. |
+| `assign_special_delivery_with_credentials(id, difficulty, payment, contact, employer_key, description_key, briefing_key, address, login, password)` | Give a direct assignment with a File Server completion target, link and checked code. Supply `address`, `login`, `password` and `contact` in its briefing. |
 
 Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
@@ -2299,7 +2303,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 135. Body 135 retains
+conversion accepts bodies 1 through 136. Body 136 retains a
+[File Server completion target on special assignments](#special-assignments).
+Body 135 retains
 [LAN File Server nodes without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page).
 Body 134 retains
 [repeated personal mail copies](#personal-computer-mail). Body 133 retains

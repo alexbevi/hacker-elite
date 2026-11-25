@@ -392,6 +392,7 @@ SessionMission missionValue(const Json &item, unsigned version) {
     if (kind == 0) {
         result.specialMission = unsigned32(item.at("special_mission"));
         require(version >= 128 || *result.specialMission < 32);
+        require(version >= 136 || result.target.empty());
     }
     if (kind == 4) {
         const auto &change = item.at("record_change");
@@ -2014,6 +2015,13 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 return computer.lanTopology && std::ranges::find(computer.lanTopology->nodes, LanNodeKind::FileServer,
                     &LanNode::kind) != computer.lanTopology->nodes.end();
             })) version = 135;
+        const auto hasDeliveryTarget = [](const SessionMission &mission) {
+            return mission.specialMission && !mission.target.empty();
+        };
+        if (std::ranges::any_of(value.missions, hasDeliveryTarget) ||
+            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+                [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
+            version = 136;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2036,7 +2044,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 135))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 136))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

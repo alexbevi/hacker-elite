@@ -1587,11 +1587,12 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Due directory callbacks changed the campaign phase, consumed the retained scene, or assigned twice");
         const auto &mission = *std::ranges::find_if(world.missions, directoryAssignment);
         require(mission.difficulty == 0 && mission.payment == 10 && mission.links.size() == 1 &&
-                    mission.codes.size() == 1 && mission.codes.front().address == mission.links.front() &&
-                    std::ranges::find(world.links, mission.links.front()) != world.links.end() &&
+                    mission.target == mission.links.front() &&
+                    mission.codes.size() == 1 && mission.codes.front().address == mission.target &&
+                    std::ranges::find(world.links, mission.target) != world.links.end() &&
                     std::ranges::find(world.codes, mission.codes.front()) != world.codes.end(),
                 "Directory assignment failed to publish its destination and access grant");
-        const auto deliveryAddress = mission.links.front();
+        const auto deliveryAddress = mission.target;
         const auto *server = world.findComputer(deliveryAddress);
         const auto *bank = world.findHost(deliveryAddress);
         const auto credentials = parseAccessCode(mission.codes.front().value);
@@ -1710,6 +1711,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         saved.worldNextUpdate = saved.date - 1;
         const auto unpaid = saved;
         auto fragmentsOnly = unpaid;
+        std::ranges::find_if(fragmentsOnly.missions, directoryAssignment)->target.clear();
         auto &comparisonBank = *std::ranges::find(fragmentsOnly.hosts, deliveryAddress, &SessionHost::address)->files;
         const auto readerEntry = std::ranges::find_if(comparisonBank.entries(), [](const auto &entry) {
             return entry && entry->data.title == agentDirectoryProgram;
@@ -1720,7 +1722,9 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const auto &content = *f.shared->content;
         auto staleSave = unpaid;
         staleSave.progress->completedObjectives.insert(10);
-        std::ranges::find_if(staleSave.missions, directoryAssignment)->links.clear();
+        auto &staleAssignment = *std::ranges::find_if(staleSave.missions, directoryAssignment);
+        staleAssignment.target.clear();
+        staleAssignment.links.clear();
         auto retained = decodeSessionRecord(encodeSessionRecord(staleSave, content), staleSave.profile, content);
         const auto unrelated = SessionDraft{contact, "Directory report", "Where should I send my report?", {}};
         require(!runPlotReply(content, retained, contact, unrelated).handled && retained.sameWorld(staleSave),
@@ -1746,14 +1750,26 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     "First settlement notice lost its coverage, reader or payment details");
             return formatSessionText(*f.shared->content, "en", receipt.body);
         };
-        require(runPlotReply(*f.shared->content, fragmentsOnly, contact, pendingDraft).handled &&
+        fragmentsOnly = decodeSessionRecord(encodeSessionRecord(fragmentsOnly, content), fragmentsOnly.profile, content);
+        require(runPlotReply(content, fragmentsOnly, contact, pendingDraft).handled &&
                     fragmentsOnly.account.balance == unpaid.account.balance + 33700,
-                "Nine fragments without the reader did not earn the standalone data award");
+                "A legacy assignment did not use its File Server link to award nine fragments");
         const auto fragmentsReceipt = checkReceipt(fragmentsOnly, 90, 33700, "partial", "missing");
         require(fragmentsReceipt.find("90 percent") != std::string::npos &&
                     fragmentsReceipt.find("33,700") != std::string::npos &&
                     fragmentsReceipt.find("did not include") != std::string::npos,
                 "The rendered partial receipt lost the coverage, lower award or missing reader");
+
+        auto reorderedGrants = unpaid;
+        auto &navigation = std::ranges::find_if(reorderedGrants.missions, directoryAssignment)->links;
+        navigation.insert(navigation.begin(), Test::companyPublic);
+        auto restoredGrants = decodeSessionRecord(encodeSessionRecord(reorderedGrants, content), reorderedGrants.profile, content);
+        const auto delivery = SessionMail(content).prepare(restoredGrants);
+        require(delivery.state.mail->pending.empty() && delivery.state.account.balance == unpaid.account.balance + 46200 &&
+                    delivery.state.progress->completedObjectives.contains(10) &&
+                    std::ranges::none_of(delivery.state.missions, directoryAssignment),
+                "A second link displaced the saved Directory completion destination");
+        checkReceipt(delivery.state, 90, 46200, "partial", "included");
 
         auto fullDelivery = unpaid;
         auto &fullBank = *std::ranges::find(fullDelivery.hosts, deliveryAddress, &SessionHost::address)->files;

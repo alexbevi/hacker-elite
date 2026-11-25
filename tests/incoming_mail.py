@@ -93,6 +93,7 @@ def fixtures(root, base):
         end
         if body == "Verified survey: Survey the relay" then
             if host.reply_scope(17) ~= "assignment" then return false end
+            assert(host.special_assignment_target(17) == "")
             assert(host.campaign_state_get("site-visited", 0) == 73)
             host.campaign_state_set("site-visited", -4)
             return host.complete_special_award(17, 413, 0, 0, "org.example.flow:receipt")

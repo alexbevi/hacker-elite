@@ -316,7 +316,9 @@ and [test-selection policy](TESTING.md).
   Repeated issue keeps the grants and terms on each mission. Each expiry
   removes one matching board offer.
   [Campaign delivery](content/sessions.md#campaign-program-delivery) reuses
-  offline File Servers for Tracer, Darwin and the Agent Directory.
+  offline File Servers for Tracer, Darwin and the Agent Directory. The
+  [Directory claim](content/mail.md#directory-delivery-claims) uses the
+  completion address saved on the assignment.
   [NPC uptake](evidence/ordinary-missions.md#campaign-board-placement)
   assigns the ordinary offer while leaving Tracer and its grant on the board.
   [Console installation](content/security.md#tracer-installation) reports

@@ -650,8 +650,10 @@ The [launch rule](content/tasks.md#agent-directory-launch-rule) retains
 the seven-day deadline across saves. The default dispatch issues the delivery
 assignment with the File Server credentials and payment terms in the briefing.
 [Delivery settlement](content/mail.md#directory-delivery-claims)
-checks the saved bank when the employer receives a matching claim. The receipt
-reports coverage, reader delivery and payment before settlement. The
+checks the assignment's saved File Server when the employer receives a
+matching claim. Navigation links can change order without changing the
+completion destination. The receipt reports coverage, reader delivery and
+payment before settlement. The
 [seven-day follow-up](content/sessions.md#campaign-agent-status)
 changes five statuses and publishes one news item. The
 [windowed retail Directory check](evidence/ordinary-missions.md#macos-agent-directory-award-and-follow-up)

@@ -972,6 +972,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         details.emplace("password", std::get<std::string>(args[9]));
                     }
                     auto mission = newSpecial(args, {{"company", computer.company}}, std::move(details), mode);
+                    mission.target = computer.address;
                     mission.links.push_back(computer.address);
                     mission.codes.push_back(grantCode(args.subspan(7)));
                     giveSpecialWithAccess(std::move(mission));
@@ -1230,6 +1231,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             "Special assignment link is out of range");
                     return assignment->links[index];
                 }});
+                if (capabilities.replyScope) {
+                    hosts.push_back({"special_assignment_target", {Integer}, String, [pendingSpecial](auto args) -> ScriptValue {
+                        const auto *assignment = pendingSpecial(args[0]);
+                        return assignment ? assignment->target : std::string{};
+                    }});
+                }
             } else {
                 hosts.push_back({"special_delivery_claim", {Integer}, String,
                         [claim, pendingSpecial, description](auto args) -> ScriptValue {

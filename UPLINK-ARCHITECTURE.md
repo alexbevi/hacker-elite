@@ -141,6 +141,8 @@ preserve ordered File Server records when login names repeat.
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Offline campaign delivery](docs/evidence/ordinary-missions.md#offline-campaign-file-servers)
 uses the existing named server for Tracer, Darwin and the Agent Directory.
+[Directory settlement](docs/evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+reads the mission's saved completion address to choose the File Server.
 [Paired Darwin assignments](docs/evidence/ordinary-missions.md#paired-darwin-assignments)
 retain both grants, file deposits and deadlines through the first settlement.
 [Paired Jury assignments](docs/evidence/ordinary-missions.md#paired-jury-assignments)

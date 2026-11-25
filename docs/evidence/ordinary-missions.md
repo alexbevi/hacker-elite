@@ -5959,7 +5959,16 @@ checks the entries skipped after each removal, including an adjacent
 Directory assignment skipped after ordinary settlement.
 
 For a pending objective, the special checker resolves the File Server by the
-address captured on the assignment. It counts the first unencrypted file for each
+first completion field at Linux Mission offset `+0x184`. The issue script
+`Script71` at `0x0805df90` calls `Mission::SetCompletion` `0x08104e80`
+with the File Server address, then gives a navigation link through
+`0x08105220`. `Mission::Save` `0x081044b0` writes that field and the link
+list at `+0x2e0` separately. The macOS issue callback `0x100016450` writes
+the corresponding field at `+0x1a8` through `0x1000d5660`. The settlement
+check at `0x100111c60` reads it to select the bank. Ghidra
+revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+The checker counts the first unencrypted file for each
 numbered fragment 0 through 9 and sums their sizes. A zero sum leaves the
 assignment active, with a distinct response when the unencrypted reader
 program is present.
@@ -5987,7 +5996,11 @@ return. This branch applies no Uplink rating change. The branch sets bit
 The [selected award host](../content/mail.md#variable-awards-for-delivery-replies)
 allows a reply to compute its own payment from the delivery bank and supply
 independent rating deltas. The [default directory rule](../content/mail.md#directory-delivery-claims)
-now settles objective 10 through the same owners. Its filename parser ignores a
+now settles objective 10 through the same owners. Body 136 stores the
+completion destination in the mission target. The standalone test puts a
+different site first in the links, reopens the assignment, and checks that
+the claim still pays from the captured File Server. A legacy check settles
+from the first link. The Lua parser ignores a
 fragment when integer conversion fails. The native branch uses the parsed
 integer without checking the conversion result. The directory check covers a
 malformed title, an encrypted first copy, a readable duplicate and a

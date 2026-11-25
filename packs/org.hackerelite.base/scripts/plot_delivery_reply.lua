@@ -320,8 +320,12 @@ local function handle_directory(date, recipient, body)
         assert(host.withdraw_completed_special(10))
         return true
     end
-    if host.special_assignment_link_count(10) ~= 1 then return false end
-    local units, reader = delivery_contents(host.special_assignment_link(10, 0), "Uplink_Agent_Data", "Uplink_Agent_List")
+    local address = host.special_assignment_target(10)
+    if address == "" then
+        if host.special_assignment_link_count(10) == 0 then return false end
+        address = host.special_assignment_link(10, 0)
+    end
+    local units, reader = delivery_contents(address, "Uplink_Agent_Data", "Uplink_Agent_List")
     if units == 0 then
         host.notice(0, recipient, prefix .. "desk", prefix .. "retry",
             prefix .. (reader and "reader-only" or "no-data"))

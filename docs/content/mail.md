@@ -1321,7 +1321,11 @@ whether a message is a claim.
 | `contains_literal(text, literal) -> boolean` | Test for an exact byte substring. An empty literal matches any text. |
 
 The shipped Lua rule claims a report when its contact and literal assignment
-wording match. Pending deliveries also require a single granted address.
+wording match. Runtime v462 adds `special_assignment_target(number) -> string`
+for `plot-reply-v22`. It returns the pending assignment's captured completion
+address, or an empty string if the address or assignment is absent. The
+Directory rule uses that address when present. It uses the first saved link
+for an older assignment whose completion address is empty.
 Older `plot-reply-v13` providers keep `special_delivery_claim(number) -> string`,
 which performs the pending delivery match in the engine and returns an empty
 string when the claim fails.
