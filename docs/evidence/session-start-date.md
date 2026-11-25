@@ -3405,6 +3405,42 @@ therefore extends to the work done by the scheduled callbacks.
 The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
 checks the opening with the macOS draws and inputs.
 
+###### Seed 7 inquiry deadline at the menu boundary
+
+The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
+with scene 2 due at 01:00 that day. The standalone one-pass opening at
+`5af4b924` returned on 24 March at 02:09:01 with scene 2 due at midnight
+on 25 March. Even the two-pass baseline ended on 24 March at 23:13:01,
+before the earliest possible scene 2 deadline.
+
+Four private one-pass runs used the bundled pack, macOS resources and
+portable seed 7. The first kept the original queue. Each other run
+changed only the scene 2 deadline before the first live frame, keeping
+its insertion ID and every other queued event. Substituting the retail
+01:00 deadline produced the same draw log and dispatched callbacks as
+the baseline. Each retained scene 2 at first-save reopen.
+
+Setting the deadline to the warm-up return time made the scene run at
+the end of sweep 1. Setting it one second later gave equality on sweep 1
+and dispatch on sweep 2. The macOS scheduler at `0x1001427f0` uses the
+strict comparison at `0x1000f45f0`. Both standalone dispatches used one
+hour draw, recorded both roles, set the lead's home challenge to
+difficulty 50, and published a story before registration. Registration
+delivered one message and one assignment in each run. Both standalone
+successors were due four days and five hours after dispatch. The retail
+successor used nine hours. Standalone retained its roles, challenge and
+exact successor deadline through registration and first-save reopen.
+
+Every standalone run dispatched the first live mission due check and
+left the second queued at 25 March midnight. The macOS capture
+dispatched that second check on sweep 2. The handlers in macOS
+`0x100143fe0` and Linux `0x0816c4c0` both schedule the successor
+1,440 minutes after the previous event's deadline. The inquiry deadline
+change leaves this difference in place. Ghidra revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
+The comparison isolates the calendar boundary. It uses the existing
+windowed retail trace and leaves the portable draw stream in use.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw

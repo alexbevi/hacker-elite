@@ -133,6 +133,10 @@ and [financial missions](evidence/financial-missions.md).
   reopen. The menu cadence matches macOS for both seeds. The first
   requested bounds diverge at placement when using each generator's own
   stream and at the complex-password word check on supplied macOS draws.
+  The [seed-7 deadline comparison](evidence/session-start-date.md#seed-7-inquiry-deadline-at-the-menu-boundary)
+  traces two missed live callbacks to the earlier standalone warm-up date.
+  The inquiry stays queued at equality, dispatches on the next sweep and
+  retains the resulting campaign state through reopen.
   The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
   nine live sweeps. It matches all 42 bundled LAN constructions and all
