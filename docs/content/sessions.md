@@ -1174,13 +1174,14 @@ infection-with-news host takes the same trailing company flag as
 [Console](security.md#revelation-report-headlines).
 
 Act 2 scene 2 counts one attempt and launches Revelation 1.0 at Arunmor
-Internal Services when the Player has no saved faction choice. An existing
-infection keeps its version and banks. A clean target is shut down with the
-original partial-exposure bulletin. Both branches set Faith to `0.2f` and
-schedule Act 3 scene 1 at the current date plus one drawn hour from 0
-through 11. An aligned Player skips the launch, bulletin, Faith change and
-successor. A missing target takes the inquiry notice branch before the
-counter and draw. Older records keep unknown faction and attempt history.
+Internal Services when the stored faction is zero. The branch also runs
+when an older record lacks the faction key. An existing infection keeps
+its version and banks. A clean target is shut down with the original
+partial-exposure bulletin. Both paths set Faith to `0.2f` and schedule
+Act 3 scene 1 at the current date plus one drawn hour from 0 through 11.
+A stored nonzero faction advances the phase and skips those effects.
+A missing target takes the inquiry notice branch before the counter and
+draw. Older records keep unknown faction and attempt history.
 
 [Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch)
 

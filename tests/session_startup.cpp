@@ -3142,7 +3142,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
                 *infected.findComputer(target) == before && infected.findHost(target)->files == world.findHost(target)->files &&
                 infected.plotInfections == std::vector{target}, "A positive target was reported or changed by the launch");
 
-    for (const auto faction : {-1, 1}) {
+    for (const auto faction : {-1, 1, 2}) {
         auto signedUp = world;
         signedUp.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         const auto queue = run(signedUp);
@@ -3150,7 +3150,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
                     signedUp.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && signedUp.news == world.news &&
                     signedUp.plotInfections == world.plotInfections && *signedUp.findComputer(target) == *world.findComputer(target) &&
                     queue.pendingPlots.empty() && queue.nextSequence == sequence,
-                "An aligned campaign ran the unsigned-player effects");
+                "A nonzero faction ran the unsigned-player effects");
     }
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Missing Arunmor target";

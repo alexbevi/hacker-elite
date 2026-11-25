@@ -187,8 +187,7 @@ end
 
 local function launch_arunmor_infection(date)
     host.set_campaign_phase(2, 2)
-    local alignment = faction()
-    if alignment == arc or alignment == arunmor then return end
+    if faction() ~= unaligned then return end
     local target = host.campaign_computer_address("Arunmor Internal Services Machine")
     if target == "" then
         inquiry_unavailable()

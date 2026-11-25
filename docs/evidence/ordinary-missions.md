@@ -604,6 +604,29 @@ The [standalone page](../content/services.md#campaign-program-version-report)
 uses original text and layout. If the named service is absent, the standalone
 scene keeps the published stories and sends a compatibility notice.
 
+#### macOS Arunmor incident and services update
+
+A windowed macOS 1.6.9 probe loaded the
+[Act 2 checkpoint](#macos-warning-delivery-and-cancellation) and set the
+clock one second past each saved deadline. Act 2 scene 2 at `0x10011f400`
+checked faction zero, incremented the attempt counter from zero to one
+and launched against Arunmor Internal Services. The target recorded
+Revelation 1.0, stopped and cleared nine files. The handler published
+one type-6 bulletin keyed to the target and set Faith to 0.2.
+
+Act 3 scene 1 at `0x10011f7c0` called the expiry routine for objective 5
+before its unaligned bulletin. Scene 2 at `0x10011f9f0` published two
+type-0 stories before setting menu option 5 to open page 3 at access
+level 10. Page 3 stored type `0x19` and return page 1. Native reload
+retained the page, both program versions and the exact scene 3 deadline.
+The shipped Lua rules matched the ordered operations and all three
+successor dates on the captured inputs through test hosts.
+
+Linux `0x0814ded0` and macOS `0x10011f400` both gate the launch on
+an exact zero faction. The base rule now skips the effects for any
+stored nonzero value. The startup check covers a value beyond the two
+named factions and preserves the older record case.
+
 ### Act 3 findings bulletin
 
 In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Act3Scene3`
