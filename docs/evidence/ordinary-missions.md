@@ -2954,6 +2954,23 @@ the supplied object with its existing kind. `LanComputerSystem::Load`
 kind-7 node with its owning computer's pages could establish a playable
 contract. Its usual entry, permissions and page transitions remain unknown.
 
+##### macOS checkpoint inventory and serialization
+
+Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`
+loaded private copies of three checkpoints from registration, the Act 5
+warning and the unaligned aftermath. The computer-name tree at
+`World+0x3e0` exposed 42 type-`0x40` computers and 505 occupied LAN node
+slots per checkpoint. Each had the same kind counts. None contained kind 7.
+
+The probe inserted two synthetic kind-7 nodes into an existing LAN through
+`0x100103ad0`. The first supplied entry and note IDs of -1. The second
+borrowed the existing main server's page IDs. Insertion allocated no pages.
+Native save and load (`0x1000e7b00` and `0x1000e7a40`) preserved both
+records with their supplied IDs at `+0x20` and `+0x24`. The Connect
+callback (`0x1000314b0`) applies the same staged-path and entry-ID checks
+to every kind. An entry ID of -1 skips screen dispatch. The original
+kind-7 entry page and permissions remain unverified.
+
 #### LAN modem dial-up
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateModem`
