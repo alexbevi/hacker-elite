@@ -4134,6 +4134,34 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
                 late.news == headlines && late.messages == world.messages &&
                 campaignEvent(late, {2, 1}).date == closureDate && campaignEvent(late, {2, 2}) == launch,
             "A late cancelled bulletin after reopening changed the news or skipped its successor");
+
+    late.date = closureDate + 1;
+    late.setCampaignProgramVersion("revelation", 2.0f);
+    std::ranges::find(late.hosts, home, &SessionHost::address)->recentHacks = {7, 3, 4};
+    const auto renewed = late.date + 7 * 86400 + 3600 * random.draw(0, 11);
+    schedule = std::move(*late.worldSchedule);
+    late.worldSchedule.reset();
+    (void)schedule.detachDue(late.date);
+    const auto seq = schedule.nextSequence;
+    (void)runPlotScene(content, late, schedule, {2, 1}, {});
+    require(late.plotPhase == PlotScene{2, 1} && late.randomSeed == random.state() &&
+                late.campaignProgramVersion("revelation") == 1.0f &&
+                *late.findComputer(home) == *world.findComputer(home) &&
+                *late.findHost(home) == *world.findHost(home) && late.personalMail == world.personalMail,
+            "A repeated inquiry closure did not reset the same home and Revelation version");
+    require(late.messages.size() == world.messages.size() + 1 &&
+                late.messages.back().sender == world.messages.back().sender &&
+                late.messages.back().subject == world.messages.back().subject &&
+                late.messages.back().body == world.messages.back().body,
+            "A repeated inquiry closure did not send the cancellation offer again");
+    require(std::ranges::find(schedule.events, launch) != schedule.events.end() &&
+                std::ranges::count_if(schedule.events, [&](const auto &event) {
+                    return event.plot == PlotScene{2, 2} && event.date == renewed && event.sequence == seq;
+                }) == 1,
+            "A repeated inquiry closure merged the independent launch deadlines");
+    late.worldSchedule = std::move(schedule);
+    require(decodeSessionRecord(encodeSessionRecord(late, content), world.profile, content).sameWorld(late),
+            "A repeated inquiry closure changed on reopening");
 }
 
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,

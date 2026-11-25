@@ -1074,7 +1074,11 @@ Lua chooses which data to discard using these mask bits.
 The personal-mail bit is required when the site has personal mail rows. Those
 rows reference the personal layout that closure retires. The earlier host
 uses all six effects for compatibility. Runtime v417 adds explicit closure
-effects.
+effects. Runtime v451 allows both closure hosts to replace a compatible
+home again if the requested notice matches its saved title, subtitle and
+body references. The host applies the requested cleanup again. A different valid
+notice returns false. `agent_home_available` and `protect_agent_home`
+still require an open home.
 
 Act 2 scene 1 requests all six effects before setting Revelation to `1.0f`.
 The base scene selects ARC's response in order from an exact gateway copy
@@ -1082,7 +1086,9 @@ of the manifest, the captured warning cancellation, then the saved ARC
 visit. A Player with none of those facts receives no ARC message. An
 unavailable home takes the inquiry notice branch before the version change
 and successor draw. Success schedules Act 2 scene 2 at the current date
-plus seven days and a drawn hour from 0 through 11.
+plus seven days and a drawn hour from 0 through 11. Each queued scene 1
+reapplies the closure effects, selects ARC's response from the current
+facts and saves a separate scene 2 deadline.
 
 When closure discards a cancelled warning row, the base scene saves
 `inquiry-warning-cancelled = 1` in pack-owned campaign state. A queued

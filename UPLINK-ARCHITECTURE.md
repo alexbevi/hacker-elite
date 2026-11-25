@@ -188,6 +188,8 @@ and the shared notice path. [Tied warning events](docs/evidence/ordinary-mission
 retain separate notices and deadlines when the warning is uncancelled.
 [Late warning events](docs/evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
 use the saved cancellation after the lead's outbox is retired.
+[Repeated inquiry closure](docs/evidence/ordinary-missions.md#repeated-inquiry-home-closure)
+replaces the lead's home again and keeps each launch deadline.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

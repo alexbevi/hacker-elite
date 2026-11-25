@@ -111,8 +111,13 @@ def prepare(root, base):
         if scene == 9 then
             local manager = host.remembered_agent("station-manager")
             local discard_mail = 16
-            assert(host.close_agent_home_effects(manager, discard_mail, "org.example.flow:closed-title", "org.example.flow:closed-subtitle",
-                "org.example.flow:closed-body"))
+            local title = "org.example.flow:closed-title"
+            local subtitle = "org.example.flow:closed-subtitle"
+            local body = "org.example.flow:closed-body"
+            assert(host.close_agent_home_effects(manager, discard_mail, title, subtitle, body))
+            assert(not host.agent_home_available(manager))
+            assert(not host.close_agent_home_effects(manager, discard_mail, "org.example.flow:weather-subject", subtitle, body))
+            assert(host.close_agent_home_effects(manager, discard_mail, title, subtitle, body))
             return nil
         end
         assert(host.agent_name(1) == "Fixture Company" and host.agent_name(2) == "Zeta Observer")

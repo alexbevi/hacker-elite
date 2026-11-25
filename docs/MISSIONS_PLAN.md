@@ -392,7 +392,9 @@ used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).
 Act 2 scene 1 closes the lead's home, checks the manifest, cancellation and
 visit for ARC mail, and saves the next deadline. The [retail recruitment comparison](evidence/ordinary-missions.md#macos-inquiry-recruitment-precedence)
 matches all eight input combinations and wrong-case filename handling
-through reopening. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
+through reopening. The [repeat closure comparison](evidence/ordinary-missions.md#repeated-inquiry-home-closure)
+checks both replacements, ARC offers and launch deadlines through reopen.
+[Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
 counts the unsigned-player launch at Arunmor, sets Faith 0.2 and schedules
 the first Act 3 deadline. The [launch comparison](evidence/ordinary-missions.md#act-2-launch-and-prior-recovery)
 checks the running-infection and faction gates and follows a stopped

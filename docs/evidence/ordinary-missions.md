@@ -683,6 +683,33 @@ found the visit branch in Act 2 scene 1 and the cancellation branches in
 Act 1 scenes 7–8 and Act 2 scene 1. Those are the gameplay reads of the two
 bytes identified by the scan. Save and Load also retain them.
 
+#### Repeated inquiry home closure
+
+Linux `Run_Act2Scene1` at `0x0814b4e0` and its macOS counterpart at
+`0x10011e960` check that the named home exists before replacing it.
+The same existence check admits a personal home or a prior replacement.
+Each successful replacement sets Revelation to 1.0, evaluates the recruitment
+facts and draws its own hour for Act 2 scene 2. Revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+In windowed macOS 1.6.9, the two early bulletin scenes from the
+[cancelled warning case](#warning-cancellation-after-home-closure) queued
+two distinct Act 2 scene 1 deadlines. The probe saved and reopened after
+the first closure. The second deadline remained queued at equality.
+On the next second retail replaced the closed computer at the same name
+and address and reset the staged Revelation 2.0 back to 1.0. Both
+dispatches sent the cancellation offer. The first scene 2 deadline was
+seven days and eight hours after dispatch. The second was seven days
+after dispatch. Both offers and deadlines survived reopening.
+
+The standalone closure hosts accept a repeat for the same saved notice
+references. The default `world.plot-scene` rule reapplies its existing
+cleanup mask and branch selection. The campaign startup check exercises
+the repeat after reopening and checks the reset, offer, draw and saved
+deadlines. The public-service check uses a replacement provider to
+exercise matching and different notices and verify that the home remains
+unavailable to personal services.
+
 #### macOS inquiry recruitment precedence
 
 A windowed macOS 1.6.9 probe reopened the scene 5 checkpoint for all

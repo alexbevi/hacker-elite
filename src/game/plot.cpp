@@ -1935,14 +1935,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto compatibleHome = [&](const SessionPerson &person, const SessionComputer *computer) {
             return computer && computer->company == person.name && computer->address != "127.0.0.1" &&
                 (!candidate.initializedWorld || !candidate.initializedWorld->role(computer->address)) &&
-                computer->security.type == 16 && !computer->highSecurity && !computer->siteNotice &&
+                computer->security.type == 16 && !computer->highSecurity &&
                 (!computer->layout || computer->layout == ComputerLayout::PlotPersonal);
         };
+        const auto openHome = [compatibleHome](const SessionPerson &person, const SessionComputer *computer) {
+            return compatibleHome(person, computer) && !computer->siteNotice;
+        };
         if (capabilities.inspectAgentHome) {
-            hosts.push_back({"agent_home_available", {Integer}, Boolean, [&, compatibleHome](auto a) -> ScriptValue {
+            hosts.push_back({"agent_home_available", {Integer}, Boolean, [&, openHome](auto a) -> ScriptValue {
                 const auto &person = agent(a[0]);
                 return candidate.findHost(person.localHost) &&
-                    compatibleHome(person, candidate.findComputer(person.localHost));
+                    openHome(person, candidate.findComputer(person.localHost));
             }});
         }
         if (capabilities.closeAgentHome) {
@@ -1959,6 +1962,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
                 if (host == candidate.hosts.end() || !compatibleHome(person, computer != computers.end() ? &*computer : nullptr))
                     return false;
+                SessionComputer::SiteNotice notice{sceneText(text[0], 127), sceneText(text[1], 127), sceneText(text[2], 4096)};
+                if (computer->siteNotice && *computer->siteNotice != notice) return false;
                 SessionComputer closed;
                 closed.address = computer->address;
                 closed.name = computer->name;
@@ -1967,8 +1972,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto atHome = [&](const auto &row) { return row.computer == host->address; };
                 require((mask & discardMail) || std::ranges::none_of(candidate.personalMail, atHome),
                         "Closing an Agent home with personal mail requires retiring its rows");
-                closed.siteNotice = SessionComputer::SiteNotice{sceneText(text[0], 127), sceneText(text[1], 127),
-                    sceneText(text[2], 4096)};
+                closed.siteNotice = std::move(notice);
                 if (mask & discardLogs) closed.logs.emplace();
                 else closed.logs = std::move(computer->logs);
                 if (!(mask & discardRecords)) closed.records = std::move(computer->records);
@@ -2015,7 +2019,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 });
             }});
         }
-        hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&, compatibleHome](auto a) -> ScriptValue {
+        hosts.push_back({"protect_agent_home", {Integer, String, Integer, Integer}, String, [&, openHome](auto a) -> ScriptValue {
             const auto &person = agent(a[0]);
             const auto &password = std::get<std::string>(a[1]);
             const auto difficulty = integer(a[2]);
@@ -2027,7 +2031,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto computer = std::ranges::find(computers, person.localHost, &SessionComputer::address);
             const auto host = std::ranges::find(candidate.hosts, person.localHost, &SessionHost::address);
             require(host != candidate.hosts.end() &&
-                    compatibleHome(person, computer != computers.end() ? &*computer : nullptr),
+                    openHome(person, computer != computers.end() ? &*computer : nullptr),
                     "Agent has no compatible personal computer");
             if (!host->files) host->files.emplace(capacity);
             computer->passwordChallenge = SessionPasswordChallenge{password, difficulty};
