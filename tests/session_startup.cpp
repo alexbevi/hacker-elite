@@ -1957,9 +1957,25 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
             "A failed jury trace lost its relay recovery or cleared the bank suspicion");
     auto arrest = wrong;
     arrest.news->push_back({world.date - 86400, 2, person, bank, "Matching arrest"});
-    require(runPlotReply(content, arrest, claim.to, claim).handled && arrest.account.balance == world.account.balance + mission.payment &&
-                logs(arrest, bank) == logs(wrong, bank) && arrest.progress->completedObjectives.contains(7),
-            "The matching arrest did not settle the jury claim independently of the trace");
+    auto unknownName = arrest;
+    unknownName.plotPersonNames.at("jury-target") = "Unavailable Jury target";
+    retry(unknownName, "org.hackerelite.base:plot.inquiry.unavailable");
+    const auto other = std::ranges::find_if(world.population->people, [&](const auto &candidate) {
+        return candidate.name != person;
+    });
+    require(other != world.population->people.end(), "The Jury fixture needs a different Person ID");
+    for (bool legacy : {false, true}) {
+        auto candidate = arrest;
+        if (legacy)
+            candidate.plotPersonNames.erase("jury-target");
+        else
+            candidate.campaignState.set(baseCampaignOwner, "jury-target", other->id);
+        candidate = decodeSessionRecord(encodeSessionRecord(candidate, content), world.profile, content);
+        require(runPlotReply(content, candidate, claim.to, claim).handled &&
+                    candidate.account.balance == world.account.balance + mission.payment &&
+                    logs(candidate, bank) == logs(wrong, bank) && candidate.progress->completedObjectives.contains(7),
+                "The matching arrest did not settle against the persisted Jury selection");
+    }
 
     auto both = claim;
     both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.darwin.assignment").message.text;
@@ -2085,7 +2101,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                     mission->links == links && mission->codes.empty() &&
                     std::ranges::all_of(links, [&](const auto &link) { return std::ranges::find(state.links, link) != state.links.end(); }) &&
                     state.campaignState.get(baseCampaignOwner, "jury-target") == id &&
-                    savedBank == bank.address &&
+                    state.plotPersonNames.at("jury-target") == person.name && savedBank == bank.address &&
                     state.campaignState.get(baseCampaignOwner, "jury-resolved").value_or(0) == 0,
                 "The jury assignment lost its target, briefing, access or saved evidence");
         return *mission;
@@ -2176,6 +2192,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     (void)failed.draw(0, static_cast<int>(people.size()) - 1);
     require(missing.missions == world.missions && missing.randomSeed == failed.state() &&
                 missing.campaignState.get(baseCampaignOwner, "jury-target") == person &&
+                missing.plotPersonNames.at("jury-target") == world.findPerson(person)->name &&
                 missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 interrupted.nextSequence == sequence,
@@ -3316,10 +3333,10 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
         if (input == LeadState::NameOnly || input == LeadState::Unknown)
             candidate.plotAgents.erase("opening-lead");
         if (input == LeadState::SavedName || input == LeadState::NameOnly) {
-            candidate.plotAgentNames.insert_or_assign("opening-lead", recordedName);
+            candidate.plotPersonNames.insert_or_assign("opening-lead", recordedName);
             expectedName = recordedName;
         } else {
-            candidate.plotAgentNames.erase("opening-lead");
+            candidate.plotPersonNames.erase("opening-lead");
             if (input == LeadState::LegacyRole) expectedName = name;
         }
         auto schedule = std::move(*candidate.worldSchedule);
@@ -4670,7 +4687,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     };
     for (const auto &[branch, binding] : inputs) {
         auto candidate = world;
-        if (binding == LeadBinding::LegacyRole) candidate.plotAgentNames.erase("opening-lead");
+        if (binding == LeadBinding::LegacyRole) candidate.plotPersonNames.erase("opening-lead");
         if (binding == LeadBinding::SavedNameOnly || binding == LeadBinding::MissingPerson)
             candidate.plotAgents.erase("opening-lead");
         if (binding == LeadBinding::MissingPerson)
@@ -4974,7 +4991,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     auto cancelled = world;
     cancelled.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
     cancelled.plotAgents.erase("opening-lead");
-    cancelled.plotAgentNames.erase("opening-lead");
+    cancelled.plotPersonNames.erase("opening-lead");
     std::ranges::find(cancelled.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
     auto cancelledSave = decodeSessionRecord(encodeSessionRecord(cancelled, content), world.profile, content);
     cancelledSave.worldSchedule = runWarning(cancelledSave);
@@ -5274,7 +5291,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         }
         if (input == SceneInput::MissingRole) {
             candidate.plotAgents.erase("opening-lead");
-            candidate.plotAgentNames.erase("opening-lead");
+            candidate.plotPersonNames.erase("opening-lead");
         }
         if (input == SceneInput::MissingBank)
             std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address)->logs.reset();
@@ -5522,11 +5539,11 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     enum class RunnerBinding { LegacyId, SavedNameOnly, ConflictingId, UnknownName };
     const auto checkRole = [&](RunnerBinding binding) {
         auto candidate = resumed;
-        if (binding == RunnerBinding::LegacyId) candidate.plotAgentNames.erase("opening-runner-up");
+        if (binding == RunnerBinding::LegacyId) candidate.plotPersonNames.erase("opening-runner-up");
         if (binding == RunnerBinding::SavedNameOnly) candidate.plotAgents.erase("opening-runner-up");
         if (binding == RunnerBinding::ConflictingId) candidate.plotAgents.at("opening-runner-up") = rank[0];
         if (binding == RunnerBinding::UnknownName)
-            candidate.plotAgentNames.at("opening-runner-up") = "Missing inquiry Person";
+            candidate.plotPersonNames.at("opening-runner-up") = "Missing inquiry Person";
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
@@ -5814,9 +5831,9 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     require(roles.at("opening-lead") != roles.at("opening-runner-up"), "The inquiry reused one Agent for both roles");
     const auto *lead = leadState.findPerson(roles.at("opening-lead"));
     const auto *runner = leadState.findPerson(roles.at("opening-runner-up"));
-    require(lead && runner && leadState.plotAgentNames.size() == 2 &&
-                leadState.plotAgentNames.at("opening-lead") == lead->name &&
-                leadState.plotAgentNames.at("opening-runner-up") == runner->name,
+    require(lead && runner && leadState.plotPersonNames.size() == 2 &&
+                leadState.plotPersonNames.at("opening-lead") == lead->name &&
+                leadState.plotPersonNames.at("opening-runner-up") == runner->name,
             "The inquiry did not preserve the selected Agents' real names");
     const auto *computer = lead ? leadState.findComputer(lead->localHost) : nullptr;
     require(computer && computer->layout == ComputerLayout::PlotPersonal && computer->passwordChallenge && leadState.news &&

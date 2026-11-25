@@ -1496,9 +1496,9 @@ Json stateJson(const SessionState &state, unsigned version) {
         for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
         result["plot_agents"] = std::move(roles);
     }
-    if (!state.plotAgentNames.empty()) {
+    if (!state.plotPersonNames.empty()) {
         auto names = Json::array();
-        for (const auto &[role, name] : state.plotAgentNames) names.push_back({{"role", role}, {"name", name}});
+        for (const auto &[role, name] : state.plotPersonNames) names.push_back({{"role", role}, {"name", name}});
         result["plot_agent_names"] = std::move(names);
     }
     if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
@@ -1647,7 +1647,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         require(names.is_array() && !names.empty() && names.size() <= maxPlotRoles);
         for (const auto &row : names) {
             fields(row, {"role", "name"});
-            require(result.plotAgentNames.emplace(boundedString(row.at("role"), 64),
+            require(result.plotPersonNames.emplace(boundedString(row.at("role"), 64),
                                                   boundedString(row.at("name"), 127)).second);
         }
     }
@@ -2037,7 +2037,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
                 [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
             version = 136;
-        if (!value.plotAgentNames.empty()) version = 137;
+        if (!value.plotPersonNames.empty()) version = 137;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());

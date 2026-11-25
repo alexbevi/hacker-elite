@@ -656,10 +656,11 @@ Agent role and pass it as the `person` details argument. An unavailable name
 returns false without publishing.
 
 Runtime v466 adds `plot-agent-name-snapshot-v1`, which requires the news host
-and adds `remember_agent_name(role, index) -> nil`. It copies the selected
-Agent's real name into a saved role-to-name table. Body 137 stores up to 256
-`plot_agent_names` rows with unique roles and nonempty names of up to 127 UTF-8
-bytes. Names can persist independently of the Agent ID. With this feature,
+and adds `remember_agent_name(role, index) -> nil`. Providers that also opt
+into [plot-person-name-v1](#arcs-jury-assignment) capture the name with
+`remember_agent`. The name belongs to a saved role-to-name table. Body 137 stores up to 256
+`plot_agent_names` rows with unique roles and nonempty Person names of up to
+127 UTF-8 bytes. Names can persist independently of Person IDs. With this feature,
 `agent_name_news` uses the saved name first, then falls back to the live
 Person name for older saves.
 
@@ -824,11 +825,12 @@ notice and ends the scene before scheduling a successor.
 
 The direct assignment pays 20,000 credits at difficulty 10 and grants links
 to the bank and home, in that order. It grants no access codes. The base
-provider stores the selected person ID as `jury-target` and the bank's raw
-address bytes as `jury-bank-1` through `jury-bank-4` under
-`org.hackerelite.base`. Each successful dispatch appends an assignment
-with its own briefing, links and scene 3 deadline. The saved evidence
-points to the latest selection for the [reply](mail.md#arcs-jury-reply).
+provider captures the selected person's real name under `jury-target`
+before checking the home. It keeps the ID in the campaign state under the
+same key for compatibility. The bank's raw address bytes remain in
+`jury-bank-1` through `jury-bank-4` under `org.hackerelite.base`. Each successful
+dispatch appends an assignment with its own briefing, links and scene 3
+deadline. The [reply](mail.md#arcs-jury-reply) resolves the latest selection.
 
 For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
 known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
@@ -852,6 +854,14 @@ Runtime v458 adds `assign_repeatable_special_person_at` for `plot-scene-v41`
 with `repeatable-special-v1`. It takes the same arguments as
 `assign_special_person_at` and can append an assignment for an already
 assigned or completed objective. A matching board offer still blocks issuance.
+
+Runtime v469 adds `plot-person-name-v1`. A `plot-scene-v41` provider can call
+`remember_scene_person_name(role, person_id) -> nil` to capture a Person
+name under a saved plot role. A zero ID clears the role's name. With both
+`plot-person-name-v1` and `plot-agent-name-snapshot-v1`, the existing
+`remember_agent` host captures the Agent's name as part of assigning the
+role. That binding takes over from `remember_agent_name`. All names use
+the existing [body 137 table](#federal-investigation-bulletin).
 
 [Native assignment and faction split](../evidence/ordinary-missions.md#arc-jury-assignment)
 [Paired Jury assignments](../evidence/ordinary-missions.md#paired-jury-assignments)
@@ -2375,7 +2385,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
 conversion accepts bodies 1 through 137. Body 137 stores
-[campaign Agent names captured at selection](#federal-investigation-bulletin).
+[campaign Person names captured at selection](#federal-investigation-bulletin).
 Body 136 retains a
 [File Server completion target on special assignments](#special-assignments).
 Body 135 retains

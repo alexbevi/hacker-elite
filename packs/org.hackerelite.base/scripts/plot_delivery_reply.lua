@@ -254,7 +254,7 @@ end
 local function finish_jury(date, body)
     if not claims_assignment(body, 7, jury .. "assignment") then return false end
     if host.campaign_state_get("jury-resolved", 0) ~= 0 then return true end
-    local id = host.campaign_state_get("jury-target", 0)
+    local id = host.campaign_saved_person("jury-target", host.campaign_state_get("jury-target", 0))
     local person = id > 0 and host.campaign_person_text(id, "name") or ""
     local home = person ~= "" and host.campaign_person_text(id, "home") or ""
     local bank = jury_bank()

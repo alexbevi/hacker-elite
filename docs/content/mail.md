@@ -1109,8 +1109,10 @@ description or current English catalog description in a reply to
 `internal@ARC.net`. Darwin has priority if both descriptions appear. The
 handler consumes a resolved claim without checking the evidence again.
 
-The base rule resolves the latest saved person, personal computer and bank.
-Missing facts produce the compatibility notice. It reads visible physical slots in the
+The base rule finds the latest selected person by the captured real name,
+then resolves their personal computer and the saved bank. An older save with
+only the target ID uses that ID. Missing facts produce the compatibility
+notice. The rule reads visible physical slots in the
 bank computer's log, in order. For each type-2 connection with nonzero
 suspicion it traces the source at skill 10 using the entry's date. The first
 trace that reaches the person's home clears suspicion in that bank slot and
@@ -1141,6 +1143,11 @@ also run when there is no assignment to pay.
 | `campaign_trace_log(address, slot, skill)` | Trace the visible entry using the selected [log-trace rule](logs.md#passive-log-lookup) and stage recovered banks. Return the endpoint or empty text. |
 | `campaign_clear_suspicion(address, slot)` | Set visible and original suspicion to zero at the specified visible slot. |
 | `campaign_has_news(type, data1, data2)` | Test exact raw fields of a saved news item. |
+
+Runtime v469 adds `campaign_saved_person(role, fallback_id) -> integer`
+for `plot-reply-v22` providers with `plot-person-name-v1`. It resolves the
+captured name to a current Person ID or returns zero if the name has no
+match. A role with no captured name returns the supplied in-range fallback ID.
 
 [Native evidence and bulletin](../evidence/ordinary-missions.md#arc-jury-reply)
 

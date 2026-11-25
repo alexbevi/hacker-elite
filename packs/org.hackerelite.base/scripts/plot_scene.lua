@@ -42,9 +42,7 @@ local function open_inquiry(date)
     end
     if lead and second then
         host.remember_agent("opening-runner-up", second)
-        host.remember_agent_name("opening-runner-up", second)
         host.remember_agent("opening-lead", lead)
-        host.remember_agent_name("opening-lead", lead)
         if host.agent_home_available(lead) then
             host.protect_agent_home(lead, inquiry_password, 50, 0)
             host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 1, 3)
@@ -407,6 +405,7 @@ local function issue_jury(date)
     if faction() == arc then
         local person = jury_person()
         host.campaign_state_set("jury-target", person)
+        host.remember_scene_person_name("jury-target", person)
         if person == 0 or not host.scene_person_has_home(person) then
             inquiry_unavailable()
             return

@@ -5644,8 +5644,9 @@ by 1.0 with a documented 0.2 floor, and queue `(4, 11)` after one
 four days and a separate `RandomNumber(12)` hour draw.
 
 The [default scene](../content/sessions.md#arcs-jury-assignment) selects
-through ordered facts and stores the person ID and bank address under the
-base campaign owner. The startup check covers the three faction paths,
+through ordered facts and captures the person's name before checking the
+home. It stores the bank address and the legacy ID under the base campaign
+owner. The startup check covers the three faction paths,
 selection order, missing home and reopening the assignment. Its empty-pool
 success case admits owners free to create a named bank. The born person's account
 and the Jury target share that bank. The collision case only admits owners
@@ -5681,8 +5682,16 @@ the resolution byte, calls `PlayerCompletesSpecialMission(7)` and queues
 incident or story's age. `Run_Act4Scene11` `0x08145ad0` publishes a
 type-0 story about the technical director's arrest and queues nothing.
 
-The [default reply](../content/mail.md#arcs-jury-reply) uses captured
-addresses and the selected log trace rule. The campaign fixture checks
+Linux `PlotGenerator::Save` and `Load` at `0x08144340` and
+`0x081446f0` retain the name as a dynamic string. The macOS issue and
+claim routines at `0x100128cd0` and `0x1001241e0` store and read the
+same name at `+0x19e`. Ghidra revisions `1792877132011:57ded7a6:28`
+and `1792887617858:2b0e7620:81`.
+
+The [default reply](../content/mail.md#arcs-jury-reply) resolves the saved
+name. The startup fixture reopens a conflicting ID and settles from the
+captured name. It checks the ID-only fallback and an unknown name's notice
+before scanning evidence. The campaign fixture also checks
 a failed trace that restores relay evidence, both retry notices, exact news
 fields, paired clearing on the first good trace and the bulletin after
 reopening. The received outcome uses the existing checked mail publication.

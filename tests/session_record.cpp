@@ -2838,12 +2838,12 @@ void actorRecords(SessionState state, const ContentSet &content) {
                 SessionRecordCode::InvalidFields);
     }
     campaign.plotAgents.clear();
-    campaign.plotAgentNames.emplace("station-manager", "Original name");
+    campaign.plotPersonNames.emplace("station-manager", "Original name");
     const auto namedBytes = encodeSessionRecord(campaign, content);
     const auto namedBody = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
     const auto reopenedName = decodeSessionRecord(namedBytes, state.profile, content);
     require(namedBody["version"] == 137 && reopenedName.sameWorld(campaign) &&
-                reopenedName.plotAgentNames == campaign.plotAgentNames &&
+                reopenedName.plotPersonNames == campaign.plotPersonNames &&
                 encodeSessionRecord(reopenedName, content) == namedBytes,
             "A campaign name without an Agent binding did not survive reopening");
     for (const auto &[path, value] : std::initializer_list<std::pair<const char *, Json>>{
