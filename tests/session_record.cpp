@@ -3325,6 +3325,20 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     bad["state"]["company_world"]["computers"][0]["revelation_version"] = 0.0;
     rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
 
+    auto disinfected = state;
+    disinfected.companyWorld->computers[0].revelationVersion = 0.0f;
+    const auto historical = encodeSessionRecord(disinfected, content);
+    const auto historicalBody = Json::parse(historical.begin() + 8, historical.end() - 4);
+    require(historicalBody["version"] == 130 &&
+                decodeSessionRecord(historical, state.profile, content).sameWorld(disinfected),
+            "A cleared infection lost its saved date");
+    bad = historicalBody;
+    bad["version"] = 129;
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+    bad = historicalBody;
+    bad["state"]["company_world"]["computers"][0].erase("revelation_version");
+    rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+
     for (const auto attempts : {0u, std::numeric_limits<std::uint32_t>::max()}) {
         state.plotInfectionAttempts = attempts;
         const auto counted = encodeSessionRecord(state, content);

@@ -1891,13 +1891,16 @@ uses captured version and deletion history. A positive version also requires
 known campaign membership and a selected recovery rule. Decoding and
 resaving leave the observations and campaign membership intact.
 
-Body 101 adds the optional `revelation_date` to each computer. A captured
-date is a positive game timestamp at or before the saved world date and
-requires a positive version. Older bodies leave the date unknown. The
-[running update](world.md#computer-activity) uses the date to time shutdown.
-Offline recovery clears the date and version together. Encoding and inspection
-preserve both observations without running the activity rule.
-[Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion),
+Body 101 adds the optional `revelation_date` to each computer. The date
+is a positive game timestamp at or before the saved world date. Bodies
+101 through 129 require a positive version when the date is present.
+Body 130 also permits a retained date with a known zero version after
+Faith or offline recovery. Bodies before 101 leave the date unknown.
+The [running update](world.md#computer-activity) uses the date of a
+positive infection to time shutdown. A fresh infection records the
+current game date. Encoding and inspection preserve both observations
+without running the activity rule.
+[Native recovery](../evidence/ordinary-missions.md#infection-dates-after-recovery),
 [record checks](../../tests/session_record.cpp) and
 [slot/restart checks](../../tests/session_storage.py).
 
@@ -2185,7 +2188,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 129. Body 129 stores the optional
+conversion accepts bodies 1 through 130. Body 130 keeps the
+[last infection date after recovery](#saved-revelation-observations).
+Body 129 stores the optional
 `winning_code_mask` as an unsigned 32-bit value with each byte in 1..254.
 Older bodies leave the mask unknown. Body 128 stores
 [extended objective IDs](#current-progress-storage). Body 127 stores

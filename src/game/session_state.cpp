@@ -652,7 +652,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(!computer.revelationVersion || (std::isfinite(*computer.revelationVersion) &&
                     *computer.revelationVersion >= 0 && *computer.revelationVersion <= 1000));
             require(!computer.revelationDate || (*computer.revelationDate > 0 && *computer.revelationDate <= date &&
-                    computer.revelationVersion > 0.0f));
+                    computer.revelationVersion.has_value()));
             computer.validateHighSecurity();
             if (computer.logs) computer.logs->validate();
             for (const auto &system : computer.security.systems)

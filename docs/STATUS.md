@@ -405,7 +405,9 @@ and [test-selection policy](TESTING.md).
   [Console RUN](content/security.md#selected-console-programs) can invoke a
   selected campaign program rule after its delayed file lookup. The default
   cleanup program can clear a tracked infection and invoke a selected recovery
-  callback. The tracer saves the last computer it ran on for selected campaign
+  callback. Faith and offline recovery preserve the
+  [last infection date](content/sessions.md#saved-revelation-observations).
+  The tracer saves the last computer it ran on for selected campaign
   replies. Console infection launch applies trace resistance, writes the
   low-version report and publishes the resulting disconnect with the world.
   Selected scenes can

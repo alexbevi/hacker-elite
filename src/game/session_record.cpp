@@ -878,8 +878,10 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             }
             if (version >= 60 && item.contains("revelation_version"))
                 result.revelationVersion = binary32(item.at("revelation_version"), 0.0f);
-            if (version >= 101 && item.contains("revelation_date"))
+            if (version >= 101 && item.contains("revelation_date")) {
+                require(version >= 130 || result.revelationVersion > 0.0f);
                 result.revelationDate = unsigned32(item.at("revelation_date"));
+            }
             if (version >= 65 && item.contains("lan_topology"))
                 result.lanTopology = lanTopologyValue(item.at("lan_topology"), version);
             if (version >= 122 && item.contains("site_notice")) {
@@ -1968,6 +1970,9 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 [&](const auto &offer) { return extendedObjective(offer.mission); })))
             version = 128;
         if (value.winningCodeMask) version = 129;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+                [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
+            version = 130;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -1990,7 +1995,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 129))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 130))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

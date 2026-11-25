@@ -1646,7 +1646,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 }
             }
             target->revelationVersion = 0.0f;
-            target->revelationDate.reset();
             effects.computersChanged = true;
             return {};
         }});

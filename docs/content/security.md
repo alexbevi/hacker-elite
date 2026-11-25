@@ -1068,7 +1068,7 @@ accepted operation restores running state. The rule can combine these bits.
 | 2 | Acknowledge the file bank's deletion flag |
 | 4 | Remove the address from the saved infection list |
 | 8 | Notify the selected campaign recovery provider |
-| 16 | Store positive binary32 zero and clear the infection date |
+| 16 | Store positive binary32 zero and retain the saved infection date |
 
 Mask zero just restarts the computer. Removing an address or notifying the
 campaign requires a positive version and a saved
@@ -1076,7 +1076,8 @@ campaign requires a positive version and a saved
 version requires a known list with the address absent after any selected
 removal. The publisher prepends any report, restarts the computer, removes the
 address, invokes the callback, clears the infection and acknowledges deletion
-in that order, applying the effects requested by the rule.
+in that order, applying the effects requested by the rule. Runtime v449
+retains the infection date when this host or the Faith host clears the version.
 
 The default Lua check requires captured Revelation and deletion history. It
 chooses report, acknowledgement and clean version for clean computers. For
@@ -1714,8 +1715,9 @@ schedule is known and have these hosts scoped to the executing computer.
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
 - `disinfect() -> nil` requires a running computer with a positive version. It
   removes the address from the known infection list and calls a selected version
-  3 recovery rule when available. It then clears the version and infection date.
-  A missing list stays unknown. The attempt total, banks and connection are preserved.
+  3 recovery rule when available. It then clears the version and retains the
+  saved infection date. A missing list stays unknown. The attempt total, banks
+  and connection are preserved.
 
 The default handles `faith` using the stored executable version. A captured
 positive infection at or below that version clears without a draw. Otherwise

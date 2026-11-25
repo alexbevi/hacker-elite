@@ -377,14 +377,15 @@ one-based indices. Locations include saved hosts without computers.
 
 `computer-activity-v2` adds three hosts. `infection_version(computer)`
 returns the captured version or zero if it is unknown. `infection_age(computer)`
-returns elapsed game seconds when both the date and plot list are known, or
--1 otherwise. `shutdown_infected(computer)` requires a captured positive
-version, date and file and log banks on a running computer. It puts the computer
+returns elapsed game seconds for a positive infection with a known date and
+plot list, or -1 otherwise. `shutdown_infected(computer)` requires a positive
+version, a known date and both banks on a running computer. It puts the computer
 offline, empties both banks and removes the address from the plot list if
 present. Formatting the file bank marks deletion pending. The computer retains
-that flag, its infection version and date until
-[offline recovery](security.md#selected-offline-recovery). Runtime v394 records
-the pending deletion on timed shutdown.
+the pending deletion flag and active version until
+[offline recovery](security.md#selected-offline-recovery). The saved infection
+date also survives recovery. Runtime v394 records the pending deletion on timed
+shutdown.
 
 `computer-activity-v4` replaces the bundled shutdown with
 `shutdown_infected_effects(computer, effects)`. Bit `1` is required and takes

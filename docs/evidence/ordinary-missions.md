@@ -838,10 +838,11 @@ in all eight cases. Ghidra revision `1792887617858:2b0e7620:50`.
 The standalone replay matched the eight outcomes and the exact queued
 dates using the hour offsets from retail. It ran the stopped-target case
 through both deadlines in `GameSession::prepareWorldUpdate`, with the
-captured target state in a synthetic world. At the first deadline
-standalone clears the old infection date along with the version. Retail
-retains the date until the next launch. Both recorded the new infection
-at dispatch, and the standalone codec round-trip kept the final state.
+captured target state in a synthetic world. That replay observed retail
+retaining the date when recovery cleared the version. The current
+[standalone save contract](../content/sessions.md#saved-revelation-observations)
+retains the date at that boundary. Both record a new date at the next
+launch.
 
 ### Act 3 findings bulletin
 
@@ -4311,6 +4312,27 @@ On Linux revision `1792877132011:57ded7a6:8`, timed shutdown calls
 `DataBank+0x24`, the pending deletion byte at `Computer+0x114`. The timed
 shutdown leaves it set. The later infected-offline branch of
 `Computer::CheckForSecurityBreaches` `0x0810aec0` clears it after disinfection.
+
+<a id="infection-dates-after-recovery"></a>
+Both the offline sweep and `PlotGenerator::RunFaith` `0x0814e030` call
+`Computer::DisinfectRevelation` `0x08109d90`. It notifies the plot for a
+positive version, then clears the version at `+0xb8`. The date at
+`+0xbc` stays in the computer and its save record. The next infection
+writes the current world date through `0x08109d00`. Rechecked in Linux
+revision `1792877132011:57ded7a6:28`. macOS 1.6.9 follows the same
+sequence through the offline branch `0x1000d9f20` or Faith
+`0x100125e00` and disinfection `0x1000d9aa0`. Its version and date
+are at `+0xc8` and `+0xd0`, saved and loaded through `0x1000dabc0`
+and `0x1000daa80`. Ghidra revision `1792887617858:2b0e7620:81`.
+
+A windowed macOS probe reopened a private CounterAttack checkpoint.
+It invoked the Revelation launch and Faith callbacks on a running target
+and checked that cleanup removed the address from the tracked list and
+retained the original date across save and load. It advanced the clock by
+one minute and reinfected the same computer. The new infection stopped
+the computer and replaced the date. The offline sweep restarted it,
+zeroed the version and kept the new date through a second save and load.
+The debugger supplied the launches and clock advance.
 
 The running branch draws computer masks 2 and 6 before it calls either
 transmission. `GetRandomComputer` `0x0815a0d0` keeps ordered name occurrences

@@ -527,7 +527,6 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                             std::ranges::find(*after.plotInfections, computer.address) != after.plotInfections->end()))
                             throw std::runtime_error("Clearing an infection requires an untracked computer");
                         computer.revelationVersion = 0.0f;
-                        computer.revelationDate.reset();
                     }
                     if (effects & acknowledgeDeletion) host->files->acknowledgeDeletion();
                     continue;

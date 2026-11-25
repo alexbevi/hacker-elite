@@ -403,7 +403,7 @@ void runPlotCleanup(const fs::path &dataPath, const fs::path &base, const fs::pa
             const auto *target = state.findComputer(address);
             const auto *previous = before.findComputer(address);
             require(target->running && target->revelationVersion == 0.0f &&
-                    !target->revelationDate &&
+                    target->revelationDate == previous->revelationDate &&
                     !state.findHost(address)->files->formatted() &&
                     target->logs == previous->logs && target->records == previous->records &&
                     target->security == previous->security, "Plot recovery changed unrelated computer facts");

@@ -192,8 +192,10 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 return double(current().companyWorld->computers[entry(a[0]).computer].revelationVersion.value_or(0.0f));
             }});
             hosts.push_back({"infection_age", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                const auto date = current().companyWorld->computers[entry(a[0]).computer].revelationDate;
-                return date && *date <= state.date && state.plotInfections ? std::int64_t(state.date - *date) : -1;
+                const auto &computer = current().companyWorld->computers[entry(a[0]).computer];
+                const auto date = computer.revelationDate;
+                return computer.revelationVersion > 0.0f && date && *date <= state.date && state.plotInfections
+                    ? std::int64_t(state.date - *date) : -1;
             }});
             using namespace InfectionEffects;
             constexpr unsigned untrack = 8, spread = 16, recover = 32;

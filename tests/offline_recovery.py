@@ -221,9 +221,11 @@ if __name__ == '__main__':
         assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
         assert 'plot_victory' not in saved['state']
         completed = json.loads((root / 'plot-cleanup-completed.bin').read_bytes()[8:-4])
-        assert completed['version'] == 125 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
-        assert [computer['revelation_date'] for computer in saved['state']['company_world']['computers']
-                if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
+        assert completed['version'] == 130 and completed['state']['plot_victory']['code'] == 'SWEEP-CLEAR'
+        for body in (saved, completed):
+            computers = body['state']['company_world']['computers']
+            assert [computer['revelation_date'] for computer in computers
+                    if computer['address'] in saved['state']['plot_infections']] == [saved['state']['date']] * 2
         run(root, 'plot-cleanup-restart')
         assert snapshot == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
 

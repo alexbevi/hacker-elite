@@ -152,6 +152,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     require(!prepareComputerActivity(custom, state, 1).stoppedComputers(), "Old activity provider acquired new policy");
     state.companyWorld->computers.back().security.type = 2;
     state.companyWorld->computers.back().revelationVersion = 0.0f;
+    state.companyWorld->computers.back().revelationDate = 100;
     state.hosts[2].targetable = true;
     state.randomSeed = 1;
     state.setCampaignProgramVersion("revelation", 0.2f);
@@ -415,7 +416,8 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, I
     auto recovery = session.prepareSecurityReset();
     session.commitSecurity(recovery);
     const auto &reopened = *state.findComputer(authoredAddress);
-    require(reopened.running && reopened.revelationVersion == 0.0f && !reopened.revelationDate &&
+    require(reopened.running && reopened.revelationVersion == 0.0f &&
+                reopened.revelationDate == before.findComputer(authoredAddress)->revelationDate &&
                 !state.findHost(authoredAddress)->files->formatted() &&
                 state.news->size() == before.news->size() + 2 && state.news->front().type == 999998,
             "Offline sweep did not consume pending deletion and deliver its callback without a destruction report");

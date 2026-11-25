@@ -531,7 +531,9 @@ cover a generated level-zero LAN.
 
 The [offline sweep](content/security.md#selected-offline-recovery) can clear
 tracked positive infections and let a selected campaign rule react to the
-remaining hosts. [Computer activity](content/world.md#computer-activity)
+remaining hosts. Offline recovery and Faith retain the last infection
+date through [save and reopen](content/sessions.md#saved-revelation-observations).
+[Computer activity](content/world.md#computer-activity)
 uses saved infection dates to select two transmission targets before local
 shutdown, including Internal Services births for empty pools. The sweep
 clears the source's banks and runs the selected plot callback. A connection

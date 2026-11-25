@@ -330,7 +330,6 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             if (cleaned) {
                 auto &computer = *std::ranges::find(expected.companyWorld->computers, target, &SessionComputer::address);
                 computer.revelationVersion = 0.0f;
-                computer.revelationDate.reset();
                 if (expected.plotInfections) expected.plotInfections->clear();
             }
             page.command("RUN FAITH");
@@ -386,7 +385,8 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         require(state.randomSeed == expected.state() && state.news->size() == 1 && state.news->front().type == newsType &&
                     due != state.worldSchedule->events.end() && due->date == state.date + 7 &&
                     due->plot == PlotScene{8, 2} && due->sequence == before.worldSchedule->nextSequence &&
-                    computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
+                    computer->running && computer->revelationVersion == 0.0f &&
+                    computer->revelationDate == before.findComputer(target)->revelationDate &&
                     state.plotInfections->empty() && state.plotInfectionAttempts == 9,
                 "Selected cleanup callback lost its phase, RNG, world or schedule effects");
         require(state.account.balance == before.account.balance + 175 && state.missions == originalMissions &&
@@ -976,7 +976,6 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
                     auto &computers = expected.companyWorld->computers;
                     auto &computer = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
                     computer.revelationVersion = 0.0f;
-                    computer.revelationDate.reset();
                     expected.plotInfections->clear();
                 }
                 expected.randomSeed = random.state();
@@ -1209,7 +1208,7 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
         auto recovery = f.game.prepareSecurityReset();
         f.game.commitSecurity(recovery);
         computer = state.findComputer(address);
-        require(computer->running && computer->revelationVersion == 0.0f && !computer->revelationDate &&
+        require(computer->running && computer->revelationVersion == 0.0f && computer->revelationDate == state.date &&
                     !f.files().formatted() && state.plotInfections->empty() && state.news->size() == 1,
                 "Default offline recovery failed to clear the launched infection");
         return;
