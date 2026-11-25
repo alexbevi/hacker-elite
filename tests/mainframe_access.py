@@ -298,7 +298,7 @@ if __name__ == '__main__':
                          'lan-generated-radio-guarded', 'lan-generated-radio-terminals',
                          'lan-generated-level-two-cross', 'lan-generated-level-two-bridge',
                          'lan-generated-level-two-guards', 'lan-generated-level-two-remote',
-                         'lan-generated-upper-cross', 'lan-generated-upper-dial-up',
+                         'lan-generated-upper-chain', 'lan-generated-upper-dial-up',
                          'lan-generated-upper-frequencies', 'lan-generated-upper-serial'):
                 run_generated(mode)
             (root / 'graphics/passwordscreen.tif').unlink()

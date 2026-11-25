@@ -1046,15 +1046,16 @@ two choices place their sections differently and use the same draw order.
 Modem placement checks positions already picked by sections of the same
 graph. The first two layouts give the main server a complex password and
 scan difficulty 3. The other two use an easy password and scan difficulty 1.
-Levels 3 and 4 use the same four choices. They combine a series of lock and
-bridge controls, a separate dial-up route, three receiver sections with
-independent guards, or one level-zero and two level-one sections in series.
+Levels 3 and 4 use the same four choices. The first draws four sections in
+series from levels one, zero, zero and one. It rotates and merges the
+second and fourth sections before adding the main server.
 The dial-up choice draws three level-one sections. The terminal at the
 first exit gives the unlisted modem number. The authentication server at
 the third exit controls the lock between that modem and the second
 section. The main server follows the second section's exit.
-The serial route rotates and merges the last section before placing the
-main server. The three-receiver layout uses an easy main-server password
+The last choice draws one level-zero and two level-one sections. It rotates
+and merges the last section before placing the main server. The
+three-receiver layout uses an easy main-server password
 and scan difficulty 1. The other three use complex passwords and scan
 difficulty 3.
 Company sizes 40 and above select level 4.

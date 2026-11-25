@@ -123,7 +123,7 @@ struct Fixture {
                 state.randomSeed = seed->second;
             }
             if (generatedUpper) {
-                constexpr std::array seeds{std::pair{"cross", 3u}, std::pair{"dial-up", 1432u},
+                constexpr std::array seeds{std::pair{"chain", 812u}, std::pair{"dial-up", 1432u},
                     std::pair{"frequencies", 32u}, std::pair{"serial", 9333u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown upper-tier fixture");
@@ -2147,6 +2147,10 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         if (!t.button("lan_overlay")->bounds.w) t.click("hud_lanview");
     };
     const auto node = [&](unsigned id) {
+        if (f.name == "lan-generated-upper-chain" && (id == 2 || id == 11)) {
+            t.click("lansystem " + std::to_string(id), 5, 76);
+            return;
+        }
         if (f.name == "lan-generated-upper-dial-up") {
             // The right branch overlaps at the edges of its hub and locks.
             constexpr std::array columns{std::pair{14u, 68}, std::pair{16u, 23}, std::pair{20u, 18}};
@@ -2254,30 +2258,33 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
                 "Generated radio hop did not reveal and enter its receiver");
     };
 
-    if (f.name == "lan-generated-upper-cross") {
-        enter({0, 1});
-        disableGeneratedLanLock(t, 2);
-        enter({2, 3, 4});
-        disableGeneratedLanLock(t, 5);
-        back(3);
-        enter({5, 6, 8});
+    const auto openSectionExit = [&](unsigned hub) {
+        enter({hub, hub + 2});
+        disableGeneratedLanLock(t, hub + 1);
+        back(hub);
+        enter({hub + 1, hub + 4});
         t.click("lan_enable_bridge");
-        require(network().find(7)->lock->enabled && !network().find(9)->lock->enabled,
-                "Generated bridge did not open the final section");
+        require(network().find(hub + 1)->lock->enabled && !network().find(hub + 3)->lock->enabled,
+                "Generated section did not switch both locks");
         t.click("msgbox_close");
-        enter({9, 10});
+    };
+    if (f.name == "lan-generated-upper-chain") {
+        const auto stageMiddle = [&] {
+            stagePath({0, 3, 5});
+            spoofSubnet(6);
+            back(5);
+            stagePath({9, 10});
+            spoofSubnet(11);
+            back(10);
+            stagePath({14});
+        };
+        openSectionExit(0);
+        stageMiddle();
+        openSectionExit(15);
+        stageMiddle();
+        stagePath({15, 18});
     } else if (f.name == "lan-generated-upper-dial-up") {
         constexpr unsigned entrance = 23, modem = 11, modemLock = 12;
-        const auto openSectionExit = [&](unsigned hub) {
-            enter({hub, hub + 2});
-            disableGeneratedLanLock(t, hub + 1);
-            back(hub);
-            enter({hub + 1, hub + 4});
-            t.click("lan_enable_bridge");
-            require(network().find(hub + 1)->lock->enabled && !network().find(hub + 3)->lock->enabled,
-                    "Generated dial-up section did not switch both locks");
-            t.click("msgbox_close");
-        };
         stagePath({entrance});
         openSectionExit(0);
         enter({entrance, 0, 3, 5});

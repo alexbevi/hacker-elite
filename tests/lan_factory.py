@@ -56,12 +56,6 @@ LEVEL_ONE_DIFFICULTIES = {
 LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
 # Grid coordinates and scan strengths for the original upper-tier layouts.
 UPPER_LAYOUTS = {
-    0: ([(0, 0, "hub", 1), (0, 1, "authentication", 2), (0, 2, "lock", 2), (1, 2, "hub", 2),
-         (1, 3, "authentication", 3), (2, 2, "lock", 3), (3, 2, "hub", 2), (3, 3, "lock", 2),
-         (4, 2, "isolation-bridge", 3), (4, 3, "lock", 3), (3, 4, "hub", 3), (4, 4, "main-server", 3),
-         (2, 0, "terminal", 1)],
-        [(0, 1), (1, 2), (2, 3), (3, 4), (3, 5), (5, 6), (6, 7), (6, 8), (7, 8),
-         (8, 9), (9, 10), (10, 11), (0, 12)], 11),
     2: ([(1, 0, "hub", 1), (0, 0, "terminal", 2), (2, 0, "radio-transmitter", 2),
          (0, 2, "radio-receiver", 1), (0, 3, "authentication", 2), (0, 4, "lock", 3),
          (2, 2, "radio-receiver", 1), (2, 3, "authentication", 3), (2, 4, "lock", 3),
@@ -69,7 +63,7 @@ UPPER_LAYOUTS = {
          (4, 0, "main-server", 1), (3, 0, "hub", 2)],
         [(0, 1), (0, 2), (0, 13), (13, 12), (3, 4), (4, 5), (6, 7), (7, 8), (9, 10), (10, 11)], 12),
 }
-UPPER_AUTH_LOCKS = {0: {1: 2, 4: 5}, 2: {4: 5, 7: 8, 10: 11}}
+UPPER_AUTH_LOCKS = {2: {4: 5, 7: 8, 10: 11}}
 
 
 def expected(case, before):
@@ -87,7 +81,8 @@ def expected(case, before):
     x, y = placement(occupied)
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
     choice = draw(0, (6, 5, 3, 3, 3)[level])
-    upper_dial_up = level >= 3 and choice == 1
+    upper_chain = level >= 3 and choice == 0
+    wide_sections = level >= 3 and choice <= 1
     easy = ["god", "admin", "password", "love", "secure"]
     words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
@@ -127,10 +122,14 @@ def expected(case, before):
         first = len(nodes)
         local_nodes = []
         for index, (nx, ny, kind) in enumerate(layout):
-            if upper_dial_up and level == 1:
+            if wide_sections and level == 1:
                 nx, ny = {(2, 2): (230, 95), (5, 3): (66, 261)}.get((choice, index), (nx, ny))
+            if upper_chain and level == 0 and choice == 0 and index:
+                nx = 10 + 81 * (index - 1)
+            if upper_chain and (level, choice, index) == (1, 4, 8):
+                nx = 475
             node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
-            open_lock = (level >= 3 and choice == 0 and index == 7) or (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
+            open_lock = (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
             difficulty = (grid[index][3] if level >= 3 else
                           LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
                           2 if kind in {"authentication", "isolation-bridge", "modem"} or (kind == "lock" and not open_lock)
@@ -151,8 +150,7 @@ def expected(case, before):
             if kind == "lock":
                 node["lock_state"] = dict(enabled=not open_lock, auxiliary=False)
             if kind == "isolation-bridge":
-                node["isolation_locks"] = ([7, 9] if level >= 3 else
-                                           [1, 3] if level == 1 else [0 if choice == 6 else 1, 2])
+                node["isolation_locks"] = [1, 3] if level == 1 else [0 if choice == 6 else 1, 2]
             if kind == "modem":
                 node["modem_password"] = modem_password(first + index, difficulty)
             if kind == "main-server":
@@ -251,6 +249,23 @@ def expected(case, before):
         output = junction("main-server", hx + 105, hy - 40, 1, main_server_guards=guards)
         for endpoint in [*entrances, output]:
             add_edge(edges, entrance, endpoint)
+    elif level >= 3 and choice == 0:
+        starts, exits, edges = [], [], []
+        for tier, origin, turns in ((1, (75, 200), 0), (0, (555, 255), 3),
+                                    (0, (800, 240), 0), (1, (505, 690), 3)):
+            start, end, part_edges = draw_section(tier, origin, turns=turns)
+            if turns:
+                for _ in part_edges:
+                    draw(0, 1023)
+            starts.append(start)
+            exits.append(end)
+            edges.extend(part_edges)
+        entrance = starts[0]
+        end = nodes[exits[-1]]
+        main_password = password(3)
+        output = junction("main-server", end["x"] + 155, end["y"] + 125, 3)
+        for start, finish in zip(exits, [*starts[1:], output], strict=True):
+            add_edge(edges, start, finish)
     elif level >= 3 and choice == 1:
         left, left_exit, edges = draw_section(1, (35, 190))
         end = nodes[left_exit]

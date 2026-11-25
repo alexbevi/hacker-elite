@@ -37,6 +37,8 @@ and [financial missions](evidence/financial-missions.md).
   generation. The next mismatch is the first Social Security birth date.
   A [controlled upper-tier modem replay](evidence/session-start-date.md#replaying-the-upper-tier-modem-route)
   follows the same prefix and checks all 126 draws after the branch choice.
+  The [four-section replay](evidence/session-start-date.md#replaying-the-four-section-upper-tier-route)
+  checks another 112 draws across two temporary merges and final link creation.
   The [continuous population replay](evidence/session-start-date.md#carrying-the-opening-trace-through-population-records)
   accounts for record and Agent draw-order variants and matches all 80
   opening account numbers, balances and loans on that generated candidate.
@@ -593,7 +595,7 @@ in address-tree order. The [level-one radio](evidence/ordinary-missions.md#defau
 [level-two](evidence/ordinary-missions.md#default-level-two-layouts) and
 [upper-tier modem and serial](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 replays match the sampled draw sequences. Complete native RNG parity remains
-open, including choices 0 and 2 at levels three and four.
+open, including choice 2 at levels three and four.
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes scheduled births and recipient callbacks with the opening's world source.

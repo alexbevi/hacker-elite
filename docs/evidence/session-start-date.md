@@ -470,6 +470,17 @@ matches the graph requests at 20,866–20,991 with the same macOS
 name, password and stock adapters. The replay continues through all
 37 company births to the Social Security date difference at 31,672.
 
+##### Replaying the four-section upper-tier route
+
+A windowed capture on macOS revision `1792887617858:2b0e7620:3` selects
+upper-tier choice 0 at company 24, draw 20,865. The unforced section
+choices are 1, 5, 0 and 0. The bundled generator matches all 112
+requests at 20,866–20,977 with the macOS name, password and stock
+adapters. The trace includes four thresholds at the second-section merge,
+seven at the fourth-section merge and 25 final link draws. The replay
+continues through all 37 company births to the Social Security date
+difference at 31,672.
+
 ##### Carrying the opening trace into the first person record
 
 A probe at `4c6f2bf9` inserted an unlisted location at the captured modem
