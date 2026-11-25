@@ -3577,6 +3577,25 @@ These reads used Linux x86 and macOS revisions
 x86-64 revision `1792874149574:69fb315e:4` and Windows revision
 `1792874248630:d5580f73:3`.
 
+The Humble macOS i386 executable has SHA-256
+`c03c62505e60e7f3cafb09e87f4b10ceb34e0284e6abfed29afd812a1b2b098e`.
+Read-only Mach-O disassembly locates the authored loader at `0x00174640`.
+Its 13 node tag branches reach the same 13 factories that pass literal
+kinds 1, 2, 4, 5 and 8 through 16 to typed cluster insertion
+`0x0016f110`. The File Server menu on the main server branch still
+belongs to kind 5. The typed computer insertion overload
+`0x001526a0` has no direct call or jump references.
+
+The i386 node constructor at `0x00152560` has three direct call sites.
+Two are the typed insertions. The third is the saved-object factory at
+`0x00017320`. That factory's four call sites read an object ID and invoke
+virtual Load on the new object. The node vtable at `0x003b98c8` points to
+Load at `0x001517c0`, which reads the kind at offset `+0x04` and both
+page IDs at `+0x1c` and `+0x20`. A scan for direct immediate stores
+of 7 at `+0x04` found only 25 stack argument writes. The six decoded
+archives and loose Resources tree for this distribution contain no
+authored LAN definition or bundled profile.
+
 The Linux x86, macOS and Windows profile entry points
 (`0x0804de90`, `0x100002020` and `0x00409870`) open the selected
 Player profile from its `.usr` path. An inventory of the inspected GOG
