@@ -364,6 +364,9 @@ The [route comparison](evidence/ordinary-missions.md#lead-agents-connection-and-
 matches the route and paired logs for both cleanup paths through reset.
 The fallback replay accounts for the macOS location traversal when
 supplying the selected source.
+The [administrator handoff](evidence/ordinary-missions.md#macos-inquiry-administrator-handoff)
+matches three replacements during the complete scene replay and confirms
+a replacement on the untouched retail company roster.
 [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
 Both paths schedule scene 8, which publishes the bulletin only for an

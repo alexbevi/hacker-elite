@@ -216,6 +216,33 @@ and mail rows are staged. The [warning delivery](#campaign-personal-mail)
 reads the saved state of the second row.
 [Selected scene contract](../content/sessions.md#campaign-agent-status)
 
+#### macOS inquiry administrator handoff
+
+Two windowed macOS runs reopened the inquiry checkpoint and dispatched
+scenes 3 through 5. In revision `1792887617858:2b0e7620:33`, the scene calls
+the status setter at `0x10011dc73` after installing both outgoing mail
+rows. The setter `0x10013c2d0` writes 2 before invoking replacement at
+`0x10013ac70`. One company had the lead as its administrator. The run
+with untouched company fields replaced that administrator in one draw.
+
+For the multi-company run, the probe set two more administrator fields to
+the lead's name immediately before the setter. The array read at
+`0x10013ad55` contained 127 companies in tree in-order. Replacement walked
+it backward and updated the three exact matches through `0x1000d34e0`.
+Each selector draw at `0x10012edab` saw 75 targetable people with status
+zero. The lead was already excluded. The results at indices 24, 50 and
+64 produced three distinct administrators. The scene then published its
+bulletin and drew the hour for scene 7.
+
+A standalone `runPlotScene` replay used the recorded relay and replacement
+cohorts, projected onto synthetic people and an insertion order that
+reproduced the macOS arrays. The base rule consumed the five route draws,
+the three replacement draws and the successor hour in order. It matched
+the changed companies, status 2, target log pairs, relay cleanup and
+local reset. It also checked the home deposit, both mail rows and the
+exact scene 7 deadline. The projection supplies the retail selection
+order to the standalone scene's Linux-order owners.
+
 <a id="campaign-computer-logs"></a>
 `Run_Act1Scene4` at `0x0814c7c0` checks the saved lead and runner-up,
 in that order, before publishing a bulletin using both aliases. It then
