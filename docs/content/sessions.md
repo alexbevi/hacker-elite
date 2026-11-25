@@ -44,6 +44,10 @@ zero. Its first warm-up sweep begins one second later, matching the
 and making the midnight events due. Each iteration requests a world update,
 advances a day with the hour/minute draws, then draws a separate one-in-five
 gate for theft and deletion. Both gates run on the last iteration.
+After the first sweep, the default warm-up uses the calendar draws to
+advance time. Retail can also add an elapsed second before a later
+sweep. That second can change where scheduled offers sort relative to
+a starter. [Clock and board comparison](../evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks).
 The [computer sweep](world.md#computer-activity), recipient mail,
 scheduler and starter constructors share one candidate and portable RNG
 stream. Gameplay callbacks for the warm-up use the opening's world source for

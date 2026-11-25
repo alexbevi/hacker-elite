@@ -107,7 +107,9 @@ and [financial missions](evidence/financial-missions.md).
   matches 113 menu callbacks, the registration accounts and the ordered
   queues through first-save reopen. The [reopened bank histories](evidence/session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
   also match all account balances, loans, allocation cursors and ordered
-  receipt pairs for both seeds. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  receipt pairs for both seeds. The [reopened boards](evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks)
+  match all 55 offers and the sole queued NPC attempt when the replay
+  uses the captured sweep clocks. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.

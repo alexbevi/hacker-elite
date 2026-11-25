@@ -2785,6 +2785,41 @@ six scheduled transfers with a clock offset. The other dates matched
 as stored. This comparison used the modified macOS scheduler and the
 captured opening inputs from the two-pass experiment above.
 
+###### Reopened mission boards with the captured sweep clocks
+
+The first saves from the two-pass macOS experiment retained the same
+29 offers for seed 7 and 26 offers for seed 123456 as the original
+standalone replays. Seed 7 differed at three consecutive positions.
+Its starter theft and two later scheduled offers tied in standalone.
+In retail the next sweep advanced the world clock by one second, so
+its scheduled deletion and record-change offers sorted ahead of the
+starter theft. Seed 123456 already matched in order.
+
+The macOS New Game loop at `0x100010b00` applies the calendar draws
+after the world update and runs the starter gates at the resulting
+date. The next update at `0x10014be20` runs the time check at
+`0x1000f4df0` before admitting scheduled work. Offer insertion at
+`0x1000d4020` appends at a date tie. At seed 7, draws 91,900 and
+91,901 applied after sweep 30 produce the retained theft's date one
+second before sweep 31. Ghidra macOS revision
+`1792887617858:2b0e7620:81`.
+
+Two otherwise identical standalone replays supplied the captured
+warm-up sweep clocks. Both preserved every recorded draw and all
+659 callback kinds, deadlines and draw spans. A seed-7 control repeated
+the original clock and reproduced the entire original saved state,
+including the three-row difference.
+
+With the captured clocks, all 55 reopened offers matched in order,
+including employer, contact, payments, difficulty, both rating
+thresholds, objective fields and links. The comparison reversed the
+components of generated addresses and kept the fixed addresses. Seed 7 matched all offer dates
+exactly. Seed 123456 matched 20 dates as stored and the other six at
+the one-second offset in its live menu sweeps. Seed 7 had no pending
+NPC attempt. Seed 123456 retained the same Agent, deadline and one
+assigned objective. The comparison uses the modified macOS scheduler
+and the recorded opening draws and map gaps.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start
