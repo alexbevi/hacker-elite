@@ -5725,8 +5725,11 @@ saved grant. File Copier takes the issued Faith executable through gateway
 memory to the infected target and preserves both source copies. The
 fixture purges each early infection without a reward, reopens the armed
 gate after the ten-minute deadline, and clears the last infection to earn
-the award. The next scheduled tick consumes the stop flag. The fixture
-reopens the playable victory and dispatches its containment report.
+the award. A copy of the reopened world also exercises settlement through
+the computer activity sweep at 181 seconds while the stopped host still
+stores its infection version and date. The next scheduled tick consumes the
+stop flag. The fixture reopens the playable victory and dispatches its
+containment report.
 A separate case reopens the frozen ARC defeat.
 The replacement fixture exercises the ordered notice host.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
@@ -5760,6 +5763,22 @@ The last pending scene 5 consumed the stop flag without a seeding attempt
 or another tick. Scene 3 remained queued three hours after settlement.
 This probe checked native campaign state with debugger-driven disinfection.
 The standalone Console fixture above covers the player-operated route.
+
+#### CounterAttack settlement on timed shutdown
+
+A second windowed macOS run reopened the raid gate with 20 tracked
+infections. The debugger invoked native disinfection on 19 hosts and left
+one running Revelation 3.0 infection. To isolate settlement from fresh
+spread, the probe replayed the same seeded mask-2 and mask-6 draws and
+temporarily gave the selected host a positive infection version. Both
+draws selected that host. `Computer::Update` (`0x1000dadf0`) left the
+source running and the assignment pending at an infection age of 180
+seconds. At 181 seconds it cleared the file bank and stopped the source,
+which still stored the same infection date and version. The callback at
+`0x100129eb0` removed the last tracked host, settled objective 4, added
+mail and recorded the `ARU` prefix. The next scene 3 was due three hours
+after shutdown. The completed objective, cleared assignment, prefix and
+report deadline survived a save and reopen before offline recovery.
 
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls

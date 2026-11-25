@@ -6,6 +6,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/access_codes.h"
+#include "game/computer_activity.h"
 #include "game/plot.h"
 #include "game/company_world.h"
 #include "game/file_copier_task.h"
@@ -583,6 +584,28 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, launched.profile, {}, {}, nullptr, fixture.shared->resources->reader());
         require(reopened.state()->sameWorld(launched), "The recovery gate or last infection changed on reopen");
+
+        auto timed = *reopened.state();
+        const auto infected = std::ranges::find(timed.companyWorld->computers, address, &SessionComputer::address);
+        require(infected != timed.companyWorld->computers.end() && infected->running && infected->revelationVersion > 1.0f,
+                "Timed recovery requires a running Revelation infection");
+        const auto infectionVersion = infected->revelationVersion;
+        const auto infectionDate = timed.date - 180;
+        infected->revelationDate = infectionDate;
+        applyComputerActivity(content, timed, {}, &source);
+        require(timed.findComputer(address)->running && timed.plotInfections == std::vector<std::string>{address} &&
+                    !timed.plotVictory && timed.account.balance == launched.account.balance,
+                "Timed recovery settled at the equal-date boundary");
+        ++timed.date;
+        applyComputerActivity(content, timed, {}, &source);
+        const auto *offline = timed.findComputer(address);
+        const auto timedReport = std::ranges::find(timed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot);
+        require(!offline->running && offline->revelationVersion == infectionVersion && offline->revelationDate == infectionDate &&
+                    timed.plotInfections->empty() && timed.plotVictory && timed.progress->completedObjectives.contains(4) &&
+                    timed.account.balance == launched.account.balance + mission.payment &&
+                    timedReport != timed.worldSchedule->events.end() && timedReport->date == timed.date + 3 * 3600,
+                "Timed shutdown lost the reward or deferred it to offline recovery");
+
         game.publish(reopened, content);
         connectTarget();
         auto &resumed = *game.state();
