@@ -1169,6 +1169,13 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const auto date = lanInvestigationDate(*f.shared->content, 100, 42);
         require(first.state.delay == 8000 && first.random == 0x45a3c485 && date.date == 126 &&
                 date.random == 0x45a3c485, "LAN native timer truncation or RNG width differs");
+
+        const std::array<std::uint32_t, 6> radioPath{3, 7, 14, 7, 14, 15};
+        const LanPursuit atReceiver{LanPursuitPhase::Following, 14, 42, 8000};
+        const auto next = advanceLanPursuit(*f.shared->content, atReceiver, 8042, 15, true, radioPath, 42);
+        require(next.state.phase == LanPursuitPhase::Following && next.state.administrator == 7 &&
+                    next.state.armedAt == 8042 && next.state.delay == 8000 && next.random == 0x45a3c485,
+                "LAN pursuit did not take the hop after the first visit to the radio receiver");
     }
     require(!game.state()->missions.empty(), "LAN fixture requires a former assignment");
     auto former = game.state()->missions.front();

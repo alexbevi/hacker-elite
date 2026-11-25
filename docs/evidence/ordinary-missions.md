@@ -4183,6 +4183,15 @@ searches the path backward and removes steps after the last occurrence of the
 selected node. Administrator pursuit uses `GetNodeIndex` `0x081192a0`, which
 searches forward for the first occurrence of its current node.
 
+A windowed macOS 1.6.9 probe at revision `1792887617858:2b0e7620:81`
+staged route `20, 8, 9, 8, 9, 10` on a stock LAN. The debugger invoked
+radio Connect twice for receiver 9 and used ordinary path extension for the
+final wired hop. With the Player at node 10, it set the administrator to
+following at node 9 with an expired timer. The monitor at `0x1000e9a10`
+advanced the administrator to transmitter 8.
+The standalone pursuit check supplies a route with the same repeated-hop
+shape and checks the successor and timer draw.
+
 A windowed macOS retail probe exercised the tuning handlers at both bounds.
 It set two undiscovered receivers in a generated LAN to the same frequency
 in process memory, then called `Connect` `0x100068fa0` directly. Both
