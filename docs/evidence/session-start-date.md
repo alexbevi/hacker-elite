@@ -2518,6 +2518,36 @@ had already dispatched it before registration. The continuation checks
 the schedule effect on the same raw stream with the standalone rules.
 The Linux binary findings come from static inspection.
 
+###### Applying the second pass in retail macOS
+
+Two windowed macOS 1.6.9 probes repeated the native scheduler call during
+the second warm-up sweep. At `0x10014be85` the debugger returned to the
+call setup at `0x10014be7c` when the queue length differed from the length
+after detaching the due events. This used the Linux two-pass criterion
+with the macOS scheduler body at `0x1001427f0`. Both probes supplied the
+first two dates from the original captures. The original call site,
+bound and raw value matched on every draw before the extra pass. Ghidra
+macOS revision `1792887617858:2b0e7620:51`.
+
+| Seed | Matched original prefix | Extra second-sweep draws | Next calendar draw |
+| ---: | ---: | ---: | ---: |
+| 7 | 61,684 | 37 | 61,722 |
+| 123456 | 61,297 | 1 | 61,299 |
+
+The extra pass handled a security reset and NPC dispatch in both runs.
+Seed 7 then handled one mission-generation event. The standalone
+diagnostic matched both callback sequences and all the extra draw bounds
+and values through the next calendar draw.
+
+The probes repeated the same conditional pass on every warm-up sweep.
+The standalone diagnostic matched the pass number, kind, deadline and
+draw span for all 276 seed-7 callbacks and all 270 seed-123456 callbacks.
+It matched all 61,102 continued draw requests and results through New Game
+return at draws 92,846 and 91,237. The first sweep-clock difference was
+one elapsed second in sweep five. At return the retail clock was eight
+seconds ahead for seed 7 and seven seconds ahead for seed 123456. Both
+probes stopped before live menu updates and registration.
+
 ##### Matching the macOS warm-up dates
 
 A probe at `336162ae` repeated the one- and two-pass comparisons with a

@@ -56,6 +56,10 @@ and [financial missions](evidence/financial-missions.md).
   binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
   The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
   continues each two-pass opening on the same raw stream through first save.
+  The [windowed two-pass experiment](evidence/session-start-date.md#applying-the-second-pass-in-retail-macos)
+  matches all 546 warm-up callbacks and the continued draws through New Game
+  return on macOS. Live registration and first-save comparisons for that
+  runtime experiment still remain.
   The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
