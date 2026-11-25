@@ -376,6 +376,40 @@ The replay applies the exact scaled integer product for the observed
 positive Linux bounds and rounds each macOS conversion and multiply to
 binary32. These counts cover arithmetic on the captured macOS requests.
 
+##### Carrying bounded arithmetic differences through the first save
+
+The continuous [seed-7](#seed-7-campaign-handoff-before-registration) and
+[seed-123456](#carrying-the-hud-enabled-retail-stream-through-registration)
+replays each ran twice with the same raw draws, macOS constructor and
+traversal inputs, dates, map gaps and one-pass scheduler. One run used
+the macOS bounded conversion. The other applied the Linux x87 result
+for positive bounds. Direct raw requests retained their captured values.
+
+| Result | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Changed file suffix draws | 3 | 5 |
+| Changed bank cursor or increment draws | 3 | 3 |
+| Changed Social Security identifier draws | 64 | 61 |
+| Changed background log gate draws | 1 | 0 |
+| Matching callback boundaries | 202 | 200 |
+| Draw cursor at first-save reopen | 96,830 | 95,062 |
+
+The changed log gate was draw 71,520 at `0x1000db088`. Its result was
+618 with the macOS conversion and 617 with Linux. Both skipped the
+zero-only log branch. Both versions of each replay matched every sweep's
+draw cursors, callback kinds, order and deadlines. Their campaign
+phase and queue contents matched through registration and the first save.
+
+The saved differences were the file suffixes, Social Security offsets,
+bank cursors and the account numbers derived from them. The account
+changes propagated to saved financial records, paired receipts and
+Agent access codes. Seed 7 also changed three retained query targets.
+Each briefing's account number matched the query and resolved to the
+account at the saved target bank in its own replay. Each seed produced
+the same Player account number and balance across the conversions. Each run
+reopened its own complete standalone world. The comparison isolates
+the bounded conversion on the two macOS streams.
+
 #### Comparing ordinary and bank company construction
 
 The macOS capture and a standalone probe with the same retail data and

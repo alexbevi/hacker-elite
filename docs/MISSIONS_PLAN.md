@@ -31,7 +31,9 @@ and [financial missions](evidence/financial-missions.md).
   all 65 parallel and 91 serial graph draws and the fixed-service suffix.
   The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
   identifies the affected file suffixes, bank account increments and social
-  identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
+  identifiers on the captured stream. The [two continuous conversions](evidence/session-start-date.md#carrying-bounded-arithmetic-differences-through-the-first-save)
+  match callback boundaries through both first saves and check the affected
+  account references. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. With the macOS name, password and stock
   adapters, the [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record)
