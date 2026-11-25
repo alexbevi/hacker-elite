@@ -2904,6 +2904,36 @@ computer-log comparison still has differences in generated sources
 and the placement of one ambient log per seed between same-named
 Arunmor access terminals.
 
+###### Equal computer names in the activity sweep
+
+Both two-pass openings placed one ambient log on a different Arunmor
+access terminal in the standalone replay. Their names, log dates,
+sources and payloads agreed. The physical terminal addresses differed.
+
+Read-only disassembly of the pinned builds establishes the tie order.
+The macOS computer insertion
+call at `0x10014b4e6` passes the tree at `World+0x3d8` to
+`0x10014b100`. That routine inserts an equal name on the left before
+rebalancing. Its comparator at `0x10000fbc0` calls `strcasecmp`.
+The computer sweep reaches `0x10000f540` through `0x10000b9a0`.
+The converter visits the left subtree, node, then right subtree, so
+successive equal names are visited in reverse insertion order.
+Rebalancing preserves this in-order sequence.
+
+Linux x86 insertion at `0x08172aa0` also puts equal names on the left.
+Its update at `0x08058860` calls `0x08059f80` and the pre-order converter
+at `0x08059f00`, which emits the node before its two children. This is
+the order reconstructed by the standalone computer activity sweep.
+The macOS replay had stably sorted that pre-order result by folded
+name, preserving the Linux order at ties.
+
+A compiled probe with two equal terminal names and one distinct computer
+confirmed that the stable sort and macOS traversal place different
+terminals at the same draw position. Sorting by folded name and then
+by reverse insertion order reproduces the macOS tie in this probe.
+Matching both physical destination addresses in a continuous replay
+remains open.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start
