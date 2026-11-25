@@ -3015,6 +3015,18 @@ and raises the far node to at least 1. `LanComputerLink::IncreaseVisibility`
 opposite ends at insufficient version therefore keep the higher one-sided value.
 Full link visibility allows path extension after the far node is identified.
 
+Linux `LanProbe::Tick` at `0x080c9910` and macOS `0x1000824b0` update
+the strip from system work before switching to the link stage. The first
+link work tick adds the second half's offset. A windowed macOS 1.6.9
+probe used a known, subnet-restricted terminal in a stock LAN. The debugger
+staged one partially discovered link and supplied 10 CPU units per tick.
+The strip measured 8 pixels at the transition, then 66 at the first link
+tick. The subnet check kept the link partial. After a native Spoof of an
+allowed node, the same Probe reached 72 pixels and fully revealed the link.
+Ghidra revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:81`. The standalone Probe check verifies the
+8-to-66 transition with the same CPU budget.
+
 After completion, the next visible tick clears the target and work and
 returns the probe to idle. A target submitted in the completed phase moves
 the strip but is discarded at that reset. See the [shared targeting lifecycle](#lan-force).

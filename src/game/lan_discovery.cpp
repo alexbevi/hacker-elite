@@ -322,6 +322,7 @@ private:
         const auto currentNode = _probe ? currentProbeNode() : std::nullopt;
         const auto spoof = _session._lanSpoof;
         auto next = _state;
+        std::optional<LanDiscoveryState> finalSystemWork;
         std::optional<LanTopology> before, after;
         unsigned cues = 0;
         if (start) {
@@ -351,15 +352,19 @@ private:
                 cues = advance(*after, next, units, currentNode);
                 if (_probe && next.phase == LanDiscoveryPhase::Scanning &&
                     (_node == _session.lanEntryNode()->id || after->find(_node)->visibility == 2)) {
-                    next = probeLinksAvailable(*after, currentNode)
-                        ? LanDiscoveryState{LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0}
-                        : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+                    if (probeLinksAvailable(*after, currentNode)) {
+                        finalSystemWork = next;
+                        next = {LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0};
+                    } else {
+                        next = {LanDiscoveryPhase::Unavailable, 0, 0};
+                    }
                 } else if (_probe && next.completed == next.required) {
                     next.phase = LanDiscoveryPhase::Finished;
                 }
             }
         }
-        const auto presentation = view->prepare(next, cues ? LanDiscoveryCue::Discovery : LanDiscoveryCue::None, {});
+        const auto presentation = view->prepare(next, cues ? LanDiscoveryCue::Discovery : LanDiscoveryCue::None,
+                                                 {}, finalSystemWork);
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         if (before) {
             target = topology();

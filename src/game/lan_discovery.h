@@ -24,6 +24,7 @@ public:
     virtual ~LanDiscoveryPresentation() = default;
     virtual bool active() const noexcept = 0;
     virtual std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &after, LanDiscoveryCue cue,
-                                                        std::optional<LanProbePlacement> placement) = 0;
+                                                        std::optional<LanProbePlacement> placement,
+                                                        std::optional<LanDiscoveryState> finalSystemWork = {}) = 0;
 };
 } // namespace HackerElite

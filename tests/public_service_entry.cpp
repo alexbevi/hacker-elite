@@ -881,6 +881,19 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                     "Probe invented parameters for an unresolved link");
             continue;
         }
+        if (name == "lan-probe-default") {
+            const auto bar = t.button("lanprobe_progress" + suffix);
+            t.frame();
+            t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::ScanningLinks &&
+                        progress()->completed == 0 && bar->bounds.w == 8 && link(0) == 0,
+                    "Probe replaced the system work on the tick that started its link stage");
+            desktopCapture(renderer, t, root / "lan-probe-stage-transition.bmp");
+            t.frame();
+            require(progress()->completed == 10 && bar->bounds.w == 66,
+                    "Probe did not switch the strip to link work on the next tick");
+            desktopCapture(renderer, t, root / "lan-probe-link-work.bmp");
+        }
         for (unsigned i = 0; i < 12 && progress() &&
              (progress()->phase != LanDiscoveryPhase::ScanningLinks || !progress()->completed); ++i) t.frame();
         require(progress() && progress()->phase == LanDiscoveryPhase::ScanningLinks && progress()->completed > 0 &&
