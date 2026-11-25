@@ -55,8 +55,10 @@ and [financial missions](evidence/financial-missions.md).
   isolates the account draw from the updates that precede the registration
   callback. It checks the account, welcome grant and test assignment.
   The [pre-registration updates](evidence/session-start-date.md#live-updates-before-retail-registration)
-  identify the positive-speed frame path and count its activity, file-bank
-  and mission draws. Replaying that interval's world changes remains open.
+  identify the frame path and count its activity, file-bank and mission
+  draws. The bundled clock and world gate match the first five live sweeps
+  in two retail runs. Running this interval on a private opening candidate
+  before registration and comparing its world changes remain open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

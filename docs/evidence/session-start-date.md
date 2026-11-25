@@ -2708,8 +2708,28 @@ The other 519 include 27 weighted mission choices and 27 ranked Agent
 selections. A separate run of macOS libc `rand()` from seed 123456 matched
 all 104,915 consecutive raw values through the account draw. The replay
 establishes continuity of the retail RNG stream in this capture.
-Per-screen durations and the intervening world changes remain outside
-the standalone replay.
+
+Two windowed runs invoked the native New Game action at `0x100013d40`
+and observed the first five admitted live sweeps before registration.
+In the immediate-resume run, New Game returned with the world threshold
+earlier than its current date, so the first live sweep ran at that date.
+In the run held at the debugger prompt, the first frame advanced the
+clock by one second before admitting the sweep. The elapsed wall time
+in the held run produced one step. At speed 1, the clock at
+`0x1000f4df0` advances one game second when more than 1,000 ms have
+elapsed, then stores a new time sample. In both runs, the next four
+sweeps were three game seconds apart.
+
+A local replay fed the captured dates, thresholds and wall-clock
+intervals to the bundled `session.clock` and `world.security` rules.
+They matched all ten sweep admissions, including the first admission
+without a clock advance. In the standalone, `Frontend::completeConnection`
+enters the session after the gateway checkpoint, and
+`createSessionCandidate` requires that connected profile. The private
+candidate in `prepareLoadedSession` runs warm-up, places the chosen
+gateway, registers the Player and delivers mail in one preparation call.
+World changes during the interval and individual screen timing remain
+outside the replay.
 
 ### Monthly company growth
 
