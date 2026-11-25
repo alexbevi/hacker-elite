@@ -3155,6 +3155,31 @@ page. The active LAN node was still 14 after the transition.
 The stock kind-7 entry, permissions and return path still need evidence
 from an unstaged retail layout.
 
+##### File Copier on the staged kind-7 page
+
+The Linux row callback `0x0809af70` and macOS callback `0x100057da0`
+check the physical computer's running Firewall before looking up the row.
+The gate uses the device state independently of node kind and security level.
+An allowed occupied row logs file access and passes the bank and memory
+index to the selected task. The macOS dispatcher at `0x10008eae0`
+offers the target to that task, then clears the selection.
+Ghidra revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:3`.
+
+A windowed macOS run reopened the same staged LAN. At Guest level 10,
+with no running Firewall, its first file row bound File Copier to the
+LAN's physical bank and added a paired access log. The debugger advanced
+the native copier at `0x10007cc70` to destination selection and passed
+the gateway bank to the native target dispatcher. The copier added one
+file with matching metadata and preserved the source and the Guest
+principal.
+
+For the denial check, the debugger made one security slot report an
+enabled, non-bypassed Firewall. Clicking the same row left a new copier
+selected with no source. It added no access log or file. The evidence
+covers the borrowed page's actions after entry. The stock kind-7 entry
+and page assignment remain open.
+
 ##### Administrator wake with no entry page
 
 The macOS monitor at `0x1000e9a10` reads the active node's kind and tests
