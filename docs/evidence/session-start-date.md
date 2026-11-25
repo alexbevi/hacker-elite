@@ -3047,13 +3047,20 @@ revision `1792887617858:2b0e7620:3`.
 
 One private standalone world replayed that stream through
 `prepareUnregisteredOpening`, the live menu sweeps, registration after
-sweep 7 and gateway selection after sweep 9. The replay retained the
-earlier diagnostic projections for authored LAN draw spans and macOS
-constructor, traversal and arithmetic differences. It supplied the
-captured warm-up dates and the macOS single-pass limit. The diagnostic
+sweep 7 and gateway selection after sweep 9. The replay supplied macOS
+constructor, traversal and arithmetic adapters, the captured warm-up
+dates and the macOS single-pass limit. The diagnostic
 consumed the three HUD-only draws before warm-up and checked every
 map call site and bound in the 825-draw gap after sweep 1 and the
 1,246-draw gap after registration.
+
+The initial replay substituted 23 graph draw spans and inserted five
+modem locations for later lookups. A repeat at `df6b04d4` used the
+[bundled LAN generator](ordinary-missions.md#default-level-three-and-four-layouts)
+and its modem records throughout. It matched all 2,177 draw bounds in
+42 LAN intervals, including ARC, Arunmor and Darwin at 53,672–53,876,
+54,638–54,747 and 55,555–55,640. It retained the other macOS adapters
+and used the same queue, registration and reopen checks.
 
 The replay matched the draw cursors at sweep admission, scheduler entry
 and scheduler return for all 31 warm-up and nine live sweeps. All 200

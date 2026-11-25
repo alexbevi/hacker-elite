@@ -87,8 +87,9 @@ and [financial missions](evidence/financial-missions.md).
   measures both scheduler modes through the menu sweeps, first save and
   reopen. The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
-  nine live sweeps. It matches all 200 callback boundaries and deadlines,
-  then saves and reopens the resulting standalone world.
+  nine live sweeps. It matches all 42 bundled LAN constructions and all
+  200 callback boundaries and deadlines, then saves and reopens the world
+  at draw 95,062. The replay still supplies the other macOS adapters.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
