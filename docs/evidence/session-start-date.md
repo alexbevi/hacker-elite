@@ -3815,6 +3815,27 @@ saved RNG. The current session probe also decoded the earlier standalone
 body 129 with the same date, RNG and registration data. This comparison
 uses the captured macOS inputs and adapters from the earlier replay.
 
+###### Seed 7 mission board and NPC assignment after reopening
+
+The retail first save reopened in a 1024 × 796 window with 32 offers.
+The probe read the Uplink company's ordered mission list used by
+`0x100144310` and resolved the pending attempt's Agent by the name used
+at `0x100140900`. Ghidra macOS revision `1792887617858:2b0e7620:81`.
+
+The same seed-7 standalone checkpoint retained all 32 offers in order.
+The comparison matched employer, contact, payment, maximum payment,
+difficulty, both rating thresholds, objective fields and ordered links
+for seven thefts, 13 deletions, six financial inquiries, four record
+changes and two trace-hacker offers. It reversed the components of
+generated addresses and kept the fixed record-server addresses.
+Fourteen offer dates matched exactly. Eighteen were one game second
+later in retail, the same offset as the nine live sweep clocks.
+
+Both saves also retained the same Agent, attempt deadline and one
+assigned scientific all-deletion mission with the same objective,
+terms and link. This comparison uses the captured macOS inputs and
+does not check rendered mission text or credentials.
+
 ###### Standalone inquiry on the first menu sweep
 
 With the synthetic startup resources and portable seed 31, the bundled

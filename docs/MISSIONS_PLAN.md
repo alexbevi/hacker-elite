@@ -178,6 +178,8 @@ and [financial missions](evidence/financial-missions.md).
   The [continuous seed-7 comparison](evidence/session-start-date.md#seed-7-campaign-handoff-before-registration)
   follows nine live sweeps. Both first-save reopens retain the exact Act 1
   inquiry roles, home difficulty and ordered queue from the matching inputs.
+  The [reopened mission board comparison](evidence/session-start-date.md#seed-7-mission-board-and-npc-assignment-after-reopening)
+  matches all 32 ordered offers and the pending NPC assignment.
   The [standalone opening check](evidence/session-start-date.md#standalone-inquiry-on-the-first-menu-sweep)
   reaches the inquiry before registration on portable seed 31 and reopens
   its first save with both roles and the follow-up deadline.
