@@ -755,11 +755,15 @@ continues from the generated receipt histories.
 ##### Social Security birth dates
 
 Linux `GenerateRecord_SocialSecurity` at `0x08153260` draws month then day.
-The macOS routine at `0x10012b350` draws day then month. Reassigning the
-same raw pairs to the Linux call order changes the month or day for 76 of
-the 80 births, independently of the identifier conversion above. The
-[base record rule](../content/records.md#selected-social-security-record-generation)
-uses the Linux call order.
+The macOS routine at `0x10012b350` draws day then month. Both generate the
+identifier, marital status and personal status from the next three draws.
+Each inserts the record before the first lexically greater identifier
+through Linux `0x0811c820` or macOS `0x1000eca50`. The reads used Linux
+revision `1792877132011:57ded7a6:28` and macOS revision
+`1792887617858:2b0e7620:3`. The [base record
+rule](../content/records.md#selected-social-security-record-generation)
+uses the Linux call order. The [six-seed comparison](#social-security-record-order-across-builds)
+checks the resulting mission selection order.
 
 #### Comparing plot-company officers and stock
 
@@ -3107,6 +3111,33 @@ deadline and entry and return draw cursors, plus the final New Game date
 and draw 87,902. The comparison accounts separately for three HUD draws
 and ends at New Game return. The seed-123456 replay above also covers the
 later live sweeps and registration.
+
+###### Social Security record order across builds
+
+The six captures each supplied the five native draws for the first 80
+Social Security records. With these inputs, the shipped Lua generator
+requested the five Linux bounds in order and matched the fields computed
+using Linux's [bounded arithmetic](#bounded-draw-arithmetic-across-builds).
+The birth year check used supplied ages. A fresh windowed seed-7 capture
+matched the 56,177 draws before HUD label creation. At the start of the
+first warm-up sweep, all 80 stored identifiers, birth days and months,
+and both statuses matched the macOS replay in database order. The bank
+also held three access accounts without a Personal Status field.
+
+| Seed | Different birth days or months | Different identifier values | Deceased records |
+| --- | ---: | ---: | ---: |
+| 7 | 76 | 64 | 15 |
+| 42 | 76 | 53 | 19 |
+| 123456 | 76 | 61 | 20 |
+| 161803 | 78 | 59 | 17 |
+| 271828 | 78 | 57 | 9 |
+| 314159 | 74 | 63 | 19 |
+
+Both arithmetic replays put the same people in the same lexical identifier
+order for every seed. The matching Personal Status values give the two
+mission filters identical ordered cohorts. Each replay consumes five draws
+per record. The comparison covers matched Social Security inputs. The later
+criminal, academic and financial calls have separate replays above.
 
 ##### Loan interest on the gateway picker
 
