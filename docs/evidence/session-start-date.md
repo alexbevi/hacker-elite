@@ -2847,6 +2847,36 @@ preserves. Ghidra Linux revision `1792877132011:57ded7a6:28`.
 The comparison uses the captured inputs and modified macOS scheduler
 from the two-pass experiment.
 
+###### Reopened file banks after the two-pass replay
+
+Both retail first saves reopened in 1024 × 796 windows. The probe
+walked the named computer tree used by `0x10014b850`. Computer load
+and save at `0x1000daa80` and `0x1000dabc0` use the file bank at
+`+0x128`. Its serializer at `0x1000e1220` writes the file array,
+memory array and pending deletion byte. Ghidra macOS revision
+`1792887617858:2b0e7620:81`.
+
+The comparison paired computers by name and address. It reversed the
+components of generated dotted addresses and the ten generated
+telephone digits, leaving fixed addresses and the telephone prefix
+in place. This distinguished LAN terminals that share a name.
+
+| Seed | Named computers | Stored standalone banks | Live file entries | Memory slots |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 395 | 139 | 1,330 | 15,227 |
+| 123456 | 396 | 142 | 1,465 | 15,403 |
+
+Every live entry matched its physical index, title, type, software
+subtype, version, size, encryption and compression. Internal holes,
+memory slot references and pending deletion flags matched. Retail
+retained trailing empty entries in 245 banks where the standalone
+file table was shorter. All 510 computers without a stored standalone
+bank had empty retail arrays and a clear flag.
+
+This comparison covers named computers after reopening, using the
+captured clocks, draws and modified macOS scheduler. The gateway and
+log banks have separate storage and are outside this comparison.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start
