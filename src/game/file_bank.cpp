@@ -72,12 +72,12 @@ std::optional<std::int32_t> FileBank::findPlacement(const FileData &data) const 
 }
 std::optional<FileId> FileBank::insert(FileData data, std::optional<std::int32_t> start) {
     data.validate();
+    if (_nextId == std::numeric_limits<FileId>::max()) return {};
     if (!start) start = findPlacement(data);
     if (!start || placement(data, *start) != Placement::Free) return {};
     const auto hole = std::ranges::find_if(_files, [](const auto &file) { return !file; });
     const auto index = static_cast<std::int32_t>(hole - _files.begin());
     if (hole == _files.end() && _files.size() == maxFiles) return {};
-    require(_nextId != std::numeric_limits<FileId>::max());
     FileInstance file{_nextId, std::move(data)};
     const auto size = file.data.size;
     if (hole == _files.end()) _files.emplace_back(std::move(file));

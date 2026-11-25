@@ -403,10 +403,10 @@ and [test-selection policy](TESTING.md).
   read saved Agent facts and protect an Agent's
   personal computer through the live scheduler. Scene mail delivers saved
   links and codes to the Player and to Agents. [Player notice attachments](content/mail.md#incoming-campaign-programs)
-  copy into available gateway memory on delivery and retain their title in
-  the reader after reopening. Selected scene and reply rules
-  share Agent roles that persist across saves. Selected reply rules can act on
-  queued and restored Player mail and use
+  copy into available gateway memory on delivery. The notice retains its
+  attachment through reopen if the bank lacks contiguous space or file IDs.
+  Selected scene and reply rules share Agent roles that persist across saves.
+  Selected reply rules can act on queued and restored Player mail and use
   [delivery-bank evidence](content/mail.md#delivery-bank-evidence) or a
   [target's infection version](content/mail.md#computer-infection-evidence)
   for objective checks. They also read the target's

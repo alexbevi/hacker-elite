@@ -71,6 +71,13 @@ void run() {
     auto duplicate = entries;
     duplicate.push_back(duplicate.front());
     rejects([&] { FileBank::restore(duplicate, {0, 0, 1, 1}, false, valid.nextId()); });
+    const auto exhaustedId = std::numeric_limits<FileId>::max();
+    auto lastId = FileBank::restore(entries, valid.memory(), false, exhaustedId - 1);
+    require(lastId.insert(a) == exhaustedId - 1, "The last allocatable file ID could not be assigned");
+    const auto exhausted = lastId;
+    require(lastId.findPlacement(a) && !lastId.insert(a) && lastId == exhausted,
+            "An exhausted ID counter changed the bank or reused an identity");
+
     auto oversized = b;
     oversized.size = 65537;
     rejects([&] { valid.insert(oversized); });

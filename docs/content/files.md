@@ -59,9 +59,10 @@ draft.attachment = null | FileData
 ```
 
 Memory uses -1 for a free slot or a live entry index. Entries include trailing
-holes. IDs are nonzero, unique within the bank and less than next_id; zero or
-exhausted counters cannot issue a reused ID. Restoration rejects missing,
-fragmented or excess slot mappings, invalid IDs and narrowing metadata. The
+holes. IDs are nonzero, unique within the bank and less than next_id. A bank
+with next_id at the uint64 maximum accepts no insertions and keeps its existing
+files and counter. Restoration rejects missing, fragmented or excess slot
+mappings, invalid IDs and narrowing metadata. The
 memory-map length must equal installed gateway capacity. Draft attachment data
 owns its value independently of inventory. Persisting it is a standalone
 extension; native Message Save/Load omit attached Data.

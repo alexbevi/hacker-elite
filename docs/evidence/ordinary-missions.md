@@ -6385,7 +6385,13 @@ message when assembling the body.
 These reads used the pinned Linux `/Linux/uplink.bin.x86` at revision
 `1792877132011:57ded7a6:3`. Standalone uses the same delivery ordering
 with an authored program, a separate saved file value and the existing
-gateway placement mechanism. The selected scene owns when and what to send.
+gateway placement mechanism. In macOS revision `1792887617858:2b0e7620:81`,
+the Player handler at `0x10013dfd0` likewise queues the message before
+calling first-fit insertion at `0x1000dfe60` and ignores that result.
+Standalone treats exhaustion of its saved file ID counter as another failed
+insertion. A campaign mail check reopens an exhausted bank with free slots,
+dispatches two notices and verifies both attachments survive the next reopen.
+The selected scene owns when and what to send.
 [Selected notice and save contract](../content/mail.md#incoming-campaign-programs)
 
 <a id="campaign-program-versions"></a>

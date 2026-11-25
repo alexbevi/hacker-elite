@@ -652,9 +652,9 @@ deliver a pending row with grants, and skip a saved cancellation or prior delive
 execute an NPC connection and add a file to an Agent's personal computer.
 [Selected campaign notices](content/mail.md#incoming-campaign-programs)
 can carry an executable and copy it into available gateway memory on delivery.
-The reader keeps the attachment title after reopen, including when placement
-failed. A selected reply can save the [campaign faction](content/sessions.md#campaign-faction)
-for later scenes and replies. [The current phase](content/sessions.md#current-campaign-phase)
+The reader keeps the attachment title after reopen, including when the bank
+lacks contiguous space or file IDs. A selected reply can save the
+[campaign faction](content/sessions.md#campaign-faction) for later scenes and replies. [The current phase](content/sessions.md#current-campaign-phase)
 updates at scene dispatch or by selected reply and survives reopen alongside
 the pending queue. [Selected endings](content/sessions.md#selected-campaign-endings)
 save the final scene effects and a frozen report before the timed campaign

@@ -1390,9 +1390,9 @@ reject the scene.
 
 After the scene returns, each Player notice retains its attachment and
 attempts one copy into the first available range in gateway memory. A full
-or fragmented bank keeps the mail and skips the copy. The inbox row, any
-file copy and the scheduler update publish together. The reader lists the
-attached file's title from its inbox snapshot under `desktop.mail.attachment`.
+or fragmented bank, or a bank with no file IDs left, keeps the mail and skips
+the copy. The inbox row, any file copy and the scheduler update publish
+together. The reader lists the attachment title under `desktop.mail.attachment`.
 
 Body 109 adds the optional `attachment` field to Player inbox rows, using
 the same file value as a draft attachment. Reopening restores the inbox and

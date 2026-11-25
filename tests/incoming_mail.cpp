@@ -17,6 +17,7 @@
 #include <bit>
 #include <cmath>
 #include <iostream>
+#include <limits>
 
 namespace {
 using namespace HackerElite;
@@ -985,6 +986,28 @@ void campaignNotice(const ContentSet &selected, const SessionState &seed, const 
     auto reopened = prepareSession(storage, selected, input.profile, {});
     require(reopened.state()->sameWorld(state) && reopened.state()->gateway.files.find(*file),
             "Campaign mail lost the attachment or reissued the file on reopen");
+
+    const auto exhausted = FileBank::restore(state.gateway.files.entries(), state.gateway.files.memory(),
+        state.gateway.files.formatted(), std::numeric_limits<FileId>::max());
+    require(exhausted.findPlacement(fitting).has_value(), "Fixture needs free memory in the exhausted bank");
+    state.gateway.files = exhausted;
+    state.worldNextUpdate = state.date - 1;
+    state.worldSchedule->insertPlotScene(state.date - 1, {7, 1});
+    game.save(storage, selected);
+    auto atDeadline = prepareSession(storage, selected, input.profile, {});
+    game.publish(atDeadline, selected);
+    auto &resumed = *game.state();
+    const auto firstNotice = resumed.messages.size();
+    auto exhaustedDelivery = game.prepareWorldUpdate();
+    game.commitSecurity(exhaustedDelivery);
+    require(resumed.gateway.files == exhausted && resumed.messages.size() == firstNotice + 2 &&
+                resumed.messages[firstNotice].attachment == fitting && resumed.messages.back().attachment == oversized &&
+                std::ranges::find(resumed.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind) ==
+                    resumed.worldSchedule->events.end(),
+            "An exhausted gateway prevented attachment delivery or retained the scene");
+    game.save(storage, selected);
+    auto delivered = prepareSession(storage, selected, input.profile, {});
+    require(delivered.state()->sameWorld(resumed), "Mail delivered with an exhausted bank changed on reopen");
 }
 void campaignBoard(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "internal@Arunmor.net";
