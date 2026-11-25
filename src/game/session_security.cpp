@@ -790,7 +790,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
 void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation != 0 || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
         throw std::logic_error("World warm-up requires a private new-world candidate");
-    runWorldWarmup(*_content, state, [&] {
+    const auto sweep = [&] {
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
         if (next == state.worldNextUpdate) return;
         state.worldNextUpdate = next;
@@ -798,9 +798,13 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
         if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
         std::vector<SecurityBreachObservation> breaches;
         (void)prepareEvents(state, breaches, {}, &source);
-    }, [&](bool deletion) {
+    };
+    runWorldWarmup(*_content, state, sweep, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);
     }, _cancellation);
+    // The last calendar advance can leave a world sweep due before registration.
+    if (state.pendingPlayerBank && !state.obituary)
+        sweep();
     if (state.obituary) throw std::runtime_error("Opening world reached a terminal state");
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}

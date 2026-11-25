@@ -2726,10 +2726,11 @@ They matched all ten sweep admissions, including the first admission
 without a clock advance. In the standalone, `Frontend::completeConnection`
 enters the session after the gateway checkpoint, and
 `createSessionCandidate` requires that connected profile. The private
-candidate in `prepareLoadedSession` runs warm-up, places the chosen
-gateway, registers the Player and delivers mail in one preparation call.
-World changes during the interval and individual screen timing remain
-outside the replay.
+candidate in `prepareLoadedSession` runs warm-up and one cutover sweep
+when the selected world gate admits it and the Player bank is pending.
+It then places the chosen gateway, registers the Player and delivers mail
+in the same preparation call. Subsequent menu-time updates and the retail
+world changes during the interval remain outside the replay.
 
 ### Monthly company growth
 

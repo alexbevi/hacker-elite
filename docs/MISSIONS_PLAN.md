@@ -57,8 +57,9 @@ and [financial missions](evidence/financial-missions.md).
   The [pre-registration updates](evidence/session-start-date.md#live-updates-before-retail-registration)
   identify the frame path and count its activity, file-bank and mission
   draws. The bundled clock and world gate match the first five live sweeps
-  in two retail runs. Running this interval on a private opening candidate
-  before registration and comparing its world changes remain open.
+  in two retail runs. The private opening candidate runs its first due
+  sweep before registration. Subsequent menu-time updates and comparison
+  of the resulting retail world changes remain open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

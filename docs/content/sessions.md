@@ -53,13 +53,14 @@ coordinates. [Mask evidence](../evidence/session-start-date.md#placement-mask-fi
 The saved seed is the xorshift state before the wrapped multiply/modulo mapping.
 The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
-opening reserves localhost at `(284, 73)` during generation and warm-up. The prepared session uses the profile's
-chosen gateway position. After warm-up, the full opening
+opening reserves localhost at `(284, 73)` during generation and warm-up.
+The full opening with a pending Player bank checks the world gate at the
+final warm-up date and runs one due sweep before placing the selected
+gateway. It then
 [registers the Player](#opening-player-registration) and assigns the rank supplied
 by session initialization for the registered agent.
-Standalone registration uses the warm-up cutover date. Retail runs
-[live world updates before registration](../evidence/session-start-date.md#live-updates-before-retail-registration)
-while the opening menus are on screen.
+This models the [first live retail sweep](../evidence/session-start-date.md#live-updates-before-retail-registration)
+at the cutover date. Subsequent menu-time updates remain open.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 

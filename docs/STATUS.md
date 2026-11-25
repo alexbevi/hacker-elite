@@ -242,6 +242,9 @@ and [test-selection policy](TESTING.md).
   computer activity](content/world.md#computer-activity) before mail and due
   events. The [mail sweep](content/mail.md#canonical-employer-routing)
   visits captured recipients in person-name tree order. Both starter gates run before the first save.
+  The full opening runs its first due sweep at the cutover date before
+  creating the Player account. Due loan interest advances its deadline with
+  an empty Player account list.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
   use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).

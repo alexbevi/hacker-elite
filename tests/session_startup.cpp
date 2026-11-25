@@ -4809,6 +4809,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(state.generation == 1 && !state.bootComplete && !state.connected &&
                     state.route == std::vector<std::string>{"127.0.0.1"} && deliveredStarter(state),
                 "New session lost its boot checkpoint or one-time initial delivery");
+        const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
+        const auto interestDeadline = state.date > cutoff ? cutoff + 30 * 86400 : cutoff;
+        require(state.date >= cutoff && state.worldNextUpdate == state.date + 2 &&
+                    state.worldSchedule && state.loanInterestNext == interestDeadline &&
+                    state.account.loan == 3000 && state.account.balance == 3000 && state.uplinkRating == 1,
+                "First save lost the pre-registration sweep or registered the account before interest ran");
         const auto saved = snapshot(root / "active");
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
@@ -4893,7 +4899,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           &SessionComputer::address)->passwordChallenge.reset();
         recoverProtovisionRole(*shared->content, legacyGames);
         require(legacyGames.sameWorld(written->state), "Game server recovery changed captured world facts");
-        const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
         const auto &openingPublic = state.initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
         for (const auto &[address, expected] : std::array{
@@ -4905,10 +4910,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         std::ranges::count(logs, std::optional{expected}, &AccessLogPair::visible) == 1,
                     "First save lost or duplicated the paired opening connection");
         }
-        require(state.date >= cutoff && state.worldNextUpdate > openingDate && state.worldNextUpdate < state.date &&
-                    state.worldSchedule && state.loanInterestNext == cutoff && state.account.loan == 3000 &&
-                    state.account.balance == 3000 && state.uplinkRating == 1,
-                "Opening dispatch did not keep membership and bank registration after the warm-up");
         const auto *bank = state.findFinancialBank(state.account.bank);
         require(!state.pendingPlayerBank && bank && bank->previousNumber() == state.account.number &&
                     bank->entries().size() == 1 && std::holds_alternative<CurrentFinancialAccount>(bank->entries().front().value) &&
