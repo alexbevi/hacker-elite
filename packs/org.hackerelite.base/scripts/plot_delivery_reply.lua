@@ -13,6 +13,10 @@ local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
 
+local function compatibility_notice()
+    host.notice(0, "Problems@UplinkCorporation.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+end
+
 local function whitespace(byte)
     return byte == 32 or (byte and byte >= 9 and byte <= 13)
 end
@@ -76,7 +80,7 @@ local function start_maiden_flight(date)
     host.credit_player(10000, maiden .. "donation")
     if host.campaign_computer_address(arunmor_services) == "" then
         for _ = 1, 2 do
-            host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+            compatibility_notice()
         end
         host.continue_reply()
         return false
@@ -90,7 +94,7 @@ end
 local function finish_maiden_flight(date)
     local target = host.campaign_computer_address(arunmor_services)
     if target == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
     elseif host.campaign_infection_version(target) > 0 then
         host.complete_repeatable_special(5, true, maiden .. "donation")
         host.notice(0, arc, inquiry .. "arc-sender", maiden .. "arc-accepted", maiden .. "arc-thanks")
@@ -158,7 +162,7 @@ local function finish_tracer(date, body)
     if host.campaign_state_get("tracer-resolved", 0) ~= 0 then return true end
     local target = host.campaign_computer_address("ARC Internal Services Machine")
     if target == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
     elseif host.tracer_address() ~= target then
         host.notice(0, arunmor, tracer .. "employer", tracer .. "retry", tracer .. "retry-details")
     else
@@ -175,7 +179,7 @@ local function finish_leader(date, body)
     if host.campaign_state_get("leader-resolved", 0) ~= 0 then return true end
     local target = host.campaign_computer_address(arunmor_services)
     if target == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
     elseif host.campaign_infection_version(target) >= 0 then
         host.complete_special(2, false, leader .. "receipt")
         host.notice(0, arunmor, leader .. "employer", leader .. "confirmed", leader .. "confirmed-details")
@@ -190,7 +194,7 @@ local function finish_infiltration(date, body)
     if host.campaign_state_get("infiltration-resolved", 0) ~= 0 then return true end
     local address = host.delivery_bank_address("Arunmor File Server")
     if address == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
         return true
     end
     local units = delivery_contents(address, "REVELATION")
@@ -213,7 +217,7 @@ local function finish_darwin(date, body)
     if host.campaign_state_get("darwin-resolved", 0) ~= 0 then return true end
     local address = host.delivery_bank_address("ARC File Server")
     if address == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
         return true
     end
     local units = delivery_contents(address, "DARWIN")
@@ -252,7 +256,7 @@ local function finish_jury(date, body)
     local bank = jury_bank()
     local slots = host.campaign_log_count(bank)
     if home == "" or slots < 0 then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
         return true
     end
     local matched, wrong = false, false
@@ -287,7 +291,7 @@ local function finish_shiny_hammer(date, body)
     if host.campaign_state_get("shiny-hammer-resolved", 0) ~= 0 then return true end
     local target = host.campaign_computer_address("Arunmor Local Area Network")
     if target == "" then
-        host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+        compatibility_notice()
         return true
     end
     local running = host.campaign_computer_running(target)

@@ -140,6 +140,22 @@ scene 3 after four days and one draw with bound 12. The default pack follows
 the Linux preorder. Its startup check gives two Agents equal top scores in
 a case where the traversal changes the selected roles.
 
+#### Campaign compatibility notices
+
+Linux `PlotGenerator::MessageIncompatibleSaveGame` at `0x08144f10` and
+macOS `0x10012a540` set the raw sender to `Problems@UplinkCorporation.net`
+and send to `PLAYER`. Both scene and reply paths use the helper. For
+example, a missing ShinyHammer target reaches it through Linux
+`0x0814eaa0` and macOS `0x1001249e0`. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe called the notice helper on a private copy
+of the ShinyHammer save, used the resulting sender as the reply address,
+and submitted it through `Message::Send` at `0x10013b8d0`. The message
+bounced from the mail server as an unknown recipient. The assignment
+remained active. The standalone checks cover a missing dependency from
+each default provider, the saved sender and the reply bounce.
+
 #### macOS inquiry handoff
 
 A windowed macOS 1.6.9 run loaded a copy of the registered test profile

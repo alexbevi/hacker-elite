@@ -418,6 +418,13 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
         require(delivered.state.mail->pending.empty() && delivered.state.messages.size() == saved.messages.size() + 1 &&
                     delivered.state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
                 "The lower-priority claim alone did not reach its missing-site outcome");
+        const auto restored = decodeSessionRecord(encodeSessionRecord(delivered.state, content), saved.profile, content);
+        const auto &notice = restored.messages.back();
+        require(notice.sender == "Problems@UplinkCorporation.net", "Campaign diagnostics lost their separate reply address");
+        const auto reply = mail.prepareSend(restored, {notice.sender, "Compatibility question", "Can I resume the assignment?", {}}, "en");
+        require(reply.outcome == MailAdmission::Bounced && reply.state.mail->pending.empty() &&
+                    reply.state.missions == restored.missions,
+                "A reply to the campaign compatibility notice entered the mission mailbox");
     }
 }
 

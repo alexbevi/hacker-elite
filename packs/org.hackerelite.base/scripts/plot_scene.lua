@@ -22,7 +22,7 @@ local function inquiry_warning_cancelled()
 end
 
 local function inquiry_unavailable()
-    host.notice(0, "internal@Uplink.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
+    host.notice(0, "Problems@UplinkCorporation.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
 end
 
 local function open_inquiry(date)

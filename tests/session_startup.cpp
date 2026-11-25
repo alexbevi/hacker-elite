@@ -3660,6 +3660,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     require(missing.randomSeed == world.randomSeed && missing.plotInfectionAttempts == world.plotInfectionAttempts &&
                 missing.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && missing.news == world.news &&
                 missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().sender == "Problems@UplinkCorporation.net" &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty() && missingQueue.nextSequence == sequence,
             "A missing Arunmor target did not stop the scene before counting and drawing");

@@ -947,6 +947,12 @@ description, even when the objective is already resolved or its evidence
 is insufficient. Other messages to either campaign contact are consumed
 in Act 4. [Native claim routing](../evidence/ordinary-missions.md#act-4-claim-order)
 
+The base scenes and replies use `Problems@UplinkCorporation.net` as the
+raw sender of campaign compatibility notices. Reply takes its recipient
+from the saved sender. In the default world this address has no receiver,
+so the normal unknown-recipient bounce handles a reply.
+[Native compatibility mail](../evidence/ordinary-missions.md#campaign-compatibility-notices)
+
 #### Maiden Flight contact and counteroffer
 
 `plot-reply-v15` inherits version 14 and enables the existing
