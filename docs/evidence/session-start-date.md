@@ -3764,9 +3764,32 @@ references through registration and the first save. The diagnostic
 replayed the Player bank cursor and registration draw as 439,269 plus
 59,127, yielding account 498,396 with a 3,000-credit balance and loan.
 Gateway selection, publication and a fresh decode retained the complete
-standalone world at draw 96,830. The comparison checks phase and role
-presence on both sides. It uses the standalone role ordering and checks
-account arithmetic from the recorded native draws.
+standalone world at draw 96,830.
+
+A repeat in a 1024 × 796 retail window and a temporary profile reproduced
+all 96,830 draw records through that point. Ghidra macOS revision
+`1792887617858:2b0e7620:81`. It recorded the 30 inquiry candidates at
+`0x10011c3cd` and `0x10011c3d2`, the difficulty argument at
+`0x10011c8f5`, and both name fields at plot offsets `+0x90` and
+`+0x10`. All names, active statuses and raw Uplink scores matched the
+earlier standalone checkpoint. The lead scored 400. The last visited of
+five Agents scoring 160 became runner-up. Both selected names matched
+the standalone replay and remained identical across the nine menu sweeps,
+registration and first save.
+
+The probe selected gateway marker 3 through `0x100064cb0`, completed
+boot and called retail save and load at `0x1000024d0` and `0x100002020`.
+Reopen kept both exact names, all 11 queued entries, the registration account
+with its balance and loan, one message and one assignment. The direct named-computer and page
+lookup at `0x10014b850` and `0x1000d9ee0` read difficulty 50 from
+the reopened home screen at offset `+0xcc`. The standalone checkpoint
+also retained difficulty 50. Both saves placed the gateway at (171, 98).
+The ordered queues match after allowing for the one-second difference
+in the inquiry dispatch and its scene 3 deadline. Native save consumed
+no draws, and native load consumed eight. Standalone reopen retained its
+saved RNG. The current session probe also decoded the earlier standalone
+body 129 with the same date, RNG and registration data. This comparison
+uses the captured macOS inputs and adapters from the earlier replay.
 
 ###### Standalone inquiry on the first menu sweep
 

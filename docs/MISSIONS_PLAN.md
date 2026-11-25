@@ -175,9 +175,9 @@ and [financial missions](evidence/financial-missions.md).
   The [independent seeds](evidence/session-start-date.md#replaying-independent-retail-seeds-through-startup)
   match construction through the initial board in six runs and all 162
   warm-up callbacks in the seed-7 run using its captured calendar.
-  A [continuous seed-7 replay](evidence/session-start-date.md#seed-7-campaign-handoff-before-registration)
-  adds nine live sweeps and carries Act 1 scene 2 through registration
-  and first-save reopen at draw 96,830.
+  The [continuous seed-7 comparison](evidence/session-start-date.md#seed-7-campaign-handoff-before-registration)
+  follows nine live sweeps. Both first-save reopens retain the exact Act 1
+  inquiry roles, home difficulty and ordered queue from the matching inputs.
   The [standalone opening check](evidence/session-start-date.md#standalone-inquiry-on-the-first-menu-sweep)
   reaches the inquiry before registration on portable seed 31 and reopens
   its first save with both roles and the follow-up deadline.
