@@ -182,6 +182,8 @@ append assignments and equipment notices and queue independent deadlines.
 replace equipment on the same File Server while retaining earlier access.
 [Paired CounterAttack raids](docs/evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery)
 share one stop flag and settle the first assignment once.
+[CounterAttack recovery without an assignment](docs/evidence/ordinary-missions.md#counterattack-recovery-without-an-assignment)
+can schedule a containment report for each cleared outbreak while completion bit 4 is clear.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
 [Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)

@@ -18,7 +18,10 @@ and [financial missions](evidence/financial-missions.md).
   [login collision check](evidence/ordinary-missions.md#campaign-delivery-account-name-collisions)
   covers repeated File Server names. The
   [paired raid check](evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery)
-  follows the first award and renewed outbreak through reopening.
+  follows the first award and renewed outbreak through reopening. The
+  [unassigned recovery check](evidence/ordinary-missions.md#counterattack-recovery-without-an-assignment)
+  verifies that each containment sends a notice and schedules a report
+  even after both assignments are gone.
   [Paired Darwin assignments](evidence/ordinary-missions.md#paired-darwin-assignments)
   preserve both grants through the first claim and reload.
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)

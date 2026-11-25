@@ -4,6 +4,7 @@
 #include "financial_world_fixture.h"
 #include "game/player_financial.h"
 #include "game/session_creation.h"
+#include "game/session_mail.h"
 #include "game/session_record.h"
 #include "game/access_codes.h"
 #include "game/computer_activity.h"
@@ -634,6 +635,55 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                     std::ranges::find(timed.missions, retainedMission) != timed.missions.end() &&
                     timedReport != timed.worldSchedule->events.end() && timedReport->date == timed.date + 3 * 3600,
                 "Timed shutdown lost the reward or deferred it to offline recovery");
+
+        SessionMail mail(content);
+        auto unassigned = mail.prepareAbandonment(*reopened.state(), mission.id).state;
+        unassigned = mail.prepareAbandonment(unassigned, retainedMission.id).state;
+        const auto abandonedAccount = unassigned.account;
+        const auto abandonedRatings = std::pair{unassigned.mail->uplinkScore, unassigned.mail->neuromancerScore};
+        const auto recoveredNotices = [&](const SessionState &state) {
+            return std::ranges::count_if(state.messages, [&](const auto &row) {
+                return row.subject.key == prefix + "recovered";
+            });
+        };
+        const auto beforeNotices = recoveredNotices(unassigned);
+        const auto reopenUnassigned = [&] {
+            unassigned = decodeSessionRecord(encodeSessionRecord(unassigned, content), unassigned.profile, content);
+        };
+        std::vector<std::uint32_t> containmentDates;
+        const auto clearWithoutAssignment = [&] {
+            require(unassigned.plotInfections == std::vector<std::string>{address},
+                    "The unassigned recovery fixture lost its running infection");
+            (void)runPlotProgram(content, unassigned, address, faith, {PlotTrace::Idle, nullptr});
+            containmentDates.push_back(unassigned.date + 3 * 3600);
+            reopenUnassigned();
+            std::vector<std::uint32_t> actualDates;
+            for (const auto &event : unassigned.worldSchedule->events)
+                if (event.plot == PlotScene{5, 3}) actualDates.push_back(event.date);
+            require(unassigned.plotInfections->empty() && unassigned.plotVictory &&
+                        unassigned.plotVictory->code == "ARUEHGEBKDBFEDBACAC" &&
+                        unassigned.account == abandonedAccount &&
+                        std::pair{unassigned.mail->uplinkScore, unassigned.mail->neuromancerScore} == abandonedRatings &&
+                        !unassigned.progress->completedObjectives.contains(4) &&
+                        recoveredNotices(unassigned) == beforeNotices + static_cast<std::ptrdiff_t>(containmentDates.size()) &&
+                        actualDates == containmentDates,
+                    "Recovery without an assignment lost its notice, victory or deadline, or paid an award");
+        };
+        const auto dispatchUnassigned = [&](std::uint32_t due, PlotScene scene) {
+            unassigned.date = due + 1;
+            auto queue = std::move(*unassigned.worldSchedule);
+            unassigned.worldSchedule.reset();
+            const auto ready = queue.detachDue(unassigned.date);
+            require(std::ranges::any_of(ready, [&](const auto &event) { return event.plot == scene && event.date == due; }),
+                    "The unassigned recovery fixture lost a saved deadline");
+            (void)runPlotScene(content, unassigned, queue, scene, source);
+            unassigned.worldSchedule = std::move(queue);
+        };
+        clearWithoutAssignment();
+        dispatchUnassigned(cutoff + 30, {5, 6});
+        dispatchUnassigned(outbreakDates.front(), {5, 5});
+        dispatchUnassigned(outbreakDates.back(), {5, 5});
+        clearWithoutAssignment();
 
         game.publish(reopened, content);
         connectTarget();

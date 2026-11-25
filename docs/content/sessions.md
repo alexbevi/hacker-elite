@@ -1018,12 +1018,15 @@ list, gate, Arunmor faction and unfinished objective 4. Once eligible it
 publishes Arunmor's notice before settling the first matching assignment
 in list order. It records the victory using the `ARU` code prefix and
 queues the containment report three hours later. An absent assignment
-leaves balance, ratings and the completion bit alone. Once completion is
-recorded, a later cleanup leaves any other assignment and the original
-award and report intact. The victory leaves the session playable.
+leaves balance, ratings and the completion bit alone. If a fresh outbreak
+is then cleared while the gate remains armed and the assignment is still
+absent, the rule sends another notice and queues another report. Once
+completion is recorded, a later cleanup leaves any other assignment and
+the original award and report intact. The victory leaves the session playable.
 
 [Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward).
 [Paired raids and recovery](../evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery).
+[Recovery without an assignment](../evidence/ordinary-missions.md#counterattack-recovery-without-an-assignment).
 
 ### GrandTour victory
 

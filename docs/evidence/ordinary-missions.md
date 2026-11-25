@@ -6676,6 +6676,33 @@ and after the raid, and again after the surviving outbreak. The fixture
 checks the two raid notices, one reward, first-assignment removal, ordered
 reward mail and the single containment report through reopening.
 
+#### CounterAttack recovery without an assignment
+
+The macOS disinfection callback (`0x100129eb0`) publishes the containment
+notice before calling the award helper (`0x100122a20`). With no matching
+assignment, the helper returns before setting completion bit 4. The
+callback still records victory and schedules Act 5 scene 3 three hours
+later. The Linux callback and award helper (`0x0814e8a0` and `0x0814e6d0`)
+follow the same order. Ghidra revisions `1792887617858:2b0e7620:81`
+and `1792877132011:57ded7a6:28`.
+
+A macOS 1.6.9 probe ran in a 923 × 717 window on a 1792 × 1120 display.
+After the first raid armed the gate, the debugger removed both assignments
+through the native expiry helper (`0x100122df0`) and reopened the save.
+Native disinfection (`0x1000d9aa0`) of the last tracked host sent
+“Revelation has been destroyed” and queued the first report. After the
+remaining raid and ticks ran, the debugger invoked scene 5 through
+`0x10011bf30` to seed a second outbreak. Clearing its last host sent the
+notice again and queued a second report. Across both recoveries and
+reopens, the balance stayed fixed, completion bit 4 stayed clear and
+the victory code kept the `ARU` prefix.
+
+The standalone Console fixture abandons both assignments through the
+checked mail operation. It uses Faith to clear the first infection
+and the one seeded by the remaining saved outbreak tick. It checks both
+notices and deadlines, the victory code, the clear completion bit and
+unchanged balance and ratings across the save round trips.
+
 #### CounterAttack settlement on timed shutdown
 
 A second windowed macOS run reopened the raid gate with 20 tracked
