@@ -2900,9 +2900,9 @@ resetting the route and entering boot. Ghidra Linux revision
 It keeps the session's live connection state local. Boot preparation
 publishes the candidate once and the first save retains it. The startup
 check compares the two copies, date, RNG, retry and reopen. The full
-computer-log comparison still has differences in generated sources
-and the placement of one ambient log per seed between same-named
-Arunmor access terminals.
+computer-log comparison still has differences in generated sources.
+The [terminal replay](#equal-computer-names-in-the-activity-sweep)
+accounts for the two ambient destination differences.
 
 ###### Equal computer names in the activity sweep
 
@@ -2927,12 +2927,29 @@ the order reconstructed by the standalone computer activity sweep.
 The macOS replay had stably sorted that pre-order result by folded
 name, preserving the Linux order at ties.
 
-A compiled probe with two equal terminal names and one distinct computer
-confirmed that the stable sort and macOS traversal place different
-terminals at the same draw position. Sorting by folded name and then
-by reverse insertion order reproduces the macOS tie in this probe.
-Matching both physical destination addresses in a continuous replay
-remains open.
+Two macOS 1.6.9 captures checked the actual computer update array after
+conversion at `0x10000ba66`. Both visited the eight Arunmor access
+terminals in reverse insertion order. Both ran in 923 × 717 windows with
+private profiles, the conditional second scheduler pass, a controlled
+clock and the earlier map draw counts. Independent libc-stream arithmetic
+matched all 99,610 and 99,083 draws through the first saves. The captures
+matched the earlier New Game return and registration draw positions.
+
+The log gate at `0x1000db088` drew once per terminal. The successful
+gate used the next draw for the source and appended through
+`0x1000db0f9`. The eight gates and one source draw form a contiguous
+span in each capture. Replaying those same gates in the two tie orders
+produced these destinations, expressed in retail address order.
+
+| Seed | Successful gate draw | Position among eight terminals | Earlier replay order | macOS order and reopened destination |
+| ---: | ---: | ---: | --- | --- |
+| 7 | 95,583 | 1 | `688.485.100.950` | `799.427.414.709` |
+| 123456 | 66,123 | 2 | `45.410.318.775` | `695.129.951.367` |
+
+Each reopened save held one type-1 file-access row in both banks at
+the expected address. The seven other terminals had empty banks.
+The replay check covers both tied terminal groups. The full comparison
+of generated log sources remains open.
 
 ###### RNG and queue behavior on retail reopen
 
