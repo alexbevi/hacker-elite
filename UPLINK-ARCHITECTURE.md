@@ -257,8 +257,10 @@ maps terminal hints, tuning and receiver discovery.
 [LAN log servers](docs/evidence/ordinary-missions.md#lan-log-servers)
 map the authored node, password-to-Logs route and pursuit trigger.
 [LAN File Server slot](docs/evidence/ordinary-missions.md#lan-file-server-slot)
-records the kind-7 table entry, constructor inventory and retail resource
-scope. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
+records the kind-7 table entry and
+[stock creation and load paths](docs/evidence/ordinary-missions.md#stock-creation-and-profile-loading).
+Stock generation omits the kind. The saved record can supply it with
+its entry and note pages. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
 follows the staged node's assigned page through drawing, a file access and
 its configured return.
 [Mounted LAN startup](docs/evidence/ordinary-missions.md#mounted-lan-definitions)

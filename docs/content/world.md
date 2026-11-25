@@ -862,7 +862,10 @@ uses the shared checked parent, connection and remote controllers.
 headers, node rows, links, subnets and notes. It carries authored phone and
 note bytes through the resource boundary and keeps the fractional anchors
 from both ends of each link. [LAN View](authentication.md#external-lan-router)
-draws the anchors from the saved topology.
+draws the anchors from the saved topology. The
+[retail LAN creation audit](../evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+traces kind-7 File Server fields to saved nodes. The inspected stock
+generators and authored tag readers omit that kind.
 
 A new session visits those members after the initial offer attempts and
 ordinary company official assignment, before warm-up. The selected

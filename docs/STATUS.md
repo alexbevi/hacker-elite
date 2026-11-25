@@ -99,6 +99,10 @@ and [test-selection policy](TESTING.md).
   their node-local password is accepted.
   [Captured fax printers and session key servers](content/authentication.md#captured-fax-printers-and-session-key-servers)
   show node status and retain authored fax clues across reload.
+  The [kind-7 LAN File Server audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+  found no stock creation path in the inspected retail builds. Assigned
+  pages work on staged retail saves. An unstaged capture with its own
+  pages and permissions remains open.
   [Captured dial-up entry](content/authentication.md#lan-dial-up-entry) uses the
   modem node and the owning computer's logs. LAN View and Reset use its
   separate password challenge. Direct dialling and password acceptance reveal

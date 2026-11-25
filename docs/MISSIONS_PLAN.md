@@ -20,11 +20,11 @@ and [financial missions](evidence/financial-missions.md).
   [paired raid check](evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery)
   follows the first award and renewed outbreak through reopening. Verify the
   remaining NPC actions, objectives, replies and program handoffs.
-- Recover the remaining LAN nodes and guarded access. A staged kind-7
-  node has running File Server controls. The [fresh-world inventory](evidence/ordinary-missions.md#macos-fresh-world-inventory)
-  checks every generator choice across six retail worlds. Stock entry,
-  permissions and return still need an unstaged node or a reachable
-  creation path.
+- Recover the remaining LAN nodes and guarded access. The
+  [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+  traces the inspected stock retail paths. They create no kind-7 node.
+  A restored kind-7 record supplies its own page IDs. Entry, permissions
+  and return still need an unstaged captured record with its owning pages.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the Linux
@@ -300,6 +300,9 @@ copies from that page as Guest and checks denial with a running Firewall.
 The [administrator check](evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 confirms that the staged kind wakes pursuit even with no entry page assigned.
 The bundled 1.31 Linux demo calls the same set of typed constructors.
+The [retail origin audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+traces the remaining constructor calls to deserialization. The inspected
+stock resources supply no kind-7 layout or starting save.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes
 use generated numbers.

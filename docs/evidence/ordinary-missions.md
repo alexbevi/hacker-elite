@@ -3342,9 +3342,9 @@ the supplied object with its existing kind. `LanComputerSystem::Load`
 `0x081185a0` reads the kind at `+0x04` and the entry and note screen IDs at
 `+0x1c` and `+0x20`. This was rechecked at revision
 `1792877132011:57ded7a6:28`.
-`ConnectClick` `0x08076590` uses the stored entry screen. A captured native
-kind-7 node with its owning computer's pages could establish a playable
-contract. Its usual entry, permissions and page transitions remain unknown.
+`ConnectClick` `0x08076590` uses the stored entry screen. A kind-7 capture
+would need the owning computer's pages to establish its entry, permissions
+and page transitions.
 
 ##### Node writes after creation
 
@@ -3373,6 +3373,53 @@ covers immediate stores. The Ghidra review covers the constructors,
 serialization, merge and LAN tool paths above at Linux revision
 `1792877132011:57ded7a6:28` and macOS revision `1792887617858:2b0e7620:3`.
 
+##### Stock creation and profile loading
+
+The remaining node constructor path in each inspected GOG retail binary
+belongs to saved-object loading. Linux x86
+`CreateUplinkObject` (`0x080572b0`) is called only by the list, array and
+tree readers (`0x08057aa0`, `0x08058d70`, `0x08059460`) and the warning
+event reader (`0x0816f390`). Each caller reads an object ID from the save
+and calls the object's virtual Load after allocation. The LAN reader at
+`0x081189a0` loads the node array through that route. The macOS equivalents
+are the factory `0x10000af10`, the four readers `0x10000ce20`,
+`0x10000e6d0`, `0x10000ad70` and `0x1001491b0`, and the LAN reader
+`0x1000e76e0`. Both node loaders read the kind and page IDs from the stream.
+
+The Linux x86-64 constructor at `0x004b7e80` has three direct callers in
+the disassembly. The typed cluster insertion has the 13 calls described
+above. The typed computer insertion has none. The third constructor
+caller is the object factory at `0x0040ff10`, called only from the four
+save readers. The LAN reader at `0x004b8430` uses the array reader
+`0x00411740`, and the node Load at `0x004b8120` reads kind and page IDs.
+The Windows constructor at `0x004529d0` has two direct callers, typed
+cluster insertion and the save object factory (`0x004ba1b0`). The two
+instruction references to its vtable belong to construction and
+destruction. That factory has four call sites in the equivalent save
+readers. The LAN reader at `0x00451ff0` loads the array via `0x004bb050`.
+The vtable's Load at `0x004520f0` restores kind, entry and note page IDs.
+These reads used Linux x86 and macOS revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`, Linux
+x86-64 revision `1792874149574:69fb315e:4` and Windows revision
+`1792874248630:d5580f73:3`.
+
+The Linux x86, macOS and Windows profile entry points
+(`0x0804de90`, `0x100002020` and `0x00409870`) open the selected
+Player profile from its `.usr` path. An inventory of the inspected GOG
+retail data found no `.usr` or `.sav` members across the nine Linux,
+nine Windows and six macOS archives. There were no loose files in their
+`data/lans` roots. The Linux and Windows archives contain the same
+`sample.txt` described above. The macOS archives supply no authored
+LANs. The separate Linux `world.dat` is referenced by the startup
+verification routine at `0x080fe6d0`. The Windows file is byte-identical.
+
+For these stock inputs, generated and authored LANs use the listed
+typed factories and their fixed kinds. Kind 7 has no stock generation
+or authored tag in those paths. The save readers can restore a supplied
+kind 7, with its supplied page IDs. The staged checks below establish
+what the assigned page does. Entry and permissions for an unstaged
+captured record remain conditional on its own topology and pages.
+
 ##### macOS fresh-world inventory
 
 Six windowed retail 1.6.9 sessions at revision `1792887617858:2b0e7620:3`
@@ -3384,8 +3431,6 @@ worlds contained 42 LANs each and 518, 502, 505, 590, 539 and 496 nodes
 respectively. All 3,150 nodes used other kinds. Recorded dispatch draws
 covered all seven level-zero choices, all six level-one choices, all four
 level-two choices and all four choices of the shared upper-tier constructor.
-An unstaged node or a reachable stock creation path is still needed to
-verify kind-7 entry, permissions and return behavior.
 
 ##### macOS checkpoint inventory and serialization
 
@@ -3401,8 +3446,7 @@ borrowed the existing main server's page IDs. Insertion allocated no pages.
 Native save and load (`0x1000e7b00` and `0x1000e7a40`) preserved both
 records with their supplied IDs at `+0x20` and `+0x24`. The Connect
 callback (`0x1000314b0`) applies the same staged-path and entry-ID checks
-to every kind. An entry ID of -1 skips screen dispatch. The original
-kind-7 entry page and permissions remain unverified.
+to every kind. An entry ID of -1 skips screen dispatch. The fixture supplies both page assignments.
 
 ##### macOS File Server dispatch on a staged kind-7 node
 
@@ -3442,8 +3486,8 @@ appended matching file-access entries to the physical LAN's two log
 banks. The Files page stayed open. The registered Close callback at
 `0x100057c10` opened page 15, the return ID saved in the borrowed Files
 page. The active LAN node was still 14 after the transition.
-The stock kind-7 entry, permissions and return path still need evidence
-from an unstaged retail layout.
+A different captured kind-7 node would need its own entry page,
+permission checks and return destination established.
 
 ##### File Copier on the staged kind-7 page
 
@@ -3467,8 +3511,7 @@ principal.
 For the denial check, the debugger made one security slot report an
 enabled, non-bypassed Firewall. Clicking the same row left a new copier
 selected with no source. It added no access log or file. The evidence
-covers the borrowed page's actions after entry. The stock kind-7 entry
-and page assignment remain open.
+covers the borrowed page's actions after its assigned entry.
 
 ##### Administrator wake with no entry page
 
