@@ -3660,9 +3660,13 @@ terminal's post-password screen via `HideData` `0x08126660`.
 `RadioTransmitterScreenInterface::FrequencyDraw` `0x080ab1f0` reads two
 globals at 0x08205b08 and 0x0820687c with initial values 160 and 0. The four
 tuning callbacks at 0x080ab0b0, 0x080ab0f0, 0x080ab150 and 0x080ab190
-change the whole or fractional digit and clamp the endpoints. Click and Return
-start `ScriptLibrary::Script85` `0x0805ce60`. Its scheduled caption delays sum
-to 3,100 ms. The final callback reads the current tuning.
+are coarse up, fine up, coarse down and fine down. Fine steps carry or
+borrow across a whole GHz. Coarse steps preserve the fraction within the
+band. Both controls clamp to 140.0–180.9 GHz. The macOS counterparts at
+0x100068a60, 0x1000689f0, 0x1000689b0 and 0x100068940 use the same digits and
+bounds. Click and Return start `ScriptLibrary::Script85` `0x0805ce60`. Its
+scheduled caption delays sum to 3,100 ms. The final callback reads the current
+tuning.
 
 In revision `1792877132011:57ded7a6:8`, `Create` `0x080aab60` marks the
 frequency control editable, but the only write references to the two tuning
@@ -3691,6 +3695,14 @@ RNG and creates no wired edge. In LAN View, `ConnectClick` `0x08076590`
 searches the path backward and removes steps after the last occurrence of the
 selected node. Administrator pursuit uses `GetNodeIndex` `0x081192a0`, which
 searches forward for the first occurrence of its current node.
+
+A windowed macOS retail probe exercised the tuning handlers at both bounds.
+It set two undiscovered receivers in a generated LAN to the same frequency
+in process memory, then called `Connect` `0x100068fa0` directly. Both
+receivers had valid status pages. The first occupied matching slot became
+visible and its status page opened. The later match remained undiscovered.
+The synthetic `lan-radio-contract` checks both bounds, carry and borrow,
+fraction preservation and this ordering through the standalone UI.
 
 The [standalone contract](../content/authentication.md#lan-radio) maps selection
 to `world.lan-radio`. C++ uses an original transmitter panel and a single

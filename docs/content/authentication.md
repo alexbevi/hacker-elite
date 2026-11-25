@@ -1215,13 +1215,13 @@ The note is text on the terminal and leaves saved Links as they were.
 
 A terminal can append up to three receiver frequencies after password
 acceptance. Multiple frequencies appear in authoring order. The transmitter
-starts at 160.0 GHz. Its four controls
-adjust it by 1 or 0.1 GHz and clamp it to 140.0–180.9 GHz. Test signal and Return
-start a sequence with delays totalling 3.1 seconds. A step runs on the first
-update after its deadline and starts its next delay from that update. A repeat
-activation advances the sequence and queues another step. Switching nodes,
-parking the page or disconnecting retires the callbacks. The final step uses
-the frequency at that time.
+starts at 160.0 GHz. Its four controls adjust it by 1 or 0.1 GHz and clamp
+it to 140.0–180.9 GHz. Whole-GHz steps retain the fraction within the band.
+Test signal and Return start a sequence with delays totalling 3.1 seconds.
+A step runs on the first update after its deadline and starts its next delay
+from that update. A repeat activation advances the sequence and queues another
+step. Switching nodes, parking the page or disconnecting retires the
+callbacks. The final step uses the frequency at that time.
 
 The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,
 behaviors-v1, API 1 and null state_schema.

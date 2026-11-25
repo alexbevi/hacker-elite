@@ -1870,10 +1870,11 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
     const auto wired = network().links;
-    constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6, relay = 8;
+    constexpr unsigned router = 0, terminal = 1, hub = 2, transmitter = 3, decoy = 4, receiver = 5, main = 6, relay = 8, tied = 9;
     require(network().find(terminal)->terminalRadios == std::vector<std::uint32_t>{receiver, decoy, 7} &&
-            network().find(receiver)->visibility == 0,
-            "Radio Lab must start with a password-gated note and a hidden receiver");
+            network().find(receiver)->visibility == 0 && network().find(tied)->visibility == 0 &&
+            network().find(receiver)->receiverFrequency == network().find(tied)->receiverFrequency,
+            "Radio Lab must start with a password-gated note and two hidden receivers at the same frequency");
     t.dial("hud_lanview");
     const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
     t.click("hud_lanview");
@@ -1913,6 +1914,26 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto status = t.button("lan_radio_status");
     require(readout->bounds.w && readout->caption == "Frequency 160.0 GHz" && frequency != readout->caption &&
             game.currentLanNode()->id == transmitter, "Transmitter entry or tuning differs");
+    const auto tune = [&](const std::string &control, unsigned count) {
+        while (count--) t.click(control);
+    };
+    tune("lan_radio_down_coarse", 20);
+    t.click("lan_radio_down_fine");
+    require(readout->caption == "Frequency 140.0 GHz", "Fine tuning passed the lower endpoint");
+    t.click("lan_radio_up_fine");
+    t.click("lan_radio_down_coarse");
+    require(readout->caption == "Frequency 140.0 GHz", "Coarse tuning did not clamp the lower fraction");
+    tune("lan_radio_up_coarse", 40);
+    t.click("lan_radio_down_fine");
+    require(readout->caption == "Frequency 179.9 GHz", "Fine tuning did not borrow across a whole GHz");
+    t.click("lan_radio_up_fine");
+    require(readout->caption == "Frequency 180.0 GHz", "Fine tuning did not carry across a whole GHz");
+    t.click("lan_radio_up_coarse");
+    t.click("lan_radio_up_fine");
+    require(readout->caption == "Frequency 180.9 GHz", "Tuning did not clamp the upper endpoint");
+    tune("lan_radio_down_coarse", 20);
+    tune("lan_radio_down_fine", 9);
+    require(readout->caption == "Frequency 160.0 GHz", "Coarse tuning lost its fractional part away from the endpoints");
     const auto seed = game.state()->randomSeed;
     t.click("lan_radio_test");
     require(status->caption == "Waiting for a reply...", "Transmitter did not start its delay");
@@ -1982,8 +2003,8 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     }
     const std::array wirelessPath{router, hub, transmitter, receiver};
     require(std::ranges::equal(game.lanPath(), wirelessPath) && game.currentLanNode()->id == receiver &&
-            network().find(receiver)->visibility == 2,
-            "Radio did not reveal and enter the receiver");
+            network().find(receiver)->visibility == 2 && network().find(tied)->visibility == 0,
+            "Radio did not reveal and enter only the first matching receiver");
     const auto receiverBody = t.button("messagescreen_message");
     require(!t.button("lan_title")->bounds.w && receiverBody->bounds.w &&
             t.button("messagescreen_subtitle")->caption == "Radio receiver",
