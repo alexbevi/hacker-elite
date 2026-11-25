@@ -6110,6 +6110,16 @@ changed five people from active status to status 2, published one
 type-0 bulletin and consumed the deadline. Reload retained the statuses
 and bulletin.
 
+A second windowed probe at revision `1792887617858:2b0e7620:81`
+delivered the nine stock parts, a synthetic 10 Gq part 4 and the reader.
+The native recipient reported 110 percent coverage and credited 53,700
+for 55 Gq. The completed objective, preserved bank, −200 Neuromancer
+change and seven-day follow-up matched the ordinary success branch.
+Reload retained the award and deadline, and a repeated claim sent no
+reply. The debugger staged the files and submitted the report. The
+standalone Directory check uses the same sizes and verifies the award,
+receipt and follow-up through the selected mail update.
+
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
 campaign phase to `IsMissionComplete_MaidenFlight` at `0x0814f860`. The

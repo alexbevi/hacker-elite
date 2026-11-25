@@ -1798,6 +1798,26 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(fullReceipt.find("nearly all") != std::string::npos && fullReceipt.find("50,000 credit award") != std::string::npos,
                 "The rendered full receipt lost the full-coverage or full-award wording");
 
+        auto surplusDelivery = unpaid;
+        auto &surplusBank = *std::ranges::find(surplusDelivery.hosts, deliveryAddress, &SessionHost::address)->files;
+        require(surplusBank.insert({"Uplink_Agent_Data 4.dat", 1, 10, 0, 0, 1, 0}).has_value(),
+                "Cannot stage a 55 Gq Directory delivery");
+        const auto paidSurplus = SessionMail(content).prepare(surplusDelivery);
+        const auto &surplus = paidSurplus.state;
+        require(surplus.mail->pending.empty() && surplus.account.balance == unpaid.account.balance + 53700 &&
+                    surplus.mail->uplinkScore == unpaid.mail->uplinkScore &&
+                    surplus.mail->neuromancerScore == unpaid.mail->neuromancerScore - 200 &&
+                    surplus.progress->completedObjectives.contains(10) &&
+                    std::ranges::none_of(surplus.missions, directoryAssignment) &&
+                    surplus.findHost(deliveryAddress)->files == surplusBank &&
+                    std::ranges::count_if(surplus.worldSchedule->events, [&](const WorldEvent &event) {
+                        return event.plot == PlotScene{13, 1} && event.date == unpaid.date + 7 * 86400;
+                    }) == 1,
+                "A Directory award above 50,000 lost the settlement effects or follow-up");
+        const auto surplusReceipt = checkReceipt(surplus, 110, 53700, "partial", "included");
+        require(surplusReceipt.find("110 percent") != std::string::npos && surplusReceipt.find("53,700") != std::string::npos,
+                "The rendered surplus receipt capped the reported coverage or award");
+
         auto mixed = unpaid;
         mixed.mail->pending.clear();
         const auto directoryMission = *std::ranges::find_if(mixed.missions, directoryAssignment);

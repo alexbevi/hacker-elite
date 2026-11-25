@@ -1341,8 +1341,10 @@ retry. The reader alone gets its own retry. The rule uses the runtime's
 extended arithmetic for the two native truncations. The receipt uses
 `plot.directory.delivery-summary` to report coverage rounded down to tens,
 reader inclusion and the credited amount. An unrounded 100 percent and a
-50,000-credit payment each have their own wording. The rule publishes the
-receipt before crediting the account and applying a −200 Neuromancer delta.
+50,000-credit payment each have their own wording. Coverage and payment can
+exceed those figures when the delivered fragments total more than 50 Gq.
+The rule publishes the receipt before crediting the account and applying a
+−200 Neuromancer delta.
 Settlement keeps the files, removes the assignment, records completion and
 schedules [scene (13, 1)](sessions.md#campaign-agent-status) seven days later.
 
