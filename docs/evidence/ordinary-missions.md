@@ -632,6 +632,13 @@ assertion in `PlayerContactsARC` reaches its zero return. `Person::Update`
 startup check verifies a matching ordinary deletion claim pays after the
 welcome and two compatibility notices.
 
+The [Player delivery handler](#campaign-notice-attachments) queues the
+welcome before trying to copy its attachment into the gateway. A failed copy
+leaves the welcome in the inbox and the reply proceeds. The standalone
+recruitment check fills the gateway before the second reply and reopens the
+save with the welcome, its attachment value, the credit, the assignment and
+the counteroffer deadline preserved.
+
 `Run_Act2Scene3` at `0x081463c0` addresses the Player by name and sends an
 Arunmor counteroffer for 15,000 credits in exchange for the ARC attachment.
 It schedules no successor. The [standalone reply and scene](../content/mail.md#maiden-flight-contact-and-counteroffer)

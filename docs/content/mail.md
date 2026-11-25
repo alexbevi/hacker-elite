@@ -963,8 +963,9 @@ and account history. Runtime v421 exposes the reply hosts.
 
 A Player message to `internal@ARC.net` in Act 2 scene 1 triggers the welcome,
 a 3 Gq Revelation 1.0 program attachment and a 10,000 credit deposit. The
-scene also needs the named Arunmor Internal Services computer to issue objective
-5. The direct assignment has difficulty 6 and pays 10,000 credits on
+mail keeps its attachment if gateway storage has no room for the program
+copy. The scene needs the named Arunmor Internal Services computer to issue
+objective 5. The direct assignment has difficulty 6 and pays 10,000 credits on
 completion. It grants no links or codes. On success the reply advances the
 phase to Act 2 scene 2 and queues scene 3 for two minutes later. The reply
 leaves the current faction and the existing scene 2 deadline intact.

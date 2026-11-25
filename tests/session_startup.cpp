@@ -4323,6 +4323,9 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
         require(restored.sameWorld(world), "Repeated Maiden Flight state changed on reopen");
         world = std::move(restored);
     };
+    world.gateway.files = FileBank(world.gateway.memory);
+    require(world.gateway.files.insert({"Existing file", 0, static_cast<std::int32_t>(world.gateway.memory)}, 0).has_value(),
+            "Could not fill the gateway before the second ARC welcome");
     const auto before = world;
     submit();
     const auto both = readAssignments();
@@ -4336,6 +4339,8 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
                 counteroffer.date == world.date + 120 &&
                 std::ranges::find(world.worldSchedule->events, firstLaunch) != world.worldSchedule->events.end(),
             "The second ARC contact did not append an independent assignment and counteroffer");
+    require(world.gateway.files == before.gateway.files,
+            "The second ARC welcome changed gateway storage despite having no space for the attachment");
     reopen();
 
     const auto arunmor = std::ranges::find(world.companyWorld->computers, "Arunmor Internal Services Machine", &SessionComputer::name);
