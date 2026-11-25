@@ -3004,6 +3004,32 @@ callback (`0x1000314b0`) applies the same staged-path and entry-ID checks
 to every kind. An entry ID of -1 skips screen dispatch. The original
 kind-7 entry page and permissions remain unverified.
 
+##### macOS File Server dispatch on a staged kind-7 node
+
+On the same windowed macOS build, a private registration checkpoint
+supplied the LAN, its router and hub link, and a subtype-6 File Server
+page. The probe replaced the hub's kind with 7, marked the node and link
+discovered, and assigned the existing page as the entry. Native save and
+reload retained the assigned node and page. The native dial callback
+(`0x10003d1a0`) connected a two-location route to the LAN.
+
+- Selecting the node without staging it left the active node and router
+  page unchanged when Connect ran (`0x1000314b0`).
+- After staging the node through `0x1000e8ce0`, an entry ID of -1 moved the
+  active node and reset the remote principal to Guest at security level 10.
+  The router page stayed open.
+- With the assigned entry restored, the same callback moved to the node,
+  reset the principal to Guest at level 10, and dispatched the File Server
+  page through `0x10006c720`. The native interface created the title and
+  first row widgets. Its computer lookup (`0x1000db810`) resolved the LAN's
+  physical computer. The File Server row lookup (`0x1000580c0`) returned
+  six files and one free-space row from that computer's file bank.
+
+This verifies entry dispatch with an explicitly assigned page. The checks
+ran before drawing a frame. Resuming the debugger-driven setup reached a
+HUD update that dereferenced a null pointer. The stock node's entry,
+permissions and screen transitions still require a playable native instance.
+
 #### LAN modem dial-up
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateModem`

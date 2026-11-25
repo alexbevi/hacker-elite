@@ -230,8 +230,11 @@ show authored status, including catalog-backed fax clues. The pinned Linux
 binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot).
 The [macOS save check](evidence/ordinary-missions.md#macos-checkpoint-inventory-and-serialization)
 found no kind-7 node in three retail checkpoints. Synthetic kind-7 entries
-preserved their supplied screen IDs through native reload. The playable
-screens and permissions still need a stock native instance.
+preserved their supplied screen IDs through native reload. The
+[staged dispatch check](evidence/ordinary-missions.md#macos-file-server-dispatch-on-a-staged-kind-7-node)
+opened an assigned File Server page as Guest using the physical LAN's file
+bank. The stock entry, screen transitions and permissions still need a
+playable native instance.
 The bundled 1.31 Linux demo calls the same set of typed constructors.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes
