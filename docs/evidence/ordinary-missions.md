@@ -179,6 +179,24 @@ operations and both deadlines. The replay supplies the cohort through
 test hosts. The default standalone C++ host uses Linux preorder, and
 `campaign-startup-contract` checks its separate tied-score case.
 
+The Linux `Run_Act1Scene3` at `0x0814a050` calls `World::GetPerson` on
+the real name stored at plot offset `+0x0c`, then reads the Agent alias at
+`+0x260`. Scene 4 at `0x0814c7c0` resolves both saved names in lead and
+runner-up order. Scenes 5 and 7 at `0x0814bfd0` and `0x0814bb70` resolve
+the lead by the name at `+0x8c`. `PlotGenerator::Save` and `Load`
+(`0x08144340` and `0x081446f0`) retain both strings. Revision
+`1792877132011:57ded7a6:28`. The macOS counterparts at `0x10011cdc0`,
+`0x10011d1a0`, `0x10011d840` and `0x10011e080` use the same lookups with
+lead and runner-up fields at `+0x90` and `+0x10`. Revision
+`1792887617858:2b0e7620:81`.
+
+The [base scene provider](../content/sessions.md#first-campaign-scene)
+captures both names at selection. The startup check exercises the original
+Agent actions and aliases when the ID is missing, checks that a conflicting
+ID cannot change the alias, and verifies the notice branch when the saved
+name cannot be resolved. An older save with only an ID still resolves its
+Agent and publishes the bulletin.
+
 #### Parallel campaign scenes
 
 In Linux revision `1792877132011:57ded7a6:28`, `PlotGenerator::Run_Scene`

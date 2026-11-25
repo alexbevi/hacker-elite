@@ -4974,6 +4974,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     auto cancelled = world;
     cancelled.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
     cancelled.plotAgents.erase("opening-lead");
+    cancelled.plotAgentNames.erase("opening-lead");
     std::ranges::find(cancelled.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
     auto cancelledSave = decodeSessionRecord(encodeSessionRecord(cancelled, content), world.profile, content);
     cancelledSave.worldSchedule = runWarning(cancelledSave);
@@ -4984,6 +4985,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
             "A saved cancellation did not bypass both compatibility checks and schedule scene 8");
 
     auto direct = world;
+    direct.plotAgents.erase("opening-lead");
     direct.worldSchedule = runWarning(direct);
     checkWarning(direct);
     require(campaignEvent(direct, {1, 8}) == cancelledEvent && direct.randomSeed == random.state(),
@@ -5129,6 +5131,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
             "The loss scene did not save the five-day deadline for scene 7");
 
     auto repeated = world;
+    repeated.plotAgents.erase("opening-lead");
     ++repeated.date;
     auto repeatedQueue = std::move(*repeated.worldSchedule);
     repeated.worldSchedule.reset();
@@ -5263,10 +5266,16 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
                     pair.visible->data[0] == details[index] && !pair.visible->data[1] && !pair.visible->data[2],
                 "The inquiry log lost its date, metadata, order or paired original");
     };
-    enum class SceneInput { Ready, MissingRole, MissingBank };
+    enum class SceneInput { SavedNamesOnly, MissingRole, MissingBank };
     const auto checkScene = [&](SceneInput input) {
         auto candidate = world;
-        if (input == SceneInput::MissingRole) candidate.plotAgents.erase("opening-lead");
+        if (input == SceneInput::SavedNamesOnly) {
+            candidate.plotAgents.clear();
+        }
+        if (input == SceneInput::MissingRole) {
+            candidate.plotAgents.erase("opening-lead");
+            candidate.plotAgentNames.erase("opening-lead");
+        }
         if (input == SceneInput::MissingBank)
             std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address)->logs.reset();
         auto schedule = std::move(*candidate.worldSchedule);
@@ -5275,7 +5284,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {1, 4}, {});
         require(candidate.plotPhase == PlotScene{1, 4}, "The inquiry log scene did not advance its phase");
-        if (input != SceneInput::Ready) {
+        if (input != SceneInput::SavedNamesOnly) {
             require(candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
                         schedule.pendingPlots.empty() && candidate.messages.size() == world.messages.size() + 1 &&
                         candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
@@ -5284,6 +5293,10 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
             return;
         }
 
+        const auto &story = candidate.news->front();
+        require(candidate.news->size() == world.news->size() + 1 && story.details &&
+                    std::get<SessionText>(*story.details).arguments == MessageArguments{{"lead", lead}, {"runner", runner}},
+                "The inquiry log scene lost the saved names' aliases");
         const auto locations = namePreorder(world.hosts.size(), [&](auto index) -> std::string_view {
             return world.hosts[index].address;
         });
@@ -5308,7 +5321,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     };
     checkScene(SceneInput::MissingRole);
     checkScene(SceneInput::MissingBank);
-    checkScene(SceneInput::Ready);
+    checkScene(SceneInput::SavedNamesOnly);
 
     const auto before = world;
     auto pending = game.prepareWorldUpdate();
@@ -5506,16 +5519,25 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
 
     resumed.date = followUp.date + 1;
     resumed.worldNextUpdate = followUp.date;
-    const auto checkRole = [&](bool hasRunnerUp) {
+    enum class RunnerBinding { LegacyId, SavedNameOnly, ConflictingId, UnknownName };
+    const auto checkRole = [&](RunnerBinding binding) {
         auto candidate = resumed;
-        if (!hasRunnerUp) candidate.plotAgents.erase("opening-runner-up");
+        if (binding == RunnerBinding::LegacyId) candidate.plotAgentNames.erase("opening-runner-up");
+        if (binding == RunnerBinding::SavedNameOnly) candidate.plotAgents.erase("opening-runner-up");
+        if (binding == RunnerBinding::ConflictingId) candidate.plotAgents.at("opening-runner-up") = rank[0];
+        if (binding == RunnerBinding::UnknownName)
+            candidate.plotAgentNames.at("opening-runner-up") = "Missing inquiry Person";
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
         const auto previousSequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {1, 3}, unused);
         require(candidate.plotPhase == PlotScene{1, 3}, "The inquiry follow-up did not advance its phase");
-        if (hasRunnerUp) {
+        if (binding != RunnerBinding::UnknownName) {
+            const auto &story = candidate.news->front();
+            require(candidate.news->size() == resumed.news->size() + 1 && story.details &&
+                        std::get<SessionText>(*story.details).arguments == MessageArguments{{"alias", alias}},
+                    "The inquiry follow-up used the wrong runner-up alias");
             SessionRandom random(resumed.randomSeed);
             const auto date = candidate.date + 2 * 86400 + 3600 * random.draw(0, 11);
             const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plot);
@@ -5530,8 +5552,10 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                     "The missing runner-up incorrectly produced news, a draw or a successor");
         }
     };
-    checkRole(true);
-    checkRole(false);
+    checkRole(RunnerBinding::LegacyId);
+    checkRole(RunnerBinding::SavedNameOnly);
+    checkRole(RunnerBinding::ConflictingId);
+    checkRole(RunnerBinding::UnknownName);
 
     const auto newsCount = resumed.news->size();
     const auto roles = resumed.plotAgents;
@@ -5789,9 +5813,11 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     const auto roles = leadState.plotAgents;
     require(roles.at("opening-lead") != roles.at("opening-runner-up"), "The inquiry reused one Agent for both roles");
     const auto *lead = leadState.findPerson(roles.at("opening-lead"));
-    require(lead && leadState.plotAgentNames.size() == 1 &&
-                leadState.plotAgentNames.at("opening-lead") == lead->name,
-            "The inquiry did not preserve the selected lead's real name");
+    const auto *runner = leadState.findPerson(roles.at("opening-runner-up"));
+    require(lead && runner && leadState.plotAgentNames.size() == 2 &&
+                leadState.plotAgentNames.at("opening-lead") == lead->name &&
+                leadState.plotAgentNames.at("opening-runner-up") == runner->name,
+            "The inquiry did not preserve the selected Agents' real names");
     const auto *computer = lead ? leadState.findComputer(lead->localHost) : nullptr;
     require(computer && computer->layout == ComputerLayout::PlotPersonal && computer->passwordChallenge && leadState.news &&
                 computer->passwordChallenge->difficulty == 50 &&

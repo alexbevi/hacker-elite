@@ -387,6 +387,7 @@ struct PlotHosts {
     bool agentNews = false;
     bool agentNameNews = false;
     bool snapshotAgentNames = false;
+    bool savedAgentAliases = false;
     bool inquiryLogs = false;
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
@@ -1970,8 +1971,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto found = candidate.plotAgentNames.find(plotRole(key));
         return found == candidate.plotAgentNames.end() ? nullptr : &found->second;
     };
+    const auto rolePersonByName = [&](const ScriptValue &key) -> const SessionPerson * {
+        const auto *name = savedAgentName(key);
+        if (!name) return rolePerson(key);
+        if (!candidate.population) return nullptr;
+        const auto &people = candidate.population->people;
+        const auto found = std::ranges::find(people, *name, &SessionPerson::name);
+        return found != people.end() && found->agent ? &*found : nullptr;
+    };
     const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
-        const auto *person = rolePerson(key);
+        const auto *person = capabilities.savedAgentAliases ? rolePersonByName(key) : rolePerson(key);
         return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
     };
     if (capabilities.agentNews) {
@@ -2152,14 +2161,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         return person ? closeHome(person->name, person->localHost, args.subspan(2), mask) : ScriptValue{false};
                     }});
                 hosts.push_back({"remembered_agent_by_name", {String}, Integer, [&](auto args) -> ScriptValue {
-                    const auto *name = savedAgentName(args[0]);
-                    const auto *person = name ? nullptr : rolePerson(args[0]);
-                    if (!name && !person) return std::int64_t(0);
+                    const auto *person = rolePersonByName(args[0]);
+                    if (!person) return std::int64_t(0);
                     const auto &people = cohort();
-                    const auto &expected = name ? *name : person->name;
-                    const auto position = std::ranges::find_if(people, [&](PersonId id) {
-                        return candidate.findPerson(id)->name == expected;
-                    });
+                    const auto position = std::ranges::find(people, person->id);
                     return position == people.end() ? std::int64_t(0) : std::int64_t(position - people.begin() + 1);
                 }});
             }
@@ -2521,6 +2526,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .agentNameNews = selected.requirements.contains("plot-scene-agent-name-news-v1"),
                     .snapshotAgentNames = selected.requirements.contains("plot-agent-name-snapshot-v1"),
+                    .savedAgentAliases = selected.requirements.contains("saved-agent-alias-v1"),
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),

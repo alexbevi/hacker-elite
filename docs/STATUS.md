@@ -277,9 +277,9 @@ and [test-selection policy](TESTING.md).
   The scheduler retains each deadline's queue identity. A restored
   [Act 1 scene 1](content/sessions.md#campaign-scene-queue) resets Revelation
   and adds a scene 2 deadline. The default scene 2
-  publishes its bulletin, records the two
-  ranked Agents and protects the lead's home. Scene 3 uses the saved
-  runner-up's alias. Scene 4 publishes both aliases, appends three ARC
+  publishes its bulletin, records the two ranked Agents' names and IDs,
+  and protects the lead's home. Scene 3 resolves the runner-up by name
+  for the alias. Scene 4 publishes both aliases, appends three ARC
   mainframe logs and schedules scene 5. The [loss scene](content/sessions.md#campaign-agent-actions)
   runs the lead's mainframe connection, deposits an encrypted file, queues two
   outgoing messages and publishes the lead's new status and bulletin. A

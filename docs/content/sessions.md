@@ -140,8 +140,9 @@ insertion IDs. The event first runs on a strictly later world tick.
 personal computer, ownership and layout. The default Act 1
 scene 2 advances the phase, publishes a bulletin and ranks active Agents by
 raw Uplink score. Later visits in the Agent traversal take priority on ties.
-The scene saves the two IDs as `opening-lead` and `opening-runner-up`.
-It also saves the lead’s real name for the [federal bulletin](#federal-investigation-bulletin).
+The scene saves the two IDs and real names as `opening-lead` and
+`opening-runner-up`. The names support later inquiry lookups, home closure
+and the [federal bulletin](#federal-investigation-bulletin).
 The lead's home uses the existing password page and difficulty 50. It
 keeps a saved bank and supplies a zero-capacity bank when none was allocated.
 Scene 3 is scheduled for four days plus one hour draw from 0 through
@@ -153,8 +154,14 @@ password use original content.
 
 `plot-scene-v28` inherits version 27 and adds
 `agent_news(type, headline_key, details_key, saved_role) -> boolean`.
-It looks up the saved Person ID and captures its Agent alias in the
-`alias` details argument. An absent role or unavailable alias returns false.
+It resolves a saved role and captures the current Agent alias in the
+`alias` details argument. An unavailable Agent or alias returns false.
+Runtime v468 adds `saved-agent-alias-v1`, which requires
+`plot-agent-name-snapshot-v1`. For providers that opt in, `agent_news` and
+`agent_pair_news` look up a captured real name first. A missing Agent for
+that name yields false. A role with no name snapshot uses the saved Person
+ID, as do providers that use the older alias hosts.
+
 Act 1 scene 3 uses the saved runner-up and publishes an original bulletin.
 It schedules scene 4 for two days plus one hour drawn from 0 through 11.
 If the role is unavailable, it sends the inquiry notice. The phase still
@@ -1220,8 +1227,9 @@ uses the captured name to find the exact named personal computer and applies
 the same closure effects to a compatible home. An older save with only an
 Agent ID uses that Agent's home address. `remembered_agent_by_name(role) -> integer`
 looks for the captured name in the current Agent cohort and returns its
-one-based index, or zero if unavailable. Older saves use the name of the Agent
-resolved from the saved ID.
+one-based index, or zero if unavailable. Older saves use the Agent resolved
+from the saved ID. Act 1 scenes 5 and 7 use this lookup before requesting
+the lead's actions or warning delivery.
 
 Act 2 scene 1 closes the named lead's home with all six effects before setting
 Revelation to `1.0f`. The base scene checks for an exact gateway copy of the

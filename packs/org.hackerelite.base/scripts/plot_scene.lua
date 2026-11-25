@@ -42,6 +42,7 @@ local function open_inquiry(date)
     end
     if lead and second then
         host.remember_agent("opening-runner-up", second)
+        host.remember_agent_name("opening-runner-up", second)
         host.remember_agent("opening-lead", lead)
         host.remember_agent_name("opening-lead", lead)
         if host.agent_home_available(lead) then
@@ -84,7 +85,7 @@ end
 
 local function record_inquiry_loss(date)
     host.set_campaign_phase(1, 5)
-    local lead = host.remembered_agent("opening-lead")
+    local lead = host.remembered_agent_by_name("opening-lead")
     if lead == 0 then
         inquiry_unavailable()
         return
@@ -112,7 +113,7 @@ end
 local function deliver_inquiry_warning(date)
     host.set_campaign_phase(1, 7)
     if not inquiry_warning_cancelled() then
-        local lead = host.remembered_agent("opening-lead")
+        local lead = host.remembered_agent_by_name("opening-lead")
         if lead == 0 then
             inquiry_unavailable()
             return
