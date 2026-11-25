@@ -1448,6 +1448,21 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 original.details.arguments == briefing && repeat.details.arguments == briefing,
             "The repeated assignment did not preserve each briefing and payment");
 
+    auto credentialedPair = state;
+    (void)runPlotScene(content, credentialedPair, *credentialedPair.worldSchedule, {7, 12}, {});
+    require(credentialedPair.missions.size() == state.missions.size() + 2,
+            "The replacement scene did not append a second credentialed assignment");
+    const auto &fileServerMission = credentialedPair.missions[state.missions.size()];
+    const auto &fileServerRepeat = credentialedPair.missions.back();
+    const SessionCode repairGrant{address, userIdAccessCode("repair", "repair-test")};
+    require(fileServerMission.specialMission == 19 && fileServerRepeat.specialMission == 19 &&
+                fileServerMission.id != fileServerRepeat.id &&
+                fileServerMission.codes == std::vector{grant} && fileServerRepeat.codes == std::vector{repairGrant} &&
+                fileServerRepeat.details.arguments.at("login") == MessageArgument{std::string("repair")} &&
+                std::ranges::find(credentialedPair.codes, grant) != credentialedPair.codes.end() &&
+                std::ranges::find(credentialedPair.codes, repairGrant) != credentialedPair.codes.end(),
+            "The repeated File Server assignment replaced the earlier grant");
+
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;

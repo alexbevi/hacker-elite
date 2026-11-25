@@ -869,7 +869,10 @@ The article uses the same exposure-2 details as the Act 2 launch and
 Console. Later versions defer those effects. These seeds leave the Player's
 attempt count unchanged. The scene then
 queues scene 5 after `truncate(3 - (Revelation - Faith))` minutes and
-scene 6 independently after 10 minutes.
+scene 6 independently after 10 minutes. Each Arunmor launch replaces the
+File Server's files and appends an assignment with its own credentials and
+deadlines. Earlier File Server accounts and grants remain valid. The
+standalone account bank rejects a duplicate login name.
 
 Both allied branches keep signed minute offsets. An absent Arunmor
 File Server produces two compatibility notices before equipment, speed
@@ -890,15 +893,18 @@ publish the resulting news.
 Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
-With `repeatable-special-v1`, runtime v455 adds
-`assign_repeatable_special_for_player` to `plot-scene-v41`. It takes the
-same arguments as `assign_special_for_player` and appends a distinct
+With `repeatable-special-v1` and `plot-scene-v41`,
+`assign_repeatable_special_for_player` (runtime v455) and
+`assign_repeatable_special_delivery_with_credentials` (runtime v456) take
+the same arguments as their original hosts. Each appends a distinct
 assignment even if the objective is already assigned or completed. A board
-offer for the same objective still conflicts. The base scene uses this
-operation for GrandTour. Each assignment uses the existing save schema.
+offer for the same objective still conflicts. The base scene uses these
+operations for GrandTour and CounterAttack. Each assignment uses the
+existing save schema.
 
 [Native launch and faction branches](../evidence/ordinary-missions.md#revelation-launch).
 [Paired ARC launches](../evidence/ordinary-missions.md#paired-arc-launches).
+[Paired Arunmor launches](../evidence/ordinary-missions.md#paired-arunmor-launches).
 
 ### Recurring Revelation outbreak
 

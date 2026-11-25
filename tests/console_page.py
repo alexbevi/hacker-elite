@@ -176,6 +176,8 @@ end}''')
                          'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')},
             'player-briefing': {'format': 'icu-mf1', 'text': '{player}, contact {contact}.',
                                 'arguments': dict.fromkeys(('player', 'contact'), 'string')},
+            'credential-briefing': {'format': 'icu-mf1', 'text': 'Use {login} and {password} at {address}. Contact {contact}.',
+                                    'arguments': dict.fromkeys(('address', 'login', 'password', 'contact'), 'string')},
             'data-briefing': {'format': 'icu-mf1', 'text': 'Collect the file at {computer} ({target}) and deliver to {source_computer} ({source}) as {login} with {password}. Contact {contact}.',
                               'arguments': dict.fromkeys(('computer', 'target', 'source_computer', 'source', 'login', 'password', 'contact'), 'string')}}})
         (folder / declaration['script']).write_text('''return {run=function(date, act, scene)
@@ -215,7 +217,14 @@ end}''')
         return nil
     end
     local server = host.delivery_server("Fixture Company")
-    if scene == 10 then
+    if scene == 12 then
+        local field = "org.example.flow:"
+        host.assign_special_delivery_with_credentials(19, 5, 600, "internal@Fixture.net",
+            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "field-test")
+        host.delivery_account(server, "repair", "repair-test", 3)
+        host.assign_repeatable_special_delivery_with_credentials(19, 6, 750, "internal@Fixture.net",
+            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "repair", "repair-test")
+    elseif scene == 10 then
         local field = "org.example.flow:"
         for _, maximum in ipairs({750, 850}) do
             local id = host.issue_repeatable_credentialed_delivery(16, 5, 650, "internal@Fixture.net",

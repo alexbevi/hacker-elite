@@ -925,14 +925,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         return {};
                     }});
                 }
-                const auto assignDelivery = [&, newSpecial, deliveryAccount, giveSpecialWithAccess](auto args, bool credentials) {
+                const auto assignDelivery = [&, newSpecial, deliveryAccount, giveSpecialWithAccess](
+                        auto args, bool credentials, AssignmentMode mode = AssignmentMode::Unique) {
                     const auto &computer = deliveryAccount(args.subspan(7));
                     MessageArguments details{{"address", computer.address}};
                     if (credentials) {
                         details.emplace("login", std::get<std::string>(args[8]));
                         details.emplace("password", std::get<std::string>(args[9]));
                     }
-                    auto mission = newSpecial(args, {{"company", computer.company}}, std::move(details));
+                    auto mission = newSpecial(args, {{"company", computer.company}}, std::move(details), mode);
                     mission.links.push_back(computer.address);
                     mission.codes.push_back(grantCode(args.subspan(7)));
                     giveSpecialWithAccess(std::move(mission));
@@ -945,6 +946,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     hosts.push_back({"assign_special_delivery_with_credentials", {Integer, Integer, Integer, String,
                             String, String, String, String, String, String}, Nil,
                             [assignDelivery](auto args) -> ScriptValue { return assignDelivery(args, true); }});
+                    if (capabilities.repeatablePlayerAssignment) {
+                        hosts.push_back({"assign_repeatable_special_delivery_with_credentials",
+                                {Integer, Integer, Integer, String, String, String, String, String, String, String}, Nil,
+                                [assignDelivery](auto args) { return assignDelivery(args, true, AssignmentMode::RepeatableAssignment); }});
+                    }
                 }
                 if (capabilities.specialProgramDelivery) {
                     const auto newFileDelivery = [&, newSpecial, deliveryAccount](std::span<const ScriptValue> args,

@@ -976,6 +976,50 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
                 "CounterAttack changed seeding attempts, news, draws or independent deadlines");
 
+        if (!immediate) {
+            auto paired = candidate;
+            paired.worldSchedule = queue;
+            paired = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);
+            auto pairedQueue = std::move(*paired.worldSchedule);
+            paired.worldSchedule.reset();
+            const auto upload = std::ranges::find(paired.hosts, server, &SessionHost::address)->files->insert({"Uploaded after launch", 1, 1});
+            require(upload.has_value(), "Could not stage an upload between Arunmor launches");
+
+            paired.date += 30;
+            std::string nextLogin = "tempaaaa";
+            auto nextDraws = draws;
+            for (auto i = nextLogin.size(); i-- > 4;) nextLogin[i] = static_cast<char>('a' + nextDraws.draw(0, 25));
+            for (int i = 0; i < 3; ++i) (void)nextDraws.draw(0, 0);
+            require(nextLogin != login, "The paired Arunmor fixture requires two distinct logins");
+            const auto pairedEffects = runPlotScene(content, paired, pairedQueue, {5, 2}, {});
+            const auto &repeat = paired.missions.back();
+            const SessionCode repeatGrant{server, userIdAccessCode(nextLogin, "faithinchaos")};
+            const auto &records = paired.findComputer(server)->records;
+            const auto &replaced = *paired.findHost(server)->files;
+            require(paired.missions.size() == candidate.missions.size() + 1 && assignment(paired, 4) == mission &&
+                        repeat.specialMission == 4 && repeat.id != mission.id && repeat.links == mission.links &&
+                        repeat.codes == std::vector{repeatGrant} &&
+                        repeat.details.arguments == MessageArguments{{"address", server}, {"login", nextLogin},
+                            {"password", "faithinchaos"}, {"contact", mission.contact}} &&
+                        records.first("Name", login) && records.first("Name", nextLogin) &&
+                        std::ranges::find(paired.codes, mission.codes.front()) != paired.codes.end() &&
+                        std::ranges::find(paired.codes, repeatGrant) != paired.codes.end() && pairedEffects.playerGrants &&
+                        replaced.formatted() && replaced.atMemory(0) && replaced.atMemory(0)->data == tracker &&
+                        replaced.atMemory(3) && replaced.atMemory(3)->data == FileData{"Faith", 2, 3, 0, 0, 2.0f, 10} &&
+                        !replaced.atMemory(6),
+                    "The second Arunmor launch replaced a grant or failed to replace the server files");
+            require(paired.plotInfections == candidate.plotInfections && paired.plotInfectionAttempts == 1 &&
+                        paired.randomSeed == nextDraws.state() &&
+                        deadlines(pairedQueue, world.date + delay, sequence, 5) &&
+                        deadlines(pairedQueue, world.date + 600, sequence + 1, 6) &&
+                        deadlines(pairedQueue, paired.date + delay, queue.nextSequence, 5) &&
+                        deadlines(pairedQueue, paired.date + 600, queue.nextSequence + 1, 6),
+                    "The second Arunmor launch changed the first deadlines or skipped its own seeding draws");
+            paired.worldSchedule = std::move(pairedQueue);
+            require(decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content).sameWorld(paired),
+                    "The paired Arunmor grants, files or deadlines changed after reopening");
+        }
+
         auto continued = queue;
         const auto tick = std::ranges::find(continued.events, std::optional{PlotScene{5, 5}}, &WorldEvent::plot);
         candidate.date = tick->date + 1;

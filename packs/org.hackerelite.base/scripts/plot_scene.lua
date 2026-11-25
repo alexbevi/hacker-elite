@@ -481,7 +481,7 @@ local function assign_counterattack(faith)
     host.try_delivery_program(source, "Faith", 3, faith, 10)
     local login, password = delivery_login(), "faithinchaos"
     host.delivery_account(source, login, password, 3)
-    host.assign_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "org.hackerelite.base:world.company.name",
+    host.assign_repeatable_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "org.hackerelite.base:world.company.name",
         launch .. "counterattack", launch .. "counterattack-brief", source, login, password)
     return true
 end

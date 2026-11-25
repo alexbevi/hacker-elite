@@ -6361,6 +6361,35 @@ or another tick. Scene 3 remained queued three hours after settlement.
 This probe checked native campaign state with debugger-driven disinfection.
 The standalone Console fixture above covers the player-operated route.
 
+#### Paired Arunmor launches
+
+The Linux scene at `0x0814d700` calls the CounterAttack factory
+`0x08147850` on each dispatch. The factory formats the file bank and
+appends a RecordBank account before the scene gives the mission. The macOS
+scene at `0x1001217e0` uses factory `0x100129830`, which clears the file
+bank at `0x1000e0b90` and appends the account at `0x1000ec9e0`. Neither
+entry checks for an existing CounterAttack assignment. The Ghidra revisions
+were `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe resumed the
+[paired Act 4 route](#repeated-leader-and-infiltration-offers). It set the
+faction to Arunmor, staged Revelation 3.0 and Faith 2.25, and queued another
+scene 2 event 30 seconds after the first. Each dispatch appended a
+CounterAttack assignment with its own File Server login, code and briefing.
+The probe reopened after the first launch and added a marker file. The
+second launch removed the marker and replaced the tracker and Faith. It
+retained the earlier login record and appended another. After reopening,
+both assignments and accounts remained, along with the replacement files
+and both pairs of two-minute outbreak and ten-minute raid deadlines.
+
+The bundled `world.plot-scene` uses
+`assign_repeatable_special_delivery_with_credentials` and the existing
+`org.hackerelite.base:plot.revelation-launch.counterattack*` catalog
+entries. The campaign startup check compares both sets of grants, data
+replacement, seeding draws and deadlines through a record round trip.
+The native factory appends the drawn login without checking for a collision.
+Standalone still rejects duplicate account names.
+
 #### CounterAttack settlement on timed shutdown
 
 A second windowed macOS run reopened the raid gate with 20 tracked
