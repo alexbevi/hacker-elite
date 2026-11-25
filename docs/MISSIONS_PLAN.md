@@ -381,7 +381,10 @@ visit for ARC mail, and saves the next deadline. The [retail recruitment compari
 matches all eight input combinations and wrong-case filename handling
 through reopening. [Act 2 scene 2](content/sessions.md#campaign-scene-infection-launches)
 counts the unsigned-player launch at Arunmor, sets Faith 0.2 and schedules
-the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
+the first Act 3 deadline. The [launch comparison](evidence/ordinary-missions.md#act-2-launch-and-prior-recovery)
+checks the running-infection and faction gates and follows a stopped
+target through the earlier security sweep and relaunch.
+[Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
 expires objective 5 and publishes the faction bulletin. [Act 3 scene 2](content/sessions.md#publishing-the-program-version-report)
 adds two stories and opens the [program version report](content/services.md#campaign-program-version-report)
 at Uplink Internal Services. The [windowed retail trace](evidence/ordinary-missions.md#macos-arunmor-incident-and-services-update)

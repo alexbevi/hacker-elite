@@ -793,6 +793,34 @@ an exact zero faction. The base rule now skips the effects for any
 stored nonzero value. The startup check covers a value beyond the two
 named factions and preserves the older record case.
 
+##### Act 2 launch and prior recovery
+
+A windowed macOS probe reused the saved Act 2 deadline for eight cases.
+Three clean starts with prior attempt counts of 0, 1 and 2 stopped the
+target and produced the first, second and later type-6 reports. The
+helper at `0x100125fa0` selected the report after the increment. Factions
+−1, 1 and 2 advanced the phase with no attempt, Faith change, news or
+successor. With a running Revelation 1.5 target, the guard at
+`0x100125d94` preserved the version, date and banks. The unaligned scene
+still counted an attempt, set Faith to 0.2 and queued Act 3 scene 1.
+
+In the stopped-target case, the probe ran the scheduler at the exact
+scene deadline. Scene 2 stayed queued. The earlier security sweep at
+`0x100143de0` reached the offline branch in `0x1000d9f20`. It restored
+running state, cleared the version and removed the tracked address
+without a report. One second later Scene 2 saw a clean target, stopped it
+at version 1.0 and published the later report. Native save and reload
+retained the final target state, attempt count, Faith, news and deadlines
+in all eight cases. Ghidra revision `1792887617858:2b0e7620:50`.
+
+The standalone replay matched the eight outcomes and the exact queued
+dates using the hour offsets from retail. It ran the stopped-target case
+through both deadlines in `GameSession::prepareWorldUpdate`, with the
+captured target state in a synthetic world. At the first deadline
+standalone clears the old infection date along with the version. Retail
+retains the date until the next launch. Both recorded the new infection
+at dispatch, and the standalone codec round-trip kept the final state.
+
 ### Act 3 findings bulletin
 
 In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Act3Scene3`
