@@ -2853,8 +2853,35 @@ paired receipts.
 The fixtures use captured selection positions with projected Linux
 name indexes and feed the native sparse shuffles to the default rules
 as equivalent dense permutations. They compare the observed generation
-effects at each callback. The live security checks and the continuous
-standalone draw stream still need comparison.
+effects at each callback.
+
+##### Security checks around registration
+
+A windowed macOS capture at revision `1792887617858:2b0e7620:3`
+reproduced all 95,062 draw records. It bracketed the computer checks
+at `0x100143ec4` and `0x100143ef3` in the type-3 callback. The
+computer index grew from 391 entries to 394, for 3,536 visits.
+Every computer was running, every installed device was enabled
+and every deletion flag and infection version was zero. The
+visible and original log slots had identical suspicion values.
+One already-processed pair had flag 3 in each sweep. All other
+occupied pairs had flag 0.
+
+The native check at `0x1000d9f20` left the observed computer fields,
+log flags, counters, board, news and Player list counts intact.
+None of the nine callbacks called the suspicion setter, breach
+consequence or reset routine. The Player had one account and
+one assignment during the two checks on the gateway picker.
+Each callback advanced its own prior deadline by 480 minutes
+and consumed zero draws.
+
+A replay passed the captured flags, device enable states, running
+states and prior deadlines to the current `SecurityResetRule`. It
+used synthetic computer names and log text. All nine sweeps returned
+no writes or observations, retained the supplied seed and matched
+the next deadlines. These checks cover the observed inputs around
+registration. The continuous standalone draw stream still needs
+comparison.
 
 ##### Loan interest on the gateway picker
 

@@ -1272,6 +1272,8 @@ precedes events, so a reset cannot retroactively prevent a caught hack. Current
 trace/monitor progress remains for later observation. Target credential changes
 retire old access/password scopes; unrelated grants survive. Default running, enabled
 computers consume no reset RNG; replacements can choose other valid effects.
+The [windowed opening replay](../evidence/session-start-date.md#security-checks-around-registration)
+checks nine sweeps on the captured device states and paired log flags.
 
 Sweep, cadence or later callback failures publish none of the staged effects.
 The failing domain retains its retirement semantics. The scheduler sanitizes
