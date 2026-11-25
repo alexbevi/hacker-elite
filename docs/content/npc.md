@@ -1111,6 +1111,8 @@ The publisher schedules an npc-attempt with the raw investigator name and a
 recurring npc-dispatch from the prior notification date. A later attempt resolves
 the current queue head; its event stores no mission ID. Even no-assignment uptake
 retains investigator selection/birth and its RNG, then schedules the next uptake.
+The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
+checks nine live selections and deadlines before and after registration.
 The shared dispatcher retains strict due boundaries and its bounded two passes.
 Opening seeds a missing phase after the daily fine check and before expiry. The
 default uses now for a new world and now plus eight hours for restored unknown

@@ -67,8 +67,10 @@ and [financial missions](evidence/financial-missions.md).
   exercises the registered account before the gateway is selected.
   The [map draw replay](evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)
   isolates the first changed log gate on each side of registration.
-  Comparison of the other scheduler effects and the continuous standalone
-  draw stream is open.
+  The [NPC handoff replay](evidence/session-start-date.md#npc-handoffs-around-registration)
+  matches all nine dispatch decisions and deadlines on the captured inputs.
+  Comparison of the due attempts, newly generated offers and continuous
+  standalone draw stream is open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

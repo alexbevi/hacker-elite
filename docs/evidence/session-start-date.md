@@ -2772,8 +2772,32 @@ dispatch them on its Linux-style second pass.
 
 The 38 callbacks used 1,829 draws. Independent libc replay matched all
 95,062 raw values through sweep nine, including the object updates,
-scheduler, menu-frame gaps and account draw. Comparing the continuous
-standalone stream and the other callback effects remains open.
+scheduler, menu-frame gaps and account draw.
+
+##### NPC handoffs around registration
+
+A third windowed macOS capture at revision `1792887617858:2b0e7620:3`
+reproduced all 95,062 draw records through the ninth live sweep. The probe
+recorded nine type-6 dispatches at `0x100144310`, seven before registration
+and two on the gateway picker. The pool at `0x10013a892` held 28 eligible
+Agents and the board at `0x100144367` held 28 offers on every dispatch.
+At `0x100144bbf` the Agent took the selected board object. The snapshots
+at `0x100144ed1` show that each object left the board and joined the
+selected Agent's queue tail. The nine assignments were two theft,
+two deletion, three financial and two record offers.
+
+Each handoff used an Agent draw, twelve variance draws and an attempt
+delay draw. The replay passed those 126 draws and the captured Agent
+order, board and dates to the bundled
+[NPC dispatch rule](../content/npc.md#checked-npc-uptake). It matched all
+nine selected Agents, board positions and assignment draw positions.
+The attempt deadlines matched at one to four hours after their original
+notification dates. All nine type-6 successors matched at eight hours
+after their original dates.
+
+This verifies handoff selection and scheduling on the captured inputs.
+The default standalone stream, the effects of the due NPC attempts and
+the newly generated offers in this interval still need comparison.
 
 ##### Loan interest on the gateway picker
 
