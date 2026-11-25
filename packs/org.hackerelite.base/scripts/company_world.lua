@@ -289,7 +289,7 @@ local function public_bank(company)
 end
 
 local upper_lan_layouts = {
-    {
+    [0] = {
         nodes = {
             {"hub", 0, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 2},
             {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"lock", 2, 2, 3},
@@ -302,18 +302,7 @@ local upper_lan_layouts = {
         open = {7},
         bridge = {8, 7, 9},
     },
-    {
-        nodes = {
-            {"hub", 0, 0, 1}, {"terminal", 1, 0, 1}, {"authentication", 0, 1, 2}, {"lock", 0, 2, 2},
-            {"hub", 1, 2, 2}, {"authentication", 1, 3, 3}, {"terminal", 2, 2, 2},
-            {"hub", 3, 3, 2}, {"lock", 4, 3, 3}, {"modem", 3, 1, 3},
-            {"main-server", 4, 4, 3}, {"terminal", 2, 4, 3},
-        },
-        links = {{0, 1}, {0, 2}, {2, 3}, {3, 4}, {4, 5}, {4, 6}, {6, 11}, {9, 7}, {7, 8}, {8, 10}},
-        authentication = {{2, 3}, {5, 8, {6}}},
-        dial_up_note = {1, 9},
-    },
-    {
+    [2] = {
         nodes = {
             {"hub", 1, 0, 1}, {"terminal", 0, 0, 2}, {"radio-transmitter", 2, 0, 2},
             {"radio-receiver", 0, 2, 1}, {"authentication", 0, 3, 2}, {"lock", 0, 4, 3},
@@ -335,6 +324,7 @@ local function lan_computer(company)
 
     local address, x, y = location()
     local choice = host.random(0, ({6, 5, 3, 3, 3})[level + 1])
+    local upper_dial_up = level >= 3 and choice == 1
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -554,7 +544,7 @@ local function lan_computer(company)
             local input = node("hub", 10, 100, 1)
             local subnet = node("terminal", 10, 304, 1, easy_password())
             local auth = node("authentication", 146, 100, 2, regular_password())
-            local lock = node("lock", 146, 236, 2)
+            local lock = node("lock", upper_dial_up and 66 or 146, upper_dial_up and 261 or 236, 2)
             local terminal = node("terminal", 146, 304, 2, regular_password())
             local modem = dial_up_modem(214, 100, 3)
             nodes[terminal + 1].terminal_dial_up = modem
@@ -568,7 +558,8 @@ local function lan_computer(company)
 
         local input = node("hub", 10, 168, 1)
         local first_auth = node("authentication", 78, 168, 1, easy_password())
-        local first_lock = node("lock", 146, 168, 1)
+        -- Keep the lock exposed when the map fits three sections into one view.
+        local first_lock = node("lock", upper_dial_up and 230 or 146, upper_dial_up and 95 or 168, 1)
         local subnet = node("terminal", 214, 168, 1, easy_password())
         local terminal = node("terminal", 146, 100, 1, easy_password())
         local second_auth = node("authentication", 146, 236, 2, regular_password())
@@ -655,7 +646,32 @@ local function lan_computer(company)
     end
 
     local function level_high()
-        if choice == 3 then
+        if upper_dial_up then
+            local left, left_exit = place_section(level_one, 5, 35, 190)
+            local finish = nodes[left_exit + 1]
+            local terminal = node("terminal", finish.x - 70, finish.y + 110, 3, complex_password(words))
+            link(left_exit, terminal)
+
+            local middle, middle_exit = place_section(level_one, 5, 310, 645)
+            local modem = dial_up_modem(510, 430, 3)
+            local lock = node("lock", 510, 540, 3)
+            link(modem, lock)
+            link(lock, middle)
+            finish = nodes[middle_exit + 1]
+            local main = main_server(finish.x + 130, finish.y + 120, 3)
+            link(middle_exit, main)
+
+            local right, right_exit = place_section(level_one, 5, 590, 160)
+            finish = nodes[right_exit + 1]
+            local control = node("authentication", finish.x + 105, finish.y + 115, 3, complex_password(words))
+            link(right_exit, control)
+            local input = node("hub", 490, 140, 1)
+            link(input, left)
+            link(input, right)
+            auth_gate(control, lock)
+            nodes[terminal + 1].terminal_dial_up = modem
+            return input
+        elseif choice == 3 then
             local input, first_exit = place_section(level_zero, 6, 35, 140)
             local second, second_exit = place_section(level_one, 5, 365, 160)
             local third, third_exit = merge_section(level_one, 5, 100, 660, 3)
@@ -665,24 +681,19 @@ local function lan_computer(company)
             link(third_exit, main)
             return input
         end
-        local layout = upper_lan_layouts[choice + 1]
+        local layout = upper_lan_layouts[choice]
         for _, spec in ipairs(layout.nodes) do
             local kind, nx, ny, strength = spec[1], 40 + 90 * spec[2], 100 + 90 * spec[3], spec[4]
             if kind == "main-server" then
                 main_server(nx, ny, strength, layout.guards)
-            elseif kind == "modem" then
-                dial_up_modem(nx, ny, strength)
             else
                 local password = (kind == "terminal" or kind == "authentication") and password_for_strength(strength)
                 node(kind, nx, ny, strength, password)
             end
         end
-        for _, auth in ipairs(layout.authentication) do auth_gate(auth[1], auth[2], auth[3]) end
+        for _, auth in ipairs(layout.authentication) do auth_gate(auth[1], auth[2]) end
         for _, lock in ipairs(layout.open or {}) do open_lock(lock) end
         if layout.bridge then isolation_bridge(layout.bridge[1], layout.bridge[2], layout.bridge[3]) end
-        if layout.dial_up_note then
-            nodes[layout.dial_up_note[1] + 1].terminal_dial_up = layout.dial_up_note[2]
-        end
         if layout.radio_note then
             local receivers = layout.radio_note[2]
             for _, receiver in ipairs(receivers) do set_receiver_frequency(receiver) end

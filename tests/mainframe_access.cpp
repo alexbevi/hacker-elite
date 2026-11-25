@@ -123,7 +123,7 @@ struct Fixture {
                 state.randomSeed = seed->second;
             }
             if (generatedUpper) {
-                constexpr std::array seeds{std::pair{"cross", 3u}, std::pair{"dial-up", 2u},
+                constexpr std::array seeds{std::pair{"cross", 3u}, std::pair{"dial-up", 1432u},
                     std::pair{"frequencies", 32u}, std::pair{"serial", 9333u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown upper-tier fixture");
@@ -2147,6 +2147,15 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         if (!t.button("lan_overlay")->bounds.w) t.click("hud_lanview");
     };
     const auto node = [&](unsigned id) {
+        if (f.name == "lan-generated-upper-dial-up") {
+            // The right branch overlaps at the edges of its hub and locks.
+            constexpr std::array columns{std::pair{14u, 68}, std::pair{16u, 23}, std::pair{20u, 18}};
+            const auto offset = std::ranges::find_if(columns, [id](auto entry) { return entry.first == id; });
+            if (offset != columns.end()) {
+                t.click("lansystem " + std::to_string(id), 13, offset->second);
+                return;
+            }
+        }
         if (f.name == "lan-generated-upper-serial") {
             // The larger map leaves some adjacent buttons with only their edges exposed.
             constexpr std::array positions{std::tuple{4u, 21, 76}, std::tuple{5u, 5, 8},
@@ -2258,30 +2267,48 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         t.click("msgbox_close");
         enter({9, 10});
     } else if (f.name == "lan-generated-upper-dial-up") {
-        enter({0, 1});
-        const auto note = terminalNote(1);
+        constexpr unsigned entrance = 23, modem = 11, modemLock = 12;
+        const auto openSectionExit = [&](unsigned hub) {
+            enter({hub, hub + 2});
+            disableGeneratedLanLock(t, hub + 1);
+            back(hub);
+            enter({hub + 1, hub + 4});
+            t.click("lan_enable_bridge");
+            require(network().find(hub + 1)->lock->enabled && !network().find(hub + 3)->lock->enabled,
+                    "Generated dial-up section did not switch both locks");
+            t.click("msgbox_close");
+        };
+        stagePath({entrance});
+        openSectionExit(0);
+        enter({entrance, 0, 3, 5});
+        const auto note = terminalNote(5);
         constexpr std::string_view marker = "Local dial-up number: ";
         const auto start = note.find(marker);
         require(start != std::string::npos, "Generated terminal omitted the modem number");
         const auto number = note.substr(start + marker.size());
         const auto *host = game.state()->findHost(number);
-        require(host && host->lanDialUp == LanDialUp{f.address, 9}, "Terminal number did not identify the remote modem");
-        back(0);
-        enter({2});
-        disableGeneratedLanLock(t, 3);
-        stagePath({3, 4});
-        spoofSubnet(6);
-        back(4);
-        enter({5});
-        disableGeneratedLanLock(t, 8);
+        require(host && host->lanDialUp == LanDialUp{f.address, modem}, "Terminal number did not identify the remote modem");
+        require(network().find(modemLock)->lock->enabled, "The modem exit began open");
+        back(entrance);
+        enter({14, 15});
+        disableGeneratedLanLock(t, 16);
+        stagePath({16});
+        spoofSubnet(17);
+        back(16);
+        enter({19});
+        disableGeneratedLanLock(t, 20);
+        enter({20, 22});
+        disableGeneratedLanLock(t, modemLock);
         t.click("worldmap_connect");
         t.frames(10);
         require(!game.state()->connected, "Could not disconnect before dialling the modem");
         t.dial("messagescreen_message", number);
         game.state()->speed = 1;
-        require(game.currentLanNode()->id == 9 && !network().find(8)->lock->enabled,
+        require(game.currentLanNode()->id == modem && !network().find(modemLock)->lock->enabled,
                 "Generated modem route lost its separately unlocked exit");
-        enter({7, 8});
+        stagePath({modemLock});
+        openSectionExit(6);
+        stagePath({modemLock, 6, 9});
     } else if (f.name == "lan-generated-upper-frequencies") {
         constexpr std::array receivers{3u, 6u, 9u};
         enter({0, 1});

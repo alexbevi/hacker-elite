@@ -3695,12 +3695,22 @@ three main-server guards. Choices 0, 1 and 3 pass strength 3 to
 `GenerateMainServer` `0x08127f30`. Choice 2 passes strength 1. The shared
 constructor adds the external router after the composite graph has a server.
 
-The base pack defines original layouts for choices 0 through 2. The
-first passes two authentication gates and switches a bridge. The second
-unlocks a modem's separate exit before the player dials the number from
-a terminal. Choice 2 uses one transmitter and three frequency clues to
-reach independent guard controllers. Their draws follow the authored
-graph order.
+The base pack uses authored sections for choices 0 and 2. The first
+passes two authentication gates and switches a bridge. Choice 2 uses
+one transmitter and three frequency clues to reach independent guard
+controllers. Their draws follow the authored graph order.
+
+Choice 1 in Linux `0x0812b320` and macOS `0x100101780` appends three
+level-one sections to the same graph. After the first section it adds a
+strength-3 terminal at the exit. After the second it creates a strength-3
+modem and a lock on the link to the section's entrance. The section's
+exit leads to the main server. After the third it adds a strength-3
+authentication server whose first lock slot controls the modem exit.
+The entry hub links to the first and third entrances. The first
+section's terminal holds the modem number. The bundled generator uses
+those connections, credentials and draw order with its own map positions.
+The [controlled macOS replay](session-start-date.md#replaying-the-upper-tier-modem-route)
+matches the branch with three different lower-level choices.
 
 Choice 3 in Linux `0x0812b320` and macOS `0x100101780` draws a level-zero
 section and two level-one sections. The third section is rotated three
@@ -3716,8 +3726,9 @@ and 20 final link draws.
 levels, the upper company-size cap, and a fresh-process restore of ordered
 frequency references and server guards. `lan-generated-entry-contract`
 walks each graph from discovered wiring to its main-server gate. The
-modem journey ends one connection, dials the generated number and uses the
-previously opened exit in the new connection. The serial journey uses a
+modem journey reaches the clue and control on separate branches. It ends
+one connection, dials the generated number and uses the previously opened
+exit in the new connection. The serial journey uses a
 generated layout with two radio sections and retains the first receiver
 in the path through the second hop.
 

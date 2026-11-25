@@ -459,6 +459,17 @@ final link draws at `0x1000e762f`. The replay completes all 30 ordinary
 companies without graph skips. It reaches the first bank's extra
 Linux name selection at draw 26,242.
 
+##### Replaying the upper-tier modem route
+
+A windowed capture on macOS revision `1792887617858:2b0e7620:3` selects
+upper-tier choice 1 at company 24, draw 20,865. The three unforced
+level-one choices are 1, 3 and 0. The next 126 draws include the
+modem's two placement draws, ten phone digits and password, and 24
+final link draws. The [bundled modem route](ordinary-missions.md#default-level-three-and-four-layouts)
+matches the graph requests at 20,866–20,991 with the same macOS
+name, password and stock adapters. The replay continues through all
+37 company births to the Social Security date difference at 31,672.
+
 ##### Carrying the opening trace into the first person record
 
 A probe at `4c6f2bf9` inserted an unlisted location at the captured modem
