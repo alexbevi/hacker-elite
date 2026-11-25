@@ -5216,6 +5216,36 @@ A separate case reopens the frozen ARC defeat.
 The replacement fixture exercises the ordered notice host.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
 
+#### macOS CounterAttack handoff and recovery
+
+Windowed retail macOS 1.6.9 (`/macOS/Uplink`, revision
+`1792887617858:2b0e7620:3`) loaded a private copy of the
+[Act 5 checkpoint](#macos-unaligned-act-4-handoff) with the faction set to
+Arunmor. Scene 2 (`0x1001217e0`) called the CounterAttack factory
+(`0x100129830`). The factory cleared the existing File Server bank,
+placed Tracker 1.0 and the saved Faith 2.2 in that order, and granted
+the assignment at difficulty 20 for 50,000 credits. The four login suffix
+draws at `0x100129945` through `0x10012996e` became characters in draw order
+on macOS. The Linux factory at `0x08147850` and the base Lua rule use the
+reverse order.
+
+Scene 2 selected speed 1, seeded three clean targets with Revelation 3.0,
+and queued scene 5 after two minutes and scene 6 after ten. The probe
+advanced the clock one second past each deadline. Four scene 5 dispatches
+(`0x1001221d0`) each made one additional seeding attempt and queued the
+next tick two minutes later. Scene 6 (`0x1001225b0`) published the raid
+notice and set both the stop flag and recovery gate. Reload kept both
+flags, the assignment and the 23 tracked infections.
+
+The probe invoked native disinfection (`0x1000d9aa0`) on the tracked
+hosts. Only the last call reached the reward path in `0x100129eb0`
+and settled objective 4. The completed objective, victory mail and `ARU`
+win prefix survived reload. The assignment stayed cleared.
+The last pending scene 5 consumed the stop flag without a seeding attempt
+or another tick. Scene 3 remained queued three hours after settlement.
+This probe checked native campaign state with debugger-driven disinfection.
+The standalone Console fixture above covers the player-operated route.
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

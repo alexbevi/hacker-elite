@@ -390,7 +390,9 @@ reports whether Revelation remains on the target after the command.
 Clearing the last infection can settle objective 4 and queue
 the containment report. The [CounterAttack check](evidence/ordinary-missions.md#campaign-recovery-reward)
 uses the saved File Server login and copies the issued Faith to the target
-before completing recovery. [GrandTour](content/sessions.md#grandtour-victory)
+before completing recovery. The [windowed retail CounterAttack check](evidence/ordinary-missions.md#macos-counterattack-handoff-and-recovery)
+follows the equipment handoff, armed gate and final disinfection through
+reload. [GrandTour](content/sessions.md#grandtour-victory)
 queues the ARC victory when an append leaves 20 or more tracked infections.
 The victory saves objective 9, the [derived code](content/sessions.md#campaign-victory)
 and Uplink's closure report. The [GrandTour check](evidence/ordinary-missions.md#grand-tour-victory)
