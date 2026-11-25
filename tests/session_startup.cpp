@@ -4350,7 +4350,13 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
     arunmor->revelationDate = world.date;
     if (!world.plotInfections) world.plotInfections.emplace();
     world.plotInfections->push_back(arunmor->address);
-    const auto settle = [&](const std::vector<std::uint32_t> &remaining) {
+    auto second = std::ranges::find(world.missions, both.back(), &SessionMission::id);
+    require(second != world.missions.end(), "The second ARC assignment is missing");
+    second->contact = "internal@arc.net";
+    second->details.arguments.at("contact") = second->contact;
+    reopen();
+
+    const auto settle = [&](const std::vector<std::uint32_t> &remaining, int neuromancerDelta) {
         const auto prior = world;
         const auto sequence = world.worldSchedule->nextSequence;
         submit();
@@ -4358,16 +4364,16 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
         require(readAssignments() == remaining && world.progress->completedObjectives.contains(5) &&
                     world.account.balance == prior.account.balance + 10000 &&
                     world.mail->uplinkScore == prior.mail->uplinkScore + 6 &&
-                    world.mail->neuromancerScore == prior.mail->neuromancerScore - 6 &&
+                    world.mail->neuromancerScore == prior.mail->neuromancerScore + neuromancerDelta &&
                     world.plotPhase == PlotScene{2, 4} && event != world.worldSchedule->events.end() &&
                     event->plot == PlotScene{3, 1} && event->date >= world.date + 2 * 3600 && event->date <= world.date + 7 * 3600,
                 "The ARC claim did not pay and remove only the first matching assignment");
         return *event;
     };
-    const auto firstIncident = settle({both.back()});
+    const auto firstIncident = settle({both.back()}, -6);
     reopen();
     dispatch(counteroffer.date, {2, 3});
-    settle({});
+    settle({}, 6);
     require(std::ranges::find(world.worldSchedule->events, firstIncident) != world.worldSchedule->events.end(),
             "The second payment replaced the first Act 3 deadline");
     reopen();

@@ -709,9 +709,12 @@ The two Act 3 deadlines and empty assignment list survived reopening.
 The base `world.plot-reply` rule uses the repeatable assignment hosts for
 objective 5. Body 132 keeps distinct IDs in order when Player assignments
 share a number. The campaign startup check follows the repeated closure
-and both routed claims across record round trips. The custom contact check
-pays two different saved rewards in insertion order for one completed
-objective. The codec check retains older-body and duplicate-ID validation.
+and both routed claims across record round trips. The second assignment uses
+a saved contact with different capitalization. Both replies still go to ARC,
+while the assignment's saved contact controls the Neuromancer direction.
+The custom contact check pays two different saved rewards in insertion order
+for one completed objective. The codec check retains older-body and
+duplicate-ID validation.
 
 #### macOS Maiden Flight and the Arunmor counteroffer
 
@@ -5288,9 +5291,12 @@ at `0x0814aee0` calls `GenerateMission_Tracer` and has both an
 Read-only recovery used the pinned Linux program `/Linux/uplink.bin.x86`,
 variant `default`, at revision `1792877132011:57ded7a6:3`.
 
-Standalone settlement uses a unique saved objective number so localized
-descriptions can change. It accepts explicit numbers 0 through 31 and lets
-the selected rule specify the Neuromancer direction. Direct Player assignment
+Standalone settlement identifies assignments by saved objective number so
+localized descriptions can change. It accepts explicit numbers 0 through 31
+and lets the selected rule specify the Neuromancer direction. For the shipped
+campaign's fixed awards on mailed claims, the reply uses the saved contact
+and matches `internal@ARC.net` byte for byte. The macOS counterpart at
+`0x100122a20` compares that same field and address. Direct Player assignment
 and settlement are available to selected scenes and replies. The
 [board ownership check](#campaign-board-placement) covers the separation
 from ordinary NPC uptake.

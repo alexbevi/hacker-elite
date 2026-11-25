@@ -912,6 +912,9 @@ assign the same saved Agent roles as `plot-scene-v4`. Version 3 also has
 or an empty string for an absent observation. Version 4 adds the
 [special-assignment hosts](sessions.md#special-assignments). The selected rule
 checks the claim and chooses the objective and Neuromancer direction.
+When the shipped campaign reply uses `complete_special` or
+`complete_repeatable_special`, it subtracts the difficulty from Neuromancer
+for the exact saved contact `internal@ARC.net` and adds it for other contacts.
 Removal of the processed head publishes with those effects. A callback failure
 retains the captured head and rolls back the private world. The ordinary
 default mail rule leaves type-0 objective settlement to the campaign reply.
@@ -1006,9 +1009,9 @@ A clean target leaves the assignment active. A missing target produces a
 compatibility notice. A positive infection settles the first active objective
 5 assignment at its saved payment and difficulty. A later claim in an eligible
 phase can settle the next assignment. Difficulty raises the Uplink score and
-lowers the Neuromancer score. ARC acknowledges a positive target even if the
-assignment is absent. In both positive cases the reply selects ARC, advances
-to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
+lowers the Neuromancer score for the standard ARC contact. ARC acknowledges a
+positive target even if the assignment is absent. In both cases it selects ARC,
+advances to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
 one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines.
 
 If ARC settles the objective before the pending counteroffer, scene 3 still
