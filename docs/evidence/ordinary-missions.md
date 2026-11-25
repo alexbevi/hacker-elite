@@ -4356,6 +4356,34 @@ reopening. The received outcome uses the existing checked mail publication.
 Both log restoration and suspicion clearing flag their results for publication.
 Relay restoration commits even when the claim produces retry mail.
 
+#### macOS Jury issue and settlement
+
+Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`
+loaded the [Act 4 Leader checkpoint](#macos-tracer-expiry-and-leader-handoff)
+with ARC selected for the probe. The scheduler ran scene 8
+(`0x100120d90`). The factory at `0x100128cd0` saved the selected person
+and bank and issued the assignment at difficulty 10 for 20,000 credits,
+with two links and no access code. Scene 3 was queued four days plus the
+hour draw later.
+
+The probe used synthetic evidence and invoked the ARC contact handler
+(`0x1001233e0`). The objective 7 check (`0x1001241e0`) sent separate
+retry notices for absent evidence and a trace ending at a different
+person's home. Adding a type-2 story with the right person and wrong bank
+still produced a retry. On one branch, adding the exact person and bank
+story settled the assignment while leaving the mismatched trace's
+visible and original suspicion at 2.
+
+On a second branch reopened from the same unresolved save, two
+suspicious type-2 entries traced to the selected home. Only the first
+matching pair cleared. Both routes paid 20,000 credits, set objective 7,
+reduced Faith and queued one scene 11 deadline. A repeat trace claim
+kept the same award and deadline. The trace branch preserved the paired
+suspicion values and its settlement through reload. The probe assigned
+a valid in-game author to the fixture records for the next breach
+check. The scheduler then dispatched the saved type-0 bulletin at
+`0x100121240`.
+
 <a id="arc-infiltration-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene3`
 `0x0814aa20` calls `GenerateMission_ARCInfiltration` `0x08147ce0`.

@@ -367,6 +367,9 @@ scene 5 arrest bulletin. The separate [Act 4 scene 8](content/sessions.md#arcs-j
 issues objective 7 to ARC or reduces Faith for the other factions.
 [ARC's reply](content/mail.md#arcs-jury-reply) checks the trace or named
 arrest, settles the objective and queues the scene 11 bulletin.
+The [windowed retail Jury check](evidence/ordinary-missions.md#macos-jury-issue-and-settlement)
+verifies both settlement routes, the first matching log pair and the
+saved bulletin.
 The separate [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
 issues the Revelation research assignment and saves the faction deadlines.
 The [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
