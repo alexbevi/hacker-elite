@@ -615,6 +615,10 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         require(reopened.state()->sameWorld(launched), "The recovery gate or last infection changed on reopen");
 
         auto timed = *reopened.state();
+        const auto timedAssignment = std::ranges::find(timed.missions, mission.id, &SessionMission::id);
+        require(timedAssignment != timed.missions.end(), "The timed recovery assignment is missing");
+        timedAssignment->contact = "internal@ARC.net";
+        timedAssignment->details.arguments.at("contact") = timedAssignment->contact;
         const auto infected = std::ranges::find(timed.companyWorld->computers, address, &SessionComputer::address);
         require(infected != timed.companyWorld->computers.end() && infected->running && infected->revelationVersion > 1.0f,
                 "Timed recovery requires a running Revelation infection");
@@ -632,6 +636,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         require(!offline->running && offline->revelationVersion == infectionVersion && offline->revelationDate == infectionDate &&
                     timed.plotInfections->empty() && timed.plotVictory && timed.progress->completedObjectives.contains(4) &&
                     timed.account.balance == launched.account.balance + mission.payment &&
+                    timed.mail->neuromancerScore == launched.mail->neuromancerScore - 20 &&
                     std::ranges::find(timed.missions, retainedMission) != timed.missions.end() &&
                     timedReport != timed.worldSchedule->events.end() && timedReport->date == timed.date + 3 * 3600,
                 "Timed shutdown lost the reward or deferred it to offline recovery");
@@ -1038,7 +1043,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     auto launch = game.prepareWorldUpdate();
     game.commitSecurity(launch);
     const auto assignment = std::ranges::find(launched.missions, std::optional{9u}, &SessionMission::specialMission);
-    require(assignment != launched.missions.end() && launched.plotInfections->empty(),
+    require(assignment != launched.missions.end() && assignment->contact == "internal@ARC.net" && launched.plotInfections->empty(),
             "GrandTour did not start with the issued assignment and a clean infection list");
     const auto mission = *assignment;
     const FileData payload{"Revelation", 2, 3, 0, 0, 2.5f, 10};
@@ -1160,6 +1165,10 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     for (const auto &event : launched.worldSchedule->events | std::views::filter(victoryEvent))
         require(event.date == deadline && event.sequence >= firstSequence && event.sequence < firstSequence + 2,
                 "The victory deadline lost its ten-second delay or insertion order");
+    const auto finalAssignment = std::ranges::find(launched.missions, mission.id, &SessionMission::id);
+    require(finalAssignment != launched.missions.end(), "The pending GrandTour assignment is missing");
+    finalAssignment->contact = "internal@arc.net";
+    finalAssignment->details.arguments.at("contact") = finalAssignment->contact;
     game.save(storage, content);
     auto saved = prepareSession(storage, content, launched.profile, {}, {}, nullptr, fixture.shared->resources->reader());
     require(saved.state()->sameWorld(launched), "The queued victory changed on reopen");
@@ -1188,7 +1197,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 (resumed.obituary->specialMissions & (1 << 9)) != 0 && resumed.speed == 0 &&
                 resumed.account.balance == before.account.balance + mission.payment &&
                 resumed.mail->uplinkScore == before.mail->uplinkScore + 20 &&
-                resumed.mail->neuromancerScore == before.mail->neuromancerScore - 20 &&
+                resumed.mail->neuromancerScore == before.mail->neuromancerScore + 20 &&
                 resumed.progress->completedObjectives.contains(9) &&
                 std::ranges::find(resumed.missions, mission.id, &SessionMission::id) == resumed.missions.end(),
             "GrandTour lost its one-time award, saved victory or terminal report");

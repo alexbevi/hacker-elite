@@ -57,7 +57,7 @@ end}''')
             recovery['requires'] += ['messageformat-v1', 'plot-scene-v21',
                                      'plot-recovery-v5' if name == 'cleanup-error' else 'plot-recovery-v6']
             if name == 'cleanup-encoded':
-                recovery['requires'].append('campaign-winning-code-v1')
+                recovery['requires'] += ['campaign-winning-code-v1', 'special-assignment-contact-v1']
             recovery['dependencies'] = {'org.hackerelite.base': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
             declaration['script'] = 'scripts/flow.lua'
@@ -91,8 +91,15 @@ end}''')
     assert(address == "10.20.30.41" and version == 1.125 and remaining == 0)
     assert(host.recovery_phase() == "program" and not host.running_shutdown())
     assert(host.campaign_recovery_gate() == 1 and host.campaign_faction() == "arunmor")
+    local contact = host.special_assignment_contact
+    if host.record_campaign_win_code then
+        assert(contact(23) == "Field Office" and contact(24) == "")
+    else
+        assert(contact == nil)
+    end
     assert(host.special_completed(23) == 0 and host.complete_special(23, false, "org.example.flow:receipt"))
     assert(host.special_completed(23) == 1 and not host.complete_special(23, false, "org.example.flow:receipt"))
+    if contact then assert(contact(23) == "") end
     host.news(host.random(100, 999), "org.example.flow:headline", "org.example.flow:details")
     if host.record_campaign_win_code then
         host.record_campaign_win_code("org.example.flow:victory", "")

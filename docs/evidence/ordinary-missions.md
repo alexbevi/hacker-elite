@@ -5294,8 +5294,8 @@ variant `default`, at revision `1792877132011:57ded7a6:3`.
 Standalone settlement identifies assignments by saved objective number so
 localized descriptions can change. It accepts explicit numbers 0 through 31
 and lets the selected rule specify the Neuromancer direction. For the shipped
-campaign's fixed awards on mailed claims, the reply uses the saved contact
-and matches `internal@ARC.net` byte for byte. The macOS counterpart at
+campaign's fixed awards, the mail, GrandTour and CounterAttack rules use the
+saved contact and match `internal@ARC.net` byte for byte. The macOS counterpart at
 `0x100122a20` compares that same field and address. Direct Player assignment
 and settlement are available to selected scenes and replies. The
 [board ownership check](#campaign-board-placement) covers the separation
@@ -6659,7 +6659,9 @@ assignment and uses copies of the delivered executable staged on 21
 clean synthetic computers. It earns each infection through Console RUN
 under a paused game clock. The twentieth and twenty-first launches queue
 two equal-date victory deadlines. The fixture reopens both, verifies one
-settlement and reloads the frozen report. The replacement outbreak fixture
+settlement and reloads the frozen report. The fixture changes the saved
+contact's capitalization before reopen and checks the resulting positive
+Neuromancer change. The replacement outbreak fixture
 checks provider-owned state through two infection callbacks and a codec
 round trip.
 
@@ -6905,11 +6907,13 @@ fixture purges each early infection without a reward, reopens the armed
 gate after the first ten-minute deadline, and clears the last infection to
 earn the award. A copy of the reopened world also exercises settlement
 through the computer activity sweep at 181 seconds while the stopped host
-still stores its infection version and date. The
+still stores its infection version and date. That branch uses ARC as the saved
+contact to check the negative Neuromancer change. The
 [paired-raid check](#paired-counterattack-raids-and-recovery) then follows
 the surviving outbreak and the saved containment report.
 A separate case reopens the frozen ARC defeat.
-The replacement fixture exercises the ordered notice host.
+The replacement fixture exercises the ordered notice host and checks contact
+lookup before and after settlement. Other recovery fixtures omit the feature.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
 
 #### macOS CounterAttack handoff and recovery

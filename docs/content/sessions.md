@@ -299,6 +299,14 @@ alongside an assignment.
 Replies can supply [a variable award and independent rating changes](mail.md#variable-awards-for-delivery-replies)
 when settlement depends on the delivered files.
 
+Runtime v465 adds `special-assignment-contact-v1` for `plot-scene-v41` and
+`plot-recovery-v6`. The opted-in callback can call
+`special_assignment_contact(number) -> string` to read the saved contact of
+the first matching assignment. It returns an empty string when the objective
+is absent or already complete. The base GrandTour scene and CounterAttack
+recovery use the same contact comparison as the campaign mail rule. The query
+uses existing assignment data and adds no save fields.
+
 `plot-scene-v25` inherits version 24 and adds
 `special_assigned(number: integer) -> boolean`. It reads the Player's current
 assignments by saved objective number 0 through 31. Board offers and completed

@@ -379,6 +379,7 @@ struct PlotHosts {
     bool sceneInfectionTarget = false;
     bool randomPersonStatus = false;
     bool readSpecialAssignment = false;
+    bool readSettlementContact = false;
     bool specialAward = false;
     bool specialDelivery = false;
     std::optional<PlotDeliveryClaim> deliveryClaim{};
@@ -1145,6 +1146,13 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto pendingSpecial = [specialAssignment](const ScriptValue &value) {
             return specialAssignment(value, false);
         };
+        if (capabilities.readSettlementContact || (capabilities.deliveryClaim && capabilities.deferredReply)) {
+            hosts.push_back({"special_assignment_contact", {Integer}, String,
+                    [specialAssignment, includeCompleted = capabilities.completedSpecialWithdrawal](auto args) -> ScriptValue {
+                        const auto *assignment = specialAssignment(args[0], includeCompleted);
+                        return assignment ? assignment->contact : std::string{};
+                    }});
+        }
         if (capabilities.completedSpecialWithdrawal) {
             hosts.push_back({"withdraw_completed_special", {Integer}, Boolean,
                     [&, specialNumber, findSpecial, finished](auto args) -> ScriptValue {
@@ -1211,10 +1219,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         (const ScriptValue &number) {
                     return specialAssignment(number, includeCompleted);
                 };
-                hosts.push_back({"special_assignment_contact", {Integer}, String, [savedAssignment](auto args) -> ScriptValue {
-                    const auto *assignment = savedAssignment(args[0]);
-                    return assignment ? assignment->contact : std::string{};
-                }});
                 hosts.push_back({"special_assignment_description", {Integer}, String,
                         [savedAssignment, description](auto args) -> ScriptValue {
                     const auto *assignment = savedAssignment(args[0]);
@@ -2463,6 +2467,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
                     .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
                     .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
+                    .readSettlementContact = sceneLaunchPreparation && selected.requirements.contains("special-assignment-contact-v1"),
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .agentNameNews = selected.requirements.contains("plot-scene-agent-name-news-v1"),
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
@@ -2628,7 +2633,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
         (void)runPlot(content, recoveryTarget, "recover", candidate, schedule, args,
                       {.recovery = phaseHost ? std::optional(phase) : std::nullopt, .recoveryPhaseQuery = phaseQuery,
                        .orderedRecoveryNotices = orderedNotices, .readFaction = settleRecovery, .recordVictory = recordVictory,
-                       .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery},
+                       .readRecoveryGate = settleRecovery, .settleRecovery = settleRecovery,
+                       .readSettlementContact = orderedNotices && selected.requirements.contains("special-assignment-contact-v1")},
                       std::move(cancellation));
         selectPlotSceneDispatch(content, schedule);
     } catch (const ScriptError &error) {

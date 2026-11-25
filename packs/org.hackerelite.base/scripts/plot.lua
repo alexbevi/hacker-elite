@@ -49,7 +49,8 @@ local function recover(date, address, version, remaining)
     local notice = host.notice(0, "internal@Arunmor.net", deadline .. "arunmor",
         deadline .. "recovered", deadline .. "recovered-details")
     host.publish_notice(notice)
-    host.complete_special(4, false, deadline .. "receipt")
+    local arc_contact = host.special_assignment_contact(4) == "internal@ARC.net"
+    host.complete_special(4, arc_contact, deadline .. "receipt")
     host.record_campaign_win_code(deadline .. "victory", "ARU")
     host.schedule_scene(date + 3 * 3600, 5, 3)
     return nil
