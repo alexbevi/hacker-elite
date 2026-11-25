@@ -3441,6 +3441,38 @@ change leaves this difference in place. Ghidra revisions
 The comparison isolates the calendar boundary. It uses the existing
 windowed retail trace and leaves the portable draw stream in use.
 
+A separate seed-7 replay at `986477d3` isolated the calendar inputs.
+The macOS New Game loop at `0x100010b00` advances a day, draws an hour
+offset at return site `0x100010d55` and a minute offset at
+`0x100010d7d`, then evaluates the starter gates. At Normal speed
+`Date::Update` at `0x1000f4df0` can add one second per update call.
+The capture contains 31 hour and minute pairs and five elapsed seconds,
+on sweeps 1, 8, 14, 20 and 26. Those inputs reproduce the recorded
+return date.
+
+The private standalone runs substituted the captured calendar pairs,
+elapsed seconds, or both. Each run still consumed the two portable
+calendar draws per iteration and kept the bundled starter gates and
+the original inquiry deadline. Adding the four extra elapsed seconds
+alone produced the baseline draw log and left both callbacks pending.
+Substituting the hour and minute pairs moved the opening past both
+deadlines even with the standalone's single initial second. The
+recorded seconds moved the return time from 05:27:01 to 05:27:05 on
+25 March, with no further change in the draw log.
+
+With one scheduler pass and both calendar inputs, all 31 warm-up and
+nine live sweep dates matched. The 202 callbacks matched by kind,
+order and sweep. All 166 recurring notification deadlines matched.
+Seven of 35 NPC attempt deadlines matched and the inquiry kept its
+standalone midnight deadline. It still ran on sweep 1, followed by
+the second daily mission check on sweep 2. The portable draw log
+matched the one-pass baseline through all 81,826 warm-up draws. Both
+roles, the home challenge and the scene 3 deadline survived first-save
+reopen. With two passes and the same calendar, the scheduler ran
+274 warm-up and 59 menu callbacks, compared with retail's 162 and
+40. Matching the opening dates accounts for the two late callbacks.
+Matching overall cadence also requires the scheduler's pass limit.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw
