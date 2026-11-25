@@ -41,11 +41,18 @@ local function normal(mean, variation)
     return value
 end
 
-local function map_position()
+local function map_position(pending)
     local x, y
     for _ = 1, 33 do
         repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
-        if not host.occupied(x, y, 1) then break end
+        local occupied = host.occupied(x, y, 1)
+        for _, position in ipairs(pending or {}) do
+            if math.abs(x - position[1]) <= 1 and math.abs(y - position[2]) <= 1 then
+                occupied = true
+                break
+            end
+        end
+        if not occupied then break end
     end
     return x, y
 end
@@ -402,8 +409,10 @@ local function lan_computer(company)
         radio_channels[ghz] = true
         nodes[receiver + 1].receiver_frequency = ghz * 10 + host.random(0, 9)
     end
+    local dial_up_positions = {}
     local function dial_up_modem(nx, ny, difficulty)
-        local dial_x, dial_y = map_position()
+        local dial_x, dial_y = map_position(dial_up_positions)
+        dial_up_positions[#dial_up_positions + 1] = {dial_x, dial_y}
         local digits = {}
         -- Native builds the number from right to left.
         for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
@@ -414,7 +423,7 @@ local function lan_computer(company)
         return modem
     end
 
-    local function level_zero()
+    local function level_zero(choice)
         local input, output, lock
         if choice ~= 6 then
             input = node("hub", (choice == 1 or choice == 3 or choice == 5) and 110 or 10, 100, 1)
@@ -640,55 +649,28 @@ local function lan_computer(company)
             link(bridge, second)
             link(second, main)
             return input
-        elseif choice == 2 then
-            local input = node("hub", 120, 100, 1)
-            local left = node("hub", 40, 180, 2)
-            local right = node("hub", 200, 180, 2)
-            local auth, guards = {}, {}
-            for _, nx in ipairs({40, 120, 200}) do
-                local control = node("authentication", nx, 260, 2, regular_password())
-                local lock = node("lock", nx, 340, 3)
-                auth[#auth + 1], guards[#guards + 1] = control, lock
-                auth_gate(control, lock)
-            end
-            local main = main_server(280, 100, 1, guards)
-            link(input, left)
-            link(left, right)
-            for i, control in ipairs(auth) do
-                link(i == 1 and left or right, control)
-                link(control, guards[i])
-            end
-            link(input, main)
-            return input
         end
 
-        local input = node("hub", 40, 100, 1)
-        local terminal = node("terminal", 120, 100, 1, easy_password())
-        local transmitter = node("radio-transmitter", 40, 180, 2)
-        local receiver = node("radio-receiver", 280, 180, 3)
-        local remote_auth = node("authentication", 280, 260, 3, complex_password(words))
-        local remote_lock = node("lock", 280, 340, 3)
-        local hub = node("hub", 120, 180, 2)
-        local local_auth = node("authentication", 200, 180, 3, complex_password(words))
-        local local_lock = node("lock", 200, 260, 3)
-        local subnet_auth = node("authentication", 120, 260, 2, regular_password())
-        local subnet_lock = node("lock", 120, 340, 3)
-        local main = main_server(200, 100, 1, {remote_lock, local_lock, subnet_lock})
-        set_receiver_frequency(receiver)
-        nodes[terminal + 1].terminal_radios = {receiver}
-        auth_gate(remote_auth, remote_lock)
-        auth_gate(local_auth, local_lock)
-        auth_gate(subnet_auth, subnet_lock, {terminal})
-        link(input, terminal)
-        link(input, transmitter)
-        link(input, hub)
-        link(receiver, remote_auth)
-        link(remote_auth, remote_lock)
-        link(hub, local_auth)
-        link(local_auth, local_lock)
-        link(hub, subnet_auth)
-        link(subnet_auth, subnet_lock)
-        link(hub, main)
+        local origins = choice == 2 and {{60, 290}, {340, 290}, {620, 290}}
+                                   or {{15, 170}, {15, 455}, {550, 335}}
+        local entrances, guards = {}, {}
+        for i, origin in ipairs(origins) do
+            local start = #nodes + 1
+            local entrance, output = level_zero(host.random(0, 6))
+            for index = start, #nodes do
+                local system = nodes[index]
+                system.x, system.y = system.x + origin[1], system.y + origin[2] - 100
+            end
+            local exit = nodes[output + 1]
+            local guard = node("lock", exit.x + 42, exit.y + 44, 3)
+            link(output, guard)
+            entrances[i], guards[i] = entrance, guard
+        end
+        local hub_x, hub_y = choice == 2 and 460 or 355, choice == 2 and 160 or 345
+        local input = node("hub", hub_x, hub_y, 1)
+        local main = main_server(hub_x + 105, hub_y - 40, 1, guards)
+        for _, entrance in ipairs(entrances) do link(input, entrance) end
+        link(input, main)
         return input
     end
 
@@ -721,7 +703,7 @@ local function lan_computer(company)
     end
 
     local generate = ({level_zero, level_one, level_two, level_high, level_high})[level + 1]
-    local input, output = generate()
+    local input, output = generate(choice)
     local input_node = nodes[input + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
     link(router, input)

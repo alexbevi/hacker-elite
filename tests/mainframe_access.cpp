@@ -105,6 +105,8 @@ struct Fixture {
             const bool generatedTerminalNote = mode == "lan-generated-terminal-note";
             const bool generatedRadio = mode.starts_with("lan-generated-radio-");
             const bool generatedLevelTwo = mode.starts_with("lan-generated-level-two-");
+            const bool generatedSections = mode == "lan-generated-level-two-guards" ||
+                mode == "lan-generated-level-two-remote";
             const bool generatedUpper = mode.starts_with("lan-generated-upper-");
             const bool generatedLevelOne = mode == "lan-generated-level-one" || generatedTerminalNote || generatedRadio;
             if (generatedLevelTwo) state.companyWorld->companies[0].size = 20;
@@ -224,6 +226,9 @@ struct Fixture {
                 if (generatedLocks || generatedLevelOne || generatedLevelTwo || generatedUpper || guardedMainServer)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
+                if (generatedSections)
+                    require(state.gateway.files.insert({"LAN_Force", 2, 2, 0, 0, 1, 6}).has_value(),
+                            "Cannot install LAN Force for the generated guards");
                 if (generatedUpper)
                     require(state.gateway.files.insert({"LAN_Spoof", 2, 3, 0, 0, 2, 6}).has_value(),
                             "Cannot install LAN Spoof v2 for upper-tier layouts");
@@ -2325,38 +2330,26 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
                 game.currentLanNode()->id == 5, "Bridge switch broke its direct route from the receiver");
         t.click("msgbox_close");
         enter({6});
-    } else if (f.name == "lan-generated-level-two-guards") {
-        enter({0, 1, 3});
-        disableGeneratedLanLock(t, 4);
-        back(1);
-        enter({2, 5});
-        disableGeneratedLanLock(t, 6);
-        back(2);
-        enter({7});
-        disableGeneratedLanLock(t, 8);
-        back(0);
-    } else if (f.name == "lan-generated-level-two-remote") {
-        enter({0, 1});
-        const auto frequency = frequencyNote(1, 3);
-        back(0);
-        enter({6, 7});
-        disableGeneratedLanLock(t, 8);
-        back(6);
-        node(9);
-        require(game.lanPath().back() == 6, "Subnet authentication admitted an unmatched identity");
-        spoofSubnet(1);
-        enter({9});
-        disableGeneratedLanLock(t, 10);
-        back(6);
-        node(main);
-        require(game.lanPath().back() == 6, "Main server accepted two of three open guards");
-        back(0);
-        enter({2});
-        transmit(3, frequency);
-        enter({4});
-        disableGeneratedLanLock(t, 5);
-        back(0);
-        stagePath({6});
+    } else if (f.name == "lan-generated-level-two-guards" || f.name == "lan-generated-level-two-remote") {
+        const auto hub = network().links.back().to;
+        const auto guards = network().find(main)->mainServerGuards;
+        require(guards.has_value(), "Generated server has no guards");
+        const auto force = t.launch("LAN_Force", 6);
+        const auto suffix = " " + std::to_string(force.instance);
+        stagePath({hub});
+        for (const auto guard : *guards) {
+            require(guard && network().find(*guard)->lock->enabled, "Generated server guard is missing or open");
+            node(main);
+            require(game.lanPath().back() == hub, "Server admitted entry with a closed guard");
+            t.click("lanforce_border" + suffix, 2);
+            t.frame();
+            node(*guard);
+            t.frames(12);
+            require(!network().find(*guard)->lock->enabled && game.lanPath().back() == hub,
+                    "LAN Force did not open the generated guard");
+            t.frame();
+        }
+        t.click("lanforce_close" + suffix);
     } else if (f.name == "lan-generated-radio-relay") {
         enter({0, 2});
         const auto first = frequencyNote(2, 3);

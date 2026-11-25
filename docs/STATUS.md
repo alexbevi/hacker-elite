@@ -121,8 +121,9 @@ and [test-selection policy](TESTING.md).
   gate traversal and link discovery in authored topologies. Multiple main
   servers keep separate guards, passwords and challenge progress. LAN Probe can
   finish on inaccessible nodes without captured link parameters. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
-  combine cross-branch authentication, an isolation bridge and remote server
-  guards. A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
+  include cross-branch authentication, an isolation bridge and two layouts
+  that draw three lower-level sections with separate main-server guards.
+  A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
   after password acceptance. A successful hop closes LAN View and presents the
   receiver status page, which reveals its body and note over two seconds. A
   second hop to the same receiver keeps the intervening route.
@@ -173,11 +174,10 @@ and [test-selection policy](TESTING.md).
   Full new-game creation consumes the four native prefix draws before
   fixed-service generation. [macOS retail
   captures](evidence/session-start-date.md#recorded-macos-opening-draws) record
-  the stream through New Game with two seeds. The [standalone draw
-  comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
-  reaches the fixed-service level-two LAN fork after accounting for the
-  complex-password variant, then compares the eight remaining fixed-site
-  constructors at their own boundaries. The [company
+  the stream through New Game with two seeds. With the password and stock
+  adapters, the [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
+  matches all 72 graph draws on the captured level-two branch and the next
+  386 requests through the fixed services. The [company
   comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   verifies the constructor sequence and replays size, growth and alignment
   for 30 ordinary and seven bank companies. The [computer replay](evidence/session-start-date.md#comparing-generated-computer-contents)

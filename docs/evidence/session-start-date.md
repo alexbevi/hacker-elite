@@ -242,7 +242,7 @@ selects a level-zero subcluster with bound 7 at `0x1000fe267`, inside the
 level-two LAN constructor at `0x100100e30`. The pinned Linux x86 constructor
 `LanGenerator::GenerateLAN_Level2Cluster` at `0x0812cad0` also dispatches
 choice 3 straight to `GenerateLAN_Level0Cluster` at `0x0812a3b0`, which
-starts with bound 7. The original level-two layout in `world.lan` starts
+starts with bound 7. The earlier level-two layout in `world.lan` started
 with a node threshold of bound 1,024. The two retail builds share this
 subcluster draw. Ghidra revisions `1792887617858:2b0e7620:3`
 and `1792877132011:57ded7a6:28`.
@@ -251,7 +251,7 @@ The native constructor breakpoint places this fork in fixed-service
 generation for the game site's owning company. The native run made 1,794
 draws before the Player and random-world constructors.
 
-The current startup probe reproduces both fork positions. Its ordinary
+The original startup probe reproduced both fork positions. Its ordinary
 standalone run reaches the end of opening at 84,858 draws with 400
 computers. `lan-factory-contract` checks the four base-pack choices.
 These checks cover one captured opening path and the original layouts.
@@ -281,6 +281,16 @@ constructor at `0x10012db00` started its normal draw for company size.
 The replay checks draw ranges across the boundary on one session candidate.
 It uses the original standalone graph and stops at the second company-name
 request, before first-save publication.
+
+The bundled level-two generator now composes three level-zero sections
+for choices 2 and 3. With the same macOS password and stock adapters,
+the recorded choice-3 replay matches all 72 graph requests in order,
+including the three section choices, rotation and 20 final link draws.
+The next 386 requests still match through the fixed-service constructors.
+The replay stops at the second company-name request at draw 1,797.
+This checks the bounds and consumption of the recorded path with the
+bundled graph generator. Choices 0 and 1 and the portable opening stream
+remain open.
 
 In the portable standalone run, the eight sites after the game site's
 company and computer follow the same constructor order as macOS.
