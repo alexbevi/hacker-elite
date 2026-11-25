@@ -3709,6 +3709,30 @@ The unpacked static executable SHA-256 is
 The unpacked dynamic executable SHA-256 is
 `70a742e933d01fc50ee5ed84c78dbd17b37d95a76b66725a37a66f67adf65767`.
 
+The Windows 1.54 and 1.55 demo installers were unpacked on macOS without
+running them. A read-only PE disassembly finds 13 calls to typed cluster
+insertion in each executable. The first stack argument supplies literal
+kinds 1, 2, 4, 5 and 8 through 16. The factory that adds the File Server
+menu passes kind 5 at `0x0044f0ff` and `0x00453ab5`, respectively.
+Each node constructor has two direct callers. Typed cluster insertion
+writes the kind. The other caller is the saved-object factory, which has
+four callers that dispatch to the object's virtual loader. In both demos,
+the loader reads the kind at `+0x04` and the entry and note pages at
+`+0x1c` and `+0x20`.
+
+| Windows demo | Typed cluster insertion | Node constructor | Save object factory | Node loader |
+| --- | --- | --- | --- | --- |
+| 1.54 | `0x0044e0e0` | `0x0044c9a0` | `0x004ac3c0` | `0x0044c330` |
+| 1.55 | `0x00452cf0` | `0x00451900` | `0x004ac4e0` | `0x00451070` |
+
+The extracted 1.54 executable SHA-256 is
+`af102cf4d49f5b0c4e7d52165febba38477a948b02dc06e0f91f7b2521bd9415`.
+The extracted 1.55 executable SHA-256 is
+`0801c5a83048f2041f180821dd395a07e3c3112ed6ce7fda5f932df18770e510`.
+The two installers contain no profile. Each ships nine archives with the
+same single `data/lans/sample.txt` hash as the GOG mount and no `.usr`
+or `.sav` members. [Publisher's 1.55 demo announcement](https://forums.introversion.co.uk/viewtopic.php?t=37053)
+
 The Linux x86, macOS and Windows profile entry points
 (`0x0804de90`, `0x100002020` and `0x00409870`) open the selected
 Player profile from its `.usr` path. An inventory of the inspected GOG
