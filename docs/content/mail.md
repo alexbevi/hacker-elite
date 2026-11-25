@@ -1001,11 +1001,11 @@ Runtime v422 exposes these hosts.
 
 During Act 3, a Player message to `internal@Arunmor.net` is consumed by
 the bundled campaign reply. A type-2 attachment named exactly `Revelation`
-qualifies for purchase if its binary32 version exceeds saved Faith and the
-Player is unaligned or with ARC. The reply saves the new Faith version,
+qualifies for purchase if its binary32 version exceeds saved Faith and a
+faction other than 1 (Arunmor) is stored. The reply saves the new Faith version,
 credits 25,000 through the selected balance rule, adds 10 to both Uplink and
 Neuromancer scores, and publishes an acknowledgement from `Arunmor`.
-An equal or older version, or an Arunmor ally, receives a refusal.
+An equal or older version, or faction 1, receives a refusal.
 Missing or mismatched attachments are consumed silently. If the saved
 Faith version or faction is missing, only the refusal conditions that
 can be decided from known facts apply.

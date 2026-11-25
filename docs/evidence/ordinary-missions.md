@@ -576,7 +576,7 @@ An attachment must have type 2 at `+0x44` and the exact title
 `Revelation` at `+0x04` before any message or payment is produced.
 
 The faction check at `0x08151bfd` sends faction +1 to a refusal. For
-factions 0 and -1, the x87 comparison at `0x08151c11` and `JA` at
+every other faction value, the x87 comparison at `0x08151c11` and `JA` at
 `0x08151c18` admit a version at `Data+0x54` strictly greater than Faith
 at `PlotGenerator+0x254`. Equal and older versions reach the refusal.
 The purchase copies the binary32 value to Faith, credits 25,000 under the
@@ -592,8 +592,8 @@ A purchase requires known Faith and faction values in standalone
 records. The [incoming-mail fixture](../../tests/incoming_mail.cpp) reopens
 saved attachments, uses adjacent binary32 versions, and checks payment,
 ratings, refusal and silent consumption through the recipient update.
-It checks purchases with an unaligned Player in scene 2 and an ARC ally
-in scene 3, each with a pending successor.
+It checks purchases with an unaligned Player, an ARC ally and a saved
+faction of 2. Missing faction and Faith values cannot authorize payment.
 The campaign startup check follows the saved Maiden Flight settlement to
 Act 3 scene 2. It queues ARC's issued Revelation from gateway memory,
 reopens the pending submission and verifies the purchase. Submitting the
@@ -609,6 +609,15 @@ the 25,000-credit purchase, a refusal or a silent rejection. The
 recipient update skips the ordinary scan and consumes the head.
 This matches the Linux return paths. Ghidra macOS revision
 `1792887617858:2b0e7620:3`.
+
+A windowed probe reopened the [Act 3 checkpoint](#macos-arunmor-incident-and-services-update)
+and staged Faith at 0.5. It called the native reply handler with the
+adjacent higher binary32 version and observed purchases for factions
+0, -1 and 2. Faction 1 refused that version. Equal and lower versions
+were refused, and a missing attachment, a different type or a different
+title was consumed silently. The faction 2 purchase retained the exact
+new Faith version, payment, both score changes and the scene 3 deadline on
+reload. Resubmitting the same version yielded a refusal.
 
 `incoming-mail-contract` queues one valid attachment with a payable
 ordinary deletion claim in its body and reopens the pending message.

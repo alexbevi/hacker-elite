@@ -247,6 +247,10 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
     checkPurchase(input, paid);
     checkPurchase(arc, deliver(arc, newer));
 
+    auto otherFaction = input;
+    otherFaction.campaignState.set(baseCampaignOwner, campaignFactionKey, 2);
+    checkPurchase(otherFaction, deliver(otherFaction, newer));
+
     const auto noPurchase = [](const SessionState &before, const SessionState &after) {
         require(after.account == before.account && after.campaignPrograms == before.campaignPrograms &&
                     before.mail->uplinkScore == after.mail->uplinkScore &&

@@ -349,6 +349,7 @@ verifies both payments, the recorded faction, the retained deadlines and
 expiry of ARC's outstanding assignment on the Arunmor branch.
 [Act 3 submissions](content/mail.md#act-3-revelation-submissions)
 let Arunmor buy a newer Revelation attachment and save the new Faith version.
+The reply checks the exact saved Arunmor faction value, 1, for refusal.
 The [mixed submission check](evidence/ordinary-missions.md#act-3-revelation-submissions)
 verifies Act 2's additional ordinary settlement and Act 3's consumption
 of the same message after the program purchase.

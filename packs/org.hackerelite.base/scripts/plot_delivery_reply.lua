@@ -128,10 +128,11 @@ local function receive_revelation()
 
     local version = host.attachment_version()
     local faith = host.campaign_program_version("faith")
-    local alignment = host.campaign_faction()
-    if alignment == "arunmor" or (faith >= 0 and version <= faith) then
+    local arunmor_faction = 1
+    -- A purchase requires a saved faction, even when the version is newer.
+    if host.campaign_state_get("faction", 0) == arunmor_faction or (faith >= 0 and version <= faith) then
         host.notice(0, "Arunmor", submission .. "sender", submission .. "subject", submission .. "already-known")
-    elseif faith >= 0 and (alignment == "unaligned" or alignment == "arc") then
+    elseif faith >= 0 and host.campaign_state_get("faction", arunmor_faction) ~= arunmor_faction then
         host.set_campaign_program_version("faith", version)
         host.credit_player(25000, maiden .. "arunmor-receipt")
         host.change_player_score("uplink", 10)
