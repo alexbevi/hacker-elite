@@ -2760,8 +2760,36 @@ routine at `0x100046480`, which uses the same random source as the world.
 The trace counted 825 animation draws between the first two sweeps and
 1,246 between registration return and the next sweep. The computer replay
 uses the captured draw ranges at each sweep and excludes these draws.
-The remaining scheduler effects and the uninterrupted stream across menu
-frames still need comparison.
+A second windowed capture on the same revision recorded every callback at
+`0x100142970` and its return at `0x100142973`. The first sweep ran an
+NPC attempt and notification types 3, 6, 2, 9 and 4 in order. The next
+eight ran an attempt and types 3, 6 and 2. The captured deadlines and
+NPC delay draws reconstruct the 11 pending entries after each sweep.
+Registration left that queue in the same order with the same deadlines.
+The next four callbacks were already overdue after each pass. macOS
+left them queued for the next sweep. The standalone scheduler can
+dispatch them on its Linux-style second pass.
+
+The 38 callbacks used 1,829 draws. Independent libc replay matched all
+95,062 raw values through sweep nine, including the object updates,
+scheduler, menu-frame gaps and account draw. Comparing the continuous
+standalone stream and the other callback effects remains open.
+
+##### Loan interest on the gateway picker
+
+The macOS type-9 callback at `0x1001460e0` reads the Player's account list
+at `Player+0x108` and its count at `+0x128`. It uses the bank and account
+number to find each loan. The pinned Linux handler at `0x0816c590` follows
+the same account list. On the public page, the first live type-9 visit
+found no Player account and advanced the deadline by 30 days.
+
+After registration, the probe invoked the saved type-9 callback from
+the debugger while gateway page 4 was active. The 3,000-credit loan
+became 3,050, the inbox gained one interest notice, the callback queued a
+deadline 30 days after the old one, and the RNG cursor stayed at 95,062.
+Invoking the callback ahead of its deadline isolates the account and menu
+boundary. Standalone passes the registered accounts to the selected
+interest rule on live menu sweeps after registration.
 
 ### Monthly company growth
 

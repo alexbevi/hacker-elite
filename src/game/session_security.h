@@ -51,7 +51,8 @@ class SessionSecurity {
     void connectionChanged() noexcept;
     MailDispatch prepareRecipients(const SessionState &state, const MissionGenerationSource &source,
                                    std::optional<std::span<const MailRecipient>> recipients = {});
-    void sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source);
+    void sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
+                      LoanInterestAccounts interestAccounts);
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
@@ -63,7 +64,8 @@ class SessionSecurity {
         std::size_t fineRequests = 0;
     };
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-                               const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr);
+                               const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr,
+                               LoanInterestAccounts interestAccounts = LoanInterestAccounts::Registered);
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},

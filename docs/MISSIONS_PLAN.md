@@ -62,8 +62,11 @@ and [financial missions](evidence/financial-missions.md).
   follows sweeps before registration and on the gateway picker, and
   replays the computer draws on synthetic banks. Standalone advances the
   same private world from the public server through registration and gateway
-  connection before its first save. Comparison of the remaining scheduler
-  effects and the continuous draw stream is open.
+  connection before its first save. The nine-sweep callback trace checks
+  the pending queue across registration, and the [gateway interest check](evidence/session-start-date.md#loan-interest-on-the-gateway-picker)
+  exercises the registered account before the gateway is selected.
+  Comparison of the other scheduler effects and the continuous standalone
+  draw stream is open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

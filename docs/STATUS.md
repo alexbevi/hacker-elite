@@ -247,7 +247,8 @@ and [test-selection policy](TESTING.md).
   an empty Player account list.
   The bundled interactive opening advances its private world from the public
   server through registration and gateway connection. Registration uses the
-  carried date and RNG. Full retail draw parity remains open.
+  carried date and RNG. Later sweeps can charge the registered Player's
+  loan before the first save. Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
   use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).

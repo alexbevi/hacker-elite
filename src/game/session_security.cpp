@@ -644,7 +644,8 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
     }, recipients);
 }
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-        const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource) {
+        const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource,
+        LoanInterestAccounts interestAccounts) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
@@ -726,8 +727,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     }
                 } else if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;
-                    after = _interest.prepareEvent(after, openingSource
-                        ? LoanInterestAccounts::BeforeRegistration : LoanInterestAccounts::Registered);
+                    after = _interest.prepareEvent(after, interestAccounts);
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
                     const auto people = after.population ? after.population->people.size() : 0;
@@ -787,12 +787,13 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     after.validate(*_content);
     return effects;
 }
-void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source) {
+void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
+                                   LoanInterestAccounts interestAccounts) {
     state.worldNextUpdate = next;
     applyComputerActivity(*_content, state, _cancellation, &source);
     if (hasRecipientMail(state)) state = prepareRecipients(state, source.read).state;
     std::vector<SecurityBreachObservation> breaches;
-    (void)prepareEvents(state, breaches, {}, &source);
+    (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
 }
 void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSource &source) {
     if (state.generation || state.bootComplete || state.connected || !state.worldSchedule || !state.companyWorld)
@@ -800,7 +801,9 @@ void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSour
     const auto next = _rule.idle(state.date, state.worldNextUpdate);
     if (next == state.worldNextUpdate) return;
     auto candidate = state;
-    sweepOpening(candidate, next, source);
+    const auto interestAccounts = state.pendingPlayerBank ? LoanInterestAccounts::BeforeRegistration
+                                                         : LoanInterestAccounts::Registered;
+    sweepOpening(candidate, next, source, interestAccounts);
     if (candidate.obituary) throw std::runtime_error("Opening world reached a terminal state");
     state = std::move(candidate);
 }
@@ -809,7 +812,8 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
         throw std::logic_error("World warm-up requires a private new-world candidate");
     const auto sweep = [&] {
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
-        if (next != state.worldNextUpdate) sweepOpening(state, next, source);
+        if (next != state.worldNextUpdate)
+            sweepOpening(state, next, source, LoanInterestAccounts::BeforeRegistration);
     };
     runWorldWarmup(*_content, state, sweep, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);

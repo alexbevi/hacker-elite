@@ -70,7 +70,10 @@ A checkpoint restored after a restart prepares a world at connection if it
 has no saved world. Opening also prepares at connection when early preparation
 fails or the initializer uses the selected gateway location during setup.
 The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
-records the sweeps on both sides of registration. The retail animation draws
+records the sweeps on both sides of registration. Loan interest sees an empty
+Player account list during warm-up and while bank registration is pending.
+Once registration creates the account, a due interest event can update it
+and deliver its notice while the gateway picker is open. The retail animation draws
 that share the world RNG stream remain open.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.

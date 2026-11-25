@@ -8,6 +8,7 @@
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
+#include "game/session_security.h"
 #include "game/session_mail.h"
 #include "game/game_date.h"
 #include "game/gateway_locations.h"
@@ -4854,6 +4855,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        {
+            auto menuWorld = state;
+            menuWorld.generation = 0;
+            menuWorld.loanInterestNext = menuWorld.date;
+            menuWorld.worldNextUpdate = menuWorld.date;
+            ++menuWorld.date;
+            auto &schedule = *menuWorld.worldSchedule;
+            std::erase_if(schedule.events, [](const auto &event) {
+                return event.kind == WorldEventKind::LoanInterest;
+            });
+            schedule.insert(WorldEventKind::LoanInterest, *menuWorld.loanInterestNext);
+            const auto reader = shared->resources->reader();
+            const CompanyWorldSource source{[&] { return loadSessionMask(reader, menuWorld.profile.gateway.defcon); },
+                                            [&](std::string_view key) { return reader.read(key); }};
+            SessionSecurity security(*shared->content, menuWorld, {}, reader);
+            security.advanceOpening(menuWorld, source);
+            require(menuWorld.account.loan == 3050 && menuWorld.account.balance == state.account.balance &&
+                        menuWorld.loanInterestNext == state.date + 30 * 86400 &&
+                        std::ranges::count_if(menuWorld.messages, [](const auto &message) {
+                            return message.subject.key == "org.hackerelite.base:loan-interest.subject";
+                        }) == 1,
+                    "Gateway onboarding skipped interest on the registered Player's loan");
+        }
         if (scope == StartupScope::Campaign) {
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
