@@ -384,6 +384,8 @@ replays each ran twice with the same raw draws, macOS constructor and
 traversal inputs, dates, map gaps and one-pass scheduler. One run used
 the macOS bounded conversion. The other applied the Linux x87 result
 for positive bounds. Direct raw requests retained their captured values.
+The Linux x86-64 build's bounded conversion uses the macOS arithmetic.
+[Scheduler and arithmetic by binary](#testing-the-second-pass-on-matched-opening-prefixes)
 
 | Result | Seed 7 | Seed 123456 |
 | --- | ---: | ---: |
@@ -2466,6 +2468,55 @@ deadline, including all six overdue events. The campaign deadline was
 generation used 2,949 scheduler draws in the probe and 4,348 in the
 capture. The earlier construction differences and the callback state
 and timing differences remain part of the continuous comparison.
+
+###### Testing the second pass on matched opening prefixes
+
+The GOG Linux x86-64 program `/Linux/uplink.bin.x86_64` in
+`/Users/alex/Uplink.gpr` uses base `0x00400000`, language
+`x86:LE:64:default` and SHA-256
+`528ad882edf20519c6b8243512eca0c5aab81a5528ac2506558899fcd157b3db`.
+In Ghidra revision `1792874149574:69fb315e:3`,
+`Game::NewGame` at `0x00413cf0` creates the opening queue and runs the
+world update before the calendar and both starter draws. `World::Update`
+at `0x00506b60` calls the scheduler at `0x00500ff0` after the object
+updates. The pass at `0x00500ea0` detaches the strict due prefix and compares
+the final queue length with its length after detachment. A change permits
+one more pass. Insertion at `0x005010e0` keeps equal dates in arrival
+order. This is the same scheduler contract as Linux x86.
+`NumberGenerator::RandomNumber` at `0x004df890` uses two `CVTSI2SS`,
+two `MULSS` and one `CVTTSS2SI`, with scale `2^-31` at `0x00522f08`.
+Its bounded arithmetic matches macOS on equal raw inputs.
+
+The matched macOS seed-7 and seed-123456 replays enabled the two-pass
+scheduler from world construction and used the captured first two sweep
+dates. On sweep two, both dispatched the second security reset due at
+16:00 on 24 February. The reset consumed no draws. Both then entered the
+NPC dispatch for that same deadline. Seed 7 requested an investigator
+from 29 slots on draw 61,685. Seed 123456 requested one from 28 slots on
+draw 61,298. The captured macOS scheduler had already returned to New
+Game, whose next call at `0x100010d55` used bound 12 for the calendar hour.
+
+A continuation used the same Park–Miller recurrence, independently
+checked against every raw value in both captures. After the width change
+it let the standalone rules choose the bounds and calendar. The diagnostic
+kept the macOS constructor and traversal inputs and stopped inserting
+captured map draws. Within each seed, using either bounded conversion gave
+the same callback sequence and counts.
+
+| Two-pass diagnostic result | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Warm-up sweeps | 31 | 30 |
+| Warm-up callbacks | 276 | 270 |
+| Warm-up callbacks on the second pass | 116 | 113 |
+| Live callbacks through sweep nine | 54 | 58 |
+| Draw cursor at first-save reopen | 97,899 | 97,444 |
+| Queued events at first save | 14 | 11 |
+
+Both saves reopened with their first inquiry deadline still queued.
+The [one-pass seed-7 replay](#seed-7-campaign-handoff-before-registration)
+had already dispatched it before registration. The continuation checks
+the schedule effect on the same raw stream with the standalone rules.
+The Linux binary findings come from static inspection.
 
 ##### Matching the macOS warm-up dates
 

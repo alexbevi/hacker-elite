@@ -52,8 +52,11 @@ and [financial missions](evidence/financial-missions.md).
   matches the captured theft and file placements after accounting for
   name ordering and the sparse shuffle. The [full board replay on that world](evidence/session-start-date.md#generating-the-full-initial-board-on-the-continuous-world)
   matches all 20 attempts and 19 offers. The [first two sweeps on that world](evidence/session-start-date.md#carrying-the-generated-world-through-the-first-two-sweeps)
-  match the first growth results and both scheduled offers. The second
-  pass first diverges during sweep 2. The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
+  match the first growth results and both scheduled offers. Both Linux
+  binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+  The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
+  continues each two-pass opening on the same raw stream through first save.
+  The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
   matches all 162 callback boundaries and 31 investigator selections
