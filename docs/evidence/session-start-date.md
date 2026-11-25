@@ -2760,6 +2760,31 @@ value written by `0x1000d9120`. The seed-123456 probe measured
 497,270 before save and after reopen. These comparisons used
 debugger-triggered UI callbacks and the modified macOS scheduler.
 
+###### Reopened bank histories after the two-pass replay
+
+Both retail first saves reopened in a 1024 × 796 window. The probe
+enumerated the named computer tree used by `0x10014b850`, then read
+each type-8 computer's allocation cursor and account tree. The retail
+bank save and load routines at `0x1000d9120` and `0x1000d90d0` use
+fields `+0x268` and `+0x270` for those values. Ghidra macOS revision
+`1792887617858:2b0e7620:81`.
+
+For each seed, the reopened retail world and the standalone first save
+matched eight bank allocation cursors and 81 account numbers, holders,
+balances and loans. Both copies of each receipt matched in account order
+after mapping generated bank addresses and the membership fee caption.
+
+| Seed | Membership fee receipt pairs | Transfer debit pairs | Transfer credit pairs |
+| ---: | ---: | ---: | ---: |
+| 7 | 30 | 363 | 363 |
+| 123456 | 30 | 349 | 349 |
+
+All receipt dates matched using the corresponding sweep clocks for
+the 60 membership receipts and the 12 debit and credit receipts from
+six scheduled transfers with a clock offset. The other dates matched
+as stored. This comparison used the modified macOS scheduler and the
+captured opening inputs from the two-pass experiment above.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start

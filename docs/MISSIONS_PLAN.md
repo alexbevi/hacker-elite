@@ -105,7 +105,9 @@ and [financial missions](evidence/financial-missions.md).
   matches all 546 warm-up callbacks and the continued draws through New Game
   return on macOS. The [live comparison for both seeds](evidence/session-start-date.md#carrying-the-two-pass-probe-through-the-first-save)
   matches 113 menu callbacks, the registration accounts and the ordered
-  queues through first-save reopen. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  queues through first-save reopen. The [reopened bank histories](evidence/session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
+  also match all account balances, loans, allocation cursors and ordered
+  receipt pairs for both seeds. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.
