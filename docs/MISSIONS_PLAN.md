@@ -371,6 +371,8 @@ check](evidence/ordinary-missions.md#campaign-disruption-objective) earns
 the deletion flag through the generated Arunmor main server's Console. Scene 12
 publishes the bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
+The [unaligned retail sequence](evidence/ordinary-missions.md#macos-unaligned-act-4-handoff)
+follows the board expiries and Infiltration handoff through that saved deadline.
 [Scene 2](content/sessions.md#revelation-launch) retires active Act 4
 assignments and starts GrandTour, CounterAttack or the unaligned path.
 [Scenes 3 and 4](content/sessions.md#revelation-aftermath) publish the two

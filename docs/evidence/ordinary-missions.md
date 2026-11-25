@@ -4344,6 +4344,12 @@ startup verifies the faction split, offline account insertion, full-bank growth
 and reopening. The replacement console fixture verifies offline account insertion
 through the version-40 host.
 
+The macOS 1.6.9 factory at `0x100127bc0` passes the four drawn letters to
+its formatter in draw order at `0x100127c99`. The Linux factory passes
+the last draw first at `0x08147e18`. The bundled rule preserves the Linux
+order. The [retail Act 4 trace](#macos-unaligned-act-4-handoff) verified
+the macOS suffix and all nine placements.
+
 In revision `1792877132011:57ded7a6:28`, `GenerateMainServer` `0x08127f30`
 adds the Files page to the same LAN computer that holds the deposited
 research. `FileServerScreenInterface::FileClick` `0x0809af70` passes the
@@ -4429,6 +4435,30 @@ The [default scene](../content/sessions.md#revelation-launch-warning)
 uses the existing phase, news and deadline hosts. The campaign fixture
 checks the zero-hour and five-hour draws, the strict dispatch boundary,
 the dated article and the saved successor after reopening.
+
+#### macOS unaligned Act 4 handoff
+
+A windowed macOS 1.6.9 probe loaded the
+[Leader checkpoint](#macos-tracer-expiry-and-leader-handoff) and advanced
+the clock to one second after each saved deadline. The Jury scene
+`0x100120d90` lowered Faith. Its bulletin preceded Leader expiry at
+`0x100121470`. Expiry removed the board offer, added 1.0 to Faith and
+queued the arrest bulletin before Infiltration.
+
+Infiltration at `0x100120790` installed a third account on the Arunmor
+File Server and placed all nine encrypted research fragments on the ARC
+LAN. From the first placement to the ninth, the bank grew from 97 to 137
+units in four ten-unit steps.
+ShinyHammer at `0x100120f80` lowered Faith again and queued its bulletin
+and Act 5 scene 1. Infiltration expired at `0x100121580`, removed its offer,
+added 2.0 to Faith and queued its bulletin ahead of the launch warning.
+
+The warning at `0x100121690` published one bulletin and queued the
+launch. Native reload retained the nine fragments, four resolution
+bytes, Revelation 3.0, Faith 2.2 and the exact launch deadline.
+The bundled Lua replay matched the versions, board changes and nine
+successor dates across ten scenes using the captured hour draws and test
+hosts. It checked the Infiltration account suffix in the Linux order.
 
 <a id="revelation-launch"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene2`
