@@ -7029,6 +7029,24 @@ hours after restart. Both deadlines survived reopen. The balance and
 infection date stayed fixed. The standalone Console fixture covers both
 branches through the saved timed shutdown and the security reset.
 
+#### CounterAttack raid and restart at the same deadline
+
+Linux `EventScheduler::ScheduleEvent` (`0x08169de0`) keeps insertion order
+at equal dates. The type-3 security sweep (`0x0816cd70`) reaches the offline
+restart in `Computer::CheckForSecurityBreaches` (`0x0810aec0`). The raid
+handler (`0x0814a300`) arms recovery, and `Disinfected` (`0x0814e8a0`)
+checks that gate after removing the address. With a pending assignment, an
+unarmed gate and one remaining infection, the restart pays and schedules a
+report if the raid runs first. A restart before the raid clears the infection
+while the gate is still unarmed. Ghidra revision `1792877132011:57ded7a6:28`.
+
+`console-page-contract` stages the last infected computer offline and runs
+both insertion orders against the same saved deadline. It checks equality,
+the surviving assignment, the reward and report, and raid mail before
+recovery mail when both are sent. Both branches reopen with the computer
+running, infection cleared and the infection date preserved. The native
+ordering comes from static inspection; the tied scenarios run in standalone.
+
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls
 `PlotGenerator::PlayerFailsSpecialMission` at `0x08146510` before its own

@@ -652,6 +652,68 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                 if (event.plot == PlotScene{5, 3}) dates.push_back(event.date);
             return dates;
         };
+        for (const bool raidFirst : {false, true}) {
+            auto candidate = prior;
+            candidate.date = cutoff;
+            candidate.worldNextUpdate = cutoff - 1;
+            auto &schedule = *candidate.worldSchedule;
+            std::erase_if(schedule.events, [](const auto &event) {
+                return event.plot || event.kind == WorldEventKind::SecurityReset;
+            });
+            if (raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
+            schedule.insert(WorldEventKind::SecurityReset, cutoff);
+            if (!raidFirst) schedule.insertPlotScene(cutoff, {5, 6});
+
+            auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+            auto computer = std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address);
+            require(computer->revelationVersion > 0.0f && computer->revelationDate &&
+                        candidate.plotInfections == std::vector<std::string>{address},
+                    "The tied deadlines require one infected computer");
+            const auto originalDate = computer->revelationDate;
+            computer->running = false;
+            host->files->format();
+
+            const auto dir = root / (raidFirst ? "counterattack-raid-first" : "counterattack-restart-first");
+            fs::copy(fixture.home, dir, fs::copy_options::recursive);
+            const SessionStorage tiedStorage(dir);
+            candidate.generation = reopened.state()->generation;
+            tiedStorage.save(candidate, content);
+            auto opening = prepareSession(tiedStorage, content, candidate.profile, {}, {}, nullptr,
+                                          fixture.shared->resources->reader());
+            require(opening.state()->sameWorld(candidate), "The tied raid and security sweep changed on reopen");
+            GameSession tied;
+            tied.publish(opening, content);
+            auto &state = *tied.state();
+            auto atDeadline = tied.prepareWorldUpdate();
+            tied.commitSecurity(atDeadline);
+            require(state.worldSchedule == candidate.worldSchedule && !state.findComputer(address)->running &&
+                        state.messages == candidate.messages && state.plotRecoveryGate == false,
+                    "The raid or restart fired at deadline equality");
+
+            ++state.date;
+            state.worldNextUpdate = cutoff;
+            auto due = tied.prepareWorldUpdate();
+            tied.commitSecurity(due);
+            const auto *restarted = state.findComputer(address);
+            require(state.plotRecoveryGate == true && state.plotPhase == PlotScene{5, 6} && restarted->running &&
+                        restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
+                        state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
+                    "The tied raid and restart did not both publish or preserve the infection date");
+            const auto expectedReports = raidFirst ? std::vector{state.date + 3 * 3600} : std::vector<std::uint32_t>{};
+            require(state.progress->completedObjectives.contains(4) == raidFirst && state.plotVictory.has_value() == raidFirst &&
+                        state.account.balance == candidate.account.balance + (raidFirst ? mission.payment : 0) &&
+                        (std::ranges::find(state.missions, mission) != state.missions.end()) == !raidFirst &&
+                        std::ranges::find(state.missions, retainedMission) != state.missions.end() &&
+                        recoveredNotices(state) == recoveredNotices(candidate) + (raidFirst ? 1 : 0) &&
+                        reports(state) == expectedReports,
+                    "Recovery used the wrong raid gate or settled the wrong assignment at a tied deadline");
+            require(state.messages.at(candidate.messages.size()).subject.key == prefix + "raid" &&
+                        (!raidFirst || state.messages.at(candidate.messages.size() + 1).subject.key == prefix + "recovered"),
+                    "The tied deadlines published their mail out of order");
+            tied.save(tiedStorage, content);
+            auto result = prepareSession(tiedStorage, content, state.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+            require(result.state()->sameWorld(state), "The tied raid and restart result changed on reopen");
+        }
         const auto checkRestart = [&](SessionState shutdown, bool completed) {
             require(!shutdown.findComputer(address)->running && shutdown.plotInfections->empty() &&
                         shutdown.findComputer(address)->revelationVersion == infectionVersion &&

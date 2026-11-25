@@ -24,6 +24,8 @@ and [financial missions](evidence/financial-missions.md).
   [unassigned recovery check](evidence/ordinary-missions.md#counterattack-recovery-without-an-assignment)
   verifies that each containment sends a notice and schedules a report
   even after both assignments are gone.
+  The [tied raid and restart check](evidence/ordinary-missions.md#counterattack-raid-and-restart-at-the-same-deadline)
+  verifies which insertion order pays the award and publishes the report.
   [Paired Darwin assignments](evidence/ordinary-missions.md#paired-darwin-assignments)
   preserve both grants through the first claim and reload.
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)
