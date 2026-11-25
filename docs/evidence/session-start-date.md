@@ -205,8 +205,8 @@ it. That update used 4,755 draws and advanced the date from midnight to
 time in retail. The standalone default calendar uses the observed one-second
 offset on entry to warm-up and does not sample elapsed time.
 The controlled run advanced the stream through the final starter candidate
-before returning. These runs cover the retail New Game path before
-registration.
+before returning. The [HUD gate](#hud-label-draws-before-warm-up) distinguishes
+this controlled capture from the later live registration runs.
 
 Both seeds made one recurring mission attempt per warm-up tick. In the macOS
 reference, the scheduler at `0x1001427f0` detaches one due prefix, runs it,
@@ -2796,8 +2796,32 @@ notification dates. All nine type-6 successors matched at eight hours
 after their original dates.
 
 This verifies handoff selection and scheduling on the captured inputs.
-The default standalone stream, the effects of the due NPC attempts and
-the newly generated offers in this interval still need comparison.
+
+##### NPC attempts around registration
+
+A fourth windowed run reproduced the live draws and queue deadlines. At
+`0x100140900` the scheduled event resolved its saved Agent name, then
+`0x1000d0cc0` read that Agent's queue head. Returning to the scheduler
+at `0x100142973` left each of those queues empty. The first attempt had
+been pending at New Game return. The other eight took the exact object
+that the preceding sweep handed to the same Agent. The ninth handoff
+retained its queue head and attempt deadline at the end of the capture.
+
+The nine attempts comprised two named-file thefts, two named-file
+deletions, three financial queries and two record changes. The named-file
+handlers compare the objective with `ALL` at `0x1000d0e40` and
+`0x1000d0f70` before establishing a connection. Kinds 3 and 4 reach
+the dispatcher's head removal without a case handler. All nine kept the
+draw cursor, board, news, observed mail counts and Agent scores intact.
+None called the connection setup at `0x1000d1b70`. Ghidra revision
+`1792887617858:2b0e7620:3`.
+
+A local replay gave the current `prepareNpcMissionAttempt` the captured
+kinds and file objectives, with synthetic actors, banks and record targets.
+Each call consumed one queue head and preserved the rest of the world,
+the RNG and the detached schedule. The capture and replay cover the
+observed head kinds and effects. The offer generation, security checks
+and continuous standalone stream still need comparison.
 
 ##### Loan interest on the gateway picker
 
@@ -2814,6 +2838,23 @@ deadline 30 days after the old one, and the RNG cursor stayed at 95,062.
 Invoking the callback ahead of its deadline isolates the account and menu
 boundary. Standalone passes the registered accounts to the selected
 interest rule on live menu sweeps after registration.
+
+##### HUD label draws before warm-up
+
+The macOS New Game routine at `0x100010b00` calls interface setup
+at `0x100018fd0` before the first world update. That setup skips the
+HUD when `game_firsttime` is 1. On the live registration path with
+the flag at 0, the first 55,915 draws match the controlled opening.
+The next three, at `0x1000440b6` with bound 8, place HUD map labels
+before the first computer update. The first file gate moves from
+draw 55,916 to 55,919. Ghidra revision `1792887617858:2b0e7620:3`.
+
+A repeat in a windowed process changed the flag to 1 immediately before
+the same New Game action. All 86,354 draw records through New Game
+return matched the earlier controlled capture. The first difference
+in file or log decisions appears at gate 294 of the first computer
+sweep. The 216th running computer's log gate returns 219 without the
+HUD draws and 0 with them. The live opening requests a log there.
 
 ##### Map layout draws between opening sweeps
 

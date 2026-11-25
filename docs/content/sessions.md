@@ -74,9 +74,9 @@ records the sweeps on both sides of registration. Loan interest sees an empty
 Player account list during warm-up and while bank registration is pending.
 Once registration creates the account, a due interest event can update it
 and deliver its notice while the gateway picker is open.
-[Retail map layout](../evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)
-uses the shared world RNG between sweeps. The standalone map uses its own
-UI seed.
+The retail HUD uses the world RNG to [place labels before warm-up](../evidence/session-start-date.md#hud-label-draws-before-warm-up)
+when enabled and [optimize labels between live sweeps](../evidence/session-start-date.md#map-layout-draws-between-opening-sweeps).
+The standalone map uses its own UI seed.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 

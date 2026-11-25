@@ -65,12 +65,14 @@ and [financial missions](evidence/financial-missions.md).
   connection before its first save. The nine-sweep callback trace checks
   the pending queue across registration, and the [gateway interest check](evidence/session-start-date.md#loan-interest-on-the-gateway-picker)
   exercises the registered account before the gateway is selected.
-  The [map draw replay](evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)
+  The [HUD gate](evidence/session-start-date.md#hud-label-draws-before-warm-up)
+  isolates the first change in the warm-up draw stream. The [map draw replay](evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)
   isolates the first changed log gate on each side of registration.
   The [NPC handoff replay](evidence/session-start-date.md#npc-handoffs-around-registration)
   matches all nine dispatch decisions and deadlines on the captured inputs.
-  Comparison of the due attempts, newly generated offers and continuous
-  standalone draw stream is open.
+  The [NPC attempt replay](evidence/session-start-date.md#npc-attempts-around-registration)
+  matches the nine due queue-head removals. The offer generation, security
+  checks and continuous standalone draw stream still need comparison.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)
