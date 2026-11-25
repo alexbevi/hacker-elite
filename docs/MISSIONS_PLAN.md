@@ -65,6 +65,8 @@ and [financial missions](evidence/financial-missions.md).
   connection before its first save. The nine-sweep callback trace checks
   the pending queue across registration, and the [gateway interest check](evidence/session-start-date.md#loan-interest-on-the-gateway-picker)
   exercises the registered account before the gateway is selected.
+  The [map draw replay](evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)
+  isolates the first changed log gate on each side of registration.
   Comparison of the other scheduler effects and the continuous standalone
   draw stream is open.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)

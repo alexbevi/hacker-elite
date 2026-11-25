@@ -2791,6 +2791,47 @@ Invoking the callback ahead of its deadline isolates the account and menu
 boundary. Standalone passes the registered accounts to the selected
 interest rule on live menu sweeps after registration.
 
+##### Map layout draws between opening sweeps
+
+On macOS, the world-map update at `0x100043870` checks for changed links
+through `0x1000432c0` before running label optimization at `0x100046480`.
+Label creation and initialization request a fitting position at
+`0x1000440b6` and `0x1000460fe`. Each proposal draws a label at
+`0x1000464f7` and a position at `0x1000466b6`. A non-improving move
+also requests a uniform sample through `0x10011ac50`. The Linux
+world-map update at `0x08084b30` calls its equivalent partial layout at
+`0x08088a60` before its repaint check. Both index and uniform draws use
+the same libc RNG as the world. Ghidra revisions
+`1792887617858:2b0e7620:3` and `1792877132011:57ded7a6:28`.
+
+The two windowed macOS traces above contain identical draw records.
+The map accounted for every draw in these two gaps.
+
+| Draw use | After sweep 1 | After registration |
+| --- | ---: | ---: |
+| Label creation | 0 | 6 |
+| Layout initialization | 3 | 6 |
+| Proposed label | 280 | 420 |
+| Proposed position | 280 | 420 |
+| Uniform sample | 262 | 394 |
+| Total | 825 | 1,246 |
+
+The first set of proposals drew from three labels, and the second drew
+from six. A diagnostic replay fed the current computer-activity rule
+the recorded running computers' file-presence prefix. It applied the
+macOS bounded draw to raw values from two cursors, one immediately
+after layout and one at the start of the gap. All earlier gates in
+each replay stayed closed. With the earlier cursor, sweep 2 requested
+a log on its 65th running computer at gate 86. Retail skipped that
+request. In sweep 8, retail requested a log on its 61st running
+computer at gate 82, and the earlier cursor skipped it.
+
+This comparison isolates the effect of the draw cursor on the first
+changed gate. It uses synthetic computer inputs and stops there. The
+current [standalone layout](map-label-layout.md#standalone-boundary-and-deliberate-differences)
+uses an independent UI seed. Full opening comparison still needs to
+account for map draws, world construction and scheduler differences.
+
 ### Monthly company growth
 
 In the pinned Linux x86 program, `ScheduleStartingEvents` at `0x0816b5a0`
