@@ -273,6 +273,36 @@ notice after the route and copy logs. The startup check exercises this branch
 and the successful dispatch after reopening scene 4's save.
 [Selected Agent action hosts](../content/sessions.md#campaign-agent-actions)
 
+#### macOS ARC mainframe and home handoff
+
+The [windowed retail inquiry checkpoint](#macos-inquiry-handoff) was loaded
+again and advanced through scenes 3–5. The debugger moved the clock to one
+second after each saved deadline before native scheduler dispatch.
+
+Scene 4 at `0x10011d1a0` published the bulletin and drew three source
+locations with bound 405. The macOS key converter `0x10013b010` visits the
+left branch, node and right branch. The Linux converter `0x081629e0`
+visits the node before its branches, as used by the standalone location
+host. In the macOS trace, each draw preceded a deletion log with a
+single-space owner. The three calls to `0x1000ea880` wrote matching visible
+and original entries at successive indices. A nine-hour draw after the
+logs scheduled scene 5 for 8 April at 23:00:03.
+
+Scene 5 at `0x10011d840` called the Agent route routine `0x1000d1b70` with
+the saved lead and ARC mainframe. After that call it wrote a separate
+paired copy log with `unknown` as source and owner. The home bank grew
+from zero to five units and accepted the type-1 file at size three,
+encryption five and version 0.7. The handler installed both mail rows and
+their View and Cancel controls, set status 2 and published the bulletin.
+An eight-hour draw scheduled scene 7 for 14 April at 07:00:04. A native
+save and reload retained the status, file metadata, bank size and exact
+scene 7 deadline.
+
+The shipped Lua rules reproduced the ordered scene operations and deadlines
+when test hosts supplied the captured sources and draws. Standalone uses
+its authored catalog text. The replay checked the route and status calls at
+the host boundary.
+
 <a id="campaign-personal-mail"></a>
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
 `Run_Act1Scene5` at `0x0814bfd0` installs two pending outgoing messages on
