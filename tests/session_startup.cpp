@@ -797,6 +797,9 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
     require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
 }
 
+void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
+                                   const std::vector<SessionMission> &ordinary, const std::vector<SessionMission> &secondAssignments);
+
 void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -1072,6 +1075,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             if (round == 1) secondActFourAssignments.push_back(world.missions.back());
         }
     }
+    verifyPairedUnalignedAftermath(content, reader, world, earlierMissions, secondActFourAssignments);
     world.plotPhase = launchPhase;
     world.speed = 3;
     const auto repeatDate = deadline.date + 30;
@@ -3839,6 +3843,114 @@ SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkp
     checkpoint.generation = 0;
     storage.save(checkpoint, content);
     return storage;
+}
+
+void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
+                                   const std::vector<SessionMission> &ordinary, const std::vector<SessionMission> &secondAssignments) {
+    checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    isolateComputerActivity(checkpoint);
+    auto &schedule = *checkpoint.worldSchedule;
+    std::erase_if(schedule.events, [](const WorldEvent &event) { return event.plot.has_value(); });
+    schedule.pendingPlots.clear();
+    // Advance directly to campaign deadlines while preserving ordinary scheduled work in the save.
+    for (auto &event : schedule.events) {
+        event.date += 20 * 86400;
+        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+    }
+    const auto warning = checkpoint.date + 1;
+    schedule.insertPlotScene(warning, {5, 1});
+    schedule.insertPlotScene(warning + 30, {5, 1});
+
+    const auto storage = saveCampaignBranch(content, checkpoint, "paired-unaligned-aftermath");
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->worldSchedule->events == schedule.events,
+            "The saved unaligned warnings changed before dispatch");
+    GameSession game;
+    game.publish(opening, content);
+    const auto advance = [&](std::uint32_t date) {
+        auto &state = *game.state();
+        state.date = date;
+        state.worldNextUpdate = date - 1;
+        auto update = game.prepareLiveWorldUpdate();
+        game.commitSecurity(update);
+    };
+
+    constexpr auto producer = "org.hackerelite.base:world.plot-scene";
+    struct Dispatch {
+        PlotScene scene;
+        std::string_view article;
+        PlotScene successor;
+        int days;
+        int maxHours;
+    };
+    constexpr Dispatch dispatches[] = {
+        {{5, 1}, "plot.revelation-launch.warning", {5, 2}, 0, 5},
+        {{5, 2}, {}, {5, 4}, 0, 1},
+        {{5, 4}, "plot.revelation-launch.outbreak", {6, 1}, 2, 11},
+        {{6, 1}, "plot.revelation-investigation.statement", {6, 2}, 7, 11},
+        {{6, 2}, "plot.revelation-investigation.verdict", {6, 3}, 4, 11},
+        {{6, 3}, "plot.revelation-investigation.retrospective", {}, 0, 0},
+    };
+    unsigned seen[std::size(dispatches)]{};
+    auto remaining = checkpoint.missions;
+    for (std::size_t i = 0; i < 2 * std::size(dispatches); ++i) {
+        auto pending = game.state()->worldSchedule->events;
+        require(!pending.empty() && pending.front().plot, "The unaligned campaign lost one chain");
+        const auto deadline = pending.front();
+        const auto stage = std::ranges::find(dispatches, *deadline.plot, &Dispatch::scene);
+        require(stage != std::ranges::end(dispatches), "The unaligned campaign queued an unexpected scene");
+        const auto [scene, article, successor, days, maxHours] = *stage;
+        const auto previousNews = game.state()->news->size();
+        const auto sequence = game.state()->worldSchedule->nextSequence;
+        advance(deadline.date);
+        require(game.state()->worldSchedule->events == pending && game.state()->missions == remaining &&
+                    game.state()->news->size() == previousNews && game.state()->worldSchedule->nextSequence == sequence,
+                "Unaligned campaign work dispatched at its exact deadline");
+
+        advance(deadline.date + 1);
+        const auto dispatched = ++seen[stage - dispatches];
+        const auto &state = *game.state();
+        const auto &next = state.worldSchedule->events;
+        pending.erase(pending.begin());
+        auto retained = next | std::views::filter([&](const auto &event) { return event.sequence < sequence; });
+        require(state.plotPhase == scene && std::ranges::equal(retained, pending),
+                "Unaligned campaign dispatch lost or reran a queued event");
+        if (scene == PlotScene{5, 2}) {
+            remaining = ordinary;
+            if (dispatched == 1) remaining.insert(remaining.end(), secondAssignments.begin(), secondAssignments.end());
+        }
+        require(state.missions == remaining && state.messages == checkpoint.messages && state.progress == checkpoint.progress &&
+                    state.account == checkpoint.account && state.campaignPrograms == checkpoint.campaignPrograms &&
+                    state.plotInfections == checkpoint.plotInfections,
+                "Unaligned campaign work changed awards, mail, programs, infections or the wrong assignment");
+
+        require(state.news->size() == previousNews + !article.empty(),
+                "Unaligned campaign work lost a bulletin or added one at launch");
+        if (!article.empty()) {
+            const auto &story = state.news->front();
+            const auto key = "org.hackerelite.base:" + std::string(article);
+            require(story.type == 0 && story.date == state.date &&
+                        story.headline == SessionNewsText{SessionText{producer, key + "-headline", {}}} &&
+                        story.details == SessionNewsText{SessionText{producer, key + "-details", {}}},
+                    "Unaligned campaign work selected the wrong bulletin or timestamp");
+        }
+        require(state.worldSchedule->nextSequence == sequence + (successor.act != 0),
+                "Unaligned campaign work scheduled the wrong number of successors");
+        if (successor.act) {
+            const auto event = std::ranges::find(next, sequence, &WorldEvent::sequence);
+            const auto earliest = state.date + days * 86400;
+            require(event != next.end() && event->plot == successor && event->date >= earliest &&
+                        event->date <= earliest + maxHours * 3600 && (event->date - earliest) % 3600 == 0,
+                    "Unaligned campaign work queued the wrong successor or deadline");
+        }
+        game.save(storage, content);
+        auto opened = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+        require(opened.state()->sameWorld(state), "Unaligned reports or deadlines changed on reopen");
+        game.publish(opened, content);
+    }
+    require(std::ranges::all_of(seen, [](unsigned count) { return count == 2; }) &&
+                std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }) &&
+                game.state()->worldSchedule->pendingPlots.empty(), "The unaligned campaign did not finish both report chains");
 }
 
 void verifyTimedTransmissionWithBypass(const ContentSet &content, const Resources::Reader &reader,

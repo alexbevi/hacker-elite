@@ -31,7 +31,9 @@ and [financial missions](evidence/financial-missions.md).
   retain both deposits and warning deadlines through the first award.
   [Repeated inquiry mail](evidence/ordinary-missions.md#repeated-inquiry-loss)
   covers cancellation and scheduled delivery during a Mail Settings visit.
-  New rows and remaining copies appear on reopening.
+  New rows and remaining copies appear on reopening. The [paired unaligned aftermath](evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
+  checks both warning chains through their last reports, including assignment
+  retirement and reopening between due batches.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

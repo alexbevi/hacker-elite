@@ -6057,6 +6057,14 @@ remaining deadlines at each save and reopen. The replay isolates the
 campaign events from ordinary world updates. For the tied statements it
 uses the two observed successor dates as a pair.
 
+`campaign-startup-contract` stages two warnings 30 seconds apart in an
+unaligned branch of the generated session. It uses the live world update and
+the regular save slots through both retrospectives. It checks the strict date
+boundary, both copies of each successor, the dated bulletins, and retirement of
+both sets of Darwin, Jury and ShinyHammer assignments. The branch defers
+ordinary scheduled work and clears pending recipient mail to isolate those
+campaign effects. It uses the standalone RNG.
+
 #### Act 5 retirement of repeated ARC assignments
 
 In Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`,
