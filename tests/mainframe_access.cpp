@@ -115,7 +115,7 @@ struct Fixture {
                 generatedSubnet ? 8 : generatedTerminalNote ? 10 :
                 mode == "lan-generated-radio-guarded" ? 23 : generatedRadio ? 22 : generatedLevelOne ? 3 : 1;
             if (generatedLevelTwo) {
-                constexpr std::array seeds{std::pair{"cross", 5u}, std::pair{"bridge", 2u},
+                constexpr std::array seeds{std::pair{"cross", 582u}, std::pair{"bridge", 179u},
                     std::pair{"guards", 32u}, std::pair{"remote", 33u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown level-two fixture");
@@ -2307,29 +2307,38 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         disableGeneratedLanLock(t, 11);
         back(10);
         enter({11});
-    } else if (f.name == "lan-generated-level-two-cross") {
-        enter({0, 1});
-        disableGeneratedLanLock(t, 2);
-        enter({2, 3, 4});
-        disableGeneratedLanLock(t, 5);
-        back(0);
-        enter({5, 6});
-    } else if (f.name == "lan-generated-level-two-bridge") {
-        enter({0, 1});
-        const auto frequency = frequencyNote(1, 3);
-        back(0);
-        enter({2});
-        transmit(3, frequency);
-        enter({5});
+    } else if (f.name == "lan-generated-level-two-cross" || f.name == "lan-generated-level-two-bridge") {
+        const bool parallel = f.name == "lan-generated-level-two-cross";
+        const unsigned section = parallel ? 7 : 0;
+        if (parallel) stagePath({13});
+        enter({section, section + 2});
+        disableGeneratedLanLock(t, section + 1);
+        back(section);
+        const auto bridge = section + 4;
+        const auto exit = section + 3;
+        enter({section + 1, bridge});
         openView();
-        node(6);
-        require(game.lanPath().back() == 5, "Bridge output lock began open");
+        node(exit);
+        require(game.lanPath().back() == bridge, "Bridge exit lock began open");
         t.click("lan_title");
         t.click("lan_enable_bridge");
-        require(network().find(4)->lock->enabled && !network().find(6)->lock->enabled &&
-                game.currentLanNode()->id == 5, "Bridge switch broke its direct route from the receiver");
+        require(network().find(section + 1)->lock->enabled && !network().find(exit)->lock->enabled &&
+                game.lanPath().size() == 1, "Bridge switch did not reset the closed approach");
         t.click("msgbox_close");
-        enter({6});
+        if (parallel) {
+            stagePath({13, 7});
+            enter({exit, 12});
+            disableGeneratedLanLock(t, 5);
+            back(13);
+            stagePath({0});
+            node(4);
+            require(game.lanPath().back() == 0, "Restricted exit accepted an unmatched subnet");
+            spoofSubnet(1);
+            back(0);
+            stagePath({4, 5});
+        } else {
+            stagePath({0, exit, 5, 8});
+        }
     } else if (f.name == "lan-generated-level-two-guards" || f.name == "lan-generated-level-two-remote") {
         const auto hub = network().links.back().to;
         const auto guards = network().find(main)->mainServerGuards;

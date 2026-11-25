@@ -493,7 +493,7 @@ local function lan_computer(company)
         return input, output or lock
     end
 
-    local function level_one()
+    local function level_one(choice)
         if choice == 0 then
             local input = node("hub", 146, 100, 1)
             local hub = node("hub", 10, 236, 1)
@@ -608,46 +608,48 @@ local function lan_computer(company)
         return input, second_lock
     end
 
+    local function rotate_node(system, pivot_x, pivot_y, turns)
+        for _ = 1, turns do
+            system.x, system.y = pivot_x - (system.y - pivot_y), pivot_y + (system.x - pivot_x)
+        end
+    end
+
+    local function place_section(generate, max_choice, x, y, turns)
+        local start = #nodes + 1
+        local entrance, output = generate(host.random(0, max_choice))
+        for index = start, #nodes do
+            local system = nodes[index]
+            rotate_node(system, 110, 200, turns or 0)
+            system.x, system.y = system.x + x, system.y + y - 100
+        end
+        return entrance, output
+    end
+
     local function level_two()
         if choice == 0 then
-            local input = node("hub", 120, 100, 1)
-            local entry_auth = node("authentication", 40, 180, 2, regular_password())
-            local entry_lock = node("lock", 40, 260, 2)
-            local terminal = node("terminal", 40, 340, 2, regular_password())
-            local exit_auth = node("authentication", 120, 340, 3, complex_password(words))
-            local exit_lock = node("lock", 200, 180, 3)
-            local server_hub = node("hub", 200, 260, 2)
-            local main = main_server(280, 260, 3)
-            auth_gate(entry_auth, entry_lock)
-            auth_gate(exit_auth, exit_lock)
-            link(input, entry_auth)
-            link(entry_auth, entry_lock)
-            link(entry_lock, terminal)
-            link(terminal, exit_auth)
-            link(input, exit_lock)
-            link(exit_lock, server_hub)
-            link(server_hub, main)
+            local left, left_exit = place_section(level_zero, 6, 40, 270)
+            local lock = node("lock", 300, 445, 3)
+            local main = main_server(375, 530, 3)
+            link(left_exit, lock)
+            link(lock, main)
+            local right, right_exit = place_section(level_one, 5, 470, 210)
+            local exit = nodes[right_exit + 1]
+            local control = node("authentication", exit.x + 90, exit.y + 55, 3, complex_password(words))
+            auth_gate(control, lock)
+            link(right_exit, control)
+            local input = node("hub", 275, 105, 1)
+            link(input, left)
+            link(input, right)
             return input
         elseif choice == 1 then
-            local input = node("hub", 70, 100, 1)
-            local terminal = node("terminal", 150, 100, 1, easy_password())
-            local transmitter = node("radio-transmitter", 70, 180, 2)
-            local receiver = node("radio-receiver", 230, 180, 3)
-            local first = node("lock", 230, 260, 2)
-            local bridge = node("isolation-bridge", 150, 260, 3)
-            local second = node("lock", 70, 260, 3)
-            local main = main_server(70, 340, 3)
-            set_receiver_frequency(receiver)
-            nodes[terminal + 1].terminal_radios = {receiver}
-            open_lock(first)
-            isolation_bridge(bridge, first, second)
-            link(input, terminal)
-            link(input, transmitter)
-            link(receiver, first)
-            link(receiver, bridge)
-            link(first, bridge)
-            link(bridge, second)
-            link(second, main)
+            local input, first_exit = place_section(level_one, 5, 40, 160)
+            local first_link = #links + 1
+            local second, second_exit = place_section(level_zero, 6, 445, 240, 3)
+            -- The temporary section's links are created again at the merge.
+            for _ = first_link, #links do host.random(0, 1023) end
+            local main = main_server(710, 355, 3)
+            link(first_exit, second)
+            link(second_exit, main)
             return input
         end
 
@@ -655,12 +657,7 @@ local function lan_computer(company)
                                    or {{15, 170}, {15, 455}, {550, 335}}
         local entrances, guards = {}, {}
         for i, origin in ipairs(origins) do
-            local start = #nodes + 1
-            local entrance, output = level_zero(host.random(0, 6))
-            for index = start, #nodes do
-                local system = nodes[index]
-                system.x, system.y = system.x + origin[1], system.y + origin[2] - 100
-            end
+            local entrance, output = place_section(level_zero, 6, origin[1], origin[2])
             local exit = nodes[output + 1]
             local guard = node("lock", exit.x + 42, exit.y + 44, 3)
             link(output, guard)
@@ -718,9 +715,7 @@ local function lan_computer(company)
 
     host.lan(address)
     for _, system in ipairs(nodes) do
-        for _ = 1, turns do
-            system.x, system.y = pivot_x - (system.y - pivot_y), pivot_y + (system.x - pivot_x)
-        end
+        rotate_node(system, pivot_x, pivot_y, turns)
         local node_password = (system.kind == "terminal" or system.kind == "modem") and system.password or ""
         host.lan_node(address, system.kind, system.x, system.y, system.visibility, system.threshold,
                       system.difficulty, node_password)

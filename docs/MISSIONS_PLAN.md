@@ -22,8 +22,11 @@ and [financial missions](evidence/financial-missions.md).
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
   matches all 72 recorded choice-3 graph requests and the next 386
-  through the last fixed service. Draw parity for choices 0 and 1 is open.
-  The next fork in this replay is the second Linux company-name request.
+  through the last fixed service. Two controlled captures match all
+  65 parallel and 50 serial graph draws for level-zero choice 5 and
+  level-one choice 1. The three replays reach the second Linux
+  company-name request. The nested level-one radio replays locate the
+  first different draws in the password and frequency sequences.
   The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
   identifies the affected file suffixes, bank account increments and social
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
@@ -281,8 +284,8 @@ Leaving one transmitter for another clears the old signal.
 work in authored topologies and the [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts).
 Multiple authored main servers retain independent guards, passwords and
 challenge progress after reopening.
-The level-two choices include wired and wireless routes and two layouts
-with three independently drawn guard sections.
+Level two composes lower-level sections into parallel, serial and
+three-guard routes.
 [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 share four original layouts with dial-up, bridge and multi-receiver routes.
 [New ordinary companies](evidence/ordinary-missions.md#ordinary-company-lan-population)

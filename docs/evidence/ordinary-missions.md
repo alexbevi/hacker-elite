@@ -3616,8 +3616,17 @@ clues and follows the wireless paths to the main-server gate.
 
 On the pinned Linux x86 revision `1792877132011:57ded7a6:3`,
 `LanGenerator::GenerateLAN_Level2Cluster` `0x0812cad0` draws one of four
-choices. The first combines parallel lower-level sections. The second
-joins two sections in series. Choices 2 and 3 share one branch. For each
+choices. Choice 0 draws a level-zero section, adds its exit lock and main
+server, and links them before drawing a level-one section. It adds an
+authentication node at the level-one exit to control the lock and connects
+both entrances to a new hub. Choice 1 draws level one first and level zero
+into a temporary cluster. It rotates the temporary section three quarter
+turns, then `LanCluster::Merge` at `0x081260b0` draws a fresh threshold
+through `AddLanLink` for each of its links. The main server and two joining
+links follow. macOS uses the same order at `0x100100e30` and redraws the
+temporary link thresholds in `0x1001034c0`.
+
+Choices 2 and 3 share one branch. For each
 of three sections it calls `GenerateLAN_Level0Cluster` at `0x0812a3b0`,
 adds a strength-3 guard lock and links the section exit to that guard.
 It then adds a hub and a main server guarded by all three locks. The hub
@@ -3631,22 +3640,25 @@ itself is always 500. `GenerateLANCluster` `0x0812d2f0` adds the router
 after construction and rotates the graph. Level two already owns its main
 server at that point.
 
-The base pack's first two choices are a cross-branch authentication route
-and a serial radio and bridge route. The other two use the shared
-three-section draw order with the bundled level-zero generators and
-original map arrangements. Each section has its own exit guard. When a
-section places a modem, its map position is reserved for subsequent
-sections until the topology is published. The
+The base pack composes its existing lower-level generators in original
+map arrangements. In choice 0 the server's lock is controlled from the
+other section. In choice 1 the sections form a single route and the
+temporary merge consumes one draw per level-zero link. Choices 2 and 3
+give each section its own exit guard. When a section places a modem, its
+map position is reserved until the topology is published. The
 [recorded opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
-checks the draw order for choice 3.
+checks choice 3 and two controlled choice 0 and 1 paths. The level-one
+radio variants have their own node and frequency sequences.
 
 `lan-factory-contract` checks all four choices, all rotations, company
 sizes 20 and 29, the main-server challenge and fresh-process inspection
 of a save with three guard references and a frequency note.
 `lan-generated-entry-contract` follows all four routes through Desktop
-starting after wired discovery. It exercises authentication, bridge and
-radio controls and uses LAN Force to open each of the three generated
-guards before entering the main-server gate.
+starting after wired discovery. The parallel route checks bridge,
+cross-branch authentication and subnet controls. The serial route checks
+bridge switching and traversal across the merged sections. The remaining
+routes use LAN Force to open each of three guards before entering the
+main-server gate.
 
 #### Multi-frequency terminal clues
 

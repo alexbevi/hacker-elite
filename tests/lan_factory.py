@@ -55,18 +55,6 @@ LEVEL_ONE_DIFFICULTIES = {
     3: (1, 1, 2, 2, 2, 2, 1, 2, 3), 4: (1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 3), 5: (1, 1, 2, 2, 2, 3),
 }
 LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
-LEVEL_TWO_LAYOUTS = {
-    0: ([(120, 100, "hub"), (40, 180, "authentication"), (40, 260, "lock"), (40, 340, "terminal"),
-         (120, 340, "authentication"), (200, 180, "lock"), (200, 260, "hub"), (280, 260, "main-server")],
-        [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7)], 7),
-    1: ([(70, 100, "hub"), (150, 100, "terminal"), (70, 180, "radio-transmitter"), (230, 180, "radio-receiver"),
-         (230, 260, "lock"), (150, 260, "isolation-bridge"), (70, 260, "lock"), (70, 340, "main-server")],
-        [(0, 1), (0, 2), (3, 4), (3, 5), (4, 5), (5, 6), (6, 7)], 7),
-}
-LEVEL_TWO_DIFFICULTIES = {
-    0: (1, 2, 2, 2, 3, 3, 2, 3), 1: (1, 1, 2, 3, 2, 3, 3, 3),
-}
-LEVEL_TWO_AUTH_LOCKS = {0: {1: 2, 4: 5}, 1: {}}
 # Grid coordinates and scan strengths for the original upper-tier layouts.
 UPPER_LAYOUTS = {
     0: ([(0, 0, "hub", 1), (0, 1, "authentication", 2), (0, 2, "lock", 2), (1, 2, "hub", 2),
@@ -127,15 +115,14 @@ def expected(case, before):
     nodes, aliases = [], []
     main_password = None
 
-    def section(level, choice, layout, edges, output, origin=(0, 100), grid=None):
+    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0, grid=None):
         nonlocal main_password
         first = len(nodes)
         local_nodes = []
         for index, (nx, ny, kind) in enumerate(layout):
             node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
-            open_lock = (level >= 3 and choice == 0 and index == 7) or (level, choice, index) in {(0, 3, 1), (0, 6, 0), (2, 1, 4)}
+            open_lock = (level >= 3 and choice == 0 and index == 7) or (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
             difficulty = (grid[index][3] if level >= 3 else
-                          LEVEL_TWO_DIFFICULTIES[choice][index] if level == 2 else
                           LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
                           2 if kind in {"authentication", "isolation-bridge", "modem"} or (kind == "lock" and not open_lock)
                           else 1)
@@ -151,7 +138,6 @@ def expected(case, before):
                 node["valid_subnets"] = [1, 2, 3]
             if kind == "authentication":
                 target = (UPPER_AUTH_LOCKS[choice][index] if level >= 3 else
-                          LEVEL_TWO_AUTH_LOCKS[choice][index] if level == 2 else
                           LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output)
                 node["authentication"] = dict(password=password(difficulty), difficulty=150, cypher_difficulty=180,
                                               password_level=10, cypher_level=10, locks=[target, None, None])
@@ -160,7 +146,7 @@ def expected(case, before):
             if kind == "lock":
                 node["lock_state"] = dict(enabled=not open_lock, auxiliary=False)
             if kind == "isolation-bridge":
-                node["isolation_locks"] = ([7, 9] if level >= 3 else [4, 6] if level == 2 else
+                node["isolation_locks"] = ([7, 9] if level >= 3 else
                                            [1, 3] if level == 1 else [0 if choice == 6 else 1, 2])
             if kind == "modem":
                 mx, my = placement([*occupied, (x, y), *((alias["x"], alias["y"]) for alias in aliases)])
@@ -186,9 +172,6 @@ def expected(case, before):
             else:
                 local_nodes[2]["terminal_radio"] = 3
                 local_nodes[7 + draw(0, 1)]["terminal_radio"] = 10
-        if level == 2 and choice == 1:
-            local_nodes[3]["receiver_frequency"] = (140 + draw(0, 39)) * 10 + draw(0, 9)
-            local_nodes[1]["terminal_radio"] = 3
         if level >= 3 and choice in {2, 3}:
             receiver_ids = [3, 6, 9] if choice == 2 else [9]
             reserved = set()
@@ -207,8 +190,13 @@ def expected(case, before):
         if output is None:
             output = draw(1, 4)
         for node in local_nodes:
-            node.update(id=first + node["id"], x=node["x"] + origin[0], y=node["y"] + origin[1] - 100)
-            for key in ("valid_subnets", "isolation_locks"):
+            dx, dy = node["x"] - 110, node["y"] - 200
+            rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
+            node.update(id=first + node["id"], x=origin[0] + 110 + rx, y=origin[1] + 100 + ry)
+            for key in ("terminal_radio", "terminal_dial_up"):
+                if key in node:
+                    node[key] += first
+            for key in ("valid_subnets", "isolation_locks", "terminal_radios"):
                 if key in node:
                     node[key] = [first + id for id in node[key]]
             if "authentication" in node:
@@ -219,40 +207,73 @@ def expected(case, before):
         nodes.extend(local_nodes)
         return first, first + output, [(first + a, first + b) for a, b in edges]
 
-    if level == 2 and choice >= 2:
+    def junction(kind, nx, ny, strength, **facts):
+        id = len(nodes)
+        nodes.append(dict(id=id, kind=kind, x=nx, y=ny, visibility=0,
+                          scan=dict(threshold=draw(0, 1023), difficulty=strength), **facts))
+        return id
+
+    def add_edge(edges, start, finish):
+        draw(0, 1023)
+        edges.append((start, finish))
+
+    def draw_section(level, origin, turns=0):
+        choice = draw(0, 6 if level == 0 else 5)
+        layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
+        return section(level, choice, *layouts[choice], origin=origin, turns=turns)
+
+    if (level, choice) == (2, 0):
+        left, left_exit, edges = draw_section(0, (40, 270))
+        guard = junction("lock", 300, 445, 3, lock_state=dict(enabled=True, auxiliary=False))
+        main_password = password(3)
+        output = junction("main-server", 375, 530, 3)
+        add_edge(edges, left_exit, guard)
+        add_edge(edges, guard, output)
+        right, right_exit, right_edges = draw_section(1, (470, 210))
+        edges.extend(right_edges)
+        end = nodes[right_exit]
+        credentials = dict(password=password(3), difficulty=150, cypher_difficulty=180,
+                           password_level=10, cypher_level=10, locks=[guard, None, None])
+        control = junction("authentication", end["x"] + 90, end["y"] + 55, 3, authentication=credentials)
+        add_edge(edges, right_exit, control)
+        entrance = junction("hub", 275, 105, 1)
+        add_edge(edges, entrance, left)
+        add_edge(edges, entrance, right)
+    elif (level, choice) == (2, 1):
+        entrance, first_exit, edges = draw_section(1, (40, 160))
+        second, second_exit, second_edges = draw_section(0, (445, 240), turns=3)
+        for _ in second_edges:
+            draw(0, 1023)
+        edges.extend(second_edges)
+        main_password = password(3)
+        output = junction("main-server", 710, 355, 3)
+        add_edge(edges, first_exit, second)
+        add_edge(edges, second_exit, output)
+    elif level == 2:
         origins = ([(60, 290), (340, 290), (620, 290)] if choice == 2 else
                    [(15, 170), (15, 455), (550, 335)])
         entrances, guards, edges = [], [], []
         for origin in origins:
-            part = draw(0, 6)
-            entrance, exit_id, part_edges = section(0, part, *LOCK_LAYOUTS[part], origin=origin)
+            entrance, exit_id, part_edges = draw_section(0, origin)
             entrances.append(entrance)
-            guard = len(nodes)
-            guards.append(guard)
             exit_node = nodes[exit_id]
-            nodes.append(dict(id=guard, kind="lock", x=exit_node["x"] + 42, y=exit_node["y"] + 44,
-                              visibility=0, lock_state=dict(enabled=True, auxiliary=False),
-                              scan=dict(threshold=draw(0, 1023), difficulty=3)))
-            draw(0, 1023)
-            edges.extend([*part_edges, (exit_id, guard)])
+            guard = junction("lock", exit_node["x"] + 42, exit_node["y"] + 44, 3,
+                             lock_state=dict(enabled=True, auxiliary=False))
+            guards.append(guard)
+            edges.extend(part_edges)
+            add_edge(edges, exit_id, guard)
         hx, hy = (460, 160) if choice == 2 else (355, 345)
-        entrance = len(nodes)
-        nodes.append(dict(id=entrance, kind="hub", x=hx, y=hy, visibility=0,
-                          scan=dict(threshold=draw(0, 1023), difficulty=1)))
+        entrance = junction("hub", hx, hy, 1)
         main_password = password(1)
-        output = len(nodes)
-        nodes.append(dict(id=output, kind="main-server", x=hx + 105, y=hy - 40,
-                          visibility=0, main_server_guards=guards,
-                          scan=dict(threshold=draw(0, 1023), difficulty=1)))
+        output = junction("main-server", hx + 105, hy - 40, 1, main_server_guards=guards)
         for endpoint in [*entrances, output]:
-            edges.append((entrance, endpoint))
-            draw(0, 1023)
+            add_edge(edges, entrance, endpoint)
     elif level >= 3:
         grid, edges, output = UPPER_LAYOUTS[choice]
         layout = [(40 + col * 90, 100 + row * 90, kind) for col, row, kind, _ in grid]
         entrance, output, edges = section(level, choice, layout, edges, output, grid=grid)
     else:
-        layouts = [LOCK_LAYOUTS, LEVEL_ONE_LAYOUTS, LEVEL_TWO_LAYOUTS][level]
+        layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
         entrance, output, edges = section(level, choice, *layouts[choice])
 
     router = len(nodes)

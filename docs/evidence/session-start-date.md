@@ -289,8 +289,32 @@ including the three section choices, rotation and 20 final link draws.
 The next 386 requests still match through the fixed-service constructors.
 The replay stops at the second company-name request at draw 1,797.
 This checks the bounds and consumption of the recorded path with the
-bundled graph generator. Choices 0 and 1 and the portable opening stream
-remain open.
+bundled graph generator.
+
+Two windowed macOS 1.6.9 runs forced level-two choices 0 and 1 at draw
+1,336. Each forced level-zero choice 5 and level-one choice 1 at the
+respective nested chooser, keeping the same raw stream for the remaining
+requests. The replay used the bundled generator and the same password
+and stock adapters.
+
+| Level-two choice | Graph draws matched | Final link draws | Next mismatch |
+| --- | ---: | ---: | ---: |
+| 0, parallel | 65 | 15 | 1,777 |
+| 1, serial | 50 | 12 | 1,752 |
+
+The serial run includes four temporary merge threshold draws at
+`0x100103932`. Both replays match the remaining fixed services and reach
+the second Linux company-name request. These cases use the same two
+lower-level variants in opposite orders.
+
+Two additional runs forced the radio sections instead, with level-one
+choice 3 in the parallel route and choice 4 in the serial route. At draw
+1,370 the parallel replay asks for an easy password for its extra
+terminal. macOS draws a whole-GHz frequency with bound 40 at
+`0x10010317b`. At draw 1,340 the serial replay asks for its terminal's
+easy password. macOS is generating the authentication node's regular
+password and draws from the 2,500-slot word pool at `0x100115408`.
+Both radio replays stop at their first different request.
 
 In the portable standalone run, the eight sites after the game site's
 company and computer follow the same constructor order as macOS.

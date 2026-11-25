@@ -121,8 +121,8 @@ and [test-selection policy](TESTING.md).
   gate traversal and link discovery in authored topologies. Multiple main
   servers keep separate guards, passwords and challenge progress. LAN Probe can
   finish on inaccessible nodes without captured link parameters. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
-  include cross-branch authentication, an isolation bridge and two layouts
-  that draw three lower-level sections with separate main-server guards.
+  compose lower-level sections with cross-branch authentication, a serial
+  merge, or three separate main-server guards.
   A terminal can display [up to three receiver frequencies](content/authentication.md#lan-radio)
   after password acceptance. A successful hop closes LAN View and presents the
   receiver status page, which reveals its body and note over two seconds. A

@@ -243,8 +243,8 @@ map the loader, status screen and fax note.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
 records the recovered frequency rule and the original level-one radio routes.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)
-records the four-way dispatch, the shared three-section branch, guard
-placement and password strengths.
+records the four-way dispatch, the serial merge thresholds, guard placement
+and password strengths.
 [Multi-frequency terminal clues](docs/evidence/ordinary-missions.md#multi-frequency-terminal-clues)
 maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)

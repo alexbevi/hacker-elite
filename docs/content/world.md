@@ -1036,9 +1036,11 @@ transmitter layout with a decoy receiver. Choice 4 uses an original two-hop
 layout with the second clue in one of two terminals behind a lock.
 Receivers in these layouts have distinct whole-GHz values and individual
 tenths. Choice 5 hides the modem number on an authenticated terminal.
-Level two has four choices. The first links two branches through
-cross-branch lock control. The second links a wireless segment to an isolation
-bridge. The third and fourth draw three level-zero sections. Each section's
+Level two has four choices. The first draws level zero before level one and
+links the two sections through cross-branch lock control. The second draws
+level one before level zero, rotates the second section and draws a fresh
+threshold for each of its links at the temporary merge. The third and fourth
+draw three level-zero sections. Each section's
 exit links to a guard lock. All three guards control the main server. The
 two choices place their sections differently and use the same draw order.
 Modem placement checks positions already picked by sections of the same
