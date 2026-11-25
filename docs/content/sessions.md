@@ -241,6 +241,8 @@ existing positive version retains its recorded date or its absence. Body
 by recovery. Earlier records leave this history unknown. The
 [offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
 
+### Campaign program delivery
+
 `plot-scene-v6` adds program delivery through the selected file-server factory.
 `delivery_server(company)` returns the address of a generated or existing
 running file server for a known company. The scene can also supply a known
@@ -260,6 +262,12 @@ File Server and File Copier can retrieve the program after save and reopen.
 Delivery uses the existing save fields. The base campaign uses it for the
 [Tracer assignment](#tracer-assignment).
 [File-server factory](world.md#selected-empty-file-servers)
+
+`plot-scene-offline-delivery-v1` requires `plot-scene-v41` and lets
+`delivery_server(company)` return an existing offline File Server. The
+selected factory still supplies the address. The server keeps its running
+state. The base pack uses this lookup for Tracer, Darwin and the Agent
+Directory delivery assignment.
 
 ### Special assignments
 
@@ -591,9 +599,9 @@ that offset after two days.
 ### Tracer assignment
 
 Act 4 scene 1 creates or reuses the Arunmor File Server and attempts to
-place the 3 Gq RevelationTracer 1.0 executable. If the executable cannot
-fit, the scene preserves the bank and continues with the account, assignment
-and deadlines.
+place the 3 Gq RevelationTracer 1.0 executable, even if the server is
+offline. If the executable cannot fit, the scene preserves the bank and
+continues with the account, assignment and deadlines.
 The mission links to ARC Internal Services and the delivery server in that
 order. Only the delivery server gets a code. An Arunmor ally receives the
 assignment and both grants immediately. Other players receive a board offer

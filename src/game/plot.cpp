@@ -399,6 +399,7 @@ struct PlotHosts {
     bool credentialedProgramDelivery = false;
     bool scenePersonAssignment = false;
     bool offlineDeliveryAccount = false;
+    bool offlineDeliveryServer = false;
     bool sceneLaunchPreparation = false;
     bool sceneFaithDispatch = false;
     bool calendarDate = false;
@@ -1459,7 +1460,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(captured.first.running, "Program delivery requires a running file server");
             return captured;
         };
-        hosts.push_back({"delivery_server", {String}, String, [&, deliveryServer](auto args) -> ScriptValue {
+        hosts.push_back({"delivery_server", {String}, String, [&, capturedDeliveryServer, deliveryServer](auto args) -> ScriptValue {
             active();
             const auto &company = std::get<std::string>(args[0]);
             candidate.randomSeed = random.state();
@@ -1467,7 +1468,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             candidate.hosts = std::move(result.state.hosts);
             candidate.companyWorld = std::move(result.state.companyWorld);
             random = SessionRandom(result.state.randomSeed);
-            require(deliveryServer(result.address).first.company == company, "Delivery server belongs to a different company");
+            const auto &server = (capabilities.offlineDeliveryServer ? capturedDeliveryServer(result.address)
+                                                                   : deliveryServer(result.address)).first;
+            require(server.company == company, "Delivery server belongs to a different company");
             return std::move(result.address);
         }});
         const auto sceneDeliveryBank = [&, capturedDeliveryServer, deliveryServer](std::string_view address) -> FileBank & {
@@ -2341,7 +2344,9 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
-                    .offlineDeliveryAccount = offlineDeliveryAccount, .sceneLaunchPreparation = sceneLaunchPreparation,
+                    .offlineDeliveryAccount = offlineDeliveryAccount,
+                    .offlineDeliveryServer = selected.requirements.contains("plot-scene-offline-delivery-v1"),
+                    .sceneLaunchPreparation = sceneLaunchPreparation,
                     .sceneFaithDispatch = sceneFaithDispatch,
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));

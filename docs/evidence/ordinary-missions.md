@@ -4155,6 +4155,26 @@ paths, the four letter draws, both deadlines, and access and reopening after
 Contact acceptance. The console fixture issues different terms and an offer
 from a replacement scene.
 
+#### Offline campaign File Servers
+
+The Linux factory `0x081572e0` and macOS factory `0x100139b70` return the
+result of the named computer lookup when it exists. Only a missing name
+enters allocation. The Linux callers for Tracer (`0x08148b50`), Darwin
+(`0x08147130`) and the Agent Directory (`0x0805df90`) use the returned
+server without testing its running flag. The macOS callers at
+`0x100126b10`, `0x100128580` and `0x100016450` do the same. Ghidra
+revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
+
+A windowed macOS 1.6.9 probe opened a copy of the Act 3 checkpoint,
+prepared an empty Arunmor File Server through the native factory and
+advanced the clock to the saved scene deadlines. The debugger stopped the
+server at entry to Act 4 scene 1. The Tracer factory reused that server,
+placed the program and wrote the account. The scene published the board
+offer with the existing server's link and code and queued both successors.
+Reload retained the stopped flag, file, account, offer and deadlines.
+Standalone exercises offline reuse for both board and direct Tracer
+delivery and for a replacement scene.
+
 #### macOS Tracer on a full File Server
 
 A windowed macOS 1.6.9 probe loaded the

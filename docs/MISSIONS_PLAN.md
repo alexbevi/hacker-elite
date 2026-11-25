@@ -372,6 +372,9 @@ verifies both recipients against competing descriptions in reopened mail.
 delivers Tracer directly to Arunmor allies and through the board for other
 players. The [full File Server check](evidence/ordinary-missions.md#macos-tracer-on-a-full-file-server)
 verifies that a placement failure still issues the mission and deadlines.
+The [offline File Server check](evidence/ordinary-missions.md#offline-campaign-file-servers)
+confirms that the campaign can place the program and issue the offer while
+the existing server is stopped.
 [Console installation](content/security.md#tracer-installation)
 records the run address, removes the visible copy when its slot qualifies,
 and reports the installation. [A matching reply](content/mail.md#tracer-confirmation)

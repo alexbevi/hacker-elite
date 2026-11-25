@@ -129,6 +129,8 @@ maps the automatic and installed launch paths and the timed gateway reset.
 maps the CPU lookup, version comparison and task retirement.
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
+[Offline campaign delivery](docs/evidence/ordinary-missions.md#offline-campaign-file-servers)
+uses the existing named server for Tracer, Darwin and the Agent Directory.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
 maps payment, both rating changes and completed objective IDs to selected campaign rules.
 [Campaign delivery objectives](docs/evidence/ordinary-missions.md#campaign-delivery-objectives)

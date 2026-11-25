@@ -2714,8 +2714,14 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     auto &fullBank = *fullHost->files;
     const auto capacity = static_cast<std::int32_t>(fullBank.memory().size());
     require(fullBank.insert({"Existing archive", 1, capacity}).has_value(), "Tracer fixture could not fill the delivery bank");
-    for (const auto &[faction, filled] : {std::pair{0, false}, {1, false}, {-1, false}, {0, true}, {1, true}}) {
-        auto candidate = filled ? fullServer : world;
+    enum class DeliveryBank { New, Full, Offline };
+    using enum DeliveryBank;
+    for (const auto &[faction, bank] : {std::pair{0, New}, {1, New}, {-1, New}, {0, Full}, {1, Full}, {0, Offline}, {1, Offline}}) {
+        auto candidate = bank == New ? world : bank == Full ? fullServer : preparedServer.state;
+        if (bank == Offline) {
+            auto &computers = candidate.companyWorld->computers;
+            std::ranges::find(computers, preparedServer.address, &SessionComputer::address)->running = false;
+        }
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
@@ -2729,12 +2735,15 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                     (offer != candidate.missionBoard->offers.end()) != direct && effects.playerGrants == direct,
                 "Tracer was sent to the wrong faction destination");
         const auto &mission = direct ? *assignment : offer->mission;
-        checkMission(candidate, mission, filled ? &fullBank : nullptr);
+        checkMission(candidate, mission, bank == Full ? &fullBank : nullptr);
         SessionRandom random(preparedServer.state.randomSeed);
         std::string login = "tempaaaa";
         for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
         const auto *account = candidate.findComputer(mission.links[1])->records.first("Name", login);
-        require(mission.links[1] == preparedServer.address && account && account->field("Security") && *account->field("Security") == "3" &&
+        require(mission.links[1] == preparedServer.address &&
+                    candidate.findComputer(mission.links[1])->running == (bank != Offline) &&
+                    candidate.companyWorld->computers.size() == preparedServer.state.companyWorld->computers.size() &&
+                    account && account->field("Security") && *account->field("Security") == "3" &&
                     mission.codes.front().value == userIdAccessCode(login, "tracer") &&
                     (std::ranges::find(candidate.links, mission.links[1]) != candidate.links.end()) == direct &&
                     (std::ranges::find(candidate.codes, mission.codes.front()) != candidate.codes.end()) == direct,

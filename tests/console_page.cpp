@@ -1392,7 +1392,8 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;
     (void)runPlotScene(content, captured, *captured.worldSchedule, {7, 9}, {});
-    require(!offline->running && offline->records.first("Name", "offline") && captured.speed == 2 &&
+    const auto *reused = captured.findComputer(address);
+    require(reused && !reused->running && reused->records.first("Name", "offline") && captured.speed == 2 &&
                 captured.findHost(address)->files->formatted() &&
                 captured.findHost(address)->files->atMemory(0)->data == FileData{"Offline program", 2, 3, 0, 0, 1.0f, 10},
             "The replacement could not equip an offline File Server or set campaign speed");
