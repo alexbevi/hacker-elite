@@ -154,9 +154,10 @@ Opening and boot completion reserve bounded canonical storage before views borro
 it, so checked births append without moving existing host/computer/actor owners.
 New security descriptions and authentication authority are prepared before commit.
 The public server can prepare a private world with an unregistered Player.
-The frontend advances it through registration and gateway setup. Accepting the
-form completes Player registration on that world. At the connected checkpoint,
-opening rebuilds authentication and security before publishing the first save.
+The first menu update runs the clock before admitting a world sweep. The
+frontend keeps the same world through Player registration and gateway setup.
+At the connected checkpoint, opening rebuilds authentication and security
+before publishing the first save.
 Selected caught-legal scheduling owns both native legal bits, event kinds, catalog
 reason keys, dates and request order. C++ supplies invocation-only event captures,
 immutable canonical payloads and validated private queue insertion. Warning copies

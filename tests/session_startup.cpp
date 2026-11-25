@@ -5610,6 +5610,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyComputerActivity(*shared->content, activity, failedActivity, failedInfection, shutdownOnly,
                                    declinedTransmission, failedTransmission, outbreak, failedOutbreak);
         }
+        if (scope == StartupScope::Campaign) {
+            constexpr std::uint32_t startedAt = 100;
+            const auto reader = shared->resources->reader();
+            for (const auto elapsed : {1000u, 1001u}) {
+                auto opening = prepareUnregisteredOpening(*shared->sessions, *shared->content,
+                    shared->defconMap, SessionRandom(12345), reader, startedAt);
+                const auto cutover = opening.state()->date;
+                require(opening.state()->worldNextUpdate < cutover && opening.state()->unregisteredOpening(),
+                        "Warm-up dispatched the first live sweep before the opening returned");
+                opening.updateOpeningMenus(startedAt + elapsed);
+                const auto firstLiveDate = cutover + (elapsed == 1001);
+                require(opening.state()->date == firstLiveDate && opening.state()->worldNextUpdate == firstLiveDate + 2 &&
+                            opening.state()->unregisteredOpening(),
+                        "The first menu sweep did not use its clock advance before registration");
+            }
+        }
         unsigned openingStarts = 0;
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)),
                           &SessionStorage::save, [&] { ++openingStarts; return SessionRandom(12345); });

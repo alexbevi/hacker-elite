@@ -103,8 +103,9 @@ and [financial missions](evidence/financial-missions.md).
   The [pre-registration updates](evidence/session-start-date.md#live-updates-before-retail-registration)
   identify the frame path and count its activity, file-bank and mission
   draws. The bundled clock and world gate match the first five live sweeps
-  in two retail runs. The private opening candidate runs its first due
-  sweep before registration. The [next live capture](evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
+  in two retail runs. In standalone interactive opening, the first menu
+  frame advances the clock before running the first due sweep. The
+  [next live capture](evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
   follows sweeps before registration and on the gateway picker, and
   replays the computer draws on synthetic banks. Standalone advances the
   same private world from the public server through registration and gateway

@@ -54,12 +54,14 @@ The saved seed is the xorshift state before the wrapped multiply/modulo mapping.
 The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up.
-The full opening with a pending Player bank checks the world gate at the
-final warm-up date and runs one due sweep. With the bundled initializer and
-ordered world construction, an interactive opening keeps the private world
-running from the public server through the remaining menus, including idle
-frames. `NEWAGENT` has an empty password and a pending bank until the form is
-accepted. Acceptance [registers the Player](#opening-player-registration),
+An interactive opening keeps the warm-up's world cursor until the first
+live menu update. That frame advances the selected clock and then checks the
+world gate, so a due callback sees the frame's game date. With the bundled
+initializer and ordered world construction, the private world stays live
+from the public server through the remaining menus, including idle frames.
+`NEWAGENT` has an empty password and a pending bank until the form is
+accepted. The frontend checks the live clock and world gate before
+[registering the Player](#opening-player-registration), which
 sets the registered rank and delivers the welcome mail and test mission at
 the current date. The world keeps its queue, banks and RNG across registration.
 The selected gateway replaces the localhost reservation when its checkpoint
@@ -69,6 +71,8 @@ world.
 A checkpoint restored after a restart prepares a world at connection if it
 has no saved world. Opening also prepares at connection when early preparation
 fails or the initializer uses the selected gateway location during setup.
+With no live menu frame, this path checks the world gate at the final warm-up
+date before opening the pending Player account.
 The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
 records the sweeps on both sides of registration. Loan interest sees an empty
 Player account list during warm-up and while bank registration is pending.

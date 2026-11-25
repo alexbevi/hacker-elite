@@ -251,9 +251,10 @@ and [test-selection policy](TESTING.md).
   computer activity](content/world.md#computer-activity) before mail and due
   events. The [mail sweep](content/mail.md#canonical-employer-routing)
   visits captured recipients in person-name tree order. Both starter gates run before the first save.
-  The full opening runs its first due sweep at the cutover date before
-  creating the Player account. Due loan interest advances its deadline with
-  an empty Player account list.
+  The first interactive menu update evaluates the clock before running the
+  first due sweep. An opening prepared at connection checks for a due sweep
+  at cutover before creating the Player account. While registration is
+  pending, due interest advances its deadline with an empty account list.
   The bundled interactive opening advances its private world from the public
   server through registration and gateway connection. Registration uses the
   carried date and RNG. Later sweeps can charge the registered Player's

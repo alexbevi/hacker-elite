@@ -3121,12 +3121,25 @@ sweeps were three game seconds apart.
 A local replay fed the captured dates, thresholds and wall-clock
 intervals to the bundled `session.clock` and `world.security` rules.
 They matched all ten sweep admissions, including the first admission
-without a clock advance. The private standalone candidate runs warm-up and
-one cutover sweep before registration when the selected world gate admits
-it and the Player bank is pending. [Interactive opening](../content/sessions.md#session-starting-date-and-world-warm-up)
-keeps that candidate alive from the public server through registration and
-gateway selection. The frontend publishes the first save after the connected
-checkpoint.
+without a clock advance.
+
+Read-only Ghidra checks of `Game::NewGame` at `0x0805b6f0` (Linux x86),
+`0x00413cf0` (Linux x86-64) and `0x100010b00` (macOS) found that all three
+return after the last cutoff comparison without another world update.
+The Linux x86 New Game menu callback `Script32` at `0x0805fce0` and the
+macOS callback at `0x100013d40` play the pickup sound and remove menu
+controls on return. The next world update comes through the live frame
+path described above. Revisions `1792877132011:57ded7a6:28`,
+`1792874149574:69fb315e:4` and `1792887617858:2b0e7620:81`, respectively.
+
+Standalone's interactive warm-up returns with the prior cursor. The first
+menu update advances the clock before evaluating the world gate. The
+campaign startup check holds the first update to 1,000 and 1,001 ms and
+checks the different first sweep dates with the bank still pending.
+An opening prepared directly at connection evaluates its first due sweep at
+cutover before registering the Player. The frontend publishes the first
+save after the connected checkpoint.
+[Interactive opening contract](../content/sessions.md#session-starting-date-and-world-warm-up)
 
 ##### World changes on both sides of registration
 

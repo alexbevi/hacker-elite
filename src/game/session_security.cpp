@@ -817,9 +817,6 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
     runWorldWarmup(*_content, state, sweep, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);
     }, _cancellation);
-    // The last calendar advance can leave a world sweep due before registration.
-    if (state.pendingPlayerBank && !state.obituary)
-        sweep();
     if (state.obituary) throw std::runtime_error("Opening world reached a terminal state");
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}

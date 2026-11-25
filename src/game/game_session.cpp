@@ -411,8 +411,11 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
         SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
         openingSecurity.warmUp(*state, *worldSource);
-        if (!state->unregisteredOpening())
+        if (!state->unregisteredOpening()) {
+            // An opening prepared at connection has no menu frame before registration.
+            if (state->pendingPlayerBank) openingSecurity.advanceOpening(*state, *worldSource);
             *state = completeOpeningRegistration(content, std::move(*state), *registeredRank, cancellation);
+        }
         if (selectedGateway)
             state->hosts.front().location = *selectedGateway;
     }
