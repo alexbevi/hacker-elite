@@ -1003,9 +1003,10 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
 
 void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                   const fs::path &base, const fs::path &font) {
-    enum class Installation { Dense, Sparse, Legacy, Failing };
+    enum class Installation { Dense, Sparse, LastFile, Legacy, Failing };
     for (const auto [mode, name] : {std::pair{Installation::Dense, "tracer"},
                                    std::pair{Installation::Sparse, "tracer-sparse"},
+                                   std::pair{Installation::LastFile, "tracer-last-file"},
                                    std::pair{Installation::Legacy, "tracer-legacy"},
                                    std::pair{Installation::Failing, "tracer-error"}}) {
         phase = name;
@@ -1024,7 +1025,15 @@ void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }
         const auto *copy = findConsoleFile(f.files(), "revelationtracer");
         require(copy, "The tracer executable is missing");
-        const auto tracerId = copy->id;
+        auto tracerId = copy->id;
+        if (mode == Installation::LastFile) {
+            const auto data = copy->data;
+            files(state).format();
+            files(state).acknowledgeDeletion();
+            const auto installed = files(state).insert(data);
+            require(installed.has_value(), "Could not place the tracer in the first slot");
+            tracerId = *installed;
+        }
         Page page(f, renderer);
         state.plotTracerAddress = Test::companyPublic;
         auto expected = state;
@@ -1052,10 +1061,13 @@ void tracerChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }
         require(rejected == (mode == Installation::Failing), "Tracer command had an unexpected outcome");
         if (mode != Installation::Failing) expected.plotTracerAddress = Test::companyInternal;
-        if (mode == Installation::Dense)
+        if (mode == Installation::Dense || mode == Installation::LastFile)
             require(files(expected).erase(tracerId), "Cannot prepare expected tracer removal");
         require(state.sameWorld(expected), "Tracer changed the wrong address, file slots or world state");
-        if (mode == Installation::Dense || mode == Installation::Sparse)
+        if (mode == Installation::LastFile)
+            require(files(state).formatted() && !files(state).find(tracerId),
+                    "Concealing the last file did not leave deletion pending");
+        if (mode == Installation::Dense || mode == Installation::Sparse || mode == Installation::LastFile)
             page.suffix({"Concealing the tracer...", "Tracer installed.", "The tracer is hidden from other users.",
                          "Monitoring traffic on port 666."});
         if (mode == Installation::Legacy) page.suffix({"Launching RevelationTracer.", "Program started."});

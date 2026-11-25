@@ -4330,11 +4330,21 @@ queues the same sequence and scans to the occupied count from
 `0x1000dfe40` before removal at `0x1000e07d0`. Ghidra revisions
 `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
 
+A windowed macOS probe opened the generated ARC Internal Services
+computer's Console page 8 and invoked the RUN continuation at
+`0x10004f130`. With the only copy in slot 1 and a hole in slot 0, the
+handler saved the ARC address, left the file in place and kept the pending
+deletion flag clear. With the only copy in slot 0, it saved the address,
+removed the file, freed its memory slots and set the flag. Native reload
+retained both the address and pending deletion. The debugger staged file
+placement and entered the continuation directly.
+
 The default rule uses `install_tracer` to record the address and request
 concealment. The console presents that outcome with authored English captions
 from `remote.console.tracer.*`. The focused console check exercises a dense
-bank, a skipped sparse slot, save and reopen, a replacement using the old
-address-only host, and a replacement failure after staging installation.
+bank, a skipped sparse slot, the last file's deletion flag across reopening,
+a replacement using the old address-only host and a replacement failure
+after staging installation.
 Body 103 captures the address for the [Act 4 claim](#tracer-outcomes).
 [Console program contract](../content/security.md#tracer-installation)
 

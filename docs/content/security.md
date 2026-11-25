@@ -1794,8 +1794,9 @@ render saved reports and support providers with the earlier bindings.
 `install_tracer() -> nil`. The bundled rule calls it for
 `revelationtracer`. It records the address, then looks for the exact title
 `RevelationTracer` in physical file slots below the current occupied-file
-count. The first match is erased, freeing its memory slots. An earlier
-hole can leave the executable outside the scan. Installation still records
+count. The first match is erased, freeing its memory slots. Removing the
+final file sets the bank's saved pending-deletion flag. An earlier hole
+can leave the executable outside the scan. Installation still records
 the address and reports success in that case. The host accepts one
 installation per execution. The console queues a one-second pause before
 its concealment status, followed by the installation, visibility and
