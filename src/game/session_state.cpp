@@ -44,6 +44,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress,
                         s.campaignPrograms, s.plotPhase, s.plotVictory, s.plotRecoveryGate,
                         s.campaignState, s.campaignVersionReport, s.additionalCampaignVersionReportEntries, s.plotAgents,
+                        s.plotAgentNames,
                         s.plotInfections, s.plotInfectionAttempts,
                         s.plotTracerAddress, s.personalMail, s.news);
     };
@@ -447,6 +448,9 @@ void SessionState::validate(const ContentSet &content) const {
         const auto *person = findPerson(id);
         require(validPlotRole(role) && person && person->agent);
     }
+    require(plotAgentNames.size() <= maxPlotRoles && (plotAgentNames.empty() || campaignPrograms));
+    for (const auto &[role, name] : plotAgentNames)
+        require(validPlotRole(role) && !name.empty() && text(name, 127));
     if (plotInfections) {
         require(campaignPrograms && plotInfections->size() <= maxWorldHosts);
         std::set<std::string_view> affected;

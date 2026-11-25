@@ -43,6 +43,7 @@ local function open_inquiry(date)
     if lead and second then
         host.remember_agent("opening-runner-up", second)
         host.remember_agent("opening-lead", lead)
+        host.remember_agent_name("opening-lead", lead)
         if host.agent_home_available(lead) then
             host.protect_agent_home(lead, inquiry_password, 50, 0)
             host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 1, 3)

@@ -1121,16 +1121,18 @@ at `0x08149760` builds a type-0 bulletin about the investigation into ARC and
 its control by Andromeda. It streams the saved lead's name directly from
 plot offset `+0x8c`. `Run_Act1Scene2` at `0x0814cd40` fills that field from
 the Person name at `+0x04`, which `Person::SetName` at `0x08164d70` writes.
-`PlotGenerator::Save` at `0x08144340` stores the field as a dynamic string.
-Earlier inquiry bulletins in scenes 3, 4 and 5 read Agent handles at `+0x260`
-after looking up the Person. The federal report performs no lookup.
+`PlotGenerator::Save` at `0x08144340` writes the field as a dynamic string.
+`PlotGenerator::Load` at `0x081446f0` restores it. Earlier inquiry bulletins in
+scenes 3, 4 and 5 read Agent handles at `+0x260` after looking up the Person.
 
 It publishes through `CompanyUplink::CreateNews` at `0x08103730` and schedules
 Act 4 scene 1 for the current date plus two days and one `RandomNumber(12)`
 hour draw. The [standalone rule](../content/sessions.md#federal-investigation-bulletin)
-uses the Person name behind the saved opening-lead ID. A historical save
-without the role receives a general report. The startup check uses distinct
-name and handle values and checks the bulletin, deadline and saved reopening.
+captures the real name at selection and retains it independently of the
+opening lead's Person ID. The startup check follows the inquiry and bulletin,
+exercises a retained name without an Agent ID, and checks the fallback for
+saves carrying only the ID. A save with neither value receives a general report.
+The record check verifies round-trip persistence for the name alone.
 
 #### macOS findings and federal investigation
 

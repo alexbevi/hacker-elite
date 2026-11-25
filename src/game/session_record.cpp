@@ -1496,6 +1496,11 @@ Json stateJson(const SessionState &state, unsigned version) {
         for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
         result["plot_agents"] = std::move(roles);
     }
+    if (!state.plotAgentNames.empty()) {
+        auto names = Json::array();
+        for (const auto &[role, name] : state.plotAgentNames) names.push_back({{"role", role}, {"name", name}});
+        result["plot_agent_names"] = std::move(names);
+    }
     if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
     if (state.plotInfectionAttempts) result["plot_infection_attempts"] = *state.plotInfectionAttempts;
     if (state.plotTracerAddress) result["plot_tracer_address"] = *state.plotTracerAddress;
@@ -1548,7 +1553,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 127 && value.contains("campaign_version_report") ? "campaign_version_report" : nullptr,
             version >= 131 && value.contains("campaign_version_report_extra_entries")
                 ? "campaign_version_report_extra_entries" : nullptr,
-            version >= 129 && value.contains("winning_code_mask") ? "winning_code_mask" : nullptr);
+            version >= 129 && value.contains("winning_code_mask") ? "winning_code_mask" : nullptr,
+            version >= 137 && value.contains("plot_agent_names") ? "plot_agent_names" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -1634,6 +1640,15 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         for (const auto &row : roles) {
             fields(row, {"role", "person"});
             require(result.plotAgents.emplace(boundedString(row.at("role"), 64), unsigned32(row.at("person"))).second);
+        }
+    }
+    if (version >= 137 && value.contains("plot_agent_names")) {
+        const auto &names = value.at("plot_agent_names");
+        require(names.is_array() && !names.empty() && names.size() <= maxPlotRoles);
+        for (const auto &row : names) {
+            fields(row, {"role", "name"});
+            require(result.plotAgentNames.emplace(boundedString(row.at("role"), 64),
+                                                  boundedString(row.at("name"), 127)).second);
         }
     }
     if (version >= 100 && value.contains("plot_infections")) {
@@ -2022,6 +2037,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
                 [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
             version = 136;
+        if (!value.plotAgentNames.empty()) version = 137;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2044,7 +2060,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 136))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 137))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

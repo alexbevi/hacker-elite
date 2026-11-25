@@ -141,6 +141,7 @@ personal computer, ownership and layout. The default Act 1
 scene 2 advances the phase, publishes a bulletin and ranks active Agents by
 raw Uplink score. Later visits in the Agent traversal take priority on ties.
 The scene saves the two IDs as `opening-lead` and `opening-runner-up`.
+It also saves the lead’s real name for the [federal bulletin](#federal-investigation-bulletin).
 The lead's home uses the existing password page and difficulty 50. It
 keeps a saved bank and supplies a zero-capacity bank when none was allocated.
 Scene 3 is scheduled for four days plus one hour draw from 0 through
@@ -643,13 +644,22 @@ through 11. The bulletin and successor publish in the same world update.
 
 `plot-scene-agent-name-news-v1` requires `plot-scene-v41` and adds
 `agent_name_news(type, headline_key, details_key, saved_role) -> boolean`.
-It looks up the saved role and captures the Person name in the `person`
-details argument. An unavailable name returns false without publishing.
-Runtime v442 adds the host.
+Runtime v442 adds the host. It can read the live Person name from a saved
+Agent role and pass it as the `person` details argument. An unavailable name
+returns false without publishing.
 
-Act 3 scene 4 uses the saved `opening-lead` name for its type-0 investigation
-bulletin. Historical saves without that role get a general report. Already
-published alias-based reports retain their original catalog key and argument.
+Runtime v466 adds `plot-agent-name-snapshot-v1`, which requires the news host
+and adds `remember_agent_name(role, index) -> nil`. It copies the selected
+Agent's real name into a saved role-to-name table. Body 137 stores up to 256
+`plot_agent_names` rows with unique roles and nonempty names of up to 127 UTF-8
+bytes. Names can persist independently of the Agent ID. With this feature,
+`agent_name_news` uses the saved name first, then falls back to the live
+Person name for older saves.
+
+Act 1 scene 2 captures the name for `opening-lead`. Act 3 scene 4 uses it for
+the type-0 federal investigation bulletin. A save with neither a name nor a
+known lead gets the general report. Already published alias-based reports
+retain their original catalog key and argument.
 Both paths draw one hour from 0 through 11 and schedule Act 4 scene 1 for
 that offset after two days. Each saved findings or investigation deadline
 publishes its own bulletin and successor, including equal-date findings.
@@ -2346,7 +2356,9 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 136. Body 136 retains a
+conversion accepts bodies 1 through 137. Body 137 stores
+[campaign Agent names captured at selection](#federal-investigation-bulletin).
+Body 136 retains a
 [File Server completion target on special assignments](#special-assignments).
 Body 135 retains
 [LAN File Server nodes without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page).

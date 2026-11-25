@@ -386,6 +386,7 @@ struct PlotHosts {
     bool inspectAgentHome = false;
     bool agentNews = false;
     bool agentNameNews = false;
+    bool snapshotAgentNames = false;
     bool inquiryLogs = false;
     bool agentPersonalAddress = false;
     bool agentPersonalDelivery = false;
@@ -1978,10 +1979,28 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     }
     if (capabilities.agentNameNews) {
         hosts.push_back({"agent_name_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
+            if (capabilities.snapshotAgentNames) {
+                const auto name = candidate.plotAgentNames.find(plotRole(args[3]));
+                if (name != candidate.plotAgentNames.end()) {
+                    appendNews(args, {{"person", name->second}});
+                    return true;
+                }
+            }
             const auto *person = rolePerson(args[3]);
             if (!person || person->name.empty()) return false;
             appendNews(args, {{"person", person->name}});
             return true;
+        }});
+    }
+    if (capabilities.snapshotAgentNames) {
+        hosts.push_back({"remember_agent_name", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto &role = plotRole(args[0]);
+            const auto &person = agent(args[1]);
+            require(candidate.campaignPrograms.has_value(), "Plot state is unavailable");
+            require(candidate.plotAgentNames.contains(role) || candidate.plotAgentNames.size() < maxPlotRoles,
+                    "Plot Agent name table is full");
+            candidate.plotAgentNames.insert_or_assign(role, person.name);
+            return {};
         }});
     }
     if (capabilities.inquiryLogs) {
@@ -2470,6 +2489,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readSettlementContact = sceneLaunchPreparation && selected.requirements.contains("special-assignment-contact-v1"),
                     .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
                     .agentNameNews = selected.requirements.contains("plot-scene-agent-name-news-v1"),
+                    .snapshotAgentNames = selected.requirements.contains("plot-agent-name-snapshot-v1"),
                     .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),

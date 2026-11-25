@@ -2355,6 +2355,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         _state->plotVictory.swap(d.after->plotVictory);
         _state->plotRecoveryGate = d.after->plotRecoveryGate;
         _state->plotAgents.swap(d.after->plotAgents);
+        _state->plotAgentNames.swap(d.after->plotAgentNames);
         _state->plotInfections.swap(d.after->plotInfections);
         _state->plotInfectionAttempts = d.after->plotInfectionAttempts;
         _state->plotTracerAddress.swap(d.after->plotTracerAddress);

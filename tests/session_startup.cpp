@@ -3297,27 +3297,38 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     require(lead && lead->agent && lead->name != lead->agent->handle,
             "The investigation fixture needs distinct names for the lead Agent");
     const auto name = lead->name;
-    const auto bulletin = [&](const SessionNews &story, bool savedLead) {
+    const auto bulletin = [&](const SessionNews &story, std::string_view savedName) {
         const auto *headline = std::get_if<SessionText>(&story.headline);
         const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
         if (story.type != 0 || story.date != before.date || !headline || !details ||
             headline->key != "org.hackerelite.base:plot.arc-investigation.headline") return false;
-        return savedLead ? details->key == "org.hackerelite.base:plot.arc-investigation.named-details" &&
-            details->arguments == MessageArguments{{"person", name}} :
+        return !savedName.empty() ? details->key == "org.hackerelite.base:plot.arc-investigation.named-details" &&
+            details->arguments == MessageArguments{{"person", std::string(savedName)}} :
             details->key == "org.hackerelite.base:plot.arc-investigation.generic-details" && details->arguments.empty();
     };
     SessionRandom random(before.randomSeed);
     const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
-    for (const bool savedLead : {true, false}) {
+    constexpr std::string_view recordedName = "Name at selection";
+    enum class LeadState { SavedName, NameOnly, LegacyRole, Unknown };
+    for (const auto input : {LeadState::SavedName, LeadState::NameOnly, LeadState::LegacyRole, LeadState::Unknown}) {
         auto candidate = before;
-        if (!savedLead) candidate.plotAgents.erase("opening-lead");
+        std::string_view expectedName;
+        if (input == LeadState::NameOnly || input == LeadState::Unknown)
+            candidate.plotAgents.erase("opening-lead");
+        if (input == LeadState::SavedName || input == LeadState::NameOnly) {
+            candidate.plotAgentNames.insert_or_assign("opening-lead", recordedName);
+            expectedName = recordedName;
+        } else {
+            candidate.plotAgentNames.erase("opening-lead");
+            if (input == LeadState::LegacyRole) expectedName = name;
+        }
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {3, 4}, {});
         require(candidate.plotPhase == PlotScene{3, 4} && candidate.news->size() == before.news->size() + 1 &&
-                    bulletin(candidate.news->front(), savedLead) && candidate.randomSeed == random.state() &&
+                    bulletin(candidate.news->front(), expectedName) && candidate.randomSeed == random.state() &&
                     schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 1} && event.date == nextDate && event.sequence == sequence;
                     }),
@@ -3327,7 +3338,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     require(world.sameWorld(before), "The ARC investigation published before commit");
     game.commitSecurity(staged);
     require(world.plotPhase == PlotScene{3, 4} && world.hasCampaignVersionReport() &&
-                std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, true); }) &&
+                std::ranges::any_of(*world.news, [&](const auto &story) { return bulletin(story, name); }) &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {4, 1}).date >= world.date,
             "Scheduled ARC investigation lost the saved name, report unlock or Act 4 deadline");
     game.save(storage, content);
@@ -5754,6 +5765,9 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     const auto roles = leadState.plotAgents;
     require(roles.at("opening-lead") != roles.at("opening-runner-up"), "The inquiry reused one Agent for both roles");
     const auto *lead = leadState.findPerson(roles.at("opening-lead"));
+    require(lead && leadState.plotAgentNames.size() == 1 &&
+                leadState.plotAgentNames.at("opening-lead") == lead->name,
+            "The inquiry did not preserve the selected lead's real name");
     const auto *computer = lead ? leadState.findComputer(lead->localHost) : nullptr;
     require(computer && computer->layout == ComputerLayout::PlotPersonal && computer->passwordChallenge && leadState.news &&
                 computer->passwordChallenge->difficulty == 50 &&
