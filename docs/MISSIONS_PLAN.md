@@ -76,8 +76,10 @@ and [financial missions](evidence/financial-missions.md).
   deadlines. The [security replay](evidence/session-start-date.md#security-checks-around-registration)
   matches all nine sweeps and their successor deadlines. The [continuous standalone comparison](evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
   measures both scheduler modes through the menu sweeps, first save and
-  reopen. A matched-input replay carrying the live retail stream from HUD
-  setup through registration remains open.
+  reopen. The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
+  carries the same retail draw stream through warm-up, registration and
+  nine live sweeps. It matches all 200 callback boundaries and deadlines,
+  then saves and reopens the resulting standalone world.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

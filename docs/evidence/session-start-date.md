@@ -2923,11 +2923,47 @@ account with a 3,000-credit balance and loan, one welcome message and
 one assignment. First save and reopen preserved the complete world and
 the draw cursor, including the 27 default or 31 one-pass board offers.
 
-This comparison records the uninterrupted default and one-pass
-standalone baselines against the windowed retail trace through sweep 9.
 Both runs use the standalone construction rules and RNG throughout.
-A matched-input replay through the live HUD warm-up and registration
-remains open.
+The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
+checks those same opening boundaries with the macOS draws and inputs.
+
+##### Carrying the HUD-enabled retail stream through registration
+
+A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw
+cursors at all 31 warm-up sweeps in the world update at `0x10014be20`
+and all 162 dispatches through the scheduler at `0x1001427f0`. Its
+86,476 draw records through New Game return match the prefix of the
+[nine-sweep live capture](#world-changes-on-both-sides-of-registration)
+byte for byte, including call sites, bounds and raw results. Ghidra
+revision `1792887617858:2b0e7620:3`.
+
+One private standalone world replayed that stream through
+`prepareUnregisteredOpening`, the live menu sweeps, registration after
+sweep 7 and gateway selection after sweep 9. The replay retained the
+earlier diagnostic projections for authored LAN draw spans and macOS
+constructor, traversal and arithmetic differences. It supplied the
+captured warm-up dates and the macOS single-pass limit. The diagnostic
+consumed the three HUD-only draws before warm-up and checked every
+map call site and bound in the 825-draw gap after sweep 1 and the
+1,246-draw gap after registration.
+
+The replay matched the draw cursors at sweep admission, scheduler entry
+and scheduler return for all 31 warm-up and nine live sweeps. All 200
+callbacks matched kind, order, absolute deadline and entry and return
+cursors. The live sweep dates in the candidate retain the warm-up
+capture's clock and are four seconds later than the separate live trace.
+Both advance three game seconds between live sweeps. The ordered queue
+of 11 kinds and deadlines matched at New Game return, after every live
+sweep and immediately after registration.
+
+Registration consumed draw 92,278. The captured increment of 758,321
+added to the opening Player-bank cursor of 24,052 and produced account
+782,373 in the replay, with a 3,000-credit balance and loan. Each run
+reported one welcome message and one test assignment after registration.
+The standalone world reached draw 95,062 after sweep 9. Gateway selection,
+first save and reopen preserved that cursor. The generation-1 reopen
+matched the complete standalone world. The retail comparisons cover
+stream and scheduler boundaries, queue entries and registration counts.
 
 ##### Loan interest on the gateway picker
 
