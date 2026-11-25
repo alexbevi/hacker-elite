@@ -418,7 +418,7 @@ local function issue_jury(date)
             host.campaign_state_set("jury-bank-" .. chunk, host.scene_address_chunk(bank, chunk))
         end
         local jury = "org.hackerelite.base:plot.jury."
-        host.assign_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
+        host.assign_repeatable_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
             jury .. "assignment", jury .. "briefing", person, bank)
     else
         reduce_faith("jury-resolved")

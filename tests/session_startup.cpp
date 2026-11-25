@@ -1956,8 +1956,10 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const auto missionFor = [](const SessionState &state) {
         return std::ranges::find(state.missions, std::optional<std::uint32_t>{7}, &SessionMission::specialMission);
     };
-    const auto checkAssignment = [&](const SessionState &state, PersonId id, std::string_view address) {
-        const auto mission = missionFor(state);
+    const auto checkAssignment = [&](const SessionState &state, PersonId id, std::string_view address, std::uint32_t previous = 0) {
+        const auto mission = std::ranges::find_if(state.missions, [&](const auto &row) {
+            return row.specialMission == 7 && row.id != previous;
+        });
         const auto &person = *state.findPerson(id);
         const auto &bank = *state.findComputer(address);
         std::string savedBank;
@@ -1978,6 +1980,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                     savedBank == bank.address &&
                     state.campaignState.get(baseCampaignOwner, "jury-resolved").value_or(0) == 0,
                 "The jury assignment lost its target, briefing, access or saved evidence");
+        return *mission;
     };
     for (const auto [faction, faith, expected] : {std::tuple{0, 0.5f, 0.2f}, std::tuple{1, 2.5f, 1.5f}}) {
         auto candidate = world;
@@ -2015,10 +2018,47 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
     auto direct = world;
     const auto schedule = run(direct);
-    checkAssignment(direct, person, bank);
+    const auto firstAssignment = checkAssignment(direct, person, bank);
     require(direct.randomSeed == random.state() && hasDeadline(schedule, 3, next, sequence) &&
                 schedule.pendingPlots == world.worldSchedule->pendingPlots,
             "The ARC jury assignment changed index order, draws or the common successor");
+
+    direct.worldSchedule = schedule;
+    direct.worldSchedule->insertPlotScene(direct.date, {4, 8});
+    auto paired = decodeSessionRecord(encodeSessionRecord(direct, content), direct.profile, content);
+    ++paired.date;
+    const auto repeatSequence = paired.worldSchedule->nextSequence;
+    const auto repeatPerson = people[random.draw(0, static_cast<int>(people.size()) - 1)];
+    const auto &repeatBank = banks[random.draw(0, static_cast<int>(banks.size()) - 1)];
+    const auto repeatDeadline = paired.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    paired.worldSchedule = run(paired);
+    const auto secondAssignment = checkAssignment(paired, repeatPerson, repeatBank, firstAssignment.id);
+    require(secondAssignment.links != firstAssignment.links && paired.missions.size() == direct.missions.size() + 1 &&
+                std::ranges::find(paired.missions, firstAssignment) != paired.missions.end() &&
+                paired.randomSeed == random.state() && hasDeadline(*paired.worldSchedule, 3, next, sequence) &&
+                hasDeadline(*paired.worldSchedule, 3, repeatDeadline, repeatSequence),
+            "The second jury issue replaced the first grant or deadline");
+
+    auto claimWorld = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);
+    require(claimWorld.sameWorld(paired), "The paired jury assignments or deadlines changed on reopen");
+    std::ranges::find(claimWorld.companyWorld->computers, repeatBank, &SessionComputer::address)->logs.emplace();
+    const SessionDraft claim{firstAssignment.contact, "Bank evidence", formatSessionText(content, "en", firstAssignment.description), {}};
+    claimWorld.news->push_back({claimWorld.date, 2, claimWorld.findPerson(person)->name, bank, "Earlier arrest"});
+    require(runPlotReply(content, claimWorld, claim.to, claim).handled &&
+                claimWorld.messages.back().subject.key == "org.hackerelite.base:plot.jury.retry" &&
+                claimWorld.account == paired.account && claimWorld.missions == paired.missions,
+            "The first jury selection still qualified after the second assignment");
+    claimWorld.news->push_back({claimWorld.date, 2, claimWorld.findPerson(repeatPerson)->name, repeatBank, "Latest arrest"});
+    require(runPlotReply(content, claimWorld, claim.to, claim).handled &&
+                claimWorld.account.balance == paired.account.balance + firstAssignment.payment &&
+                claimWorld.progress->completedObjectives.contains(7) &&
+                std::ranges::find(claimWorld.missions, firstAssignment) == claimWorld.missions.end() &&
+                std::ranges::find(claimWorld.missions, secondAssignment) != claimWorld.missions.end() &&
+                std::ranges::count(claimWorld.worldSchedule->events, std::optional{PlotScene{4, 11}}, &WorldEvent::plot) == 1,
+            "The latest jury selection did not settle just the first assignment and queue one bulletin");
+    auto award = decodeSessionRecord(encodeSessionRecord(claimWorld, content), claimWorld.profile, content);
+    require(runPlotReply(content, award, claim.to, claim).handled && award.sameWorld(claimWorld),
+            "A repeated jury claim changed the award or consumed the remaining assignment");
 
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, world.findPerson(person)->localHost, &SessionComputer::address)->name =

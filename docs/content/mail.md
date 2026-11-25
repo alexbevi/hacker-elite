@@ -1099,8 +1099,8 @@ description or current English catalog description in a reply to
 `internal@ARC.net`. Darwin has priority if both descriptions appear. The
 handler consumes a resolved claim without checking the evidence again.
 
-The base rule resolves the saved person, personal computer and bank. Missing
-facts produce the compatibility notice. It reads visible physical slots in the
+The base rule resolves the latest saved person, personal computer and bank.
+Missing facts produce the compatibility notice. It reads visible physical slots in the
 bank computer's log, in order. For each type-2 connection with nonzero
 suspicion it traces the source at skill 10 using the entry's date. The first
 trace that reaches the person's home clears suspicion in that bank slot and
@@ -1114,9 +1114,10 @@ it sends one of two retries. A trace reaching a different address receives
 the wrong-person reply. An unresolved trace or absent incident receives the
 insufficient-evidence reply.
 
-The success notice precedes settlement of any active assignment at its saved
-payment and difficulty. Uplink score rises and Neuromancer score falls. The
-rule sets `jury-resolved`, lowers known Faith by 1.0 with a 0.2 minimum, and
+The success notice precedes settlement of the first active assignment at its
+saved payment and difficulty. Any later Jury assignment stays in the list.
+Uplink score rises and Neuromancer score falls. The rule sets
+`jury-resolved`, lowers known Faith by 1.0 with a 0.2 minimum, and
 queues scene 11 after 2 to 7 drawn hours. The confirmation and progression
 also run when there is no assignment to pay.
 

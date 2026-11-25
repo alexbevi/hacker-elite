@@ -912,19 +912,25 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     effects.playerGrants = true;
                 };
                 if (capabilities.scenePersonAssignment) {
-                    hosts.push_back({"assign_special_person_at", {Integer, Integer, Integer, String, String, String,
-                            String, Integer, String}, Nil,
-                            [&, newSpecial, giveSpecialWithAccess](auto args) -> ScriptValue {
+                    const auto assignPerson = [&, newSpecial, giveSpecialWithAccess](auto args, AssignmentMode mode) -> ScriptValue {
                         const auto &person = scenePerson(args[7]);
                         const auto *home = sceneHome(person);
                         const auto *site = candidate.findComputer(grantAddress(args[8]));
                         require(home && site && site->address != home->address, "Special assignment requires two captured sites");
                         auto mission = newSpecial(args, {}, {{"person", person.name}, {"home", home->address},
-                                                            {"computer", site->name}, {"target", site->address}});
+                                                            {"computer", site->name}, {"target", site->address}}, mode);
                         mission.links = {site->address, home->address};
                         giveSpecialWithAccess(std::move(mission));
                         return {};
-                    }});
+                    };
+                    const std::vector<ScriptKind> personArguments{Integer, Integer, Integer, String, String,
+                        String, String, Integer, String};
+                    hosts.push_back({"assign_special_person_at", personArguments, Nil,
+                            [assignPerson](auto args) { return assignPerson(args, AssignmentMode::Unique); }});
+                    if (capabilities.sceneLaunchPreparation && capabilities.repeatablePlayerAssignment) {
+                        hosts.push_back({"assign_repeatable_special_person_at", personArguments, Nil,
+                                [assignPerson](auto args) { return assignPerson(args, AssignmentMode::RepeatableAssignment); }});
+                    }
                 }
                 const auto assignDelivery = [&, newSpecial, deliveryAccount, giveSpecialWithAccess](
                         auto args, bool credentials, AssignmentMode mode = AssignmentMode::Unique) {

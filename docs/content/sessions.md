@@ -763,8 +763,9 @@ The direct assignment pays 20,000 credits at difficulty 10 and grants links
 to the bank and home, in that order. It grants no access codes. The base
 provider stores the selected person ID as `jury-target` and the bank's raw
 address bytes as `jury-bank-1` through `jury-bank-4` under
-`org.hackerelite.base`. These retain the selected evidence
-independently of the assignment for the [reply](mail.md#arcs-jury-reply).
+`org.hackerelite.base`. Each successful dispatch appends an assignment
+with its own briefing, links and scene 3 deadline. The saved evidence
+points to the latest selection for the [reply](mail.md#arcs-jury-reply).
 
 For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
 known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
@@ -784,7 +785,13 @@ director as type-0 news. It draws no successor. The separate [scene 3 deadline](
 | `create_scene_public_bank(company)` | Create and return the address of a bank through the selected public bank factory. |
 | `assign_special_person_at(id, difficulty, payment, contact, employer_key, description_key, briefing_key, person, address)` | Give a direct objective linking the specified site and the person's home with no codes. The briefing receives `person`, `home`, `computer`, `target` and `contact`. |
 
+Runtime v458 adds `assign_repeatable_special_person_at` for `plot-scene-v41`
+with `repeatable-special-v1`. It takes the same arguments as
+`assign_special_person_at` and can append an assignment for an already
+assigned or completed objective. A matching board offer still blocks issuance.
+
 [Native assignment and faction split](../evidence/ordinary-missions.md#arc-jury-assignment)
+[Paired Jury assignments](../evidence/ordinary-missions.md#paired-jury-assignments)
 
 ### Arunmor's Revelation research assignment
 

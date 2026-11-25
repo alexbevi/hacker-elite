@@ -176,6 +176,8 @@ end}''')
                          'arguments': dict.fromkeys(('source', 'computer', 'target', 'contact'), 'string')},
             'player-briefing': {'format': 'icu-mf1', 'text': '{player}, contact {contact}.',
                                 'arguments': dict.fromkeys(('player', 'contact'), 'string')},
+            'person-briefing': {'format': 'icu-mf1', 'text': 'Follow {person} at {home} to {computer} ({target}). Contact {contact}.',
+                                'arguments': dict.fromkeys(('person', 'home', 'computer', 'target', 'contact'), 'string')},
             'credential-briefing': {'format': 'icu-mf1', 'text': 'Use {login} and {password} at {address}. Contact {contact}.',
                                     'arguments': dict.fromkeys(('address', 'login', 'password', 'contact'), 'string')},
             'data-briefing': {'format': 'icu-mf1', 'text': 'Collect the file at {computer} ({target}) and deliver to {source_computer} ({source}) as {login} with {password}. Contact {contact}.',
@@ -217,7 +219,13 @@ end}''')
         return nil
     end
     local server = host.delivery_server("Fixture Company")
-    if scene == 12 then
+    if scene == 13 then
+        local field = "org.example.flow:"
+        host.assign_special_person_at(22, 5, 600, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "person-briefing", 1, "10.20.30.41")
+        host.assign_repeatable_special_person_at(22, 6, 750, "internal@Fixture.net",
+            field .. "sender", field .. "subject", field .. "person-briefing", 1, server)
+    elseif scene == 12 then
         local field = "org.example.flow:"
         host.assign_special_delivery_with_credentials(19, 5, 600, "internal@Fixture.net",
             "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "field-test")

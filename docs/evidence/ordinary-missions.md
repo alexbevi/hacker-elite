@@ -5298,6 +5298,35 @@ a valid in-game author to the fixture records for the next breach
 check. The scheduler then dispatched the saved type-0 bulletin at
 `0x100121240`.
 
+#### Paired Jury assignments
+
+Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`
+runs the ARC factory on each scene 8 dispatch at `0x0814a600`.
+`GenerateMission_SaveItForTheJury` (`0x08146c60`) overwrites the
+selected name and bank at `PlotGenerator+0x19a` and `+0x21a`. The
+scene hands the assignment to the agent. The reply at `0x0814ed30` reads
+those fields before calling `PlayerCompletesSpecialMission(this, 7)`.
+The macOS `/macOS/Uplink` revision `1792887617858:2b0e7620:81` uses
+the same sequence at `0x100120d90`, `0x100128cd0` and `0x1001241e0`,
+with selection fields at `+0x19e` and `+0x21e`.
+
+A windowed macOS retail 1.6.9 run started from the saved paired Darwin
+deadlines, dispatched them and both ensuing Leader deadlines, then set
+the faction to ARC for the two Jury deadlines. Each Jury dispatch preserved
+the earlier assignment and added its own bank and home links, plus a scene 3
+deadline four days and 0 to 11 drawn hours after dispatch. The two link
+pairs differed and survived a save and reopen. The probe cleared the latest
+bank's logs and staged type-2 arrest stories. The earlier person and bank
+produced a retry. The latest pair paid 20,000 credits, removed the first
+assignment, reduced Faith and queued one scene 11 bulletin. Both scene 3
+deadlines remained. Repeating the claim after reopening preserved the
+second assignment, award and bulletin. The window measured 923 × 717
+on a 1792 × 1120 display.
+
+The base `world.plot-scene` provider appends through
+`assign_repeatable_special_person_at`. The existing `world.plot-reply`
+provider reads the latest campaign fields and settles the first match.
+
 <a id="arc-infiltration-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene3`
 `0x0814aa20` calls `GenerateMission_ARCInfiltration` `0x08147ce0`.

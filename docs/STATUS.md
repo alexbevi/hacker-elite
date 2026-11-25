@@ -330,10 +330,12 @@ and [test-selection policy](TESTING.md).
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,
   and scene 14 can expire an unaccepted offer. Both paths can queue the
   scene 5 arrest bulletin. [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
-  saves the target and bank for ARC's next assignment. Other factions reduce
-  Faith and queue the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
-  settles objective 7 on a matching trace or arrest. Scene 11 publishes the
-  report from either branch. [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
+  saves the target and bank for ARC's next assignment. Repeat dispatches
+  keep both briefings and deadlines. Other factions reduce Faith and queue
+  the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
+  checks the latest target and bank and settles the first assignment on a
+  matching trace or arrest. Scene 11 publishes the report from either branch.
+  [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
   deposits the nine encrypted Revelation files in the ARC LAN and issues
   Arunmor's research assignment with the saved File Server account. Repeated
   Leader and Infiltration dispatches each keep their credentials, deposits

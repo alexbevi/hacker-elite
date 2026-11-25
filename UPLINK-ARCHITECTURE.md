@@ -141,6 +141,8 @@ maps the file-server factory, versioned program files and login grants to select
 uses the existing named server for Tracer, Darwin and the Agent Directory.
 [Paired Darwin assignments](docs/evidence/ordinary-missions.md#paired-darwin-assignments)
 retain both grants, file deposits and deadlines through the first settlement.
+[Paired Jury assignments](docs/evidence/ordinary-missions.md#paired-jury-assignments)
+retain both assignments and deadlines while the reply checks the latest juror and bank.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
 maps payment, both rating changes and completed objective IDs to selected campaign rules.
 [Campaign delivery objectives](docs/evidence/ordinary-missions.md#campaign-delivery-objectives)

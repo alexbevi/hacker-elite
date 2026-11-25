@@ -1514,6 +1514,26 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 std::ranges::find(credentialedPair.codes, repairGrant) != credentialedPair.codes.end(),
             "The two assignments lost their own grants or the remembered code did not follow the last grant");
 
+    auto personPair = state;
+    const std::string personName = "Fixture resident";
+    personPair.population = SessionPopulation{2,
+        {{1, personName, Test::companyPublic, Test::companyInternal, Test::companyPublic, 33, 1, 2, true, {}}}, {}};
+    std::ranges::find(personPair.companyWorld->computers, Test::companyPublic, &SessionComputer::address)->name =
+        personName + "'s Personal Computer";
+    (void)runPlotScene(content, personPair, *personPair.worldSchedule, {7, 13}, {});
+    require(personPair.missions.size() == state.missions.size() + 2,
+            "The replacement scene did not append a second person assignment");
+    const auto &firstPerson = personPair.missions[state.missions.size()];
+    const auto &secondPerson = personPair.missions.back();
+    require(firstPerson.specialMission == 22 && secondPerson.specialMission == 22 && firstPerson.id != secondPerson.id &&
+                firstPerson.links == std::vector<std::string>{Test::companyInternal, Test::companyPublic} &&
+                secondPerson.links == std::vector<std::string>{address, Test::companyPublic} &&
+                firstPerson.codes.empty() && secondPerson.codes.empty() &&
+                firstPerson.details.arguments.at("target") == MessageArgument{std::string(Test::companyInternal)} &&
+                secondPerson.details.arguments.at("target") == MessageArgument{address} &&
+                secondPerson.details.arguments.at("person") == MessageArgument{personName},
+            "The replacement scene lost a person assignment's destinations or briefing");
+
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;
