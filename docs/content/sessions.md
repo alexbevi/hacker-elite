@@ -958,6 +958,9 @@ schedules scene 3.
 Act 5 scene 6 sets the campaign phase, arms the saved recovery gate and
 marks the next recurring outbreak tick to stop. ARC players receive a
 terminal report. Arunmor players receive a raid notice and keep playing.
+Each raid sets the same outbreak-stop flag. If two raids occur before the
+next outbreak, one tick consumes the flag. A later tick can spread the
+infection again.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 The campaign startup check starts from a generated save. It reopens
@@ -967,12 +970,15 @@ the report, unfinished assignment and balance.
 
 After a tracked disinfection, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it
-publishes Arunmor's notice before settling the active assignment, then
-records the victory using the `ARU` code prefix and queues the containment
-report three hours later. An absent assignment leaves balance, ratings and
-the completion bit alone. The victory leaves the session playable.
+publishes Arunmor's notice before settling the first matching assignment
+in list order. It records the victory using the `ARU` code prefix and
+queues the containment report three hours later. An absent assignment
+leaves balance, ratings and the completion bit alone. Once completion is
+recorded, a later cleanup leaves any other assignment and the original
+award and report intact. The victory leaves the session playable.
 
-[Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward)
+[Native deadline and recovery](../evidence/ordinary-missions.md#campaign-recovery-reward).
+[Paired raids and recovery](../evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery).
 
 ### GrandTour victory
 

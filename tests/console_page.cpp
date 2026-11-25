@@ -424,7 +424,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
     }
 }
 void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
-    phase = "CounterAttack deadline";
+    phase = "paired CounterAttack deadlines";
     constexpr auto address = Test::companyInternal;
     constexpr auto sender = "internal@Arunmor.net";
     const std::string prefix = "org.hackerelite.base:plot.revelation-deadline.";
@@ -460,7 +460,9 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         world.winningCodeMask = 0x78563412u;
         world.uplinkRating = 1;
         world.mail->uplinkScore = 1;
+        const auto repeatLaunchDate = world.date + 29;
         world.worldSchedule->insertPlotScene(world.date - 1, {5, 2});
+        world.worldSchedule->insertPlotScene(repeatLaunchDate, {5, 2});
         world.worldNextUpdate = world.date - 1;
         game.save(storage, content);
         auto launchSave = prepareSession(storage, content, world.profile, {}, {}, nullptr, fixture.shared->resources->reader());
@@ -539,13 +541,37 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                 "Uploading Faith lost the downloaded program or its version");
 
         constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
+        const auto sceneDates = [&](unsigned scene) {
+            std::vector<std::uint32_t> dates;
+            for (const auto &event : game.state()->worldSchedule->events)
+                if (event.plot == PlotScene{5, scene}) dates.push_back(event.date);
+            return dates;
+        };
         const auto nextScene = [&](unsigned scene) {
-            const auto found = std::ranges::find(launched.worldSchedule->events, std::optional{PlotScene{5, scene}}, &WorldEvent::plot);
-            require(found != launched.worldSchedule->events.end(), "CounterAttack lost a scheduled scene");
-            return found->date;
+            const auto dates = sceneDates(scene);
+            require(!dates.empty(), "CounterAttack lost a scheduled scene");
+            return dates.front();
+        };
+        const auto sweepAt = [&](std::uint32_t date) {
+            auto &state = *game.state();
+            state.date = date;
+            state.worldNextUpdate = date - 1;
+            auto tick = game.prepareWorldUpdate();
+            game.commitSecurity(tick);
         };
         const auto cutoff = nextScene(6);
         require(cutoff == launched.date + 10 * 60, "CounterAttack lost its separate ten-minute deadline");
+        auto beforeRepeat = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(beforeRepeat);
+        sweepAt(repeatLaunchDate + 1);
+        const auto repeat = std::ranges::find_if(launched.missions, [&](const auto &row) {
+            return row.specialMission == 4 && row.id != mission.id;
+        });
+        require(repeat != launched.missions.end() && repeat->codes != mission.codes &&
+                    launched.plotInfections == std::vector<std::string>{address} &&
+                    sceneDates(6) == std::vector{cutoff, cutoff + 30},
+                "The second launch lost its assignment or ten-minute deadline");
+        const auto retainedMission = *repeat;
         for (auto next = nextScene(5); next < cutoff; next = nextScene(5)) {
             if (!launched.connected) connectTarget();
             auto purge = game.prepareConsole(launch);
@@ -562,7 +588,9 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
             require(launched.plotInfections == std::vector<std::string>{address} && nextScene(5) > next,
                     "CounterAttack did not seed the next live outbreak");
         }
-        const auto stopDate = nextScene(5);
+        const auto outbreakDates = sceneDates(5);
+        require(outbreakDates.size() == 2 && outbreakDates.front() > cutoff + 30,
+                "The fixture must reach both raids before either remaining outbreak");
         launched.date = cutoff;
         launched.worldNextUpdate = cutoff - 1;
         auto equal = game.prepareWorldUpdate();
@@ -603,6 +631,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         require(!offline->running && offline->revelationVersion == infectionVersion && offline->revelationDate == infectionDate &&
                     timed.plotInfections->empty() && timed.plotVictory && timed.progress->completedObjectives.contains(4) &&
                     timed.account.balance == launched.account.balance + mission.payment &&
+                    std::ranges::find(timed.missions, retainedMission) != timed.missions.end() &&
                     timedReport != timed.worldSchedule->events.end() && timedReport->date == timed.date + 3 * 3600,
                 "Timed shutdown lost the reward or deferred it to offline recovery");
 
@@ -628,6 +657,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                     resumed.mail->neuromancerScore == before.mail->neuromancerScore + 20 &&
                     resumed.progress->completedObjectives.contains(4) &&
                     std::ranges::find(resumed.missions, mission.id, &SessionMission::id) == resumed.missions.end() &&
+                    std::ranges::find(resumed.missions, retainedMission) != resumed.missions.end() &&
                     message != resumed.messages.end() && promotion != resumed.messages.end() && message->id < promotion->id,
                 "Last-infection cleanup lost the ordered mail, objective reward or playable victory");
         const auto due = std::ranges::find(resumed.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot);
@@ -636,18 +666,39 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         const auto dueDate = due->date;
         auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
         game.commitConnection(disconnect);
-        resumed.date = stopDate + 1;
-        resumed.worldNextUpdate = stopDate;
-        auto stopped = game.prepareWorldUpdate();
-        game.commitSecurity(stopped);
+        const auto paid = resumed;
+        const auto raids = std::ranges::count_if(resumed.messages, [&](const auto &row) {
+            return row.subject.key == prefix + "raid";
+        });
+        sweepAt(cutoff + 31);
+        require(resumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+                    resumed.plotVictory == paid.plotVictory && resumed.missions == paid.missions &&
+                    std::ranges::count_if(resumed.messages, [&](const auto &row) {
+                        return row.subject.key == prefix + "raid";
+                    }) == raids + 1,
+                "The second raid lost its notice or changed the settled result");
+        sweepAt(outbreakDates.front() + 1);
         require(resumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
-                    std::ranges::none_of(resumed.worldSchedule->events, [](const auto &event) {
-                        return event.plot == PlotScene{5, 5};
-                    }), "The queued outbreak tick did not consume the deadline flag");
-        auto repeat = resumed;
-        auto queue = *repeat.worldSchedule;
-        runPlotRecovery(content, repeat, queue, address, faith.version, PlotRecoveryPhase::OfflineSweep);
-        require(repeat.sameWorld(resumed) && queue == *resumed.worldSchedule, "Completed CounterAttack paid twice");
+                    resumed.plotInfections->empty() && sceneDates(5) == std::vector{outbreakDates.back()},
+                "The shared stop flag did not cancel exactly one outbreak");
+        sweepAt(outbreakDates.back() + 1);
+        require(resumed.plotInfections == std::vector<std::string>{address} &&
+                    sceneDates(5) == std::vector{outbreakDates.back() + 181},
+                "The surviving outbreak did not start another infection after victory");
+        connectTarget();
+        const auto mailBeforePurge = resumed.mail;
+        const auto noticesBeforePurge = resumed.messages;
+        auto purge = game.prepareConsole(launch);
+        game.commitConsole(purge);
+        require(resumed.plotInfections->empty() && resumed.plotVictory == paid.plotVictory &&
+                    resumed.missions == paid.missions && resumed.account == paid.account &&
+                    resumed.mail == mailBeforePurge && resumed.messages == noticesBeforePurge &&
+                    resumed.mail->uplinkScore == paid.mail->uplinkScore &&
+                    resumed.mail->neuromancerScore == paid.mail->neuromancerScore &&
+                    sceneDates(3) == std::vector{dueDate},
+                "Clearing the renewed infection changed the award or queued another report");
+        auto close = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(close);
 
         auto legacy = before;
         legacy.winningCodeMask.reset();

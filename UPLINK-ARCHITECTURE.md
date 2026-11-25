@@ -168,6 +168,8 @@ preserve both paths from the launch warning through the final Act 6 reports.
 append assignments and equipment notices and queue independent deadlines.
 [Paired Arunmor launches](docs/evidence/ordinary-missions.md#paired-arunmor-launches)
 replace equipment on the same File Server while retaining earlier access.
+[Paired CounterAttack raids](docs/evidence/ordinary-missions.md#paired-counterattack-raids-and-recovery)
+share one stop flag and settle the first assignment once.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
 [Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)

@@ -6351,12 +6351,12 @@ reopens the issued assignment and signs in to the File Server with its
 saved grant. File Copier takes the issued Faith executable through gateway
 memory to the infected target and preserves both source copies. The
 fixture purges each early infection without a reward, reopens the armed
-gate after the ten-minute deadline, and clears the last infection to earn
-the award. A copy of the reopened world also exercises settlement through
-the computer activity sweep at 181 seconds while the stopped host still
-stores its infection version and date. The next scheduled tick consumes the
-stop flag. The fixture reopens the playable victory and dispatches its
-containment report.
+gate after the first ten-minute deadline, and clears the last infection to
+earn the award. A copy of the reopened world also exercises settlement
+through the computer activity sweep at 181 seconds while the stopped host
+still stores its infection version and date. The
+[paired-raid check](#paired-counterattack-raids-and-recovery) then follows
+the surviving outbreak and the saved containment report.
 A separate case reopens the frozen ARC defeat.
 The replacement fixture exercises the ordered notice host.
 [Gate and settlement hosts](../content/sessions.md#campaign-recovery-rewards)
@@ -6419,6 +6419,36 @@ entries. The campaign startup check compares both sets of grants, data
 replacement, seeding draws and deadlines through a record round trip.
 The [collision check](#campaign-delivery-account-name-collisions) exercises
 the same launch with matching logins.
+
+#### Paired CounterAttack raids and recovery
+
+The macOS scene 6 handler (`0x1001225b0`) sets one stop byte and one
+recovery byte at plot offsets `+0x289` and `+0x28a`. The scene 5 handler
+(`0x1001221d0`) clears the stop byte and returns before seeding or
+rescheduling. Scene 6 sets the same bytes on each call. The recovery
+entry (`0x100129eb0`) tests completion bit 4 before the notice, and
+`0x100122a20` settles the first matching assignment. Linux
+`0x0814a300`, `0x0814e160`, `0x0814e8a0` and `0x0814e6d0`
+have the same checks and order. Ghidra revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
+
+A windowed macOS 1.6.9 probe staged two Arunmor launches 30 seconds apart
+with equal program versions to get three-minute outbreak intervals. Both
+raid deadlines came before the next pending outbreak. After the first
+raid and a save reload, clearing the tracked hosts through the native
+disinfection entry removed the first assignment and added 50,000 credits
+once. The second assignment, second raid and one containment deadline
+survived reopening. The second raid added another notice. Only the first
+pending outbreak consumed the shared flag. The other seeded a new infection
+and queued a successor. Clearing that infection added no award or report.
+Reopening retained the second assignment, the `ARU` result, the one
+containment deadline and the surviving outbreak chain.
+
+The standalone Console fixture uses both bundled launches and transfers
+the first issued Faith with File Copier. Console clears the infection before
+and after the raid, and again after the surviving outbreak. The fixture
+checks the two raid notices, one reward, first-assignment removal, ordered
+reward mail and the single containment report through reopening.
 
 #### CounterAttack settlement on timed shutdown
 
