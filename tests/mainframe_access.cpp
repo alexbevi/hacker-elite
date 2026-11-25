@@ -1224,7 +1224,18 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     std::uint8_t r = 0, g = 0, b = 0;
     require(pixels && SDL_ReadSurfacePixel(pixels.get(), hub.x, hub.y + 5, &r, &g, &b, nullptr) &&
             r == 225 && g == 75 && b == 59, "LAN View did not mark the administrator at the hub");
-    t.click("lan_back"); t.click("lan_back");
+    t.click("lan_back");
+    require(game.lanPath().size() == 2 && t.button("lan_back")->bounds.w > 0 && t.button("lan_cancel")->bounds.w > 0,
+            "Back and Reset were unavailable with a remaining staged hop");
+    t.click("lan_back");
+    require(game.lanPath().size() == 1 && game.lanPath().front() == 3 &&
+                t.button("lan_back")->bounds.w == 0 && t.button("lan_cancel")->bounds.w == 0,
+            "The entry-only path still offered retraction or reset");
+    t.click("lansystem 15");
+    t.desktop.buttons().activate("lan_back");
+    require(game.currentLanNode()->id == 15 && game.lanPath().size() == 1 &&
+                t.button("lan_connect")->bounds.w == 0,
+            "Back on an entry-only path changed the selection or route");
     admittedTick(progress.armedAt + progress.delay - f.now);
     require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15 &&
             status->caption == "Administrator on alert", "Retracting the staged path did not restart pursuit");

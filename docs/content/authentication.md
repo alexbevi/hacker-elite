@@ -1026,8 +1026,9 @@ A level-1 node appears as Unknown on the map. Clicking it shows its kind
 in the view's preview. The map keeps its Unknown label and the staged selection
 stays in place. Navigation selection requires level 2. A known node extends the staged path
 only over a fully discovered link from its tail. Connect opens the selected
-in-path node and truncates the staged path after it. Back only retracts the
-last path step. Reset opens the router again. Hub entry starts the same
+in-path node and truncates the staged path after it. Back retracts the last
+hop and selects the new tail. Back and Reset are hidden when the path has
+only its entry node. Reset opens the entry page again. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing
 physical connection. Disconnect discards the current path. The catalog text
 uses the router prefix under `.hub` and `.view`.

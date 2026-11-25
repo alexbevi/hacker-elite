@@ -2907,6 +2907,23 @@ staged step usable until it is removed. The lock journey closes a staged
 lock, enters it with Guest authority, removes it with Back and confirms it
 blocks a new extension. The closed flag survives reopening.
 
+##### Back at the LAN entry
+
+Linux `LanInterface::BackDraw` at `0x080761c0` draws Back and Reset only
+when the staged path has more than one node. `RetractConnection`
+at `0x081193b0` returns before changing the selection if there is no hop
+to remove. The macOS draw and retraction routines at `0x100031cb0`
+and `0x1000e9350` have the same gates. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe retracted a stock LAN path to its router
+while leaving a guarded terminal active. The debugger selected the
+terminal and invoked Back at `0x100031df0`, then Connect at
+`0x1000314b0`. The staged path still contained only the router and the
+active terminal and its page stayed in place. The standalone pursuit
+check verifies the Back and Reset controls before and after retraction
+to the entry, then exercises the suppressed Back action.
+
 ##### Restaging on LAN View open
 
 Linux `LanInterface::Create` at `0x08078930` calls `SelectSystem`
