@@ -395,7 +395,10 @@ The [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
 checks copying, decryption and upload with the issued File Server login.
 The [reply](content/mail.md#revelation-research-delivery-reply) settles
 readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
-queue the scene 6 bulletin. [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
+queue the scene 6 bulletin. The [windowed retail Infiltration check](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
+covers direct issue, encrypted-only retry, the 29 and 30 Gq settlement
+boundary and the bulletin after reopening.
+[Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
 issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
 first Act 5 deadline. The [ShinyHammer reply](content/mail.md#shinyhammer-reply)
 settles the objective from the running and deletion flags. The [LAN claim

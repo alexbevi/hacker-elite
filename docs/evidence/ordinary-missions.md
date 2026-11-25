@@ -4579,6 +4579,33 @@ notice mechanisms. Campaign startup verifies the scoring boundaries, sparse
 deliveries, notice order, unaccepted and accepted expiry, and bulletin
 publication after reopening.
 
+#### macOS Infiltration issue and settlement
+
+A windowed macOS 1.6.9 probe at revision `1792887617858:2b0e7620:3`
+continued from the [settled Leader checkpoint](#macos-leader-issue-and-settlement).
+The scheduler retained scene 3 at its exact deadline. One second later,
+`0x100120790` issued the direct assignment. The factory at `0x100127bc0`
+added one account to Arunmor's File Server and left its data intact. Native
+reload retained the nine encrypted 10 Gq fragments in the ARC LAN, the
+two mission links, the single File Server code and the matching briefing
+login. The direct assignment queued scene 9 and left no scene 15 deadline.
+
+The debugger cloned issued fragments into the delivery bank, staged their
+size and encryption fields for each case, and submitted a matching reply
+body to `0x100124ca0`. The objective check at `0x100125570` sent a retry
+for an encrypted-only delivery. In a separate case it counted 29 Gq
+from the first readable index-zero entry and skipped a later duplicate
+and an index-ten entry. Another delivery counted 30 Gq from indices
+zero, one and nine in the bank. Each positive result paid 30,000 once,
+added 10 to both raw ratings, and left the delivery bank intact. Faith
+gained zero and one respectively. Both confirmations reported the useful
+size and preceded the promotion notice. Each settlement set the objective
+and resolution flags and queued scene 6.
+
+Reopening the 30 Gq settlement retained the bank, payment, and both saved
+deadlines. At the exact deadline, scene 6 stayed queued.
+`0x100120ae0` published one type-0 mainframe bulletin one second later.
+
 <a id="shiny-hammer-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene9`
 `0x0814a3e0` sends faction -1 to `GenerateMission_ShinyHammer`
