@@ -215,7 +215,12 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
                           SessionCreationFacts facts, std::optional<GameDate> openingDate) {
     const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Session creation cancelled"); };
     stopped();
-    if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
+    SessionState state;
+    state.highSecurityHacks = 0;
+    state.profile = profile;
+    if (openingDate && defersOpeningRegistration(content)) state.pendingPlayerBank.emplace();
+    if (profile.stage != OnboardingProfile::Stage::GatewayConnected ||
+        (!validStandaloneOnboarding(profile) && !state.unregisteredOpening()))
         throw std::runtime_error("Session creation requires a connected standalone checkpoint");
     mask.validate();
     if (mask.width != 594 || mask.height != 315) throw std::runtime_error("Session mask must be 594 by 315");
@@ -226,12 +231,8 @@ static SessionState createSessionCandidate(const ContentSet &content, const Onbo
             if (mask.rgba[(static_cast<std::size_t>(y) * mask.width + x) * 4]) land.push_back({x,y});
     }
     if (land.empty()) throw std::runtime_error("Session mask has no host locations");
-    const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation)[profile.gateway.index];
+    const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation).at(profile.gateway.index);
     validateSessionInitializer(content);
-    SessionState state;
-    state.highSecurityHacks = 0;
-    state.profile = profile;
-    if (openingDate && defersOpeningRegistration(content)) state.pendingPlayerBank.emplace();
     const bool orderedLocations = state.pendingPlayerBank && supportsPhasedWorldOpening(content) &&
         content.behavior(behavior).requirements.contains(orderedFixedLocationsFeature) &&
         content.behavior(initializedComputersTarget).requirements.contains(orderedFixedLocationsFeature);

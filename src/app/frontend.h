@@ -116,6 +116,7 @@ private:
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
+    void prepareOpeningMenus(std::uint32_t now);
     void enterAbout(std::uint32_t now);
     void consumeAbout(std::uint32_t now);
     void enterMenu(std::uint32_t now);

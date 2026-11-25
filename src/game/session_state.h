@@ -568,6 +568,10 @@ struct SessionState {
         bool operator==(const PendingPlayerBank &) const = default;
     };
     std::optional<PendingPlayerBank> pendingPlayerBank;
+    static constexpr std::string_view unregisteredPlayerName = "NEWAGENT";
+    bool unregisteredOpening() const {
+        return pendingPlayerBank && profile.registration.name == unregisteredPlayerName && profile.registration.password.empty();
+    }
     std::vector<SessionHost> hosts;
     std::vector<std::string> links, route, savedRoute;
     std::vector<SessionCode> codes;

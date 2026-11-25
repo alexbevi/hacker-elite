@@ -2726,20 +2726,23 @@ They matched all ten sweep admissions, including the first admission
 without a clock advance. The private standalone candidate runs warm-up and
 one cutover sweep before registration when the selected world gate admits
 it and the Player bank is pending. [Interactive opening](../content/sessions.md#session-starting-date-and-world-warm-up)
-continues the registered candidate through gateway selection. The frontend
-publishes the first save after the connected checkpoint.
+keeps that candidate alive from the public server through registration and
+gateway selection. The frontend publishes the first save after the connected
+checkpoint.
 
 ##### World changes on both sides of registration
 
 A separate windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
 `1792887617858:2b0e7620:3` and followed nine admitted sweeps after the
-native New Game action. The first ran at the cutover date and each next
+native New Game action. Public server dispatch action `0x20` at
+`0x100012610` calls `0x100013d40`, whose New Game call leaves the remote view
+on public access page 0. The first sweep ran at the cutover date and each next
 sweep ran three game seconds later. During the first seven the Player still
 had the provisional identity and no welcome mail or test assignment.
 
-The public access constructor at `0x1001334a0` installs the registration
-form at page 3 and the gateway picker at page 4. The probe opened page 3
-and filled the fields through the debugger. The native registration action
+The public access constructor at `0x1001334a0` routes membership Continue
+from page 2 to the registration form at page 3. Page 4 selects the gateway.
+The probe opened page 3 and filled the fields through the debugger. The native registration action
 at `0x100013df0` took one account draw, sent the welcome and assigned the
 test mission before opening page 4. It did not advance the world date.
 The next two sweeps ran at speed 1 with the registered Player while page 4

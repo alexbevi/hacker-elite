@@ -360,11 +360,23 @@ void Frontend::enterLogin(std::uint32_t now) {
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
 }
+void Frontend::prepareOpeningMenus(std::uint32_t now) {
+    if (_opening || !_shared->sessions || !_shared->onboarding || !_shared->resources ||
+        !supportsOpeningBeforeGatewaySelection(*_shared->content)) return;
+    try {
+        _opening.emplace(prepareUnregisteredOpening(*_shared->sessions, *_shared->content,
+            _shared->defconMap, _openingRandom(), frontendResources(*_shared).reader(), now));
+    } catch (...) {
+        // The connected checkpoint owns startup error reporting and retry.
+        HE_DEBUG(2, Debug::Component::World, "Opening world preparation deferred to connection");
+    }
+}
 void Frontend::enterAbout(std::uint32_t now) {
     try {
         auto next=std::make_unique<PublicServerAbout>(_shared->data,_shared->content->catalogs(),_shared->locale,_shared->assets->fonts,_shared->localized,now);
         if(next->takeError())throw std::runtime_error("About preparation failed");
         auto view=std::make_unique<PublicServerAboutView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
+        if (_loading) prepareOpeningMenus(now);
         _loadingView.reset();_loading.reset();_menuView.reset();_menu.reset();_about=std::move(next);_aboutView=std::move(view);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=about");
     }catch(const std::exception &){
@@ -484,16 +496,8 @@ void Frontend::enterGateway(std::uint32_t now) {
             _shared->localized,_shared->defconMap?GatewayMapVariant::Defcon:GatewayMapVariant::Original,_shared->resources.get(),now);
         if(next->takeError())throw std::runtime_error("Gateway preparation failed");
         auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        if (!_opening && _shared->sessions && _shared->onboarding && _shared->resources &&
-            supportsOpeningBeforeGatewaySelection(*_shared->content)) {
-            try {
-                _opening.emplace(prepareRegisteredOpening(*_shared->sessions, *_shared->content, *_registrationDraft,
-                    _shared->defconMap, _openingRandom(), frontendResources(*_shared).reader(), now));
-            } catch (...) {
-                // The connected checkpoint owns startup error reporting and retry.
-                HE_DEBUG(2, Debug::Component::World, "Opening world preparation deferred to connection");
-            }
-        }
+        prepareOpeningMenus(now);
+        if (_opening) _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
         _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {

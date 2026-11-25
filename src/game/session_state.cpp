@@ -386,7 +386,12 @@ const std::vector<SessionState::CampaignVersionRow> &SessionState::legacyCampaig
     return rows;
 }
 void SessionState::validate(const ContentSet &content) const {
-    require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
+    require(profile.stage == OnboardingProfile::Stage::GatewayConnected);
+    if (unregisteredOpening()) {
+        require(profile.gateway.index == 0 && profile.identity && profile.identity->sha256 == content.sha256());
+    } else {
+        require(validStandaloneOnboarding(profile));
+    }
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     if (winningCodeMask) {

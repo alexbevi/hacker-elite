@@ -88,6 +88,7 @@ public:
     bool gatewayExchanged() const { return _gatewayExchanged; }
     bool runningInMenus() const { return _menuResources.has_value(); }
     void updateOpeningMenus(std::uint32_t now);
+    void registerOpeningPlayer(const AgentRegistration &registration, const ContentSet &content);
     void selectOpeningGateway(const GatewaySelection &gateway, WorldPoint location) noexcept;
     void finishOpeningMenus(const OnboardingProfile &profile, const ContentSet &content);
 private:
@@ -95,8 +96,8 @@ private:
 
     friend SessionOpening prepareLoadedSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, std::optional<StoredSession>, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
-    friend SessionOpening prepareRegisteredOpening(const SessionStorage &, const ContentSet &,
-        const AgentRegistration &, bool, SessionRandom, const Resources::Reader &, std::uint32_t);
+    friend SessionOpening prepareUnregisteredOpening(const SessionStorage &, const ContentSet &,
+        bool, SessionRandom, const Resources::Reader &, std::uint32_t);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::optional<StoredSession> stored, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
@@ -119,12 +120,13 @@ private:
     std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
     std::optional<Resources::Reader> _menuResources;
+    std::optional<std::int32_t> _pendingRegisteredRank;
     bool _openingGatewaySelected = false;
 };
-// Build and register a private opening before the player chooses a gateway.
+// Build a private opening before the player registers or chooses a gateway.
 // The preparation cannot be published until it has the connected checkpoint.
-SessionOpening prepareRegisteredOpening(const SessionStorage &storage, const ContentSet &content,
-    const AgentRegistration &registration, bool defcon, SessionRandom random,
+SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const ContentSet &content,
+    bool defcon, SessionRandom random,
     const Resources::Reader &resources, std::uint32_t now);
 class TerminalSessionOpening;
 // Read before considering creation. The synchronous factory is called only for

@@ -55,22 +55,23 @@ The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up.
 The full opening with a pending Player bank checks the world gate at the
-final warm-up date and runs one due sweep. It then
-[registers the Player](#opening-player-registration), assigns the registered
-rank and delivers the welcome mail and test mission.
-For a fresh interactive opening with the bundled initializer and ordered world
-construction, accepting the registration form creates this private world before
-the gateway picker opens. Normal-speed clock updates and due sweeps continue
-through the picker and connection menus, including idle frames. The selected
-gateway replaces the localhost reservation when its checkpoint is written. The connected checkpoint
-admits the first world save. An existing save takes precedence at connection.
-Returning to Login discards an unpublished world.
+final warm-up date and runs one due sweep. With the bundled initializer and
+ordered world construction, an interactive opening keeps the private world
+running from the public server through the remaining menus, including idle
+frames. `NEWAGENT` has an empty password and a pending bank until the form is
+accepted. Acceptance [registers the Player](#opening-player-registration),
+sets the registered rank and delivers the welcome mail and test mission at
+the current date. The world keeps its queue, banks and RNG across registration.
+The selected gateway replaces the localhost reservation when its checkpoint
+is written. The connected checkpoint admits the first world save. An existing
+save takes precedence at connection. Returning to Login discards the private
+world.
 A checkpoint restored after a restart prepares a world at connection if it
 has no saved world. Opening also prepares at connection when early preparation
 fails or the initializer uses the selected gateway location during setup.
 The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
-also includes later sweeps before registration. Standalone still prepares its
-world when the form is accepted.
+records the sweeps on both sides of registration. The retail animation draws
+that share the world RNG stream remain open.
 The [evidence](../evidence/session-start-date.md#native-world-warm-up) records
 what remains of the native world, notification and plot updates.
 
@@ -79,8 +80,8 @@ A child error, invalid result, script limit or cancellation during preparation
 discards the private opening. A failed menu sweep stops the clock and retains
 the effects of the last completed sweep. The first save takes the resulting
 date, world cursor, queue, board, files and RNG together. Save retry uses that
-candidate, and restore never replays its warm-up. These hosts change the runtime contract to v318 with
-pack version 0.1.0 and the current save schema.
+candidate, and restore never replays its warm-up. These hosts change the
+runtime contract to v318 with pack version 0.1.0 and the current save schema.
 
 ## Opening campaign state
 
@@ -1333,7 +1334,7 @@ initial delivery. It receives these hosts.
 | `bank_cursor() -> integer`, `bank_has(number: integer) -> boolean` | Read the opening bank's signed cursor and check exact account occupancy. |
 | `random(minimum, maximum: integer) -> integer` | Draw from the candidate RNG. Bounds are inclusive signed int32. |
 | `open_account(number, balance, loan, security: integer) -> nil` | Once. Insert the current account and sorted numeric credential record, advance the cursor, and add the bank link and profile-derived access code. Security must be nonnegative. |
-| `date_part(part: string) -> integer` | Read year, month, day, hour, minute or second from the final warm-up date. |
+| `date_part(part: string) -> integer` | Read year, month, day, hour, minute or second from the candidate's registration date. |
 | `register_services(security: integer, created: string) -> nil` | Once after the account. Add the linked Internal Services record and its profile-derived code. |
 | `register_record(kind: string) -> nil` | Once per social, criminal and academic role after Internal Services. Run the selected registered-person rule, insert by Name and carry its RNG forward. |
 
@@ -1342,15 +1343,16 @@ registration the rule adds draws with signed 32-bit wrapping until it finds an
 unused number. The current account has a balance and loan of 3000. The default
 orders the registered records social, criminal, then academic. The selected
 Player financial policy links the new current account. First save includes the
-account, records, credentials, links and registration RNG. An incomplete
-registration stays private. VM contract v320 records the new host semantics.
+account, records, credentials, links and the RNG carried through registration
+and the remaining menus. An incomplete registration stays private. VM contract
+v320 records the registration hosts.
 The save schema and base pack version stay at their current versions.
 
 ### Opening delivery
 
 An initializer that declares `opening-delivery-v1` runs `deliver()` in a
 fresh VM after the full world warm-up and registered rank assignment. Delivery
-uses the final game date, the candidate RNG and prepared access codes.
+uses the date at registration, the candidate RNG and prepared access codes.
 Initialization locals are unavailable in this VM. Date-only openings and
 earlier initializer providers retain their shared initialize/deliver VM.
 

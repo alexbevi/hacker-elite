@@ -67,6 +67,15 @@ void disconnect(SessionState &state) {
     state.route = {"127.0.0.1"};
 }
 constexpr WorldPoint openingLocalhost{284, 73};
+SessionState completeOpeningRegistration(const ContentSet &content, SessionState state,
+                                         std::int32_t rank, const ScriptCancellation &cancellation) {
+    if (state.pendingPlayerBank) {
+        state = prepareOpeningRegistration(content, state, cancellation);
+        state = preparePlayerFinancial(content, state, true, cancellation);
+    }
+    state.uplinkRating = rank;
+    return prepareOpeningDelivery(content, state, cancellation);
+}
 constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
 constexpr std::string_view faithTarget = "org.hackerelite.base:tasks.faith";
 class FaithTask final : public Task {
@@ -212,13 +221,13 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
-SessionOpening prepareRegisteredOpening(const SessionStorage &storage, const ContentSet &content,
-    const AgentRegistration &registration, bool defcon, SessionRandom random,
+SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const ContentSet &content,
+    bool defcon, SessionRandom random,
     const Resources::Reader &resources, std::uint32_t now) {
     if (!supportsOpeningBeforeGatewaySelection(content))
         throw std::logic_error("The selected initializer needs the gateway choice");
-    const OnboardingProfile profile{registration, {0, defcon}, OnboardingProfile::Stage::GatewayConnected,
-                                    captureOnboardingIdentity(content)};
+    const OnboardingProfile profile{{std::string(SessionState::unregisteredPlayerName), {}}, {0, defcon},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     std::optional<Image> mask;
     const CompanyWorldSource source{[&] {
         if (!mask) mask = loadSessionMask(resources, defcon);
@@ -227,7 +236,6 @@ SessionOpening prepareRegisteredOpening(const SessionStorage &storage, const Con
     auto opening = prepareLoadedSession(storage, content, profile, {}, [&](ScriptCancellation cancellation) {
         return createOpeningSession(content, profile, source.mask(), random, std::move(cancellation));
     }, {}, &source, resources);
-    opening._state->hosts.front().location = openingLocalhost;
     opening._clock->rebase(now);
     opening._menuResources = resources;
     return opening;
@@ -247,6 +255,15 @@ void SessionOpening::updateOpeningMenus(std::uint32_t now) {
         throw;
     }
 }
+void SessionOpening::registerOpeningPlayer(const AgentRegistration &registration, const ContentSet &content) {
+    if (!_pendingRegisteredRank) return;
+    auto candidate = *_state;
+    candidate.profile.registration = registration;
+    if (_gameplayFingerprint != content.sha256() || !validStandaloneOnboarding(candidate.profile))
+        throw std::logic_error("Opening registration requires a valid Player profile");
+    *_state = completeOpeningRegistration(content, std::move(candidate), *_pendingRegisteredRank, {});
+    _pendingRegisteredRank.reset();
+}
 void SessionOpening::selectOpeningGateway(const GatewaySelection &gateway, WorldPoint location) noexcept {
     if (!_menuResources) return;
     _state->profile.gateway = gateway;
@@ -255,7 +272,7 @@ void SessionOpening::selectOpeningGateway(const GatewaySelection &gateway, World
 }
 void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const ContentSet &content) {
     if (!_menuResources) return;
-    if (!_openingGatewaySelected || !_state->profile.identity || !profile.identity ||
+    if (_pendingRegisteredRank || !_openingGatewaySelected || !_state->profile.identity || !profile.identity ||
         !_state->profile.identity->sameSavedGameplay(*profile.identity) ||
         profile.registration != _state->profile.registration || profile.gateway != _state->profile.gateway ||
         profile.stage != OnboardingProfile::Stage::GatewayConnected || _gameplayFingerprint != content.sha256())
@@ -320,7 +337,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     std::optional<WorldPoint> selectedGateway;
     if (registeredRank && state->pendingPlayerBank && !state->companyWorld && state->hosts.size() == 1) {
         auto &localHost = state->hosts.front();
-        selectedGateway = localHost.location;
+        if (!state->unregisteredOpening()) selectedGateway = localHost.location;
         // The native world reserves localhost here until the gateway selection screen.
         localHost.location = openingLocalhost;
     }
@@ -394,12 +411,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (!worldSource) throw std::logic_error("Opening warm-up requires world resources");
         SessionSecurity openingSecurity(content, *state, cancellation, runtimeResources);
         openingSecurity.warmUp(*state, *worldSource);
-        if (state->pendingPlayerBank) {
-            *state = prepareOpeningRegistration(content, *state, cancellation);
-            *state = preparePlayerFinancial(content, *state, true, cancellation);
-        }
-        state->uplinkRating = *registeredRank;
-        *state = prepareOpeningDelivery(content, *state, cancellation);
+        if (!state->unregisteredOpening())
+            *state = completeOpeningRegistration(content, std::move(*state), *registeredRank, cancellation);
         if (selectedGateway)
             state->hosts.front().location = *selectedGateway;
     }
@@ -427,6 +440,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
     opening._gatewayExchanged = exchange;
+    if (opening._state->unregisteredOpening()) opening._pendingRegisteredRank = registeredRank;
     return opening;
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
@@ -440,7 +454,8 @@ SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const Con
                                              ScriptCancellation cancellation, const TerminalSessionOpening *terminal) {
     checkCancellation(cancellation);
     if (!opening._state) throw std::logic_error("Session preparation was already consumed");
-    if (opening.runningInMenus()) throw std::logic_error("Session preparation is still in the opening menus");
+    if (opening.runningInMenus() || opening._pendingRegisteredRank)
+        throw std::logic_error("Session preparation is still in the opening menus");
     if (content.sha256() != opening._gameplayFingerprint)
         throw std::logic_error("Session preparation used different gameplay content");
     const bool quicksave = opening._stored && opening._stored->isQuicksave();
