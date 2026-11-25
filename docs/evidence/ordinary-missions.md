@@ -5046,6 +5046,32 @@ settlement and reloads the frozen report. The replacement outbreak fixture
 checks provider-owned state through two infection callbacks and a codec
 round trip.
 
+#### macOS GrandTour victory
+
+Windowed retail macOS 1.6.9 (`/macOS/Uplink`, revision
+`1792887617858:2b0e7620:3`) loaded a private copy of the
+[Act 5 checkpoint](#macos-unaligned-act-4-handoff). The probe set the faction
+to ARC and left 6 Gq of empty gateway memory. Scene 2 granted GrandTour and
+placed Tracker and Revelation in the gateway. With the game clock held
+fixed, the probe invoked native infection (`0x100125d50`) with the saved
+Revelation 3.0 on 21 distinct clean targets.
+
+The append at `0x100125ed0` left the release flag clear through 19
+infections. Appends 20 and 21 each invoked the release routine
+(`0x100129da0`), which queued scene 7 ten game seconds later, set the
+flag and started a distinct Revelation 3.0 task via `0x10008e3d0`.
+The live save reopened with 21 tracked hosts, the release flag and both
+equal-date scene 7 entries.
+
+At one second past the saved deadline, the scheduler ran both scene 7
+entries through `0x10011c0be`. Both requested the same closure report,
+with one payment through `0x10013c440`. The first dispatch set the
+objective 9 bit and removed the assignment. The net bank credit was
+50,000. The terminal save reopened menu screen 5 with the stored reason
+and the `ARC` win prefix. The retail probe used debugger-driven infection
+and timing. The standalone Console fixture above covers the player-operated
+route.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the
