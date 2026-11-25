@@ -160,6 +160,8 @@ maps the native ARC dial flag to Player connection commit and the home
 replacement to a selected scene and C++ notice page.
 [Parallel campaign scenes](docs/evidence/ordinary-missions.md#parallel-campaign-scenes)
 maps two independent successor insertions to the saved scene queue.
+[Paired unaligned reports](docs/evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
+preserve both paths from the launch warning through the final Act 6 reports.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
 [Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)

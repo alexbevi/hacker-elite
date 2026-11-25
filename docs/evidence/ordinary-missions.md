@@ -5591,6 +5591,41 @@ the empty infection list and the ordinary assignment. The bundled
 Lua replay matched the expiry calls, four bulletin operations and
 four successor dates on the captured inputs through test hosts.
 
+#### Paired unaligned warnings and reports
+
+A windowed macOS 1.6.9 probe continued from the
+[repeated Infiltration save](#repeated-leader-and-infiltration-offers).
+The two unaligned ShinyHammer dispatches led to two saved warning
+deadlines. The probe used the native Leader factory and grant routine
+to give the Player two assignments for objective 2. It reopened the
+save and dispatched the queued scenes through `0x1001427f0`, checking
+the strict date boundary and reopening after each due batch.
+
+Each Act 5 warning published one report and queued its own launch.
+Each launch removed the first Leader assignment and scheduled the
+damage report. The ordinary assignment list, completion bits, program
+versions, infection state and inbox stayed intact. The two damage
+reports produced identical Act 6 scene 1 deadlines. Both statements
+published on the same dispatch tick, with separate verdict deadlines.
+Both verdicts and both retrospectives published. The final reopen
+retained phase `(6, 3)` and an empty campaign queue.
+
+The warning, unaligned launch, damage report and Act 6 handlers are
+macOS `0x100121690`, `0x1001217e0`, `0x100122070`, `0x1001226c0`,
+`0x100122820` and `0x100122980` in revision
+`1792887617858:2b0e7620:81`. Linux revision
+`1792877132011:57ded7a6:28` has the same operations in
+`0x08145e90`, `0x0814d700`, `0x08149440`, `0x081492b0`,
+`0x08149120` and `0x08145950`.
+
+A synthetic standalone session supplied the captured campaign dates
+and hour results to the default `world.plot-scene` provider through
+`GameSession::prepareWorldUpdate`. It matched all 12 dispatches in 11
+batches, ten dated report publications, both assignment removals and the
+remaining deadlines at each save and reopen. The replay isolates the
+campaign events from ordinary world updates. For the tied statements it
+uses the two observed successor dates as a pair.
+
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at
 `0x08151e90` dispatch the relevant campaign delivery claim after its

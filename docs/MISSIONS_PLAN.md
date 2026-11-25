@@ -512,6 +512,9 @@ The [unaligned check](evidence/ordinary-missions.md#revelation-investigation-rep
 follows the launch through all four reports with a reopen between them.
 The [windowed retail trace](evidence/ordinary-missions.md#macos-unaligned-launch-and-aftermath)
 checks the same sequence at and after the deadlines and reopens the final phase.
+The [paired unaligned replay](evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
+follows both warnings through both launches and ten reports, including tied
+Act 6 statements and the final save.
 [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats the
 faction-specific Revelation or Faith action. The [windowed ARC recurrence check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
 covers the cleanup threshold, stopped target and preserved deadlines across reload.
