@@ -2877,6 +2877,33 @@ This comparison covers named computers after reopening, using the
 captured clocks, draws and modified macOS scheduler. The gateway and
 log banks have separate storage and are outside this comparison.
 
+###### Closing the opening route at gateway boot
+
+The reopened macOS first saves for both seeds contain a type-3
+disconnect on the Uplink Public Access Server after the opening
+type-2 connect. A windowed seed-7 replay sampled the log bank before
+and after gateway selection, before and after the boot start at
+`0x100014950`, at boot completion and after reopening. The boot start
+added one type-3 row with source localhost, owner `PLAYER`, suspicion
+zero and three null data fields. Both copies use the current world
+date. Boot completion and save retained both copies and the draw
+cursor. Reopening retained both copies. Ghidra macOS revision
+`1792887617858:2b0e7620:81`.
+
+The pinned Linux boot start, `ScriptLibrary::Script36` at
+`0x08060500`, calls `Connection::Disconnect` at `0x0811fff0` before
+resetting the route and entering boot. Ghidra Linux revision
+`1792877132011:57ded7a6:28`.
+
+`SessionOpening::finishOpeningMenus` invokes the selected
+`world.access-logs` disconnect on the private localhost-to-public route.
+It keeps the session's live connection state local. Boot preparation
+publishes the candidate once and the first save retains it. The startup
+check compares the two copies, date, RNG, retry and reopen. The full
+computer-log comparison still has differences in generated sources
+and the placement of one ambient log per seed between same-named
+Arunmor access terminals.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start

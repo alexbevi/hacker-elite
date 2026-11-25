@@ -1091,7 +1091,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         else
                             candidate = prepareInitializedComputers(content, candidate, openingSource.read, true, cancellation);
                         if (openingNames)
-                            AccessLogRule(content, cancellation).recordOpeningConnection(candidate);
+                            AccessLogRule(content, cancellation).recordOpeningEvent(candidate, AccessLogEvent::Connect);
                         const auto phase = openingNames ? PopulationDomain::WarmupCompanies : PopulationDomain::OpeningCompanies;
                         candidate = prepareGeneratedWorld(phase, content, candidate, openingSource, cancellation,
                             false, {}, PersonKind::Ordinary, {}, nullptr, sharedNames).state;

@@ -27,8 +27,12 @@ reopening keep their existing RNG paths.
 During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
 records the opening route from localhost to the Uplink public server after
 fixed services and before ordinary company generation. The records enter the
-first warm-up sweep with the opening date. The prepared session remains
-disconnected until the desktop opens a live route.
+first warm-up sweep with the opening date. At the interactive handoff
+to gateway boot, the same writer closes the opening route at the current
+world date. Preparation commits the paired disconnect once. A retry
+reuses the prepared world. The session itself remains disconnected
+until the desktop opens a live route.
+[Native boot handoff](../evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot).
 
 | Host operation | Contract |
 | --- | --- |

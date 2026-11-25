@@ -21,7 +21,7 @@ class AccessLogRule {
   public:
     explicit AccessLogRule(const ContentSet &content, ScriptCancellation cancellation = {});
     bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context = {});
-    void recordOpeningConnection(SessionState &state);
+    void recordOpeningEvent(SessionState &state, AccessLogEvent event);
     bool checkActive();
     bool supportsFileRows() const { return _fileRows; }
     const std::string &provider() const { return _provider; }

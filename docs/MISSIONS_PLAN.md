@@ -113,7 +113,8 @@ and [financial missions](evidence/financial-missions.md).
   matches the 31 retained theft and deletion stories in order and records
   the scientific headline's platform spelling. The [reopened file banks](evidence/session-start-date.md#reopened-file-banks-after-the-two-pass-replay)
   match the retained files, placements and deletion flags on all 791 named
-  computers. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  computers. The [boot handoff](evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot)
+  records the public-server disconnect on the first save. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.

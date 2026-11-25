@@ -5866,8 +5866,19 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Could not create the pre-registration inquiry profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    const auto publicAddress = opening.state()->initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
+    const auto beforeBoot = opening.state()->findComputer(publicAddress)->logs->entries();
+    const AccessLog disconnect{opening.state()->date, "127.0.0.1", "PLAYER", 3, 0};
+    const auto randomSeed = opening.state()->randomSeed;
     opening.finishOpeningMenus(profile, content);
     const auto beforeSave = *opening.state();
+    const auto &afterBoot = beforeSave.findComputer(publicAddress)->logs->entries();
+    require(afterBoot.size() == beforeBoot.size() + 1 && std::ranges::equal(beforeBoot, afterBoot | std::views::take(beforeBoot.size())) &&
+                afterBoot.back().visible == disconnect && afterBoot.back().original == disconnect &&
+                beforeSave.randomSeed == randomSeed && !beforeSave.connected && beforeSave.route == std::vector<std::string>{"127.0.0.1"},
+            "Starting gateway boot did not record exactly one paired public-server disconnect");
+    opening.finishOpeningMenus(profile, content);
+    require(opening.state()->sameWorld(beforeSave), "Retrying the boot handoff changed the prepared disconnect");
     GameSession game;
     game.publish(opening, content);
     auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);

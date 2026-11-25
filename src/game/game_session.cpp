@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_limits.h"
 #include "game/game_session.h"
+#include "game/access_log_rule.h"
 #include "game/session_creation.h"
 #include "game/terminal_session.h"
 #include "game/high_security.h"
@@ -277,11 +278,14 @@ void SessionOpening::finishOpeningMenus(const OnboardingProfile &profile, const 
         profile.registration != _state->profile.registration || profile.gateway != _state->profile.gateway ||
         profile.stage != OnboardingProfile::Stage::GatewayConnected || _gameplayFingerprint != content.sha256())
         throw std::logic_error("Opening menus require their connected checkpoint");
-    _state->validate(content);
-    reserveWorldOwners(*_state);
+    auto candidate = *_state;
+    AccessLogRule(content).recordOpeningEvent(candidate, AccessLogEvent::Disconnect);
+    candidate.validate(content);
+    reserveWorldOwners(candidate);
     auto authentication = std::make_unique<WorldAuthentication>(content, ScriptCancellation{},
-        &*_state->companyWorld, &*_state->initializedWorld, &*_state->criminal);
-    auto security = std::make_shared<SessionSecurity>(content, *_state, ScriptCancellation{}, *_menuResources);
+        &*candidate.companyWorld, &*candidate.initializedWorld, &*candidate.criminal);
+    auto security = std::make_shared<SessionSecurity>(content, candidate, ScriptCancellation{}, *_menuResources);
+    *_state = std::move(candidate);
     _authentication = std::move(authentication);
     _security = std::move(security);
     _menuResources.reset();

@@ -50,7 +50,8 @@ bool AccessLogRule::checkActive() {
 bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context) {
     return evaluate(state, event, context, {});
 }
-void AccessLogRule::recordOpeningConnection(SessionState &state) {
+void AccessLogRule::recordOpeningEvent(SessionState &state, AccessLogEvent event) {
+    require(event == AccessLogEvent::Connect || event == AccessLogEvent::Disconnect);
     require(!state.generation && !state.bootComplete && !state.connected &&
             state.route.size() == 1 && state.route.front() == "127.0.0.1");
     if (!state.initializedWorld || state.initializedWorld->role(state.route.front()) != InitializedComputerRole::Gateway)
@@ -59,7 +60,7 @@ void AccessLogRule::recordOpeningConnection(SessionState &state) {
     if (server == state.initializedWorld->roles.end()) return;
     const std::array route{state.route.front(), server->second};
     require(state.findComputer(route.front()) && state.findComputer(route.back()));
-    evaluate(state, AccessLogEvent::Connect, {}, route);
+    evaluate(state, event, {}, route);
 }
 bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context,
                             std::span<const std::string> openingRoute) {

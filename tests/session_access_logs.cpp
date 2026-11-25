@@ -250,11 +250,11 @@ void openingConnection(SessionState state, const ContentSet &content, bool fail)
     const auto before = state;
     AccessLogRule rule(content);
     if (fail) {
-        rejects([&] { rule.recordOpeningConnection(state); });
+        rejects([&] { rule.recordOpeningEvent(state, AccessLogEvent::Connect); });
         require(state.sameWorld(before), "Rejected opening connection published a log or created a bank");
         return;
     }
-    rule.recordOpeningConnection(state);
+    rule.recordOpeningEvent(state, AccessLogEvent::Connect);
     const auto &local = bank(state, "127.0.0.1").entries();
     const auto &remote = bank(state, Test::companyPublic).entries();
     require(local.size() == 1 && local.front().visible && local.front().visible == local.front().original &&
