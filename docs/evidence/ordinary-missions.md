@@ -3487,6 +3487,25 @@ seven choices. `lan-subnet-contract` checks the subnet preview, an unmatched
 spoof, preserved results after retargeting, matched traversal and probing
 with a fresh task, reset and a replacement that refuses the spoof.
 
+##### Staged hops after a change of spoof identity
+
+The Linux `ConnectClick` at `0x08076590` admits the selected node through
+`IsInConnection`, then trims the path and dispatches its saved entry page.
+Adding a hop through `ExtendConnection` `0x08119ec0` calls `IsAccessable`
+and checks the current spoof. The same division appears at macOS
+`0x1000314b0` and `0x1000e8ce0`. These reads used Linux revision
+`1792877132011:57ded7a6:28` and macOS revision `1792887617858:2b0e7620:3`.
+
+A windowed retail probe used a stock router, hub and subnet-restricted
+terminal. The debugger exposed the existing links and invoked the native
+Spoof target and tick routines. A successful spoof of an allowed node
+survived a failed attempt on the router at a staged version of 0.5. The
+terminal then entered the path. A new successful spoof of the router
+made a fresh hop ineligible, and Connect still reached the staged terminal
+as Guest at level 10. After native Back removed the hop, trying to stage
+it again failed. The generated subnet fixture checks the successful
+replacement, password gate and new-hop denial through the standalone UI.
+
 #### LAN Force
 
 In the pinned Linux x86 program at saved revision

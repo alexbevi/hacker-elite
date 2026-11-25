@@ -3073,10 +3073,25 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
             "Matching subnet did not admit traversal and reveal the outgoing link");
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
+    const auto replacement = t.launch("LAN_Spoof", 6);
+    target(replacement, "lanspoof", router);
+    require(game.lanDiscovery(replacement)->phase == LanDiscoveryPhase::Finished && game.lanPath().back() == guarded,
+            "Replacing the spoof removed a staged protected hop");
+    t.click("lanspoof_close " + std::to_string(replacement.instance));
+    t.frame();
+    clickNode(guarded);
     t.click("lan_connect");
     require(game.lanPasswordNode() && game.lanPasswordNode()->id == guarded && !game.remoteIdentity(),
-            "Spoof skipped the protected terminal's password");
+            "The staged hop lost its entry or skipped the protected terminal's password");
     t.click("hud_lanview");
+    t.click("lan_back");
+    clickNode(guarded);
+    require(game.lanPath().back() == hub, "Replacing the spoof admitted a new protected hop");
+    const auto allowedAgain = t.launch("LAN_Spoof", 6);
+    target(allowedAgain, "lanspoof", subnets[1]);
+    require(game.lanDiscovery(allowedAgain)->phase == LanDiscoveryPhase::Finished, "Could not restore the allowed spoof before Reset");
+    t.click("lanspoof_close " + std::to_string(allowedAgain.instance));
+    t.frame();
     t.click("lan_cancel");
     clickNode(hub);
     clickNode(guarded);

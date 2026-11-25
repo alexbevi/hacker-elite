@@ -424,8 +424,10 @@ The default uses 70 work units and succeeds when the installed version is at
 least the target difficulty. Success sets the current connection's spoofed
 node ID. Failure and closing the tool preserve the last successful ID. Reset
 and disconnect clear it. A matching ID allows a new route step and the probe's
-link stage at a restricted node. Node passwords and other access checks still
-apply. The identity and task are transient.
+link stage at a restricted node. Replacing that ID preserves already staged
+hops. After Back removes a hop, staging it again uses the current identity.
+Node passwords and other access checks still apply. The identity and task
+are transient.
 
 See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-spoof-and-subnet-access).
 
