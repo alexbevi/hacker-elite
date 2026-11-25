@@ -3549,6 +3549,24 @@ discarded before the reset, repeat forcing after the reset, close and
 disconnect cancellation, replacement denial, wake failure and fresh-process
 restore on a synthetic LAN.
 
+##### Forcing a saved open lock
+
+The macOS 1.6.9 target routine at `0x100081420` checks kind 9 and sets
+the 100-unit requirement. Completion at `0x100081690` clears the primary
+lock field at `+0x28` and calls the wake routine at `0x1000e9990`, which
+arms an alert if pursuit is dormant. These reads used revision
+`1792887617858:2b0e7620:3`.
+
+A windowed retail probe dialled a generated LAN, launched Force and fed
+its native target and tick routines from the debugger. The first tick
+started work at zero. At 99 units the lock stayed closed and pursuit
+stayed dormant. The final unit opened the lock and started the alert.
+The probe disconnected and saved, then reopened in a fresh windowed
+process and dialled the same LAN. The lock was already open, and Force
+still took a full 100 units before starting a fresh alert. The auxiliary
+lock field retained its saved value. The standalone restore fixture
+checks the same open-lock operation through LAN View and task dispatch.
+
 #### Level-one guarded LAN layouts
 
 Read-only inspection of the pinned Linux x86 program at saved revision

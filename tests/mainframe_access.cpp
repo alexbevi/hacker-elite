@@ -857,13 +857,31 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto lock = [&](unsigned id) { return *game.state()->findComputer(f.address)->lanTopology->find(id)->lock; };
+    Tour t(f, renderer);
     if (restore) {
         require(lock(24) == LanLock{false, true} && lock(26) == LanLock{true, false} &&
                 game.lanPursuit().phase == LanPursuitPhase::Dormant && !game.tasks()->first("LAN_Force"),
                 "Reopening lost the forced lock or restored transient tool/pursuit state");
+        t.dial("hud_lanview");
+        t.click("hud_lanview");
+        t.click("lansystem 7");
+        const auto tool = t.launch("LAN_Force", 6);
+        game.state()->randomSeed = 42;
+        t.click("lansystem 24");
+        game.state()->speed = 1;
+        t.frames(10);
+        const auto *work = game.lanDiscovery(tool);
+        require(work && work->phase == LanDiscoveryPhase::Scanning && work->completed == 90 &&
+                game.lanPursuit().phase == LanPursuitPhase::Dormant && game.state()->randomSeed == 42,
+                "Forcing the reopened lock skipped work or woke pursuit early");
+        t.frame();
+        work = game.lanDiscovery(tool);
+        require(work && work->phase == LanDiscoveryPhase::Finished && lock(24) == LanLock{false, true} &&
+                game.lanPursuit() == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
+                game.state()->randomSeed == 0x45a3c485,
+                "Forcing the reopened lock did not start a fresh alert at completion");
         return;
     }
-    Tour t(f, renderer);
     t.dial("hud_lanview");
     game.state()->speed = 1;
     const auto access = game.lanConnectionEpoch();
