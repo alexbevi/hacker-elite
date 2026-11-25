@@ -97,6 +97,8 @@ and [financial missions](evidence/financial-missions.md).
   Linux binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
   The [archived Linux variants](evidence/session-start-date.md#archived-linux-scheduler-variants)
   use different dispatch loops.
+  The [pinned Windows executable](evidence/session-start-date.md#windows-opening-rng-and-scheduler)
+  uses the GOG two-pass rule and the 15-bit Microsoft C runtime draw stream.
   The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
   continues each two-pass opening on the same raw stream through first save.
   The [windowed two-pass experiment](evidence/session-start-date.md#applying-the-second-pass-in-retail-macos)

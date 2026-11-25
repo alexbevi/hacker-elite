@@ -123,6 +123,40 @@ with the first optional starter call between the two gates. The bounded
 draw routine at `0x10011ac10` calls the platform `rand`. Startup
 `0x1000cdb80` seeds it from wall-clock time.
 
+<a id="windows-opening-rng-and-scheduler"></a>
+The pinned GOG Windows x86 program `/Windows/uplink.exe` also draws four
+times with bound 254 before world construction. `Game::NewGame` at
+`0x00437830` adds one to each result and stores the first in the least
+significant byte of the mask. Its warm-up calls `World::Update` at
+`0x004d3170` before the hour (12), minute (60), and starter gate (5 and 5)
+draws. The first starter can run before the second gate consumes a draw.
+The loop tests the same midnight on 24 March after both gates.
+
+The Windows `World::Update` runs the four object trees before calling the
+scheduler at `0x0042f3c0` through the object at `World+0x4c`. The scheduler's
+pass at `0x0042f110` detaches the strictly due prefix and compares the
+post-dispatch size with the original size less the number detached. It
+permits one more pass when they differ. Both GOG Linux builds use the same
+pass limit. These are static findings from the executable identified in the
+[Windows LAN reference](ordinary-missions.md#lan-file-server-slot).
+
+Windows `_rand` at `0x00543cac` advances a 32-bit state by multiplying by
+214,013 and adding 2,531,011, then returns bits 16 through 30.
+`0x0048cb70` divides that 15-bit result by 32,767.0 at `0x00580118`,
+multiplies by the requested bound and truncates. It clamps a result equal
+to the bound to one below it. Replacing the divisor with 32,768 changes 126,
+4, 28 and 2 of the 32,768 raw inputs for bounds 254, 12, 60 and 5 respectively.
+
+| Initial state | First four raw draws | Mask bytes in draw order | Mask |
+| ---: | --- | --- | --- |
+| 7 | 61, 17422, 15215, 7040 | 1, 136, 118, 55 | `0x37768801` |
+| 123456 | 9977, 22818, 10150, 16017 | 78, 177, 79, 125 | `0x7d4fb14e` |
+
+The Windows normal sampler at `0x0048cbc0` uses the same divisor for each
+of twelve `_rand` draws and stores the running sum as binary32 on each
+iteration. Static inspection on macOS establishes the call order and
+arithmetic. The mask table is calculated from the inspected instructions.
+
 `GenerateSimpleStartingMissionA` `0x0815a520` and B `0x0815a450` draw
 an employer and a low-security type-2 target. If they share an owner, the
 next iteration redraws both. The target's low-security filter checks enabled

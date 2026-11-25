@@ -82,6 +82,8 @@ carry that comparison through warm-up and registration and check file-bank round
 maps world and queue construction, the startup mission draws and calendar exit.
 [Scheduler dispatch](docs/evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes)
 records the pinned GOG Linux pass limit and the queue behavior in earlier builds.
+[Windows opening](docs/evidence/session-start-date.md#windows-opening-rng-and-scheduler)
+records its two-pass update and separate 15-bit C runtime draws.
 The [opening calendar](docs/content/sessions.md#session-starting-date-and-world-warm-up)
 runs supported updates and starter gates before the first save.
 [Opening notifications and object updates](docs/evidence/session-start-date.md#opening-notifications-and-object-updates)
