@@ -3335,48 +3335,75 @@ registration.
 
 ##### Continuous standalone opening through first save
 
-A local probe at `34b19a52` ran the bundled pack and mounted macOS data
+A local probe at `2679b4fc` ran the bundled pack and mounted macOS data
 through `prepareUnregisteredOpening`, `updateOpeningMenus`,
-`registerOpeningPlayer` and the first publication. It seeded
-`SessionRandom` with 123456 and advanced the menu clock in 1,001 ms
-steps. The first sweep ran at warm-up cutover. Registration followed
-sweep 7, with two more sweeps before the gateway checkpoint. The probe
-instrumented the opening code without substituting draws. A separate
-process capped the scheduler at one pass to isolate the macOS pass limit.
+`registerOpeningPlayer` and the first publication. It used portable seeds
+7 and 123456 and advanced the menu clock in 1,001 ms steps. Registration
+followed sweep 7, with two more sweeps before the gateway checkpoint.
+For each seed, a diagnostic run capped the scheduler at one pass. All
+four runs used the bundled constructors and portable RNG without draw
+substitution.
 
-| Opening boundary or measure | macOS retail | Standalone | Standalone one pass |
-| --- | ---: | ---: | ---: |
-| Draws before first live sweep | 86,476 | 84,857 | 80,808 |
-| Draws before registration | 92,277 | 89,369 | 85,790 |
-| Draws after registration | 92,278 | 89,370 | 85,791 |
-| Draws after sweep 9 | 95,062 | 90,434 | 87,149 |
-| Live computer-phase draws | 4,685 | 4,710 | 4,695 |
-| Live scheduler draws | 1,829 | 866 | 1,645 |
-| Live map draws | 2,071 | 0 | 0 |
-| Live scheduler callbacks | 38 | 57 | 38 |
-| Live mission generation callbacks | 9 | 4 | 9 |
+| Seed | Run | Draws before first live sweep | Before registration | At first save | Live scheduler callbacks | Live generation callbacks |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 7 | macOS retail | 87,902 | 94,015 | 96,830 | 40 | 9 |
+| 7 | Standalone, two passes | 86,510 | 90,945 | 92,087 | 56 | 4 |
+| 7 | Standalone, one pass | 81,826 | 86,102 | 87,296 | 38 | 9 |
+| 123456 | macOS retail | 86,476 | 92,277 | 95,062 | 38 | 9 |
+| 123456 | Standalone, two passes | 83,215 | 87,474 | 88,601 | 57 | 4 |
+| 123456 | Standalone, one pass | 80,424 | 84,869 | 86,177 | 38 | 9 |
 
-The computer, scheduler, map and single registration draws account for
-the entire measured live interval in each run. The first bounded draw
-already differs on the same seed. With a one-based range of 254 slots,
-the portable generator yields 38 and macOS yields 246. The independent
-replay reproduced each xorshift state and wrapped value, then checked
-the result against its recorded bounds through the first save.
+All four standalone runs retained the warm-up date, queue and draw state
+until the first live frame. The first sweep ran one game second after
+warm-up, and the remaining sweeps ran at three-second intervals. Both
+retail traces had the same relative sweep dates. Registration ran 19
+seconds after warm-up in each run, consumed one account draw and kept
+the pending queue. The standalone registration produced one account
+with a 3,000-credit balance and loan, one welcome message and one
+assignment. First save and reopen consumed no additional draws and
+preserved the complete standalone world. An independent calculation
+verified the portable RNG state and bounded result at every draw.
 
-The default run dispatched 28 live callbacks on second passes. It
-entered the menu with a mission generation backlog different from
-retail's. The one-pass run matched all 38 live callback kinds by sweep
-and 32 at the same scheduled deadline. Its different generated world
-and earlier NPC delays still changed the attempt queue. Both standalone
-runs advanced three game seconds between live sweeps. Registration
-made one account draw, kept the queued deadlines, and produced one
-account with a 3,000-credit balance and loan, one welcome message and
-one assignment. First save and reopen preserved the complete world and
-the draw cursor, including the 27 default or 31 one-pass board offers.
+The first mapped 1..254 result is 24 in standalone and 1 in retail for
+seed 7, and 38 and 246 for seed 123456. The first differing bound is
+at draw 7 for both seeds. For seed 7, macOS retries the coordinate pair
+at `0x10012e53a` while standalone starts its four address draws. For seed
+123456, standalone retries and macOS starts its address at `0x100137e52`.
+The coordinate and address routines are
+`0x10012e360` and `0x100137e20` in macOS revision
+`1792887617858:2b0e7620:81`. The pinned Linux equivalents are
+`0x08155fd0` and `0x081564c0` in revision `1792877132011:57ded7a6:28`.
 
-Both runs use the standalone construction rules and RNG throughout.
+A diagnostic supplied the recorded macOS results to the same opening
+code, returning raw values for normal samples and applying the macOS
+conversion to bounded calls. It matched every request through draw 477
+for seed 7 and 460 for seed 123456. The next native request, at
+`0x1001154d9`, has bound 5 for the password mutation count. Standalone
+requests a second word with bound 2,500, following the Linux generator's
+separate length-check word at `0x0813fe10`.
+[Password draw order](password-administration.md#company-and-lan-password-draws)
+
+The first extra pass in both portable openings handled the 24 February
+16:00 security reset during warm-up. The next draw selected an NPC
+investigator at draw 59,725 for seed 7 and 58,133 for seed 123456.
+The one-pass runs used those draws for the calendar hour. During the live
+sweeps, the two-pass runs dispatched 25 and 28 callbacks on their second
+passes. With one pass, seed 123456 matched all 38 retail callback kinds
+in order by sweep. Seed 7 ran one fewer mission due check and retained
+its Act 1 inquiry deadline after the ninth sweep, while retail dispatched
+that scene during the first live sweep. Both one-pass runs matched the
+retail count of nine live mission generation callbacks. Matching the
+schedule limit and menu cadence still leaves the world and pending
+queues dependent on the earlier draws.
+
+The two retail map gaps account for 2,208 draws at seed 7 and 2,071 at
+seed 123456. The standalone layout has its own RNG. Even within the
+sweeps, at seed 123456 the single-pass scheduler used 1,060 draws for
+the same callback count that used 1,829 in retail. The draw deficit
+therefore extends to the work done by the scheduled callbacks.
+
 The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
-checks those same opening boundaries with the macOS draws and inputs.
+checks the opening with the macOS draws and inputs.
 
 ##### Carrying the HUD-enabled retail stream through registration
 

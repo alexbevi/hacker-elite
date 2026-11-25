@@ -126,8 +126,11 @@ and [financial missions](evidence/financial-missions.md).
   matches the nine resulting offers, their file and bank effects, and rollover
   deadlines. The [security replay](evidence/session-start-date.md#security-checks-around-registration)
   matches all nine sweeps and their successor deadlines. The [continuous standalone comparison](evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
-  measures both scheduler modes through the menu sweeps, first save and
-  reopen. The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
+  checks two portable seeds and both scheduler modes through first-save
+  reopen. The menu cadence matches macOS for both seeds. The first
+  requested bounds diverge at placement when using each generator's own
+  stream and at the complex-password word check on supplied macOS draws.
+  The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
   nine live sweeps. It matches all 42 bundled LAN constructions and all
   200 callback boundaries and deadlines, then saves and reopens the world
