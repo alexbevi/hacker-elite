@@ -140,6 +140,29 @@ scene 3 after four days and one draw with bound 12. The default pack follows
 the Linux preorder. Its startup check gives two Agents equal top scores in
 a case where the traversal changes the selected roles.
 
+#### macOS inquiry handoff
+
+A windowed macOS 1.6.9 run loaded a copy of the registered test profile
+through `App::LoadGame` at `0x100002020`. All file-backed Mach-O sections
+of the re-signed executable match the imported retail binary. The probe
+set the clock to one second after each saved deadline at scheduler entry
+`0x1001427f0`.
+
+Scene 2 published the bulletin before visiting 30 active Agents in name
+order. The lead scored 600. Two Agents scored 220, and the later visit
+became runner-up. The home installation used difficulty 50. A zero hour
+draw scheduled scene 3 for 29 March at 11:00:01. After saving through
+`0x1000024d0` and loading again, both roles and the exact deadline remained.
+Scene 3 at `0x10011cdc0` resolved the saved runner-up and used that Agent's
+alias in the bulletin details. The four-hour draw queued scene 4 for
+1 April at 15:00:02 in the 30-day calendar.
+
+A replay of the shipped `plot_scene.lua` with the captured macOS visit
+order and hour draws matched both roles, the home difficulty, the bulletin
+operations and both deadlines. The replay supplies the cohort through
+test hosts. The default standalone C++ host uses Linux preorder, and
+`campaign-startup-contract` checks its separate tied-score case.
+
 #### Parallel campaign scenes
 
 In Linux revision `1792877132011:57ded7a6:28`, `PlotGenerator::Run_Scene`

@@ -9,6 +9,8 @@ and [financial missions](evidence/financial-missions.md).
 
 - Finish built-in campaign parity. The [scene admission comparison](evidence/ordinary-missions.md#parallel-campaign-scenes)
   checks all 39 retail dispatcher IDs and both Directory notifications.
+  The [macOS inquiry handoff](evidence/ordinary-missions.md#macos-inquiry-handoff)
+  follows the selected roles and scene 3 deadline through a retail reload.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
   from a playable native File Server.
