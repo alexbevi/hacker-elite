@@ -54,7 +54,7 @@ and [financial missions](evidence/financial-missions.md).
   permissions and return for its owning pages.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
-  world construction and the warm-up callbacks, accounting for the Linux
+  world construction and the warm-up callbacks, accounting for the GOG Linux
   scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
@@ -93,8 +93,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the captured theft and file placements after accounting for
   name ordering and the sparse shuffle. The [full board replay on that world](evidence/session-start-date.md#generating-the-full-initial-board-on-the-continuous-world)
   matches all 20 attempts and 19 offers. The [first two sweeps on that world](evidence/session-start-date.md#carrying-the-generated-world-through-the-first-two-sweeps)
-  match the first growth results and both scheduled offers. Both Linux
-  binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+  match the first growth results and both scheduled offers. Both pinned GOG
+  Linux binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+  The [archived Linux variants](evidence/session-start-date.md#archived-linux-scheduler-variants)
+  use different dispatch loops.
   The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
   continues each two-pass opening on the same raw stream through first save.
   The [windowed two-pass experiment](evidence/session-start-date.md#applying-the-second-pass-in-retail-macos)

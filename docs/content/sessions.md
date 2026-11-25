@@ -184,8 +184,11 @@ the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
-prefix with ordinary insertion order, the same fast-clock head shift and at
-most two passes per tick. `random(minimum, maximum)` uses the session stream.
+prefix with ordinary insertion order and the same fast-clock head shift.
+The scheduler permits a second pass when dispatch changes the queue length
+from its length immediately after detachment. It stops after two passes.
+This follows the [pinned GOG Linux scheduler](../evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+`random(minimum, maximum)` uses the session stream.
 `news(type, headline_key, details_key)` prepends a dated story using qualified
 catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
 successor with positive uint32 fields. A callback can queue several by making

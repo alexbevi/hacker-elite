@@ -2584,6 +2584,25 @@ order. This is the same scheduler contract as Linux x86.
 two `MULSS` and one `CVTTSS2SI`, with scale `2^-31` at `0x00522f08`.
 Its bounded arithmetic matches macOS on equal raw inputs.
 
+<a id="archived-linux-scheduler-variants"></a>
+The Linux scheduler changed across releases. The archived 1.54 and 1.55
+builds call scheduler update at `0x0817ac0e` and `0x08167e04` respectively.
+Their update bodies at `0x08174846` and `0x08161b6c` detach the due prefix,
+run that batch and return. Each works like the pinned macOS release for
+events queued during a callback. The one-pass update leaves them queued
+for a later sweep.
+
+The unpacked 1.31 static and dynamic builds call the scheduler at
+`0x08132157` and `0x0812dfc7`. In its update bodies at `0x0812b780` and
+`0x081275f0`, the scheduler calls each due head directly, removes slot zero
+and reads the live head again. That loop uses neither a detached batch nor
+a fixed pass count. This comparison uses the same patch binaries as the
+[LAN constructor audit](ordinary-missions.md#stock-creation-and-profile-loading).
+
+Standalone follows the pinned GOG scheduler. The session clock check queues
+an already-due successor during pass two, saves it, and executes it on the
+next admitted sweep before the two equal-date successors.
+
 The matched macOS seed-7 and seed-123456 replays enabled the two-pass
 scheduler from world construction and used the captured first two sweep
 dates. On sweep two, both dispatched the second security reset due at

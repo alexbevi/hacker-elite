@@ -273,12 +273,14 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(after.randomSeed == random.state() && after.news->size() == 2 &&
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(0).headline)) == "Weather service returns" &&
                     formatSessionText(selected, "en", std::get<SessionText>(after.news->at(1).headline)) == "Station opens" &&
-                    after.worldSchedule->events.front().plot == PlotScene{2, 2} &&
-                    after.worldSchedule->events.front().date == after.date + 600 &&
-                    after.worldSchedule->events[1].plot == PlotScene{2, 3} &&
+                    after.worldSchedule->events.front().plot == PlotScene{2, 4} &&
+                    after.worldSchedule->events.front().date == after.date - 1 &&
+                    after.worldSchedule->events[1].plot == PlotScene{2, 2} &&
                     after.worldSchedule->events[1].date == after.date + 600 &&
-                    after.worldSchedule->events.front().sequence < after.worldSchedule->events[1].sequence,
-                "Scene queue lost its checked second pass, news or future successor");
+                    after.worldSchedule->events[2].plot == PlotScene{2, 3} &&
+                    after.worldSchedule->events[2].date == after.date + 600 &&
+                    after.worldSchedule->events[1].sequence < after.worldSchedule->events[2].sequence,
+                "Scene queue lost its second-pass limit, news or successors");
         running.save(sceneStorage, selected);
         auto successor = prepareSession(sceneStorage, selected, sceneProfile, {});
         require(successor.state()->sameWorld(after), "Closing and reopening replayed a completed scene");
@@ -289,9 +291,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto continued = running.prepareWorldUpdate();
         running.commitSecurity(continued);
         const auto &news = *running.state()->news;
-        require(news.size() == 4 && news[0].type == 3 && news[1].type == 2 &&
+        require(news.size() == 5 && news[0].type == 3 && news[1].type == 2 && news[2].type == 4 &&
                     running.state()->worldSchedule->events.front().plot == PlotScene{9, 1},
-                "Tied successors ran out of order or consumed an unrelated future scene");
+                "Saved overdue and tied successors ran out of order or consumed an unrelated future scene");
     }
     const auto profile = checkpoint(content, home);
     const SessionStorage storage(home);
