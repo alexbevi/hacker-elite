@@ -69,6 +69,8 @@ and [test-selection policy](TESTING.md).
   open through normal dialling and retain their layout across saved restart.
   LAN View can stage and traverse captured unprotected hub paths. Inspecting
   a visible Unknown node shows its kind and preserves the staged selection.
+  Reopening LAN View restores a retracted active hop when its link and
+  guards allow it.
   Inspecting a visible main server marks its guards at any discovery level.
   Inspecting a lock marks its authentication servers and isolation bridges.
   An authentication server's preview marks the lock in its first slot.

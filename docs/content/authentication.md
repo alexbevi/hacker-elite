@@ -1014,10 +1014,14 @@ the Player no principal, file access or Console access. Disconnect retires
 the router page. [Native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
 
 With a captured topology and the `HUD_LANView` upgrade,
-the connected router page offers LAN View. It opens at the active node. The
-first router in slot order is the ordinary dialling entry. A successful dial
-sets the entry node's saved visibility to level 2. Additional routers
-can be reached through discovered links and have their own status notes.
+the connected router page offers LAN View. Opening the view selects the active
+node through ordinary path staging. If Back retracted it, opening the view can
+restore its hop when the current path tail has a fully discovered link to it
+and its lock and subnet conditions allow entry. The active node and remote
+page stay in place. The first router in slot order is the ordinary dialling
+entry. A successful dial sets the entry node's saved visibility to level 2.
+Additional routers can be reached through discovered links and have their
+own status notes.
 A level-1 node appears as Unknown on the map. Clicking it shows its kind
 in the view's preview. The map keeps its Unknown label and the staged selection
 stays in place. Navigation selection requires level 2. A known node extends the staged path

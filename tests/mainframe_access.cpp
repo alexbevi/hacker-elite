@@ -1228,7 +1228,12 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     admittedTick(progress.armedAt + progress.delay - f.now);
     require(progress.phase == LanPursuitPhase::Alert && game.currentLanNode()->id == 15 &&
             status->caption == "Administrator on alert", "Retracting the staged path did not restart pursuit");
-    t.click("lansystem 7"); t.click("lansystem 15"); t.click("lan_title");
+    t.click("lansystem 7");
+    t.click("lan_title");
+    t.click("hud_lanview");
+    require(game.lanPath().back() == 15 && game.currentLanNode()->id == 15,
+            "Reopening LAN View did not restage its reachable active node");
+    t.click("lan_title");
     admittedTick(progress.armedAt + progress.delay - f.now);
     admittedTick(progress.delay);
     admittedTick(progress.delay);
@@ -2830,6 +2835,11 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("hud_lanview");
     t.click("lan_back");
     require(game.lanPath().back() == 7, "Back did not remove the retained lock");
+    t.click("lan_title");
+    t.click("hud_lanview");
+    require(game.lanPath().back() == 7 && game.currentLanNode()->id == 24,
+            "Reopening LAN View restaged the enabled lock");
+    t.click("lansystem 7");
     t.click("lan_connect");
     require(game.currentLanNode()->id == 7, "Could not return to the LAN junction");
     t.click("hud_lanview");
@@ -3170,13 +3180,21 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
             "The staged hop lost its entry or skipped the protected terminal's password");
     t.click("hud_lanview");
     t.click("lan_back");
-    clickNode(guarded);
-    require(game.lanPath().back() == hub, "Replacing the spoof admitted a new protected hop");
+    t.click("lan_title");
+    t.click("hud_lanview");
+    require(game.currentLanNode()->id == guarded && game.lanPath().back() == hub,
+            "Reopening LAN View restaged a hop with an unmatched subnet");
     const auto allowedAgain = t.launch("LAN_Spoof", 6);
     target(allowedAgain, "lanspoof", subnets[1]);
     require(game.lanDiscovery(allowedAgain)->phase == LanDiscoveryPhase::Finished, "Could not restore the allowed spoof before Reset");
     t.click("lanspoof_close " + std::to_string(allowedAgain.instance));
     t.frame();
+    require(game.lanPath().back() == subnets[1], "Selecting the subnet did not stage its hop");
+    t.click("lan_back");
+    t.click("lan_title");
+    t.click("hud_lanview");
+    require(game.currentLanNode()->id == guarded && game.lanPath().back() == guarded,
+            "Reopening LAN View missed the active hop after restoring its allowed subnet");
     t.click("lan_cancel");
     clickNode(hub);
     clickNode(guarded);

@@ -286,8 +286,11 @@ use the company-name index for ordinary and starter attempts.
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)
 work for captured layouts. LAN View previews the kind of a visible Unknown node
-and preserves its staged selection. Visible main-server previews also mark
-guard locks at any discovery level. Inspecting a lock marks its controllers.
+and preserves its staged selection. Reopening LAN View
+[restages a reachable active node](evidence/ordinary-missions.md#restaging-on-lan-view-open)
+through the same link, lock and subnet checks as a node click.
+Visible main-server previews also mark guard locks at any discovery level.
+Inspecting a lock marks its controllers.
 An authentication server's preview marks its first lock and a bridge preview
 labels both lock slots. Inspecting a restricted node marks its allowed
 subnets. [LAN Scan](content/tasks.md#lan-scan) discovers nodes and

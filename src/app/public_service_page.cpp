@@ -167,10 +167,6 @@ struct PublicServicePage::State {
         std::optional<RemoteText> guarded, openPassword;
         unsigned visibility(const LanNode &node) const { return node.id == root ? 2 : node.visibility; }
         bool inPath(std::uint32_t id) const { return std::ranges::find(path, id) != path.end(); }
-        void openAtCurrent() {
-            open = true;
-            selected = inspected = current;
-        }
         void select(const LanNode &node) {
             const auto level = visibility(node);
             if (level == 0) return;
@@ -983,6 +979,22 @@ struct PublicServicePage::State {
         command("up_coarse", {344, 257, 80, 25}, tune(10));
         command("test", {68, 295, 180, 27}, [](State &s) { s.startRadio(); });
     }
+    void selectLanNode(std::uint32_t id) {
+        const auto size = lan->path.size();
+        lan->select(*lan->topology.find(id));
+        if (lan->path.size() == size) return;
+        try {
+            if (session.stageLanPath(lan->path)) return;
+        } catch (...) {
+            lan->path.pop_back();
+            throw;
+        }
+        lan->path.pop_back();
+    }
+    void openLanViewAtCurrent() {
+        selectLanNode(lan->current);
+        lan->open = true;
+    }
     void setLanNode(bool reset) {
         if (reset) {
             if (!session.resetLanPath()) return;
@@ -1161,7 +1173,7 @@ struct PublicServicePage::State {
         toggle->caption = lanUpgrade->text;
         lanAction(toggle, [](State &s) {
             if (s.lan->open) s.lan->open = false;
-            else s.lan->openAtCurrent();
+            else s.openLanViewAtCurrent();
             s.setLanControls();
         });
         constexpr SDL_Rect previewBounds{54, 370, 403, 19};
@@ -1229,16 +1241,7 @@ struct PublicServicePage::State {
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
             lanAction(button, [id = node.id](State &s) {
-                const auto previous = s.lan->path.size();
-                s.lan->select(*s.lan->topology.find(id));
-                if (s.lan->path.size() != previous) {
-                    try {
-                        if (!s.session.stageLanPath(s.lan->path)) s.lan->path.pop_back();
-                    } catch (...) {
-                        s.lan->path.pop_back();
-                        throw;
-                    }
-                }
+                s.selectLanNode(id);
                 const auto bounds = s.buttons.get("lansystem " + std::to_string(id))->bounds;
                 if (const auto *tasks = s.session.tasks(); tasks && tasks->selected())
                     s.session.targetLanTool(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
@@ -1406,7 +1409,7 @@ void PublicServicePage::resumeLan() {
 }
 void PublicServicePage::openLanView() {
     auto &s = *_state;
-    s.lan->openAtCurrent();
+    s.openLanViewAtCurrent();
     s.setLanControls();
 }
 void PublicServicePage::resetLanView() {

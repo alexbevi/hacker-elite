@@ -2907,6 +2907,28 @@ staged step usable until it is removed. The lock journey closes a staged
 lock, enters it with Guest authority, removes it with Back and confirms it
 blocks a new extension. The closed flag survives reopening.
 
+##### Restaging on LAN View open
+
+Linux `LanInterface::Create` at `0x08078930` calls `SelectSystem`
+at `0x08077fe0` for the active node. When the node is known and absent
+from the staged path, selection calls `ExtendConnection` at
+`0x08119ec0`. That checks the target's locks and subnet and a fully
+discovered link from the path tail. The macOS Create, selection and
+extension routines at `0x100032b60`, `0x100030ac0` and `0x1000e8ce0`
+follow the same sequence. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 run used a stock restricted terminal and staged
+its link discovery. The debugger used native Spoof and Connect to enter
+it. Back removed the hop and left the terminal active. Reopening LAN View
+with a matching subnet restored the hop. Repeating Back and changing the
+spoof to a mismatched node before reopening left the hop retracted. The
+remote page stayed the same in both cases. The window measured 923 × 717.
+
+Standalone `PublicServicePage` uses the same checked selection on open
+and on a node click. The pursuit fixture follows the restored path. The
+lock and subnet fixtures cover reopening with a retracted guarded hop.
+
 #### LAN Scan discovery
 
 Read-only disassembly and decompilation of the same Linux x86 reference used
