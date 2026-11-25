@@ -284,7 +284,7 @@ private:
                 }
             }
         }
-        const auto presentation = view->prepare(next, wake.alarm ? LanDiscoveryCue::AdministratorAlert : LanDiscoveryCue::None, {});
+        const auto presentation = view->prepare(next, LanDiscoveryCue::None, {});
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         auto *currentLan = topology();
         auto *currentLock = currentLan ? currentLan->find(_node) : nullptr;

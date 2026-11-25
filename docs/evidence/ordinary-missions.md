@@ -3148,7 +3148,19 @@ dispatch. The [standalone pursuit](../content/authentication.md#lan-administrato
 uses this order on connected LAN ticks with the selected v11 security rule.
 It supports captured main servers (kind 5) and [log servers](#lan-log-servers)
 (kind 16). The [kind-7 File Server entry path](#lan-file-server-slot)
-remains unresolved. The HUD uses a one-shot alert cue and a node outline.
+remains unresolved. Linux `LanMonitor::Update` at `0x081194f0` and macOS
+`0x1000e9a10` check the existing pursuit state and the `hud_lanview`
+highlight before running the phase switch. An awake state without the
+highlight plays the siren and highlights the button when present. A
+sensitive-node wake therefore arms the timer before the sound and highlight.
+LAN Force calls the same wake routine outside the monitor. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+A windowed macOS probe dialled a stock LAN and registered a temporary HUD
+button under the native ID. The debugger called the wake and monitor routines.
+The wake changed the phase and armed the timer. The first monitor call added
+the highlight, and the next retained it at the same timer value. The standalone
+Force and sensitive-node checks verify that the siren command follows that
+highlight timing.
 `LanBackgroundDraw` `0x08076ee0` draws status text for states 1, 2 and 3
 and leaves the line empty in state 0. LAN View uses original captions for
 the corresponding alert, following and caught phases. Its journey checks
@@ -4036,9 +4048,9 @@ dormant administrator and uses the same normal draw and time conversion as
 clears the work and returns the tool to idle.
 
 The [standalone task](../content/tasks.md#lan-force) uses the selected rule
-and binds work to the live LAN connection. The existing Desktop alert cue
-accompanies a transition to alert. `lan-force-contract` checks the work
-boundary, lock fields, traversal, alert time and RNG. It also checks a target
+and binds work to the live LAN connection. The wake starts the timer, and the
+next admitted monitor update publishes the Desktop alert. `lan-force-contract`
+checks both boundaries, the lock fields, traversal and RNG. It also checks a target
 discarded before the reset, repeat forcing after the reset, close and
 disconnect cancellation, replacement denial, wake failure and fresh-process
 restore on a synthetic LAN.

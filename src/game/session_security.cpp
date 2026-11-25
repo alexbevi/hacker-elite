@@ -316,6 +316,7 @@ struct SessionSecurityChange::Data {
     struct LanChange {
         std::vector<std::uint32_t> path;
         LanPursuitStep step;
+        bool alarm = false;
         PersonId investigator = 0;
         std::uint32_t mission = 0, date = 0;
     };
@@ -907,7 +908,7 @@ const SessionState &SessionSecurityChange::state() const {
 }
 bool SessionSecurityChange::caught() const { return _data && _data->caught; }
 bool SessionSecurityChange::lanAlarm() const {
-    return _data && _data->lan && _data->lan->step.alarm;
+    return _data && _data->lan && _data->lan->alarm;
 }
 bool SessionSecurityChange::dispatchesWorld() const {
     if (!_data) throw std::logic_error("Consumed world preparation");
@@ -2089,12 +2090,17 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
             }
             const auto path = lanPath();
-            const auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
+            auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
                 node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer ||
                     node->kind == LanNodeKind::FileServer,
                 path, random, owner->_cancellation);
-            if (step.state != _lanPursuit || step.caught || step.random != random)
-                data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step});
+            // The monitor announces the phase that was active at the start of this update.
+            const bool awake = _lanPursuit.phase != LanPursuitPhase::Dormant;
+            const auto &upgrades = source.gateway.upgrades;
+            const bool alarm = awake && !_lanPursuit.hudHighlighted;
+            step.state.hudHighlighted = awake && std::ranges::find(upgrades, "HUD_LANView") != upgrades.end();
+            if (step.state != _lanPursuit || alarm || step.caught || step.random != random)
+                data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step, alarm});
             random = step.random;
             if (step.beginTrace) {
                 const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous,
@@ -2104,7 +2110,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 previous = started.state;
                 random = started.random.state();
             }
-            if (step.alarm) snapshot();
+            if (alarm) snapshot();
         }
     }
     if (data->lan && data->lan->step.caught) {
@@ -2477,12 +2483,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     _state->worldNextUpdate = d.after ? d.after->worldNextUpdate : d.progress->nextUpdate;
     ++_security->_epoch;
     if (d.lan) {
+        const auto previousPhase = _lanPursuit.phase;
         _lanPursuit = d.lan->step.state;
         if (d.lan->mission)
             HE_DEBUG(1, Debug::Component::Tracing,
                      "LAN administrator catch committed target=%s investigator=%u mission=%u attempt-date=%u",
                      d.inputs.route.back().c_str(), d.lan->investigator, d.lan->mission, d.lan->date);
-        else if (d.lan->step.alarm || d.lan->step.beginTrace || _lanPursuit.phase == LanPursuitPhase::Caught)
+        else if (previousPhase != _lanPursuit.phase)
             HE_DEBUG(2, Debug::Component::Tracing, "LAN pursuit changed target=%s phase=%u node=%u",
                      d.inputs.route.back().c_str(), static_cast<unsigned>(_lanPursuit.phase),
                      _lanPursuit.administrator.value_or(0));

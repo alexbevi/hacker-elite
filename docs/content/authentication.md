@@ -1125,8 +1125,10 @@ successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
 the next deadline. The following update catches the Player and prepares the
 [trace-user investigation](missions.md#lan-catch-investigation) and disconnect
-together. A retired physical connection discards the pursuit. Desktop highlights
-LAN View and plays the alert cue. While open, LAN View marks the administrator's
+together. A retired physical connection discards the pursuit. The first admitted
+monitor update after the wake highlights an installed LAN View button and plays
+the alert cue. Once the button is highlighted, later ticks keep it highlighted
+without another cue. While open, LAN View marks the administrator's
 visible node and shows a caption for alert, active pursuit or arrival at the
 Player's node. The caption follows the committed pursuit phase.
 The default [security rule](security.md#security-rule) runs the monitor before

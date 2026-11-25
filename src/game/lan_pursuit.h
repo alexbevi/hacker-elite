@@ -11,12 +11,13 @@ struct LanPursuit {
     LanPursuitPhase phase = LanPursuitPhase::Dormant;
     std::optional<std::uint32_t> administrator;
     std::uint32_t armedAt = 0, delay = 0;
+    bool hudHighlighted = false;
     bool operator==(const LanPursuit &) const = default;
 };
 struct LanPursuitStep {
     LanPursuit state;
     std::uint32_t random;
-    bool alarm = false, beginTrace = false, caught = false;
+    bool beginTrace = false, caught = false;
 };
 struct LanInvestigationDate {
     std::uint32_t date, random;

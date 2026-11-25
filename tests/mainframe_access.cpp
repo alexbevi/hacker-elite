@@ -999,17 +999,28 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(work()->phase == LanDiscoveryPhase::Finished && lock(24) == LanLock{false, true} &&
             t.button("lanforce_progress" + suffix)->caption == "Lock opened" && t.button("lanforce_progress" + suffix)->bounds.w == 120,
             "Force did not open the primary lock or display completion");
-    const auto alarm = game.lanPursuit();
-    require(alarm == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} && game.state()->randomSeed == 0x45a3c485 &&
-            sirens() == 1, "Force did not arm the native delay and publish one alert");
+    const auto armed = game.lanPursuit();
+    require(armed == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} && game.state()->randomSeed == 0x45a3c485 &&
+            sirens() == 0, "Force did not arm the native delay silently");
     game.state()->speed = 0;
     selectForce();
     t.click("lansystem 26");
     require(work()->phase == LanDiscoveryPhase::Finished && work()->completed == 0 && !game.tasks()->selected() &&
             t.button("lanforce_progress" + suffix)->caption == "Lock opened" &&
             t.button("lanforce_progress" + suffix)->bounds.w == 120, "Retargeting finished Force changed its result");
+    require(!game.lanPursuit().hudHighlighted && sirens() == 0, "Paused Force announced the alert before a world update");
     game.state()->speed = 1;
+    for (auto &event : game.state()->worldSchedule->events) {
+        event.date += 86400;
+        if (event.kind == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
+    }
+    game.state()->date = game.state()->worldNextUpdate + 1;
     t.frame();
+    const auto alarm = game.lanPursuit();
+    const auto alertedSeed = game.state()->randomSeed;
+    require(alarm.hudHighlighted && alarm.phase == armed.phase && alarm.armedAt == armed.armedAt &&
+                alarm.delay == armed.delay && sirens() == 1,
+            "The update after forcing the lock did not announce the existing alert");
     require(work()->phase == LanDiscoveryPhase::Idle && work()->completed == 0 && lock(26) == LanLock{true, false},
             "Finished Force did not discard its replacement target");
     t.click("lanforce_border" + suffix, 2);
@@ -1019,7 +1030,7 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "An open lock could not be traversed and targeted again");
     t.frames(11);
     require(work()->phase == LanDiscoveryPhase::Finished && game.lanPursuit() == alarm &&
-            game.state()->randomSeed == 0x45a3c485 && sirens() == 0, "Force restarted an already active alert");
+            game.state()->randomSeed == alertedSeed && sirens() == 0, "Force restarted an already active alert");
     t.click("lanforce_border" + suffix, 2);
     t.frame();
     t.click("lansystem 26");
@@ -1193,11 +1204,15 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     admittedTick();
     require(progress.phase == LanPursuitPhase::Alert && progress.delay > 0 && !progress.administrator &&
             !game.security()->progress.tracing, "Main server did not start the alert countdown");
-    const auto alarm = t.desktop.takeSoundCommands();
-    require(std::ranges::count_if(alarm, [](const auto &command) {
-        const auto *sound = std::get_if<PlaySound>(&command);
-        return sound && sound->resource == "sounds/siren.wav";
-    }) == 1, "LAN alert did not publish a siren");
+    const auto sirens = [&] {
+        return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const auto &command) {
+            const auto *sound = std::get_if<PlaySound>(&command);
+            return sound && sound->resource == "sounds/siren.wav";
+        });
+    };
+    require(!progress.hudHighlighted && sirens() == 0, "Entering a sensitive node announced the alert on the wake tick");
+    admittedTick(1);
+    require(progress.hudHighlighted && sirens() == 1, "The update after waking the administrator did not announce the alert");
     if (custom) require(progress.delay == 250, "Selected pursuit did not choose its own delay");
     else require(progress.delay >= 5000 && progress.delay <= 15000 && progress.delay % 1000 == 0,
                  "Default pursuit did not use integral native seconds");

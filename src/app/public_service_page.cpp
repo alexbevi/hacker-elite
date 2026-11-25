@@ -1263,7 +1263,7 @@ struct PublicServicePage::State {
         check(SDL_SetRenderClipRect(&renderer, &lanUpgrade->bounds));
         const auto &pursuit = session.lanPursuit();
         const auto toggle = buttons.state(buttons.get("hud_lanview"));
-        backgrounds.button(lanUpgrade->bounds, pursuit.phase != LanPursuitPhase::Dormant && toggle == ButtonState::Normal
+        backgrounds.button(lanUpgrade->bounds, pursuit.hudHighlighted && toggle == ButtonState::Normal
             ? ButtonState::Highlighted : toggle);
         painter.draw(*lanUpgrade);
         if (!lan->open) return;

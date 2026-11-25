@@ -454,8 +454,9 @@ the lock at completion for every version. Success clears only the target's
 primary lock state and asks the selected LAN pursuit rule to wake a dormant
 administrator. An open lock takes the same work and can start a fresh alert
 after reconnecting. An administrator already awake keeps its state and timer.
-The lock change, pursuit state, RNG and alert cue publish together after
-presentation preflight. The existing lock save fields retain the result.
+The lock change, pursuit state and RNG publish together after presentation
+preflight. The next admitted monitor update publishes the alert cue.
+The existing lock save fields retain the result.
 The task and pursuit are transient. [Native mapping and focused checks](../evidence/ordinary-missions.md#lan-force).
 
 ## Task CPU policy

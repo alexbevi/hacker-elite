@@ -82,7 +82,6 @@ LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &be
     } else if (action == "alert") {
         require(before.phase == LanPursuitPhase::Dormant && wait);
         next.state = {LanPursuitPhase::Alert, {}, now, *wait};
-        next.alarm = true;
     } else if (action == "follow") {
         require(before.phase == LanPursuitPhase::Alert && wait);
         next.state = {LanPursuitPhase::Following, path.front(), now, *wait};

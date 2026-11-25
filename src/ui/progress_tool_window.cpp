@@ -175,9 +175,8 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
             *next = prepareCaption(key, false);
         }
         std::optional<SoundCommand> cue;
-        if (sound != LanDiscoveryCue::None && sounds) {
-            if (sound == LanDiscoveryCue::AdministratorAlert) cue.emplace(PlaySound{"sounds/siren.wav", .25f});
-            else cue.emplace(PlaySound{"sounds/done.wav", 1});
+        if (sound == LanDiscoveryCue::Discovery && sounds) {
+            cue.emplace(PlaySound{"sounds/done.wav", 1});
             sounds->reserve(sounds->size() + 1);
         }
         return std::make_unique<Commit<LanDiscoveryCommit>>([self = shared_from_this(), next, width, placement, cue = std::move(cue)]() mutable {
