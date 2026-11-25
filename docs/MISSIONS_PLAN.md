@@ -654,6 +654,8 @@ retain a result and optional code. Recovery can send the result and queue
 a follow-up that runs after reopening the playable session. A
 [selected recovery rule](content/sessions.md#campaign-recovery-rewards)
 can settle an assigned objective after the last tracked infection clears.
+[Status](content/sessions.md#completed-missions-in-status) lists completed
+objectives from the saved campaign progress when opened.
 The remaining campaign NPC actions, built-in objective checks, program and
 mail handoffs, and replies still need native verification. The
 [directory program evidence](evidence/ordinary-missions.md#agent-directory-program-and-data)

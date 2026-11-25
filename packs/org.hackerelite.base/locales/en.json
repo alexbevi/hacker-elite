@@ -1186,6 +1186,7 @@
     "desktop.status.close.tooltip": "Remove the status screen",
     "desktop.status.heading.ratings": "Ratings",
     "desktop.status.heading.criminal": "Criminal",
+    "desktop.status.heading.completed": "Completed missions",
     "desktop.status.none": "None",
     "desktop.status.rating.uplink.unregistered": "Unregistered",
     "desktop.status.rating.uplink.registered": "Registered",

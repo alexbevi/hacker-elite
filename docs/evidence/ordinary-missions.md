@@ -5129,6 +5129,21 @@ A replay through the bundled Lua rules supplied the captured hour
 draws and a full delivery bank through test hosts. It matched the
 board transitions, versions and all five successor dates.
 
+#### Completed missions in retail Status
+
+In `/Linux/uplink.bin.x86` at revision `1792877132011:57ded7a6:28`,
+`StatusInterface::Create` at `0x0807ed80` checks completion bits 0 through 15
+in ascending order through `PlotGenerator::PlayerCompletedSpecialMission`
+at `0x08143f20`. Each set bit registers one award. The control ID contains
+the objective number, while its position uses the count of earlier awards.
+`SpecialMissionTitle` at `0x08144070` reads the same title table used by
+the [ending report](obituary-ui.md). The award control format is referenced
+by Create and Remove. The award captions come from the opening snapshot.
+
+The [standalone Status pane](../content/sessions.md#completed-missions-in-status)
+uses two columns of text and shares the existing `obituary.award.*` names.
+`desktop.status.heading.completed` labels the section.
+
 <a id="special-assignment-settlement"></a>
 `PlotGenerator::PlayerCompletedSpecialMission` at `0x08143f20` reads the
 32-bit completion word at `PlotGenerator+0x270`. The x86 bit calculation

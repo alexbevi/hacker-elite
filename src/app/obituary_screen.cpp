@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/obituary_screen.h"
+#include "ui/campaign_award_labels.h"
 #include "ui/image_texture.h"
 #include "ui/rating_labels.h"
 #include "ui/remote_text.h"
@@ -13,22 +14,6 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view prefix = "org.hackerelite.base:obituary.";
 constexpr SDL_Rect returnBounds{984, 728, 32, 32}, makersBounds{5, 5, 16, 16};
-constexpr std::array<std::string_view, 16> awardKeys{"backfire",
-                                                     "tracer",
-                                                     "take_me_to_your_leader",
-                                                     "arc_infiltration",
-                                                     "counter_attack",
-                                                     "maiden_flight",
-                                                     "darwin",
-                                                     "save_it_for_the_jury",
-                                                     "shiny_hammer",
-                                                     "grand_tour",
-                                                     "mole",
-                                                     "wargames",
-                                                     "reserved12",
-                                                     "reserved13",
-                                                     "reserved14",
-                                                     "reserved15"};
 void check(bool value) {
     if (!value)
         throw std::runtime_error(SDL_GetError());
@@ -172,9 +157,10 @@ struct ObituaryScreen::State {
         });
         const auto mask = std::bit_cast<std::uint32_t>(obituary.specialMissions);
         unsigned column = 0;
-        for (unsigned i = 0; i < 16; ++i)
+        for (unsigned i = 0; i < campaignAwardLabels.size(); ++i)
             if (mask & (1u << i)) {
-                const auto title = catalog("award." + std::string(awardKeys[i])).message.text;
+                const auto key = std::string(campaignAwardLabelPrefix) + std::string(campaignAwardLabels[i]);
+                const auto title = shared->content->catalogs().lookup(shared->locale, key).message.text;
                 icon("obituary_award " + std::to_string(i), {30 + int(column++) * 18, 420, 16, 16},
                      catalog("award.tooltip", {{"mission", title}}).message.text,
                      "graphics/awards/award" + std::to_string(i), false);

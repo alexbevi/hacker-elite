@@ -1775,6 +1775,15 @@ inspection. The compact probe reports known progress verbatim. This adds no
 behavior, host operation, provider state or runtime-contract change. Selected new-session preparation is described below; live terminal collection
 remains unfinished.
 
+### Completed missions in Status
+
+[StatusPane](../../src/ui/status_pane.cpp) reads the completion set once when the
+pane opens. It lists completed objectives 0 through 15 in order with the same
+catalog names as the ending report. The section appears when at least one of
+those IDs is complete. Reopen Status to see a completion earned while it was
+open. Saved custom objective IDs remain available to their owning packs.
+[Retail Status evidence](../evidence/ordinary-missions.md#completed-missions-in-retail-status)
+
 ## Player runtime preparation and gateway value
 
 Body 38 permits optional gateway.definition_value, the raw signed-int32 value

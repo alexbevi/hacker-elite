@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/status_pane.h"
+#include "ui/campaign_award_labels.h"
 #include "ui/rating_labels.h"
 #include "ui/caption_reveal.h"
 #include <algorithm>
@@ -16,6 +17,7 @@ constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, ratings{
 constexpr std::array ids{"localint_background",      "status_title",      "status_ratingstitle", "status_uplinkrating",
                          "status_neuromancerrating", "status_legaltitle", "status_legal"};
 constexpr std::array bounds{panel, title, ratings, uplink, neuromancer, criminal, legal};
+constexpr SDL_Rect awardsHeading{733, 478, 280, 20};
 constexpr std::array<unsigned, 3> captionControls{3, 4, 6};
 using Style = RemoteTextStyle;
 void check(bool ok) {
@@ -28,9 +30,15 @@ struct Caption {
     RemoteText shown;
 };
 struct Page {
+    struct Award {
+        std::uint32_t objective;
+        RemoteText label;
+    };
     RemoteText title, ratings, criminal;
     std::string closeTooltip;
     std::array<std::optional<Caption>, 3> captions;
+    std::optional<RemoteText> completedHeading;
+    std::vector<Award> awards;
 };
 } // namespace
 struct StatusPane::State {
@@ -46,7 +54,7 @@ struct StatusPane::State {
     bool reference;
     ScriptCancellation cancellation;
     std::weak_ptr<State> self;
-    std::array<std::shared_ptr<Button>, 7> controls;
+    std::vector<std::shared_ptr<Button>> controls;
     std::weak_ptr<Button> dialog;
     std::unique_ptr<Page> page;
     bool request = false;
@@ -154,18 +162,37 @@ StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::stri
                                      {"rating", s.catalog(uplinkLabels[s.uplinkRating]).message.text}}));
     s.caption(1, s.catalog("neuromancer", {{"rating", s.catalog(neuromancerLabels[s.neuromancerRating]).message.text}}));
     s.caption(2, s.catalog("none"));
+    if (const auto &progress = session.state()->progress) {
+        for (const auto objective : progress->completedObjectives) {
+            if (objective >= campaignAwardLabels.size()) break;
+            const auto label = std::string(campaignAwardLabelPrefix) + std::string(campaignAwardLabels[objective]);
+            const auto index = static_cast<int>(page.awards.size());
+            const SDL_Rect row{733 + (index % 2) * 140, 503 + (index / 2) * 18, 140, 18};
+            const auto selected = content.catalogs().lookup(s.locale, label);
+            page.awards.push_back({objective, s.prepare(selected, Style::ClippedText, row)});
+        }
+    }
+    if (!page.awards.empty())
+        page.completedHeading = s.prepare(s.catalog("heading.completed"), Style::MiniTitle, awardsHeading);
     if (!s.live())
         throw std::runtime_error("Status was cancelled during preparation");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
-    for (const auto id : ids)
+    const auto add = [&](std::string id, SDL_Rect region) {
         if (buttons.get(id))
             throw std::runtime_error("Status control is already owned");
-    for (unsigned i = 0; i < ids.size(); ++i) {
-        s.controls[i] = buttons.add(ids[i], bounds[i]);
-        if (i != 1)
+        auto button = buttons.add(std::move(id), region);
+        s.controls.push_back(button);
+        if (button->id() != "status_title")
             for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
-                s.controls[i]->on(action, {});
-    }
+                button->on(action, {});
+        return button;
+    };
+    for (unsigned i = 0; i < ids.size(); ++i)
+        add(ids[i], bounds[i]);
+    if (page.completedHeading)
+        add("status_completed", awardsHeading)->caption = page.completedHeading->text;
+    for (const auto &award : page.awards)
+        add("status_completed " + std::to_string(award.objective), award.label.bounds)->caption = award.label.text;
     s.controls[1]->caption = s.page->title.text;
     s.controls[1]->tooltip = s.page->closeTooltip;
     s.controls[2]->caption = s.page->ratings.text;
@@ -277,5 +304,9 @@ void StatusPaneView::draw(const StatusPane &pane) {
     _text.draw(s.page->captions[1]->shown);
     _text.draw(s.page->criminal);
     _text.draw(s.page->captions[2]->shown);
+    if (s.page->completedHeading)
+        _text.draw(*s.page->completedHeading);
+    for (const auto &award : s.page->awards)
+        _text.draw(award.label);
 }
 } // namespace HackerElite

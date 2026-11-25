@@ -151,6 +151,8 @@ retain both assignments and deadlines while the reply checks the latest juror an
 retain both file deposits and warning deadlines through the first settlement.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
 maps payment, both rating changes and completed objective IDs to selected campaign rules.
+[Completed missions in Status](docs/evidence/ordinary-missions.md#completed-missions-in-retail-status)
+come from the saved completion bits when the pane opens.
 [Campaign delivery objectives](docs/evidence/ordinary-missions.md#campaign-delivery-objectives)
 map received claims to the captured File Server bank.
 [Campaign infection objective](docs/evidence/ordinary-missions.md#campaign-infection-objective)

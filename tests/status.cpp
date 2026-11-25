@@ -155,6 +155,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(caption(desktop, "status_uplinkrating") == "GRADE 16 UPLINK AGENT\nRating: Registered" &&
                     caption(desktop, "status_neuromancerrating") == "NEUROMANCER (Unofficial)\nRating: Neutral",
                 "Default status presentation changed");
+        require(!desktop.buttons().get("status_completed"), "Empty progress opened an awards section");
         frame(desktop);
         require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files &&
                     desktop.takeSoundCommands().empty(),
@@ -162,8 +163,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.uplinkRating = 16;
         model.neuromancerRating = 10;
         model.speed = 0;
+        model.progress.emplace().completedObjectives = {15, 10, 5, 1, 16};
         desktop.update(7000);
-        require(caption(desktop, "status_uplinkrating").ends_with("Registered"), "Status repolled its entry snapshot");
+        require(caption(desktop, "status_uplinkrating").ends_with("Registered") &&
+                    !desktop.buttons().get("status_completed"),
+                "Status repolled its entry snapshot");
         click(desktop, "status_title", 7001);
         require(!desktop.buttons().get("status_title") && desktop.takeSoundCommands().size() == 1 &&
                     desktop.buttons().contains(remote),
@@ -173,6 +177,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(caption(desktop, "status_uplinkrating") == "GRADE 1 UPLINK AGENT\nRating: TERMINAL" &&
                     caption(desktop, "status_neuromancerrating").ends_with("Revolutionary"),
                 "Paused/reopened status lost its new snapshot or reveal");
+        require(caption(desktop, "status_completed") == "Completed missions" &&
+                    caption(desktop, "status_completed 1") == "Tracer" &&
+                    caption(desktop, "status_completed 5") == "MaidenFlight" &&
+                    caption(desktop, "status_completed 10") == "Mole????" &&
+                    caption(desktop, "status_completed 15") == "15" &&
+                    !desktop.buttons().get("status_completed 0") && !desktop.buttons().get("status_completed 16"),
+                "Statuses did not display the saved native award range and labels");
+        const auto tracer = desktop.buttons().get("status_completed 1")->bounds;
+        const auto maiden = desktop.buttons().get("status_completed 5")->bounds;
+        const auto directory = desktop.buttons().get("status_completed 10")->bounds;
+        require(tracer.y == maiden.y && tracer.x < maiden.x && maiden.y < directory.y && directory.x == tracer.x,
+                "Status awards are not packed in objective order");
+        frame(desktop);
         click(desktop, "hud_finance", 12003);
         require(!desktop.buttons().get("status_title") && desktop.buttons().get("finance_title"),
                 "Finance did not replace status");
@@ -186,8 +203,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(desktop.buttons().get("status_title") && desktop.buttons().get("worldmap_largemap"),
                 "Status collapsed the expanded map");
         click(desktop, "hud_status", 12007);
-        require(!desktop.buttons().get("status_title") && desktop.buttons().get("worldmap_largemap"),
+        require(!desktop.buttons().get("status_title") && !desktop.buttons().get("status_completed 1") &&
+                    desktop.buttons().get("worldmap_largemap"),
                 "Repeated status did not close independently");
+
+        session.save(*shared->sessions, *shared->content);
+        GameSession restored;
+        auto opening = prepareSession(*shared->sessions, *shared->content, model.profile, {});
+        restored.publish(opening, *shared->content);
+        ButtonManager reopened;
+        MessageBox messages(shared->data, reopened, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, reopened, messages, restored, 0);
+        require(restored.state()->progress == model.progress && reopened.get("status_completed 5") &&
+                    reopened.get("status_completed 5")->caption == "MaidenFlight" && !reopened.get("status_completed 16"),
+                "Completed mission labels did not survive session restore");
     }
     {
         auto shared = sharedData();
