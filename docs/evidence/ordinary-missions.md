@@ -304,6 +304,38 @@ when test hosts supplied the captured sources and draws. Standalone uses
 its authored catalog text. The replay checked the route and status calls at
 the host boundary.
 
+##### Lead Agent’s connection and log cleanup
+
+Three more windowed runs used the same inquiry checkpoint. In the macOS
+program at revision `1792887617858:2b0e7620:3`, the probe read the rank and
+target at `0x1000d1b70` and the finished route at `0x1000d1c4d`. It took
+the pool from the final run by reading 83 relay name keys at `0x10013a3d7`
+and resolving them through the computer tree used at `0x10014b850`. The
+sampled addresses at `0x1000d1bda` agreed with the indexed entries from
+that pool in all three runs.
+
+In two runs the rank-13 lead used two relays and selected the first relay
+for cleanup. The four bounds were 4, 83, 83 and 1. The route wrote five
+paired entries in order: local connect, two bounces, target connect and
+target disconnect. At the selected relay, the visible bounce slot took
+the existing bounce from a different source, kept the new timestamp and
+cleared suspicion. The original stayed intact. The target connect pair had
+suspicion 1 and the disconnect pair had suspicion 0. At `0x1000d250c`,
+the route held only the lead's local address. Scene 5 then wrote its
+separate copy log.
+
+A standalone probe ran `prepareNpcConnection` for both captures using
+the recorded bounds, results and cleanup slots. It matched both routes,
+all ten appends, the visible and original entries, and both resets. It
+used synthetic computer names to reproduce the recorded pool order and
+compared owner classes and payload presence using synthetic text.
+
+The third retail run used four relays and selected the third relay. Its
+bank had only the lead's bounce. Cleanup drew a replacement source from
+404 locations at `0x100139ad0` and wrote a visible type-1 entry with a
+single-space owner and suspicion 0. The original bounce stayed intact.
+The standalone comparison for that location draw remains open.
+
 <a id="campaign-personal-mail"></a>
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
 `Run_Act1Scene5` at `0x0814bfd0` installs two pending outgoing messages on

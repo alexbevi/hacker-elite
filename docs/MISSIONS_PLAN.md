@@ -360,6 +360,10 @@ scheduling scene 5. [Scene 5](content/sessions.md#campaign-agent-actions)
 records the lead's connection and copy log, deposits an encrypted file,
 queues two outgoing messages and schedules scene 7. The [retail trace](evidence/ordinary-missions.md#macos-arc-mainframe-and-home-handoff)
 checks the log pairs, file placement and saved warning deadline.
+The [route comparison](evidence/ordinary-missions.md#lead-agents-connection-and-log-cleanup)
+matches both two-relay runs through disconnect and reset. The random
+replacement source for a relay with no other log entries still needs a
+standalone comparison.
 [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
 Both paths schedule scene 8, which publishes the bulletin only for an
