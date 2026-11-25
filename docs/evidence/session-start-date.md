@@ -3551,6 +3551,40 @@ financial offer was already on the board at the first dispatch. Matching
 the rank changes the standalone choice, and matching the retail choice
 also requires the earlier board inputs.
 
+###### Seed 7 initial board and first TraceTransfer
+
+A macOS 1.6.9 probe ran in a 1024 × 796 window and reproduced the first
+66,605 draws of the seed-7 capture. It recorded all twenty rank-zero calls
+beginning at `0x10012e059`, the type choice at `0x10010423e` and each
+insertion through `0x1000d4020`. The first attempt consumed draws 48,729
+through 48,782 and issued a difficulty-5 TraceTransfer for 5,500 credits.
+The same offer object stayed on the board until the sixth NPC dispatch.
+Attempt 11 issued a Loan query. Attempt 4 returned without an offer.
+Ghidra revision `1792887617858:2b0e7620:81`.
+
+The first TraceTransfer selected a source account from 12 and a receiver
+account from 15. At the call at `0x100109dfd`, retail credited the source
+before transferring 1,400,000. The source finished at its original 7,545
+and the receiver rose from 4,371 to 1,404,371. The existing seed-7
+opening replay with captured draws and macOS adapters matches both account
+references, the receiver recorded in the offer, the transfer amount and
+both resulting balances. At all 20 initial boundaries it matches the
+published positions, employer contacts, source links, dates, payments,
+difficulty and viewing and acceptance ranks for all 19 offers. The
+comparison reverses the components of generated addresses to account
+for the two builds' formatting order.
+
+A separate standalone probe retained the portable stream and captured
+each attempt in the same calendar-and-deadline diagnostic used above.
+On the initial rank-zero type selection, the macOS draw at 48,729 maps to
+ticket 65 of 100 and selects type 3. The portable draw at 49,106 maps to
+ticket 29 and selects type 1. Substituting only the retail sample at that
+call, while consuming the portable draw, produced a TraceTransfer for
+5,600 credits with a different date. The substituted opening saved and
+reopened its world without replaying warm-up. The type selection accounts
+for the first board branch. Matching the offer's terms and the rest of the
+board requires the other constructor and draw inputs.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw

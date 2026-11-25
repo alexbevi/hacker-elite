@@ -146,8 +146,12 @@ and [financial missions](evidence/financial-missions.md).
   supplied the retail delays. The sixth dispatch still chooses a different
   offer. The [investigator comparison](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch)
   matches the sixth rank by substituting the retail draw on the standalone
-  pool. The resulting theft still differs from the retail financial offer,
-  which was on the board before the first dispatch.
+  pool. The resulting theft still differs from the retail financial offer.
+  The [initial board comparison](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer)
+  traces it to the first rank-zero attempt. The captured-draw replay
+  matches all 19 publications and the first transfer. Changing only the
+  portable opening's first type draw matches the subtype and leaves the
+  offer terms different.
   The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
   nine live sweeps. It matches all 42 bundled LAN constructions and all
