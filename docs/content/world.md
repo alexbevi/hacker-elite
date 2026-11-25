@@ -307,12 +307,15 @@ The result is the new signed 32-bit size. Hosts also supply the session's
 `random31` and the existing extended arithmetic and binary32 stores.
 
 The default leaves size unchanged at zero days. It draws the current month's
-quote with 30-percent variance and a minimum of one. It then walks backward
-through the zero slots, wrapping at January and stopping at the first
-nonzero quote. The old quote draw at size zero returns -1 and consumes a draw.
-New company history starts with twelve zeros and month index zero, including
-constructors that leave the initial quotes empty. The selected result and RNG
-advance together with the private world candidate.
+quote with 30-percent variance and a minimum of one. The quote follows the
+Linux x86 extended arithmetic, including cases where the x86-64 result
+truncates to a different price. It then walks backward through the zero slots,
+wrapping at January and stopping at the first nonzero quote. The old quote
+draw at size zero returns -1 and consumes a draw. New company history starts
+with twelve zeros and month index zero, including constructors that leave
+the initial quotes empty. The selected result and RNG advance together with
+the private world candidate.
+[Opening quote comparison](../evidence/session-start-date.md#linux-x86-64-constructor-order-and-normal-draws).
 
 Body 83 optionally saves the month index and twelve signed prices in the
 company's `stock` object. Records without that object keep stock history

@@ -72,6 +72,30 @@
     "after": 4153259504
   },
   {
+    "seed": 69809,
+    "month": 2,
+    "size": 43,
+    "growth": 0,
+    "days": 0,
+    "previous": null,
+    "size_after": 43,
+    "prices": [
+      7,
+      39,
+      1,
+      7,
+      30,
+      32,
+      16,
+      32,
+      28,
+      35,
+      31,
+      19
+    ],
+    "after": 149382154
+  },
+  {
     "seed": 18370,
     "month": 4,
     "size": 43,

@@ -412,6 +412,59 @@ the same Player account number and balance across the conversions. Each run
 reopened its own complete standalone world. The comparison isolates
 the bounded conversion on the two macOS streams.
 
+#### Linux x86-64 constructor order and normal draws
+
+The GOG x86-64 complex password generator at `0x004dc1a0` follows the
+x86 call order. Its valid path draws one word for the length check
+and another to mutate. The ordinary and bank company wrappers
+(`0x004f36d0` and `0x004f35e0`) draw separate names for the check
+and the kept value. `GenerateAgent` (`0x004eff30`) does the same for
+the person name and alias. `GeneratePerson` (`0x004f0390`) draws one
+name. The Social Security record at `0x004ed070` draws month (bound 12)
+before day (bound 28).
+
+The x86-64 location and bank-account conversions (`0x00451250` and
+`0x0041a8c0`) append the current node, then visit left and right.
+`RandomizeDataPlacement` (`0x004b2bc0`) copies live files to a new array,
+whose constructor (`0x004b3430`) sets a growth increment of one.
+The shuffle draws two indices per allocated slot. The stock routine
+(`0x004a4780`) uses the newly calculated size as the backfill bound.
+These findings come from Ghidra revision `1792874149574:69fb315e:4`.
+
+Linux x86 `RandomNormalNumber` (`0x08143d90`)
+stores each accumulating sum to binary32 and keeps the final extended
+sum on the x87 stack for scaling and clamping. Its company wrappers
+round size and growth to binary32 before truncating to integers and
+truncate alignment directly. `ApplyVariance` (`0x08143e10`) uses the
+extended result through its final integer conversion. Linux x86-64
+(`0x004df7b0` and `0x004df840`) rounds the draw conversion, sums, scaling
+and variance in binary32. Each Linux normal call consumes twelve raw draws.
+macOS `0x10011ac70` uses binary32 in the normal calculation.
+
+On each of the existing macOS seed-7 and seed-123456 streams, the
+arithmetic comparison used all 37 company births in order. It located
+the three normal calls after the two name selectors and the
+stock variance before the eleven consecutive backfill calls. The first
+three rows count differences after projecting the normal result to
+binary32. Saved fields use the actual caller's truncation.
+
+| Comparison | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Size results differing in binary32 | 20 | 23 |
+| Growth results differing in binary32 | 21 | 32 |
+| Alignment results differing in binary32 | 33 | 34 |
+| Changed saved dimensions out of 111 | 0 | 0 |
+| Changed opening quotes out of 37 | 0 | 0 |
+| Changed backfill quotes out of 407 | 0 | 0 |
+
+These are conditional comparisons on the same raw inputs. The Linux
+constructor order and libc streams can select other inputs. A synthetic
+company of size 43, with portable seed 69809, crosses the truncation
+boundary. The x87 quote is 39 and the x86-64 quote is 40. The
+[stock vector](../../tests/fixtures/company-stock-vectors.json) checks
+the bundled x87 quote, all eleven backfill quotes and the final draw
+state in `company-world-contract`.
+
 #### Comparing ordinary and bank company construction
 
 The macOS capture and a standalone probe with the same retail data and
