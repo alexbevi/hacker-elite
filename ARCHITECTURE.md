@@ -156,6 +156,8 @@ New security descriptions and authentication authority are prepared before commi
 The public server can prepare a private world with an unregistered Player.
 The first menu update runs the clock before admitting a world sweep. The
 frontend keeps the same world through Player registration and gateway setup.
+A registration action in the input batch completes before the next frame
+updates that world.
 At the connected checkpoint, opening rebuilds authentication and security
 before publishing the first save.
 Selected caught-legal scheduling owns both native legal bits, event kinds, catalog

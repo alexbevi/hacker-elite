@@ -257,7 +257,7 @@ and [test-selection policy](TESTING.md).
   pending, due interest advances its deadline with an empty account list.
   The bundled interactive opening advances its private world from the public
   server through registration and gateway connection. Registration uses the
-  carried date and RNG. Later sweeps can charge the registered Player's
+  date and RNG of the last frame. Later sweeps can charge the registered Player's
   loan before the first save. Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)

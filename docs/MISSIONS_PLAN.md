@@ -107,7 +107,8 @@ and [financial missions](evidence/financial-missions.md).
   identify the frame path and count its activity, file-bank and mission
   draws. The bundled clock and world gate match the first five live sweeps
   in two retail runs. In standalone interactive opening, the first menu
-  frame advances the clock before running the first due sweep. The
+  frame advances the clock before running the first due sweep. Registration
+  input runs before the next frame's clock and world update. The
   [next live capture](evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
   follows sweeps before registration and on the gateway picker, and
   replays the computer draws on synthetic banks. Standalone advances the

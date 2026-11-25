@@ -5543,7 +5543,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(frontend, frontend.membership()->buttons.get("publicserver_continue")->bounds, Test::onboardingTime(1104));
         if (waits.registration) {
             const auto beforeForm = snapshot(root / "active");
-            for (std::uint32_t elapsed = 1001; elapsed <= waits.registration; elapsed += 1001)
+            // Deliver the acceptance click before the final idle frame.
+            for (std::uint32_t elapsed = 1001; elapsed < waits.registration; elapsed += 1001)
                 frontend.update(Test::onboardingTime(1104) + elapsed);
             require(frontend.registration() && !frontend.registrationDraft() && !frontend.session() &&
                         snapshot(root / "active") == beforeForm,
@@ -5669,9 +5670,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject";
         });
         const auto interestDeadline = welcome->date > cutoff ? cutoff + 30 * 86400 : cutoff;
-        // One second at warm-up cutover, one live step before membership, four at the form.
-        require(welcome->date % 60 == 6 && openingStarts == 1,
-                "Submitting registration lost the world or the five seconds already simulated");
+        // One second at warm-up cutover, one live step before membership, three at the form.
+        require(welcome->date % 60 == 5 && openingStarts == 1,
+                "Registration did not use the world date of the last idle frame");
         require(welcome->date >= cutoff && state.worldNextUpdate >= state.date && state.worldNextUpdate <= state.date + 2 &&
                     state.worldSchedule && state.loanInterestNext == interestDeadline &&
                     state.account.loan == 3000 && state.account.balance == 3000 && state.uplinkRating == 1,

@@ -60,10 +60,10 @@ world gate, so a due callback sees the frame's game date. With the bundled
 initializer and ordered world construction, the private world stays live
 from the public server through the remaining menus, including idle frames.
 `NEWAGENT` has an empty password and a pending bank until the form is
-accepted. The frontend checks the live clock and world gate before
-[registering the Player](#opening-player-registration), which
-sets the registered rank and delivers the welcome mail and test mission at
-the current date. The world keeps its queue, banks and RNG across registration.
+accepted. Accepting the form [registers the Player](#opening-player-registration)
+on the current world date. It sets the registered rank and delivers the
+welcome mail and test mission before the next frame checks the clock and
+world gate. The world keeps its queue, banks and RNG across registration.
 The selected gateway replaces the localhost reservation when its checkpoint
 is written. The connected checkpoint admits the first world save. An existing
 save takes precedence at connection. Returning to Login discards the private

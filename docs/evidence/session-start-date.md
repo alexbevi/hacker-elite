@@ -3136,6 +3136,32 @@ Standalone's interactive warm-up returns with the prior cursor. The first
 menu update advances the clock before evaluating the world gate. The
 campaign startup check holds the first update to 1,000 and 1,001 ms and
 checks the different first sweep dates with the bank still pending.
+
+The input pump is earlier than the world update. Linux
+`GciMainLoop` at `0x08176200` dispatches mouse events through
+`mouse` at `0x08051640` and `Button::MouseUp` at `0x08176fe0` while
+draining SDL. It calls `idle` at `0x08050d10` after the event queue and
+timer callbacks. macOS `0x1000a4820` calls the mouse handler
+`0x100005cc0` and the widget's release callback through `0x100099b60`
+before entering the idle handler `0x1000064e0`, which calls the app
+frame. Revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:81`.
+
+In a windowed macOS 1.6.9 run, the debugger opened and filled the
+registration form in a private profile. It set the world gate to the
+current date and queued an SDL mouse release after the wall-clock
+threshold had elapsed. The poller reached registration at
+`0x100013df0` on the carried date. The next world update advanced one
+game second and admitted the sweep at `0x10014be53` with the bank account,
+welcome mail and test assignment already present. The retail window
+measured 923 × 717 on a 1792 × 1120 display.
+
+Registration uses the date and RNG already carried by the opening world.
+The startup check sends the acceptance click after the wall-clock threshold
+has elapsed, before that frame's clock update. It verifies the earlier date
+on the welcome message and follows the registered world through later menu
+sweeps and the first save.
+
 An opening prepared directly at connection evaluates its first due sweep at
 cutover before registering the Player. The frontend publishes the first
 save after the connected checkpoint.

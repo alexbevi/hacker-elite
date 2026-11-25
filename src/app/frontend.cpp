@@ -497,10 +497,8 @@ void Frontend::enterGateway(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Gateway preparation failed");
         auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         prepareOpeningMenus(now);
-        if (_opening) {
-            _opening->updateOpeningMenus(now);
+        if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
-        }
         _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
