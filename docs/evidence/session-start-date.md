@@ -3047,9 +3047,36 @@ link and access code, and assigns the test mission with its separate test
 machine link. `Message::Send` at `0x08163620` stamps the current world date
 before delivery. Menu navigation follows through the native interface.
 
+In Linux `uplink.bin.x86` at `1792877132011:57ded7a6:28`,
+`WorldGenerator::GeneratePlayer` (`0x08155e70`) gives the Player the
+public-server link followed by InterNIC. `Agent::GiveLink` (`0x08100cf0`)
+prepends new entries through `LList::PutDataAtStart` (`0x08081790`),
+deduplicates existing links and makes the linked computer visible. During
+registration, `Script33` gives the bank link after account creation.
+`Message::GiveLink` (`0x08163010`) attaches Internal Services and the send
+routes through `Player::GiveMessage` (`0x081661d0`) to `Agent::GiveMessage`
+(`0x081019e0`), which imports the link and code. `Mission::GiveLink`
+(`0x08105220`) attaches the Test Machine and `Agent::GiveMission`
+(`0x08101cf0`) imports it on assignment.
+
+The macOS 1.6.9 callback (`0x100013df0`, revision
+`1792887617858:2b0e7620:81`) calls the link insertion routine (`0x1000cee60`)
+for the bank. It attaches the Internal Services link at `0x10013b710` and
+sends at `0x10013b8d0`. The test assignment routine (`0x1000ce960`) imports
+its link through the same insertion routine. A windowed seed-7 run walked
+the Player's link list at `+0x280` after warm-up and before registration. Both
+reads gave InterNIC then the public server. After the native registration
+callback, the list started with `128.185.0.4`, `128.185.0.8` and the bank
+`461.907.680.759`, followed by the original pair. In the standalone full opening,
+the fixed services provider declares the initial two links and C++ grants the
+rest on the private registration and delivery candidates. This accounts for
+which links the Player knows at each stage. The macOS map draws remain a separate
+[comparison](#map-layout-draws-between-opening-sweeps).
+
 The [selected delivery phase](../content/sessions.md#opening-delivery) runs after
-the standalone warm-up, using its final date, RNG and any earlier mail and
-offers. It retains the existing catalog entries and credential mechanism.
+the standalone warm-up, using the registration date, candidate RNG and any
+earlier mail and offers. It retains the existing catalog entries and credential
+mechanism.
 `BankComputer::BankComputer` at `0x081096f0` seeds the numeric cursor once.
 The registration call at `0x08061268` passes zero cash and a 3000 loan.
 Player vtable slot `+0x24` resolves to `Agent::CreateNewAccount` at

@@ -683,6 +683,7 @@ struct SessionState {
     bool isInternalServices(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a
     // discovery occurs; live publication belongs to the session/task owner.
+    void rememberLink(std::string_view address);
     bool rememberCode(SessionCode code);
     // Validate fields, references and text authority against the frozen selection.
     // Throws on failure; never mutates this state or resolves English into it.

@@ -341,6 +341,15 @@ const SessionHost *SessionState::findHost(std::string_view address) const {
     const auto found = std::find_if(hosts.begin(), hosts.end(), [&](const auto &host) { return host.address == address; });
     return found == hosts.end() ? nullptr : &*found;
 }
+void SessionState::rememberLink(std::string_view address) {
+    const auto host = std::ranges::find(hosts, address, &SessionHost::address);
+    if (host == hosts.end()) throw std::runtime_error("Player link requires a known host");
+    if (std::ranges::find(links, address) == links.end()) {
+        if (links.size() >= 256) throw std::runtime_error("Player link bank is full");
+        links.insert(links.begin(), std::string(address));
+    }
+    if (!host->display) host->display = 1;
+}
 const SessionComputer *SessionState::findComputer(std::string_view address) const {
     if (!companyWorld) return nullptr;
     const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);

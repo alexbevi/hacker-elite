@@ -198,7 +198,8 @@ local function initialize(new_world)
         end
     end
     if host.service_link then
-        for _, address in ipairs({test, internal, internic, public}) do host.service_link(address) end
+        host.service_link(internic)
+        host.service_link(public)
     end
     return nil
 end

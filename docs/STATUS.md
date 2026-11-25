@@ -266,7 +266,8 @@ and [test-selection policy](TESTING.md).
   loan before the first save. Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
-  use the warmed candidate, after [Player bank and record registration](content/sessions.md#opening-player-registration).
+  grant the Internal Services and Test Machine links on the warmed candidate,
+  after [Player bank and record registration](content/sessions.md#opening-player-registration).
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) truncates its
   company dimensions from the extended draws. [Plot-company startup](content/world.md#plot-company-startup)
   follows mounted LANs, saving the computers, officer selections, mailboxes

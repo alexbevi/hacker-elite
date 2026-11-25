@@ -326,15 +326,7 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
     }
 }
 void grantPlayerMissionAccess(SessionState &state, const SessionMission &mission) {
-    for (const auto &address : mission.links) {
-        const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
-        require(host != state.hosts.end(), "Mission grant references an unknown host");
-        if (std::ranges::find(state.links, address) == state.links.end()) {
-            require(state.links.size() < 256, "Player link bank is full");
-            state.links.insert(state.links.begin(), address);
-        }
-        if (!host->display) host->display = 1;
-    }
+    for (const auto &address : mission.links) state.rememberLink(address);
     for (const auto &code : mission.codes) (void)state.rememberCode(code);
 }
 void assignMissionOffer(const ContentSet &content, SessionState &state, std::uint32_t id,

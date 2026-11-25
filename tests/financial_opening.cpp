@@ -77,10 +77,11 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
                 world.findComputer(bank)->passwordChallenge->password == bankPassword &&
                 world.pendingPlayerBank->seed == cursor && world.randomSeed == finalSeed,
             "Fixed location draws did not interleave with credential and bank draws");
-    require(world.links == std::vector<std::string>{test, internal, internic, roles.at(InitializedComputerRole::UplinkPublic)} &&
-                world.remoteFilesInitialized && world.findHost(test)->files &&
+    require(world.links == std::vector<std::string>{internic, roles.at(InitializedComputerRole::UplinkPublic)},
+            "Warm-up exposed links reserved for registration delivery");
+    require(world.remoteFilesInitialized && world.findHost(test)->files &&
                 world.findHost(test)->files->entries().size() == 3,
-            "Ordered service births omitted remembered links or test-machine files");
+            "Ordered service births omitted test-machine files");
     const auto custom = prepareFixedComputerOpening(replacement, gateway, source, FixedComputerOpeningPhase::Services);
     require(custom.account.bank == bank && custom.findHost(bank)->location == WorldPoint{7, 19} &&
                 custom.randomSeed == world.randomSeed && gateway.account.bank.empty() && gateway.hosts.size() == 1,
@@ -201,6 +202,10 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
         {"Password", "fixture-password"}, {"Security", "3"}}, "Name");
     const auto snapshot = occupied;
     const auto registered = prepareOpeningRegistration(base, occupied, {});
+    const auto &roles = registered.initializedWorld->roles;
+    require(registered.links == std::vector<std::string>{address, roles.at(InitializedComputerRole::InterNic),
+                    roles.at(InitializedComputerRole::UplinkPublic)},
+            "Opening registration did not prepend only the bank link before delivery");
     require(occupied.sameWorld(snapshot) && !registered.pendingPlayerBank &&
                 registered.account.number == second && registered.randomSeed == rng.state() &&
                 registered.account.balance == 3000 && registered.account.loan == 3000 &&

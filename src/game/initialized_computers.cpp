@@ -464,8 +464,7 @@ SessionState prepareOpeningRegistration(const ContentSet &content, const Session
                 {"Password", profile.password}, {"Security", std::to_string(integer(args[3], 0))}}, "Name");
             candidate.account = {address, number, integer(args[1]), integer(args[2]), {}};
             candidate.codes.push_back({address, userIdAccessCode(name, profile.password)});
-            if (std::ranges::find(candidate.links, address) == candidate.links.end())
-                candidate.links.push_back(address);
+            candidate.rememberLink(address);
             accountCreated = true;
             return {};
         }},

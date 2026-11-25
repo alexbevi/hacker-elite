@@ -114,6 +114,12 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     before.date += 86400;
     before.mail->nextMessageId = 17;
     before.missionBoard->nextMissionId = 29;
+    const auto &messageLink = altered.messages.front().links.at(0);
+    const auto &missionLink = altered.missions.front().links.at(0);
+    std::erase(before.links, messageLink);
+    std::erase(before.links, missionLink);
+    auto expectedLinks = before.links;
+    expectedLinks.insert(expectedLinks.begin(), {missionLink, messageLink});
     const auto snapshot = before;
     auto expectedRandom = SessionRandom(before.randomSeed);
     expectedRandom.draw(0, 59);
@@ -127,6 +133,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     require(delivered.messages.back().id == 17 && delivered.messages.back().date == before.date &&
                 delivered.messages.back().sender == "practice@example" &&
                 delivered.messages.back().codes == altered.messages.front().codes &&
+                delivered.links == expectedLinks && delivered.codes == before.codes &&
                 delivered.missions.back().id == 29 && delivered.missions.back().contactTerms &&
                 formatSessionText(custom, "fr", delivered.messages.back().subject) == "Contrat personnalisé",
             "Deferred initializer lost selected text, links, final date or Contact facts");

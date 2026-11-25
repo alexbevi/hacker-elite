@@ -527,8 +527,10 @@ untargetable location with the existing `session.initialize` catalog recipes.
 `player_bank(address) -> nil` binds the pending account to a new type-8
 Player-bank role before its cursor is seeded. `service_link(address) -> nil`
 appends a new non-bank service role to the Player's remembered links. The selected
-file initializer runs after services populate their hosts. Runtime v322 adds
-these bindings and leaves the saved format unchanged.
+file initializer runs after services populate their hosts. The default provider
+adds InterNIC followed by Uplink's public access server. The bank, Internal
+Services and Test Machine links arrive during [registration and delivery](sessions.md#opening-player-registration).
+Runtime v322 added the service bindings.
 
 The scoped `open_companies() -> nil` host is available during that population
 invocation. Call it once after the record database phase and before banks and

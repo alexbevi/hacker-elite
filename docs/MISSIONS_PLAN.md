@@ -120,8 +120,10 @@ and [financial missions](evidence/financial-missions.md).
   follows sweeps before registration and on the gateway picker, and
   replays the computer draws on synthetic banks. Standalone advances the
   same private world from the public server through registration and gateway
-  connection before its first save. The nine-sweep callback trace checks
-  the pending queue across registration, and the [gateway interest check](evidence/session-start-date.md#loan-interest-on-the-gateway-picker)
+  connection before its first save. The [opening link list](content/sessions.md#opening-delivery)
+  starts with InterNIC and the public server. The bank, welcome mail and test
+  assignment grant the other three links at registration. The nine-sweep callback
+  trace checks the pending queue across registration, and the [gateway interest check](evidence/session-start-date.md#loan-interest-on-the-gateway-picker)
   exercises the registered account before the gateway is selected.
   The [HUD gate](evidence/session-start-date.md#hud-label-draws-before-warm-up)
   isolates the first change in the warm-up draw stream. The [map draw replay](evidence/session-start-date.md#map-layout-draws-between-opening-sweeps)

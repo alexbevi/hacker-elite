@@ -1484,7 +1484,7 @@ initial delivery. It receives these hosts.
 | --- | --- |
 | `bank_cursor() -> integer`, `bank_has(number: integer) -> boolean` | Read the opening bank's signed cursor and check exact account occupancy. |
 | `random(minimum, maximum: integer) -> integer` | Draw from the candidate RNG. Bounds are inclusive signed int32. |
-| `open_account(number, balance, loan, security: integer) -> nil` | Once. Insert the current account and sorted numeric credential record, advance the cursor, and add the bank link and profile-derived access code. Security must be nonnegative. |
+| `open_account(number, balance, loan, security: integer) -> nil` | Once. Insert the current account and sorted numeric credential record, advance the cursor, prepend a new bank link and add the profile-derived access code. Security must be nonnegative. |
 | `date_part(part: string) -> integer` | Read year, month, day, hour, minute or second from the candidate's registration date. |
 | `register_services(security: integer, created: string) -> nil` | Once after the account. Add the linked Internal Services record and its profile-derived code. |
 | `register_record(kind: string) -> nil` | Once per social, criminal and academic role after Internal Services. Run the selected registered-person rule, insert by Name and carry its RNG forward. |
@@ -1515,11 +1515,17 @@ query sees the saved message ID. Existing mail, offers and assignments keep
 their positions and IDs. Duplicate local IDs, exhausted counters, a failed
 provider or invalid content discards the candidate.
 
-The default sends the welcome message and then assigns the test mission.
+Player mail and assignments grant their attached access. Each unseen link goes
+to the front of the remembered links and reveals its host on the map. The
+default sends the welcome message with the Internal Services link and code,
+then assigns the test mission with the Test Machine link. This leaves the Test
+Machine, Internal Services and bank ahead of the original InterNIC and public
+server links.
 The [registration evidence](../evidence/session-start-date.md#registration-delivery)
 establishes the order and message timestamp. First-save retry retains both
-deliveries and their resulting RNG. Restore reads them from storage. VM contract
-v319 records the changed invocation and ID semantics.
+deliveries, their grants and resulting RNG. Restore reads them from storage.
+VM contract v319 introduced the deferred invocation and ID semantics. v464
+records when the opening links enter the Player's list.
 
 ## Implemented M9b1 session records
 

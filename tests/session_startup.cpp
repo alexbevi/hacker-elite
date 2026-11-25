@@ -5751,6 +5751,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto welcome = std::ranges::find_if(state.messages, [](const auto &message) {
             return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject";
         });
+        const auto &roles = state.initializedWorld->roles;
+        require(state.links == std::vector<std::string>{roles.at(InitializedComputerRole::UplinkTest),
+                    roles.at(InitializedComputerRole::UplinkInternal), state.account.bank,
+                    roles.at(InitializedComputerRole::InterNic), roles.at(InitializedComputerRole::UplinkPublic)},
+                "Registration did not prepend the bank, welcome and test-assignment links in delivery order");
         const auto interestDeadline = welcome->date > cutoff ? cutoff + 30 * 86400 : cutoff;
         // One second at warm-up cutover, one live step before membership, three at the form.
         require(welcome->date % 60 == 5 && openingStarts == 1,

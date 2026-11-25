@@ -429,6 +429,10 @@ SessionState prepareOpeningDelivery(const ContentSet &content, const SessionStat
         if (!localIds.emplace(message.id).second || candidate.mail->nextMessageId == UINT32_MAX)
             throw std::runtime_error("Duplicate or exhausted opening message identity");
         message.id = candidate.mail->nextMessageId++;
+        if (message.to == "PLAYER") {
+            for (const auto &address : message.links) candidate.rememberLink(address);
+            for (const auto &code : message.codes) (void)candidate.rememberCode(code);
+        }
         append(candidate.messages, std::move(message));
     }
     localIds.clear();
@@ -436,6 +440,7 @@ SessionState prepareOpeningDelivery(const ContentSet &content, const SessionStat
         if (!localIds.emplace(mission.id).second || candidate.missionBoard->nextMissionId > UINT32_MAX)
             throw std::runtime_error("Duplicate or exhausted opening mission identity");
         mission.id = static_cast<std::uint32_t>(candidate.missionBoard->nextMissionId++);
+        grantPlayerMissionAccess(candidate, mission);
         append(candidate.missions, std::move(mission));
     }
     candidate.randomSeed = random.state();
