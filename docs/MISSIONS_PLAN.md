@@ -271,6 +271,8 @@ opened an assigned File Server page as Guest using the physical LAN's file
 bank. The [windowed control check](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
 reloaded that node, drew its file row, checked the paired access logs
 and followed the borrowed page's Close destination.
+The [administrator check](evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
+confirms that the staged kind wakes pursuit even with no entry page assigned.
 The bundled 1.31 Linux demo calls the same set of typed constructors.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes

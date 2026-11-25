@@ -3056,6 +3056,33 @@ the supplied object with its existing kind. `LanComputerSystem::Load`
 kind-7 node with its owning computer's pages could establish a playable
 contract. Its usual entry, permissions and page transitions remain unknown.
 
+##### Node writes after creation
+
+The additional Linux constructor entry at `0x081182c0` also initializes
+the kind to zero. The address references to the two typed insertion
+functions outside their call sites are in `.eh_frame_hdr`, `.eh_frame`
+and `.gcc_except_table`. The `LanComputerSystem` vtable at `0x081b06e8`
+contains the existing load and save methods, object identity, printing
+and destructor entries. The macOS vtable at `0x100347638` exposes the same
+operations. Its additional constructor entries at `0x1000e7310` and
+`0x1000e77f0` are referenced by `LC_FUNCTION_STARTS`.
+
+In Linux, Scan `0x080cb3f0` and Probe `0x080c9910` call
+`IncreaseVisibility` `0x08117c20`, which writes node offset `+0x10`.
+Force `0x080c8250` clears the lock state at `+0x24` and wakes the
+administrator. Spoof `0x080cc980` records the selected subnet in the LAN
+monitor. The connection path reads the existing kind, and the macOS
+cluster merge `0x1001034c0` uses it to decide which controller references
+to remap. The inspected actions use the kind already on the node.
+
+A disassembly scan of the pinned Linux x86 and macOS x86-64 executables
+looked for a direct 32-bit immediate store of 7 at their respective kind
+offsets (`+0x04` and `+0x08`). The 24 Linux matches are outgoing stack
+arguments at `[esp + 4]`. The macOS scan returned zero matches. This scan
+covers immediate stores. The Ghidra review covers the constructors,
+serialization, merge and LAN tool paths above at Linux revision
+`1792877132011:57ded7a6:28` and macOS revision `1792887617858:2b0e7620:3`.
+
 ##### macOS fresh-world inventory
 
 Six windowed retail 1.6.9 sessions at revision `1792887617858:2b0e7620:3`
@@ -3127,6 +3154,19 @@ banks. The Files page stayed open. The registered Close callback at
 page. The active LAN node was still 14 after the transition.
 The stock kind-7 entry, permissions and return path still need evidence
 from an unstaged retail layout.
+
+##### Administrator wake with no entry page
+
+The macOS monitor at `0x1000e9a10` reads the active node's kind and tests
+it against `0x100a0`, a mask for kinds 5, 7 and 16. This matches the Linux
+monitor at `0x081194f0`. In a windowed macOS run the probe reopened the
+staged checkpoint and set the target's entry ID to −1. With the kind set to
+2, native Connect made the target active as Guest at level 10 and left
+the router page open. A monitor update kept pursuit dormant. The debugger
+then restored kind 7 on the same active node. The next monitor update
+entered alert and armed a deadline while the router page stayed open.
+A second update before that deadline kept the same timer. The control
+isolates the kind check from screen dispatch on a staged node.
 
 #### LAN modem dial-up
 
