@@ -60,9 +60,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all 546 warm-up callbacks and the continued draws through New Game
   return on macOS. The [live comparison for both seeds](evidence/session-start-date.md#carrying-the-two-pass-probe-through-the-first-save)
   matches 113 menu callbacks, the registration accounts and the ordered
-  queues through first-save reopen. Retail consumes eight bank constructor
-  draws per seed on reopen before restoring the saved account cursors.
-  Stock Linux save and reopen behavior remain unverified.
+  queues through first-save reopen. [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
+  reseeds from wall time, reconstructs banks before restoring their saved
+  account cursors, and restores the queue in saved order. The Linux reopen
+  mapping comes from static inspection. Standalone keeps its saved RNG.
   The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)

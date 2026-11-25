@@ -2583,10 +2583,44 @@ Retail reopening consumed eight additional draws per seed at
 constructs the bank and initializes `PreviousAccountNumber` at offset
 `+0x268`. The bank loader at `0x1000d90d0` overwrites it with the
 value written by `0x1000d9120`. The seed-123456 probe measured
-497,270 before save and after reopen. Standalone preserves its RNG
-cursor across reopen. These comparisons used debugger-triggered UI
-callbacks and the modified macOS scheduler. Stock Linux save and reopen
-remain unverified.
+497,270 before save and after reopen. These comparisons used
+debugger-triggered UI callbacks and the modified macOS scheduler.
+
+###### RNG and queue behavior on retail reopen
+
+The stock Linux builds reseed libc with `srand(time(NULL))` at the start
+of `Game::LoadGame`, before reading the saved world. On macOS the same
+calls occur at `0x100011140`. All eight bank constructor draws in each
+windowed probe match the first eight outputs of macOS libc seeded at the
+wall-clock second recorded by the save's modification time. The first
+constructor draw in each run differs from the next value of the opening
+stream.
+
+In Linux, `World::Save` writes the date, scheduler and plot state before
+the world trees. `EventScheduler::Save` writes occupied entries in list
+order. `EventScheduler::Load` constructs and loads each event, then appends
+it to the tail. This preserves equal-deadline order for the next scheduler
+update. The saved-object factory's bank case
+`0x1b` calls the BankComputer constructor, which consumes one
+`RandomNumber(999999)` draw. The bank loader replaces the drawn cursor
+with the saved four-byte value and loads the account tree.
+
+| Native function | Linux x86 | Linux x86-64 |
+| --- | --- | --- |
+| Game::LoadGame | `0x0805b270` | `0x00413920` |
+| World::Save / Load | `0x08170470` / `0x08170530` | `0x00506cc0` / `0x00506d60` |
+| EventScheduler::Save / Load | `0x08169d40` / `0x08169d90` | `0x00501050` / `0x00501090` |
+| SaveLList / LoadLList | `0x08056e70` / `0x08057aa0` | `0x0040fb30` / `0x00410680` |
+| CreateUplinkObject | `0x080572b0` | `0x0040ff10` |
+| BankComputer constructor | `0x081096f0` | `0x004aadf0` |
+| BankComputer::Save / Load | `0x08108f80` / `0x08108ff0` | `0x004aa700` / `0x004aa760` |
+
+Linux revisions `1792877132011:57ded7a6:28` and
+`1792874149574:69fb315e:4` establish the save and load paths by static
+inspection. Standalone preserves the ordered schedule, bank state and its
+owned RNG across reopen under the [session record contract](session-record.md#record-and-ownership).
+The retail stream after reopen starts from wall time. Matching first-save
+world state therefore does not predict matching post-reopen draws.
 
 ##### Matching the macOS warm-up dates
 
