@@ -138,8 +138,10 @@ and [financial missions](evidence/financial-missions.md).
   traces two missed live callbacks to the earlier standalone warm-up date.
   Replaying the retail hour and minute draws with one scheduler pass
   matches all 202 callback kinds and sweep positions. The inquiry roles
-  and successor survive first-save reopen. NPC attempt deadlines still
-  differ on the portable stream.
+  and successor survive first-save reopen. The [seed-7 NPC replay](evidence/session-start-date.md#seed-7-npc-attempt-deadlines-and-offer-selection)
+  matches all 35 executed attempt deadlines and the pending attempt when
+  supplied the retail delays. The sixth dispatch still chooses a different
+  offer, with differences in the board, Agent rank and variance draws.
   The [HUD-enabled replay](evidence/session-start-date.md#carrying-the-hud-enabled-retail-stream-through-registration)
   carries the same retail draw stream through warm-up, registration and
   nine live sweeps. It matches all 42 bundled LAN constructions and all

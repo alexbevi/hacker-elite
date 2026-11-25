@@ -3473,6 +3473,46 @@ reopen. With two passes and the same calendar, the scheduler ran
 40. Matching the opening dates accounts for the two late callbacks.
 Matching overall cadence also requires the scheduler's pass limit.
 
+###### Seed 7 NPC attempt deadlines and offer selection
+
+On macOS, the ordinary NPC dispatch at `0x100144310` removes the chosen
+offer and draws a delay of one to four hours at return site
+`0x100144d6f`. Linux `NotificationEvent::GiveMissionToNPC` at
+`0x0816bcf0` uses the same range. Both add the delay to the
+notification's stored deadline. In the seed-7 opening trace, the first
+four dispatches made no assignment. The next 36 each drew an ordinary
+delay. Thirty-five attempts ran by first save and one remained queued.
+
+Two private one-pass standalone runs used the matched calendar and
+consumed their own delay draws at the original call sites. One
+substituted the 36 recorded delay values by notification date. The other
+also substituted the recorded scene 2 hour. Both matched all 35 executed
+attempt deadlines and the final pending attempt. The two runs and the
+calendar-only control produced identical portable draw logs through the
+first save. With the inquiry hour supplied, all 202 dispatches matched by
+kind, sweep and deadline. Ten of eleven pending entries matched on reopen.
+Scene 3 remained four hours early because its portable hour draw gave five
+where macOS drew nine.
+
+A separate windowed macOS capture instrumented the first eight choices.
+The 1024 × 796 run reproduced the first 66,605 raw draws and the first
+eight dispatch boundaries. Both worlds chose a difficulty-2 deletion on
+the fifth dispatch. On the sixth, due on 25 February at 16:00, retail
+chose a rank-5 Agent and a difficulty-5 financial offer. Standalone chose
+a rank-9 Agent and a difficulty-6 deletion offer. Its initial attempt on
+that notification was due at 18:00, one hour before retail's. Substituting
+the delay matched the deadline and retained the deletion.
+
+The bundled NPC rule replayed all eight combinations of the two boards,
+the two ranks and the two sets of normal draws at the sixth dispatch.
+An independent stable-sort and draw calculation checked every choice.
+At rank 5, retail's board gave a financial offer and standalone's board
+gave a difficulty-2 theft with either draw set. At rank 9 on the standalone
+board, the retail draws chose the financial offer and the standalone draws
+chose the deletion. Deadline matching alone leaves differences in board
+contents, Agent selection and offer variance. Ghidra revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw
