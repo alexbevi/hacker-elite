@@ -340,6 +340,8 @@ and reports the installation. [A matching reply](content/mail.md#tracer-confirma
 settles the assignment from the saved run address. Scene 13 handles expiry
 on the board.
 Both outcomes schedule the scene 4 bulletin about ARC Internal Services.
+The [retail expiry trace](evidence/ordinary-missions.md#macos-tracer-expiry-and-leader-handoff)
+follows the unaccepted offer through Darwin, expiry and the next board offer.
 The [campaign board ownership check](evidence/ordinary-missions.md#campaign-board-placement)
 keeps Tracer and its grant on the board during ordinary NPC uptake.
 [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin to ARC

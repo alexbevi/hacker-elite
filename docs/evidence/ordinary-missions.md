@@ -4077,6 +4077,27 @@ campaign version from `PlotGenerator+0x254`. Grants reference that same server.
 Selected program delivery uses the common factory, file bank, account and
 notice mechanisms. It publishes only after the full scene validates.
 
+#### macOS Tracer expiry and Leader handoff
+
+A windowed macOS 1.6.9 probe loaded the
+[Tracer board checkpoint](#macos-tracer-on-a-full-file-server) and
+advanced the clock to one second after each saved deadline. On the
+unaligned branch, Darwin scene 7 at `0x100120b70` raised Revelation
+from 1.0 to 3.0 and queued scenes 10 and 2 in that insertion order.
+The scene 10 bulletin ran first, with the Tracer offer still on the board.
+
+Scene 13 at `0x100121360` removed the offer through `0x1001230f0`,
+set the resolution byte at plot offset `+0x198`, and raised Faith
+from 0.2 to 1.2. Its scene 4 bulletin then ran before the pending
+scene 2. The Arunmor File Server had 100 occupied units and program
+placement returned zero. Scene 2 at `0x100120560` still issued Leader.
+Native reload retained the Leader offer, the two program versions, both
+resolution bytes and the exact scene 8 and scene 14 deadlines.
+
+A replay through the bundled Lua rules supplied the captured hour
+draws and a full delivery bank through test hosts. It matched the
+board transitions, versions and all five successor dates.
+
 <a id="special-assignment-settlement"></a>
 `PlotGenerator::PlayerCompletedSpecialMission` at `0x08143f20` reads the
 32-bit completion word at `PlotGenerator+0x270`. The x86 bit calculation
