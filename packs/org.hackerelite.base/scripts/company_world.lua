@@ -288,20 +288,6 @@ local function public_bank(company)
     return address
 end
 
-local upper_radio_layout = {
-    nodes = {
-        {"hub", 1, 0, 1}, {"terminal", 0, 0, 2}, {"radio-transmitter", 2, 0, 2},
-        {"radio-receiver", 0, 2, 1}, {"authentication", 0, 3, 2}, {"lock", 0, 4, 3},
-        {"radio-receiver", 2, 2, 1}, {"authentication", 2, 3, 3}, {"lock", 2, 4, 3},
-        {"radio-receiver", 4, 2, 1}, {"authentication", 4, 3, 3}, {"lock", 4, 4, 3},
-        {"main-server", 4, 0, 1}, {"hub", 3, 0, 2},
-    },
-    links = {{0, 1}, {0, 2}, {0, 13}, {13, 12}, {3, 4}, {4, 5}, {6, 7}, {7, 8}, {9, 10}, {10, 11}},
-    authentication = {{4, 5}, {7, 8}, {10, 11}},
-    guards = {5, 8, 11},
-    radio_note = {1, {3, 6, 9}},
-}
-
 local function lan_computer(company)
     local size = host.company_size()
     local level = math.min(size < 0 and -((-size) // 10) or size // 10, 4)
@@ -310,7 +296,7 @@ local function lan_computer(company)
     local address, x, y = location()
     local choice = host.random(0, ({6, 5, 3, 3, 3})[level + 1])
     local upper_chain = level >= 3 and choice == 0
-    local wide_sections = level >= 3 and choice <= 1
+    local wide_sections = level >= 3 and choice ~= 3
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -570,22 +556,30 @@ local function lan_computer(company)
         end
     end
 
-    local function place_section(generate, max_choice, x, y, turns)
-        local start = #nodes + 1
-        local entrance, output = generate(host.random(0, max_choice))
+    local function position_section(start, x, y, turns)
         for index = start, #nodes do
             local system = nodes[index]
             rotate_node(system, 110, 200, turns or 0)
             system.x, system.y = system.x + x, system.y + y - 100
         end
+    end
+
+    local function place_section(generate, max_choice, x, y, turns)
+        local start = #nodes + 1
+        local entrance, output = generate(host.random(0, max_choice))
+        position_section(start, x, y, turns)
         return entrance, output
+    end
+
+    local function merge_links(first_link)
+        -- The temporary section's links are created again at the merge.
+        for _ = first_link, #links do host.random(0, 1023) end
     end
 
     local function merge_section(generate, max_choice, x, y, turns)
         local first_link = #links + 1
         local entrance, output = place_section(generate, max_choice, x, y, turns)
-        -- The temporary section's links are created again at the merge.
-        for _ = first_link, #links do host.random(0, 1023) end
+        merge_links(first_link)
         return entrance, output
     end
 
@@ -632,6 +626,48 @@ local function lan_computer(company)
         return input
     end
 
+    local function level_high_radio()
+        local receivers, controls = {}, {}
+        for i, origin in ipairs({{90, 240, 1}, {1120, 475, 3}, {560, 710, 0}}) do
+            local first_node, first_link = #nodes + 1, #links + 1
+            local receiver = node("radio-receiver", -155, 150, 1)
+            local input, output = level_one(host.random(0, 5))
+            local exit = nodes[output + 1]
+            local control = node("authentication", exit.x + 120, exit.y + 95, 1, easy_password())
+            link(receiver, input)
+            link(output, control)
+            set_receiver_frequency(receiver)
+            position_section(first_node, origin[1], origin[2], origin[3])
+            merge_links(first_link)
+            receivers[i], controls[i] = receiver, control
+        end
+
+        local input = node("hub", 685, 130, 1)
+        local clue = node("terminal", 600, 315, 1, easy_password())
+        local other = node("terminal", 875, 305, 1, easy_password())
+        local transmitter = node("radio-transmitter", 715, 460, 1)
+        local left = node("lock", 545, 200, 1)
+        local right = node("lock", 1040, 190, 1)
+        local lower = node("lock", 805, 580, 1)
+        local guards = {left, right, lower}
+        local main = main_server(695, 250, 1, guards)
+        nodes[clue + 1].terminal_radios = receivers
+        for i, control in ipairs(controls) do auth_gate(control, guards[i]) end
+
+        link(input, clue)
+        link(clue, transmitter)
+        link(input, other)
+        link(other, transmitter)
+        link(input, left)
+        link(input, right)
+        link(input, main)
+        link(left, main)
+        link(right, main)
+        link(transmitter, lower)
+        link(lower, main)
+        return input
+    end
+
     local function level_high()
         if choice == 0 then
             local input, first_exit = place_section(level_one, 5, 75, 200)
@@ -670,7 +706,9 @@ local function lan_computer(company)
             auth_gate(control, lock)
             nodes[terminal + 1].terminal_dial_up = modem
             return input
-        elseif choice == 3 then
+        elseif choice == 2 then
+            return level_high_radio()
+        else
             local input, first_exit = place_section(level_zero, 6, 35, 140)
             local second, second_exit = place_section(level_one, 5, 365, 160)
             local third, third_exit = merge_section(level_one, 5, 100, 660, 3)
@@ -680,22 +718,6 @@ local function lan_computer(company)
             link(third_exit, main)
             return input
         end
-        local layout = upper_radio_layout
-        for _, spec in ipairs(layout.nodes) do
-            local kind, nx, ny, strength = spec[1], 40 + 90 * spec[2], 100 + 90 * spec[3], spec[4]
-            if kind == "main-server" then
-                main_server(nx, ny, strength, layout.guards)
-            else
-                local password = (kind == "terminal" or kind == "authentication") and password_for_strength(strength)
-                node(kind, nx, ny, strength, password)
-            end
-        end
-        for _, auth in ipairs(layout.authentication) do auth_gate(auth[1], auth[2]) end
-        local receivers = layout.radio_note[2]
-        for _, receiver in ipairs(receivers) do set_receiver_frequency(receiver) end
-        nodes[layout.radio_note[1] + 1].terminal_radios = receivers
-        for _, edge in ipairs(layout.links) do link(edge[1], edge[2]) end
-        return 0
     end
 
     local generate = ({level_zero, level_one, level_two, level_high, level_high})[level + 1]

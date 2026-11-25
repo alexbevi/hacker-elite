@@ -130,8 +130,9 @@ and [test-selection policy](TESTING.md).
   [Levels 3 and 4](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
   share four routes. Choice 0 joins four sections with two temporary merges.
   Choice 1 draws three level-one sections with separate
-  clue, lock control and dial-up branches. Choice 3 draws one level-zero and
-  two level-one sections in series. The selected factory covers all five
+  clue, lock control and dial-up branches. Choice 2 merges three radio
+  branches with separate main-server guards. Choice 3 draws one level-zero
+  and two level-one sections in series. The selected factory covers all five
   security levels. [Ordinary startup](evidence/ordinary-missions.md#ordinary-company-lan-population)
   saves one generated mainframe and LAN per ordinary company. Companies add
   [access terminals](evidence/ordinary-missions.md#ordinary-company-access-terminals)

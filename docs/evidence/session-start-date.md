@@ -481,6 +481,17 @@ seven at the fourth-section merge and 25 final link draws. The replay
 continues through all 37 company births to the Social Security date
 difference at 31,672.
 
+##### Replaying the upper-tier radio route
+
+A windowed capture on macOS revision `1792887617858:2b0e7620:3` selects
+upper-tier choice 2 at company 24, draw 20,865. The unforced level-one
+choices are 5, 5 and 3. The bundled generator matches all 185 requests
+at 20,866–21,050 with the macOS name, password and stock adapters. The
+trace includes two modem placements, the nested radio frequency, three
+branch frequencies, 18 merge thresholds and 30 final link draws. The
+replay continues through all 37 company births to the Social Security
+date difference at 31,949 on this stream.
+
 ##### Carrying the opening trace into the first person record
 
 A probe at `4c6f2bf9` inserted an unlisted location at the captured modem

@@ -54,16 +54,6 @@ LEVEL_ONE_DIFFICULTIES = {
     3: (1, 1, 2, 2, 2, 3), 4: (1, 1, 2, 2, 3, 3, 3, 3, 3), 5: (1, 1, 2, 2, 2, 3),
 }
 LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
-# Grid coordinates and scan strengths for the original upper-tier layouts.
-UPPER_LAYOUTS = {
-    2: ([(1, 0, "hub", 1), (0, 0, "terminal", 2), (2, 0, "radio-transmitter", 2),
-         (0, 2, "radio-receiver", 1), (0, 3, "authentication", 2), (0, 4, "lock", 3),
-         (2, 2, "radio-receiver", 1), (2, 3, "authentication", 3), (2, 4, "lock", 3),
-         (4, 2, "radio-receiver", 1), (4, 3, "authentication", 3), (4, 4, "lock", 3),
-         (4, 0, "main-server", 1), (3, 0, "hub", 2)],
-        [(0, 1), (0, 2), (0, 13), (13, 12), (3, 4), (4, 5), (6, 7), (7, 8), (9, 10), (10, 11)], 12),
-}
-UPPER_AUTH_LOCKS = {2: {4: 5, 7: 8, 10: 11}}
 
 
 def expected(case, before):
@@ -82,7 +72,7 @@ def expected(case, before):
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
     choice = draw(0, (6, 5, 3, 3, 3)[level])
     upper_chain = level >= 3 and choice == 0
-    wide_sections = level >= 3 and choice <= 1
+    wide_sections = level >= 3 and choice != 3
     easy = ["god", "admin", "password", "love", "secure"]
     words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
@@ -117,8 +107,12 @@ def expected(case, before):
                             lan_dial_up=dict(computer=address, node=id)))
         return dict(password=password(difficulty), difficulty=200)
 
-    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0, grid=None):
-        nonlocal main_password
+    def position(node, origin, turns):
+        dx, dy = node["x"] - 110, node["y"] - 200
+        rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
+        node.update(x=origin[0] + 110 + rx, y=origin[1] + 100 + ry)
+
+    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0):
         first = len(nodes)
         local_nodes = []
         for index, (nx, ny, kind) in enumerate(layout):
@@ -130,8 +124,7 @@ def expected(case, before):
                 nx = 475
             node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
             open_lock = (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
-            difficulty = (grid[index][3] if level >= 3 else
-                          LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
+            difficulty = (LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
                           2 if kind in {"authentication", "isolation-bridge", "modem"} or (kind == "lock" and not open_lock)
                           else 1)
             if level == 1 and (choice, index) in LEVEL_ONE_ALLOWED_SUBNETS:
@@ -143,8 +136,7 @@ def expected(case, before):
             if level == 0 and choice == 5 and index == 4:
                 node["valid_subnets"] = [1, 2, 3]
             if kind == "authentication":
-                target = (UPPER_AUTH_LOCKS[choice][index] if level >= 3 else
-                          LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output)
+                target = LEVEL_ONE_AUTH_LOCKS[choice][index] if level == 1 else output
                 node["authentication"] = dict(password=password(difficulty), difficulty=150, cypher_difficulty=180,
                                               password_level=10, cypher_level=10, locks=[target, None, None])
             if kind == "lock":
@@ -153,27 +145,19 @@ def expected(case, before):
                 node["isolation_locks"] = [1, 3] if level == 1 else [0 if choice == 6 else 1, 2]
             if kind == "modem":
                 node["modem_password"] = modem_password(first + index, difficulty)
-            if kind == "main-server":
-                main_password = password(difficulty)
             node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
             local_nodes.append(node)
         if level == 1 and choice in {3, 4}:
             local_nodes[output]["receiver_frequency"] = receiver_frequency()
             clue = 1 if choice == 3 else draw(5, 7)
             local_nodes[clue]["terminal_radio"] = output
-        if level >= 3 and choice == 2:
-            receiver_ids = [3, 6, 9]
-            for receiver in receiver_ids:
-                local_nodes[receiver]["receiver_frequency"] = receiver_frequency()
-            local_nodes[1]["terminal_radios"] = receiver_ids
         for _ in edges:
             draw(0, 1023)
         if output is None:
             output = draw(1, 4)
         for node in local_nodes:
-            dx, dy = node["x"] - 110, node["y"] - 200
-            rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
-            node.update(id=first + node["id"], x=origin[0] + 110 + rx, y=origin[1] + 100 + ry)
+            position(node, origin, turns)
+            node["id"] += first
             for key in ("terminal_radio", "terminal_dial_up"):
                 if key in node:
                     node[key] += first
@@ -183,8 +167,6 @@ def expected(case, before):
             if "authentication" in node:
                 auth = node["authentication"]
                 auth["locks"] = [None if id is None else first + id for id in auth["locks"]]
-            if level >= 3 and choice == 2 and node["kind"] == "main-server":
-                node["main_server_guards"] = [5, 8, 11]
         nodes.extend(local_nodes)
         return first, first + output, [(first + a, first + b) for a, b in edges]
 
@@ -293,7 +275,41 @@ def expected(case, before):
         entrance = junction("hub", 490, 140, 1)
         add_edge(edges, entrance, left)
         add_edge(edges, entrance, right)
-    elif level >= 3 and choice == 3:
+    elif level >= 3 and choice == 2:
+        receivers, controls, edges = [], [], []
+        for origin, turns in (((90, 240), 1), ((1120, 475), 3), ((560, 710), 0)):
+            receiver = junction("radio-receiver", -155, 150, 1)
+            start, end, branch = draw_section(1, (0, 100))
+            tail = nodes[end]
+            control = junction("authentication", tail["x"] + 120, tail["y"] + 95, 1,
+                               authentication=dict(password=password(1), difficulty=150, cypher_difficulty=180,
+                                                   password_level=10, cypher_level=10, locks=[None, None, None]))
+            add_edge(branch, receiver, start)
+            add_edge(branch, end, control)
+            nodes[receiver]["receiver_frequency"] = receiver_frequency()
+            for _ in branch:
+                draw(0, 1023)
+            for node in nodes[receiver:]:
+                position(node, origin, turns)
+            edges.extend(branch)
+            receivers.append(receiver)
+            controls.append(control)
+        entrance = junction("hub", 685, 130, 1)
+        left = junction("terminal", 600, 315, 1, terminal_password=dict(password=password(1), difficulty=75),
+                        terminal_radios=receivers)
+        right = junction("terminal", 875, 305, 1, terminal_password=dict(password=password(1), difficulty=75))
+        transmitter = junction("radio-transmitter", 715, 460, 1)
+        guards = [junction("lock", x, y, 1, lock_state=dict(enabled=True, auxiliary=False))
+                  for x, y in ((545, 200), (1040, 190), (805, 580))]
+        for control, guard in zip(controls, guards, strict=True):
+            nodes[control]["authentication"]["locks"][0] = guard
+        main_password = password(1)
+        output = junction("main-server", 695, 250, 1, main_server_guards=guards)
+        for start, end in ((entrance, left), (left, transmitter), (entrance, right), (right, transmitter),
+                           (entrance, guards[0]), (entrance, guards[1]), (entrance, output),
+                           (guards[0], output), (guards[1], output), (transmitter, guards[2]), (guards[2], output)):
+            add_edge(edges, start, end)
+    elif level >= 3:
         entrance, first_exit, edges = draw_section(0, (35, 140))
         second, second_exit, second_edges = draw_section(1, (365, 160))
         third, third_exit, third_edges = draw_section(1, (100, 660), turns=3)
@@ -305,10 +321,6 @@ def expected(case, before):
         output = junction("main-server", 560, 680, 3)
         for start, finish in ((first_exit, second), (second_exit, third), (third_exit, output)):
             add_edge(edges, start, finish)
-    elif level >= 3:
-        grid, edges, output = UPPER_LAYOUTS[choice]
-        layout = [(40 + col * 90, 100 + row * 90, kind) for col, row, kind, _ in grid]
-        entrance, output, edges = section(level, choice, layout, edges, output, grid=grid)
     else:
         layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
         entrance, output, edges = section(level, choice, *layouts[choice])
@@ -474,11 +486,12 @@ if __name__ == "__main__":
         level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in [*range(1, 97), 132, 150]]
         cases.extend(level_one)
         cases.extend(dict(seed=seed, size=20 if seed % 2 else 29) for seed in range(1, 97))
-        upper = [3, 5, 6, 24, 2, 4, 7, 1, 32, 38, 35, 37, 33, 44, 50, 34, 9, 14, 25, 41, 42, 1271, 428]
+        upper = [3, 5, 6, 24, 2, 4, 7, 1, 32, 38, 35, 37, 33, 44, 50, 34, 9, 14, 25, 41, 42, 1271, 428, 43]
         for size in (30, 40):
             for index, seed in enumerate(upper):
                 company_size = size if index % 2 == 0 else size + (9 if size == 30 else 1)
-                cases.append(dict(seed=seed, size=company_size, save=size == 40 and seed == 32))
+                cases.append(dict(seed=seed, size=company_size))
+        cases.append(dict(seed=5286, size=40, save=True))
         cases.append(dict(seed=9333, size=30))
         cases.append(dict(size=2**31 - 1))
         cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up"])
@@ -506,8 +519,8 @@ if __name__ == "__main__":
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"
         saved_nodes = save["company_world"]["computers"][-1]["lan_topology"]["nodes"]
-        assert saved_nodes[1]["terminal_radios"] == [3, 6, 9]
-        assert saved_nodes[12]["main_server_guards"] == [5, 8, 11]
+        assert saved_nodes[28]["terminal_radios"] == [0, 9, 18]
+        assert saved_nodes[34]["main_server_guards"] == [31, 32, 33]
         restored = subprocess.run([str(binary), str(data), str(base), str(root), "--lan-inspect"],
                                   text=True, capture_output=True, timeout=30)
         assert restored.returncode == 0, restored.stderr

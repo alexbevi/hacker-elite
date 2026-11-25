@@ -3716,9 +3716,18 @@ those connections, credentials and draw order with its own map positions.
 The [controlled macOS replay](session-start-date.md#replaying-the-upper-tier-modem-route)
 matches the branch with three different lower-level choices.
 
-Choice 2 in the base pack uses an authored graph with one transmitter
-and three frequency clues that lead to independent guard controllers.
-Its draws follow the authored graph order.
+Choice 2 in Linux `0x0812b320` and macOS `0x100101780` builds three
+temporary branches. Each starts with a receiver, draws a level-one
+section and attaches a strength-1 authentication server to its exit.
+The receiver draws its frequency after those two links. The first and
+second branches rotate one and three quarter turns respectively. All
+three redraw their link thresholds when merged. The entry hub leads to
+two terminals and a shared transmitter. The first terminal holds the
+three branch frequencies in order. Each branch's authentication server
+controls a different main-server guard through its first lock slot. The
+bundled generator keeps this order with its own map positions. The
+[controlled macOS replay](session-start-date.md#replaying-the-upper-tier-radio-route)
+checks two nested modem layouts and one nested radio layout.
 
 Choice 3 in Linux `0x0812b320` and macOS `0x100101780` draws a level-zero
 section and two level-one sections. The third section is rotated three
@@ -3737,10 +3746,11 @@ walks each graph from discovered wiring to its main-server gate. The
 four-section journey switches both isolation bridges and uses the allowed
 subnets to traverse the terminal exits. The modem journey reaches the
 clue and control on separate branches. It ends one connection, dials the
-generated number and uses the previously opened
-exit in the new connection. The serial journey uses a
-generated layout with two radio sections and retains the first receiver
-in the path through the second hop.
+generated number and uses the previously opened exit in the new
+connection. The three-branch journey tunes each listed frequency and
+checks that the main server stays blocked until all three guards open.
+The serial journey retains the first receiver in the path through the
+second radio hop.
 
 #### Ordinary-company LAN population
 

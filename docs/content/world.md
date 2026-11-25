@@ -1053,6 +1053,11 @@ The dial-up choice draws three level-one sections. The terminal at the
 first exit gives the unlisted modem number. The authentication server at
 the third exit controls the lock between that modem and the second
 section. The main server follows the second section's exit.
+The radio choice merges three level-one sections with a receiver at each
+entrance and an authentication server at each exit. The shared transmitter reaches
+the receivers on three frequencies listed together on a terminal.
+Each branch's authentication server controls one of the main server's
+three guard locks.
 The last choice draws one level-zero and two level-one sections. It rotates
 and merges the last section before placing the main server. The
 three-receiver layout uses an easy main-server password

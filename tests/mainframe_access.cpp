@@ -124,7 +124,7 @@ struct Fixture {
             }
             if (generatedUpper) {
                 constexpr std::array seeds{std::pair{"chain", 812u}, std::pair{"dial-up", 1432u},
-                    std::pair{"frequencies", 32u}, std::pair{"serial", 9333u}};
+                    std::pair{"frequencies", 5286u}, std::pair{"serial", 9333u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown upper-tier fixture");
                 state.randomSeed = seed->second;
@@ -2147,30 +2147,21 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         if (!t.button("lan_overlay")->bounds.w) t.click("hud_lanview");
     };
     const auto node = [&](unsigned id) {
-        if (f.name == "lan-generated-upper-chain" && (id == 2 || id == 11)) {
-            t.click("lansystem " + std::to_string(id), 5, 76);
-            return;
-        }
-        if (f.name == "lan-generated-upper-dial-up") {
-            // The right branch overlaps at the edges of its hub and locks.
-            constexpr std::array columns{std::pair{14u, 68}, std::pair{16u, 23}, std::pair{20u, 18}};
-            const auto offset = std::ranges::find_if(columns, [id](auto entry) { return entry.first == id; });
-            if (offset != columns.end()) {
-                t.click("lansystem " + std::to_string(id), 13, offset->second);
-                return;
-            }
-        }
-        if (f.name == "lan-generated-upper-serial") {
-            // The larger map leaves some adjacent buttons with only their edges exposed.
-            constexpr std::array positions{std::tuple{4u, 21, 76}, std::tuple{5u, 5, 8},
-                std::tuple{6u, 5, 76}, std::tuple{12u, 5, 8}, std::tuple{13u, 10, 76}};
-            const auto offset = std::ranges::find_if(positions, [id](auto entry) { return std::get<0>(entry) == id; });
-            if (offset != positions.end()) {
-                t.click("lansystem " + std::to_string(id), std::get<1>(*offset), std::get<2>(*offset));
-                return;
-            }
-        }
-        t.click("lansystem " + std::to_string(id), 13, 42);
+        const auto name = "lansystem " + std::to_string(id);
+        const auto control = t.button(name);
+        const auto bounds = control->bounds;
+        require(bounds.w > 0 && bounds.h > 0, "Generated LAN node is hidden " + std::to_string(id));
+        const auto clickAt = [&](int row, int column) {
+            if (t.desktop.buttons().findAt({bounds.x + column, bounds.y + row}) != control) return false;
+            t.click(name, row, column);
+            return true;
+        };
+        if (clickAt(bounds.h / 2, bounds.w / 2)) return;
+        // Dense maps can leave only part of a LAN button exposed.
+        for (int row = 1; row < bounds.h; ++row)
+            for (int column = 1; column < bounds.w; ++column)
+                if (clickAt(row, column)) return;
+        require(false, "Generated LAN node is covered " + std::to_string(id));
     };
     const auto stagePath = [&](std::initializer_list<unsigned> path) {
         openView();
@@ -2317,20 +2308,27 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         openSectionExit(6);
         stagePath({modemLock, 6, 9});
     } else if (f.name == "lan-generated-upper-frequencies") {
-        constexpr std::array receivers{3u, 6u, 9u};
-        enter({0, 1});
-        const auto frequencies = frequenciesIn(terminalNote(1), receivers);
+        constexpr std::array receivers{0u, 9u, 18u};
+        constexpr unsigned hub = 27, clue = 28, transmitter = 30, firstGuard = 31;
+        enter({hub, clue});
+        const auto frequencies = frequenciesIn(terminalNote(clue), receivers);
         for (std::size_t i = 0; i < receivers.size(); ++i) {
-            back(0);
-            enter({2});
-            transmit(receivers[i], frequencies[i]);
-            enter({receivers[i] + 1});
-            disableGeneratedLanLock(t, receivers[i] + 2);
-            back(0);
-            stagePath({13});
+            const auto receiver = receivers[i];
+            back(hub);
+            enter({clue, transmitter});
+            transmit(receiver, frequencies[i]);
+            stagePath({receiver + 1, receiver + 2});
+            spoofSubnet(receiver + 5);
+            back(receiver + 2);
+            enter({receiver + 3});
+            disableGeneratedLanLock(t, receiver + 4);
+            back(receiver + 1);
+            enter({receiver + 4, receiver + 8});
+            disableGeneratedLanLock(t, firstGuard + i);
+            back(hub);
             if (i + 1 < receivers.size()) {
                 node(main);
-                require(game.lanPath().back() == 13, "A still-guarded upper-tier main server admitted staging");
+                require(game.lanPath().back() == hub, "A still-guarded upper-tier main server admitted staging");
             }
         }
     } else if (f.name == "lan-generated-upper-serial") {
