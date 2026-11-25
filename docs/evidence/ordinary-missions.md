@@ -5530,8 +5530,8 @@ hosts. It checked the Infiltration account suffix in the Linux order.
 <a id="revelation-launch"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene2`
 `0x0814d700` calls `PlayerFailsSpecialMission` `0x08146510` for
-1, 2, 3, 6, 7 and 8 in that order. This removes the matching assignment
-without settlement. The scene then branches on the faction field.
+1, 2, 3, 6, 7 and 8 in that order. Each call removes the first matching
+assignment without settlement. The scene then branches on the faction field.
 An unaligned Player gets only `(5, 4)` after `RandomNumber(2)` hours.
 
 ARC sends `Revelation_Tracker` v1.0 and `Revelation` at the saved
@@ -5753,6 +5753,34 @@ batches, ten dated report publications, both assignment removals and the
 remaining deadlines at each save and reopen. The replay isolates the
 campaign events from ordinary world updates. For the tied statements it
 uses the two observed successor dates as a pair.
+
+#### Act 5 retirement of repeated ARC assignments
+
+In Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`,
+`PlayerFailsSpecialMission` at `0x08146510` scans the Player's list in order,
+compares the raw description, and returns after removing the first match.
+The macOS equivalent at `0x100122df0` in `/macOS/Uplink` revision
+`1792887617858:2b0e7620:81` uses the same loop. Both run before the faction
+branch in Act 5 scene 2.
+
+A windowed macOS 1.6.9 run reopened the paired Darwin deadlines and
+selected ARC before dispatch. The scheduler then issued two Darwin, two
+Jury and two ShinyHammer assignments through their Act 4 factories.
+It saved both Act 5 warning deadlines. The probe switched the saved faction
+to unaligned before Act 5 to isolate assignment retirement from equipment
+delivery and outbreak events. Each warning queued a launch on a different
+date. Both launches stayed queued at equality and ran one second later.
+Each removed the oldest row of objective 6, 7 and 8 while keeping all other
+assignments in order. Reload preserved the remaining rows and pending
+deadlines after each launch. The completion mask, balance and inbox count
+were unchanged at dispatch. The window measured 923 × 717 on a
+1792 × 1120 display.
+
+The standalone campaign startup check issues two assignments for each of the
+three objectives through the base scene provider before its two live ARC
+launches. It verifies that each launch removes the expected three rows while
+preserving the completion state, balance and access grants. The same journey checks
+both GrandTour grants, equipment, deadlines and reloads.
 
 <a id="campaign-delivery-objectives"></a>
 `PlayerContactsARUNMOR` at `0x08151950` and `PlayerContactsARC` at

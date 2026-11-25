@@ -862,9 +862,13 @@ follow the same path. Scene 2 starts the [faction-specific launch](#revelation-l
 
 ### Revelation launch
 
-Act 5 scene 2 retires active objectives 1, 2, 3, 6, 7 and 8 in that order.
-Board offers, ratings and balance are preserved. Unaligned players keep
-their speed and queue scene 4 after a draw of zero or one hour.
+Act 5 scene 2 retires the first active assignment for each of objectives
+1, 2, 3, 6, 7 and 8 in that order. Another assignment for the same objective
+remains until a later launch or other outcome removes it. Board offers,
+ratings and balance are preserved. Unaligned players keep their speed and
+queue scene 4 after a draw of zero or one hour.
+[Repeated ARC retirement](../evidence/ordinary-missions.md#act-5-retirement-of-repeated-arc-assignments)
+covers the saved assignments across two launches.
 
 ARC allies receive the 3 Gq Revelation Tracker v1.0 attachment followed
 by the 3 Gq executable at the known Revelation version. Each notice retains

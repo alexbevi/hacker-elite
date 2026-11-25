@@ -1057,6 +1057,22 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                 "The Arunmor outbreak tick did not make one uncounted launch and queue one repeat");
     }
 
+    const auto earlierMissions = world.missions;
+    const auto launchPhase = world.plotPhase;
+    const CompanyWorldSource issueSource{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    WorldSchedule issuedDeadlines;
+    std::vector<SessionMission> secondActFourAssignments;
+    for (int round = 0; round < 2; ++round) {
+        for (const auto [scene, objective] : {std::pair{7u, 6u}, std::pair{8u, 7u}, std::pair{9u, 8u}}) {
+            const auto count = world.missions.size();
+            (void)runPlotScene(content, world, issuedDeadlines, {4, scene}, issueSource);
+            require(world.missions.size() == count + 1 && world.missions.back().specialMission == objective,
+                    "The launch fixture failed to issue both Act 4 assignments");
+            if (round == 1) secondActFourAssignments.push_back(world.missions.back());
+        }
+    }
+    world.plotPhase = launchPhase;
     world.speed = 3;
     const auto repeatDate = deadline.date + 30;
     world.worldSchedule->insertPlotScene(repeatDate, {5, 2});
@@ -1064,24 +1080,37 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     const auto occupied = static_cast<int>(world.gateway.memory) - 9;
     require(occupied > 0 && world.gateway.files.insert({"Fixture data", 1, occupied}, 0),
             "Could not leave 9 Gq for both ARC launches");
-    const auto before = world;
+    game.save(storage, content);
+    auto staged = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(staged.state()->sameWorld(world), "The paired Act 4 assignments changed before launch");
+    game.publish(staged, content);
+
+    auto &launchWorld = *game.state();
+    const auto before = launchWorld;
     auto launched = game.prepareWorldUpdate();
-    require(world.sameWorld(before), "The launch published before world commit");
+    require(launchWorld.sameWorld(before), "The launch published before world commit");
     game.commitSecurity(launched);
-    checkArc(world, before);
-    require(world.plotPhase == PlotScene{5, 2} &&
-                std::ranges::count_if(world.worldSchedule->events, [](const auto &row) {
+    checkArc(launchWorld, before);
+    require(launchWorld.plotPhase == PlotScene{5, 2} &&
+                std::ranges::count_if(launchWorld.worldSchedule->events, [](const auto &row) {
                     return row.plot == PlotScene{5, 5} || row.plot == PlotScene{5, 6};
                 }) == 2,
             "The live launch failed to save both independent successors");
-    const auto firstAssignment = world.missions.back();
-    const auto firstOutbreak = campaignEvent(world, {5, 5});
-    const auto firstDefeat = campaignEvent(world, {5, 6});
-    require(firstOutbreak.date > repeatDate && firstDefeat.date == world.date + 900,
+    const auto firstAssignment = launchWorld.missions.back();
+    auto afterFirstLaunch = earlierMissions;
+    afterFirstLaunch.insert(afterFirstLaunch.end(), secondActFourAssignments.begin(), secondActFourAssignments.end());
+    afterFirstLaunch.push_back(firstAssignment);
+    require(launchWorld.missions == afterFirstLaunch && launchWorld.progress == before.progress && launchWorld.account == before.account &&
+                launchWorld.links == before.links && launchWorld.codes == before.codes &&
+                launchWorld.messages.size() == before.messages.size() + 2,
+            "The first launch did not retire only the first Darwin, Jury and ShinyHammer assignments");
+    const auto firstOutbreak = campaignEvent(launchWorld, {5, 5});
+    const auto firstDefeat = campaignEvent(launchWorld, {5, 6});
+    require(firstOutbreak.date > repeatDate && firstDefeat.date == launchWorld.date + 900,
             "The first launch did not leave time for the second launch before its successors");
     game.save(storage, content);
-    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
-    require(saved.state()->sameWorld(world), "The saved launch, equipment or deadlines changed after reopening");
+    auto saved = prepareSession(storage, content, launchWorld.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(launchWorld), "The saved launch, equipment or deadlines changed after reopening");
     game.publish(saved, content);
 
     auto &reopened = *game.state();
@@ -1091,7 +1120,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     game.commitSecurity(repeatEqual);
     const auto beforeRepeat = reopened;
     require(campaignEvent(reopened, {5, 2}).date == repeatDate &&
-                !beforeRepeat.missions.empty() && beforeRepeat.missions.back() == firstAssignment,
+                beforeRepeat.missions == afterFirstLaunch,
             "The second launch ran at its equal-date tick");
     ++reopened.date;
     reopened.worldNextUpdate = repeatDate;
@@ -1102,8 +1131,12 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     require(expectedFiles.insert(tracker, occupied + 6).has_value() && reopened.gateway.files == expectedFiles,
             "The second tracker did not take the remaining space before the second payload");
     const auto nextSequence = beforeRepeat.worldSchedule->nextSequence;
-    require(reopened.missions.size() == beforeRepeat.missions.size() + 1 &&
-                std::ranges::equal(beforeRepeat.missions, std::span(reopened.missions).first(beforeRepeat.missions.size())) &&
+    auto afterSecondLaunch = earlierMissions;
+    afterSecondLaunch.push_back(firstAssignment);
+    afterSecondLaunch.push_back(reopened.missions.back());
+    require(reopened.missions == afterSecondLaunch && reopened.progress == beforeRepeat.progress &&
+                reopened.account == beforeRepeat.account && reopened.links == beforeRepeat.links &&
+                reopened.codes == beforeRepeat.codes &&
                 reopened.messages.size() == beforeRepeat.messages.size() + 2 &&
                 deadlines(*reopened.worldSchedule, firstOutbreak.date + 30, nextSequence, 5) &&
                 deadlines(*reopened.worldSchedule, firstDefeat.date + 30, nextSequence + 1, 6),
