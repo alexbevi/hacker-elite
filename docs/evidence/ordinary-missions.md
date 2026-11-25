@@ -4094,6 +4094,34 @@ campaign version from `PlotGenerator+0x254`. Grants reference that same server.
 Selected program delivery uses the common factory, file bank, account and
 notice mechanisms. It publishes only after the full scene validates.
 
+#### macOS Tracer direct issue and settlement
+
+A windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
+`1792887617858:2b0e7620:3` and a copy of the
+[Act 3 checkpoint](#macos-arunmor-incident-and-services-update). With the
+faction set to Arunmor, the probe followed the scene queue to Act 4 scene 1
+at `0x100120330`. The factory at `0x100126b10` stocked Arunmor's File Server
+with the 3 Gq Tracer 1.0. The direct assignment retained two links and one
+code, difficulty 10, a payment of 10,000 and a ceiling of 11,000. Reload
+retained the assignment, the program and the scene 7 deadline. This run had
+a 98-hour deadline for scene 7 and no Tracer board offer or expiry event.
+
+The probe submitted the raw description through Arunmor's contact at
+`0x100124ca0`. The handler at `0x100125120` sent a retry both before any
+installation and after the probe used the native address setter at
+`0x100126ad0` to record Arunmor's File Server. An ARC Internal Services
+address survived reload and qualified. The reply confirmed first, added
+1.0 to Faith, set the resolution byte and completion bit, and paid
+10,000 credits while retiring the assignment. The scene 4 deadline was
+five hours later in this run. A duplicate claim left the balance and queue
+unchanged and appended no mail.
+
+A fresh windowed process reopened the settled save. At one second past
+the retained deadline, scene 4 at `0x1001209c0` published one type-0
+bulletin through `0x1000d4fd0`. The retail probe staged the faction and
+called the address setter and reply handler through the debugger. The
+standalone check above exercises the file transfer and Console installation.
+
 #### macOS Tracer expiry and Leader handoff
 
 A windowed macOS 1.6.9 probe loaded the
