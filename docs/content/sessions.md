@@ -417,9 +417,10 @@ already enumerated scene cohort, so previously returned Agent indices stay
 valid. Selection, births and status changes use the scene's shared RNG and
 publish with the whole scene. On the directory follow-up (13, 1), the
 default rule makes five status-2 changes in sequence and publishes one
-type-0 news item. That event leaves the campaign phase and delivery award
-as saved. Runtime v395 adds the status host.
-[Native due callback](../evidence/session-start-date.md#opening-notifications-and-object-updates)
+type-0 news item. The story reports a federal investigation into eight
+deaths over two days. That event leaves the campaign phase and delivery
+award as saved. Runtime v395 adds the status host.
+[Native due callback](../evidence/session-start-date.md#directory-loss-report)
 
 ### Campaign computer logs
 

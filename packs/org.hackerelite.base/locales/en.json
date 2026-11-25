@@ -171,8 +171,8 @@
       "arguments": {"coverage_kind": "string", "coverage": "integer", "reader": "string", "payment": "integer"}
     },
     "plot.directory.receipt": "Directory delivery award",
-    "plot.directory.losses-headline": "Uplink reports five deaths",
-    "plot.directory.losses-details": "Uplink has marked five more people deceased after an internal review.",
+    "plot.directory.losses-headline": "Federal investigators examine Uplink Agent deaths",
+    "plot.directory.losses-details": "Federal investigators are examining the deaths of eight active or retired Uplink Agents over two days. The cases include killings and suicides, and the Agents had varying levels of experience.\n\nInvestigators have withheld the names. So far the only link they have disclosed is that all eight did freelance work for Uplink Corporation.\n\nKillings of Uplink Agents are unusual. The company normally protects its Agents by keeping their real identities separate from the handles they use on the network.",
     "plot.directory.assignment": "Directory file delivery",
     "plot.directory.briefing": {"format": "icu-mf1", "text": "Copy readable directory fragments to the file bank at {address}. The reader executable can be included. Use the access code saved for this server. Correspondence goes to {contact}.", "arguments": {"address": "string", "contact": "string"}},
     "plot.directory.credentialed-briefing": {

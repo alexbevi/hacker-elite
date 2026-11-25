@@ -2896,6 +2896,7 @@ uses the saved objective number in place of the raw title. The scheduled scene
 test reopens with the first assignment and a pending repeat, then checks that
 dispatch consumes the repeat without an extra draw or mission ID.
 
+<a id="directory-loss-report"></a>
 Type 13 calls `Script72` `0x0805de70`. It makes five calls to
 `GetRandomAgent` `0x08156aa0`, setting each selected person's status to 2
 before the next draw. The selector requires targetability, positive Uplink
@@ -2907,6 +2908,17 @@ fifth change the script publishes one news item through Uplink.
 its headline and details. `CompanyUplink::CreateNews` at `0x08103730`
 assigns the current date when missing and prepends the item.
 
+Linux revision `1792877132011:57ded7a6:28` and macOS revision
+`1792887617858:2b0e7620:81` agree on the five status changes and the
+article's separate account. The macOS callback at `0x100016be0` calls
+the selector at `0x10013a630` and status setter at `0x10013c2d0` before
+publishing through `0x1000d4fd0`. The story describes a federal
+investigation into the deaths of eight active or retired Uplink Agents
+over two days. It mentions murders and suicides, withheld identities,
+and Uplink's practice of keeping handles separate from real names.
+The catalog's `plot.directory.losses-headline` and
+`plot.directory.losses-details` convey those facts in newly written copy.
+
 Selected scenes already support direct [assignments](../content/sessions.md#special-assignments),
 and news. The [scene status host](../content/sessions.md#campaign-agent-status)
 can draw and apply one person change at a time through the selected investigator
@@ -2917,6 +2929,8 @@ captures the type-12 deadline as scene (12, 1). The selected scene rule
 publishes the mission and grants without advancing the main campaign phase.
 The default type-13 scene applies five selected status changes and publishes
 the dated news item after reopening the paid delivery.
+`agent-directory-contract` checks the five status changes and renders the
+separate story from the saved news item after reopening again.
 
 The selected scene dispatcher shares ordinary `EventScheduler::ScheduleEvent`
 `0x08169de0`, `UpdateProcessEvents` `0x08169b70` and `Update` `0x08169ce0`

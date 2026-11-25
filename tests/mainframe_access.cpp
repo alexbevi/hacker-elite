@@ -1972,6 +1972,14 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const auto afterFollowUp = prepareSession(*f.shared->sessions, *f.shared->content, reopenedWorld.profile, {}, {},
                                                 nullptr, f.shared->resources->reader());
         require(afterFollowUp.state()->sameWorld(reopenedWorld), "Directory follow-up changed after reopening");
+        const auto &restoredNews = afterFollowUp.state()->news->front();
+        require(restoredNews.details && std::holds_alternative<SessionText>(*restoredNews.details),
+                "The saved Directory story is missing its catalog body");
+        const auto headline = formatSessionText(content, "en", std::get<SessionText>(restoredNews.headline));
+        const auto story = formatSessionText(content, "en", std::get<SessionText>(*restoredNews.details));
+        require(headline.starts_with("Federal investigators") && story.find("eight") != std::string::npos &&
+                    story.find("two days") != std::string::npos && story.find("suicide") != std::string::npos,
+                "The Directory story should report the federal investigation and eight deaths over two days");
     }
 }
 
