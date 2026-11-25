@@ -3589,25 +3589,30 @@ old callbacks.
 `LanGenerator::GetRadioFrequency` `0x08126460` on the same Linux x86
 revision draws a whole-GHz value from 140 through 179. It repeats a draw
 when the candidate is already in its list, then records the accepted value.
-`GenerateLAN_Level1Cluster` chooses the fractional digit with a separate
-draw from 0 through 9.
+`GenerateLAN_Level1Cluster` at `0x081289c0` and macOS `0x1000ff2c0`
+draw the fractional digit separately from 0 through 9.
 
-The base pack uses two original layouts for the level-one radio choices.
-Choice 3 puts a clue before the lock and puts the transmitter behind it.
-The clue leads to the receiver wired to the main server. A second receiver
-is a dead end. Choice 4 starts with a terminal and a transmitter. The first
-hop reaches the junction for the second transmitter. An authentication
-server at that junction opens the lock to two terminals. One holds the
-frequency for the receiver wired to the main server.
+Choice 3 creates six nodes. It draws an easy terminal password and a
+regular authentication password before creating the lock, transmitter and
+receiver. The frequency goes on the only terminal, followed by four link
+threshold draws. Choice 4 creates nine nodes. The authentication node's
+regular password comes before the three terminals' complex passwords.
+The receiver's frequency draws come next, then one draw with bound 3
+selects a terminal in construction order. Eight link thresholds follow.
+Checked in revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:3`.
 
-`world.lan` assigns distinct whole-GHz values before drawing each receiver's
-fractional digit. Choice 4 then chooses the second note's terminal with one
-two-way draw. These graphs use their own node, frequency and link draw order.
+`world.lan` uses those draws with its own wired routes and map positions.
+In choice 3 the clue is available before the lock that guards the
+transmitter. In choice 4 the lock guards both the transmitter and the
+three clue candidates. Only the selected terminal gets a frequency note.
 The shared router, main-server and rotation steps follow. The constructors
-use the checked radio hosts and existing body 75 fields.
+use the checked radio hosts and existing body 75 fields. The
+[opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
+checks both radio sections nested inside a level-two LAN.
 
-`lan-factory-contract` checks both layouts, all four rotations, both
-positions of the second note, constructor RNG and fresh-process load.
+`lan-factory-contract` checks both layouts, all four rotations, all three
+possible clue terminals, constructor RNG and fresh-process load.
 `lan-generated-entry-contract` starts with the wired layout discovered,
 opens the locks with scoped password and cypher access, reads the terminal
 clues and follows the wireless paths to the main-server gate.
@@ -3647,8 +3652,8 @@ temporary merge consumes one draw per level-zero link. Choices 2 and 3
 give each section its own exit guard. When a section places a modem, its
 map position is reserved until the topology is published. The
 [recorded opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
-checks choice 3 and two controlled choice 0 and 1 paths. The level-one
-radio variants have their own node and frequency sequences.
+checks choice 3 and four controlled paths through choices 0 and 1,
+including the two nested radio variants.
 
 `lan-factory-contract` checks all four choices, all rotations, company
 sizes 20 and 29, the main-server challenge and fresh-process inspection

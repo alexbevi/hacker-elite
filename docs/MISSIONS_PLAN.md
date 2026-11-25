@@ -25,16 +25,17 @@ and [financial missions](evidence/financial-missions.md).
   through the last fixed service. Two controlled captures match all
   65 parallel and 50 serial graph draws for level-zero choice 5 and
   level-one choice 1. The three replays reach the second Linux
-  company-name request. The nested level-one radio replays locate the
-  first different draws in the password and frequency sequences.
+  company-name request. The controlled nested radio replays also match
+  all 65 parallel and 91 serial graph draws and the fixed-service suffix.
   The [bounded arithmetic replay](evidence/session-start-date.md#bounded-draw-arithmetic-across-builds)
   identifies the affected file suffixes, bank account increments and social
   identifiers on the captured stream. The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. The [continuous trace](evidence/session-start-date.md#carrying-the-opening-trace-through-ordinary-companies)
-  isolates the first native-only modem location at company 23. With both
-  [captured modem placements](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record),
-  the probe reaches all 37 company constructors and the first person.
+  now matches the first 23 ordinary companies using bundled LAN generation.
+  The next mismatch is the upper-tier LAN in company 24. An earlier
+  [replay with captured modem placements](evidence/session-start-date.md#carrying-the-opening-trace-into-the-first-person-record)
+  reached all 37 company constructors and the first person.
   The [continuous population replay](evidence/session-start-date.md#carrying-the-opening-trace-through-population-records)
   accounts for record and Agent draw-order variants and matches all 80
   opening account numbers, balances and loans on that generated candidate.
@@ -587,11 +588,10 @@ receivers, wired access to untunable nodes and notes on eligible status pages.
 The authored company uses the native truncation order for size, growth and
 alignment. Authored modem locations enter the placement check in node order.
 Computer constructors draw [background log sources](content/world.md#generated-computer-log-sources)
-in address-tree order. Complete native RNG draw parity remains open.
-The base pack's original radio and higher-tier LAN layouts consume draws for
-their own nodes, credentials and links. [Level-one radio](evidence/ordinary-missions.md#default-radio-layouts),
-[level two](evidence/ordinary-missions.md#default-level-two-layouts),
-[levels three and four](evidence/ordinary-missions.md#default-level-three-and-four-layouts).
+in address-tree order. The [level-one radio](evidence/ordinary-missions.md#default-radio-layouts)
+and [level-two](evidence/ordinary-missions.md#default-level-two-layouts)
+replays match the sampled draw sequences. Complete native RNG parity remains
+open, including [levels three and four](evidence/ordinary-missions.md#default-level-three-and-four-layouts).
 The opening attempts 20 missions before
 assigning ordinary company officials. Its [warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
 processes scheduled births and recipient callbacks with the opening's world source.

@@ -1031,11 +1031,11 @@ The default supports all seven level-zero choices. Choice 0 uses four
 terminals, choices 1, 2 and 4 use an authentication server and a lock, and
 choice 3 uses an isolation bridge with opposing locks. Choice 5 adds a
 subnet-restricted terminal. Choice 6 adds dial-up entry to a bridge layout.
-Level one supports all six choices. Choice 3 uses an original guarded
-transmitter layout with a decoy receiver. Choice 4 uses an original two-hop
-layout with the second clue in one of two terminals behind a lock.
-Receivers in these layouts have distinct whole-GHz values and individual
-tenths. Choice 5 hides the modem number on an authenticated terminal.
+Level one supports all six choices. Choice 3 puts a terminal clue before
+the transmitter's lock. Choice 4 draws one of three protected terminals
+to hold the clue after drawing the receiver frequency. Both routes use
+one transmitter and receiver. Choice 5 hides the modem number on an
+authenticated terminal.
 Level two has four choices. The first draws level zero before level one and
 links the two sections through cross-branch lock control. The second draws
 level one before level zero, rotates the second section and draws a fresh

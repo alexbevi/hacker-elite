@@ -528,50 +528,39 @@ local function lan_computer(company)
             local input = node("hub", 20, 100, 1)
             local terminal = node("terminal", 108, 100, 1, easy_password())
             local auth = node("authentication", 108, 188, 2, regular_password())
-            local lock = node("lock", 108, 276, 2)
-            local hub = node("hub", 196, 276, 2)
-            local transmitter = node("radio-transmitter", 196, 100, 2)
-            local service = node("terminal", 196, 364, 1, easy_password())
-            local decoy = node("radio-receiver", 20, 364, 2)
-            local receiver = node("radio-receiver", 284, 188, 3)
-            set_receiver_frequency(decoy)
+            local lock = node("lock", 35, 255, 2)
+            local transmitter = node("radio-transmitter", 190, 310, 2)
+            local receiver = node("radio-receiver", 395, 205, 3)
             set_receiver_frequency(receiver)
             nodes[terminal + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
             link(input, terminal)
             link(terminal, auth)
             link(auth, lock)
-            link(lock, hub)
-            link(hub, transmitter)
-            link(hub, service)
+            link(lock, transmitter)
             return input, receiver
         elseif choice == 4 then
-            local input = node("hub", 28, 110, 1)
-            local transmitter = node("radio-transmitter", 28, 202, 1)
-            local terminal = node("terminal", 120, 110, 1, easy_password())
-            local receiver = node("radio-receiver", 120, 202, 2)
-            local hub = node("hub", 212, 202, 2)
-            local auth = node("authentication", 212, 110, 2, regular_password())
-            local lock = node("lock", 212, 294, 2)
-            local first_note = node("terminal", 120, 294, 2, regular_password())
-            local second_note = node("terminal", 304, 294, 3, complex_password(words))
-            local relay = node("radio-transmitter", 304, 202, 2)
-            local output = node("radio-receiver", 396, 110, 3)
+            local input = node("hub", 32, 102, 1)
+            local transmitter = node("radio-transmitter", 360, 138, 1)
+            local auth = node("authentication", 85, 205, 2, regular_password())
+            local lock = node("lock", 194, 225, 2)
+            local hub = node("hub", 160, 320, 3)
+            local terminals = {}
+            for _, position in ipairs({{34, 397}, {210, 432}, {330, 389}}) do
+                terminals[#terminals + 1] = node("terminal", position[1], position[2], 3, complex_password(words))
+            end
+            local receiver = node("radio-receiver", 493, 230, 3)
             set_receiver_frequency(receiver)
-            set_receiver_frequency(output)
-            nodes[terminal + 1].terminal_radios = {receiver}
-            local note = host.random(0, 1) == 0 and first_note or second_note
-            nodes[note + 1].terminal_radios = {output}
+            local note = terminals[host.random(1, #terminals)]
+            nodes[note + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
-            link(input, transmitter)
-            link(input, terminal)
-            link(receiver, hub)
-            link(hub, auth)
-            link(hub, lock)
-            link(lock, first_note)
-            link(lock, second_note)
-            link(hub, relay)
-            return input, output
+            link(input, auth)
+            link(auth, lock)
+            link(lock, transmitter)
+            link(lock, hub)
+            for _, terminal in ipairs(terminals) do link(hub, terminal) end
+            link(lock, terminals[2])
+            return input, receiver
         elseif choice == 5 then
             local input = node("hub", 10, 100, 1)
             local subnet = node("terminal", 10, 304, 1, easy_password())

@@ -307,14 +307,18 @@ The serial run includes four temporary merge threshold draws at
 the second Linux company-name request. These cases use the same two
 lower-level variants in opposite orders.
 
-Two additional runs forced the radio sections instead, with level-one
-choice 3 in the parallel route and choice 4 in the serial route. At draw
-1,370 the parallel replay asks for an easy password for its extra
-terminal. macOS draws a whole-GHz frequency with bound 40 at
-`0x10010317b`. At draw 1,340 the serial replay asks for its terminal's
-easy password. macOS is generating the authentication node's regular
-password and draws from the 2,500-slot word pool at `0x100115408`.
-Both radio replays stop at their first different request.
+Two additional runs forced level-one radio choice 3 in the parallel route
+and choice 4 in the serial route. Before the generator change, the parallel
+replay diverged at draw 1,370, where macOS draws a whole-GHz frequency at
+`0x10010317b`. The serial replay diverged at draw 1,340, where macOS
+draws the authentication node's regular password at `0x100115408`.
+In each case the earlier standalone graph asked for an easy password.
+
+With the updated radio constructors, the same captures match all 65
+parallel and 91 serial graph requests and reach the second Linux
+company-name request at draws 1,777 and 1,802. These replays used the same
+password and stock adapters and compare the draw order on the two
+captured paths.
 
 In the portable standalone run, the eight sites after the game site's
 company and computer follow the same constructor order as macOS.
@@ -438,6 +442,16 @@ The comparison reaches the log-source count on one candidate. The two
 builds also traverse their location trees differently, so equal bounds
 alone leave individual log sources unchecked. The probe stopped before
 the first save.
+
+With the bundled level-one radio and level-two section generators, an
+unforced replay of the same capture matches every request through the
+first 23 ordinary companies. It keeps the macOS password, stock and
+company-name adapters and uses the bundled graphs without skipping draw
+spans or inserting modem locations. The next mismatch occurs in company
+24 at draw 20,866. macOS upper-tier choice 3 at `0x100101780` enters the
+level-zero constructor with bound 7. The bundled upper-tier graph starts
+with a node threshold of bound 1,024. Linux x86 choice 3 at `0x0812b320`
+also starts by drawing a level-zero section.
 
 ##### Carrying the opening trace into the first person record
 

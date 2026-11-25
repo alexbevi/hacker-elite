@@ -2359,41 +2359,35 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.frame();
         }
         t.click("lanforce_close" + suffix);
-    } else if (f.name == "lan-generated-radio-relay") {
+    } else if (f.name == "lan-generated-radio-terminals") {
         enter({0, 2});
-        const auto first = frequencyNote(2, 3);
-        back(0);
-        enter({1});
-        transmit(3, first);
-        stagePath({4});
-        node(6);
-        require(game.lanPath().back() == 4, "Relay lock admitted an unauthorized extension");
-        enter({5});
-        disableGeneratedLanLock(t, 6);
+        openView();
+        node(3);
+        require(game.lanPath().back() == 2, "Terminal lock admitted an unauthorized extension");
+        t.click("lan_title");
+        disableGeneratedLanLock(t, 3);
         const auto note = std::ranges::find_if(network().nodes, [](const LanNode &node) {
-            return node.terminalRadios.size() == 1 && node.terminalRadios.front() == 10;
+            return node.terminalRadios.size() == 1 && node.terminalRadios.front() == 8;
         });
-        require(note != network().nodes.end(), "Relay factory omitted its second clue");
+        require(note != network().nodes.end() && note->id >= 5 && note->id <= 7,
+                "Radio clue was absent from the secured terminals");
         const auto terminal = note->id;
-        back(4);
-        enter({6, terminal});
-        const auto second = frequencyNote(terminal, 10);
-        back(4);
-        enter({9});
-        transmit(10, second);
-        require(std::ranges::find(game.lanPath(), 3u) != game.lanPath().end(), "Second hop dropped the first receiver");
+        enter({3, 4, terminal});
+        const auto frequency = frequencyNote(terminal, 8);
+        back(3);
+        enter({1});
+        transmit(8, frequency);
     } else {
         enter({0, 1});
-        const auto frequency = frequencyNote(1, 8);
+        const auto frequency = frequencyNote(1, 5);
         enter({2});
         openView();
         node(3);
         require(game.lanPath().back() == 2, "Transmitter lock admitted an unauthorized extension");
         t.click("lan_title");
         disableGeneratedLanLock(t, 3);
-        enter({3, 4, 5});
-        transmit(8, frequency);
-        require(network().find(7)->visibility == 0, "Selecting the exit receiver also revealed the decoy");
+        enter({3, 4});
+        transmit(5, frequency);
     }
     enter({main});
     require(game.atLanMainServer() && !game.remoteIdentity(), "Generated route did not reach the main-server gate");

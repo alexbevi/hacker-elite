@@ -38,21 +38,20 @@ LEVEL_ONE_LAYOUTS = {
          (146, 100, "terminal"), (146, 236, "authentication"), (146, 304, "lock"), (78, 304, "terminal")],
         [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (5, 6), (6, 7)], 6),
     # Original radio puzzles in default choices 3 and 4.
-    3: ([(20, 100, "hub"), (108, 100, "terminal"), (108, 188, "authentication"), (108, 276, "lock"),
-         (196, 276, "hub"), (196, 100, "radio-transmitter"), (196, 364, "terminal"),
-         (20, 364, "radio-receiver"), (284, 188, "radio-receiver")],
-        [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (4, 6)], 8),
-    4: ([(28, 110, "hub"), (28, 202, "radio-transmitter"), (120, 110, "terminal"),
-         (120, 202, "radio-receiver"), (212, 202, "hub"), (212, 110, "authentication"), (212, 294, "lock"),
-         (120, 294, "terminal"), (304, 294, "terminal"), (304, 202, "radio-transmitter"), (396, 110, "radio-receiver")],
-        [(0, 1), (0, 2), (3, 4), (4, 5), (4, 6), (6, 7), (6, 8), (4, 9)], 10),
+    3: ([(20, 100, "hub"), (108, 100, "terminal"), (108, 188, "authentication"), (35, 255, "lock"),
+         (190, 310, "radio-transmitter"), (395, 205, "radio-receiver")],
+        [(0, 1), (1, 2), (2, 3), (3, 4)], 5),
+    4: ([(32, 102, "hub"), (360, 138, "radio-transmitter"), (85, 205, "authentication"),
+         (194, 225, "lock"), (160, 320, "hub"), (34, 397, "terminal"),
+         (210, 432, "terminal"), (330, 389, "terminal"), (493, 230, "radio-receiver")],
+        [(0, 2), (2, 3), (3, 1), (3, 4), (4, 5), (4, 6), (4, 7), (3, 6)], 8),
     5: ([(10, 100, "hub"), (10, 304, "terminal"), (146, 100, "authentication"), (146, 236, "lock"),
          (146, 304, "terminal"), (214, 100, "modem")], [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
 }
-LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 3: {2: 3}, 4: {5: 6}, 5: {2: 3}}
+LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 3: {2: 3}, 4: {2: 3}, 5: {2: 3}}
 LEVEL_ONE_DIFFICULTIES = {
     0: (1, 1, 2, 2, 1, 1, 1), 1: (1, 1, 2, 1, 2), 2: (1, 1, 1, 1, 1, 2, 2, 2),
-    3: (1, 1, 2, 2, 2, 2, 1, 2, 3), 4: (1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 3), 5: (1, 1, 2, 2, 2, 3),
+    3: (1, 1, 2, 2, 2, 3), 4: (1, 1, 2, 2, 3, 3, 3, 3, 3), 5: (1, 1, 2, 2, 2, 3),
 }
 LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
 # Grid coordinates and scan strengths for the original upper-tier layouts.
@@ -160,18 +159,9 @@ def expected(case, before):
             node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
             local_nodes.append(node)
         if level == 1 and choice in {3, 4}:
-            previous_channel = None
-            for receiver in [node for node in local_nodes if node["kind"] == "radio-receiver"]:
-                ghz = 140 + draw(0, 39)
-                while ghz == previous_channel:
-                    ghz = 140 + draw(0, 39)
-                previous_channel = ghz
-                receiver["receiver_frequency"] = ghz * 10 + draw(0, 9)
-            if choice == 3:
-                local_nodes[1]["terminal_radio"] = 8
-            else:
-                local_nodes[2]["terminal_radio"] = 3
-                local_nodes[7 + draw(0, 1)]["terminal_radio"] = 10
+            local_nodes[output]["receiver_frequency"] = draw(140, 179) * 10 + draw(0, 9)
+            clue = 1 if choice == 3 else draw(5, 7)
+            local_nodes[clue]["terminal_radio"] = output
         if level >= 3 and choice in {2, 3}:
             receiver_ids = [3, 6, 9] if choice == 2 else [9]
             reserved = set()
@@ -434,7 +424,7 @@ if __name__ == "__main__":
         root = Path(directory)
         write_packs(root, base)
         cases = [dict(seed=seed) for seed in range(1, 121)]
-        level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in [*range(1, 97), 132]]
+        level_one = [dict(seed=seed, size=10 if seed % 2 else 19) for seed in [*range(1, 97), 132, 150]]
         cases.extend(level_one)
         cases.extend(dict(seed=seed, size=20 if seed % 2 else 29) for seed in range(1, 97))
         upper = [3, 5, 6, 24, 2, 4, 7, 1, 32, 38, 35, 37, 33, 44, 50, 34, 9, 14, 25, 41, 42]
@@ -456,12 +446,14 @@ if __name__ == "__main__":
         observed = json.loads((root / "observed.json").read_text())
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
         generated = [vector for vector in modeled if vector and vector["address"]]
-        assert {(v["level"], v["choice"], v["rotation"]) for v in generated} == {
+        observed_rotations = {(v["level"], v["choice"], v["rotation"]) for v in generated}
+        expected_rotations = {
             (level, choice, rotation)
             for level, choices in [(0, range(7)), (1, LEVEL_ONE_LAYOUTS), (2, range(4)), (3, UPPER_LAYOUTS), (4, UPPER_LAYOUTS)]
             for choice in choices for rotation in range(4)}
+        assert observed_rotations == expected_rotations, expected_rotations - observed_rotations
         assert {node["id"] for v in generated if (v["level"], v["choice"]) == (1, 4)
-                for node in v["topology"]["nodes"] if node.get("terminal_radio") == 10} == {7, 8}
+                for node in v["topology"]["nodes"] if node.get("terminal_radio") == 8} == {5, 6, 7}
         assert {v["output"] for v in generated if (v["level"], v["choice"]) == (0, 0)} == set(range(1, 5))
         save = next(item["actual"]["after"] for case, item in zip(cases, observed, strict=True) if case.get("save"))
         assert save["company_world"]["computers"][-1]["layout"] == "lan-router"

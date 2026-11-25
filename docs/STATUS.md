@@ -113,11 +113,11 @@ and [test-selection policy](TESTING.md).
   combine authentication, subnet restrictions and bridge controls. A fourth
   [reveals its modem number after terminal authentication](evidence/ordinary-missions.md#level-one-terminal-dial-up-note).
   [Level-one radio choices](evidence/ordinary-missions.md#default-radio-layouts)
-  use original layouts. One has a guarded transmitter and a decoy receiver.
-  Repeated Test Signal activation advances the pending sequence. Changing
-  transmitters retires the previous signal.
-  The other requires two hops with a second clue behind a lock. The factory
-  supports all six level-one choices. [Main-server guard locks](content/authentication.md#main-server-guard-locks)
+  use original routes with one receiver each. One puts the clue before
+  the transmitter's lock. The other chooses one of three terminals behind
+  the lock. Repeated Test Signal activation advances the pending sequence.
+  Changing transmitters retires the previous signal. The factory supports
+  all six level-one choices. [Main-server guard locks](content/authentication.md#main-server-guard-locks)
   gate traversal and link discovery in authored topologies. Multiple main
   servers keep separate guards, passwords and challenge progress. LAN Probe can
   finish on inaccessible nodes without captured link parameters. The four [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)

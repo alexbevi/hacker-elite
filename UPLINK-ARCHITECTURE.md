@@ -241,7 +241,7 @@ maps the location tree traversal used during computer creation.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
-records the recovered frequency rule and the original level-one radio routes.
+records the level-one password, frequency, note and link draw order.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)
 records the four-way dispatch, the serial merge thresholds, guard placement
 and password strengths.
