@@ -2966,6 +2966,14 @@ Its SHA-256 is `59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc
 in both datasets. It defines no File Server. This check includes all nine
 mounted archives and loose LAN text files in those two roots.
 
+The separate Humble Linux x86 executable has SHA-256
+`4a10297e6b6dca45d07c1f884137969f7a98be1bad03b950ce99a7bf0c362198`.
+Its disassembly has 13 direct calls to typed cluster insertion at
+`0x081264f0`. Each passes a literal kind in the first argument after
+`this`. Together they pass 1, 2, 4, 5 and 8 through 16. Typed computer
+insertion at `0x08118b00` has zero direct calls or jumps. `LoadLAN` at
+`0x0812dab0` dispatches to the same 13 named generators.
+
 The GOG Linux x86-64 program `/Linux/uplink.bin.x86_64` has on-disk
 SHA-256 `528ad882edf20519c6b8243512eca0c5aab81a5528ac2506558899fcd157b3db`
 and saved revision `1792874149574:69fb315e:3`. Its Ghidra references and ELF
@@ -2987,8 +2995,11 @@ dispatches the same 13 tags and has no File Server branch. The node
 constructor at `0x1000e74a0` has 15 direct calls. The 13 authored and
 generated factories write kinds 1, 2, 4, 5 and 8 through 16 at node offset
 `+0x08`. The remaining calls come from the serialized-object factory at
-`0x10000af10` and the typed insertion function at `0x100103ad0`, which
-has no direct caller in the inspected program.
+`0x10000af10` and the typed insertion function at `0x100103ad0`. Ghidra's
+sole reference to typed insertion, at `0x10035fe14`, is that function's
+delta in the Mach-O `LC_FUNCTION_STARTS` table. Cluster merge at
+`0x1001034c0` moves existing node pointers. The virtual loader at
+`0x1000e7a40` reads the saved kind and both screen IDs.
 
 The GOG Windows x86 reference `/Windows/uplink.exe` at revision
 `1792874248630:d5580f73:3` has imported and on-disk SHA-256
@@ -3022,6 +3033,20 @@ the supplied object with its existing kind. `LanComputerSystem::Load`
 `ConnectClick` `0x08076590` uses the stored entry screen. A captured native
 kind-7 node with its owning computer's pages could establish a playable
 contract. Its usual entry, permissions and page transitions remain unknown.
+
+##### macOS fresh-world inventory
+
+Six windowed retail 1.6.9 sessions at revision `1792887617858:2b0e7620:3`
+started independent worlds with seeds 7, 42, 123456, 161803, 271828 and
+314159. Each used an isolated profile and set only the seed for the
+generator. The probe counted each computer's occupied LAN slots at New
+Game return and checked the node vtable and sparse-array count. The six
+worlds contained 42 LANs each and 518, 502, 505, 590, 539 and 496 nodes
+respectively. All 3,150 nodes used other kinds. Recorded dispatch draws
+covered all seven level-zero choices, all six level-one choices, all four
+level-two choices and all four choices of the shared upper-tier constructor.
+An unstaged node or a reachable stock creation path is still needed to
+verify kind-7 entry, permissions and return behavior.
 
 ##### macOS checkpoint inventory and serialization
 

@@ -13,8 +13,10 @@ and [financial missions](evidence/financial-missions.md).
   follows the selected roles and scene 3 deadline through a retail reload.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. A staged kind-7
-  node has running File Server controls. Its stock entry, permissions
-  and return path still need evidence from an unstaged retail layout.
+  node has running File Server controls. The [fresh-world inventory](evidence/ordinary-missions.md#macos-fresh-world-inventory)
+  checks every generator choice across six retail worlds. Stock entry,
+  permissions and return still need an unstaged node or a reachable
+  creation path.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the Linux
@@ -255,7 +257,8 @@ use a node password and wake pursuit when entered.
 show authored status, including catalog-backed fax clues. The pinned Linux
 binary recognizes the [kind-7 File Server slot](evidence/ordinary-missions.md#lan-file-server-slot).
 The [macOS save check](evidence/ordinary-missions.md#macos-checkpoint-inventory-and-serialization)
-found no kind-7 node in three retail checkpoints. Synthetic kind-7 entries
+checked three retail checkpoints. Together with the six fresh worlds,
+all occupied stock slots used other kinds. Synthetic kind-7 entries
 preserved their supplied screen IDs through native reload. The
 [staged dispatch check](evidence/ordinary-missions.md#macos-file-server-dispatch-on-a-staged-kind-7-node)
 opened an assigned File Server page as Guest using the physical LAN's file
