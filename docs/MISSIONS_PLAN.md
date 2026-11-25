@@ -92,6 +92,9 @@ and [financial missions](evidence/financial-missions.md).
   nine live sweeps. It matches all 42 bundled LAN constructions and all
   200 callback boundaries and deadlines, then saves and reopens the world
   at draw 95,062. The replay still supplies the other macOS adapters.
+  The [independent seeds](evidence/session-start-date.md#replaying-independent-retail-seeds-through-startup)
+  match construction through the initial board in six runs and all 162
+  warm-up callbacks in the seed-7 run using its captured calendar.
   The [saved report comparison](evidence/session-start-date.md#comparing-the-saved-warm-up-report-text)
   matches the three headlines and bodies byte for byte after catalog rendering.
   The [computer comparison](evidence/session-start-date.md#comparing-generated-computer-contents)

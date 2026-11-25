@@ -3080,6 +3080,34 @@ first save and reopen preserved that cursor. The generation-1 reopen
 matched the complete standalone world. The retail comparisons cover
 stream and scheduler boundaries, queue entries and registration counts.
 
+##### Replaying independent retail seeds through startup
+
+The six [fresh-world captures](ordinary-missions.md#macos-fresh-world-inventory)
+all reach the first Social Security record with the bundled LAN generator
+and the macOS company-name, password and stock adapters. The next request
+is the birth day at `0x10012b37e` in macOS and the birth month in the
+Linux-order standalone rule. The six boundaries range from draw 31,047
+to 32,655.
+
+Applying the earlier population and traversal adapters carries all six
+into the initial board. At the first single-file insertion, macOS
+`0x1000e00a7` draws from 64 allocated slots. Standalone supplies 8 to 13
+slots on these inputs. The pinned Linux `DArray<Data*>` constructor at
+`0x08112fb0` starts with a growth increment of one.
+`DataBank::RandomizeDataPlacement` `0x08112720` visits the allocated
+extent of a fresh array after copying its live entries. The macOS
+insertion routine at `0x1000e0070` uses 64 then doubles when its growth
+field is -1. With the macOS sparse shuffle adapter, all six replays reach
+warm-up through the generated population and initial board.
+
+A separate windowed seed-7 run recorded 31 world sweeps and 162 callback
+boundaries on macOS revision `1792887617858:2b0e7620:3`. Feeding those
+dates to the same single-pass replay matched each callback's kind,
+deadline and entry and return draw cursors, plus the final New Game date
+and draw 87,902. The comparison accounts separately for three HUD draws
+and ends at New Game return. The seed-123456 replay above also covers the
+later live sweeps and registration.
+
 ##### Loan interest on the gateway picker
 
 The macOS type-9 callback at `0x1001460e0` reads the Player's account list
