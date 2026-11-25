@@ -2548,6 +2548,37 @@ one elapsed second in sweep five. At return the retail clock was eight
 seconds ahead for seed 7 and seven seconds ahead for seed 123456. Both
 probes stopped before live menu updates and registration.
 
+###### Carrying the two-pass probe through the first save
+
+A third windowed macOS 1.6.9 probe extended seed 7 from New Game return
+at draw 92,846 through nine live menu sweeps. It applied the same
+conditional second pass at `0x10014be85`. The native clock stayed eight
+seconds ahead of the standalone diagnostic. The diagnostic consumed
+357 captured map draws after sweep one and 1,259 after registration,
+from the map label and optimization paths. It matched the request
+widths and results for the other 5,148 draws, and all 55 scheduler
+callbacks by pass, kind, deadline and draw span. The ordered pending
+queue matched after each sweep.
+
+The debugger invoked registration at `0x100013df0` after sweep seven.
+The account increment at `0x1000d891c` was draw 97,274. Both runs
+created account 1,427,389 with a 3,000-credit balance and loan, one
+welcome message and one test assignment. After sweep nine the probe
+selected New York at (171, 98) through the marker callback
+`0x100064cb0`, then invoked the gateway and boot callbacks
+`0x100014950` and `0x100015490`. It called the retail save and load
+routines `0x1000024d0` and `0x100002020` against a private profile.
+Ghidra macOS revision `1792887617858:2b0e7620:81`.
+
+Both runs saved at draw 99,610. Both reopened with the selected
+location, account terms, message and assignment counts, campaign phase,
+and the same ten pending events in the same order and at the same
+deadlines. Retail reopening took eight more draws at `0x1000d87b2`,
+which initializes a bank's account-number cursor. Standalone reopening
+left its draw cursor unchanged. The probe used debugger-triggered UI
+callbacks and the modified macOS scheduler. It leaves seed 123456's
+live path and stock Linux save and reopen behavior unverified.
+
 ##### Matching the macOS warm-up dates
 
 A probe at `336162ae` repeated the one- and two-pass comparisons with a

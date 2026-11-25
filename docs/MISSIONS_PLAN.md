@@ -58,8 +58,11 @@ and [financial missions](evidence/financial-missions.md).
   continues each two-pass opening on the same raw stream through first save.
   The [windowed two-pass experiment](evidence/session-start-date.md#applying-the-second-pass-in-retail-macos)
   matches all 546 warm-up callbacks and the continued draws through New Game
-  return on macOS. Live registration and first-save comparisons for that
-  runtime experiment still remain.
+  return on macOS. The [seed-7 live comparison](evidence/session-start-date.md#carrying-the-two-pass-probe-through-the-first-save)
+  matches all 55 menu callbacks, the registration account and the ten
+  pending events through first-save reopen. Retail consumes eight bank
+  initialization draws on reopen. The seed-123456 live path and stock
+  Linux save and reopen behavior remain unverified.
   The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
