@@ -47,7 +47,9 @@ def fixtures(root, base):
         manifest['dependencies'] = {'org.hackerelite.base':model['version']}
         manifest['requires'].append('world-authentication-v9' if name=='feature' else feature)
         declaration = copy.deepcopy(model['behaviors'][target])
-        if target=='world.access-logs':declaration['exports'].pop('console')
+        if target=='world.access-logs':
+            declaration['exports'].pop('console')
+            declaration['exports'].pop('file_row')
         declaration['script'] = 'scripts/flow.lua'
         if name=='signature':declaration['exports']['password']['arguments'] = ['integer']
         if name=='schema':declaration['state_schema'] = 1

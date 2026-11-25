@@ -28,7 +28,9 @@ def replacements(root,base):
         folder=root/("delivery-"+name);manifest=gameplay_pack(folder)
         manifest["id"]="org.example.delivery";manifest["dependencies"]={"org.hackerelite.base":model["version"]}
         manifest["requires"].append(feature);rule=copy.deepcopy(model["behaviors"][target]);rule["script"]="scripts/flow.lua"
-        if target=="world.access-logs":rule["exports"].pop("console")
+        if target=="world.access-logs":
+            rule["exports"].pop("console")
+            rule["exports"].pop("file_row")
         manifest["behaviors"]={"rule":rule};manifest["replacements"]={"org.hackerelite.base:"+target:"rule"}
         write_json(folder/"manifest.json",manifest);(folder/"scripts/flow.lua").write_text(source)
     manifest,_=translation_fixture(root/"delivery-bad-files",namespace="org.hackerelite.base",locale="en",

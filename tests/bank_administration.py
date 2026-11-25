@@ -103,7 +103,9 @@ def packs(root, base):
             source = 'return {permits=function(operation,security,proxy) return "allowed" end}' if name == "allow-proxy" else (base / "scripts/bank_record_access.lua").read_text()
         manifest["requires"].append(feature)
         declaration = copy.deepcopy(model["behaviors"][target]); declaration["script"] = "scripts/flow.lua"
-        if target == "world.access-logs": declaration["exports"].pop("console")
+        if target == "world.access-logs":
+            declaration["exports"].pop("console")
+            declaration["exports"].pop("file_row")
         manifest["behaviors"]["selected"] = declaration
         manifest["replacements"]["org.hackerelite.base:" + target] = "selected"
         (folder / declaration["script"]).write_text(source)

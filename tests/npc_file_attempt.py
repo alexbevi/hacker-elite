@@ -168,7 +168,9 @@ host.connect(true);host.disconnect();host.reset();return nil end}''')},
         for index, (target, (feature, source)) in enumerate(rules.items()):
             pack['requires'].append(feature)
             declaration = copy.deepcopy(model['behaviors'][target])
-            if target=='world.access-logs':declaration['exports'].pop('console')
+            if target=='world.access-logs':
+                declaration['exports'].pop('console')
+                declaration['exports'].pop('file_row')
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration
             pack['replacements']['org.hackerelite.base:' + target] = f'rule{index}'
