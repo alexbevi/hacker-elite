@@ -4829,6 +4829,59 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     require(world.worldSchedule->pendingPlots.empty() && followUp.date >= earliest && followUp.date <= earliest + 11 * 3600 &&
                 (followUp.date - earliest) % 3600 == 0,
             "The loss scene did not save the five-day deadline for scene 7");
+
+    auto repeated = world;
+    ++repeated.date;
+    auto repeatedQueue = std::move(*repeated.worldSchedule);
+    repeated.worldSchedule.reset();
+    (void)runPlotScene(content, repeated, repeatedQueue, {1, 5}, {});
+    repeated.worldSchedule = std::move(repeatedQueue);
+    checkLog(repeated);
+    const auto &repeatedBank = *repeated.findHost(home)->files;
+    const auto *retainedManifest = repeatedBank.find(manifest->id);
+    const auto *secondManifest = repeatedBank.find(publishedBank.nextId());
+    require(repeatedBank.memory().size() == publishedBank.memory().size() + 5 &&
+                retainedManifest && retainedManifest->data == inquiryManifest && secondManifest && secondManifest->data == inquiryManifest &&
+                repeated.news->size() == world.news->size() + 1 && repeated.personalMail.size() == mail.size() &&
+                repeated.personalMail[mail.size() - 2].additionalPending == 1 && repeated.personalMail.back().additionalPending == 1 &&
+                std::ranges::count(repeated.worldSchedule->events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot) == 2 &&
+                std::ranges::find(repeated.worldSchedule->events, followUp) != repeated.worldSchedule->events.end(),
+            "The repeated loss did not retain both mail copies, manifests and warning deadlines");
+
+    using MailStatus = SessionPersonalMail::Status;
+    const auto reopen = [&](const SessionState &state) {
+        return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+    };
+    auto savedPair = reopen(repeated);
+    require(savedPair.sameWorld(repeated), "Repeated loss state changed on reopen");
+    for (const bool cancel : {false, true}) {
+        auto warnings = savedPair;
+        if (cancel) warnings.personalMail.back().retirePending(MailStatus::Cancelled);
+        warnings = reopen(warnings);
+        auto pending = std::move(*warnings.worldSchedule);
+        warnings.worldSchedule.reset();
+        for (int i = 0; i < 2; ++i) {
+            const auto due = std::ranges::find(pending.events, std::optional{PlotScene{1, 7}}, &WorldEvent::plot);
+            require(due != pending.events.end(), "The second loss warning was lost");
+            warnings.date = due->date + 1;
+            pending.events.erase(due);
+            (void)runPlotScene(content, warnings, pending, {1, 7}, {});
+            const auto &warning = warnings.personalMail.back();
+            require(warning.status == (cancel ? MailStatus::Cancelled : MailStatus::Sent) &&
+                        warning.pending() == (cancel || i == 0) &&
+                        warnings.messages.size() == savedPair.messages.size() + (cancel ? 0 : i + 1),
+                    "Repeated warning delivery lost a mail copy or ignored a saved cancellation");
+            warnings.worldSchedule = std::move(pending);
+            auto restored = reopen(warnings);
+            require(restored.sameWorld(warnings), "Repeated warning state changed on reopen");
+            pending = std::move(*restored.worldSchedule);
+            restored.worldSchedule.reset();
+            warnings = std::move(restored);
+        }
+        require(std::ranges::count(pending.events, std::optional{PlotScene{1, 8}}, &WorldEvent::plot) == 2,
+                "Repeated warnings did not add both bulletin deadlines");
+    }
+
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");

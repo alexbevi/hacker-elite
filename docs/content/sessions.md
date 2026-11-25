@@ -461,13 +461,14 @@ The scene selects the Player with index zero or a captured Agent using the
 same indices as `notice`. The stored raw recipient labels the outgoing row.
 Delivery reuses the queued subject and body and the normal notice sender and
 catalog-name inputs. The returned notice ID accepts `notice_link` and
-`notice_code`. A cancelled or already sent row returns zero. An unknown row
+`notice_code`. A row with no pending copy returns zero. An unknown row
 rejects the scene. In version 13, `personal_mail_state` also returns `sent`.
 Older scene providers see a sent row as absent and its ID stays reserved.
 
-The queue holds up to four pending rows per computer and 256 total rows,
-including cancelled and sent rows. Delivery publishes the message, its grants
-and the sent status together. A failed scene leaves the queue and inbox
+The queue holds up to four visible pending rows per computer and 256 total
+records, counting each additional pending copy and each cancelled or sent row.
+Delivery publishes the message, its grants and the sent status together.
+A failed scene leaves the queue and inbox
 untouched. [Mail Settings](authentication.md#plot-personal-computer) can
 cancel a pending row on the current authenticated computer.
 
@@ -476,22 +477,33 @@ field. Body 107 stores the explicit `pending`, `cancelled` or `sent` status
 for every row when the queue contains a sent message. Both retain row order
 and catalog references. Older bodies start with an empty queue.
 
+Runtime v460 adds `queue_repeatable_personal_mail` for `plot-scene-v41`.
+It takes the same arguments as `queue_personal_mail` and adds a pending copy
+if the existing row has the same recipient and catalog references. Delivery
+or cancellation consumes one pending copy. A cancellation stays recorded
+and `personal_mail_state` reports it ahead of any remaining pending copies.
+Otherwise a remaining copy reports `pending` even after an earlier send.
+Mail Settings uses one control set for all pending copies of the same row.
+Body 134 adds a positive `additional_pending` count to rows with extra copies.
+Omitting the count retains the original single-row interpretation.
+
 `plot-scene-v31` adds these hosts in runtime v405.
 
 | Host | Result |
 | --- | --- |
 | `personal_mail_address(id, recipient) -> string` | Find the computer for a unique match of the positive ID and raw recipient. An absent row returns an empty string. Ambiguous matches reject the call. |
 | `agent_alias(index) -> string` | Read the saved alias of the indexed Agent. |
-| `deliver_agent_mail(index, address, id, sender_key, subject_key, body_key) -> integer` | Stage a Player notice from the indexed Agent with the saved alias in the sender catalog argument. A supplied address must identify the Agent's own queued row. Mark that pending row sent, or return zero for a cancelled or already sent row. An empty address delivers directly. The scene supplies the final delivery text and can add links and codes to the returned notice. |
+| `deliver_agent_mail(index, address, id, sender_key, subject_key, body_key) -> integer` | Stage a Player notice from the indexed Agent with the saved alias in the sender catalog argument. A supplied address must identify the Agent's own queued row. Consume one pending copy, or return zero if none remains. An empty address delivers directly. The scene supplies the final delivery text and can add links and codes to the returned notice. |
 | `campaign_computer_address(name) -> string` | Return the address of the first exact saved computer name, or an empty string. This lookup also serves campaign replies. |
 
-Act 1 scene 5 queues rows 1 and 2 at the lead's home. In scene 7 the
-base rule checks row 2 for cancellation before resolving the lead and the
-ARC mainframe. It sends the warning with the mainframe link and code, using
-the lead's saved alias and the scene 2 personal password. The sent row no
-longer appears in Mail Settings. A repeat dispatch with a sent row delivers
-directly, keeping the outbox hidden and adding another inbox warning with
-its grants. Both the cancelled and delivered paths schedule scene 8 for
+Act 1 scene 5 appends a copy of rows 1 and 2 at the lead's home on each
+dispatch. In scene 7 the base rule checks row 2 for cancellation before
+resolving the lead and the ARC mainframe. It sends the warning with the
+mainframe link and code, using
+the lead's saved alias and the scene 2 personal password. Mail Settings
+keeps the row visible while a pending copy remains. A repeat dispatch after
+the last send delivers directly and leaves the row hidden. Both the
+cancelled and delivered paths schedule scene 8 for
 two hours plus one drawn hour from 0 through 11. An unavailable lead or
 mainframe produces an inquiry notice before delivery.
 An unavailable home produces the notice after delivery. Compatibility
@@ -2278,7 +2290,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 133. Body 133 retains
+conversion accepts bodies 1 through 134. Body 134 retains
+[repeated personal mail copies](#personal-computer-mail). Body 133 retains
 [repeated special offers](#campaign-board-offers). Body 132 retains
 [repeated special assignments](#special-assignments). Body 131 retains
 [additional report entries](#publishing-the-program-version-report).

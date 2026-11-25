@@ -428,6 +428,29 @@ memory, the check follows the saved deadlines through the home closure and
 ARC's alternate reply. Separate comparisons check the single hour draw.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
+#### Repeated inquiry loss
+
+Linux `Run_Act1Scene5` at `0x0814bfd0` appends the eight Mail Settings
+widgets with `DialogScreen::AddWidget`. The macOS scene at `0x10011d840`
+does the same through `0x1000dbd90` and `0x1000dc0a0`. The Linux widget
+remover `0x0810dc60` and macOS `0x1000dc310` stop after the first matching
+name. Linux revision `1792877132011:57ded7a6:28` and macOS revision
+`1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe reopened the scene 5 save and scheduled a
+second dispatch. The later scene grew the bank by five units, deposited
+another manifest, appended a second copy of every mail widget and queued
+its own warning. Both deposits, widget sets and deadlines survived reload.
+Each warning sent one notice and removed one set of warning controls.
+On a second branch the probe used the Cancel callback's remover and flag
+setter to remove one set before delivery. Both scheduled sends were
+suppressed and the other set remained saved. The retail window measured
+923 × 717 on a 1792 × 1120 display.
+
+The base scene uses `queue_repeatable_personal_mail` for both row IDs.
+Standalone retains the pending counts and cancellation history in the
+same row and presents one set of controls for each ID.
+
 #### macOS warning delivery and cancellation
 
 Two windowed macOS 1.6.9 probes started from the

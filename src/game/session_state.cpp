@@ -85,6 +85,11 @@ std::string_view personalMailStatusName(SessionPersonalMail::Status status) {
     }
     throw std::logic_error("Unknown personal mail status");
 }
+void SessionPersonalMail::retirePending(Status outcome) {
+    if (!pending() || outcome == Status::Pending) throw std::logic_error("Cannot retire personal mail");
+    if (status != Status::Pending) --additionalPending;
+    if (status != Status::Cancelled) status = outcome;
+}
 namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid session fields or references"); }
 bool text(std::string_view value, std::size_t limit) {
@@ -487,6 +492,7 @@ void SessionState::validate(const ContentSet &content) const {
         if (limit) require(text(rendered, *limit));
     };
     require(personalMail.size() <= SessionPersonalMail::maxMessages);
+    auto personalMailCount = personalMail.size();
     std::map<std::string_view, std::size_t> pendingPersonalMail;
     std::set<std::pair<std::string_view, std::uint32_t>> personalMailKeys;
     for (const auto &message : personalMail) {
@@ -495,6 +501,8 @@ void SessionState::validate(const ContentSet &content) const {
                 personalMailKeys.emplace(message.computer, message.id).second &&
                 !message.recipient.empty() && text(message.recipient, 127));
         (void)personalMailStatusName(message.status);
+        require(message.additionalPending <= SessionPersonalMail::maxMessages - personalMailCount);
+        personalMailCount += message.additionalPending;
         if (message.pending())
             require(++pendingPersonalMail[message.computer] <= SessionPersonalMail::maxPendingPerComputer);
         display(message.subject, 127);

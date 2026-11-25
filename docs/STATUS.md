@@ -274,10 +274,12 @@ and [test-selection policy](TESTING.md).
   runner-up's alias. Scene 4 publishes both aliases, appends three ARC
   mainframe logs and schedules scene 5. The [loss scene](content/sessions.md#campaign-agent-actions)
   runs the lead's mainframe connection, deposits an encrypted file, queues two
-  outgoing messages and publishes the lead's new status and bulletin. The
+  outgoing messages and publishes the lead's new status and bulletin. A
+  repeated loss saves another deposit, both pending mail copies and another
+  warning deadline. The
   [warning scene](content/sessions.md#personal-computer-mail) honors saved
-  cancellation or delivers the ARC link and code. A repeat can deliver
-  another warning while the sent row stays hidden. Scene 8 reads the saved
+  cancellation or delivers the ARC link and code, consuming one pending
+  warning copy. Scene 8 reads the saved
   cancellation for its bulletin and saves the first Act 2 deadline.
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
   before authentication. The Lua rule stores it in [pack-owned campaign state](content/sessions.md#pack-owned-campaign-state). [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)

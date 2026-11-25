@@ -392,6 +392,9 @@ scheduling scene 5. [Scene 5](content/sessions.md#campaign-agent-actions)
 records the lead's connection and copy log, deposits an encrypted file,
 queues two outgoing messages and schedules scene 7. The [retail trace](evidence/ordinary-missions.md#macos-arc-mainframe-and-home-handoff)
 checks the log pairs, file placement and saved warning deadline.
+The [repeated loss check](evidence/ordinary-missions.md#repeated-inquiry-loss)
+verifies both deposits, saved mail copies and warning deadlines. Cancelling
+one copy suppresses both deliveries and retains the other pending copy.
 The [route comparison](evidence/ordinary-missions.md#lead-agents-connection-and-log-cleanup)
 matches the route and paired logs for both cleanup paths through reset.
 The fallback replay accounts for the macOS location traversal when

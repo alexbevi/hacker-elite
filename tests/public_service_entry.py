@@ -37,7 +37,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v32', 'plot-reply-v2', 'campaign-agent-home-effects-v1']
+    manifest['requires'] += ['plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -133,6 +133,8 @@ def prepare(root, base):
         host.queue_personal_mail(address, 10, "dispatch@fixture.test",
             "org.example.flow:weather-subject", "org.example.flow:weather-body")
         host.queue_personal_mail(address, 20, "archive@fixture.test",
+            "org.example.flow:maintenance-subject", "org.example.flow:maintenance-body")
+        host.queue_repeatable_personal_mail(address, 20, "archive@fixture.test",
             "org.example.flow:maintenance-subject", "org.example.flow:maintenance-body")
         assert(host.personal_mail_state(address, 20) == "pending")
         host.append_scene_log(address, "unknown", "unknown", "org.example.flow:log-calibration")

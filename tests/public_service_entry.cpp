@@ -1530,7 +1530,8 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     const auto queue = state.personalMail;
     require(queue.size() == 2 && queue[0].id == 10 &&
                 queue[0].status == (restore ? MailStatus::Sent : MailStatus::Pending) &&
-                queue[1].id == 20 && queue[1].status == (restore ? MailStatus::Cancelled : MailStatus::Pending),
+                queue[1].id == 20 && queue[1].status == (restore ? MailStatus::Cancelled : MailStatus::Pending) &&
+                queue[1].additionalPending == (restore ? 0u : 1u),
             "Mail Settings lost the scene's saved outgoing statuses");
     if (!restore) {
         require(t.button("personal-mail-subject 10")->caption == "Weather dispatch", "Mail Settings lost the pending subject");
@@ -1567,8 +1568,12 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         try { f.session.commitPersonalMailCancel(stale); }
         catch (const std::logic_error &) { rejected = true; }
         require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == queue[0] &&
-                    state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20,
+                    state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20 &&
+                    state.personalMail[1].additionalPending == 1 && t.desktop.buttons().get("personal-mail-cancel 20"),
                 "Cancel changed the wrong row or accepted a stale cancellation");
+        t.click("personal-mail-cancel 20");
+        require(!state.personalMail[1].pending() && !t.desktop.buttons().get("personal-mail-cancel 20"),
+                "Cancelling the remaining copy left its controls visible");
         t.click("personal-mail-view 10");
         auto staleCancel = f.session.preparePersonalMailCancel(10);
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 6});

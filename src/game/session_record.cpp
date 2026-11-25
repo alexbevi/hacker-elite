@@ -1502,6 +1502,7 @@ Json stateJson(const SessionState &state, unsigned version) {
                 {"subject", textJson(message.subject)}, {"body", textJson(message.body)}};
             if (version >= 107) row["status"] = personalMailStatusName(message.status);
             else row["cancelled"] = message.status == SessionPersonalMail::Status::Cancelled;
+            if (message.additionalPending) row["additional_pending"] = message.additionalPending;
             rows.push_back(std::move(row));
         }
         result["personal_mail"] = std::move(rows);
@@ -1641,7 +1642,9 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         result.plotTracerAddress = boundedString(value.at("plot_tracer_address"), 23);
     if (version >= 106 && value.contains("personal_mail"))
         result.personalMail = array(value.at("personal_mail"), [version](const Json &row) {
-            fields(row, {"computer", "id", "recipient", "subject", "body"}, version >= 107 ? "status" : "cancelled");
+            const bool repeated = version >= 134 && row.contains("additional_pending");
+            fields(row, {"computer", "id", "recipient", "subject", "body"}, version >= 107 ? "status" : "cancelled",
+                    repeated ? "additional_pending" : nullptr);
             using Status = SessionPersonalMail::Status;
             auto status = Status::Pending;
             if (version >= 107) {
@@ -1650,9 +1653,11 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
                 else if (value == "sent") status = Status::Sent;
                 else require(value == "pending");
             } else if (boolean(row.at("cancelled"))) status = Status::Cancelled;
+            const auto additionalPending = repeated ? unsigned32(row.at("additional_pending")) : 0;
+            require(!repeated || additionalPending > 0);
             return SessionPersonalMail{boundedString(row.at("computer"), 23), unsigned32(row.at("id")),
                 boundedString(row.at("recipient"), 127), text(row.at("subject"), version), text(row.at("body"), version),
-                status};
+                status, additionalPending};
         }, SessionPersonalMail::maxMessages);
     if (version >= 91 && value.contains("stock_holdings")) {
         const auto &positions = value.at("stock_holdings");
@@ -2000,6 +2005,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             version = 130;
         if (value.additionalCampaignVersionReportEntries) version = 131;
         version = std::max(version, repeatedSpecialMissionVersion(value));
+        if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.additionalPending != 0; }))
+            version = 134;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2022,7 +2029,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 133))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 134))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

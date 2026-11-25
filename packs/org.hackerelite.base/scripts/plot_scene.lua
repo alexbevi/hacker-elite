@@ -104,8 +104,8 @@ local function record_inquiry_loss(date)
         return
     end
     host.deposit_agent_file(lead, inquiry_file, 3, 5, 0.7, 5)
-    host.queue_personal_mail(home, 1, "internal@ARC.net", inquiry .. "handover-subject", inquiry .. "handover-body")
-    host.queue_personal_mail(home, warning_row, warning_recipient, inquiry .. "alert-subject", inquiry .. "alert-body")
+    host.queue_repeatable_personal_mail(home, 1, "internal@ARC.net", inquiry .. "handover-subject", inquiry .. "handover-body")
+    host.queue_repeatable_personal_mail(home, warning_row, warning_recipient, inquiry .. "alert-subject", inquiry .. "alert-body")
     host.set_agent_status(lead, 2)
     host.agent_news(0, inquiry .. "loss-headline", inquiry .. "loss-details", "opening-lead")
     host.schedule_scene(date + 5 * 86400 + 3600 * host.random(0, 11), 1, 7)

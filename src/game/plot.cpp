@@ -25,6 +25,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <ranges>
 #include <variant>
 
@@ -710,28 +711,46 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         });
     };
     if (capabilities.personalMail) {
-        hosts.push_back({"queue_personal_mail", {String, Integer, String, String, String}, Nil,
-                [&](auto args) -> ScriptValue {
+        const auto queueMail = [&](auto args, bool repeatable) -> ScriptValue {
             active();
             const auto &address = std::get<std::string>(args[0]);
             const auto id = positive(args[1]);
             const auto *computer = candidate.findComputer(address);
             const auto &recipient = std::get<std::string>(args[2]);
+            const auto row = findMail(address, id);
+            const auto count = std::accumulate(candidate.personalMail.begin(), candidate.personalMail.end(),
+                    candidate.personalMail.size(), [](std::size_t total, const auto &message) {
+                        return total + message.additionalPending;
+                    });
             require(computer && computer->layout == ComputerLayout::PlotPersonal && !recipient.empty() &&
-                        recipient.size() <= 127 && findMail(address, id) == candidate.personalMail.end() &&
-                        candidate.personalMail.size() < SessionPersonalMail::maxMessages,
+                        recipient.size() <= 127 && (repeatable || row == candidate.personalMail.end()) &&
+                        count < SessionPersonalMail::maxMessages,
                     "Cannot queue personal computer mail");
-            candidate.personalMail.push_back({address, id, recipient, sceneText(args[3], 127), sceneText(args[4], 4096)});
+            SessionPersonalMail message{address, id, recipient, sceneText(args[3], 127), sceneText(args[4], 4096)};
+            if (row == candidate.personalMail.end()) {
+                candidate.personalMail.push_back(std::move(message));
+            } else {
+                require(row->recipient == message.recipient && row->subject == message.subject && row->body == message.body,
+                        "Repeated personal mail must match its existing row");
+                ++row->additionalPending;
+            }
             return {};
-        }});
+        };
+        const std::vector<ScriptKind> mailArguments{String, Integer, String, String, String};
+        hosts.push_back({"queue_personal_mail", mailArguments, Nil,
+                [queueMail](auto args) { return queueMail(args, false); }});
+        if (capabilities.sceneLaunchPreparation) {
+            hosts.push_back({"queue_repeatable_personal_mail", mailArguments, Nil,
+                    [queueMail](auto args) { return queueMail(args, true); }});
+        }
         hosts.push_back({"personal_mail_state", {String, Integer}, String,
                 [&](auto args) -> ScriptValue {
             active();
             const auto found = findMail(std::get<std::string>(args[0]), positive(args[1]));
-            if (found == candidate.personalMail.end() ||
-                (!capabilities.personalMailDelivery && found->status == MailStatus::Sent))
-                return std::string("absent");
-            return std::string(personalMailStatusName(found->status));
+            if (found == candidate.personalMail.end()) return std::string("absent");
+            const auto status = found->pending() && found->status != MailStatus::Cancelled ? MailStatus::Pending : found->status;
+            if (!capabilities.personalMailDelivery && status == MailStatus::Sent) return std::string("absent");
+            return std::string(personalMailStatusName(status));
         }});
         if (capabilities.agentPersonalDelivery) {
             hosts.push_back({"personal_mail_address", {Integer, String}, String, [&](auto args) -> ScriptValue {
@@ -2217,7 +2236,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto &alias = person.agent->handle;
                 const auto staged = stageNotice(std::int64_t{0}, {"Agent " + alias,
                     sceneText(args[3], 127, {{"alias", alias}}), sceneText(args[4], 127), sceneText(args[5], 16383)});
-                if (row != candidate.personalMail.end()) row->status = MailStatus::Sent;
+                if (row != candidate.personalMail.end()) row->retirePending(MailStatus::Sent);
                 return staged;
             }});
         }
@@ -2230,7 +2249,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (!found->pending()) return std::int64_t{0};
                 const auto staged = stageNotice(args[2], {std::get<std::string>(args[3]), sceneText(args[4], 127),
                                                           found->subject, found->body});
-                found->status = MailStatus::Sent;
+                found->retirePending(MailStatus::Sent);
                 return staged;
             }});
         }

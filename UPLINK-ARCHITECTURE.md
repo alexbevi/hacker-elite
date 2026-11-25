@@ -214,6 +214,8 @@ maps the password, Files and Mail Settings pages to the shared controllers.
 maps View, Cancel and scheduled delivery to saved per-message outcomes
 and the shared notice path. [Tied warning events](docs/evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
 retain separate notices and deadlines when the warning is uncancelled.
+[Repeated inquiry loss](docs/evidence/ordinary-missions.md#repeated-inquiry-loss)
+retains both deposits and mail copies, with one copy consumed per delivery.
 [Late warning events](docs/evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
 use the saved cancellation after the lead's outbox is retired.
 [Repeated inquiry closure](docs/evidence/ordinary-missions.md#repeated-inquiry-home-closure)

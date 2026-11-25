@@ -180,7 +180,7 @@ SessionPersonalMailCancel GameSession::preparePersonalMailCancel(std::uint32_t i
         return entry.computer == computer->address && entry.id == id && entry.pending();
     });
     if (message == after.personalMail.end()) throw std::logic_error("Personal mail is no longer pending");
-    message->status = SessionPersonalMail::Status::Cancelled;
+    message->retirePending(SessionPersonalMail::Status::Cancelled);
     const auto scope = publicationScope(PublicationAccess::Connection, _security->_cancellation);
     return SessionPersonalMailCancel(std::make_unique<SessionPersonalMailCancel::Data>(
         SessionPersonalMailCancel::Data{scope, _state->personalMail, std::move(after)}));

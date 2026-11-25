@@ -243,8 +243,11 @@ struct SessionPersonalMail {
     std::uint32_t id;
     std::string recipient;
     SessionText subject, body;
+    // Cancellation remains recorded even when a later copy is still pending.
     Status status = Status::Pending;
-    bool pending() const { return status == Status::Pending; }
+    std::uint32_t additionalPending = 0;
+    bool pending() const { return status == Status::Pending || additionalPending != 0; }
+    void retirePending(Status outcome);
     bool operator==(const SessionPersonalMail &) const = default;
 };
 std::string_view personalMailStatusName(SessionPersonalMail::Status status);
