@@ -152,8 +152,30 @@ the preceding source and data[0] Accessed fileserver. Its other data fields are
 null, and the paired original is independent. This is the native direct page
 transition, after the login entry. Failed permission, log writer or file-page
 preflight discards both entries and the grant. Committed diagnostics use event
-file-server and counts only. Other file-page opening and row-access producers
-remain outside this event's current caller scope.
+file-server and counts only.
+
+#### File Server row access
+
+Runtime v463 adds `access-logs-file-row-v1`, which requires `access-logs-v5`
+and the `file_row() -> boolean` export. The base declares the export
+optional for earlier providers. `file_row_text() -> string` is available
+inside that callback. It formats the selected file's raw title through
+`access-log.file-row` or the zero-based absolute display row through
+`access-log.free-row`.
+
+The File Server page invokes the selected writer on a valid occupied or
+free-space row after the Firewall check. The base appends one type-1 pair to
+the physical computer, with the current date, preceding hop, `PLAYER`,
+suspicion zero and the detail in data[0]. Clicking without a selected
+task still logs the access. Scrolling changes the absolute index used in a
+free-space detail. A blocked, stale or empty display row writes nothing.
+A caller with an older writer can target files without this event.
+
+`GameSession::prepareRemoteFileTarget` snapshots the destination's log bank
+and stages the writer before the tool target. The task change and log pair
+publish after view preflight and the live date, bank and permission checks.
+Writer or tool failure discards the prepared pair. The existing paired-bank
+save fields retain the entry. [Native row access](../evidence/file-servers.md#file-row-access)
 
 GameSession includes all bank edits in the connection/authentication/security
 candidate and complete-world guard. Refused destinations get no connect records;

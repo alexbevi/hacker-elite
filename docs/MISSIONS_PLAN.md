@@ -322,6 +322,9 @@ reloaded that node, drew its file row, checked the paired access logs
 and followed the borrowed page's Close destination.
 The [File Copier check](evidence/ordinary-missions.md#file-copier-on-the-staged-kind-7-page)
 copies from that page as Guest and checks denial with a running Firewall.
+The [free-space click](evidence/file-servers.md#file-row-access) checks the
+paired log's row index on the staged page and through the shared standalone
+File Server controller.
 The [administrator check](evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 confirms that the staged kind wakes pursuit even with no entry page assigned.
 The bundled 1.31 Linux demo calls the same set of typed constructors.

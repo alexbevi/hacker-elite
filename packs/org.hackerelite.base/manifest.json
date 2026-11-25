@@ -152,6 +152,7 @@
     "security-offline-recovery-v3",
     "console-operations-v1",
     "access-logs-console-v1",
+    "access-logs-file-row-v1",
     "central-mainframe-v1",
     "lan-factory-v1",
     "authored-lan-opening-v1",
@@ -1864,6 +1865,12 @@
           "function": "file_server",
           "arguments": [],
           "result": "boolean"
+        },
+        "file_row": {
+          "function": "file_row",
+          "arguments": [],
+          "result": "boolean",
+          "optional": true
         },
         "records": {
           "function": "records",

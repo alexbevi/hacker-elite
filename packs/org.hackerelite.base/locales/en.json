@@ -3465,6 +3465,16 @@
     "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount.",
     "access-log.password": "Password authentication accepted",
     "access-log.file-server": "Accessed fileserver",
+    "access-log.file-row": {
+      "format": "icu-mf1",
+      "text": "Accessed file {title}",
+      "arguments": {"title": "string"}
+    },
+    "access-log.free-row": {
+      "format": "icu-mf1",
+      "text": "Accessed free space at row {row}",
+      "arguments": {"row": "string"}
+    },
     "missions.trace.transfer.description": "Trace an unauthorised money transfer",
     "missions.trace.transfer.details": {
       "format": "icu-mf1",

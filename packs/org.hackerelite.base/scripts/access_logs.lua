@@ -74,6 +74,14 @@ local function file_server()
     return true
 end
 
+local function file_row()
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 or not host.known(c) then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.file_row_text())
+    return true
+end
+
 local function records()
     local last = host.route_count() - 1
     local c = host.route_computer(last)
@@ -98,4 +106,6 @@ local function console()
     return true
 end
 
-return {console = console, prepare = prepare, connect = connect, login = login, password = password, file_server = file_server, disconnect = disconnect, records = records, record_commit = record_commit}
+return {console = console, prepare = prepare, connect = connect, login = login, password = password,
+        file_server = file_server, file_row = file_row, disconnect = disconnect, records = records,
+        record_commit = record_commit}

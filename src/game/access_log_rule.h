@@ -4,7 +4,7 @@
 #include <span>
 
 namespace HackerElite {
-enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, Records, RecordCommit, Disconnect, Console };
+enum class AccessLogEvent { Prepare, Connect, Login, Password, FileServer, FileRow, Records, RecordCommit, Disconnect, Console };
 struct AccessLogContext {
     std::string name;
     std::int32_t security = 0;
@@ -12,6 +12,8 @@ struct AccessLogContext {
     // Non-Player disconnects read the canonical saved Connection and trace facts.
     SessionActorReference actor = PlayerActor{};
     std::int32_t record = 0;
+    std::int32_t fileRow = -1;
+    std::optional<std::string> fileTitle;
 };
 // Stateless selected policy. Every invocation edits a private candidate; the
 // caller owns publication together with connection/authentication/security.
@@ -21,6 +23,7 @@ class AccessLogRule {
     bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context = {});
     void recordOpeningConnection(SessionState &state);
     bool checkActive();
+    bool supportsFileRows() const { return _fileRows; }
     const std::string &provider() const { return _provider; }
   private:
     bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context,
@@ -30,6 +33,7 @@ class AccessLogRule {
     std::string _provider;
     bool _failed = false;
     bool _console = false;
+    bool _fileRows = false;
 };
 SessionState prepareComputerLogs(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation = {});

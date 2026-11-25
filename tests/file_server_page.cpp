@@ -58,7 +58,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const std::string scenario :
          {"default", "observations", "fallback", "translated", "firewall", "override", "permission-error", "bad-entry",
-          "bad-denial", "scroll", "missing-bank", "access", "file-denied"}) {
+          "bad-denial", "scroll", "missing-bank", "access", "file-denied", "row-log-error"}) {
         const bool full = scenario == "default" || scenario == "observations";
         std::cout << "Checking " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
@@ -67,7 +67,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   scenario == "fallback" ? "fr" : "en"};
         if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
-            scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied")
+            scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied" || scenario == "row-log-error")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (scenario == "observations") args.insert(args.end(), {"--pack", utf8(root / "observations")});
         if (scenario == "bad-denial")
@@ -86,6 +86,23 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         auto state =
             createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                           SessionRandom(12345));
+        state.companyWorld.emplace();
+        state.companyWorld->companies.push_back({"Uplink", "internal@Uplink.net", {}, 1});
+        SessionComputer test{"128.185.0.4", "Uplink Test Machine", "Uplink", {0, 30, 1, {{4, 1, true, false}}},
+                             30, true, true, {}};
+        test.records.append({{"Name", "admin"}, {"Password", "rosebud"}, {"Security", "1"}});
+        if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" || scenario == "bad-denial")
+            test.security.systems.push_back({2, 1, true, false});
+        SessionComputer internal{"128.185.0.8", "Uplink Internal Services System", "Uplink", {0, 5, 9, {}},
+                                 300, true, true, {}};
+        internal.records.append({{"Name", profile.registration.name}, {"Password", profile.registration.password},
+                                 {"Security", "5"}});
+        state.companyWorld->computers = {std::move(test), std::move(internal)};
+        state.initializedWorld.emplace();
+        state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest, "128.185.0.4");
+        state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, "128.185.0.8");
+        for (auto &host : state.hosts)
+            if (state.initializedWorld->role(host.address)) host.targetable = false;
         state.bootComplete = true;
         state.codes.push_back({"128.185.0.4", "CODE:'rosebud'"});
         shared->sessions->save(state, *shared->content);
@@ -155,6 +172,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             check(SDL_RenderPresent(renderer.get()));
         };
         const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
+        const auto withRowLog = [&](std::string detail) {
+            auto candidate = *session.state();
+            auto &computers = candidate.companyWorld->computers;
+            const auto computer = std::ranges::find(computers, "128.185.0.4", &SessionComputer::address);
+            require(computer != computers.end() && computer->logs, "The File Server fixture lacks a paired log bank");
+            computer->logs->append({candidate.date, candidate.route[candidate.route.size() - 2], "PLAYER", 1, 0,
+                                    {std::move(detail)}});
+            return encodeSessionRecord(candidate, *shared->content);
+        };
         TaskHandle observer;
         const auto observed = [&](std::int64_t present, std::int64_t absent = 0) {
             if (scenario != "observations") return;
@@ -244,10 +270,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             check(SDL_SaveBMP(surface.get(), path.c_str()));
         }
         if (full) {
-            const auto before = snapshot();
+            const auto expected = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
+            auto staleLog = session.prepareRemoteFileTarget(
+                FileSelection{.file = host().files->atMemory(0)->id, .memoryStart = 0, .serverRow = 0});
             click("fileserverscreen_file 0");
-            require(snapshot() == before && !session.tasks()->selected(),
-                    "A bank click without a selected task changed state");
+            rejects([&] { session.commitFileTarget(staleLog); });
+            require(snapshot() == expected && !session.tasks()->selected(),
+                    "A bank click without a selected task lost or duplicated its access log");
             const auto fake = session.tasks()->add("Tutorial", 1, std::make_unique<UnmodeledTask>());
             session.tasks()->select(fake);
             rejects([&] { session.prepareRemoteFileTarget(FileSelection{host().files->atMemory(0)->id, 0}); });
@@ -261,8 +290,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(0);
         observed(1 | 2 | 4, 32);
         const auto beforeClick = snapshot();
+        const auto afterClick = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
         click("fileserverscreen_file 0");
-        if (scenario == "firewall" || scenario == "bad-denial" || scenario == "permission-error") {
+        if (scenario == "firewall" || scenario == "bad-denial" || scenario == "permission-error" || scenario == "row-log-error") {
             require(desktop.messages().visible() && session.tasks()->selected() == tutorial &&
                         snapshot() == beforeClick,
                     "Denied/failed target consumed selection or changed world state");
@@ -280,8 +310,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }
         } else {
             require(!session.tasks()->selected() && session.tasks()->isLastTarget(tutorial) &&
-                        snapshot() == beforeClick,
-                    "Ignored bank target changed world state or retained selection");
+                        snapshot() == afterClick,
+                    "Ignored bank target lost its access log or retained selection");
             session.tasks()->select(tutorial);
             click("fileserverscreen_file 14");
             if (scenario != "scroll")
@@ -291,11 +321,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     const auto task = session.runInstalledSoftware(title, 1, *shared->content, "en");
                     require(bool(task), "Purchased tool launch failed");
                     session.tasks()->select(*task);
-                    const auto before = snapshot();
+                    const auto expected = withRowLog("Accessed free space at row 3");
                     click("fileserverscreen_file 3");
                     require(!session.tasks()->selected() && session.tasks()->isLastTarget(*task) &&
-                                snapshot() == before,
-                            "Unsupported tool bank target started work or changed state");
+                                snapshot() == expected,
+                            "Unsupported tool bank target lost its free-space log or started work");
                     session.tasks()->select(*task);
                     auto retired = session.prepareRemoteFileTarget(FileSelection{{}, 11});
                     session.tasks()->remove(*task);
@@ -319,12 +349,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(bool(copier) && desktop.buttons().get("filecopier_progress " + std::to_string(copier.instance)),
                         "File server did not retain a real launched copier");
                 observed(1 | 2 | 4 | 512, 32 | 128 | 256);
-                const auto beforeCopy = snapshot();
+                const auto afterCopy = withRowLog("Accessed file " + host().files->atMemory(0)->data.title);
                 click("fileserverscreen_file 0");
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Source &&
                             session.fileCopier(copier)->required == 270 && session.tasks()->isLastTarget(copier) &&
-                            snapshot() == beforeCopy,
-                        "Real file click did not bind its source without a premature file write");
+                            snapshot() == afterCopy,
+                        "Real file click did not bind and log its source before the copy");
                 session.state()->speed = 1;
                 advance(101);
                 advance(1);
@@ -495,6 +525,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("scrolldown fileserverscreen_scroll");
                 require(button("fileserverscreen_file 0")->caption.starts_with("Free space"),
                         "Scrollbar did not advance memory intervals");
+                const auto expected = withRowLog("Accessed free space at row 1");
+                click("fileserverscreen_file 0");
+                require(snapshot() == expected, "Scrolled free-space log used a visible row index");
                 host().files = FileBank(15);
                 for (int i = 0; i < 15; ++i)
                     require(host().files->insert({"Row", 0, 1, 0, 0, 1, 0}).has_value(), "Cannot prepare 15 rows");

@@ -35,6 +35,7 @@ def fixtures(root, base):
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.access-logs"])
         declaration["exports"].pop("console")
+        declaration["exports"].pop("file_row")
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"logs": declaration}
         pack["replacements"] = {"org.hackerelite.base:world.access-logs": "logs"}

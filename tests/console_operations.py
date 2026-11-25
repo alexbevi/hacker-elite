@@ -44,6 +44,7 @@ def run(binary, data, base):
         manifest['requires'] += ['access-logs-v5']
         declaration = copy.deepcopy(model['behaviors']['world.access-logs'])
         declaration['exports'].pop('console')
+        declaration['exports'].pop('file_row')
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'logs': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.access-logs': 'logs'}

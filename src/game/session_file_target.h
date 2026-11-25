@@ -12,6 +12,7 @@ struct FileSelection {
     std::optional<FileId> file;
     std::int32_t memoryStart;
     std::optional<FileTargetPosition> position = {};
+    std::optional<std::int32_t> serverRow = {};
 };
 enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, VoiceAnalyser, Copier, Deleter, Decrypter };
 // The session outlives this prepared click. Presentation may preflight before

@@ -332,7 +332,8 @@ struct FileServerPage::State {
                 const auto &row = page->rows[index];
                 const auto &bounds = rows[index]->bounds;
                 selection =
-                    FileSelection{row.target.file, row.target.memoryStart, FileTargetPosition{bounds.x, bounds.y, bounds.h}};
+                    FileSelection{row.target.file, row.target.memoryStart, FileTargetPosition{bounds.x, bounds.y, bounds.h},
+                                  page->offset + index};
             }
             auto pending = session->prepareRemoteFileTarget(selection);
             if (pending.outcome() == FileTargetOutcome::FirewallDenied)

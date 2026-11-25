@@ -303,6 +303,9 @@ ordinal browser and cached owner projection; selected records.bank-access owns
 Commit permission, and world.access-logs owns its entry/Commit evidence.
 GameSession publishes record/log banks and the authentication capture together
 after presentation preflight and complete-world/lifetime guards.
+For a File Server row click, GameSession stages the selected access-log write
+alongside the file target. The page supplies the absolute display row and
+preflights the visible result before either change publishes.
 Company Internal Services shares that browser and access-log publisher.
 Its separately selected records.company-access rule owns Commit permission.
 The company Links page reuses C++ directory navigation and checked discovery

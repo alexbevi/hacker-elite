@@ -140,3 +140,26 @@ and row-access log producers, physical input/audio or native runtime parity.
 The later [parent integration](all-file-theft.md#live-generation-selection-and-publication)
 adds default ALL target selection and checked generation publication. Its checks
 remain distinct from this factory and interface evidence.
+
+### File row access
+
+Linux `FileServerScreenInterface::FileClick` at `0x0809af70` and macOS
+`0x100057da0` add the scroll offset to the activated row and resolve the
+physical computer from the open screen. The running-Firewall check comes
+before the row lookup. A missing row with memory index −1 produces no log.
+An occupied row appends its access log before tool dispatch. A free-space
+row dispatches the bank and memory start first, then logs the absolute row
+index. Both paths use the connection ghost, owner `PLAYER`, type 1 and
+suspicion 0. Ghidra revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe reopened the [staged kind-7 Files page](ordinary-missions.md#macos-file-server-controls-after-reload).
+The debugger cleared task selection and clicked the free-space row. The
+recorded row index was 6 and the memory start was 33. Both log copies
+appeared on the LAN computer with the row index, no file was placed and
+the page stayed at Guest level 10.
+
+The [selected writer](../content/logs.md#file-server-row-access) publishes
+the reconstructed event beside any prepared tool change. The standalone
+File Server contract covers occupied and scrolled free rows, Firewall
+denial, and rollback after a replacement writer appends and fails.

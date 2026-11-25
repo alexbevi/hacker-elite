@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_file_target.h"
 #include "game/game_session.h"
+#include <algorithm>
 
 namespace HackerElite {
 struct SessionFileTarget::Data {
     struct Remote {
+        struct LogUpdate {
+            std::uint32_t date;
+            std::optional<AccessLogBank> before, after;
+        };
         std::shared_ptr<SessionSecurity> security;
         std::uint64_t epoch, access;
         std::vector<std::string> route;
         RemotePrincipal principal;
+        std::optional<LogUpdate> logs = {};
     };
     GameSession *session;
     std::shared_ptr<TaskRegistry> tasks;
@@ -89,6 +95,16 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelecti
     if ((selection->file && (!file || file->id != *selection->file)) || (!selection->file && file) ||
         (start && bank.memory()[start] == bank.memory()[start - 1]))
         throw std::invalid_argument("File target does not identify the current memory interval");
+    auto &logs = _security->_logs;
+    if (const auto *server = _state->findComputer(host->address);
+        server && selection->serverRow && logs.supportsFileRows()) {
+        auto candidate = *_state;
+        logs.evaluate(candidate, AccessLogEvent::FileRow, {.fileRow = *selection->serverRow,
+            .fileTitle = file ? std::optional(file->data.title) : std::nullopt});
+        const auto &before = server->logs;
+        const auto &after = candidate.findComputer(host->address)->logs;
+        if (before != after) data->remote->logs.emplace(_state->date, before, after);
+    }
     SessionFileTarget result(std::move(data));
     prepareFileTaskTarget(result, *selection, host->address);
     return result;
@@ -109,10 +125,11 @@ SessionFileTarget GameSession::prepareGatewayFileTarget(FileSelection selection)
 }
 void GameSession::commitFileTarget(SessionFileTarget &target) {
     if (!target._data) throw std::logic_error("Consumed file target preparation");
-    const auto &d = *target._data;
+    auto &d = *target._data;
     bool current = d.session == this && _state && _state->bootComplete && _revision == d.revision &&
                    _tasks == d.tasks && _tasks->active() && _tasks->selected() == d.selected &&
                    (!d.selected || _tasks->record(d.selected)) && _state->profile.registration == d.registration;
+    SessionComputer *logComputer = nullptr;
     if (current && d.remote) {
         const auto &remote = *d.remote;
         const auto *principal = remotePrincipal();
@@ -121,6 +138,15 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
         current = _accessEpoch == remote.access && _security == remote.security && security() &&
                   _security->_epoch == remote.epoch && _state->route == remote.route && principal &&
                   *principal == remote.principal && host && host->files && *host->files == d.bank;
+        if (current && remote.logs) {
+            if (_state->companyWorld) {
+                auto &computers = _state->companyWorld->computers;
+                const auto found = std::ranges::find(computers, host->address, &SessionComputer::address);
+                if (found != computers.end()) logComputer = &*found;
+            }
+            current = logComputer && _security->_logs.checkActive() && _state->date == remote.logs->date &&
+                      logComputer->logs == remote.logs->before;
+        }
     } else if (current) current = _state->gateway.files == d.bank;
     if (!current) {
         target._data.reset();
@@ -129,6 +155,8 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
     if (d.outcome == FileTargetOutcome::Ignored) _tasks->completeTarget(d.selected);
     try {
         if (d.task) d.task->commit();
+        static_assert(noexcept(logComputer->logs.swap(d.remote->logs->after)));
+        if (logComputer) logComputer->logs.swap(d.remote->logs->after);
     } catch (...) {
         target._data.reset();
         throw;
