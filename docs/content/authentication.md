@@ -808,15 +808,12 @@ Files opens the computer's saved bank in the shared Files page. Mail Settings
 lists pending outgoing messages queued by a
 [selected scene](sessions.md#personal-computer-mail). View opens the subject,
 recipient and body, with paging for longer messages. Back returns to the queue.
-Cancel records cancellation and consumes one pending copy after preparing
-the replacement page under the current connection grant. The controls for
-the cancelled row disappear for the rest of that Mail Settings visit, even
-across View and Back. Close returns to the authenticated menu. Opening Mail
-Settings again shows any remaining copy.
-
-Scheduled delivery refreshes the list when the last pending copy is sent.
-If the last copy is open when delivered, the reader returns to the list.
-Disconnect retires the grant.
+Cancel records cancellation and consumes one pending copy. A scheduled
+delivery consumes one copy and publishes its message and grants. Both
+hide the row for the current Mail Settings visit, including across View
+and Back. Delivery of an open message returns the reader to the list.
+Close returns to the authenticated menu. Opening Mail Settings again shows
+any remaining copy. Disconnect retires the grant.
 
 Body 96 saves the layout on the existing computer. It requires a type-16
 computer, a standalone challenge, and a file bank. A

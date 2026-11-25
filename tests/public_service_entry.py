@@ -95,6 +95,15 @@ def prepare(root, base):
             assert(scene == 7)
             return nil
         end
+        if scene == 10 then
+            local address = "10.20.30.54"
+            local sender_key = "org.example.flow:scene-sender"
+            assert(host.send_personal_mail(address, 10, 0, "relay@fixture.test", sender_key) > 0)
+            host.queue_repeatable_personal_mail(address, 10, "dispatch@fixture.test",
+                "org.example.flow:weather-subject", "org.example.flow:weather-body")
+            assert(host.personal_mail_state(address, 10) == "pending")
+            return nil
+        end
         if scene == 3 then
             assert(host.personal_mail_state("10.20.30.54", 10) == "sent")
             assert(host.personal_mail_state("10.20.30.54", 20) == "cancelled")

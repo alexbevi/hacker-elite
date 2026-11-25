@@ -1513,6 +1513,35 @@ bool PublicServicePage::isPersonalMail() const { return _state->personalMailPage
 std::span<const std::uint32_t> PublicServicePage::hiddenPersonalMail() const {
     return _state->topicAccess->hiddenPersonalMail;
 }
+void PublicServicePage::publishPersonalMail(const SessionState &snapshot, std::span<const PlotMailDelivery> deliveries,
+                                            const std::function<void()> &publish) {
+    auto &s = *_state;
+    auto access = *s.topicAccess;
+    auto &hidden = access.hiddenPersonalMail;
+    for (const auto &delivery : deliveries) {
+        if (delivery.computer != s.route.back() || std::ranges::find(hidden, delivery.id) != hidden.end()) continue;
+        hidden.push_back(delivery.id);
+        if (access.personalMessage == delivery.id) access.personalMessage.reset();
+    }
+    if (hidden.size() == s.topicAccess->hiddenPersonalMail.size()) {
+        publish();
+        return;
+    }
+    if (access.personalMessage) {
+        publish();
+        s.topicAccess->hiddenPersonalMail.swap(hidden);
+        return;
+    }
+
+    ButtonManager::Replacement replacement(s.buttons, registrations());
+    PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session, snapshot, s.now,
+                           Entry::Menu, {}, std::move(access));
+    next.draw();
+    publish();
+    _state.swap(next._state);
+    start();
+    replacement.commit();
+}
 bool PublicServicePage::isSimulation() const { return _state->simulation.has_value(); }
 bool PublicServicePage::canLaunchSimulation() const {
     return _state->live() && _state->launcher && !_state->launcher->button->caption.empty();

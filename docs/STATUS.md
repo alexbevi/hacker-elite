@@ -462,7 +462,7 @@ and [test-selection policy](TESTING.md).
   append paired computer logs. Scenes can queue
   [personal computer mail](content/sessions.md#personal-computer-mail)
   and deliver a pending copy with grants. Mail Settings hides a cancelled
-  row until the next visit. Selected scenes can run
+  or delivered row until the next visit. Selected scenes can run
   an [Agent connection and file deposit](content/sessions.md#campaign-agent-actions)
   with saved route evidence and a personal file bank.
   Remaining campaign NPC actions,

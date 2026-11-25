@@ -109,6 +109,7 @@ class SessionSecurityChange {
     bool caught() const;
     bool lanAlarm() const;
     std::uint32_t completedMissions() const;
+    std::span<const PlotMailDelivery> personalMailDeliveries() const;
     SecurityCaughtOutcome outcome() const;
     const std::vector<std::int32_t> &accounts() const;
     const std::vector<std::string> &lostLogins() const;

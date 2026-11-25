@@ -3676,6 +3676,7 @@ void Desktop::serviceSecurity() {
             } else {
                 stage = "world-publication";
                 const auto publish = [&] { acceptWorldUpdate(id); };
+                const auto mailDeliveries = change.personalMailDeliveries();
                 const auto remote = [&] {
                     const auto *beforeSite = after->connected ? _session->state()->computerAt(after->route.back()) : nullptr;
                     const auto *afterSite = beforeSite ? after->computerAt(after->route.back()) : nullptr;
@@ -3701,7 +3702,9 @@ void Desktop::serviceSecurity() {
                         _computer = std::move(menu);
                         _computer->start();
                         replacement.commit();
-                    } else if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
+                    } else if (_service && _service->isPersonalMail() && !mailDeliveries.empty())
+                        _service->publishPersonalMail(*after, mailDeliveries, publish);
+                    else if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
                     else publish();

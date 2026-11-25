@@ -2254,7 +2254,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto &alias = person.agent->handle;
                 const auto staged = stageNotice(std::int64_t{0}, {"Agent " + alias,
                     sceneText(args[3], 127, {{"alias", alias}}), sceneText(args[4], 127), sceneText(args[5], 16383)});
-                if (row != candidate.personalMail.end()) row->retirePending(MailStatus::Sent);
+                if (row != candidate.personalMail.end()) {
+                    effects.personalMailDeliveries.push_back({row->computer, row->id});
+                    row->retirePending(MailStatus::Sent);
+                }
                 return staged;
             }});
         }
@@ -2267,6 +2270,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (!found->pending()) return std::int64_t{0};
                 const auto staged = stageNotice(args[2], {std::get<std::string>(args[3]), sceneText(args[4], 127),
                                                           found->subject, found->body});
+                effects.personalMailDeliveries.push_back({found->computer, found->id});
                 found->retirePending(MailStatus::Sent);
                 return staged;
             }});
@@ -2348,6 +2352,8 @@ void PlotEffects::merge(const PlotEffects &other) {
     computerLogsChanged |= other.computerLogsChanged;
     expiredSpecialAssignments.insert(expiredSpecialAssignments.end(),
         other.expiredSpecialAssignments.begin(), other.expiredSpecialAssignments.end());
+    personalMailDeliveries.insert(personalMailDeliveries.end(),
+        other.personalMailDeliveries.begin(), other.personalMailDeliveries.end());
 }
 namespace {
 std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,

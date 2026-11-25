@@ -476,9 +476,16 @@ match and, for the active dialog, removes the registered buttons through
 `DialogScreenInterface::RemoveWidget` at `0x08097810`. The active row
 disappears. Opening the dialog again registers any saved duplicate.
 
-The standalone `Desktop` and `PublicServicePage` carry the cancelled row IDs
-through View and Back for the active Mail Settings visit. Reentering the
-topic reads the pending copies again.
+After sending the warning, Linux scene 7 at `0x0814bb70` and macOS
+`0x10011e080` remove the warning's three controls through the same widget
+remover used by Cancel. The macOS remover is at `0x1000dc310`, revision
+`1792887617858:2b0e7620:81`. An open Mail Settings dialog loses its
+displayed row, and reopening registers any saved duplicate.
+
+The standalone `Desktop` and `PublicServicePage` carry the cancelled and
+delivered row IDs through View and Back for the active Mail Settings visit.
+A scheduled delivery publishes the message, grants and control retirement
+together. Reentering the topic reads the pending copies again.
 
 #### Warning delivery after lead replacement
 

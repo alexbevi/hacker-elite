@@ -1547,6 +1547,19 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 queue[1].additionalPending == (restore ? 0u : 1u),
             "Mail Settings lost the scene's saved outgoing statuses");
     if (!restore) {
+        const auto reopen = [&] {
+            t.click(closeMail);
+            t.wait(12);
+            t.click("plot-personal_topic mail");
+        };
+        const auto sendReplacement = [&] {
+            const auto messages = state.messages.size();
+            state.worldSchedule->insertPlotScene(state.date - 1, {2, 10});
+            state.worldNextUpdate = state.date - 1;
+            t.frame();
+            require(state.messages.size() == messages + 1 && state.personalMail[0].pending(),
+                    "Scheduled delivery did not leave a replacement copy");
+        };
         require(t.button("personal-mail-subject 10")->caption == "Weather dispatch", "Mail Settings lost the pending subject");
         t.click("personal-mail-view 10");
         require(t.button("personal-mail-recipient")->caption == "To dispatch@fixture.test" &&
@@ -1569,18 +1582,24 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         const auto firstPage = bodyPixels();
         t.click("personal-mail-page-down");
         t.click("personal-mail-page-down");
-        require(bodyPixels() != firstPage, "Paging did not change the rendered message body");
+        const auto laterPage = bodyPixels();
+        require(laterPage != firstPage, "Paging did not change the rendered message body");
+        sendReplacement();
+        require(bodyPixels() == laterPage, "Delivery of another row reset the reader's current page");
         t.click("personal-mail-page-up");
         t.click("personal-mail-page-up");
-        require(bodyPixels() == firstPage && state.personalMail == queue,
-                "Paging back did not restore the first page or changed the queue");
+        require(bodyPixels() == firstPage && state.personalMail[1] == queue[1],
+                "Paging back changed the message or its queue row");
         t.click(closeMail);
+        require(!t.desktop.buttons().get("personal-mail-view 10"), "Returning to the list restored the delivered row");
+        reopen();
+        const auto beforeCancel = state.personalMail;
         auto stale = f.session.preparePersonalMailCancel(20);
         t.click("personal-mail-cancel 20");
         bool rejected = false;
         try { f.session.commitPersonalMailCancel(stale); }
         catch (const std::logic_error &) { rejected = true; }
-        require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == queue[0] &&
+        require(rejected && state.personalMail.size() == 2 && state.personalMail[0] == beforeCancel[0] &&
                     state.personalMail[1].status == MailStatus::Cancelled && state.personalMail[1].id == 20 &&
                     state.personalMail[1].additionalPending == 1 && !t.desktop.buttons().get("personal-mail-cancel 20") &&
                     !t.desktop.buttons().get("personal-mail-view 20") && !t.desktop.buttons().get("personal-mail-subject 20"),
@@ -1590,14 +1609,27 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         t.frame();
         require(!t.desktop.buttons().get("personal-mail-cancel 20"),
                 "Returning from another message restored a cancelled row during the same visit");
-        t.click(closeMail);
-        t.wait(12);
-        t.click("plot-personal_topic mail");
+        reopen();
         require(t.desktop.buttons().get("personal-mail-cancel 20") && state.personalMail[1].additionalPending == 1,
                 "Reopening Mail Settings lost the remaining copy");
         t.click("personal-mail-cancel 20");
         require(!state.personalMail[1].pending() && !t.desktop.buttons().get("personal-mail-cancel 20"),
                 "Cancelling the remaining copy left its controls visible");
+
+        const auto sendAndReplace = [&] {
+            sendReplacement();
+            require(!t.desktop.buttons().get("personal-mail-body") &&
+                        !t.desktop.buttons().get("personal-mail-view 10") &&
+                        !t.desktop.buttons().get("personal-mail-cancel 10"),
+                    "Scheduled delivery left the retired row active during this visit");
+        };
+        sendAndReplace();
+        const auto afterDelivery = state.personalMail;
+        reopen();
+        t.click("personal-mail-view 10");
+        sendAndReplace();
+        require(state.personalMail == afterDelivery, "Replacement changed the saved mail row");
+        reopen();
         t.click("personal-mail-view 10");
         auto staleCancel = f.session.preparePersonalMailCancel(10);
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 6});

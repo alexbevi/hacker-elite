@@ -493,8 +493,11 @@ or cancellation consumes one pending copy. A cancellation stays recorded
 and `personal_mail_state` reports it ahead of any remaining pending copies.
 Otherwise a remaining copy reports `pending` even after an earlier send.
 Mail Settings uses one control set for all pending copies of the same row.
-Cancel removes that control set for the current visit. Reopen Mail Settings
-to view any remaining copy.
+Cancellation or delivery removes that control set for the current visit.
+Reopen Mail Settings to view any remaining copy. A world update carries the
+computer and ID of each delivered queue row to Desktop so it can prepare
+control retirement before publishing the delivery. This covers a send and
+replacement in the same update, even when the saved queue compares equal.
 Body 134 adds a positive `additional_pending` count to rows with extra copies.
 Omitting the count retains the original single-row interpretation.
 
@@ -517,8 +520,8 @@ and the warning recipient across homes before resolving the current lead
 and the ARC mainframe. It sends the warning with the mainframe link and
 code, using the current lead's saved alias and scene 2 personal password.
 Delivery consumes one pending copy at the current lead's home when
-available. Mail Settings keeps that row visible while a pending copy
-remains. Delivery proceeds directly when that home has no pending copy.
+available. Mail Settings displays any remaining copy on the next visit.
+Delivery proceeds directly when that home has no pending copy.
 Both the cancelled and delivered paths schedule scene 8 for
 two hours plus one drawn hour from 0 through 11. An unavailable lead or
 mainframe produces an inquiry notice before delivery.

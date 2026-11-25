@@ -30,9 +30,8 @@ and [financial missions](evidence/financial-missions.md).
   [Paired ShinyHammer assignments](evidence/ordinary-missions.md#paired-shinyhammer-assignments)
   retain both deposits and warning deadlines through the first award.
   [Repeated inquiry mail](evidence/ordinary-missions.md#repeated-inquiry-loss)
-  checks cancellation and reopening with one saved copy left.
-  Scheduled delivery of a repeated row while Mail Settings is open still
-  needs the same control retirement.
+  covers cancellation and scheduled delivery during a Mail Settings visit,
+  with any remaining copy available on reopening.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

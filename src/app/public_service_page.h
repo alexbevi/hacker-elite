@@ -48,6 +48,8 @@ public:
     std::string_view requestedTopic() const;
     std::optional<std::uint32_t> requestedPersonalMessage() const;
     std::span<const std::uint32_t> hiddenPersonalMail() const;
+    void publishPersonalMail(const SessionState &snapshot, std::span<const PlotMailDelivery> deliveries,
+                             const std::function<void()> &publish);
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);

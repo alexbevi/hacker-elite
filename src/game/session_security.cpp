@@ -918,6 +918,10 @@ std::uint32_t SessionSecurityChange::completedMissions() const {
     if (!_data) throw std::logic_error("Consumed world preparation");
     return _data->completed;
 }
+std::span<const PlotMailDelivery> SessionSecurityChange::personalMailDeliveries() const {
+    if (!_data) throw std::logic_error("Consumed world preparation");
+    return _data->plot.personalMailDeliveries;
+}
 SecurityCaughtOutcome SessionSecurityChange::outcome() const {
     if (!_data) throw std::logic_error("Consumed security preparation");
     return _data->outcome;

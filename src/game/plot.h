@@ -10,6 +10,10 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
 void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule);
 void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std::string_view destination,
                          ScriptCancellation cancellation = {});
+struct PlotMailDelivery {
+    std::string computer;
+    std::uint32_t id;
+};
 struct PlotEffects {
     bool computersChanged = false;
     bool playerGrants = false;
@@ -18,6 +22,7 @@ struct PlotEffects {
     bool agentConnectionsChanged = false;
     bool computerLogsChanged = false;
     std::vector<std::uint32_t> expiredSpecialAssignments;
+    std::vector<PlotMailDelivery> personalMailDeliveries;
     void merge(const PlotEffects &other);
 };
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
