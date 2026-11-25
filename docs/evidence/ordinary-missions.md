@@ -5247,6 +5247,36 @@ assignment's login to upload the copies through the delivery bank's free-space
 row. The checked mail send and world update settle 30 Gq for 30,000 credits
 and a one-point Faith increase. The paid state is verified on reopen.
 
+#### Repeated Leader and Infiltration offers
+
+Linux Act 4 scene 2 at `0x0814ac80` calls the Leader factory at
+`0x08148520`. Scene 3 at `0x0814aa20` calls the Infiltration factory at
+`0x08147ce0`. Both dispatches create their mission before branching on
+faction. The board branch uses `CompanyUplink::CreateMission` at
+`0x08103920`. Expiry handlers at `0x08146120` and `0x08146010` remove
+the first matching offer per dispatch, raise Faith by 1.0 and 2.0
+respectively and queue separate bulletins. The macOS scene entries are
+`0x100120560` and `0x100120790`, with factories at `0x100127320` and
+`0x100127bc0`. Revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe resumed the
+[tied Tracer board save](#tied-tracer-offers-and-expiry) and dispatched
+the queued unaligned campaign events. Both Darwin deadlines led to
+Leader offers with distinct accounts and matching briefing credentials.
+The File Server gained two Revelation copies. Both Jury deadlines led to
+Infiltration offers with distinct accounts. The ARC LAN gained two copies
+of each of the nine encrypted fragments. Each issue pair kept its two
+successor and two expiry deadlines through native reopen. Both expiry
+pairs removed offers in board order and raised Faith once per removal.
+
+The base `world.plot-scene` rules use the repeatable credentialed host
+and attach terms by mission ID. Campaign startup checks both repeated
+issues, including the separate credentials, file deposits, deadlines
+and first expiry after a record round trip. The replacement provider
+checks distinct Contact terms and saved credential arguments on the two
+direct assignments.
+
 <a id="arc-infiltration-reply"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARUNMOR`
 `0x08151950` checks the objective 3 description during Act 4 after

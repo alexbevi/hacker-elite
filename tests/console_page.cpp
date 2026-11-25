@@ -1430,6 +1430,8 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
     const auto &second = repeated.missions.back();
     require(first.specialMission == 16 && second.specialMission == 16 && first.id != second.id &&
                 first.codes == std::vector{grant} && second.codes == std::vector{grant} &&
+                first.details.arguments.at("login") == MessageArgument{std::string("collector")} &&
+                second.details.arguments.at("password") == MessageArgument{std::string("field-test")} &&
                 first.contactTerms && first.contactTerms->maximumPayment == 750 &&
                 second.contactTerms && second.contactTerms->maximumPayment == 850,
             "Contact terms did not attach to their distinct program assignments");

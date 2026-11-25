@@ -297,10 +297,10 @@ local function issue_leader(date)
     host.delivery_account(source, login, password, 3)
     local leader = "org.hackerelite.base:plot.leader."
     local direct = faction() == arunmor
-    host.issue_credentialed_program_delivery(2, 10, 30000, "internal@Arunmor.net", leader .. "employer",
+    local mission = host.issue_repeatable_credentialed_delivery(2, 10, 30000, "internal@Arunmor.net", leader .. "employer",
         leader .. "assignment", leader .. "briefing", target, source, login, password,
         direct and "" or leader .. "overview", 10, 99)
-    host.special_contact_terms(2, 33000, leader .. "money", leader .. "target", leader .. "security")
+    host.special_mission_contact_terms(mission, 33000, leader .. "money", leader .. "target", leader .. "security")
     if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 14) end
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 8)
 end
@@ -321,10 +321,10 @@ local function issue_infiltration(date)
     end
     local infiltration = "org.hackerelite.base:plot.infiltration."
     local direct = faction() == arunmor
-    host.issue_credentialed_program_delivery(3, 10, 30000, "internal@Arunmor.net", infiltration .. "employer",
+    local mission = host.issue_repeatable_credentialed_delivery(3, 10, 30000, "internal@Arunmor.net", infiltration .. "employer",
         infiltration .. "assignment", infiltration .. "briefing", target, source, login, password,
         direct and "" or infiltration .. "overview", 10, 99)
-    host.special_contact_terms(3, 33000, infiltration .. "money", infiltration .. "target", infiltration .. "security")
+    host.special_mission_contact_terms(mission, 33000, infiltration .. "money", infiltration .. "target", infiltration .. "security")
     if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 15) end
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 9)
 end

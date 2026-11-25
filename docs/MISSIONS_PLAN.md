@@ -487,7 +487,10 @@ The [reply](content/mail.md#revelation-research-delivery-reply) settles
 readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
 queue the scene 6 bulletin. The [windowed retail Infiltration check](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
 covers direct issue, encrypted-only retry, the 29 and 30 Gq settlement
-boundary and the bulletin after reopening.
+boundary and the bulletin after reopening. The
+[repeated offer check](evidence/ordinary-missions.md#repeated-leader-and-infiltration-offers)
+follows the unaligned campaign from the tied Tracer save through separate
+accounts, deposits, deadlines and expiries for Leader and Infiltration.
 [Act 4 scene 9](content/sessions.md#shinyhammer-assignment)
 issues ShinyHammer to ARC or lowers Faith for other factions. It saves the
 first Act 5 deadline. The [ShinyHammer reply](content/mail.md#shinyhammer-reply)

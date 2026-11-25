@@ -707,7 +707,8 @@ That path schedules `(4, 14)` seven days later plus 0 or 1 drawn hour. Both
 paths then schedule `(4, 8)` four days later plus 0 through 4 drawn hours.
 An absent target or delivery server produces two compatibility notices before
 the deposit, account or draws. A full existing bank still allows the account,
-objective and deadlines.
+objective and deadlines. Each repeated dispatch attempts another program
+deposit and gives its new assignment or offer a separate login and deadline.
 
 [The reply](mail.md#arunmors-controlled-test-reply) can settle objective 2
 and queue scene 5. Scene 14 advances the phase and removes a matching board
@@ -725,7 +726,14 @@ The separate [scene 8 deadline](#arcs-jury-assignment) runs regardless of this o
 | Host | Result |
 | --- | --- |
 | `try_delivery_program(address, title, size, version, software_type) -> boolean` | Use the same file placement as `delivery_program`. An unavailable placement returns false and leaves the bank intact. |
-| `issue_credentialed_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue the same direct assignment or board offer as `issue_special_program_delivery`. The briefing also receives `source_computer`, `login` and `password`. |
+| `issue_credentialed_program_delivery(objective, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue the same direct assignment or board offer as `issue_special_program_delivery`. The briefing also receives `source_computer`, `login` and `password`. |
+
+With `repeatable-program-delivery-v1`, runtime v454 adds
+`issue_repeatable_credentialed_delivery` for scene version 38 and later.
+It takes the same arguments and returns the new mission ID with credential
+arguments in the briefing. The base Leader and Infiltration scenes attach
+Contact terms to that ID using `special_mission_contact_terms`. Existing
+offers or assignments can share the objective and retain their own login.
 
 [Native Act 4 scene 2](../evidence/ordinary-missions.md#arunmor-controlled-test)
 
@@ -790,6 +798,8 @@ board offer if it remains unaccepted. A removal marks `infiltration-resolved`,
 adds 2.0 to known Faith and queues scene 6 after 0 to 5 drawn hours, without
 paying or awarding the objective. Scene 6 publishes a type-0 story about
 the ARC mainframe and queues no successor. The [scene 9 deadline](#shinyhammer-assignment) is separate.
+Each repeated dispatch deposits all nine fragments, creates a separate
+File Server login and keeps its own mission and deadlines.
 
 `plot-scene-v40` inherits version 39 in runtime v430. Its
 `delivery_account(address, login, password, security)` also accepts a

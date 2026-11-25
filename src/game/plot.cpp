@@ -957,24 +957,26 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                         mission.codes.push_back(grantCode(args.subspan(8)));
                         return mission;
                     };
-                    const auto publishDelivery = [giveSpecialWithAccess, publishOffer](SessionMission mission, auto args) {
+                    const auto issueDelivery = [newFileDelivery, giveSpecialWithAccess, publishOffer](auto args,
+                            bool includeCredentials, AssignmentMode mode = AssignmentMode::Unique) {
+                        auto mission = newFileDelivery(args, includeCredentials, mode);
+                        const auto id = mission.id;
                         if (std::get<std::string>(args[11]).empty()) giveSpecialWithAccess(std::move(mission));
                         else publishOffer(std::move(mission), args[11], args[12], args[13]);
+                        return std::int64_t(id);
                     };
-                    const auto issueDelivery = [newFileDelivery, publishDelivery](auto args, bool includeCredentials) {
-                        publishDelivery(newFileDelivery(args, includeCredentials), args);
-                        return ScriptValue{};
-                    };
-                    hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
-                            String, String, String, String, String, String, Integer, Integer}, Nil,
+                    const std::vector<ScriptKind> deliveryArguments{Integer, Integer, Integer, String, String, String,
+                        String, String, String, String, String, String, Integer, Integer};
+                    hosts.push_back({"issue_special_program_delivery", deliveryArguments, Nil,
                             [issueDelivery](auto args) -> ScriptValue {
-                        return issueDelivery(args, false);
+                        issueDelivery(args, false);
+                        return {};
                     }});
                     if (capabilities.credentialedProgramDelivery) {
-                        hosts.push_back({"issue_credentialed_program_delivery", {Integer, Integer, Integer, String, String, String,
-                                String, String, String, String, String, String, Integer, Integer}, Nil,
+                        hosts.push_back({"issue_credentialed_program_delivery", deliveryArguments, Nil,
                                 [issueDelivery](auto args) -> ScriptValue {
-                            return issueDelivery(args, true);
+                            issueDelivery(args, true);
+                            return {};
                         }});
                     }
                     if (capabilities.sceneFileDeposit) {
@@ -991,14 +993,16 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             sceneText(args[2], 4096), sceneText(args[3], 4096)};
                     };
                     if (capabilities.repeatableProgramDelivery) {
-                        hosts.push_back({"issue_repeatable_program_delivery", {Integer, Integer, Integer, String, String, String,
-                                String, String, String, String, String, String, Integer, Integer}, Integer,
-                                [newFileDelivery, publishDelivery](auto args) -> ScriptValue {
-                            auto mission = newFileDelivery(args, false, AssignmentMode::RepeatableDelivery);
-                            const auto id = mission.id;
-                            publishDelivery(std::move(mission), args);
-                            return std::int64_t(id);
+                        hosts.push_back({"issue_repeatable_program_delivery", deliveryArguments, Integer,
+                                [issueDelivery](auto args) -> ScriptValue {
+                            return issueDelivery(args, false, AssignmentMode::RepeatableDelivery);
                         }});
+                        if (capabilities.credentialedProgramDelivery) {
+                            hosts.push_back({"issue_repeatable_credentialed_delivery", deliveryArguments, Integer,
+                                    [issueDelivery](auto args) -> ScriptValue {
+                                return issueDelivery(args, true, AssignmentMode::RepeatableDelivery);
+                            }});
+                        }
                         hosts.push_back({"special_mission_contact_terms", {Integer, Integer, String, String, String}, Nil,
                                 [&, contactTerms](auto args) -> ScriptValue {
                             active();

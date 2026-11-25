@@ -653,7 +653,10 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
     const auto sequence = schedule.nextSequence;
     (void)runPlotScene(content, candidate, schedule, {4, scene}, {});
     auto expectedBoard = *world.missionBoard;
-    std::erase_if(expectedBoard.offers, [=](const auto &row) { return row.mission.specialMission == objective; });
+    const auto first = std::ranges::find_if(expectedBoard.offers, [=](const auto &row) {
+        return row.mission.specialMission == objective;
+    });
+    if (first != expectedBoard.offers.end()) expectedBoard.offers.erase(first);
     require(candidate.plotPhase == PlotScene{4, scene} && candidate.missionBoard == expectedBoard &&
                 candidate.account == world.account && candidate.missions == world.missions &&
                 candidate.progress == world.progress && candidate.messages == world.messages,
@@ -675,6 +678,32 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
     }
     require(candidate.campaignProgramVersion("faith") == expectedFaith && candidate.randomSeed == random.state(),
             "Arunmor expiry changed Faith or the deadline draw without a removed offer");
+}
+
+SessionState repeatArunmorOffer(const ContentSet &content, SessionState candidate, std::uint32_t objective,
+                                std::uint32_t successor, std::uint32_t expiry) {
+    candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    auto schedule = std::move(*candidate.worldSchedule);
+    candidate.worldSchedule.reset();
+    (void)schedule.detachDue(candidate.date);
+    const auto sequence = schedule.nextSequence;
+    for (int i = 0; i < 2; ++i)
+        (void)runPlotScene(content, candidate, schedule, {4, objective}, {});
+    std::vector<const SessionMissionOffer *> offers;
+    for (const auto &row : candidate.missionBoard->offers)
+        if (row.mission.specialMission == objective) offers.push_back(&row);
+    require(offers.size() == 2 && offers[0]->date == candidate.date && offers[1]->date == candidate.date &&
+                offers[0]->mission.id < offers[1]->mission.id && offers[0]->mission.codes != offers[1]->mission.codes,
+            "Repeated Arunmor issue did not keep both offers ordered with separate grants");
+    for (const auto scene : {successor, expiry}) {
+        require(std::ranges::count_if(schedule.events, [=](const auto &event) {
+                    return event.sequence >= sequence && event.plot == PlotScene{4, scene};
+                }) == 2, "Repeated Arunmor issue lost one of its successors");
+    }
+    candidate.worldSchedule = std::move(schedule);
+    auto reopened = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+    require(reopened.sameWorld(candidate), "The repeated Arunmor issues changed on reopen");
+    return reopened;
 }
 
 void verifyRevelationAftermath(const ContentSet &content, SessionState candidate, WorldSchedule schedule,
@@ -1544,7 +1573,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
             return row.mission.specialMission == std::optional<std::uint32_t>{3};
         });
     };
-    const auto checkMission = [&](const SessionState &state, const SessionMission &mission, bool direct) {
+    const auto checkMission = [&](const SessionState &state, const SessionMission &mission, bool direct, int copies = 1) {
         require(mission.type == 0 && mission.specialMission == objective && mission.difficulty == 10 &&
                     mission.payment == 30000 && mission.contact == "internal@Arunmor.net" && mission.contactTerms &&
                     mission.contactTerms->maximumPayment == 33000 && mission.links == std::vector{target, source} &&
@@ -1562,7 +1591,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
         const auto &files = *state.findHost(target)->files;
         for (int index = 0; index < 9; ++index) {
             const FileData fragment{"ARC-REVELATION " + std::to_string(index) + ".dat", 1, 10, 5, 0, 1.0f, 0};
-            require(std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == fragment; }) == 1,
+            require(std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == fragment; }) == copies,
                     "The ARC LAN lost an encrypted Revelation fragment");
         }
     };
@@ -1637,6 +1666,13 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
                     }) && mission.codes.front().value == userIdAccessCode(login, "infiltrate"),
                 "Infiltration changed the account draw or deadline order");
     }
+
+    const auto repeated = repeatArunmorOffer(content, world, 3, 9, 15);
+    for (const auto &row : repeated.missionBoard->offers)
+        if (row.mission.specialMission == 3) checkMission(repeated, row.mission, false, 2);
+    require(repeated.findHost(source)->files == world.findHost(source)->files,
+            "Repeating Infiltration changed the delivery bank");
+    verifyArunmorExpiry(content, repeated, 3, 15, 6, "infiltration-resolved", 2.0f, true);
 
     const auto before = world;
     auto issued = game.prepareWorldUpdate();
@@ -2169,6 +2205,17 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
     (void)run(full);
     require(full.findHost(source)->files == filled && locateOffer(full) != full.missionBoard->offers.end(),
             "A full bank damaged an existing file or suppressed the native offer");
+
+    const auto repeated = repeatArunmorOffer(content, world, 2, 8, 14);
+    for (const auto &row : repeated.missionBoard->offers)
+        if (row.mission.specialMission == 2) verifyMission(repeated, row.mission);
+    const auto countPayloads = [&](const SessionState &candidate) {
+        return std::ranges::count_if(candidate.findHost(source)->files->entries(), [&](const auto &entry) {
+            return entry && entry->data == payload;
+        });
+    };
+    require(countPayloads(repeated) == countPayloads(world) + 2, "Repeated Leader issue did not deposit both program copies");
+    verifyArunmorExpiry(content, repeated, 2, 14, 5, "leader-resolved", 1.0f, true);
 
     const auto before = world;
     auto staged = game.prepareWorldUpdate();

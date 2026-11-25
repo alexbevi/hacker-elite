@@ -178,6 +178,8 @@ keeps separate assignments and awards under one saved objective bit.
 maps dated listings and transfer of the offer's identity and grants.
 [Tied Tracer offers](docs/evidence/ordinary-missions.md#tied-tracer-offers-and-expiry)
 retain separate missions and remove offers in board order at expiry.
+[Repeated Leader and Infiltration offers](docs/evidence/ordinary-missions.md#repeated-leader-and-infiltration-offers)
+keep their own accounts, briefing credentials and deadlines.
 [Campaign abandonment](docs/evidence/ordinary-missions.md#campaign-assignment-abandonment)
 maps the confirmation, Uplink penalty and failure notice.
 [Campaign Agent status](docs/evidence/ordinary-missions.md#campaign-agent-status)

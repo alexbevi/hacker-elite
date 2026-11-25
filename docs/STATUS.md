@@ -330,8 +330,9 @@ and [test-selection policy](TESTING.md).
   settles objective 7 on a matching trace or arrest. Scene 11 publishes the
   report from either branch. [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
   deposits the nine encrypted Revelation files in the ARC LAN and issues
-  Arunmor's research assignment with the saved File Server account. The
-  [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
+  Arunmor's research assignment with the saved File Server account. Repeated
+  Leader and Infiltration dispatches each keep their credentials, deposits
+  and deadlines. The [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
   verifies the tool and login path from encrypted research to a paid claim.
   The [delivery reply](content/mail.md#revelation-research-delivery-reply) settles
   readable research, and scene 15 expires an unaccepted offer. Both outcomes

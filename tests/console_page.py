@@ -208,8 +208,8 @@ end}''')
     if scene == 10 then
         local field = "org.example.flow:"
         for _, maximum in ipairs({750, 850}) do
-            local id = host.issue_repeatable_program_delivery(16, 5, 650, "internal@Fixture.net",
-                field .. "sender", field .. "subject", field .. "briefing", "10.20.30.41", server,
+            local id = host.issue_repeatable_credentialed_delivery(16, 5, 650, "internal@Fixture.net",
+                field .. "sender", field .. "subject", field .. "data-briefing", "10.20.30.41", server,
                 "collector", "field-test", "", 0, 0)
             host.special_mission_contact_terms(id, maximum, field .. "body", field .. "subject", field .. "sender")
         end
