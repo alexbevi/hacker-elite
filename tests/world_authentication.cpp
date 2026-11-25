@@ -142,6 +142,19 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
                 "Bank joint authentication or first-name credential lookup changed native match order");
         auto invalid = bankFacts; invalid.computers[1].security.type = 2;
         rejects([&] { WorldAuthentication duplicateOrdinary(content, {}, &invalid); });
+
+        auto fileServerFacts = invalid;
+        auto &fileServer = fileServerFacts.computers[1];
+        fileServer.layout = ComputerLayout::FileServer;
+        rejects([&] { fileServer.addAccount({"shared.name", "other.code", 3}); });
+        WorldAuthentication deliveryAccounts(content, {}, &fileServerFacts);
+        require(deliveryAccounts.authenticate(Test::companyInternal, "shared.name", "first.code", "Agent", "code") ==
+                    std::optional(RemotePrincipal{"shared.name", 3}) &&
+                    deliveryAccounts.authenticate(Test::companyInternal, "shared.name", "second.code", "Agent", "code") ==
+                    std::optional(RemotePrincipal{"shared.name", 7}) &&
+                    !deliveryAccounts.authenticate(Test::companyInternal, "shared.name", "wrong", "Agent", "code"),
+                "File Server login did not resolve the first joint Name and Password match");
+
         bank.records = {};
         for (unsigned i=0;i<256;++i)
             bank.records.append({{"Name","shared.name"},{"Password",i==255?"last.code":"unmatched"},{"Security","3"}});

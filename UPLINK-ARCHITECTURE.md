@@ -131,6 +131,8 @@ reads the saved infection list after its presentation delay.
 maps the automatic and installed launch paths and the timed gateway reset.
 [Local Faith](docs/evidence/ordinary-missions.md#local-faith-task)
 maps the CPU lookup, version comparison and task retirement.
+[Campaign delivery accounts](docs/evidence/ordinary-missions.md#campaign-delivery-account-name-collisions)
+preserve ordered File Server records when login names repeat.
 [Campaign program delivery](docs/evidence/ordinary-missions.md#campaign-program-delivery)
 maps the file-server factory, versioned program files and login grants to selected scenes.
 [Offline campaign delivery](docs/evidence/ordinary-missions.md#offline-campaign-file-servers)

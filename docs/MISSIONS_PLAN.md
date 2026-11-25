@@ -14,8 +14,10 @@ and [financial missions](evidence/financial-missions.md).
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   [Paired Arunmor launches](evidence/ordinary-missions.md#paired-arunmor-launches)
-  check both CounterAttack grants and File Server reformatting. Verify the
-  remaining NPC actions, objectives, replies and program handoffs.
+  check both CounterAttack grants and File Server reformatting. The
+  [login collision check](evidence/ordinary-missions.md#campaign-delivery-account-name-collisions)
+  covers repeated File Server names. Verify the remaining NPC actions,
+  objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. A staged kind-7
   node has running File Server controls. The [fresh-world inventory](evidence/ordinary-missions.md#macos-fresh-world-inventory)
   checks every generator choice across six retail worlds. Stock entry,

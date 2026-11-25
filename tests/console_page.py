@@ -221,9 +221,9 @@ end}''')
         local field = "org.example.flow:"
         host.assign_special_delivery_with_credentials(19, 5, 600, "internal@Fixture.net",
             "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "field-test")
-        host.delivery_account(server, "repair", "repair-test", 3)
+        host.append_delivery_account(server, "collector", "repair-test", 3)
         host.assign_repeatable_special_delivery_with_credentials(19, 6, 750, "internal@Fixture.net",
-            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "repair", "repair-test")
+            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "repair-test")
     elseif scene == 10 then
         local field = "org.example.flow:"
         for _, maximum in ipairs({750, 850}) do

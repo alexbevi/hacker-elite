@@ -283,12 +283,13 @@ std::vector<SessionComputerAccount> SessionComputer::accounts(std::optional<Init
     std::vector<SessionComputerAccount> result;
     std::set<std::string_view> names;
     const bool market = role == InitializedComputerRole::StockMarket && security.type == 0;
+    const bool allowDuplicateNames = market || security.type == 8 || layout == ComputerLayout::FileServer;
     for (const auto &record : records.entries()) {
         const auto *password = record.field("Password");
         if (!password) continue;
         const auto *name = record.field("Name"), *security = record.field("Security");
         require(name && (market || !name->empty()) && text(*name, 127) &&
-                (market || this->security.type == 8 || names.emplace(*name).second) &&
+                (allowDuplicateNames || names.emplace(*name).second) &&
                 (market || !password->empty()) && text(*password, 63) && security && result.size() < 256);
         std::int32_t level = -1;
         const auto parsed = std::from_chars(security->data(), security->data() + security->size(), level);
@@ -298,11 +299,13 @@ std::vector<SessionComputerAccount> SessionComputer::accounts(std::optional<Init
     }
     return result;
 }
-void SessionComputer::addAccount(SessionComputerAccount account) {
+void SessionComputer::addAccount(SessionComputerAccount account, AccountAdmission admission) {
     const auto existing = accounts();
-    require(existing.size() < 256 && !account.name.empty() && text(account.name, 127) &&
+    const bool append = admission == AccountAdmission::AppendFileServer;
+    require((!append || layout == ComputerLayout::FileServer) && existing.size() < 256 &&
+            !account.name.empty() && text(account.name, 127) &&
             !account.password.empty() && text(account.password, 63) && account.security >= 0 &&
-            std::ranges::none_of(existing, [&](const auto &value) { return value.name == account.name; }));
+            (append || std::ranges::none_of(existing, [&](const auto &value) { return value.name == account.name; })));
     records.append({{"Name", std::move(account.name)}, {"Password", std::move(account.password)},
                     {"Security", std::to_string(account.security)}});
 }

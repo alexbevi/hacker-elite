@@ -253,8 +253,14 @@ file-server address directly to the following hosts.
 - `delivery_program(address, title, size, version, software_type)` inserts a
   type-2 file into its first free placement. It stores the binary32 executable
   version. A full bank rejects the scene.
-- `delivery_account(address, login, password, security)` adds a record through
-  the shared account owner. Failed or duplicate account creation rejects the scene.
+- `delivery_account(address, login, password, security)` adds an account
+  with a unique login name. A failed insertion rejects the scene.
+- `append_delivery_account(address, login, password, security)` appends an
+  ordered File Server account even if the login name or full credential
+  pair already exists. Runtime v457 exposes the host with
+  `repeatable-program-delivery-v1`. The bundled delivery scenes use this
+  host after drawing the login. Assignment grants check Name and Password
+  together, so a shared name can still use its issued password.
 
 A scene can then grant the link and credentials using its notice hosts.
 The host, files, account, mail, RNG and queue publish together. The existing
@@ -871,8 +877,9 @@ attempt count unchanged. The scene then
 queues scene 5 after `truncate(3 - (Revelation - Faith))` minutes and
 scene 6 independently after 10 minutes. Each Arunmor launch replaces the
 File Server's files and appends an assignment with its own credentials and
-deadlines. Earlier File Server accounts and grants remain valid. The
-standalone account bank rejects a duplicate login name.
+deadlines. Earlier File Server accounts remain usable, including when a
+new draw repeats a login. Each briefing retains its own password. The
+remembered code follows the latest grant for a shared login at that server.
 
 Both allied branches keep signed minute offsets. An absent Arunmor
 File Server produces two compatibility notices before equipment, speed

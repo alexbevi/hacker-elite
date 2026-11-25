@@ -265,7 +265,7 @@ local function issue_tracer(date)
     host.try_delivery_program(source, "RevelationTracer", 3, 1.0, 0)
     local login = delivery_login()
     local password = "tracer"
-    host.delivery_account(source, login, password, 3)
+    host.append_delivery_account(source, login, password, 3)
     local target = host.campaign_computer_address("ARC Internal Services Machine")
     if target == "" then
         inquiry_unavailable()
@@ -294,7 +294,7 @@ local function issue_leader(date)
     -- The assignment is still issued if the existing bank has no room.
     host.try_delivery_program(source, "Revelation", 3, 1.0, 0)
     local login, password = delivery_login(), "takemetoyourleader"
-    host.delivery_account(source, login, password, 3)
+    host.append_delivery_account(source, login, password, 3)
     local leader = "org.hackerelite.base:plot.leader."
     local direct = faction() == arunmor
     local mission = host.issue_repeatable_credentialed_delivery(2, 10, 30000, "internal@Arunmor.net", leader .. "employer",
@@ -315,7 +315,7 @@ local function issue_infiltration(date)
         return
     end
     local login, password = delivery_login(), "infiltrate"
-    host.delivery_account(source, login, password, 3)
+    host.append_delivery_account(source, login, password, 3)
     for index = 0, 8 do
         host.deposit_mission_data(target, "ARC-REVELATION " .. index .. ".dat", 10, 5)
     end
@@ -340,7 +340,7 @@ local function issue_darwin(date)
         end
         local source = host.delivery_server("ARC")
         local login, password = delivery_login(), "darwin"
-        host.delivery_account(source, login, password, 3)
+        host.append_delivery_account(source, login, password, 3)
         local company = host.campaign_computer_company(target)
         for index = 0, 8 do
             host.deposit_mission_data(target, company:sub(1, 4) .. "-DARWIN " .. index .. ".dat", 10, 5)
@@ -480,7 +480,7 @@ local function assign_counterattack(faith)
     host.try_delivery_program(source, "Revelation_Tracker", 3, 1.0, 10)
     host.try_delivery_program(source, "Faith", 3, faith, 10)
     local login, password = delivery_login(), "faithinchaos"
-    host.delivery_account(source, login, password, 3)
+    host.append_delivery_account(source, login, password, 3)
     host.assign_repeatable_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "org.hackerelite.base:world.company.name",
         launch .. "counterattack", launch .. "counterattack-brief", source, login, password)
     return true
@@ -809,7 +809,7 @@ local function run(date, act, scene)
     local address = host.delivery_server(company)
     local password = account_password()
     local login = delivery_login()
-    host.delivery_account(address, login, password, 3)
+    host.append_delivery_account(address, login, password, 3)
     host.assign_special_delivery_with_credentials(10, 0, 10, "internal@" .. company .. ".net",
         "org.hackerelite.base:world.company.name", "org.hackerelite.base:plot.directory.assignment",
         "org.hackerelite.base:plot.directory.credentialed-briefing", address, login, password)

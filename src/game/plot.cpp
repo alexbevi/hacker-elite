@@ -898,10 +898,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     const auto *computer = candidate.findComputer(grantAddress(args[0]));
                     const auto &login = std::get<std::string>(args[1]);
                     const auto &password = std::get<std::string>(args[2]);
-                    const auto *account = computer ? computer->records.first("Name", login) : nullptr;
-                    require(computer && computer->layout == ComputerLayout::FileServer && account &&
-                                account->field("Password") && *account->field("Password") == password,
-                            "Special delivery requires the issued File Server account");
+                    require(computer && computer->layout == ComputerLayout::FileServer &&
+                            std::ranges::any_of(computer->records.entries(), [&](const auto &record) {
+                                const auto *name = record.field("Name"), *code = record.field("Password");
+                                return name && code && *name == login && *code == password;
+                            }), "Special delivery requires the issued File Server account");
                     return *computer;
                 };
                 const auto giveSpecialWithAccess = [&](SessionMission mission) {
@@ -1566,13 +1567,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return placeProgram(sceneDeliveryBank(std::get<std::string>(args[0])), args);
             }});
         }
-        hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil, [&, deliveryServer, capturedDeliveryServer](auto args) -> ScriptValue {
+        using AccountAdmission = SessionComputer::AccountAdmission;
+        const auto addDeliveryAccount = [&, deliveryServer, capturedDeliveryServer](auto args, AccountAdmission admission) -> ScriptValue {
             const auto &address = std::get<std::string>(args[0]);
             auto &computer = (capabilities.offlineDeliveryAccount ? capturedDeliveryServer(address) : deliveryServer(address)).first;
-            computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])});
+            computer.addAccount({std::get<std::string>(args[1]), std::get<std::string>(args[2]), integer(args[3])}, admission);
             effects.computersChanged = true;
             return {};
-        }});
+        };
+        hosts.push_back({"delivery_account", {String, String, String, Integer}, Nil,
+                [addDeliveryAccount](auto args) { return addDeliveryAccount(args, AccountAdmission::UniqueName); }});
+        if (capabilities.repeatableProgramDelivery) {
+            hosts.push_back({"append_delivery_account", {String, String, String, Integer}, Nil,
+                    [addDeliveryAccount](auto args) { return addDeliveryAccount(args, AccountAdmission::AppendFileServer); }});
+        }
     }
     if (capabilities.sceneFileDeposit) {
         hosts.push_back({"campaign_computer_company", {String}, String, [&](auto args) -> ScriptValue {

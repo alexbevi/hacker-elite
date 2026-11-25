@@ -4708,6 +4708,36 @@ paths, the four letter draws, both deadlines, and access and reopening after
 Contact acceptance. The console fixture issues different terms and an offer
 from a replacement scene.
 
+#### Campaign delivery account name collisions
+
+The Linux Tracer (`0x08148b50`), Leader (`0x08148520`), Infiltration
+(`0x08147ce0`), Darwin (`0x08147130`), CounterAttack (`0x08147850`) and
+Directory (`0x0805df90`) factories all write Name, Password and Security
+before calling `RecordBank::AddRecord` (`0x0811c480`). It appends the record
+without a name or password lookup. `GenerateEmptyFileServer` (`0x081572e0`)
+uses a UserID page. Its Proceed handler (`0x080b75b0`) calls the joint
+Name/Password query at `0x0811d7c0`. `GetRecord` (`0x0811d590`) returns the
+first matching record, which supplies Security. Revision
+`1792877132011:57ded7a6:28`.
+
+The player's code bank has a separate rule. `Agent::GiveCode` (`0x08101540`)
+ignores an exact duplicate and replaces the earlier code when the address
+and parsed name match. Both assignments keep their own code. A remembered
+password replacement does not remove the older server account.
+
+The windowed macOS 1.6.9 [paired CounterAttack probe](#paired-arunmor-launches)
+also ran with the same C RNG seed before each launch. The two briefings
+contained the same generated name and password. The File Server appended
+two account rows. Both account rows, both assignments and the deadline pairs
+survived reopening.
+
+The bundled `world.plot-scene` uses `append_delivery_account` through the
+existing `repeatable-program-delivery-v1` feature. Standalone preserves the
+ordered File Server records with the existing save fields. The campaign
+check exercises an exact collision through reopen. The replacement scene
+checks one name with two passwords and the remembered-code replacement.
+The authentication check confirms both passwords and first-match security.
+
 #### Offline campaign File Servers
 
 The Linux factory `0x081572e0` and macOS factory `0x100139b70` return the
@@ -6387,8 +6417,8 @@ The bundled `world.plot-scene` uses
 `org.hackerelite.base:plot.revelation-launch.counterattack*` catalog
 entries. The campaign startup check compares both sets of grants, data
 replacement, seeding draws and deadlines through a record round trip.
-The native factory appends the drawn login without checking for a collision.
-Standalone still rejects duplicate account names.
+The [collision check](#campaign-delivery-account-name-collisions) exercises
+the same launch with matching logins.
 
 #### CounterAttack settlement on timed shutdown
 

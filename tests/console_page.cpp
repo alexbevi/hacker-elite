@@ -1454,14 +1454,14 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
             "The replacement scene did not append a second credentialed assignment");
     const auto &fileServerMission = credentialedPair.missions[state.missions.size()];
     const auto &fileServerRepeat = credentialedPair.missions.back();
-    const SessionCode repairGrant{address, userIdAccessCode("repair", "repair-test")};
+    const SessionCode repairGrant{address, userIdAccessCode("collector", "repair-test")};
     require(fileServerMission.specialMission == 19 && fileServerRepeat.specialMission == 19 &&
                 fileServerMission.id != fileServerRepeat.id &&
                 fileServerMission.codes == std::vector{grant} && fileServerRepeat.codes == std::vector{repairGrant} &&
-                fileServerRepeat.details.arguments.at("login") == MessageArgument{std::string("repair")} &&
-                std::ranges::find(credentialedPair.codes, grant) != credentialedPair.codes.end() &&
+                fileServerRepeat.details.arguments.at("password") == MessageArgument{std::string("repair-test")} &&
+                std::ranges::find(credentialedPair.codes, grant) == credentialedPair.codes.end() &&
                 std::ranges::find(credentialedPair.codes, repairGrant) != credentialedPair.codes.end(),
-            "The repeated File Server assignment replaced the earlier grant");
+            "The two assignments lost their own grants or the remembered code did not follow the last grant");
 
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);

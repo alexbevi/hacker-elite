@@ -51,9 +51,9 @@ level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Ordinary canonical accounts
 use their stored passwords/security and the computer's login difficulty.
 The canonical query finds the first record matching both sanitized Name and
-Password in bank order. TYPE-8 and stock market credential names may repeat.
-Stock market credentials also accept empty Name and Password. Ordinary computers
-retain unique names. The granted principal retains the bounded entered name,
+Password in bank order. File Server, TYPE-8 and stock market credential
+names may repeat. Stock market credentials also accept empty Name and
+Password. Other credential banks retain unique names. The granted principal retains the bounded entered name,
 including semicolons. Default provider limits allow 1,024 host calls so the
 joint query can scan all 256 credential rows, including duplicate names.
 UserID login and password-only acceptance have separate [access-log events](logs.md#selected-access-log-writes).

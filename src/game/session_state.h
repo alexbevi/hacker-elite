@@ -194,7 +194,8 @@ struct SessionComputer {
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts(std::optional<InitializedComputerRole> role = {}) const;
-    void addAccount(SessionComputerAccount account);
+    enum class AccountAdmission { UniqueName, AppendFileServer };
+    void addAccount(SessionComputerAccount account, AccountAdmission admission = AccountAdmission::UniqueName);
     bool operator==(const SessionComputer &) const = default;
 };
 // Raw identities are independent of SessionHost's display recipes. Vectors
