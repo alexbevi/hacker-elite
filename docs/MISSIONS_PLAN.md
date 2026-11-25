@@ -331,6 +331,9 @@ missing, the welcome, credit and compatibility notices precede ordinary mail
 evaluation. An ARC reply after a successful launch settles objective 5. An
 eligible reply to Arunmor pays for the executable and records objective 0.
 Both paths save the faction and queue Act 3.
+The [windowed retail branch check](evidence/ordinary-missions.md#macos-maiden-flight-and-the-arunmor-counteroffer)
+verifies both payments, the recorded faction, the retained deadlines and
+expiry of ARC's outstanding assignment on the Arunmor branch.
 [Act 3 submissions](content/mail.md#act-3-revelation-submissions)
 let Arunmor buy a newer Revelation attachment and save the new Faith version.
 The [mixed submission check](evidence/ordinary-missions.md#act-3-revelation-submissions)

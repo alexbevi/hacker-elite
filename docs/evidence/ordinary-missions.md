@@ -451,6 +451,39 @@ through the public relay, and Console RUN shuts down the target and disconnects.
 After reopening the infected save, the check claims payment through mail and
 reopens the settled result with both earlier deadlines still queued.
 
+#### macOS Maiden Flight and the Arunmor counteroffer
+
+A windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
+`1792887617858:2b0e7620:3` and reopened the
+[Act 2 checkpoint](#macos-warning-delivery-and-cancellation). ARC's contact
+at `0x1001233e0` produced the 10,000-credit donation and the 3 Gq Revelation
+1.0 attachment. The factory at `0x100123710` issued objective 5 with difficulty 6,
+payment and ceiling of 10,000 each, and no links or codes. The counteroffer
+deadline was two minutes later. The existing scene 2 deadline stayed queued.
+
+A reply with a clean target was consumed silently. The probe then invoked
+the native Revelation launch at `0x100125b70` against Arunmor Internal
+Services and observed the target stop with version 1.0. The claim at
+`0x1001239f0` removed the assignment, credited 10,000, and changed the Uplink
+and Neuromancer scores by +6 and −6. Reload retained both prior deadlines,
+the ARC faction, the objective 5 completion bit, Revelation 1.0 and Faith
+0.1, and the Act 3 deadline seven hours later in this run.
+
+The other branch reopened the issued assignment and ran scene 3 at
+`0x10011f540` just past its saved deadline. Arunmor's contact at
+`0x100124ca0` fell through without effects for missing and wrong-title
+attachments. It accepted a copy of the issued executable, credited 15,000,
+added 10 to both scores, adopted its version for Faith, recorded objective 0,
+and set faction +1. The handler returned zero for ordinary mail processing.
+After a fresh launch, the Act 3 deadline was still nine hours after the
+purchase. The assignment remained active until scene 1 at `0x10011f7c0`
+removed it without completing objective 5, sent the ARC warning, published
+the type-0 bulletin and queued scene 2 of Act 3.
+
+The probe invoked the launch and reply handlers through the debugger and
+kept a native copy of the issued attachment across the branch reload.
+The standalone check above covers the File Copier, Console and mail journey.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:28`, `Run_Act2Scene1` at
