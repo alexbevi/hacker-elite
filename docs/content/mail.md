@@ -987,6 +987,12 @@ assignment is absent. In both positive cases the reply selects ARC, advances
 to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
 one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines.
 
+If ARC settles the objective before the pending counteroffer, scene 3 still
+sends Arunmor's offer and sets the active phase to `(2, 3)`. Accepting it
+awards the second payment, selects Arunmor and keeps both completed objectives.
+The scheduler retains both `(3, 1)` events and each queues its own `(3, 2)`
+successor. [Retail sequence](../evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
+
 `plot-reply-v16` inherits version 15. It adds
 `change_player_score(score, delta) -> nil` for `uplink` and `neuromancer`
 through the selected rating rule, and `record_special_completed(id) -> nil`

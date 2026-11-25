@@ -484,6 +484,28 @@ The probe invoked the launch and reply handlers through the debugger and
 kept a native copy of the issued attachment across the branch reload.
 The standalone check above covers the File Copier, Console and mail journey.
 
+##### Arunmor counteroffer after ARC payment
+
+On macOS the scheduler dispatches scene events through `0x100147c30`.
+The dispatcher `0x10011bf30` writes the act and scene before calling the
+handler. Scene 3 `0x10011f540` sends the same counteroffer with faction
+already set to ARC. The Act 2 branch of `0x100124ca0` accepts a Revelation
+attachment in this phase regardless of faction. These reads used macOS
+revision `1792887617858:2b0e7620:3`. The Linux dispatcher `0x081503d0`,
+counteroffer `0x081463c0` and reply at `0x08151950` use the same checks
+at revision `1792877132011:57ded7a6:28`.
+
+A windowed macOS run reopened the issued objective, invoked the native
+launch and ARC reply, and saved and reopened the settlement. The scheduler
+held the counteroffer at equality and dispatched it one second later.
+The probe submitted the Revelation 1.0 executable from saved gateway memory
+to the native Arunmor reply handler. It credited 15,000 and added 10 to
+each score. The objective mask retained bits 0 and 5, the faction became
+Arunmor and the queue held both Act 3 scene 1 deadlines. After another
+reload, each deadline dispatched and added an independent scene 2 event.
+The campaign fixture covers the same path through queued Player mail,
+world updates and standalone saves.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:28`, `Run_Act2Scene1` at

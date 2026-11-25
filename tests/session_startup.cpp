@@ -3431,6 +3431,64 @@ void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const
     }
 }
 
+void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Reader &reader,
+                               const SessionState &checkpoint, FileId issuedProgram) {
+    const auto storage = saveCampaignBranch(content, checkpoint, "counteroffer-after-arc");
+    auto saved = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(saved, content);
+    const auto tick = [&](std::uint32_t date) {
+        game.state()->date = date;
+        game.state()->worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+    const auto offer = campaignEvent(checkpoint, {2, 3});
+    const auto arc = campaignEvent(checkpoint, {3, 1});
+    tick(offer.date);
+    require(game.state()->plotPhase == PlotScene{2, 4} && campaignEvent(*game.state(), {2, 3}) == offer,
+            "A settled ARC objective triggered the counteroffer at equality");
+    tick(offer.date + 1);
+    auto &world = *game.state();
+    require(world.plotPhase == PlotScene{2, 3} && world.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                campaignEvent(world, {3, 1}) == arc &&
+                std::ranges::count(world.messages, "org.hackerelite.base:plot.maiden-flight.counteroffer-subject",
+                    [](const SessionMessage &message) -> const std::string & { return message.subject.key; }) == 1,
+            "ARC settlement suppressed the saved counteroffer or dropped its Act 3 event");
+
+    const auto *program = world.gateway.files.find(issuedProgram);
+    require(program, "The ARC executable was missing after reload");
+    const SessionDraft reply{"internal@Arunmor.net", "Counteroffer reply", "Here is the program.", program->data};
+    auto queued = game.prepareMailSend(reply, "en");
+    require(queued.outcome() == MailAdmission::Queued, "The post-ARC counteroffer reply was not queued");
+    game.commitMailSend(queued);
+    const auto before = world;
+    tick(world.date + 1);
+    const auto &events = world.worldSchedule->events;
+    std::vector<WorldEvent> incidents;
+    for (const auto &event : events)
+        if (event.plot == PlotScene{3, 1}) incidents.push_back(event);
+    require(world.plotPhase == PlotScene{2, 4} && world.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
+                world.account.balance == before.account.balance + 15000 &&
+                world.mail->uplinkScore == before.mail->uplinkScore + 10 &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore + 10 &&
+                world.campaignProgramVersion("faith") == reply.attachment->version &&
+                world.progress->completedObjectives.contains(0) && world.progress->completedObjectives.contains(5) &&
+                world.missions == before.missions && incidents.size() == 2 &&
+                std::ranges::find(incidents, arc) != incidents.end(),
+            "The faction switch lost the new reward, the earlier objective or the parallel Act 3 events");
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The two Act 3 deadlines changed on reopen");
+    game.publish(reopened, content);
+    tick(incidents.back().date + 1);
+    const auto &dispatched = game.state()->worldSchedule->events;
+    require(game.state()->plotPhase == PlotScene{3, 1} &&
+                std::ranges::count(dispatched, std::optional{PlotScene{3, 1}}, &WorldEvent::plot) == 0 &&
+                std::ranges::count(dispatched, std::optional{PlotScene{3, 2}}, &WorldEvent::plot) == 2,
+            "The scheduler coalesced the two Act 3 incident events or their successors");
+}
+
 void verifyArcSettlement(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
                          const FileData &program) {
     const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
@@ -3546,6 +3604,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
     require(replay.plotPhase == restored.plotPhase && replay.account == restored.account &&
                 replay.messages == restored.messages && replay.worldSchedule == restored.worldSchedule,
             "ARC paid or scheduled Maiden Flight a second time in phase 2.4");
+    verifyCounterofferAfterArc(content, reader, restored, issuedId);
 
     infected.plotPhase = PlotScene{2, 3};
     std::erase_if(infected.missions, [&](const auto &mission) { return mission.id == assignment->id; });
