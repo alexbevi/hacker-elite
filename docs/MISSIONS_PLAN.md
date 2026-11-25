@@ -381,6 +381,8 @@ Both paths schedule scene 8, which publishes the bulletin only for an
 uncancelled warning and saves the transition into Act 2. The
 [retail branch comparison](evidence/ordinary-missions.md#macos-warning-delivery-and-cancellation)
 checks the saved cancellation, warning grants, bulletin and the home closure.
+The [tied warning comparison](evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
+checks repeat delivery and both successor deadlines with the home in place.
 The [campaign visit
 rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
 used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).

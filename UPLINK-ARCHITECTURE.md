@@ -184,7 +184,8 @@ The [plot personal computer](docs/content/authentication.md#plot-personal-comput
 maps the password, Files and Mail Settings pages to the shared controllers.
 [Campaign personal mail](docs/evidence/ordinary-missions.md#campaign-personal-mail)
 maps View, Cancel and scheduled delivery to saved per-message outcomes
-and the shared notice path.
+and the shared notice path. [Tied warning events](docs/evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
+retain separate notices and deadlines when the warning is uncancelled.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

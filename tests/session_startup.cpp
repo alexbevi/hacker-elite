@@ -4123,11 +4123,10 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     world.date = deadline.date + 1;
     world.worldNextUpdate = deadline.date;
     const auto checkWarning = [&](const SessionState &candidate) {
-        const auto message = std::ranges::find_if(candidate.messages, [](const auto &entry) {
-            return entry.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject";
+        const auto message = std::ranges::find_if(candidate.messages, [&](const auto &entry) {
+            return entry.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject" && entry.date == candidate.date;
         });
-        require(message != candidate.messages.end() && message->date == candidate.date &&
-                    message->to == "PLAYER" && message->sender == "Agent " + alias &&
+        require(message != candidate.messages.end() && message->to == "PLAYER" && message->sender == "Agent " + alias &&
                     message->from.arguments == MessageArguments{{"alias", alias}} &&
                     message->body.key == "org.hackerelite.base:plot.inquiry.warning-body" &&
                     message->links == std::vector{mainframe} && message->codes == std::vector{code} &&
@@ -4201,6 +4200,25 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The warning, grants, sent row or scene 8 deadline changed on reopen");
+
+    auto repeated = *reopened.state();
+    ++repeated.date;
+    const auto repeatSequence = repeated.worldSchedule->nextSequence;
+    SessionRandom repeatRandom(repeated.randomSeed);
+    const auto repeatDeadline = repeated.date + 3600 * (2 + repeatRandom.draw(0, 11));
+    repeated.worldSchedule = runWarning(repeated);
+    checkWarning(repeated);
+    require(repeated.messages.size() == world.messages.size() + 1 && repeated.personalMail == world.personalMail &&
+                repeated.links == world.links && repeated.codes == world.codes,
+            "A repeated warning should add one inbox message and leave the sent outbox and known grants intact");
+    const auto &events = repeated.worldSchedule->events;
+    const auto next = std::ranges::find(events, repeatSequence, &WorldEvent::sequence);
+    require(next != events.end() && next->plot == PlotScene{1, 8} && next->date == repeatDeadline &&
+                repeated.randomSeed == repeatRandom.state() && std::ranges::find(events, followUp) != events.end(),
+            "A repeated warning did not keep both independently drawn deadlines");
+    require(decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content).sameWorld(repeated),
+            "The second warning and its deadline changed on reopen");
+
     game.publish(reopened, content);
     verifyInquiryBulletin(game, content, storage, reader, std::move(cancelledSave));
 }

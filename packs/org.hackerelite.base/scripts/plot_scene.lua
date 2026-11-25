@@ -120,7 +120,8 @@ local function deliver_inquiry_warning(date)
             inquiry_unavailable()
             return
         end
-        local notice = host.deliver_agent_mail(lead, mail_address, warning_row, inquiry .. "warning-sender",
+        local pending_address = state == "sent" and "" or mail_address
+        local notice = host.deliver_agent_mail(lead, pending_address, warning_row, inquiry .. "warning-sender",
             inquiry .. "warning-subject", inquiry .. "warning-body")
         if notice ~= 0 then
             host.notice_link(notice, mainframe)

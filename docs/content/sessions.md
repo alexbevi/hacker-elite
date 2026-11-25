@@ -481,9 +481,11 @@ Act 1 scene 5 queues rows 1 and 2 at the lead's home. In scene 7 the
 base rule checks row 2 for cancellation before resolving the lead and the
 ARC mainframe. It sends the warning with the mainframe link and code, using
 the lead's saved alias and the scene 2 personal password. The sent row no
-longer appears in Mail Settings. Both the cancelled and delivered paths
-schedule scene 8 for two hours plus one drawn hour from 0 through 11. An
-unavailable lead or mainframe produces an inquiry notice before delivery.
+longer appears in Mail Settings. A repeat dispatch with a sent row delivers
+directly, keeping the outbox hidden and adding another inbox warning with
+its grants. Both the cancelled and delivered paths schedule scene 8 for
+two hours plus one drawn hour from 0 through 11. An unavailable lead or
+mainframe produces an inquiry notice before delivery.
 An unavailable home produces the notice after delivery. Compatibility
 failures exit before the successor draw.
 

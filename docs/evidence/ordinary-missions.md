@@ -470,6 +470,30 @@ opening captures that role by Person ID. Scene 3 now publishes an original
 bulletin with that alias and saves the scene 4 deadline. The startup check
 also covers the missing role, exact hour draw and restored bulletin.
 
+##### Tied inquiry warning deadlines
+
+Linux `Run_Act1Scene7` `0x0814bb70` checks the saved cancellation byte
+before sending. Removing an absent control returns normally from
+`DialogScreen::RemoveWidget` `0x0810dc60`. The macOS counterparts at
+`0x10011e080` and `0x1000dc310` follow the same order. Revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+In a windowed macOS 1.6.9 probe, the debugger staged two earlier scene 7
+events at the same time and reopened the private scene 5 checkpoint.
+At the exact deadline both entries stayed queued. One second later the
+uncancelled branch delivered two warnings with the same sender, ARC
+link and access code. It removed the three warning controls while
+keeping the other outbox row. The cancelled branch delivered zero
+warnings. Both branches retained the original later warning event and
+added two scene 8 successors. Their hour offsets from dispatch were
+10 and 11 in the uncancelled branch and 4 and 11 in the cancelled branch.
+Reload retained the flag, controls, warnings and successor dates.
+
+The base scene now delivers directly on a repeated sent row. The
+campaign startup check replays the scene after reopening with that
+status. It verifies the second warning, the unchanged outbox and known
+grants, the independent hour draw and both deadlines through decoding.
+
 ### Maiden Flight contact
 
 In Linux revision `1792877132011:57ded7a6:15`,
