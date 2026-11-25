@@ -6676,6 +6676,24 @@ and the `ARC` win prefix. The retail probe used debugger-driven infection
 and timing. The standalone Console fixture above covers the player-operated
 route.
 
+#### Revelation release without a GrandTour assignment
+
+In Linux revision `1792877132011:57ded7a6:28`, `Infected` (`0x081451b0`)
+tests the tracked count after appending the new infection. Above 19 it
+calls `Revelation_ReleaseUncontrolled` (`0x081450b0`), which queues scene 7
+ten seconds later and starts the local executable. Neither reads faction
+or assignment state. Scene 7 (`0x08150370`) calls the award helper
+(`0x0814e6d0`), then records the `ARC` win code and ends the game. The award
+helper returns before payment, rating changes or the completion bit if
+there is no matching assignment.
+
+`console-page-contract` branches from 19 infections earned through Console.
+It abandons the assignment, sets the saved faction to unaligned, reopens,
+and runs the twentieth infection through Console. The release deadline
+survives reopening and produces the frozen ending and `ARC` code. The
+balance, ratings and objective mask retain the values after abandonment.
+The branch is staged in standalone; the native predicates come from Ghidra.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the

@@ -1065,17 +1065,65 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     Desktop desktop(renderer, *fixture.shared, game, launched, now, Desktop::Entry::Restored);
     desktop.start(now);
     constexpr ConsoleRequest execute{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "revelation"};
+    const auto prepareInfection = [&](GameSession &active, const std::string &target) {
+        auto &bank = *std::ranges::find(active.state()->hosts, target, &SessionHost::address)->files;
+        require(bank.insert(issued).has_value(), "Cannot stage the issued GrandTour executable at the target");
+        auto route = active.prepareConnection({"127.0.0.1", target}, true, content);
+        require(route.connected(), "Could not connect to the GrandTour target");
+        active.commitConnection(route);
+        auto login = active.prepareAuthentication("admin", "outbreak-fixture");
+        require(login.has_value(), "Could not authenticate at the GrandTour target");
+        active.commitAuthentication(*login);
+        return active.prepareConsole(execute);
+    };
+    const std::string victory = "org.hackerelite.base:plot.revelation-victory.";
     for (int count = 1; count <= 21; ++count) {
         const auto target = "30.50.60." + std::to_string(count);
-        auto &bank = *std::ranges::find(launched.hosts, target, &SessionHost::address)->files;
-        require(bank.insert(issued).has_value(), "Cannot stage the issued GrandTour executable at the target");
-        auto route = game.prepareConnection({"127.0.0.1", target}, true, content);
-        require(route.connected(), "Could not connect to the GrandTour target");
-        game.commitConnection(route);
-        auto login = game.prepareAuthentication("admin", "outbreak-fixture");
-        require(login.has_value(), "Could not authenticate at the GrandTour target");
-        game.commitAuthentication(*login);
-        auto command = game.prepareConsole(execute);
+        if (count == 20) {
+            SessionMail mail(content);
+            auto unaligned = mail.prepareAbandonment(launched, mission.id).state;
+            unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+            const auto dir = root / "unaligned-release";
+            fs::copy(fixture.home, dir, fs::copy_options::recursive);
+            const SessionStorage unalignedStorage(dir);
+            unalignedStorage.save(unaligned, content);
+            auto unalignedOpening = prepareSession(unalignedStorage, content, unaligned.profile, {}, {}, nullptr,
+                                                   fixture.shared->resources->reader());
+            require(unalignedOpening.state()->sameWorld(unaligned), "The unaligned outbreak checkpoint changed on reopen");
+            GameSession outbreak;
+            outbreak.publish(unalignedOpening, content);
+            auto next = prepareInfection(outbreak, target);
+            require(next.outcome() == ConsoleOutcome::Disconnected, "The unaligned outbreak could not run the twentieth infection");
+            outbreak.commitConsole(next);
+            auto &pending = *outbreak.state();
+            const auto &events = pending.worldSchedule->events;
+            const auto end = std::ranges::find_if(events, victoryEvent);
+            require(pending.plotInfections->size() == 20 && end != events.end() && end->date == deadline &&
+                        std::ranges::count_if(events, victoryEvent) == 1 && !pending.obituary &&
+                        pending.campaignState.get(baseCampaignOwner, "revelation-released") == 1,
+                    "The release required an ARC affiliation or a GrandTour assignment");
+            outbreak.save(unalignedStorage, content);
+            auto savedRelease = prepareSession(unalignedStorage, content, pending.profile, {}, {}, nullptr,
+                                               fixture.shared->resources->reader());
+            require(savedRelease.state()->sameWorld(pending), "The unaligned release deadline changed on reopen");
+            outbreak.publish(savedRelease, content);
+            auto &resumed = *outbreak.state();
+            resumed.date = deadline + 1;
+            resumed.worldNextUpdate = deadline;
+            auto ending = outbreak.prepareWorldUpdate();
+            (void)outbreak.completeTerminal(ending, unalignedStorage, content);
+            require(resumed.plotPhase == PlotScene{5, 7} && resumed.obituary && resumed.obituary->reason.key == victory + "ending" &&
+                        resumed.plotVictory && resumed.plotVictory->code == "ARCEHGEBKDBFEDKAHAC" &&
+                        resumed.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0 &&
+                        resumed.account == unaligned.account && resumed.missions == unaligned.missions &&
+                        resumed.progress == unaligned.progress && resumed.mail->uplinkScore == unaligned.mail->uplinkScore &&
+                        resumed.mail->neuromancerScore == unaligned.mail->neuromancerScore &&
+                        (resumed.obituary->specialMissions & (1 << 9)) == 0,
+                    "The unassigned release lost its ending or awarded an unearned objective");
+            const auto terminal = unalignedStorage.load(resumed.profile, content);
+            require(terminal && terminal->state.sameWorld(resumed), "The unaligned release ending changed on reopen");
+        }
+        auto command = prepareInfection(game, target);
         require(command.outcome() == ConsoleOutcome::Disconnected &&
                     launched.plotInfections->size() == static_cast<std::size_t>(count - 1),
                 "The prepared GrandTour launch changed the live infection list");
@@ -1134,7 +1182,6 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     auto ending = game.prepareWorldUpdate();
     require(resumed.sameWorld(before), "ARC victory published before the checked save");
     (void)game.completeTerminal(ending, storage, content);
-    const std::string victory = "org.hackerelite.base:plot.revelation-victory.";
     require(resumed.plotPhase == PlotScene{5, 7} && resumed.plotVictory && resumed.plotVictory->code == "ARCEHGEBKDBFEDKAHAC" &&
                 resumed.plotVictory->description.key == victory + "description" &&
                 resumed.obituary && resumed.obituary->reason.key == victory + "ending" &&
