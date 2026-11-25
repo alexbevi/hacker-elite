@@ -758,8 +758,18 @@ to the native Arunmor reply handler. It credited 15,000 and added 10 to
 each score. The objective mask retained bits 0 and 5, the faction became
 Arunmor and the queue held both Act 3 scene 1 deadlines. After another
 reload, each deadline dispatched and added an independent scene 2 event.
-The campaign fixture covers the same path through queued Player mail,
-world updates and standalone saves.
+
+Linux `World::Update` (`0x081702f0`) visits the person tree before the
+scheduler. `Person::Update` (`0x08163a20`) processes only the recipient's
+head. In phase 2.4 the Arunmor handler declines even a valid attachment.
+The ordinary assignment scan still runs, then the head is removed.
+
+`campaign-startup-contract` queues two replies with the executable from
+the generated ARC branch at the counteroffer deadline. The following
+sweep consumes the first reply in phase 2.4 before sending the invitation.
+After reopening in phase 2.3, the remaining reply qualifies for the award
+and faction switch. The test retains the earlier ARC settlement and
+dispatches both Act 3 deadlines from the reopened standalone save.
 
 ### Act 2 inquiry transition
 

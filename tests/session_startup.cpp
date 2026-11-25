@@ -4098,20 +4098,36 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
     tick(offer.date);
     require(game.state()->plotPhase == PlotScene{2, 4} && campaignEvent(*game.state(), {2, 3}) == offer,
             "A settled ARC objective triggered the counteroffer at equality");
-    tick(offer.date + 1);
-    auto &world = *game.state();
-    require(world.plotPhase == PlotScene{2, 3} && world.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
-                campaignEvent(world, {3, 1}) == arc &&
-                std::ranges::count(world.messages, "org.hackerelite.base:plot.maiden-flight.counteroffer-subject",
-                    [](const SessionMessage &message) -> const std::string & { return message.subject.key; }) == 1,
-            "ARC settlement suppressed the saved counteroffer or dropped its Act 3 event");
 
-    const auto *program = world.gateway.files.find(issuedProgram);
+    const auto *program = game.state()->gateway.files.find(issuedProgram);
     require(program, "The ARC executable was missing after reload");
     const SessionDraft reply{"internal@Arunmor.net", "Counteroffer reply", "Here is the program.", program->data};
-    auto queued = game.prepareMailSend(reply, "en");
-    require(queued.outcome() == MailAdmission::Queued, "The post-ARC counteroffer reply was not queued");
-    game.commitMailSend(queued);
+    const auto submit = [&] {
+        auto queued = game.prepareMailSend(reply, "en");
+        require(queued.outcome() == MailAdmission::Queued, "The post-ARC counteroffer reply was not queued");
+        game.commitMailSend(queued);
+        return game.state()->mail->pending.back().id;
+    };
+    const auto early = submit();
+    const auto later = submit();
+    const auto pending = [&](auto id) {
+        return std::ranges::any_of(game.state()->mail->pending, [id](const auto &item) { return item.id == id; });
+    };
+    tick(offer.date + 1);
+    const auto &invited = *game.state();
+    require(invited.plotPhase == PlotScene{2, 3} && invited.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                invited.account == checkpoint.account && invited.progress == checkpoint.progress &&
+                invited.campaignProgramVersion("faith") == checkpoint.campaignProgramVersion("faith") &&
+                !pending(early) && pending(later) && campaignEvent(invited, {3, 1}) == arc &&
+                std::ranges::count(invited.messages, "org.hackerelite.base:plot.maiden-flight.counteroffer-subject",
+                    [](const SessionMessage &message) -> const std::string & { return message.subject.key; }) == 1,
+            "The mail sweep did not consume only the first reply before the counteroffer opened");
+    game.save(storage, content);
+    auto withReply = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(withReply.state()->sameWorld(invited), "The remaining counteroffer reply changed on reopen");
+    game.publish(withReply, content);
+
+    auto &world = *game.state();
     const auto before = world;
     tick(world.date + 1);
     const auto &events = world.worldSchedule->events;
@@ -4124,7 +4140,7 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
                 world.mail->neuromancerScore == before.mail->neuromancerScore + 10 &&
                 world.campaignProgramVersion("faith") == reply.attachment->version &&
                 world.progress->completedObjectives.contains(0) && world.progress->completedObjectives.contains(5) &&
-                world.missions == before.missions && incidents.size() == 2 &&
+                world.missions == before.missions && !pending(later) && incidents.size() == 2 &&
                 std::ranges::find(incidents, arc) != incidents.end(),
             "The faction switch lost the new reward, the earlier objective or the parallel Act 3 events");
     game.save(storage, content);
