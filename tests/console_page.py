@@ -162,7 +162,8 @@ end}''')
 end}''')
         folder = root / 'program-delivery'
         delivery = gameplay_pack(folder)
-        delivery['requires'].extend(('plot-scene-v41', 'plot-scene-offline-delivery-v1', 'messageformat-v1'))
+        delivery['requires'].extend(('plot-scene-v41', 'plot-scene-offline-delivery-v1',
+                                     'repeatable-program-delivery-v1', 'messageformat-v1'))
         delivery['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
@@ -204,7 +205,15 @@ end}''')
         return nil
     end
     local server = host.delivery_server("Fixture Company")
-    if scene == 7 then
+    if scene == 10 then
+        local field = "org.example.flow:"
+        for _, maximum in ipairs({750, 850}) do
+            local id = host.issue_repeatable_program_delivery(16, 5, 650, "internal@Fixture.net",
+                field .. "sender", field .. "subject", field .. "briefing", "10.20.30.41", server,
+                "collector", "field-test", "", 0, 0)
+            host.special_mission_contact_terms(id, maximum, field .. "body", field .. "subject", field .. "sender")
+        end
+    elseif scene == 7 then
         local field = "org.example.flow:"
         local target = "10.20.30.41"
         assert(not host.try_delivery_program(server, "Too large", 101, 1.0, 0))

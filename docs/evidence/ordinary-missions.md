@@ -4751,6 +4751,33 @@ placement host. The campaign startup check fills the bank for both a
 board offer and a direct assignment and checks the bank, account, grants
 and deadline order.
 
+#### Tied Tracer offers and expiry
+
+Linux `Run_Act4Scene1` at `0x0814aee0` and macOS `0x100120330` call
+the Tracer factory on every dispatch. The board path calls
+`CompanyUplink::CreateMission` at Linux `0x08103920` and macOS
+`0x1000d4020`. The list inserts by descending date and appends offers
+at a tie ahead of the first older date. Linux `Run_Act4Scene13` at
+`0x08146230` uses `RemoveSpecialMission` at `0x08145250` to remove
+the first matching description. Each successful removal raises Faith by
+1.0 and queues scene 4. Revisions `1792877132011:57ded7a6:28` and
+`1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe added a second Act 4 scene 1 event at the
+original deadline. Both stayed queued at equality. One second later the
+board held two Tracer offers with the same date and terms, each with a
+different code on the same File Server. The server held two program
+copies and two accounts. Reload retained the board order, the separate
+grants and both pairs of expiry and Darwin deadlines. Each expiry removed
+one offer in board order, increased Faith once and queued one bulletin.
+
+The default `world.plot-scene` rule uses the repeatable delivery host and
+attaches Contact terms by allocated mission ID. The startup check verifies
+tied issue, first-match expiry, transfer of one selected ID, grant privacy
+and both save configurations. The replacement scene applies different
+Contact terms to two direct assignments for one objective. Body 133
+admits repeated special offers and coexistence with active assignments.
+
 <a id="act-4-claim-order"></a>
 The Linux campaign contacts at `0x08151950` and `0x08151e90` and their
 macOS counterparts at `0x100124ca0` and `0x1001233e0` check the current

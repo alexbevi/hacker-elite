@@ -3454,6 +3454,23 @@ void revelationRecords(SessionState state, const ContentSet &content) {
     bad["state"]["mission_board"]["next_mission_id"] = state.missionBoard->nextMissionId + 1;
     bad["state"]["missions"].push_back(std::move(assigned));
     rejects([&] { decodeSessionRecord(wireFrame(bad), state.profile, content); }, SessionRecordCode::InvalidFields);
+
+    auto another = offered;
+    another.mission.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);
+    state.missionBoard->offers.push_back(another);
+    auto record = encodeSessionRecord(state, content);
+    auto parallel = Json::parse(record.begin() + 8, record.end() - 4);
+    require(parallel["version"] == 133 && decodeSessionRecord(record, state.profile, content).sameWorld(state),
+            "Body 133 lost the order or identities of repeated special offers");
+    auto previous = parallel;
+    previous["version"] = 132;
+    rejects([&] { decodeSessionRecord(wireFrame(previous), state.profile, content); }, SessionRecordCode::InvalidFields);
+    state.missions.push_back(another.mission);
+    state.missionBoard->offers.pop_back();
+    record = encodeSessionRecord(state, content);
+    parallel = Json::parse(record.begin() + 8, record.end() - 4);
+    require(parallel["version"] == 133 && decodeSessionRecord(record, state.profile, content).sameWorld(state),
+            "An assigned mission and a remaining offer lost their shared objective on reopen");
 }
 
 enum class RecordScope { All, AllFileTheft, Financial, Revelation };

@@ -176,7 +176,8 @@
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
     "plot-reply-v22",
-    "repeatable-special-v1"
+    "repeatable-special-v1",
+    "repeatable-program-delivery-v1"
   ],
   "id": "org.hackerelite.base",
   "version": "0.1.0",

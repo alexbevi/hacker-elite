@@ -2783,6 +2783,73 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                 "Tracer changed the conditional deadline or its RNG order");
     }
 
+    auto repeated = preparedServer.state;
+    auto repeatedQueue = std::move(*repeated.worldSchedule);
+    repeated.worldSchedule.reset();
+    (void)repeatedQueue.detachDue(repeated.date);
+    (void)runPlotScene(content, repeated, repeatedQueue, {4, 1}, source);
+    const auto initialOffer = offerFor(repeated);
+    require(initialOffer != repeated.missionBoard->offers.end(), "The first Tracer offer is missing");
+    const auto first = *initialOffer;
+    (void)runPlotScene(content, repeated, repeatedQueue, {4, 1}, source);
+    const auto firstOffer = offerFor(repeated);
+    const auto end = repeated.missionBoard->offers.end();
+    require(firstOffer != end && std::next(firstOffer) != end, "Both Tracer offers are required");
+    const auto second = *std::next(firstOffer);
+    checkMission(repeated, first.mission);
+    checkMission(repeated, second.mission);
+    const auto *deliverySite = repeated.findComputer(preparedServer.address);
+    const auto &bank = *repeated.findHost(preparedServer.address)->files;
+    require(*offerFor(repeated) == first && second.date == first.date && second.mission.specialMission == objective &&
+                second.mission.id != first.mission.id && second.mission.codes != first.mission.codes &&
+                deliverySite->records.entries().size() == 2 &&
+                std::ranges::count_if(bank.entries(), [](const auto &file) {
+                    return file && file->data.title == "RevelationTracer";
+                }) == 2 &&
+                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 7}}, &WorldEvent::plot) == 2 &&
+                std::ranges::count(repeatedQueue.events, std::optional{PlotScene{4, 13}}, &WorldEvent::plot) == 2,
+            "Tied Tracer scenes did not issue ordered offers, independent grants and both pairs of deadlines");
+    repeated.worldSchedule = std::move(repeatedQueue);
+    const auto restored = decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content);
+    require(restored.sameWorld(repeated), "Duplicate Tracer offers changed on reopen");
+
+    auto accepted = restored;
+    assignMissionOffer(content, accepted, second.mission.id, std::nullopt, {});
+    accepted.validate(content);
+    const auto remainingOffer = offerFor(accepted);
+    const auto transferred = assignmentFor(accepted);
+    require(remainingOffer != accepted.missionBoard->offers.end() && *remainingOffer == first &&
+                transferred != accepted.missions.end() && *transferred == second.mission &&
+                std::ranges::find(accepted.codes, second.mission.codes.front()) != accepted.codes.end() &&
+                std::ranges::find(accepted.codes, first.mission.codes.front()) == accepted.codes.end() &&
+                decodeSessionRecord(encodeSessionRecord(accepted, content), accepted.profile, content).sameWorld(accepted),
+            "Accepting the second Tracer offer changed the first or gave access to both accounts");
+
+    auto expiring = restored;
+    auto expiries = std::move(*expiring.worldSchedule);
+    expiring.worldSchedule.reset();
+    const auto initialFaith = expiring.campaignProgramVersion("faith");
+    require(initialFaith.has_value(), "Repeated Tracer expiry needs an initial Faith version");
+    std::vector<WorldEvent> deadlines;
+    std::ranges::copy_if(expiries.events, std::back_inserter(deadlines), [](const auto &event) {
+        return event.plot == PlotScene{4, 13};
+    });
+    for (std::size_t i = 0; i < deadlines.size(); ++i) {
+        auto due = deadlines[i];
+        std::erase(expiries.events, due);
+        expiring.date = due.date + 1;
+        (void)runPlotScene(content, expiring, expiries, {4, 13}, {});
+        const auto remaining = offerFor(expiring);
+        require(expiring.campaignProgramVersion("faith") == *initialFaith + static_cast<float>(i + 1) &&
+                    std::ranges::count(expiries.events, std::optional{PlotScene{4, 4}}, &WorldEvent::plot) ==
+                        static_cast<std::ptrdiff_t>(i + 1) &&
+                    expiring.missions == restored.missions && expiring.account == restored.account &&
+                    expiring.progress == restored.progress &&
+                    (i == 0 ? remaining != expiring.missionBoard->offers.end() && *remaining == second
+                            : remaining == expiring.missionBoard->offers.end()),
+                "Each Tracer expiry should remove the first matching offer, raise Faith and schedule one bulletin");
+    }
+
     const auto before = world;
     auto issued = game.prepareWorldUpdate();
     require(world.sameWorld(before), "Tracer published before commit");

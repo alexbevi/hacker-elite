@@ -770,7 +770,6 @@ void SessionState::validate(const ContentSet &content) const {
     if (actorWorld) for (const auto &mailbox : actorWorld->mailboxes)
         incoming(mailbox.incomingMail, actorFacts(MailboxActor{mailbox.company})->name);
     ids.clear();
-    std::set<std::uint32_t> specialMissions;
     const auto missionFields = [&](const SessionMission &mission, bool allowsSpecial = false) {
         require(mission.id &&
                 (mission.type == 0 || mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 5 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 10 || mission.type == 20) &&
@@ -857,10 +856,7 @@ void SessionState::validate(const ContentSet &content) const {
                 if (*answer)
                     display(**answer);
     };
-    for (const auto &mission : missions) {
-        missionFields(mission, true);
-        if (mission.specialMission) specialMissions.insert(*mission.specialMission);
-    }
+    for (const auto &mission : missions) missionFields(mission, true);
     std::set<std::uint32_t> npcMissionIds;
     if (npcWorld) {
         require(population && npcWorld->people.size() == population->people.size());
@@ -914,7 +910,6 @@ void SessionState::validate(const ContentSet &content) const {
             require(offer.date && offer.minimumRating >= 0 && offer.minimumRating <= 65535 &&
                     offer.acceptRating >= -1 && offer.acceptRating <= 65535 && !claims.contains(offer.mission.id));
             missionFields(offer.mission, true);
-            require(!offer.mission.specialMission || specialMissions.insert(*offer.mission.specialMission).second);
             display(offer.publicDetails);
         }
         for (const auto id : ids) require(id < missionBoard->nextMissionId);

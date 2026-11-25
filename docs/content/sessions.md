@@ -313,8 +313,7 @@ their existing dispatch behavior. Runtime v399 records the host changes.
 
 Body 104 stores the unsigned `special_mission` number on each pending type-0
 Player assignment. Body 132 permits distinct Player assignment IDs to share
-that number. Bodies 104 through 131 allow one row per objective. Board
-offers each reserve a unique special objective across the board and active assignments.
+that number. Bodies 104 through 131 allow one row per objective.
 [Session progress](#current-progress-storage) records completion history
 independently of the ordered mission list. Providers with
 `special-objectives-v1` can use any unsigned 32-bit objective ID in the
@@ -357,16 +356,19 @@ rewards and completion flags, and reopening after publication.
 | `special_offer_link(number, address) -> nil` | Attach a known location to the numbered offer. |
 | `special_offer_code(number, address, login, code) -> nil` | Attach an access code for a known host. An empty login selects the standalone-password protocol. |
 
-An objective number can appear once across the board and Player assignments.
-The selected board and Contact rules move the full mission to the Player on
-acceptance, including its grants. Grants remain private to the offer until
-this transfer. Campaign reply rules can settle an accepted objective through
-the same host used for direct assignments. The default NPC dispatch rule
-leaves type-0 offers on the board before considering priority or age.
+`offer_special` requires an objective with no existing offer, assignment or
+completed objective. The [repeatable delivery host](#tracer-assignment) can
+issue a separate offer for the same objective. The selected board and
+Contact rules move the accepted mission by ID and grant its access. Other
+offers retain their own IDs and grants. Campaign reply rules can settle an
+accepted assignment through the same host used for direct assignments. The
+default NPC dispatch rule leaves type-0 offers on the board before
+considering priority or age.
 
-Body 105 retains type-0 offers and their terms and grants. Body 104 handles
-the transferred assignment. Reopening restores either owner without
-running the originating scene.
+Body 105 retains type-0 offers and their terms and grants. Body 133 permits
+an objective to appear in multiple offers or in both an offer and a Player
+assignment. Each mission retains its own ID. Reopening restores the saved
+board order and assignment list without running the issuing scene.
 [Native offer placement](../evidence/ordinary-missions.md#campaign-board-placement)
 
 ### Campaign Agent status
@@ -629,16 +631,25 @@ and two delivery hosts in runtime v423.
 | Host | Result |
 | --- | --- |
 | `issue_special_program_delivery(id, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue a two-link objective using the known target and verified File Server account. The briefing receives `contact`, `computer`, `source` and `target`. Pass an empty overview for a direct assignment with immediate grants. Otherwise publish a board offer with the given overview and ranks, and grant access only on acceptance. |
-| `special_contact_terms(id, maximum_payment, money_key, target_key, security_key)` | Add the negotiated payment ceiling and three catalog answers to the current offer or assignment. |
+| `special_contact_terms(objective, maximum_payment, money_key, target_key, security_key)` | Add the negotiated payment ceiling and three catalog answers to the first assignment for that objective, or the first offer if no assignment exists. |
 
-`plot-scene-v36` adds `expire_special_offer(id) -> boolean` in runtime v424.
-It removes the matching board row if present. Existing assignments and
+`repeatable-program-delivery-v1` extends scene version 35 and later in runtime
+v453. `issue_repeatable_program_delivery` takes the same arguments as
+`issue_special_program_delivery` and returns the new mission ID. An earlier
+assignment, offer or completion for the same objective still permits issue.
+`special_mission_contact_terms(mission_id, maximum_payment, money_key, target_key, security_key)`
+attaches Contact terms to that specific special mission. The base Tracer
+scene uses these hosts. Each dispatch places a program when space permits,
+creates its own account, and queues its own successors.
+
+`plot-scene-v36` adds `expire_special_offer(objective) -> boolean` in runtime v424.
+It removes the first matching board row if present. Existing assignments and
 completion records stay as saved.
 
 Act 4 scene 13 advances the phase and checks the board offer. If it removes
 the row, it schedules scene 4 for 0 through 5 drawn hours, sets the base
 pack's `tracer-resolved` flag and raises known Faith by 1.0. It consumes no
-draw when the offer was already accepted or removed. The expiry awards no
+draw when there is no matching board row. The expiry awards no
 Player payment or objective credit. A [matching Player reply](mail.md#tracer-confirmation)
 uses the same resolution flag with its own deadline and payment path.
 Scene 4 publishes the report of an intrusion at ARC Internal Services. It
@@ -2208,7 +2219,8 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 132. Body 132 retains
+conversion accepts bodies 1 through 133. Body 133 retains
+[repeated special offers](#campaign-board-offers). Body 132 retains
 [repeated special assignments](#special-assignments). Body 131 retains
 [additional report entries](#publishing-the-program-version-report).
 Body 130 keeps the

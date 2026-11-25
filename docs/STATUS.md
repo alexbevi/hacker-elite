@@ -305,6 +305,8 @@ and [test-selection policy](TESTING.md).
   lead Agent in the investigation report and retains the first Act 4 deadline.
   [Act 4 scene 1](content/sessions.md#tracer-assignment) issues Tracer with
   its File Server executable, direct or board assignment, grants and follow-up deadlines.
+  Repeated issue keeps the grants and terms on each mission. Each expiry
+  removes one matching board offer.
   [Campaign delivery](content/sessions.md#campaign-program-delivery) reuses
   offline File Servers for Tracer, Darwin and the Agent Directory.
   [NPC uptake](evidence/ordinary-missions.md#campaign-board-placement)

@@ -1422,6 +1422,18 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
                 const auto *headline = std::get_if<SessionText>(&row.headline);
                 return headline && headline->key == "org.example.flow:subject";
             }), "The replacement scene could not query its own target and publish its own outcome");
+    auto repeated = state;
+    (void)runPlotScene(content, repeated, *repeated.worldSchedule, {7, 10}, {});
+    require(repeated.missions.size() == state.missions.size() + 2,
+            "The replacement scene did not issue both program assignments");
+    const auto &first = repeated.missions[state.missions.size()];
+    const auto &second = repeated.missions.back();
+    require(first.specialMission == 16 && second.specialMission == 16 && first.id != second.id &&
+                first.codes == std::vector{grant} && second.codes == std::vector{grant} &&
+                first.contactTerms && first.contactTerms->maximumPayment == 750 &&
+                second.contactTerms && second.contactTerms->maximumPayment == 850,
+            "Contact terms did not attach to their distinct program assignments");
+
     auto captured = state;
     const auto offline = std::ranges::find(captured.companyWorld->computers, address, &SessionComputer::address);
     offline->running = false;

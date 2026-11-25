@@ -343,11 +343,21 @@ Json missionJson(const SessionMission &mission) {
     if (mission.npcPriority) result["npc_priority"] = true;
     return result;
 }
-bool repeatedSpecialAssignments(std::span<const SessionMission> missions) {
+unsigned repeatedSpecialMissionVersion(const SessionState &state) {
     std::set<std::uint32_t> objectives;
-    return std::ranges::any_of(missions, [&](const auto &mission) {
-        return mission.specialMission && !objectives.insert(*mission.specialMission).second;
-    });
+    unsigned version = 0;
+    for (const auto &mission : state.missions) {
+        if (mission.specialMission && !objectives.insert(*mission.specialMission).second)
+            version = 132;
+    }
+    if (state.missionBoard) {
+        for (const auto &offer : state.missionBoard->offers) {
+            const auto objective = offer.mission.specialMission;
+            if (objective && !objectives.insert(*objective).second)
+                return 133;
+        }
+    }
+    return version;
 }
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
@@ -1770,8 +1780,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
     result.messages = array(value.at("messages"), [version](const Json &item) { return messageValue(item, version); });
     result.missions = array(value.at("missions"), [version](const Json &item) { return missionValue(item, version); });
-    require(version >= 132 || !repeatedSpecialAssignments(result.missions));
     if (version >= 8 && !value.at("mission_board").is_null()) result.missionBoard = boardValue(value.at("mission_board"), version);
+    require(version >= repeatedSpecialMissionVersion(result));
     const auto &draft = value.at("draft");
     result.draft = draftValue(draft, version);
     if (legacy) {
@@ -1989,7 +1999,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
             version = 130;
         if (value.additionalCampaignVersionReportEntries) version = 131;
-        if (repeatedSpecialAssignments(value.missions)) version = 132;
+        version = std::max(version, repeatedSpecialMissionVersion(value));
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2012,7 +2022,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 132))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 133))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

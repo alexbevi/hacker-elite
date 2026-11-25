@@ -394,6 +394,7 @@ struct PlotHosts {
     bool infectionHeadlines = false;
     bool publishVersionReport = false;
     bool specialProgramDelivery = false;
+    bool repeatableProgramDelivery = false;
     bool expireSpecialOffer = false;
     bool sceneFileDeposit = false;
     bool credentialedProgramDelivery = false;
@@ -829,7 +830,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     return offer.mission.specialMission == number;
                 });
             };
-            enum class AssignmentMode { Unique, Repeatable };
+            enum class AssignmentMode { Unique, RepeatableAssignment, RepeatableDelivery };
             const auto newSpecial = [&, specialNumber, findSpecial, findOffer, finished](
                     std::span<const ScriptValue> args, MessageArguments employerArgs = {}, MessageArguments briefArgs = {},
                     AssignmentMode mode = AssignmentMode::Unique) {
@@ -837,9 +838,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 const auto difficulty = integer(args[1]);
                 const auto &contact = std::get<std::string>(args[3]);
                 require(candidate.progress && candidate.missionBoard && candidate.missionBoard->nextMissionId <= UINT32_MAX &&
-                            (mode == AssignmentMode::Repeatable ||
+                            (mode != AssignmentMode::Unique ||
                                 (!finished(number) && findSpecial(number) == candidate.missions.end())) &&
-                            findOffer(number) == candidate.missionBoard->offers.end() &&
+                            (mode == AssignmentMode::RepeatableDelivery ||
+                                findOffer(number) == candidate.missionBoard->offers.end()) &&
                             difficulty >= 0 && difficulty <= 65535 &&
                             !contact.empty() && contact.size() <= 127,
                         "Cannot issue this special objective");
@@ -876,7 +878,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}); }});
             if (capabilities.repeatableSpecialAssignments) {
                 hosts.push_back({"assign_repeatable_special", {Integer, Integer, Integer, String, String, String, String}, Nil,
-                        [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}, AssignmentMode::Repeatable); }});
+                        [assignSpecial](auto args) -> ScriptValue { return assignSpecial(args, {}, AssignmentMode::RepeatableAssignment); }});
             }
             if (capabilities.sceneLaunchPreparation) {
                 hosts.push_back({"assign_special_for_player", {Integer, Integer, Integer, String, String, String, String}, Nil,
@@ -938,7 +940,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             [assignDelivery](auto args) -> ScriptValue { return assignDelivery(args, true); }});
                 }
                 if (capabilities.specialProgramDelivery) {
-                    const auto newFileDelivery = [&, newSpecial, deliveryAccount](std::span<const ScriptValue> args, bool includeCredentials) {
+                    const auto newFileDelivery = [&, newSpecial, deliveryAccount](std::span<const ScriptValue> args,
+                            bool includeCredentials, AssignmentMode mode = AssignmentMode::Unique) {
                         const auto &targetAddress = grantAddress(args[7]);
                         const auto *target = candidate.findComputer(targetAddress);
                         const auto &source = deliveryAccount(args.subspan(8));
@@ -949,15 +952,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             details.emplace("login", std::get<std::string>(args[9]));
                             details.emplace("password", std::get<std::string>(args[10]));
                         }
-                        auto mission = newSpecial(args, {}, std::move(details));
+                        auto mission = newSpecial(args, {}, std::move(details), mode);
                         mission.links = {targetAddress, source.address};
                         mission.codes.push_back(grantCode(args.subspan(8)));
                         return mission;
                     };
-                    const auto issueDelivery = [newFileDelivery, giveSpecialWithAccess, publishOffer](auto args, bool includeCredentials) {
-                        auto mission = newFileDelivery(args, includeCredentials);
+                    const auto publishDelivery = [giveSpecialWithAccess, publishOffer](SessionMission mission, auto args) {
                         if (std::get<std::string>(args[11]).empty()) giveSpecialWithAccess(std::move(mission));
                         else publishOffer(std::move(mission), args[11], args[12], args[13]);
+                    };
+                    const auto issueDelivery = [newFileDelivery, publishDelivery](auto args, bool includeCredentials) {
+                        publishDelivery(newFileDelivery(args, includeCredentials), args);
                         return ScriptValue{};
                     };
                     hosts.push_back({"issue_special_program_delivery", {Integer, Integer, Integer, String, String, String,
@@ -979,19 +984,47 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                             return {};
                         }});
                     }
+                    const auto contactTerms = [&](SessionMission &mission, auto args) {
+                        const auto maximum = integer(args[0]);
+                        require(!mission.contactTerms && maximum >= mission.payment, "Invalid special assignment Contact terms");
+                        mission.contactTerms = SessionMissionContact{maximum, sceneText(args[1], 4096),
+                            sceneText(args[2], 4096), sceneText(args[3], 4096)};
+                    };
+                    if (capabilities.repeatableProgramDelivery) {
+                        hosts.push_back({"issue_repeatable_program_delivery", {Integer, Integer, Integer, String, String, String,
+                                String, String, String, String, String, String, Integer, Integer}, Integer,
+                                [newFileDelivery, publishDelivery](auto args) -> ScriptValue {
+                            auto mission = newFileDelivery(args, false, AssignmentMode::RepeatableDelivery);
+                            const auto id = mission.id;
+                            publishDelivery(std::move(mission), args);
+                            return std::int64_t(id);
+                        }});
+                        hosts.push_back({"special_mission_contact_terms", {Integer, Integer, String, String, String}, Nil,
+                                [&, contactTerms](auto args) -> ScriptValue {
+                            active();
+                            const auto id = std::get<std::int64_t>(args[0]);
+                            require(candidate.missionBoard && id > 0 && id <= UINT32_MAX,
+                                    "Special assignment Contact requires a mission ID");
+                            const auto assignment = std::ranges::find(candidate.missions, id, &SessionMission::id);
+                            auto &offers = candidate.missionBoard->offers;
+                            const auto offer = std::ranges::find(offers, id, [](const auto &row) { return row.mission.id; });
+                            auto *mission = assignment != candidate.missions.end() ? &*assignment :
+                                offer != offers.end() ? &offer->mission : nullptr;
+                            require(mission && mission->specialMission, "Special assignment Contact requires a special mission");
+                            contactTerms(*mission, args.subspan(1));
+                            return {};
+                        }});
+                    }
                     hosts.push_back({"special_contact_terms", {Integer, Integer, String, String, String}, Nil,
-                            [&, specialNumber, findSpecial, findOffer](auto args) -> ScriptValue {
+                            [&, specialNumber, findSpecial, findOffer, contactTerms](auto args) -> ScriptValue {
                         const auto objective = specialNumber(args[0]);
                         require(candidate.missionBoard.has_value(), "Special assignment Contact requires a mission board");
                         const auto assignment = findSpecial(objective);
                         const auto offer = findOffer(objective);
                         auto *mission = assignment != candidate.missions.end() ? &*assignment :
                             offer != candidate.missionBoard->offers.end() ? &offer->mission : nullptr;
-                        const auto maximum = integer(args[1]);
-                        require(mission && !mission->contactTerms && maximum >= mission->payment,
-                                "Invalid special assignment Contact terms");
-                        mission->contactTerms = SessionMissionContact{maximum, sceneText(args[2], 4096),
-                            sceneText(args[3], 4096), sceneText(args[4], 4096)};
+                        require(mission, "Special assignment Contact requires a mission");
+                        contactTerms(*mission, args.subspan(1));
                         return {};
                     }});
                 }
@@ -2364,6 +2397,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1"),
                     .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
+                    .repeatableProgramDelivery = selected.requirements.contains("repeatable-program-delivery-v1"),
                     .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
                     .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
                     .offlineDeliveryAccount = offlineDeliveryAccount,

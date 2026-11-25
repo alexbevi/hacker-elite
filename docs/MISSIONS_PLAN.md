@@ -443,7 +443,8 @@ players. The [full File Server check](evidence/ordinary-missions.md#macos-tracer
 verifies that a placement failure still issues the mission and deadlines.
 The [offline File Server check](evidence/ordinary-missions.md#offline-campaign-file-servers)
 confirms that the campaign can place the program and issue the offer while
-the existing server is stopped.
+the existing server is stopped. The [tied Tracer comparison](evidence/ordinary-missions.md#tied-tracer-offers-and-expiry)
+checks the separate offers, accounts, deadlines and both expiry outcomes.
 [Console installation](content/security.md#tracer-installation)
 records the run address, removes the visible copy when its slot qualifies,
 and reports the installation. [A matching reply](content/mail.md#tracer-confirmation)

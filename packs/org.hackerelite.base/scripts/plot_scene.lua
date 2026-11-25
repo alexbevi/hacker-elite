@@ -274,10 +274,10 @@ local function issue_tracer(date)
     end
     local tracer = "org.hackerelite.base:plot.tracer."
     local direct = faction() == arunmor
-    host.issue_special_program_delivery(1, 10, 10000, "internal@Arunmor.net", tracer .. "employer",
+    local mission = host.issue_repeatable_program_delivery(1, 10, 10000, "internal@Arunmor.net", tracer .. "employer",
         tracer .. "assignment", tracer .. "briefing", target, source, login, password,
         direct and "" or tracer .. "overview", 10, 99)
-    host.special_contact_terms(1, 11000, tracer .. "money", tracer .. "target", tracer .. "security")
+    host.special_mission_contact_terms(mission, 11000, tracer .. "money", tracer .. "target", tracer .. "security")
     if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 13) end
     host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
 end
