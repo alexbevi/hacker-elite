@@ -67,7 +67,8 @@ have a distinct state. Reading leaves the save, world and RNG untouched.
 
 In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:15`,
 `WorldGenerator::GenerateUplinkInternalServicesSystem` at `0x0815f5e0`
-links the security-10 News menu row to page 11, with return to page 1.
+links the security-10 News menu row to page 11. `NewsScreenInterface::ExitClick`
+at `0x080a6f30` runs the screen's saved next page, page 1, on the same computer.
 `NewsScreenInterface::Create` at `0x080a6b60` registers Date and Subject,
 places the archive scrollbar beside the headline rows, then puts the article
 and Exit News below them. It starts with no selection and calculates its row
@@ -95,6 +96,8 @@ to the menu.
 It checks default and replacement [news retention](missions.md#type-8-housekeeping)
 with the reader open, including when a new report replaces an expired one at
 the same count.
+The `internal-services-contract` also checks News Server entry after login,
+return to the same authenticated menu, and saved world equality.
 
 ## Campaign program version report
 

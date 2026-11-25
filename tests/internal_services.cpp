@@ -1566,6 +1566,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             click(testMachine ? "menuscreentext 1 3 128.185.0.4" : "menuscreentext 3 7 128.185.0.8");
             require(!desktop.messages().visible(), "Custom denied hardware row remained active");
         }
+        const auto principal = *session.remotePrincipal();
         click(firstMenuId);
         if (testMachine) {
             require(!desktop.messages().visible() && session.remotePrincipal() &&
@@ -1575,9 +1576,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(desktop.buttons().get(firstMenuId) && !desktop.buttons().get("fileserverscreen_file 0"),
                     "File Server Close did not restore the authorized menu");
         } else {
-            require(desktop.messages().visible() && session.remotePrincipal(),
-                    "Unsupported permitted page fabricated navigation or lost authentication");
-            click("msgbox_close");
+            require(!desktop.messages().visible() && session.remotePrincipal() && *session.remotePrincipal() == principal &&
+                        desktop.buttons().get("news_date") && desktop.buttons().get("news_subject") &&
+                        !desktop.buttons().contains(menuRow),
+                    "News Server did not replace the authenticated menu with the reader");
+            click("news_exit");
+            require(session.remotePrincipal() && *session.remotePrincipal() == principal && desktop.buttons().get(firstMenuId) &&
+                        !desktop.buttons().get("news_exit"),
+                    "Exit News did not restore the same authenticated menu");
         }
         require(!desktop.takeError() && encodeSessionRecord(*session.state(), *shared->content) == world &&
                     files(home) == saved,
