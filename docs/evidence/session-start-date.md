@@ -3112,6 +3112,36 @@ and draw 87,902. The comparison accounts separately for three HUD draws
 and ends at New Game return. The seed-123456 replay above also covers the
 later live sweeps and registration.
 
+###### Seed 7 campaign handoff before registration
+
+A windowed macOS 1.6.9 run continued seed 7 from New Game through seven
+menu sweeps before registration and two after it. The Player was still
+`NEWAGENT` with an empty inbox and assignment list when the first live
+sweep ran. Act 1 scene 2 was already due. The last callback of that
+sweep entered `0x10011c200`, saved both inquiry roles and drew one hour
+at `0x10011cae2` on draw 88,740. It queued scene 3 four days and nine
+hours after dispatch. The phase and both role slots remained populated
+through the registration callback at `0x100013df0`. Registration used
+draw 94,016 and delivered one message and one assignment. Ghidra revision
+`1792887617858:2b0e7620:3`.
+
+The continuous standalone replay retained the macOS adapters, captured
+warm-up dates and one-pass scheduler. It accounted for three HUD draws
+and two map gaps of 951 and 1,257 draws. All 31 warm-up sweeps and nine
+live sweeps matched at admission, scheduler entry and scheduler return.
+All 202 callbacks matched by kind, order, deadline and draw span.
+The standalone first live sweep ran one game second earlier. The scene 3
+successor matched by delay. All other queued deadlines matched as stored.
+
+The standalone cutover reached phase `(1, 2)` and retained both role
+references through registration and the first save. The diagnostic
+replayed the Player bank cursor and registration draw as 439,269 plus
+59,127, yielding account 498,396 with a 3,000-credit balance and loan.
+Gateway selection, publication and a fresh decode retained the complete
+standalone world at draw 96,830. The comparison checks phase and role
+presence on both sides. It uses the standalone role ordering and checks
+account arithmetic from the recorded native draws.
+
 ###### Social Security record order across builds
 
 The six captures each supplied the five native draws for the first 80

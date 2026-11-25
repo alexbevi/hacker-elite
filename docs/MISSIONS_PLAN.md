@@ -95,6 +95,9 @@ and [financial missions](evidence/financial-missions.md).
   The [independent seeds](evidence/session-start-date.md#replaying-independent-retail-seeds-through-startup)
   match construction through the initial board in six runs and all 162
   warm-up callbacks in the seed-7 run using its captured calendar.
+  A [continuous seed-7 replay](evidence/session-start-date.md#seed-7-campaign-handoff-before-registration)
+  adds nine live sweeps and carries Act 1 scene 2 through registration
+  and first-save reopen at draw 96,830.
   On the same six draw streams, the [Social Security replay](evidence/session-start-date.md#social-security-record-order-across-builds)
   accounts for the changed record fields and checks that both mission filters
   retain the order of the eligible people.
