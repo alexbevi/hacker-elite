@@ -3061,10 +3061,25 @@ reload retained the assigned node and page. The native dial callback
   physical computer. The File Server row lookup (`0x1000580c0`) returned
   six files and one free-space row from that computer's file bank.
 
-This verifies entry dispatch with an explicitly assigned page. The checks
-ran before drawing a frame. Resuming the debugger-driven setup reached a
-HUD update that dereferenced a null pointer. The stock node's entry,
-permissions and screen transitions still require a playable native instance.
+The initial dispatch probe stopped at a null dereference in the HUD
+update when it resumed after these checks.
+
+##### macOS File Server controls after reload
+
+A fresh windowed process on the same macOS revision loaded a private
+copy of the staged save through `0x100002020`. It ran 12 app frame updates
+after each stage before the next debugger action. The native Dial and
+Connect callbacks took the Player from the router to the assigned Files
+page as Guest at security level 10. The first file row reached the native
+draw callback at `0x1000584e0`.
+
+Invoking the registered row callback at `0x100057da0` with its widget
+appended matching file-access entries to the physical LAN's two log
+banks. The Files page stayed open. The registered Close callback at
+`0x100057c10` opened page 15, the return ID saved in the borrowed Files
+page. The active LAN node was still 14 after the transition.
+The stock kind-7 entry, permissions and return path still need evidence
+from an unstaged retail layout.
 
 #### LAN modem dial-up
 

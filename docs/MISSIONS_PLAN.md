@@ -12,8 +12,9 @@ and [financial missions](evidence/financial-missions.md).
   The [macOS inquiry handoff](evidence/ordinary-missions.md#macos-inquiry-handoff)
   follows the selected roles and scene 3 deadline through a retail reload.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
-- Recover the remaining LAN nodes and guarded access. Kind 7 needs evidence
-  from a playable native File Server.
+- Recover the remaining LAN nodes and guarded access. A staged kind-7
+  node has running File Server controls. Its stock entry, permissions
+  and return path still need evidence from an unstaged retail layout.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the Linux
@@ -249,8 +250,9 @@ found no kind-7 node in three retail checkpoints. Synthetic kind-7 entries
 preserved their supplied screen IDs through native reload. The
 [staged dispatch check](evidence/ordinary-missions.md#macos-file-server-dispatch-on-a-staged-kind-7-node)
 opened an assigned File Server page as Guest using the physical LAN's file
-bank. The stock entry, screen transitions and permissions still need a
-playable native instance.
+bank. The [windowed control check](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
+reloaded that node, drew its file row, checked the paired access logs
+and followed the borrowed page's Close destination.
 The bundled 1.31 Linux demo calls the same set of typed constructors.
 [Captured dial-up numbers](content/authentication.md#lan-dial-up-entry) enter
 at the modem and save its discovery. Authored fields shorter than three bytes
