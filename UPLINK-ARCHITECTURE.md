@@ -111,6 +111,8 @@ The [campaign opening](docs/content/sessions.md#opening-campaign-state) maps the
 initial Revelation version and scheduler deadline to saved session data.
 [Campaign infection attempts](docs/evidence/ordinary-missions.md#campaign-infection-attempts)
 cover clean-target resistance, the saved counter and the selected outbreak callback.
+[Paired Act 2 launches](docs/evidence/ordinary-missions.md#paired-act-2-launches)
+count both attempts, with a second report when an intervening sweep clears the infection.
 [Console program entry](docs/evidence/ordinary-missions.md#console-program-entry)
 maps the delayed executable, infection launch, primary-location disconnect
 check, version-dependent disinfection and tracer installation.

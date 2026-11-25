@@ -923,6 +923,34 @@ retaining the date when recovery cleared the version. The current
 retains the date at that boundary. Both record a new date at the next
 launch.
 
+##### Paired Act 2 launches
+
+The [reopened repeat-closure save](#repeated-inquiry-home-closure) supplied
+two Act 2 scene 2 deadlines seven hours apart. A windowed macOS 1.6.9 run
+dispatching through `0x1001427f0` launched against clean Arunmor Internal
+Services after the first deadline, published the first report and saved
+one Act 3 scene 1 successor. The native security sweep restored the
+stopped target before the second deadline. The second launch remained
+queued at equality. One second later it stopped the target again, used the
+new infection date and published the second report. The first Act 3
+successor had already dispatched by then.
+
+In a second branch the probe staged a running Revelation 1.0 target with
+the first infection date after recovery. The second launch preserved that
+target and the first report. The first Act 3 successor was still queued.
+In both branches the second launch raised the attempt total to two, set
+Faith back to 0.2 and added its own Act 3 scene 1 deadline. Native reopen
+retained the target, reports and remaining successors. The native launch
+handlers are Linux `0x0814ded0` and macOS `0x10011f400`, revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A synthetic standalone world replayed both pairs through
+`GameSession::prepareWorldUpdate` with the captured launch deadlines and
+each launch's captured hour draw. It matched the exact-date gate,
+intervening recovery, bulletin counts and order, infection dates and
+successors. The replay retained the earlier successor when it was still
+pending and checked both save and reopen boundaries.
+
 ### Act 3 findings bulletin
 
 In Linux revision `1792877132011:57ded7a6:8`, `PlotGenerator::Run_Act3Scene3`

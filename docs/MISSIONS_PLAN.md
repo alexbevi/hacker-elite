@@ -398,7 +398,10 @@ checks both replacements, ARC offers and launch deadlines through reopen.
 counts the unsigned-player launch at Arunmor, sets Faith 0.2 and schedules
 the first Act 3 deadline. The [launch comparison](evidence/ordinary-missions.md#act-2-launch-and-prior-recovery)
 checks the running-infection and faction gates and follows a stopped
-target through the earlier security sweep and relaunch.
+target through the earlier security sweep and relaunch. The
+[paired launch comparison](evidence/ordinary-missions.md#paired-act-2-launches)
+follows both saved deadlines from repeated home closure. It checks the
+report and successor after recovery and with a running positive infection.
 [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
 expires objective 5 and publishes the faction bulletin. The [tied deadline comparison](evidence/ordinary-missions.md#tied-act-3-expiry-deadlines)
 checks both dispatches, the retained completion mask and both successors
