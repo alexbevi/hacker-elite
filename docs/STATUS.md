@@ -278,8 +278,9 @@ and [test-selection policy](TESTING.md).
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
   before authentication. The Lua rule stores it in [pack-owned campaign state](content/sessions.md#pack-owned-campaign-state). [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
   replaces the lead's home with a public notice at the same address and
-  chooses which banks and records to discard. It raises Revelation to `1.0`,
-  selects ARC's mail from the saved facts and retains
+  chooses which banks and records to discard. It preserves the warning
+  cancellation for scenes 7 and 8 that dispatch after closure. It raises
+  Revelation to `1.0`, selects ARC's mail from the saved facts and retains
   the scene 2 deadline. The [Maiden Flight reply](content/mail.md#maiden-flight-contact-and-counteroffer)
   delivers the program, deposit, assignment and two-minute deadline for
   Arunmor's counteroffer. A missing target triggers the program, deposit and

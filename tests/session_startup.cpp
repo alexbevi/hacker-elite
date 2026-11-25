@@ -3919,7 +3919,8 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     for (const std::string_view branch : {"", "visit", "cancelled", "manifest"}) {
         auto candidate = world;
         candidate.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, branch.empty() ? 0 : 1);
-        if (branch == "cancelled" || branch == "manifest")
+        const bool warningCancelled = branch == "cancelled" || branch == "manifest";
+        if (warningCancelled)
             candidate.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
         if (branch != "manifest")
             require(candidate.gateway.files.erase(copiedManifest), "Cannot prepare the branch without the manifest");
@@ -3935,6 +3936,8 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         const auto schedule = dispatch(candidate);
         checkHome(candidate);
         checkMail(candidate, branch);
+        require(candidate.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled").has_value() == warningCancelled,
+                "Home closure did not preserve the cancellation independently of ARC's reply");
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{2, 2}}, &WorldEvent::plot);
         require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
                     candidate.randomSeed == random.state() && schedule.pendingPlots.empty() && next != schedule.events.end() &&
@@ -4102,6 +4105,35 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     game.save(storage, content);
     const auto closed = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(closed.state()->sameWorld(world), "The cancelled inquiry's closed home or reply changed on reopen");
+
+    auto late = *closed.state();
+    require(late.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled") == 1,
+            "The closed home's warning cancellation did not survive reopening");
+    const auto launch = campaignEvent(late, {2, 2});
+    auto schedule = std::move(*late.worldSchedule);
+    late.worldSchedule.reset();
+    SessionRandom random(late.randomSeed);
+    const auto reportDate = late.date + 3600 * (2 + random.draw(0, 11));
+    (void)runPlotScene(content, late, schedule, {1, 7}, {});
+    late.worldSchedule = std::move(schedule);
+    const auto report = campaignEvent(late, {1, 8});
+    require(late.plotPhase == PlotScene{1, 7} && late.randomSeed == random.state() && report.date == reportDate &&
+                late.messages == world.messages && late.links == links && late.codes == codes &&
+                late.personalMail == world.personalMail,
+            "A late warning after home closure delivered mail or skipped its successor");
+
+    late = decodeSessionRecord(encodeSessionRecord(late, content), world.profile, content);
+    late.date = report.date + 1;
+    const auto closureDate = late.date + 3 * 86400 + 3600 * random.draw(0, 11);
+    schedule = std::move(*late.worldSchedule);
+    late.worldSchedule.reset();
+    (void)schedule.detachDue(late.date);
+    (void)runPlotScene(content, late, schedule, {1, 8}, {});
+    late.worldSchedule = std::move(schedule);
+    require(late.plotPhase == PlotScene{1, 8} && late.randomSeed == random.state() &&
+                late.news == headlines && late.messages == world.messages &&
+                campaignEvent(late, {2, 1}).date == closureDate && campaignEvent(late, {2, 2}) == launch,
+            "A late cancelled bulletin after reopening changed the news or skipped its successor");
 }
 
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,

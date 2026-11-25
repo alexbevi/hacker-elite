@@ -494,6 +494,32 @@ campaign startup check replays the scene after reopening with that
 status. It verifies the second warning, the unchanged outbox and known
 grants, the independent hour draw and both deadlines through decoding.
 
+##### Warning cancellation after home closure
+
+Linux `PlotGenerator::PlayerCancelsMail` at `0x08143ee0` sets the
+cancellation byte at `+0x18d`. `Save` and `Load` at `0x08144340` and
+`0x081446f0` persist the byte independently of the outgoing mail controls.
+`Run_Act1Scene7` and `Run_Act1Scene8` at `0x0814bb70` and `0x08149e50`
+check it before delivery or publication. On macOS the setter is
+`0x100122a10`, the byte is at `+0x191`, and the scene handlers are at
+`0x10011e080` and `0x10011e640`. The home replacement in Act 2 scene 1
+at `0x10011e960` leaves that byte set. Revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+
+A windowed macOS 1.6.9 probe continued the cancelled branch of the tied
+warning case. The two early scene 8 events advanced the campaign to a
+home closure while the original scene 7 remained queued. The home had
+type 16 and no Mail Settings after closure. Reopening preserved the
+cancellation byte. The original deadline remained queued at equality and
+then dispatched without mail. The newly queued scene 8 ran after another
+reopen and produced no bulletin. The sampled successors were 12 hours
+after scene 7 and three days plus 5 hours after scene 8.
+
+The standalone base scene saves the cancellation in pack-owned state
+when it retires the outbox. The campaign startup check covers the
+cancelled and manifest recruitment branches and dispatches both late
+scenes against the reopened closed home.
+
 ### Maiden Flight contact
 
 In Linux revision `1792877132011:57ded7a6:15`,

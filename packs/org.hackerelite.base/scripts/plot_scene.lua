@@ -14,7 +14,12 @@ local inquiry_password = "relayarchive"
 local warning_row = 2
 local warning_recipient = "all-agents@Uplink.net"
 local inquiry_file = "r7-manifest.dat"
+local warning_cancelled_key = "inquiry-warning-cancelled"
+
 local function inquiry_warning()
+    if host.campaign_state_get(warning_cancelled_key, 0) == 1 then
+        return "", "cancelled"
+    end
     local address = host.personal_mail_address(warning_row, warning_recipient)
     return address, host.personal_mail_state(address, warning_row)
 end
@@ -155,6 +160,9 @@ local function close_inquiry(date)
             inquiry .. "closed-subtitle", inquiry .. "closed-body") then
         inquiry_unavailable()
         return
+    end
+    if warning == "cancelled" then
+        host.campaign_state_set(warning_cancelled_key, 1)
     end
     host.set_campaign_program_version("revelation", 1.0)
     local branch, subject_agent = nil, 0

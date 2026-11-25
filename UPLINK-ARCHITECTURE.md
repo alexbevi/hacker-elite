@@ -186,6 +186,8 @@ maps the password, Files and Mail Settings pages to the shared controllers.
 maps View, Cancel and scheduled delivery to saved per-message outcomes
 and the shared notice path. [Tied warning events](docs/evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
 retain separate notices and deadlines when the warning is uncancelled.
+[Late warning events](docs/evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
+use the saved cancellation after the lead's outbox is retired.
 
 [Central-mainframe access](docs/evidence/ordinary-missions.md#central-mainframe-access)
 maps its password/voice parent, private route and file/log/console menu to the

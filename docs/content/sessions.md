@@ -1084,6 +1084,12 @@ unavailable home takes the inquiry notice branch before the version change
 and successor draw. Success schedules Act 2 scene 2 at the current date
 plus seven days and a drawn hour from 0 through 11.
 
+When closure discards a cancelled warning row, the base scene saves
+`inquiry-warning-cancelled = 1` in pack-owned campaign state. A queued
+scene 7 or 8 can still suppress the warning or bulletin after reopening
+and schedule its own successor. Older saves with an already-closed home
+and no cancellation record supply no cancellation to these scenes.
+
 Body 122 saves the `site_notice` title, subtitle and body on the computer.
 The [notice view](authentication.md#closed-campaign-site) uses these saved
 catalog references when the same address is already open or dialed again.

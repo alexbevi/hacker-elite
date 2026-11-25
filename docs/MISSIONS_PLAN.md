@@ -383,6 +383,9 @@ uncancelled warning and saves the transition into Act 2. The
 checks the saved cancellation, warning grants, bulletin and the home closure.
 The [tied warning comparison](evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
 checks repeat delivery and both successor deadlines with the home in place.
+The [late warning comparison](evidence/ordinary-missions.md#warning-cancellation-after-home-closure)
+checks that a saved cancellation suppresses both late scenes' publications
+after home closure and preserves their successor deadlines.
 The [campaign visit
 rule](content/sessions.md#campaign-site-visits) records the admitted ARC dial
 used in [Act 2's opening](content/sessions.md#closing-the-inquiry-home).
