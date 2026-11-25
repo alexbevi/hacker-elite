@@ -5523,6 +5523,33 @@ Reopening the 30 Gq settlement retained the bank, payment, and both saved
 deadlines. At the exact deadline, scene 6 stayed queued.
 `0x100120ae0` published one type-0 mainframe bulletin one second later.
 
+#### Infiltration claim before board acceptance
+
+A separate macOS 1.6.9 probe set the faction to unaligned in a private
+Act 4 save and dispatched the scheduled scenes through the Infiltration
+offer at `0x100120790`. The debugger copied three readable 10 Gq fragments
+to Arunmor's File Server and submitted the matching reply through
+`0x100124ca0`. The checker at `0x100125570` sent one confirmation, raised
+Faith by 1.0, set the resolution byte and queued scene 6. The board offer,
+its expiry, the delivery bank, the balance and both ratings stayed as
+saved. Objective 3 remained incomplete. Repeating the reply had no effect.
+
+The offer and both deadlines survived reload. After the first bulletin,
+the scheduler kept the offer at the exact expiry date. One second later
+`0x100121580` removed the offer through `0x1001230f0`, added 2.0 to the
+current Faith version and queued scene 6 again. The expiry checks for
+board removal independently of the resolution byte. Linux `0x08146010`
+has the same gate. Reopening retained the second deadline and the Faith
+increase with objective 3 still incomplete. Ghidra revisions
+`1792887617858:2b0e7620:81` and `1792877132011:57ded7a6:28`. The macOS
+probe ran in a 923 × 717 window and used debugger-driven mail and timing.
+
+`campaign-startup-contract` checks the bundled reply against a reopened
+board offer with a synthetic 30 Gq delivery. It checks the confirmation,
+unchanged award state, the exact bulletin draw and a repeated claim.
+The expiry check reopens that resolved offer and isolates scene 15 to
+verify removal, the second Faith gain and the new bulletin deadline.
+
 <a id="shiny-hammer-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene9`
 `0x0814a3e0` sends faction -1 to `GenerateMission_ShinyHammer`

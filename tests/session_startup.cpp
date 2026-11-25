@@ -1613,9 +1613,6 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
 void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
-    verifyArunmorExpiry(content, world, 3, 15, 6, "infiltration-resolved", 2.0f, true);
-    assignMissionOffer(content, world, mission.id, std::nullopt, {});
-    verifyArunmorExpiry(content, world, 3, 15, 6, "infiltration-resolved", 2.0f, false);
     const auto expiry = campaignEvent(world, {4, 15});
     const auto &delivery = mission.links[1];
     const SessionDraft claim{mission.contact, "Research delivery", formatSessionText(content, "en", mission.description), {}};
@@ -1627,6 +1624,32 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
             message.body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"units", units}};
     };
 
+    auto boardClaim = world;
+    for (int part = 0; part < 3; ++part)
+        require(bank(boardClaim).insert({"ARC-REVELATION " + std::to_string(part) + ".dat", 1, 10}).has_value(),
+                "Could not stage a Revelation delivery for the board offer");
+    const auto deliveryBeforeClaim = bank(boardClaim);
+    SessionRandom boardRandom(world.randomSeed);
+    const auto boardBulletin = world.date + 3600 * (2 + boardRandom.draw(0, 5));
+    require(runPlotReply(content, boardClaim, claim.to, claim).handled &&
+                boardClaim.missionBoard == world.missionBoard && boardClaim.missions == world.missions &&
+                boardClaim.account == world.account && boardClaim.progress == world.progress &&
+                boardClaim.mail->uplinkScore == world.mail->uplinkScore &&
+                boardClaim.mail->neuromancerScore == world.mail->neuromancerScore &&
+                bank(boardClaim) == deliveryBeforeClaim && boardClaim.messages.size() == world.messages.size() + 1 &&
+                confirmed(boardClaim.messages.back(), 30) &&
+                boardClaim.campaignState.get(baseCampaignOwner, "infiltration-resolved") == 1 &&
+                boardClaim.campaignProgramVersion("faith") == *world.campaignProgramVersion("faith") + 1.0f &&
+                boardClaim.randomSeed == boardRandom.state() && campaignEvent(boardClaim, {4, 6}).date == boardBulletin &&
+                campaignEvent(boardClaim, {4, 15}) == expiry,
+            "A research claim before acceptance lost its separate progression or paid without an assignment");
+    auto repeatClaim = boardClaim;
+    require(runPlotReply(content, repeatClaim, claim.to, claim).handled && repeatClaim.sameWorld(boardClaim),
+            "A repeated research claim advanced the unaccepted offer");
+    verifyArunmorExpiry(content, boardClaim, 3, 15, 6, "infiltration-resolved", 2.0f, true);
+
+    assignMissionOffer(content, world, mission.id, std::nullopt, {});
+    verifyArunmorExpiry(content, world, 3, 15, 6, "infiltration-resolved", 2.0f, false);
     auto rejected = world;
     require(bank(rejected).insert({"ARC-REVELATION 0.dat", 1, 10, 5}).has_value(), "Could not stage encrypted research");
     const auto retry = [&](SessionState &candidate, std::string_view subject) {

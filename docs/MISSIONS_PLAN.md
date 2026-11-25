@@ -522,6 +522,9 @@ readable deliveries. Scene 15 expires an unaccepted offer. Both paths can
 queue the scene 6 bulletin. The [windowed retail Infiltration check](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
 covers direct issue, encrypted-only retry, the 29 and 30 Gq settlement
 boundary and the bulletin after reopening. The
+[claim before acceptance](evidence/ordinary-missions.md#infiltration-claim-before-board-acceptance)
+checks that delivery leaves the offer in place and expiry can raise Faith
+again without paying an award. The
 [repeated offer check](evidence/ordinary-missions.md#repeated-leader-and-infiltration-offers)
 follows the unaligned campaign from the tied Tracer save through separate
 accounts, deposits, deadlines and expiries for Leader and Infiltration.
