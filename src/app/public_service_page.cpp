@@ -999,6 +999,7 @@ struct PublicServicePage::State {
         if (reset) {
             if (!session.resetLanPath()) return;
             lan->reset();
+            lan->open = true;
         } else {
             if (!lan->canConnect()) return;
             const auto afterSelection = std::ranges::find(lan->path | std::views::reverse, lan->selected).base();
@@ -1024,7 +1025,6 @@ struct PublicServicePage::State {
         if (modemPasswordPending()) {
             request = PublicServiceRequest::LanNodePassword;
         } else if (lan->parked) {
-            lan->open = false;
             request = PublicServiceRequest::LanResume;
         }
         syncLanPage();

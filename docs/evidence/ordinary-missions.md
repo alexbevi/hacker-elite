@@ -2914,6 +2914,17 @@ staged step usable until it is removed. The lock journey closes a staged
 lock, enters it with Guest authority, removes it with Back and confirms it
 blocks a new extension. The closed flag survives reopening.
 
+Linux Reset at `0x08076400` runs `LanMonitor::BeginAttack`, opens the
+entry node's saved page, then closes and reopens local screen 17. The
+macOS button registration at `0x100032b60` binds Reset to `0x100031b90`,
+which calls `0x1000e8840` to reset the attack, `0x10006c720` to open the
+entry page and `0x100033480` to reopen screen 17. Ghidra revisions
+`1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:81`.
+`PublicServicePage` keeps LAN View open while Desktop retires a parked
+remote page. The main-server check resets from a live password challenge
+and verifies that the entry hop and LAN View are visible and the previous
+field and its Password Breaker target are retired.
+
 ##### Back at the LAN entry
 
 Linux `LanInterface::BackDraw` at `0x080761c0` draws Back and Reset only

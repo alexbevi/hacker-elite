@@ -1028,7 +1028,8 @@ stays in place. Navigation selection requires level 2. A known node extends the 
 only over a fully discovered link from its tail. Connect opens the selected
 in-path node and truncates the staged path after it. Back retracts the last
 hop and selects the new tail. Back and Reset are hidden when the path has
-only its entry node. Reset opens the entry page again. Hub entry starts the same
+only its entry node. Reset reopens LAN View over the entry page, including
+when the previous page was a password challenge. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing
 physical connection. Disconnect discards the current path. The catalog text
 uses the router prefix under `.hub` and `.view`.

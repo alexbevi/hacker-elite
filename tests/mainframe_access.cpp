@@ -753,6 +753,9 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     t.click("lan_cancel");
     require(game.currentLanNode()->id == 3 && game.lanConnectionEpoch() == physical &&
             !t.desktop.buttons().contains(oldField) && !game.remoteIdentity(), "Leaving the node retained its PasswordScreen");
+    require(t.button("lan_title")->bounds.w > 0 && std::ranges::equal(game.lanPath(), std::array{3u}),
+            "Reset from the password page did not reopen LAN View at the entry");
+    t.click("lan_title");
     t.frames(6);
     require(!game.passwordBreaker(breaker), "Leaving the node retained its Password Breaker target");
     enter(false);
