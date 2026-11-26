@@ -3051,6 +3051,37 @@ This compares the computer log state at first save for those two adapted
 openings, including NPC routes, background file-access records, the
 opening Player connection and disconnect, and visible relay replacements.
 
+###### Comparing saved computer security and hack counters
+
+The pinned Linux x86 `Computer::Save` at `0x0810a340` writes the trace
+parameters, three hack counters, targetable, externally open and running
+flags, Revelation version and date. It delegates the ordered device array
+to `Security::Save` at `0x0811e190`. Each `SecuritySystem::Save` at
+`0x0811f760` writes the type, level, enabled and bypassed fields. Ghidra
+revision `1792877132011:0c9fe5fc:3`. The macOS 1.6.9 computer
+serializer at `0x1000dabc0` writes the same values and calls the
+device-bank serializer at `0x1000f0280`.
+
+A probe reopened both controlled macOS first saves in a 1024 × 796 window
+and compared the resulting computer state with the checksummed standalone
+[board and news replay saves](#comparing-the-saved-board-and-news-rows).
+The computer type, trace speed and action, targetable, externally open and
+running flags, and all three hack counters matched by computer address.
+The installed device types, levels, order and enabled states matched.
+
+| Opening seed | Computers | Installed devices | Computers with nonzero hack counters |
+| ---: | ---: | ---: | ---: |
+| 7 | 395 | 340 | 17 |
+| 123456 | 396 | 343 | 11 |
+
+Every device was enabled and no retail device was bypassed. All computers
+were running with Revelation version zero. Retail stored the default
+infection date on every computer, and the corresponding standalone records
+had no infection date. The retail field snapshots were identical after a
+second save and reload. This comparison covers the computer state at the end
+of the two adapted openings. The [disabled-device probe](#comparing-callback-effects-through-the-first-save)
+covers device changes during a security sweep.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
