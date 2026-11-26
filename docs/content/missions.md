@@ -968,10 +968,11 @@ The breach callback carries the visible triggering AccessLog, including its owne
 and occurrence date. hack_recent observes this target's current recent counter;
 hack_date formats the occurrence date through calendar.long in the selected English
 catalog. It does not substitute the later sweep date. hack_news declares at most
-one type-1 entry with the current world date, target address and empty second data
-field. Known history and room within its 4096 entries are required. Arguments
-target headline or details, with the existing distinct-name and bounded-text
-checks. Final world validation checks authorized IDs, formatting and text lengths.
+one type-1 entry with the current world date and target address. Runtime v475
+stores a single space as the second data field for new entries. Saved entries
+keep their original value. Known history and room within its 4096 entries are
+required. Arguments target headline or details and must have distinct names and
+bounded text. Final world validation checks authorized IDs, formatting and text lengths.
 The news entry is prepended without sorting or changing existing entries.
 
 Lua selects exact native social/academic/criminal names before the TYPE-8 bank

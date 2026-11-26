@@ -72,7 +72,7 @@ def expected(case, value, coverage):
     assert value["published"] and value["count"] == 3
     news = value["news"]
     assert news["date"] == value["date"] and news["type"] == 1
-    assert news["data1"] == "10.20.30.41" and news["data2"] == ""
+    assert news["data1"] == "10.20.30.41" and news["data2"] == " "
     headline = GROUPS[case["name"]][count - 1]
     if choices:
         headline = headline[choices[0]]

@@ -676,7 +676,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 require(hacked, "Breach news requires a computer breach");
                 const auto &target = incidentComputer(a[0]);
                 require(!news && candidate.news && candidate.news->size() < 4096, "Breach news history is unavailable or full");
-                news = SessionNews{candidate.date, 1, target.address, {}, text(a[1]), SessionNewsText{text(a[2])}};
+                news = SessionNews{candidate.date, 1, target.address, " ", text(a[1]), SessionNewsText{text(a[2])}};
                 return {};
             }});
         domain.push_back({"hack_news_argument", std::vector(3, ScriptKind::String), ScriptKind::Nil,

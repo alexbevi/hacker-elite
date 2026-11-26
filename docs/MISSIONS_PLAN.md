@@ -440,8 +440,10 @@ and [financial missions](evidence/financial-missions.md).
   type-8 bank. The [repeated breach check](evidence/session-start-date.md#confirmed-breaches-with-a-repeated-investigation-target)
   verifies paired-log consumption, the action-8 gate, the NPC chance
   boundary and the saved offer and temporary account. A duplicate
-  still draws its NPC chance. Remaining per-object callback effects still
-  require comparison.
+  still draws its NPC chance. The bank comparison verifies incident dates,
+  news ordering and the stored second metadata field across reopen.
+  [Bank breach news](evidence/access-log-tracing.md#bank-breach-news-across-a-retail-reload)
+  Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

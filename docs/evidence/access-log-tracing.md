@@ -743,9 +743,11 @@ world date. Date::GetLongString at 0x08121a00 formats hour:minute.second, day,
 English month and year. The stream order at 0x08142a80..0x08142b70 is first,
 second, occurrence sentence, third, fourth, then an empty final stream, separated
 by two newlines. Absent paragraphs keep their separators. Text retains native
-spelling and spacing. News receives type 1, the target address and no second
-metadata value. CompanyUplink::CreateNews at 0x08103730 supplies the current date
-when unset and prepends the entry, including for equal dates.
+spelling and spacing. The caller supplies type 1, the target address and a null
+second argument. `News::SetData` at `0x08106620` stores a single space for
+that null field in Linux x86 Ghidra revision `1792877132011:0c9fe5fc:3`.
+CompanyUplink::CreateNews at 0x08103730 supplies the current date when unset
+and prepends the entry, including for equal dates.
 
 The standalone keeps these game choices in missions.generate under
 mission-generation-v12. C++ carries the actual visible incident through the
@@ -761,11 +763,28 @@ Body 46 is unchanged; runtime v213 records the added host surface.
 [Independent news vectors](../../tests/computer_hacked_news.py) cover category
 precedence, count branches, wrapped counters, all draw values, occurrence dates,
 pre-chance RNG order, unknown/full history, retained entry order and save round
-trips. [Live breach checks](../../tests/trace_breach.py) cover default/custom
+trips, including preservation of an earlier type-1 item with an empty field.
+[Live breach checks](../../tests/trace_breach.py) cover default/custom
 selection, stale/duplicate/failed publication, invalid news arguments, logging
-equality and fresh-process continuation. No native executable run or news-screen
-UI parity is established. The news UI remains unavailable; ALL-file completion
-news is covered by [theft](all-file-theft.md) and [deletion](file-deleter.md).
+equality and fresh-process continuation. ALL-file completion news has separate
+[theft](all-file-theft.md) and [deletion](file-deleter.md) evidence.
+
+#### Bank breach news across a retail reload
+
+A windowed macOS 1.6.9 probe staged four suspicion-2 NPC logs in a
+running bank with its recent count set to zero and trace action set to 8.
+The log dates differed, with one hour between incidents. The per-computer
+check at `0x1000d9f20` processed all four pairs and incremented both
+counters four times. The first three incidents drew only their investigation
+rolls. The fourth drew three news choices before its investigation roll.
+All four rolls declined, leaving the board intact.
+
+Four type-1 stories appeared at the front of the list in reverse incident
+order. Each carried the sweep date, the bank address, one space in the
+second field and the date of its own incident in the body. Another save and
+reopen retained the rows and the processed log pairs. Rechecking the bank
+published no further stories. The probe supplied the logs and seed, called
+the computer's check directly and read the saved rows.
 
 ## Investigator selection and scheduling
 

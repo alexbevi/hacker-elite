@@ -181,7 +181,7 @@ void newsVectors(const ContentSet &content, const fs::path &root) {
         host.recentHacks.recent=test.at("recent").get<std::int32_t>();
         if(test.value("unknown",false))state.news.reset();
         else {
-            state.news=std::vector<SessionNews>{{state.date,17,"old-data","","Earlier",{}},
+            state.news=std::vector<SessionNews>{{state.date,1,"10.20.30.41","","Earlier",{}},
                 {state.date,18,"older-data","","Older",SessionNewsText{std::string{}}}};
             if(test.value("full",false))state.news->resize(4096,state.news->front());
         }

@@ -804,7 +804,7 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
             "Breach candidate lost selected news");
         if(!declined) {
             const auto &news=phase2.state().news->front();
-            require(news.date==state.date&&news.type==1&&news.data1==Test::companyInternal&&news.data2.empty()&&
+            require(news.date==state.date&&news.type==1&&news.data1==Test::companyInternal&&news.data2==" "&&
                 formatSessionText(selected,"en",std::get<SessionText>(news.headline))==
                     (custom?"Academic records hacked again":"Government run academic database hacked"),
                 "Breach news lost its selected text or canonical metadata");
