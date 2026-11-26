@@ -396,7 +396,8 @@ and [test-selection policy](TESTING.md).
   [Remote Faith](evidence/ordinary-missions.md#remote-faith-results) reports
   the resulting infection state in Console.
   [GrandTour](content/sessions.md#grandtour-victory) queues ARC's victory
-  after a qualifying infection and saves its objective award and terminal report.
+  after a qualifying infection. Each due victory can settle one issued
+  assignment. The terminal save retains the settlements and report.
   [Status](content/sessions.md#completed-missions-in-status) lists completed
   campaign missions when opened.
   ARC defeat and GrandTour show distinct narratives on the

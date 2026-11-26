@@ -322,9 +322,21 @@ Runtime v465 adds `special-assignment-contact-v1` for `plot-scene-v41` and
 `plot-recovery-v6`. The opted-in callback can call
 `special_assignment_contact(number) -> string` to read the saved contact of
 the first matching assignment. It returns an empty string when the objective
-is absent or already complete. The base GrandTour scene and CounterAttack
-recovery use the same contact comparison as the campaign mail rule. The query
-uses existing assignment data and adds no save fields.
+is absent or already complete. CounterAttack recovery uses the same contact
+comparison as the campaign mail rule. The query uses existing assignment data
+and adds no save fields.
+
+Runtime v479 adds `plot-scene-repeatable-award-v1` for `plot-scene-v41`.
+It replaces `complete_special` with
+`complete_repeatable_special(number, against, receipt_key) -> boolean`.
+With `special-assignment-contact-v1`, it also replaces
+`special_assignment_contact` with
+`repeatable_special_assignment_contact(number) -> string`. Both hosts use
+the first matching assignment even if completion is already recorded. The
+contact query returns an empty string and settlement returns false when no
+assignment remains. Each victory callback can settle one issued GrandTour
+assignment using its own terms. The callbacks share the terminal save
+transaction.
 
 `plot-scene-v25` inherits version 24 and adds
 `special_assigned(number: integer) -> boolean`. It reads the Player's current
@@ -1108,16 +1120,18 @@ state. Each eligible append queues its own deadline. The observer checks
 the count regardless of faction and consumes no RNG. The release flag
 persists as soon as the outbreak update publishes.
 
-Scene 7 sets the same flag and settles objective 9 with its saved award
-and ARC scoring. It records the victory using the `ARC` code prefix before
-capturing the terminal report with the settlement included. When multiple
-queued copies run, the first settles the assigned objective. The checked
-terminal save retains the victory and frozen report.
+Scene 7 sets the same flag and settles the first assigned objective 9
+using its saved award and contact. Each queued copy in the due batch can
+settle one assignment even after an earlier copy records completion. A
+copy without an assignment leaves the account and ratings alone. Scene 7
+records the victory using the `ARC` code prefix. The checked terminal save
+retains the victory, all settlements and the frozen report.
 
 Each new deadline starts the [Revelation release task](tasks.md#revelation-release)
 when its insertion publishes. The terminal scene opens the
 [campaign interstitial](#selected-campaign-endings).
 [Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
+[Tied victories with two assignments](../evidence/ordinary-missions.md#tied-victories-with-two-grandtour-assignments)
 
 ### Revelation investigation reports
 

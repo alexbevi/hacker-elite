@@ -411,6 +411,7 @@ struct PlotHosts {
     bool offlineDeliveryServer = false;
     bool sceneLaunchPreparation = false;
     bool repeatablePlayerAssignment = false;
+    bool sceneRepeatableSettlement = false;
     bool sceneFaithDispatch = false;
     bool calendarDate = false;
     bool campaignContact = false;
@@ -1153,8 +1154,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return specialAssignment(value, false);
         };
         if (capabilities.readSettlementContact || (capabilities.deliveryClaim && capabilities.deferredReply)) {
-            hosts.push_back({"special_assignment_contact", {Integer}, String,
-                    [specialAssignment, includeCompleted = capabilities.completedSpecialWithdrawal](auto args) -> ScriptValue {
+            const auto *name = capabilities.sceneRepeatableSettlement ? "repeatable_special_assignment_contact" : "special_assignment_contact";
+            const bool includeCompleted = capabilities.sceneRepeatableSettlement || capabilities.completedSpecialWithdrawal;
+            hosts.push_back({name, {Integer}, String,
+                    [specialAssignment, includeCompleted](auto args) -> ScriptValue {
                         const auto *assignment = specialAssignment(args[0], includeCompleted);
                         return assignment ? assignment->contact : std::string{};
                     }});
@@ -1208,8 +1211,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             settleSpecial(*assignment, {assignment->payment, difficulty, moralScore}, args[2]);
             return true;
         };
-        hosts.push_back({"complete_special", {Integer, Boolean, String}, Boolean,
-                [completeSpecial](auto args) -> ScriptValue { return completeSpecial(args, false); }});
+        const bool repeatableSettlement = capabilities.sceneRepeatableSettlement;
+        hosts.push_back({repeatableSettlement ? "complete_repeatable_special" : "complete_special", {Integer, Boolean, String}, Boolean,
+                [completeSpecial, repeatableSettlement](auto args) -> ScriptValue { return completeSpecial(args, repeatableSettlement); }});
         if (capabilities.repeatableSpecialAssignments) {
             hosts.push_back({"complete_repeatable_special", {Integer, Boolean, String}, Boolean,
                     [completeSpecial](auto args) -> ScriptValue { return completeSpecial(args, true); }});
@@ -2584,6 +2588,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .offlineDeliveryServer = selected.requirements.contains("plot-scene-offline-delivery-v1"),
                     .sceneLaunchPreparation = sceneLaunchPreparation,
                     .repeatablePlayerAssignment = selected.requirements.contains("repeatable-special-v1"),
+                    .sceneRepeatableSettlement = selected.requirements.contains("plot-scene-repeatable-award-v1"),
                     .sceneFaithDispatch = sceneFaithDispatch,
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));

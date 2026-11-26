@@ -17,6 +17,9 @@ and [financial missions](evidence/financial-missions.md).
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)
   verifies the saved reason and GrandTour settlement in both deadline orders.
+  The [paired victory check](evidence/ordinary-missions.md#tied-victories-with-two-grandtour-assignments)
+  verifies that a second issued assignment pays after the first callback sets
+  the completion bit.
   The [unaligned release check](evidence/ordinary-missions.md#revelation-release-without-a-grandtour-assignment)
   follows the twentieth infection to the saved ending without a GrandTour award.
   [Paired Arunmor launches](evidence/ordinary-missions.md#paired-arunmor-launches)

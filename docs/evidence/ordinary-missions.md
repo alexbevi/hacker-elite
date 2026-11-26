@@ -7417,6 +7417,26 @@ and the `ARC` win prefix. The retail probe used debugger-driven infection
 and timing. The standalone Console fixture above covers the player-operated
 route.
 
+##### Tied victories with two GrandTour assignments
+
+Linux `Run_Act5Scene7` at `0x08150370` and macOS at `0x100122670` call
+their settlement helpers at `0x0814e6d0` and `0x100122a20`. The helper
+finds the first matching assignment and pays its saved terms. It sets
+the objective bit after removing the assignment. A later call can settle
+another assignment with the bit already set. Ghidra revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 check issued two assignments through scene 2,
+staged three tied victory callbacks and saved before dispatch. On reopen,
+the native scheduler left all three pending at equality. One second
+later it consumed the batch, removed both assignments and credited
+100,000 in total. The third callback had no assignment to pay. Reopening
+the terminal save retained the ending reason and the ARC victory marker.
+
+The standalone `seizure-ending-contract` checks payment, both scores,
+assignment removal, consumption of the three callbacks and the reopened
+terminal report. Its scene uses the repeatable settlement hosts.
+
 #### Revelation release without a GrandTour assignment
 
 In Linux revision `1792877132011:57ded7a6:28`, `Infected` (`0x081451b0`)

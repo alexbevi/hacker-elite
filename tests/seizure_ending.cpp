@@ -217,7 +217,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     enum class LiveEnding {
         Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
-        DefeatThenVictory, VictoryThenDefeat
+        DefeatThenVictory, VictoryThenDefeat, PairedVictory
     };
     struct EndingCase { LiveEnding ending; const char *agent; };
     constexpr EndingCase endings[]{
@@ -229,6 +229,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         {LiveEnding::ReleaseBeforeDeadline, "ReleaseAgent"},
         {LiveEnding::DefeatThenVictory, "DefeatThenVictory"},
         {LiveEnding::VictoryThenDefeat, "VictoryThenDefeat"},
+        {LiveEnding::PairedVictory, "PairedVictory"},
     };
     for (const auto &[ending, agent] : endings) {
         const bool robbery = ending == LiveEnding::Robbery;
@@ -236,7 +237,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const bool releaseBeforeDeadline = ending == LiveEnding::ReleaseBeforeDeadline;
         const bool arcDefeat = ending == LiveEnding::ArcDefeat || releaseBeforeDeadline;
         const bool tied = ending == LiveEnding::DefeatThenVictory || ending == LiveEnding::VictoryThenDefeat;
-        const bool victoryLast = ending == LiveEnding::GrandTour || ending == LiveEnding::DefeatThenVictory;
+        const bool paired = ending == LiveEnding::PairedVictory;
+        const bool victoryLast = ending == LiveEnding::GrandTour || ending == LiveEnding::DefeatThenVictory || paired;
         const bool settlesGrandTour = victoryLast || ending == LiveEnding::VictoryThenDefeat;
         const bool campaign = custom || arcDefeat || settlesGrandTour;
         const auto select = [&](std::vector<fs::path> packs) {
@@ -265,6 +267,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         std::optional<PlotScene> terminalScene;
         std::optional<std::uint32_t> releaseDeadline;
         std::int64_t grandTourAward = 0;
+        std::int32_t grandTourDifficulty = 0;
         if (robbery) {
             auto &state=*seed.state();
             bool found=false;
@@ -286,11 +289,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             if (!custom) {
                 state.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
                 (void)runPlotScene(*shared->content, state, schedule, {5, 2}, source);
-                const auto assignment = std::ranges::find_if(state.missions, [](const auto &mission) {
-                    return mission.specialMission == 9;
-                });
-                require(assignment != state.missions.end(), "ARC launch did not issue GrandTour");
-                grandTourAward = assignment->payment;
+                if (paired) (void)runPlotScene(*shared->content, state, schedule, {5, 2}, source);
+                unsigned assignments = 0;
+                for (const auto &mission : state.missions) {
+                    if (mission.specialMission != 9) continue;
+                    ++assignments;
+                    grandTourAward += mission.payment;
+                    grandTourDifficulty += mission.difficulty;
+                }
+                require(assignments == (paired ? 2u : 1u), "ARC launch did not issue expected GrandTour assignments");
+                if (paired) state.mail->neuromancerScore = 100;
                 state.winningCodeMask = 0x78563412u;
             }
             terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, victoryLast ? 7u : 6u};
@@ -298,7 +306,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             if (tied)
                 schedule.insertPlotScene(state.date - 1, {5, victoryLast ? 6u : 7u});
             schedule.insertPlotScene(state.date - 1, *terminalScene);
-            if (tied || releaseBeforeDeadline)
+            if (paired) {
+                schedule.insertPlotScene(state.date - 1, *terminalScene);
+                schedule.insertPlotScene(state.date - 1, *terminalScene);
+            }
+            if (tied || releaseBeforeDeadline || paired)
                 state.campaignState.set(baseCampaignOwner, "revelation-released", 1);
             if (releaseBeforeDeadline) {
                 releaseDeadline = state.date + 9;
@@ -311,6 +323,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         const auto initialBalance = seed.state()->account.balance;
         const auto initialAwards = seed.state()->progress->legacySpecialMask();
+        const auto initialUplink = seed.state()->mail->uplinkScore;
         seed.save(*shared->sessions,*shared->content); seed.reset();
         const auto login=[&](Frontend &front) {
             require(front.login()->input.replace("userid_name",profile.registration.name) && front.login()->input.replace("userid_code","irrelevant"),"Login fields failed");
@@ -408,6 +421,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             }) && std::ranges::none_of(state.missions, [](const auto &mission) {
                                 return mission.specialMission == 9;
                             }), "The tied endings left a pending callback or assignment, or skipped the recovery gate");
+                }
+                if (paired) {
+                    const auto &state = stored->state;
+                    require(state.mail->uplinkScore == initialUplink + grandTourDifficulty &&
+                            state.mail->neuromancerScore == 100 - grandTourDifficulty &&
+                            std::ranges::none_of(state.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
+                            state.worldSchedule && std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
+                                return event.plot == PlotScene{5, 7};
+                            }),
+                            "Paired victories lost an award, assigned contact or due event");
                 }
                 const auto narrativeKey = (releaseBeforeDeadline || tied)
                     ? "org.hackerelite.base:plot.revelation-victory.ending" : reason;
