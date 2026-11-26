@@ -96,6 +96,17 @@ BTree<BankAccount*>::PutData `0x081098e0` compares decimal keys with strcmp,
 descending left for less-or-equal and right for greater. CreateBankAccount's
 earlier duplicate guard makes the financial account keys unique.
 
+The macOS 1.6.9 selector at `0x1000d8de0` uses the account tree rooted at
+BankComputer `+0x278`. Its converter at `0x100018280` visits the left
+subtree before the account and the right subtree after it. The resulting
+pool is in decimal-string key order. The save converter at `0x10000f540`
+also uses that order. On load, insertion at `0x10000b600` rebalances the
+tree through `0x10000fc00`. Ghidra revision `1792887617858:aebc3458:3`.
+The [reopened ledger comparison](session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
+checks the macOS selector at 44 positions. The standalone default uses
+the GOG Linux preorder above. The macOS replay orders the projected
+selection pool by key while retaining standalone storage order.
+
 WorldGenerator::GetRandomComputer `0x0815a0d0` filters its native computer-index
 traversal by TYPE bitmask, targetable and running, excluding Government owners.
 It draws from the resulting order. `World::CreateComputer(Computer*)` `0x08170b00`

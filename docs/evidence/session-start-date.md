@@ -2908,6 +2908,25 @@ six scheduled transfers with a clock offset. The other dates matched
 as stored. This comparison used the modified macOS scheduler and the
 captured opening inputs from the two-pass experiment above.
 
+A follow-up read all 2,968 occupied account-log rows across both copies
+after saving and reopening the windowed macOS captures again. On the adapted
+standalone replays used for the [LAN access comparison](#router-and-modem-reach-under-lock-and-spoof-changes),
+all 162 account numbers, holders, balances and loans and all 16 bank cursors
+matched by saved address and account number. Every log timestamp and source
+matched as stored. The only differences were the first data field in both
+copies of the 60 membership receipts, where the standalone catalog supplies
+its own caption.
+
+Ghidra macOS revision `1792887617858:aebc3458:3` identifies the
+[in-order account selection pool](financial-missions.md#financial-account-selection).
+For each comparison the debugger used the same seed for a direct bounded
+draw and for the native selector at `0x1000d8de0`. It checked the first,
+middle and last selection indices on each reopened bank, using one index
+for a singleton. All 44 selections matched decimal-string key order. The
+standalone GOG Linux preorder differs at 29 positions across three seed-7
+banks and 33 positions across four seed-123456 banks. The macOS replay uses
+a key-ordered projection for account draws.
+
 ###### Reopened mission boards with the captured sweep clocks
 
 The first saves from the two-pass macOS experiment retained the same

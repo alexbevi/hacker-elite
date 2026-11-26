@@ -170,8 +170,10 @@ and [financial missions](evidence/financial-missions.md).
   verify consumption of the saved assignment, retention of all future rows
   and matching recurring deadlines after two macOS passes and one GOG-style
   update. The [reopened bank histories](evidence/session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
-  also match all account balances, loans, allocation cursors and ordered
-  receipt pairs for both seeds. The [reopened boards](evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks)
+  match balances, loans, allocation cursors and receipt dates for both seeds.
+  The comparison verifies 2,968 log rows across both copies and checks the
+  macOS account selection order separately from GOG Linux preorder.
+  The [reopened boards](evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks)
   match all 55 offers and the sole queued NPC attempt when the replay
   uses the captured sweep clocks. The [reopened news](evidence/session-start-date.md#reopened-news-after-the-two-pass-replay)
   matches the 31 retained theft and deletion stories in order and records
