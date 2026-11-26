@@ -128,12 +128,11 @@ supplies file consequences using the NPC identity. No Player reward rule or
 second active consequence policy is added.
 
 Native uniform draw ranges/order run over the existing portable session RNG,
-not the retail libc rand stream. A zero-bound invalid segment or a retry loop
-without enough distinct relays rejects through bounds/budget instead of inventing
-a clamp, relay or successful route. Earlier private births and RNG are discarded.
-Unknown required domains/banks and late selected child errors also reject the
-complete command. FileBank::format retains its independent monotonic FileId
-counter. Destruction reports now run through
+with the [recovered low-rank route selection](#low-rank-route-selection).
+Insufficient distinct relays can exhaust the script budget. Unknown required
+domains or banks and late selected child errors reject the complete command.
+Earlier private births and RNG are discarded. FileBank::format retains its
+independent monotonic FileId counter. Destruction reports now run through
 [ordered breach checks](file-deleter.md#all-generation-and-destruction-news),
 separately from NPC file-completion consequences. Type 7 uses the composition
 below; type 8 uses the shutdown composition.
@@ -142,13 +141,41 @@ Runtime v254 records the new commands/non-Player connect binding; base remains
 captured ALL-deletion categories.
 
 [Independent vectors and live checks](../../tests/npc_file_attempt.py) compare
-60 tree/RNG/route and visible/original evidence vectors, including quiet/traced
-destinations, copy/fallback cleanup and later recovery. Full 512-computer/location
-and 4096-slot cleanup checks retain the same budgets. Saved recurring default/custom
+132 tree/RNG/route and visible/original evidence vectors, including quiet/traced
+destinations, low ranks, copy/fallback cleanup and later recovery. Full
+512-computer/location and 4096-slot cleanup checks retain the same budgets.
+Saved recurring default/custom
 checks use the existing file-server page, separate-process restarts and catalog-only
 selection. The retained-head [trace regression](../../tests/npc_mission_attempt.py)
 also verifies that caught record publication follows actual effects, independently
 of the custom head-consumption result.
+
+### Low-rank route selection
+
+Linux x86 `Agent::EstablishConnection` at `0x080ffab0` truncates the
+signed rank divided by three at `0x080ffad5`–`0x080ffae1`.
+`RandomNumber` at `0x08143e80` consumes a draw for a nonpositive
+bound and returns bound minus one. At ranks zero through two the
+first draw gives −1, so the route has one relay. The second
+zero-bound draw gives −1 again. The two list reads at `0x080ffb9e`
+and `0x080ffbad` then request indices −1 and zero.
+
+The list getter at `0x08055d00` returns the head for the first
+nonpositive index and caches the requested position. If that position
+is −1, its next call ignores the cache and reads the head again. Both
+the cleanup source and bank therefore use the local host at ranks
+zero through two. When the first index is below −1, the next lookup
+advances from the cached head and selects the second route entry.
+Ghidra disassembly confirms these branches at revision
+`1792877132011:0c9fe5fc:3`.
+
+The bundled `world.npc-connection` rule resolves these positions before
+calling the existing bounded hosts. The rank-two scheduled deletion
+fixture follows the route, file change, head removal and reload.
+Independent vectors compare both log copies, including rank-two cleanup on
+the local bank, signed inputs and the retained RNG. A missing local bank
+still rejects the private attempt. These checks use synthetic worlds and
+static native evidence.
 
 ## NPC bank-transfer attempts
 

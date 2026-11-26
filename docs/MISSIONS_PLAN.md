@@ -321,7 +321,9 @@ and [financial missions](evidence/financial-missions.md).
   traces the three counter increments to individual NPC attempt logs.
   The [route replay](evidence/session-start-date.md#matching-the-retail-npc-routes-and-cleanup)
   matches the three routes, cleanup banks and disconnect results. The
-  [active attempt replay](evidence/session-start-date.md#matching-the-active-retail-npc-attempts)
+  [low-rank route check](evidence/npc-trace-publication.md#low-rank-route-selection)
+  confirms one relay and local-bank cleanup when both draws have bound zero.
+  The [active attempt replay](evidence/session-start-date.md#matching-the-active-retail-npc-attempts)
   executes all three with captured inputs, matching file banks, reports
   and the investigation offer. The
   [confirmed breach replay](evidence/session-start-date.md#matching-the-three-confirmed-breaches)

@@ -60,7 +60,9 @@ def model(value):
                    suspicious=suspicious, data=[data, None, None])
         banks[address].append([copy.deepcopy(log), copy.deepcopy(log)])
 
-    draw = random_number(state['skill'] // 3)
+    skill = state['skill']
+    bound = abs(skill) // 3
+    draw = random_number(-bound if skill < 0 else bound)
     route = [state['local']]
     eligible = [c['address'] for c in preorder(state['computers'], lambda c: c['name'])
                 if c['type'] & 14 and c['running'] and c['targetable'] and c['company'] != 'Government']
@@ -80,7 +82,14 @@ def model(value):
         else:
             append(address, 'LOCAL' if at == 0 else route[at - 1], 4 if at == 0 else 5, data=route[at + 1])
     at = random_number(draw + 1)
-    source, selected = route[at], banks[route[at + 1]]
+    source = route[0] if at < 0 else route[at]
+    if at == -1:
+        bank_index = 0
+    elif at < -1:
+        bank_index = 1
+    else:
+        bank_index = at + 1
+    selected = banks[route[bank_index]]
     for slot in range(len(selected)):
         log = selected[slot][0]
         if log is None or log['owner'] != owner or log['source'] != source:
@@ -115,7 +124,7 @@ def model(value):
                 suspicious = 0
                 break
     append(route[-1], route[-2], 3, suspicious)
-    return dict(seed=seed, route=route, cleanup=at + 1, banks=banks)
+    return dict(seed=seed, route=route, cleanup=bank_index, banks=banks)
 
 
 def fixtures(root, base):
@@ -153,7 +162,7 @@ host.connect(true);host.disconnect();host.reset();return nil end}''')},
         'connection-module': {'world.npc-connection': ('npc-connection-v1', 'host.reset();' + connection)},
         'connection-budget': {'world.npc-connection': ('npc-connection-v1', 'return {establish=function()while true do end end}')},
         'connection-phase': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.disconnect()', 'host.connect(true);host.disconnect()'))},
-        'connection-bank': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.bank(at+1)', 'host.bank(256)'))},
+        'connection-bank': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.bank(bank)', 'host.bank(256)'))},
         'connection-incomplete': {'world.npc-connection': ('npc-connection-v1', 'return {establish=function()host.reset();return nil end}')},
         'attempt-budget': {'missions.npc-attempt': ('npc-mission-attempt-v1', 'return {attempt=function()while true do end end}')},
         'attempt-result': {'missions.npc-attempt': ('npc-mission-attempt-v1', attempt.replace('return true', 'return nil'))},
@@ -193,17 +202,18 @@ if __name__ == '__main__':
             result = subprocess.run([str(binary), str(data), str(base), str(root), run, str(font), *flags],
                                     capture_output=True, text=True, timeout=300)
             assert result.returncode == 0, result.stderr
-            assert len(result.stdout.splitlines()) == 6 and all(re.fullmatch('[0-9a-f]{64}', s) for s in result.stdout.splitlines()), result.stdout
+            assert len(result.stdout.splitlines()) == 7 and all(re.fullmatch('[0-9a-f]{64}', s) for s in result.stdout.splitlines()), result.stdout
             assert all(secret not in result.stderr for secret in ['npc-files-private', 'ordinary-private-key', 'Other owner', 'old private evidence']), result.stderr
             if flags:
-                assert result.stderr.count('NPC attempt committed') == 6 and result.stderr.count('NPC connection committed') == 4, result.stderr
+                assert result.stderr.count('NPC attempt committed') == 7 and result.stderr.count('NPC connection committed') == 5, result.stderr
+                assert re.search(r'NPC connection committed.*hops=3 cleanup-hop=0 ', result.stderr), result.stderr
                 assert all('outcome=' + value in result.stderr for value in ['files-stolen', 'files-deleted', 'file-consequences', 'ignored', 'retained']), result.stderr
             else:
                 assert not result.stderr, result.stderr
             outputs.append(result.stdout)
         assert outputs[0] == outputs[1], outputs
         vectors = json.loads((root / 'connection-vectors.json').read_text())
-        assert len(vectors) == 60
+        assert len(vectors) == 132
         for index, vector in enumerate(vectors):
             expected = model(vector['input'])
             assert vector['actual'] == expected, (index, vector['input']['skill'], vector['actual'], expected)
@@ -211,7 +221,7 @@ if __name__ == '__main__':
             result = subprocess.run([str(binary), str(data), str(base), str(root), phase, str(font)], capture_output=True, text=True, timeout=180)
             assert result.returncode == 0 and not result.stderr, result.stderr
         homes = [root / mode / name for mode in ['on', 'off']
-                 for name in ['theft', 'deletion', 'custom', 'retained', 'named', 'birth']]
+                 for name in ['theft', 'deletion', 'custom', 'retained', 'named', 'birth', 'low-rank']]
         homes += [root / name for name in ['default-continuous', 'default-restarted', 'custom-continuous', 'custom-restarted']]
 
         def snapshot():

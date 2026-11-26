@@ -887,12 +887,15 @@ Each relay draw filters type mask 14, running/targetable computers and raw owner
 Government, retaining rejection draws for duplicate/current-target locations.
 An empty pool selects a native eligible company in tree order and composes the
 existing Internal Services factory. Added computers affect subsequent draws.
-The initial R(rank/3) result plus two is the relay count; one R(result+1) draw
-then picks a segment for cleanup. Portable RNG values use the existing session
-stream, not the retail libc rand sequence. The zero-bound native R(0) result is
--1 after a draw. Its invalid segment access rejects instead of being clamped.
-Native retry loops with insufficient distinct relays can also exhaust the bounded
-script command. Any earlier private birth/log/RNG change is discarded.
+The route rule divides rank by three, truncates toward zero and uses the result
+as the first draw's bound. The first draw plus two is the relay count. A second
+draw with bound equal to the first result plus one selects the cleanup source
+and bank. At ranks zero through two both draws have bound zero and return −1.
+The route has one relay and both cleanup lookups resolve to the local host.
+The [native list mapping](../evidence/npc-trace-publication.md#low-rank-route-selection)
+also covers signed inputs. Draws use the portable session RNG. Missing
+required banks and exhausted relay searches reject the complete candidate,
+including its private births, logs and RNG.
 
 Connection evidence uses the shared writer, including type 4/5/2 connect entries
 and paired suspicion marking on disconnect. No clock advance occurs between

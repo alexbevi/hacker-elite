@@ -82,9 +82,10 @@ Json banks(const SessionState &state) {
 }
 void vectors(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
     Json output=Json::array();
-    for(const auto skill:{3,4,5,9,16})for(const auto seed:{1u,12345u,0x923abcu})for(bool background:{false,true})for(const auto speed:{-1,10}) {
+    for(const auto skill:{-4,-3,-2,0,1,2,3,4,5,9,16})for(const auto seed:{1u,12345u,0x923abcu})for(bool background:{false,true})for(const auto speed:{-1,10}) {
         phase="vector-"+std::to_string(skill)+"-"+std::to_string(seed)+(background?"-copy":"-fallback")+"-"+std::to_string(speed);
         auto state=fixture(content,2,background);state.findPerson(investigator)->ratings.uplink=skill;state.randomSeed=seed;
+        if (skill < 0) state.findPerson(investigator)->agent.reset();
         std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security.speed=speed;
         const auto before=hash(state,content);auto result=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));
         require(hash(state,content)==before,"Connection preparation changed its source");
@@ -118,10 +119,11 @@ struct Fixture {
         game.state()->bootComplete=true;game.state()->speed=1;
     }
 };
-struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false;};
+struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false;int skill=9;};
 void one(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,OneOptions options={}) {
     const auto kind=options.kind;const bool custom=options.skipFormat,retained=options.retain,named=options.named;
     auto initial=fixture(content,kind);if(named) {auto &mission=queue(initial).missions.front();mission.allDeletionCategory.reset();mission.data="named file";mission.displayFile="named file";mission.details.arguments["target_file"]=std::string("named file");}
+    initial.findPerson(investigator)->ratings.uplink=options.skill;
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();quiet(state);
     state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);state.worldNextUpdate=0;
     const auto before=hash(state,content);const auto oldComputers=state.companyWorld->computers.size();const auto *person=state.findPerson(investigator);const auto *host=state.findHost(Test::npcTraceTarget);
@@ -222,14 +224,21 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
         require(ignored.state.sameWorld(expected)&&ignored.observation.outcome==NpcAttemptOutcome::Ignored,
             "Native no-op kinds queried unknown rank/evidence or retained their head");
     }
-    for(const auto name:{"unknown-rank","unknown-targetable","unknown-logs","empty-pool","full-bank","zero-bound"}) {
+    for(const auto name:{"unknown-rank","unknown-targetable","unknown-logs","empty-pool","full-bank","unknown-local-logs"}) {
         phase=name;
         auto state=fixture(content);const std::string which=name;
         if(which=="unknown-rank") {state.findPerson(investigator)->agent.reset();state.findPerson(investigator)->ratings.uplink.reset();}
         else if(which=="unknown-targetable")for(auto &host:state.hosts)host.targetable.reset();
         else if(which=="unknown-logs")for(auto &computer:state.companyWorld->computers)computer.logs.reset();
         else if(which=="empty-pool")for(auto &host:state.hosts)host.targetable=false;
-        else if(which=="zero-bound")state.findPerson(investigator)->ratings.uplink=1;
+        else if(which=="unknown-local-logs") {
+            auto &person = *state.findPerson(investigator);
+            person.ratings.uplink = 1;
+            auto &computers = state.companyWorld->computers;
+            const auto local = std::ranges::find(computers, person.localHost, &SessionComputer::address);
+            require(local != computers.end(), "NPC fixture has no local computer");
+            local->logs.reset();
+        }
         else for(auto &computer:state.companyWorld->computers)while(computer.logs->entries().size()<AccessLogBank::maxSlots)
             computer.logs->append({state.date,"LOCAL","owner",1,0,{}});
         if(which!="unknown-targetable")state.validate(content);const auto before=state;bool rejected=false;
@@ -317,6 +326,7 @@ int main(int argc,char **argv) {
         phase="theft";one(content,reader,root/mode/"theft",{.kind=1});phase="deletion";one(content,reader,root/mode/"deletion");
         phase="custom";one(selected("custom"),reader,root/mode/"custom",{.skipFormat=true});phase="retained";one(selected("retained"),reader,root/mode/"retained",{.retain=true});
         phase="named";one(content,reader,root/mode/"named",{.named=true});phase="birth";one(selected("birth"),reader,root/mode/"birth",{.birth=true});
+        phase="low-rank";one(content,reader,root/mode/"low-rank",{.skill=2});
         if(argc==6) {vectors(content,reader,root);failures(icu,base,reader,root);}
         return 0;
     }catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}

@@ -85,7 +85,9 @@ end
 
 return {establish=function(skill,target)
     host.reset()
-    local draw=random_number(skill//3)
+    local bound = skill // 3
+    if skill < 0 then bound = -((-skill) // 3) end
+    local draw = random_number(bound)
     local used={[host.route_address(0)]=true}
     for _=1,draw+2 do
         local address
@@ -94,9 +96,13 @@ return {establish=function(skill,target)
     end
     host.hop(target)
     host.connect(host.trace_speed()>0)
-    local at=random_number(draw+1)
-    host.bank(at+1)
-    cleanup(skill,host.route_address(at))
+    local at = random_number(draw + 1)
+    local source = math.max(0, at)
+    -- Negative indices start at the route head. The second lookup advances the cached
+    -- position unless the first index was -1, the list's uncached sentinel.
+    local bank = at == -1 and 0 or source + 1
+    host.bank(bank)
+    cleanup(skill, host.route_address(source))
     host.disconnect()
     host.reset()
     return nil
