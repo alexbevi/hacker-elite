@@ -5547,6 +5547,23 @@ scan, even if that byte suppresses the objective check. Both Act 4
 contacts return one, which consumes the head before ordinary settlement.
 Ghidra revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
 
+A windowed macOS 1.6.9 probe used the native issue handlers to grant
+Infiltration and ShinyHammer in separate private saves. The debugger staged a
+readable 30 Gq delivery for Infiltration and a stopped LAN for ShinyHammer.
+Each save queued four Player reports. The first two mentioned the last
+objective before one or both resolved higher-priority objectives in the
+body. After reopening, each visit to `Person::Update` at `0x10013d690`
+removed only the head. The assignment, balance, ratings, Player inbox, RNG
+cursor and pending scene deadlines stayed as saved.
+
+Each third report named only the last objective and paid 30,000 credits,
+changed the ratings, retired the assignment and drew one bulletin deadline.
+Infiltration raised Faith by 1.0 and queued scene 6. ShinyHammer reduced
+Faith by 0.5 and queued scene 12. The paid state and deadline survived
+reopening. The fourth report repeated the claim and was consumed silently. Ghidra
+revision `1792887617858:aebc3458:3`. The debugger submitted the reports
+through native mail and called the recipient update directly.
+
 `incoming-mail-contract` saves and reopens three pending messages for
 each contact. The first two supply competing descriptions in reverse
 priority with the earlier objectives resolved. Each recipient update

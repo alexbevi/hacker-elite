@@ -692,6 +692,8 @@ refuses. Both outcomes survive reopening.
 [Older program handoff comparison](evidence/ordinary-missions.md#an-older-program-at-the-act-2-and-act-3-handoffs)
 The [Act 4 claim-order check](evidence/ordinary-missions.md#act-4-claim-order)
 verifies both recipients against competing descriptions in reopened mail.
+In windowed retail, valid Infiltration and ShinyHammer proof settles only
+when the claim reaches the head without a higher-priority description.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)
 delivers Tracer directly to Arunmor allies and through the board for other
 players. The [full File Server check](evidence/ordinary-missions.md#macos-tracer-on-a-full-file-server)
