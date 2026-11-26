@@ -3419,6 +3419,23 @@ synthetic LAN with two main servers, reopens its save and verifies independent
 locks, passwords and challenge progress. It rejects a stale child result and
 checks Files, Logs and Console permissions after password and voice acceptance.
 
+##### Guard changes during Probe work
+
+Linux `LanProbe::Tick` at `0x080c9910` advances the link-stage counter and
+calls `LanMonitor::IsAccessable` at `0x08119ad0` on each tick. In a windowed
+macOS 1.6.9 run, the debugger staged an identified main server with a
+partially discovered wire at threshold 512 and a hidden neighbor. It enabled
+the third guard after 20 link work units. The next dispatch reached 50 units
+but kept the wire partial. Clearing the flag let the same Probe fully reveal
+the wire and expose its neighbor at 70 units. Work finished at 100. The run
+used the native Probe tick at `0x1000824b0` and checked the access predicate
+at `0x1000e9020` on both sides of the guard change. Ghidra revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+The standalone `lan-main-server-guard-contract` targets the server through
+LAN View, stages the same guard flag changes and verifies the same work,
+wire and node observations on its synthetic topology.
+
 #### LAN administrator pursuit
 
 `Player::Update` `0x08165760` calls `LanMonitor::Update` `0x081194f0` for a

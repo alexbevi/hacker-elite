@@ -92,7 +92,8 @@ and [financial missions](evidence/financial-missions.md).
   [Shared bridge lock check](evidence/ordinary-missions.md#bridge-slots-sharing-a-lock)
   [Third-slot authentication lock check](evidence/ordinary-missions.md#third-authentication-lock-on-the-staged-path)
   verifies that Enable reopens LAN View when only that lock is on the path
-  and preserves its traversable state.
+  and preserves its traversable state. The [live guard check](evidence/ordinary-missions.md#guard-changes-during-probe-work)
+  follows a Probe through a re-lock and unlock after link work has started.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

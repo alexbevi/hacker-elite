@@ -2508,27 +2508,31 @@ bool lanRelationshipMarker(SDL_Surface &pixels, int x, int y) {
 void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
-    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
-    constexpr unsigned hub = 1, main = 2, firstAuth = 3, firstLock = 4, secondAuth = 5, secondLock = 6;
+    const auto network = [&]() -> LanTopology & {
+        auto &computers = game.state()->companyWorld->computers;
+        return *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
+    };
+    constexpr unsigned hub = 1, main = 2, firstAuth = 3, firstLock = 4, secondAuth = 5, secondLock = 6, terminal = 7;
     const auto lock = [&](unsigned id) { return *network().find(id)->lock; };
     const std::array<std::optional<std::uint32_t>, 3> guards{firstLock, std::nullopt, secondLock};
     require(network().find(main)->mainServerGuards == guards, "Authored server lost its guard slots");
-    const auto hiddenLink = [&]() -> LanLink & {
-        auto &computers = game.state()->companyWorld->computers;
-        return std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology->links.back();
-    };
+    const auto hiddenLink = [&]() -> LanLink & { return network().links.back(); };
     const auto probeFacts = hiddenLink().probe;
     require(probeFacts.has_value(), "Guard fixture needs a captured link to restore");
     hiddenLink().probe.reset();
     t.dial("hud_lanview");
     game.state()->speed = 1;
     const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id), 13, 42); };
-    const auto probeMain = [&](bool mayEnter, LanDiscoveryPhase outcome = LanDiscoveryPhase::Finished) {
+    const auto startProbeMain = [&](bool mayEnter) {
         const auto probe = t.launch("LAN_Probe", 6);
         if (t.button("lan_overlay")->bounds.w == 0) t.click("hud_lanview");
         t.click("lanprobe_border " + std::to_string(probe.instance));
         node(main);
         require(game.lanPath().back() == (mayEnter ? main : hub), "Main-server staging ignored the guard state");
+        return probe;
+    };
+    const auto probeMain = [&](bool mayEnter, LanDiscoveryPhase outcome = LanDiscoveryPhase::Finished) {
+        const auto probe = startProbeMain(mayEnter);
         for (unsigned i = 0; i < 80 && game.lanDiscovery(probe) &&
              game.lanDiscovery(probe)->phase != outcome; ++i) t.frame();
         const auto *progress = game.lanDiscovery(probe);
@@ -2580,7 +2584,29 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     require(!lock(secondLock).enabled && lock(secondLock).auxiliary, "Second unlock modified its auxiliary lock state");
     probeMain(true, LanDiscoveryPhase::Unavailable);
     hiddenLink().probe = probeFacts;
-    probeMain(true);
+    hiddenLink().probe->threshold = 512;
+    hiddenLink().visibility = 1;
+    const auto liveProbe = startProbeMain(true);
+    const auto expectWork = [&](int work, std::uint32_t wire, std::uint32_t neighbor) {
+        const auto phase = work == 100 ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::ScanningLinks;
+        for (unsigned i = 0; i < 80; ++i) {
+            const auto *progress = game.lanDiscovery(liveProbe);
+            if (!progress || (progress->phase == phase && progress->completed >= work)) break;
+            t.frame();
+        }
+        const auto *progress = game.lanDiscovery(liveProbe);
+        require(progress && progress->phase == phase && progress->completed == work &&
+                hiddenLink().visibility == wire && network().find(terminal)->visibility == neighbor,
+                "Probe used stale guard state at work " + std::to_string(work));
+    };
+    expectWork(20, 1, 0);
+    network().find(secondLock)->lock->enabled = true;
+    expectWork(50, 1, 0);
+    network().find(secondLock)->lock->enabled = false;
+    expectWork(70, 3, 1);
+    expectWork(100, 3, 1);
+    t.click("lanprobe_close " + std::to_string(liveProbe.instance));
+    t.frame();
     t.click("lan_connect");
     require(game.atLanMainServer() && !game.remoteIdentity() && t.button("lan_main_server_ok")->bounds.w,
             "Open guards did not admit the main-server password/voice gate");
