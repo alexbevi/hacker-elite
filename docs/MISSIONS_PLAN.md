@@ -139,6 +139,9 @@ and [financial missions](evidence/financial-missions.md).
   [Probe after a radio hop](evidence/ordinary-missions.md#probing-from-a-subnet-restricted-radio-receiver)
   verifies that radio entry leaves the receiver's subnet restriction in
   place during link discovery.
+  The [radio retraction check](evidence/ordinary-missions.md#radio-reply-after-path-retraction)
+  follows a pending reply across Back and a newly staged path to the next
+  wired hop.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. A [branch-by-branch comparison](evidence/session-start-date.md#routing-effects-of-each-radio-branch)

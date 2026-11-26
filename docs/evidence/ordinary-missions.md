@@ -5075,6 +5075,23 @@ pass. `lan-radio-contract` queues repeated activations at an unmatched
 frequency, stalls past all their deadlines and checks that the miss stays
 visible without restarting. A later activation still starts a fresh signal.
 
+##### Radio reply after path retraction
+
+Linux `LanMonitor::RetractConnection` (`0x081193b0`) removes the last
+staged hop and selects the new tail. It does not write the active node.
+The delayed transmitter callback `0x080aa870` resolves the receiver and
+calls `ForceExtendConnection` (`0x08119e20`). That routine appends the
+receiver to the path at dispatch time, without looking up or inserting
+the transmitter. The callback then makes the receiver active and opens
+its status page. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The standalone `lan-radio-contract` starts a signal, uses Back to retract
+the active transmitter and stages a different wired tail. The pending
+response appends the receiver after that tail and closes LAN View. The
+fixture then stages and enters the next wired node through the receiver's
+existing exit. The radio reply leaves all wire discoveries intact.
+The native evidence for the combined sequence is static.
+
 #### Default radio layouts
 
 `LanGenerator::GetRadioFrequency` `0x08126460` on the same Linux x86

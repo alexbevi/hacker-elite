@@ -2536,6 +2536,30 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
                 network().find(receiver)->visibility == 2 &&
                 network().find(receiver)->validSubnets == std::vector<std::uint32_t>{terminal},
             "The radio hop improperly granted wired access to the restricted receiver");
+
+    const auto discoveredWires = network().links;
+    node(transmitter);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == transmitter, "Cannot enter the transmitter for the retraction check");
+    t.click("lan_radio_test");
+    t.click("hud_lanview");
+    t.click("lan_back");
+    node(terminal);
+    const std::array restaged{router, hub, terminal};
+    require(std::ranges::equal(game.lanPath(), restaged) && game.currentLanNode()->id == transmitter,
+            "Restaging the path moved the active transmitter");
+    advanceLanRadio(t);
+    const std::array redirected{router, hub, terminal, receiver};
+    require(std::ranges::equal(game.lanPath(), redirected) && game.currentLanNode()->id == receiver &&
+                !t.button("lan_title")->bounds.w && network().links == discoveredWires,
+            "The radio reply did not append to the newly staged path");
+    t.click("hud_lanview");
+    node(main);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == main &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, terminal, receiver, main}),
+            "The restaged radio hop did not retain the receiver's wired exit");
+
     game.save(*f.shared->sessions, *f.shared->content);
     OnboardingProfile profile;
     require(f.shared->onboarding->load("Agent", profile).succeeded(), "Radio fixture profile is missing");

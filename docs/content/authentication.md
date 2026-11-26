@@ -1311,6 +1311,9 @@ with LAN View closed. The status text and any authored note reveal over two seco
 entry from a transmitter or a wired link. Reopen LAN View from the HUD to
 continue along the receiver's wired links. Each hit appends a hop, including
 a return to a receiver already on the route. Back removes the last hop.
+A pending signal appends its receiver to the staged path present at the
+reply, including after Back and a new selection.
+[Retraction check](../evidence/ordinary-missions.md#radio-reply-after-path-retraction).
 Connect keeps the route through the latest visit to the selected node.
 If the route visits the administrator's node twice, pursuit continues from
 the first visit. Reset clears the wireless steps and retains receiver
