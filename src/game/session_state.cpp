@@ -466,7 +466,6 @@ void SessionState::validate(const ContentSet &content) const {
         require(worldSchedule->pendingPlots.empty() || campaignPrograms.has_value());
         const auto interest = worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
         require(interest && loanInterestNext == interest);
-        unsigned npcDispatch = 0;
         bool hasMissionDueCheck = false;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::PlotScene) {
@@ -485,7 +484,6 @@ void SessionState::validate(const ContentSet &content) const {
                 require(missionBoard.has_value());
             } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                 require(npcWorld.has_value());
-                ++npcDispatch;
             } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
                 require(npcWorld.has_value() && population.has_value());
                 const auto person = std::ranges::find(population->people, *event.agent, &SessionPerson::name);
@@ -493,7 +491,6 @@ void SessionState::validate(const ContentSet &content) const {
                         [&](const auto &entry) { return entry.person == person->id; }));
             }
         }
-        require(npcDispatch <= 1);
         require(hasMissionDueCheck == worldSchedule->missionDueEnabled.value_or(false));
     }
     const auto display = [&](const SessionText &value, std::optional<std::size_t> limit = {}) {

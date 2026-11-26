@@ -216,6 +216,72 @@ void failures(const ContentSet &content,const Resources::Reader &reader,const fs
     }
     require(rejected&&hash(*f.game.state(),content)==before,"Failed uptake published birth, queue, grants, money, RNG or schedule");
 }
+void pairedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root) {
+    constexpr auto kind = WorldEventKind::NpcMissionDispatch;
+    constexpr std::uint32_t period = 28800;
+    const auto balance = [](const SessionState &state) {
+        return std::get<OwnedFinancialAccount>(state.financial->banks[0].accounts.find(50)->value).balance;
+    };
+    for (const auto gap : {0u, 1u}) {
+        Fixture f(content, reader, root / (gap ? "staggered-uptake" : "tied-uptake"), {.status = 1});
+        auto &initial = *f.game.state();
+        const auto due = initial.date + 1;
+        const auto startingBalance = balance(initial);
+        const auto owner = initial.findPerson(f.investigator)->name;
+        quiet(content, initial, due);
+        initial.worldSchedule->insert(kind, due + gap);
+        const auto original = *initial.worldSchedule;
+        const auto activitySource = source(reader);
+        const SessionStorage storage(f.home);
+
+        const auto reopen = [&] {
+            f.game.save(storage, content);
+            auto opening = prepareSession(storage, content, f.profile, {}, {}, nullptr, reader);
+            require(opening.state()->sameWorld(*f.game.state()), "Paired NPC uptake changed across reload");
+            f.game.publish(opening, content);
+        };
+        std::uint32_t attemptDate = 0;
+        const auto advance = [&](std::uint32_t now, unsigned dispatches) -> const SessionState & {
+            auto &live = *f.game.state();
+            live.date = now;
+            live.worldNextUpdate = now - 1;
+            auto beforeDispatch = live;
+            applyComputerActivity(content, beforeDispatch, {}, &activitySource);
+            SessionRandom expected(beforeDispatch.randomSeed);
+            for (unsigned dispatch = 0; dispatch < dispatches; ++dispatch) {
+                expected.draw(0, 0);
+                if (!attemptDate) attemptDate = due + std::uint32_t(expected.draw(1, 2)) * 3600;
+            }
+            auto change = f.game.prepareWorldUpdate();
+            require(change.state().randomSeed == expected.state(), "Paired NPC dispatch consumed the wrong draws");
+            f.game.commitSecurity(change);
+            return *f.game.state();
+        };
+        const auto check = [&](const SessionState &state, unsigned dispatched) {
+            auto expected = original;
+            expected.events.erase(expected.events.begin(), expected.events.begin() + dispatched);
+            expected.insert(WorldEventKind::NpcMissionAttempt, attemptDate, owner);
+            expected.insert(kind, due + period);
+            if (dispatched == 2) expected.insert(kind, due + gap + period);
+            const auto &assigned = queue(state, f.investigator).missions;
+            require(state.worldSchedule == expected && assigned.size() == 1 && assigned.front().id == f.mission &&
+                        state.missionBoard->offers.empty() && balance(state) == startingBalance + 50,
+                    "Paired NPC uptake lost a successor or assigned and paid the offer twice");
+        };
+
+        reopen();
+        const auto &equal = advance(due, 0);
+        require(equal.worldSchedule == original && equal.missionBoard->offers.size() == 1 &&
+                    queue(equal, f.investigator).missions.empty() && balance(equal) == startingBalance,
+                "Paired NPC uptake ran at equality");
+        if (gap) {
+            check(advance(due + 1, 1), 1);
+            reopen();
+        }
+        check(advance(due + gap + 1, gap ? 1 : 2), 2);
+        reopen();
+    }
+}
 void boundaries(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
     for(const auto kind:{"queue-full","log-full","unknown-rank","unknown-finance","unknown-cohort"}) {
         Fixture f(content,reader,root/kind,{.status=2});auto &state=*f.game.state();
@@ -353,6 +419,7 @@ int main(int argc,char **argv) {
                     std::string_view(name).starts_with("assignment")?"org.hackerelite.base:missions.npc-assignment":"org.hackerelite.base:missions.npc-dispatch");
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
+            pairedUptake(content, resources.reader(), root / "paired");
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
             auto prepared=cancelled.game.prepareWorldUpdate();cancelled.cancellation->store(true);bool rejected=false;
             try{cancelled.game.commitSecurity(prepared);}catch(...){rejected=true;}

@@ -243,6 +243,9 @@ and [financial missions](evidence/financial-missions.md).
   isolates the first changed log gate on each side of registration.
   The [NPC handoff replay](evidence/session-start-date.md#npc-handoffs-around-registration)
   matches all nine dispatch decisions and deadlines on the captured inputs.
+  The [paired NPC handoff replay](evidence/session-start-date.md#paired-npc-handoffs-across-reload)
+  checks one assignment and named attempt when two callbacks see one
+  eligible offer, with both recurring deadlines retained across reload.
   The [NPC attempt replay](evidence/session-start-date.md#npc-attempts-around-registration)
   matches the nine due queue-head removals. The [live generation replay](evidence/session-start-date.md#mission-offers-around-registration)
   matches the nine resulting offers, their file and bank effects, and rollover

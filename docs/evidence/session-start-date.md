@@ -4592,6 +4592,33 @@ after their original dates.
 
 This verifies handoff selection and scheduling on the captured inputs.
 
+###### Paired NPC handoffs across reload
+
+Ghidra Linux revision `1792877132011:0c9fe5fc:3` at
+`NotificationEvent::GiveMissionToNPC` (`0x0816bcf0`) and macOS
+revision `1792887617858:aebc3458:3` at `0x100144310` show the Agent
+selection before the board scan. A priority handoff removes the offer and
+queues a named attempt one or two hours after the saved notification
+date. Both assignment and no-assignment branches queue a type-6
+successor eight hours after their own saved date.
+
+A windowed macOS 1.6.9 replay used a private first-save copy with one
+eligible priority offer and postponed the original queue by 90 native
+days. Two type-6 notifications at 17 March 2010 09:00:00 waited at
+equality. The first used a selection draw and a delay draw, moved the
+offer to the investigator's queue and scheduled one named attempt.
+The second took one selection draw and left the board and assignments
+as the first had left them. Both eight-hour successors survived
+reopening. Repeating with one second between deadlines preserved the
+gap after dispatch and allowed a save and reopen between the two
+notifications. The same seed produced the same assignment and
+attempt in both cases.
+
+The standalone `npc-mission-uptake-contract` exercises this schedule
+with a synthetic eligible investigator and one priority offer. It
+checks that the first handoff's money advance occurs once, and that
+the exact attempt, both successor identities and the RNG survive reload.
+
 ##### NPC attempts around registration
 
 A fourth windowed run reproduced the live draws and queue deadlines. At
