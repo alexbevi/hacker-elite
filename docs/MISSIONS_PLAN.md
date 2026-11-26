@@ -539,8 +539,10 @@ and [financial missions](evidence/financial-missions.md).
   verifies that the second computer's target selection excludes the
   first after it stops in the same pass. The [transmission fallback check](evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
   verifies the effect of an older same-name computer on births and the
-  absence of ambient updates for newborns in that sweep. Other active-world
-  callback comparisons remain open.
+  absence of ambient updates for newborns in that sweep. The [shutdown
+  log check](evidence/ordinary-missions.md#new-location-in-a-shutdown-log)
+  verifies that the source draw includes the newborn locations immediately.
+  Other active-world callback comparisons remain open.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

@@ -127,6 +127,8 @@ check, version-dependent disinfection and tracer installation.
 Revelation launches and timed transmissions count enabled systems whose live
 bypass flag is clear. [Timed transmission fallback](docs/evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
 maps two successive name lookups and the fixed computer update list.
+The [final ambient log](docs/evidence/ordinary-missions.md#new-location-in-a-shutdown-log)
+can use locations created by those lookups during the same sweep.
 Low-version scene launches and Console share the
 [Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
 with exposure-specific details and company names in the first two headline groups.

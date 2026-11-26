@@ -426,8 +426,10 @@ company count, index, name and type queries support
 new computer through the selected factory and returns its slot. `random`
 uses the shared session stream. The second target lookup sees the first
 birth's name index entry. An older ineligible computer with that name
-can force a second birth. Computers born during the sweep enter the
-ambient update list on the next sweep.
+can force a second birth. The source computer's final ambient log can
+use a newborn address in the same sweep. The newborn runs its own
+ambient update on the next sweep.
+[Log source after fallback](../evidence/ordinary-missions.md#new-location-in-a-shutdown-log)
 [Transmission fallback evidence](../evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
 
 Version 2 adds `attempt(computer, succeeded)`

@@ -7813,6 +7813,26 @@ only one infection. In both cases it verifies the constructor and
 transmission effects, the source's final log draw with no ambient draw
 from the births, and save round-trip.
 
+##### New location in a shutdown log
+
+Linux `Computer::Update` at `0x08109de0` draws the source for its final
+ambient log after transmission and local log clearing.
+`GetRandomLocation` at `0x08154e50` builds a new address index for
+that draw. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 replay staged the two-birth fallback case above.
+The debugger forced the source computer's ambient log gate at
+`0x1000db088` and selected one newborn's position at `0x100139ad5`.
+The native location draw used bound 405, up from 403 before the births.
+The stopped machine saved matching visible and original rows at slot
+zero with the newborn address. Reload preserved both rows, both births
+and the pending schedule. Ghidra revision `1792887617858:aebc3458:3`.
+
+The standalone `session-startup-contract` uses a fixed portable seed
+to take the log branch. It checks the source drawn from the expanded
+location index, the paired log on the stopped machine, the RNG state
+and the saved copy.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the

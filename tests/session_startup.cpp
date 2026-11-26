@@ -450,6 +450,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
+    if (existingName) fixture.randomSeed = 4400;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;
@@ -461,7 +462,20 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     auto transmissionOnly = before;
     runPlotTransmission(content, transmissionOnly, 1.25f, {}, &resources);
     SessionRandom expectedDraws(transmissionOnly.randomSeed);
-    require(expectedDraws.draw(0, 999) != 0, "Fallback fixture needs a quiet final source log draw");
+    require((expectedDraws.draw(0, 999) == 0) == existingName,
+            "Fallback fixture did not reach the expected log branch");
+    std::vector<AccessLogPair> expectedLogs;
+    if (existingName) {
+        const auto &expanded = transmissionOnly.hosts;
+        const auto order = namePreorder(expanded.size(), [&](auto i) -> std::string_view { return expanded[i].address; });
+        const auto priorOrder = namePreorder(before.hosts.size(), [&](auto i) -> std::string_view { return before.hosts[i].address; });
+        auto oldDraws = expectedDraws;
+        const auto &address = expanded[order[expectedDraws.draw(1, order.size()) - 1]].address;
+        const auto &oldAddress = before.hosts[priorOrder[oldDraws.draw(1, priorOrder.size()) - 1]].address;
+        require(address != oldAddress, "Fallback seed must distinguish the expanded and old location pools");
+        const AccessLog log{state.date, address, " ", 1, 0, {"Accessed File", {}, {}}};
+        expectedLogs.push_back({log, log});
+    }
 
     auto proposal = session.prepareLiveWorldUpdate();
     require(state.sameWorld(before), "Transmission fallback published an uncommitted birth");
@@ -478,6 +492,9 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
                         computer.revelationVersion == 1.25f && expected.findHost(computer.address) &&
                         std::ranges::find(*expected.plotInfections, computer.address) != expected.plotInfections->end();
                 }), "Fallback births or their ambient update order differ from the selected name lookup");
+    const auto *updatedSource = expected.findComputer(authoredAddress);
+    require(updatedSource->logs && updatedSource->logs->entries() == expectedLogs,
+            "The stopped source did not publish the expected paired log from the expanded locations");
     session.commitSecurity(proposal);
     require(state.sameWorld(expected), "Transmission fallback publication lost a world owner or changed its effects");
     const auto record = encodeSessionRecord(state, content);
