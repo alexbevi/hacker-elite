@@ -398,6 +398,8 @@ and [financial missions](evidence/financial-missions.md).
   checks weekly removals and the pre-registration interest deadline. The
   [remaining ordinary notifications](evidence/session-start-date.md#comparing-breach-checks-deadlines-and-monthly-notices)
   check breach results, assigned deadlines, recent hacks and membership fees.
+  The [tied daily checks](evidence/fines.md#tied-daily-checks) verify overdue
+  assignment removal, strict equality and separate successors across reload.
   The [first campaign deadline comparison](evidence/session-start-date.md#comparing-the-first-campaign-deadline)
   accounts for its opening draw and verifies the warm-up boundary.
   The [full callback comparison](evidence/session-start-date.md#comparing-all-warm-up-callbacks-and-carryover)

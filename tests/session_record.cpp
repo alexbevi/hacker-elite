@@ -1739,7 +1739,9 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
             bad = body; bad["state"]["world_schedule"]["events"][index][key] = nullptr; reject(bad);
         }
         auto changed = enabled; changed.worldSchedule->insert(WorldEventKind::MissionDueCheck, date);
-        rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
+        const auto paired = encodeSessionRecord(changed, content);
+        require(decodeSessionRecord(paired, state.profile, content).sameWorld(changed),
+                "Enabled phase lost one of its same-date checks");
         changed = enabled; ++changed.worldSchedule->nextSequence;
         require(!changed.sameWorld(enabled), "Queue allocation history escaped the world guard");
         // A detached queue can lack its current callback; a complete world cannot.

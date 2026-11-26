@@ -39,30 +39,32 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
             return createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
         });
         GameSession session; session.publish(opening, content);
-        auto &state = *session.state(); state.bootComplete = true; state.speed = 1;
-        const auto ordinary = state.missions.front(); state.missions.clear();
+        auto &initial = *session.state(); initial.bootComplete = true; initial.speed = 1;
+        const auto ordinary = initial.missions.front(); initial.missions.clear();
         std::uint32_t id = 1;
         for (const auto &row : test.value("missions", Json::array())) {
             auto mission = ordinary; mission.id = id++;
             if (!row.is_null()) {
                 mission.type = 20; mission.data.clear(); mission.displayFile.clear();
-                mission.target = state.account.bank;
+                mission.target = initial.account.bank;
                 mission.fine = FineObjective{{mission.target,50}, "Agent", row.value("amount",500), row.value("due",1u), ordinary.details};
                 mission.paymentStatus = -1; mission.payment = 0;
             }
-            state.missions.push_back(std::move(mission));
+            initial.missions.push_back(std::move(mission));
         }
-        state.missionBoard = SessionMissionBoard{id,{}};
-        state.date = test.value("now",100000u); state.worldNextUpdate = 0;
-        state.gateway.instanceId = 17;
-        state.loanInterestNext = 4000000000u;
-        state.worldSchedule.emplace(); auto &schedule = *state.worldSchedule;
-        schedule.insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        initial.missionBoard = SessionMissionBoard{id,{}};
+        initial.date = test.value("now",100000u); initial.worldNextUpdate = 0;
+        initial.gateway.instanceId = 17;
+        initial.loanInterestNext = 4000000000u;
+        initial.worldSchedule.emplace(); auto &schedule = *initial.worldSchedule;
+        schedule.insert(WorldEventKind::LoanInterest, *initial.loanInterestNext);
         schedule.insert(WorldEventKind::MissionDueCheck, test.value("event",99999u));
         schedule.missionDueEnabled = true;
-        if (test.value("reload", false)) {
+        const bool paired = test.contains("second_event");
+        if (paired) schedule.insert(WorldEventKind::MissionDueCheck, test.at("second_event").get<std::uint32_t>());
+        if (paired || test.value("reload", false)) {
             // Retain every other startup phase so opening cannot synthesize one.
-            if (state.companyWorld) schedule.insert(WorldEventKind::MissionGeneration, 4000000001u);
+            if (initial.companyWorld) schedule.insert(WorldEventKind::MissionGeneration, 4000000001u);
             schedule.insert(WorldEventKind::SecurityReset, 4000000002u);
             schedule.insert(WorldEventKind::OfferExpiry, 4000000003u);
         }
@@ -70,11 +72,18 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases) {
             schedule.insertLegal(WorldEventKind::Arrest, 4000000004u, {"Captured", ordinary.details, {}, {}});
         if (test.value("last_sequence", false)) schedule.nextSequence = UINT64_MAX-1;
         if (test.value("paid", false)) {
-            const auto &mission = state.missions.front(); const auto claim = formatSessionText(content,"en",mission.description);
-            state.mail->pending.push_back({state.mail->nextQueueId++, state.date-1, "PLAYER", mission.contact,
+            const auto &mission = initial.missions.front(); const auto claim = formatSessionText(content,"en",mission.description);
+            initial.mail->pending.push_back({initial.mail->nextQueueId++, initial.date-1, "PLAYER", mission.contact,
                 {mission.contact,"Ignored","Confirm\n"+claim,{},{{mission.id,claim}}}});
         }
-        state.validate(content);
+        initial.validate(content);
+        if (paired) {
+            session.save(storage, content);
+            auto restored = prepareSession(storage, content, profile, {});
+            require(restored.state()->sameWorld(initial), "Opening changed the paired daily deadlines");
+            session.publish(restored, content);
+        }
+        auto &state = *session.state();
         const auto before = encodeSessionRecord(state,content); const auto messages = state.messages.size();
         Debug::configure(test.value("logging",false) ? Debug::Configuration{3,
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)) |

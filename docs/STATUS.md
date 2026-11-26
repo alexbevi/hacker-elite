@@ -662,6 +662,8 @@ and [test-selection policy](TESTING.md).
   continuation checks. [Earned expiry](evidence/fines.md#earned-unpaid-fine-expiry)
   now covers default/custom daily checks, saved pending/warned requests, known-phase
   loading under a changed expiry provider and the live Disavowed/frozen report UI.
+  [Tied daily checks](evidence/fines.md#tied-daily-checks) remove each overdue fine
+  once and retain both successors across reload.
   [Earned abandonment](evidence/fines.md#earned-fine-abandonment) now checks the
   two-release confirmation, failure mail, committed diagnostics and saved legal/UI
   continuation under default/custom rules.

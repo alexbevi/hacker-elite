@@ -430,11 +430,13 @@ class SessionRecord(unittest.TestCase):
         invalid = copy.deepcopy(enabled); invalid["version"] = 47
         del invalid["state"]["world_schedule"]["mission_due_enabled"]
         self.restore(body=invalid, error="invalid-fields")
-        invalid = copy.deepcopy(enabled)
-        queue = invalid["state"]["world_schedule"]
+        paired = copy.deepcopy(enabled)
+        queue = paired["state"]["world_schedule"]
         queue["events"].append(dict(kind="mission-due-check", date=2**32-1, sequence=3))
         queue["next_sequence"] = 4
-        self.restore(body=invalid, error="invalid-fields")
+        first = dict(date=2**32-1, sequence=2)
+        second = dict(date=2**32-1, sequence=3)
+        self.assertEqual(self.restore(body=paired)["mission_due"], dict(enabled=True, event=first, events=[first, second]))
         for key in ["agent", "legal", "seizure", "extra"]:
             invalid = copy.deepcopy(enabled)
             invalid["state"]["world_schedule"]["events"][-1][key] = None

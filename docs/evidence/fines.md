@@ -292,6 +292,29 @@ preserved the surviving assignments and queue before and after dispatch.
 The replay used staged dates to isolate the scheduler and stopped before
 legal execution. Only fines in the replay had assigned deadlines.
 
+#### Tied daily checks
+
+A windowed macOS 1.6.9 probe staged two type-4 notifications with the same
+deadline in a copy of the daily-check profile. Both survived save and reload
+and waited at equality. One second later, the first scan removed the two
+overdue fines in assignment order. The remaining fine was at its exact due
+date and survived both scans. The undated onboarding assignment, balance,
+ratings and inbox count were retained.
+
+The two expired fines produced two warnings and two seizures in the same order
+as the single daily check. Both type-4 callbacks scheduled a successor one
+day from their own stored deadline. The successors, remaining assignments and
+all four requests survived a final reload. The two scans used no RNG. The
+probe stopped before the legal requests became due.
+
+The macOS type-4 handler and Player scan are `0x100143fe0` and
+`0x1000d0a10` at Ghidra revision `1792887617858:aebc3458:3`. The Linux
+`NotificationEvent::CheckMissionDueDates` and `Agent::CheckMissionDueDates`
+are `0x0816c4c0` and `0x08100be0` at revision
+`1792877132011:0c9fe5fc:3`. The standalone dispatch fixture checks assignment
+order, the exact legal requests and both successor insertion IDs for the
+two-event batch across a saved boundary.
+
 ### Confirmation and expiry on the same reopened tick
 
 Ghidra Linux x86 revision `1792877132011:0c9fe5fc:3` confirms that
@@ -901,11 +924,11 @@ that person/mail updates precede scheduled events.
 
 Standalone body 48 maps this phase to WorldSchedule's optional missionDueEnabled
 and payload-free MissionDueCheck event. The optional flag distinguishes unknown
-older history from explicitly disabled policy; an enabled complete world requires
-exactly one event. This is a standalone integrity/compatibility choice, not a
-claim about a native boolean or retail save import. No duplicate deadline is
-stored. The selected fine-expiry rule retains gameplay cadence and due-list
-policy. Storage/inspection/resaving neither initialize nor execute that rule.
+older history from explicitly disabled policy. An enabled complete world
+requires at least one event, and both other phase states require an empty
+daily-check set. Each event owns its deadline, including when two share a date.
+The selected fine-expiry rule retains gameplay cadence and due-list policy.
+Storage and inspection read the saved phase and deadlines directly.
 Opening preserves known enabled phases without activating expiry. The shared
 dispatcher executes those events as described below.
 

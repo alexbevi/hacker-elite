@@ -72,6 +72,26 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     for case, actual in zip(cases, invoke(root,'default',cases), strict=True):
         expected = oracle(case); expected['messages'] = actual['messages']
         assert actual == expected, (case,actual,expected)
+    paired_cases = [dict(now=now, event=99999, second_event=99999, missions=[
+        dict(due=99998, amount=1000), dict(due=99999, amount=2000), dict(due=100000, amount=3000), None])
+        for now in (99999, 100000)]
+    equal, expired = invoke(root, 'paired', paired_cases)
+    daily = lambda result: [event for event in result['events'] if event['kind']=='mission-due-check']
+    assert equal['missions'] == [1, 2, 3, 4] and not any('amount' in e for e in equal['events']), equal
+    assert daily(equal) == [dict(kind='mission-due-check', date=99999, sequence=seq) for seq in (2, 3)], equal
+    assert expired['missions'] == [3, 4] and expired['completed'] == expired['message_delta'] == 0, expired
+    requests = [e for e in expired['events'] if 'amount' in e]
+    first_sequence = equal['next']
+    assert requests == [
+        dict(kind=kind, date=date, sequence=first_sequence + offset, amount=amount)
+        for kind, date, offset, amount in [
+            ('gateway-seizure-warning', 110680, 0, 1000),
+            ('gateway-seizure-warning', 110680, 2, 2000),
+            ('gateway-seizure', 110800, 1, 1000),
+            ('gateway-seizure', 110800, 3, 2000)]
+    ], expired
+    assert daily(expired) == [dict(kind='mission-due-check', date=186399, sequence=seq)
+                              for seq in (first_sequence + 4, first_sequence + 5)], expired
     failing = [dict(missions=[dict(due=1)],capacity=True), dict(missions=[dict(due=1)],last_sequence=True),
                dict(event=4294967295-4,now=4294967295-3)]
     for case in failing: case['expect_error'] = True

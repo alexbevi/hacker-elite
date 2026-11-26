@@ -2257,14 +2257,14 @@ payment/confirmation/failure UI acceptance remains unfinished.
 
 Body 48 adds optional `mission_due_enabled` to `world_schedule` and the payload-free
 `mission-due-check` event. Omission means unknown history, false means an explicitly
-disabled phase, and true requires exactly one event in a complete SessionState.
+disabled phase, and true requires at least one event in a complete SessionState.
 Unknown or disabled phases must have none. The flag must be a JSON boolean when
 present; null, numeric values and extra event fields reject. Bodies 1..47 reject
 both additions and retain unknown history when decoded. A missing queue also
 leaves the phase unknown.
 
-The event owns the only deadline cursor. Its nonzero uint32 date, insertion
-sequence, queue position and next-sequence counter survive decoding and explicit
+Each event owns its deadline. The nonzero uint32 dates, insertion sequences,
+queue positions and next-sequence counter survive decoding and explicit
 resaving unchanged, including past and maximum dates. No initializer, deadline
 query, expiry scan, account lookup or RNG runs during storage or inspection.
 Complete-world guards compare the flag and queue together. WorldSchedule's
@@ -2272,10 +2272,10 @@ structural validation permits a temporarily detached event; SessionState
 validation enforces the complete phase cardinality.
 
 Read-only CLI output includes `mission_due` only for a known phase, with `enabled`
-and nullable `event`. Enabled output retains the raw event date and sequence;
-disabled output has a null event. Unknown history emits no invented phase.
-Live opening preserves known enabled phases without invoking expiry or changing
-their cursor. Disabled phases remain disabled. Selected
+and nullable `event`. Enabled output uses the first pending check in queue
+order, with its raw date and sequence. When multiple checks are pending,
+`events` lists all of them in queue order. Disabled output has a null
+`event`. Live opening preserves known phases and their deadlines. Selected
 [initialization](missions.md#daily-phase-initialization-and-diagnostics) prepares
 only unknown history, with explicit new/restored policy. The
 [dispatcher](missions.md#known-daily-phase-dispatch) executes saved enabled events

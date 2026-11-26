@@ -160,9 +160,12 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
     if (state.worldSchedule) {
         if (state.worldSchedule->missionDueEnabled) {
             Json phase{{"enabled", *state.worldSchedule->missionDueEnabled}, {"event", nullptr}};
+            auto checks = Json::array();
             for (const auto &event : state.worldSchedule->events)
                 if (event.kind == WorldEventKind::MissionDueCheck)
-                    phase["event"] = {{"date", event.date}, {"sequence", event.sequence}};
+                    checks.push_back({{"date", event.date}, {"sequence", event.sequence}});
+            if (!checks.empty()) phase["event"] = checks.front();
+            if (checks.size() > 1) phase["events"] = std::move(checks);
             result["mission_due"] = std::move(phase);
         }
         auto events = Json::array();

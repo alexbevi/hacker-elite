@@ -780,7 +780,10 @@ comparison, the detached due-prefix order and at most two scheduler passes. Each
 callback composes all selected fine removals and legal requests, then asks
 next_deadline with the prior event date. The dispatcher requires a strictly later
 successor and inserts it after the legal requests, preserving equal-date sequence
-allocation. Default recurrence remains 1440 minutes, even when processing is late.
+allocation. When several checks are due together, each uses the assignments
+left by the preceding callbacks and schedules its own successor. Default
+recurrence remains 1440 minutes, even when processing is late.
+[Native paired dispatch](../evidence/fines.md#tied-daily-checks).
 
 The dispatcher owns a partial private queue while callbacks run. The queue-aware
 fine-expiry candidate owns a world without an attached schedule and a separately
