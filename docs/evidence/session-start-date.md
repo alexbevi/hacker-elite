@@ -3421,6 +3421,31 @@ The model assumes discovered wired links and known tuning values. It holds
 locks and spoof selection fixed and omits discovery order and pursuit.
 [Radio traversal and synthetic checks](ordinary-missions.md#lan-radio-traversal)
 
+###### Radio reach using terminal clues
+
+Linux `LanGenerator::HideData` at `0x08126660` appends a clue to the
+MessageScreen referenced by the terminal's secondary page slot.
+`LanComputerSystem::Save` at `0x08118410` retains that slot and
+`MessageScreen::Save` at `0x08110900` writes the page body. The static
+inspection used revision `1792877132011:0c9fe5fc:3`.
+
+An offline read matched each computer by its saved name, company and
+address. The read used the saved terminal's secondary slot to locate the
+MessageScreen record inside that computer. It compared the ordered tuning
+values to the standalone terminal's receiver references. All 245 terminals
+matched. Of those, 27 terminals contained clues giving 31 frequencies,
+including two clues that each gave three frequencies.
+
+The route model starts with no known frequencies. Each pass adds the clues
+from reachable terminals, then allows jumps for those frequencies and repeats
+until reach stops growing. The 2,296 router and modem cases agree on the
+frequencies learned, the number of passes that add clues and the final
+reachable nodes. Knowing every tuning value in advance adds reachable
+nodes in 183 cases, including 14 where it adds a main server. The model
+assumes discovered wired links, successful password entry at each reachable
+terminal and the ability to rewind routes. Lock and spoof state stay fixed.
+[Terminal and radio contracts](../content/authentication.md#lan-radio)
+
 ###### Radio branches behind the saved LAN link differences
 
 The same two opening saves, compared after the choice-4 fix at
