@@ -14,6 +14,7 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     completion_fixtures(root, base)
     model = json.loads((base / "manifest.json").read_text())
+    generation_feature = next(feature for feature in model["requires"] if feature.startswith("mission-generation-v"))
     generation = (base / "scripts/mission_generation.lua").read_text()
     first, last = generation.index("    file_completed=function"), generation.index("    money_transferred=money_transferred")
     native = generation[first:last]
@@ -51,7 +52,7 @@ def fixtures(root, base):
         else:
             command = ('    file_completed=function() return "declined" end,\n' if name == "theft-declined" else
                 native.replace('return "created"', 'error("theft-private-marker")'))
-            replace("missions.generate", "mission-generation-v15", generation[:first] + command + generation[last:])
+            replace("missions.generate", generation_feature, generation[:first] + command + generation[last:])
         write_json(folder / "manifest.json", manifest)
 
 
@@ -74,8 +75,8 @@ if __name__ == "__main__":
             fixtures(root, base)
             diagnostic = run(binary, data, base, root, "--theft-logged" if logging else "--theft")
             if logging:
-                assert diagnostic.count("File-completion investigation committed") == 11, diagnostic
-                assert diagnostic.count("File-completion news committed") == 10, diagnostic
+                assert diagnostic.count("File-completion investigation committed") == 12, diagnostic
+                assert diagnostic.count("File-completion news committed") == 11, diagnostic
                 assert diagnostic.index("File-completion news committed") < diagnostic.index("File-completion investigation committed"), diagnostic
             else:
                 assert not diagnostic, diagnostic

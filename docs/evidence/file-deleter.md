@@ -334,12 +334,31 @@ Player investigation and full state after two more generation boundaries.
 
 ## Mission contract
 
+### Claims for a dial-up target
+
+Read-only Ghidra recovery on 2026-11-26 used the Linux program at revision
+`1792877132011:0c9fe5fc:3`. IsMissionComplete_DestroyFile (`0x08131a40`)
+resolves Mission+0x184 through World::GetVLocation. The named-file branch
+gets the computer from that location and searches its DataBank. The ALL
+branch instead accepts type 3 or 6 news whose first data field matches
+Mission+0x184 byte for byte.
+
+The selected mail adapter now supplies the named-file observation from the
+modem's owning bank. The ALL predicate still receives the saved location.
+The [deferred mail fixture](../../tests/session_mail.cpp) checks a named file
+while present, deletes it after Send, and verifies the award after reopen.
+A separate ALL claim retries after a bulletin for the owning address and
+settles after a bulletin for the modem number.
+[ALL theft's source and delivery lookup](all-file-theft.md#saved-objective-mapping)
+also resolves the saved locations through their owning computers.
+
+### Named and ALL deletion
+
 Person::Update 0x08163a20 handles one queued message for a non-PLAYER recipient.
 For a PLAYER sender, it scans matching mission contact and a body substring of
 the mission description before IsMissionComplete 0x081325e0 dispatches type 2 to
-IsMissionComplete_DestroyFile 0x08131a40. No attachment is required. A real target
-VLocation/computer is a prerequisite; a missing location is a native assertion,
-not evidence of successful deletion.
+IsMissionComplete_DestroyFile 0x08131a40. The claim needs a valid target
+location. A named-file claim also needs its computer and file bank.
 
 For a named file, DataBank::GetData(char*) 0x08112f40 scans valid Data entries
 and compares exact titles with strcmp. Absence completes; presence replies

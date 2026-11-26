@@ -295,9 +295,10 @@ world-mail-v12 retains the four exports and adds three recipient-process hosts:
 The default requires sender PLAYER, the exact receiving contact, a captured claim
 and its description substring before querying delivery. It ignores attachments
 for ALL. SessionMail supplies the captured count, total, category and payment,
-plus the canonical current source company and destination FileBank. Send does not
-freeze the bank. Unavailable source/destination and unsupported or indeterminate
-query outcomes reject the whole candidate and retain the queued claim.
+plus the source computer's company and the delivery computer's current FileBank.
+Each saved location can be a LAN modem. The claim reads the delivery bank when
+the recipient processes the submission. An unavailable source or delivery bank,
+or an unsupported or indeterminate query result, leaves the claim queued.
 
 Missing, encrypted, insufficient and insufficient/encrypted data produce the
 four mail.theft.* retry bodies, with no reward, removal, news or investigation.
@@ -518,7 +519,7 @@ steps publishes or saves. The binding semantics belong to the
 | mission(index: integer, field: string) -> integer | Zero-based remaining index; field type, difficulty, payment or payment_status. |
 | contact(index: integer) -> string | Current mission's protocol contact. |
 | has_claim(index: integer) -> boolean | Whether the submission carries that stable mission ID. |
-| file_result(index: integer) -> string | Requires a captured claim; invoke the selected file evaluator with actual Data/body. No C++ acceptance fallback. |
+| file_result(index: integer) -> string | Requires a captured claim. Invoke the selected evaluator with the attachment and body for named theft, the owning bank's file observation for named deletion, or ordered news and the saved address for ALL deletion. |
 | financial_result(index: integer) -> string | Requires a captured type-3 claim; query selected missions.financial-query with delivery-time account values. |
 | encryption() -> integer | Requires an attachment; return its actual level for failure narrative. |
 | rating(field: string) -> integer | Current candidate uplink_score, neuromancer_score, uplink, neuromancer or credit. |

@@ -546,7 +546,8 @@ and [test-selection policy](TESTING.md).
   attempts can run after their investigator's status changes. NPC ALL-file
   attempts compose bounce evidence, visible cleanup, source formatting and
   selected consequences. [Dial-up file objectives](evidence/npc-trace-publication.md#all-file-objectives-at-dial-up-locations)
-  resolve the source and investigation link independently. The shared
+  resolve the source and investigation link independently. [Player file claims](evidence/file-deleter.md#claims-for-a-dial-up-target)
+  use the modem's owning bank for named deletion and delivery checks. The shared
   [NPC route rule](evidence/npc-trace-publication.md#low-rank-route-selection)
   uses the local cleanup bank at ranks zero through two. NPC bank-transfer attempts
   now compose selected settlement and investigation consequences, with refusal,

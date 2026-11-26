@@ -7,6 +7,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
+#include "npc_trace_fixture.h"
 #include "software_market_world_fixture.h"
 #include "debug/log.h"
 #include <fstream>
@@ -419,9 +420,14 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
         fixture.session.commitMailSend(pending);
     };
     Fixture fixture(content, root / "deletion-default", {}, true);
-    setup(fixture);
     auto &session = fixture.session;
+    Test::addNpcTraceModem(*session.state(), Test::companyInternal);
+    session.save(SessionStorage(fixture.home), content);
+    fixture.restore(session);
+    setup(fixture);
     auto &state = *session.state();
+    state.missions.front().target = Test::npcTraceModem;
+    state.missions.front().links = {Test::npcTraceModem};
     const auto initialRng = state.randomSeed;
     send(fixture);
     state.date = state.worldNextUpdate + 1;
@@ -455,7 +461,7 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
                     result.state().account.logs.size() == beforeAccount.logs.size() + 1 &&
                     result.state().mail->neuromancerScore == 32 && result.state().neuromancerRating == 6 &&
                     result.state().mail->uplinkScore == 37 && result.state().gateway.files == player &&
-                    result.state().randomSeed == initialRng && result.state().findHost(Test::companyInternal)->display == 0,
+                    result.state().randomSeed == initialRng && result.state().findHost(Test::npcTraceModem)->display == 0,
                 "Deletion observed Send-time data, attachment/backup state or changed native rewards/RNG");
         owner->commitSecurity(result);
     }
@@ -530,11 +536,19 @@ void fineAbandonment(const ContentSet &content,const fs::path &root) {
     require(mail.prepareAbandonment(state,mission.id).outcome==MailAdmission::MissionAbandoned,
         "Fine abandonment retired ordinary mail policy");
 }
+void parkMailWorldEvents(SessionState &state) {
+    require(state.worldSchedule->missionDueEnabled.has_value(), "File claim fixture requires the prepared daily fine phase");
+    const auto deadline = state.date + 100000;
+    for (auto &event : state.worldSchedule->events)
+        event.date = deadline;
+    std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
+    state.loanInterestNext = deadline;
+}
 void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root, bool restart, bool logging) {
     if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
     Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto resources=assets.reader();
     const auto selected=[&](const char *name) {
-        return std::string_view(name)=="default"||std::string_view(name)=="other-link" ?
+        return std::string_view(name)=="default"||std::string_view(name)=="other-link"||std::string_view(name)=="modem-news" ?
             ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
     };
     const auto output=[&](std::string_view name,const SessionState &state,const ContentSet &content) {
@@ -544,9 +558,11 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
             require(bytes==expected,"Fresh-process ALL completion diverged in world, RNG, queue or rewards");
         } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
     };
-    for(const auto name:{"default","all-custom","all-declined","other-link"}) {
+    for(const auto name:{"default","all-custom","all-declined","other-link","modem-news"}) {
         const auto content=selected(name);const bool custom=std::string_view(name)=="all-custom";
         const bool declined=std::string_view(name)=="all-declined",other=std::string_view(name)=="other-link";
+        const bool modem = std::string_view(name) == "modem-news";
+        const auto targetAddress = modem ? Test::npcTraceModem : Test::companyInternal;
         const auto home=root/(std::string(name)+"-saved");
         if(restart) {
             OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"ALL saved profile missing");
@@ -561,8 +577,15 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
             publicComputer->security.action=0;publicComputer->logs.emplace();
             publicComputer->logs->append({state.date,Test::companyInternal,"PLAYER",4,2,{}});
         },resources);
-        auto &session=f.session;auto &state=*session.state();auto &mission=state.missions.front();
+        auto &session=f.session;
+        if (modem) {
+            Test::addNpcTraceModem(*session.state(), Test::companyInternal);
+            session.save(SessionStorage(home), content);
+            f.restore(session);
+        }
+        auto &state=*session.state();auto &mission=state.missions.front();
         mission.type=2;mission.data="ALL";mission.difficulty=2;
+        mission.target = targetAddress;
         if(other)mission.links={Test::companyPublic};
         state.mail->uplinkScore=35;state.uplinkRating=5;state.mail->neuromancerScore=27;state.neuromancerRating=5;
         state.missionBoard=SessionMissionBoard{3,{}};
@@ -570,14 +593,9 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         existing.target=existing.links.front();existing.traceHacker="PLAYER";
         state.missionBoard->offers.push_back({existing,state.date,existing.description,0,0});
         const auto oldOffer=state.missionBoard->offers.front();
-        require(state.worldSchedule->missionDueEnabled.has_value(), "ALL fixture requires the prepared daily fine phase");
-        const auto parkedDeadline = state.date + 100000;
-        for (auto &event : state.worldSchedule->events)
-            event.date = parkedDeadline;
-        std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
-        state.loanInterestNext = parkedDeadline;
+        parkMailWorldEvents(state);
         state.news=std::vector<SessionNews>{{state.date-1000,3,"other-address",{},std::string("Old"),{}},
-            {state.date,1,Test::companyInternal,{},std::string("Unrelated"),{}}};
+            {state.date,modem?3:1,Test::companyInternal,{},std::string("Unrelated"),{}}};
         auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
         for(const auto &entry:std::vector(bank.entries()))if(entry)require(bank.erase(entry->id),"Cannot empty ALL fixture bank");
         const auto send=[&] {
@@ -591,7 +609,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         session.commitSecurity(awaiting);
         require(bank.insert({"Still present",1,1,0,0,1,0}).has_value(),"Cannot retain unrelated data during ALL claim");
         send();
-        state.news->insert(state.news->begin(),{state.date-10000,custom?42:6,Test::companyInternal,{},std::string("Damage"),{}});
+        state.news->insert(state.news->begin(),{state.date-10000,custom?42:6,targetAddress,{},std::string("Damage"),{}});
         if(std::string_view(name)=="default") {
             std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::SecurityReset;});
             state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date-1);
@@ -603,7 +621,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         auto stale=session.prepareWorldUpdate();state.news->front().data1="changed-address";
         const auto changed=encodeSessionRecord(state,content);rejects([&]{session.commitSecurity(stale);});
         require(encodeSessionRecord(state,content)==changed,"Stale ALL news published a reward or investigation");
-        state.news->front().data1=Test::companyInternal;
+        state.news->front().data1=targetAddress;
         auto complete=session.prepareWorldUpdate();const auto &after=complete.state();
         require(encodeSessionRecord(state,content)==before&&disk(home)==files&&complete.completedMissions()==1&&
             after.missions.empty()&&after.mail->pending.empty()&&after.account.balance==account.balance+101&&
@@ -626,10 +644,11 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
             "ALL used pending-board deduplication or changed an existing investigation");
         if(!declined) {
             const auto offer=std::ranges::find(after.missionBoard->offers,3,[](const auto &o){return o.mission.id;});
+            const unsigned credentials = other || modem ? 0 : 1;
             require(offer!=after.missionBoard->offers.end()&&offer->mission.target==(other?Test::companyPublic:Test::companyInternal)&&
                 offer->mission.traceHacker=="PLAYER"&&offer->mission.npcPriority==!custom&&after.randomSeed!=random&&
-                after.findComputer(Test::companyInternal)->records.entries().size()==records+(other?0:1)&&
-                offer->mission.codes.size()==(other?0u:1u),"ALL lost native first-link factory facts or selected policy");
+                after.findComputer(Test::companyInternal)->records.entries().size()==records+credentials&&
+                offer->mission.codes.size()==credentials,"ALL lost native first-link factory facts or selected policy");
         } else require(after.randomSeed==random&&after.findComputer(Test::companyInternal)->records.entries().size()==records,
             "Declined ALL investigation fell back to the default factory");
         const auto prepared=encodeSessionRecord(after,content);session.commitSecurity(complete);
@@ -664,10 +683,11 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
                 require(captured.connected==state.connected&&captured.route==state.route,
                     "Fresh-process theft completion connection differs");
             }
-            require(bytes==expected,"Fresh-process theft completion diverged in world, RNG, queue or rewards");
+            if (bytes != expected)
+                throw std::runtime_error("Fresh-process theft completion diverged: " + std::string(name));
         } else {std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());}
     };
-    for(const auto name:{"full","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined","auto-half","contact-half","theft-admission"}) {
+    for(const auto name:{"full","modems","half","paid","partial","partial-half","partial-paid","theft-custom","theft-declined","auto-half","contact-half","theft-admission"}) {
         const auto content=selected(name);const std::string_view scenario=name;
         const bool contacting=scenario=="contact-half",customAdmission=scenario=="theft-admission";
         const bool admitting=scenario=="auto-half"||contacting||customAdmission;
@@ -681,24 +701,38 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
             GameSession session;session.publish(opening,content);
             auto change=session.prepareWorldUpdate();session.commitSecurity(change);output(name,*session.state(),content);continue;
         }
+        const bool modems = scenario == "modems";
+        const auto deliverySite = modems ? "delivery-lan" : Test::companyPublic;
+        const auto deliveryAddress = modems ? "0123-456790" : Test::companyPublic;
         Fixture f(content,home,{},true,[](SessionState &state) {
             for(auto &computer:state.companyWorld->computers)computer.security.action=0;
             auto &delivery=*std::ranges::find(state.hosts,Test::companyPublic,&SessionHost::address);
             delivery.files.emplace(20);
         },resources);
-        auto &session=f.session;auto &state=*session.state();auto &mission=state.missions.front();
+        auto &session=f.session;
+        if (modems) {
+            auto &state = *session.state();
+            auto computer = *state.findComputer(Test::companyPublic);
+            computer.address = deliverySite;
+            computer.name = "Delivery LAN";
+            state.companyWorld->computers.push_back(std::move(computer));
+            auto host = *state.findHost(Test::companyPublic);
+            host.address = deliverySite;
+            state.hosts.push_back(std::move(host));
+            Test::addNpcTraceModem(state, deliverySite, deliveryAddress);
+            Test::addNpcTraceModem(state, Test::companyInternal);
+            session.save(SessionStorage(home), content);
+            f.restore(session);
+        }
+        auto &state=*session.state();auto &mission=state.missions.front();
         mission.type=1;mission.data="ALL";mission.difficulty=2;mission.payment=1001;mission.paymentStatus=contacting?0:status;
-        mission.allFileTheft=AllFileTheftObjective{Test::companyPublic,2,10,"SOFTWARE"};
+        if (modems) mission.target = Test::npcTraceModem;
+        mission.allFileTheft=AllFileTheftObjective{deliveryAddress,2,10,"SOFTWARE"};
         state.mail->uplinkScore=startingScore;state.uplinkRating=contacting?10:5;state.mail->neuromancerScore=0;state.neuromancerRating=5;
         state.missionBoard=SessionMissionBoard{2,{}};
-        const auto phase=state.worldSchedule->missionDueEnabled;require(phase.has_value(),"Theft fine phase missing");
-        state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=phase;
-        for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-            state.worldSchedule->insert(kind,state.date+100000);
-        if(*phase)state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date+100000);
-        state.loanInterestNext=state.date+100000;
+        parkMailWorldEvents(state);
         state.news=std::vector<SessionNews>{{state.date+100,3,"unrelated"," ",std::string("Retained"),{}}};
-        auto &bank=*std::ranges::find(state.hosts,Test::companyPublic,&SessionHost::address)->files;
+        auto &bank=*std::ranges::find(state.hosts,deliverySite,&SessionHost::address)->files;
         if(scenario=="full") {
             const auto cacheContent=selected("theft-cache");
             MailInput input;Test::bindMailArithmetic(input);input.agent="Agent";input.date=state.date;input.balance=1000;

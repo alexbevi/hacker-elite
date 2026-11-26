@@ -151,6 +151,13 @@ Generation narrows its source/delivery copies to 23 bytes and formats count/tota
 into an 8-byte buffer. Those generation limits do not redefine the completion
 setter or the typed storage range. The claim predicate parses signed count/total
 and reads category, current source company and the current delivery DataBank.
+IsMissionComplete_StealAllFiles (`0x08131cb0`) resolves +0x184 and +0x204
+independently via World::GetVLocation and VLocation::GetComputer. It derives
+the file-name prefix from the source computer's company and scans the owning
+computer's delivery bank. The 2026-11-26 recheck used Linux revision
+`1792877132011:0c9fe5fc:3`. The deferred mail fixture uses separate source
+and delivery modems and compares uninterrupted settlement with a fresh-process
+reopen. Runtime v485 records the location-aware file claim bindings.
 
 [AllFileTheftObjective](../../src/game/session_state.h) owns delivery address,
 signed count/total and raw category. Source remains the mission target; payment

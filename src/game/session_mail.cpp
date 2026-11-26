@@ -91,7 +91,7 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
             if (mission.type == 8)
                 facts.targetKnown = after.computerAt(mission.data) != nullptr;
             if (mission.type == 2) {
-                const auto *host = after.findHost(mission.target);
+                const auto *host = after.findHost(after.computerAddressAt(mission.target));
                 if (host && host->files)
                     facts.targetFilePresent = std::ranges::any_of(host->files->entries(), [&](const auto &entry) {
                         return entry && entry->data.title == mission.data;
@@ -124,8 +124,10 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
                     const auto &objective = *captured.allFileTheft;
                     AllFileTheftInput result{objective.fileCount, objective.totalSize, captured.payment,
                         objective.category, {}, {}};
-                    if (const auto *source = after.findComputer(captured.target)) result.sourceCompany = source->company;
-                    if (const auto *delivery = after.findHost(objective.delivery)) result.delivered = delivery->files;
+                    if (const auto *source = after.computerAt(captured.target))
+                        result.sourceCompany = source->company;
+                    if (const auto *delivery = after.findHost(after.computerAddressAt(objective.delivery)))
+                        result.delivered = delivery->files;
                     return result;
                 };
             for (const auto &address : mission.links) {
