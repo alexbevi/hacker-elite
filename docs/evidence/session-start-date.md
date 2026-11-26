@@ -3198,13 +3198,23 @@ thresholds above the saved rank. Their details are unreadable at rank 1
 and none passes the automatic acceptance threshold.
 
 An offline replay paired the offers by saved slot, date, type, payment,
-difficulty and links. It ran the shipped Lua board rule at ranks 0 through
-10 and matched the native comparisons in all 605 viewing cases and 462
-automatic admission cases. The admission comparison covers the 42
-non-trace offers, all with payment status zero. The 13 trace offers have
-a separate target gate outside this comparison. The native decisions
-come from static code inspection and saved values. The replay drives Lua
-directly. [Board rule](../content/missions.md#mission-board-data-and-visibility)
+difficulty and links. Linux `Mission::Save` at `0x081044b0` writes the
+mission type, five objective fields, date and terms in that order. The
+comparison read the same fields from the two macOS save payloads and matched
+all 13 type-6 rows to the reopened retail board by unique date and terms in
+board order. The captured hacker and compromised computer agreed with the
+standalone records. The compromised computer was the first saved link in
+all 13 cases. Every captured hacker resolved to an NPC in the saved roster.
+
+The replay ran the shipped Lua board rule at ranks 0 through 10 and matched
+all 605 viewing and 605 automatic admission decisions derived from the
+native comparisons. All 55 offers had payment status zero. The synthetic
+`mission-board-contract` and `mission-contact-contract` checks supplement
+the saves by exercising the `PLAYER` trace-target rejection on both paths.
+The native decisions come from static code inspection and saved values.
+The replay drives Lua directly.
+[Board rule](../content/missions.md#mission-board-data-and-visibility),
+[trace-target evidence](access-log-tracing.md#investigation-admission)
 
 ###### Comparing saved company histories and officers
 
