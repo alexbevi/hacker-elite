@@ -3106,8 +3106,9 @@ The Ghidra Linux x86 recheck at revision `1792877132011:0c9fe5fc:3`
 traced the paired suspicion writes in `Computer::CheckForSecurityBreaches`
 (`0x0810aec0`) and the numeric trace-action gate and pending-board
 check in `ConsequenceGenerator::ComputerHacked` (`0x081228b0`).
-The pending-offer check uses the same hacker and first link. It runs
-after each incident increments the counters.
+Each incident increments the counters before admission. The NPC
+chance draw precedes the pending-offer check for the same hacker
+and first link. The PLAYER path skips the chance draw.
 [Investigation admission](access-log-tracing.md#investigation-admission)
 
 A windowed macOS 1.6.9 probe reopened private copies of the seed-123456
@@ -3135,12 +3136,27 @@ counters, account and matching offer code. No hacked-computer story
 appeared for this target. The probe output recorded counts and match
 results.
 
+A follow-up staged the same log pairs with the name of an NPC
+resolved from the save and held trace action at 8. It read the
+bound-100 draw at `0x1000f6f15` and reseeded before each case.
+
+| NPC chance results | New offers and temporary accounts, each | Total draws |
+| --- | ---: | ---: |
+| 30 | 0 | 1 |
+| 29 | 1 | 31 |
+| 29, 29 | 1 | 32 |
+
+The second qualifying roll consumed one draw before the duplicate
+check. Both incidents still advanced their paired flags and counters.
+The offer lacked PLAYER priority and kept its account code after
+reload. Rechecking processed logs changed neither the board nor the
+account bank. Both retail probes used staged incidents and invoked the
+owning computer's check directly.
+
 The standalone [breach fixture](../../tests/session_security_reset.cpp)
-runs the same boundary cases through a scheduled update. It compares
-the two action-8 RNG results, verifies the offer code against the
-generated record and reloads the resulting board, records and logs.
-The retail run stages the incident inputs and covers the PLAYER path,
-which bypasses the NPC chance draw.
+runs both sets of cases through a scheduled update. It checks the
+portable RNG state after each NPC sequence, verifies the offer code
+against the generated record and reloads the board, records and logs.
 
 ###### RNG and queue behavior on retail reopen
 

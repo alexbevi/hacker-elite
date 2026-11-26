@@ -670,17 +670,37 @@ void checkAnonymousBreach(const IcuData &data, const fs::path &base, const fs::p
 }
 void checkDuplicateBreach(const IcuData &data, const fs::path &base, const fs::path &root) {
     const auto content = ContentSet::load({base}, &data);
-    struct Case { const char *profile; int action, logPairs; bool admits; };
-    constexpr Case cases[]{{"below-gate", 7, 2, false}, {"first-incident", 8, 1, true}, {"repeated-incident", 8, 2, true}};
-    std::optional<std::uint32_t> admittedSeed;
-    for (const auto &[profile, action, logPairs, admits] : cases) {
+    struct NpcDraws { std::uint32_t seed, endingSeed; };
+    struct Case {
+        const char *profile;
+        int action, logPairs;
+        bool admits;
+        std::optional<NpcDraws> npcDraws{};
+    };
+    // These NPC seeds give rolls 30, 29 and 29/29 with the fixture wordlist.
+    constexpr Case cases[]{
+        {"below-gate", 7, 2, false},
+        {"first-incident", 8, 1, true},
+        {"repeated-incident", 8, 2, true},
+        {"npc-roll-30", 8, 1, false, NpcDraws{110, 230799470}},
+        {"npc-roll-29", 8, 1, true, NpcDraws{69346, 639374079}},
+        {"npc-repeated-roll-29", 8, 2, true, NpcDraws{69346, 1710333371}},
+    };
+    std::optional<std::uint32_t> admittedPlayerSeed;
+    for (const auto &[profile, action, logPairs, admits, npcDraws] : cases) {
         Fixture fixture(content, root / profile, root, {.action=action});
         auto &session = fixture.session;
         auto &state = *session.state();
         state.missionBoard = SessionMissionBoard{2, {}};
+        const char *hacker = npcDraws ? "NPC Owner" : "PLAYER";
+        if (npcDraws) {
+            state.randomSeed = npcDraws->seed;
+            state.population = SessionPopulation{2, {{1, hacker, Test::companyPublic,
+                Test::companyPublic, Test::companyPublic, 30, 0, 0, true, SessionAgentFacts{"Npc"}, {.uplink=7}}}, {}};
+        }
         auto &logs = computer(state).logs.emplace();
         for (int pair = 0; pair < logPairs; ++pair)
-            logs.append({state.date, Test::companyPublic, "PLAYER", 2, 2, {}});
+            logs.append({state.date, Test::companyPublic, hacker, 2, 2, {}});
         resetCalendar(state, state.date - 1);
         state.worldNextUpdate = 0;
         const auto seed = state.randomSeed;
@@ -703,18 +723,23 @@ void checkDuplicateBreach(const IcuData &data, const fs::path &base, const fs::p
                     "The breach did not create exactly one offer and temporary account");
             const auto &record = target.records.entries().back().fields;
             const auto &mission = state.missionBoard->offers.front().mission;
-            require(record.at("Security") == "3" && mission.type == 6 && mission.traceHacker == "PLAYER" &&
-                        mission.npcPriority && mission.codes == std::vector<SessionCode>{
+            require(record.at("Security") == "3" && mission.type == 6 && mission.traceHacker == hacker &&
+                        mission.npcPriority == !npcDraws && mission.codes == std::vector<SessionCode>{
                             {target.address, userIdAccessCode(record.at("Name"), record.at("Password"))}},
                     "The investigation lost its target, priority or temporary account code");
-            if (admittedSeed)
-                require(state.randomSeed == *admittedSeed, "The duplicate drew another investigation");
-            else
-                admittedSeed = state.randomSeed;
         } else {
-            require(state.missionBoard->offers.empty() && target.records == recordsBefore && state.randomSeed == seed,
-                    "A breach below trace action 8 drew or admitted an investigation");
+            require(state.missionBoard->offers.empty() && target.records == recordsBefore,
+                    "A refused breach created an investigation or account");
         }
+
+        if (npcDraws)
+            require(state.randomSeed == npcDraws->endingSeed, "Unexpected NPC admission or duplicate chance draw count");
+        else if (!admits)
+            require(state.randomSeed == seed, "A breach below trace action 8 drew RNG");
+        else if (admittedPlayerSeed)
+            require(state.randomSeed == *admittedPlayerSeed, "The duplicate drew another investigation");
+        else
+            admittedPlayerSeed = state.randomSeed;
 
         fixture.save();
         const auto restored = SessionStorage(fixture.home).load(fixture.profile, content);
