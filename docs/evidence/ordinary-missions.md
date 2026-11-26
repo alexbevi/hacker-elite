@@ -3725,6 +3725,41 @@ of 7 at `+0x04` found only 25 stack argument writes. The six decoded
 archives and loose Resources tree for this distribution contain no
 authored LAN definition or bundled profile.
 
+The first Nakatomi release (1.2, 10 July 2002) also recognizes kind 7.
+The Linux and Windows LAN name tables have 20-byte entries and point
+kind 7 to File Server at `0x0821a20c` and `0x005611fc`, respectively.
+The `mods.txt` in both patches lists `LANSYSTEM_FILESERVER`. Each
+`patch.dat` has one LAN, `data/lans/sample.txt`, with SHA-256
+`9caff8507919177a49f91accf80db583affc4d5a1ad3e0d663bbbc764f8d1b8a`.
+Its 16 nodes use Router, Hub, Terminal, Authentication, Lock, Modem
+and Log Server. Neither patch supplies a saved profile.
+[Archived publisher downloads](https://web.archive.org/web/20020802015059/http://www.introversion.co.uk:80/uplink/otherfiles.html)
+
+Both builds create kinds 1, 2, 4, 5 and 8 through 16 in the 13
+factories. In Linux each passes a constant kind to typed cluster
+insertion at `0x080e48e0`. Typed computer insertion at `0x080d2860`
+has no direct callers or jumps. In Windows each factory calls the
+constructor and writes its kind on the returned node. The authored
+tag cases at `0x0044dfc4` through `0x0044e2de` reach those factories.
+The main-server factory adds the File Server option and writes kind 5 at
+`0x0045466d`.
+
+| 1.2 build | Node constructor | Saved-object factory | Node loader |
+| --- | --- | --- | --- |
+| Linux x86 | `0x080d2ad0` | `0x08053690` | `0x080d2be0` |
+| Windows x86 | `0x00412810` | `0x004d3d70` | `0x00412920` |
+
+In each executable the remaining constructor call is from the
+saved-object factory. Four save readers call that factory and dispatch
+to virtual Load. The node loaders read the kind at `+0x04` and the
+entry and note pages at `+0x1c` and `+0x20`. These are static reads
+of separate copies unpacked with UPX 5.3.0. The unpacked Linux SHA-256 is
+`208d8c93b903148df1b8f037ec94860508e5289edda2cb71d316e8fef03198e6`.
+The unpacked Windows SHA-256 is
+`76a837829dd79ceb1a442a92408178dec6c02e0982ba06b32f00024cc93ba0bd`.
+[Archived Linux patch](https://web.archive.org/web/20051227190011id_/http://www.introversion.co.uk/uplink/downloads/linuxpatch1.2.tar.gz) ·
+[Archived Windows patch](https://web.archive.org/web/20030707102605id_/http://www.introversion.co.uk/uplink/downloads/patch1.2.exe)
+
 The archived Linux retail patches 1.54 and 1.55 list `LANSYSTEM_FILESERVER`
 in `mods.txt`. The authored loader in each stripped ELF reaches the same 13
 factories as the Ghidra reference. The constructor calls supply literal kinds
