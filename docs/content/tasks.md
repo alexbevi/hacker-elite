@@ -415,9 +415,13 @@ are transient.
 The default uses 70 system units and 100 link units. On the captured
 unguarded graph, the link stage can observe the current node or an identified
 node with a discovered incident endpoint. An installed version below the
-link difficulty exposes the target end only. A sufficient version fully
-reveals the link and exposes its hidden far end as unidentified. See the
-[native probe mapping](../evidence/ordinary-missions.md#lan-probe-discovery).
+link difficulty proposes observation 1 or 2 for the target end. The wire
+keeps the higher observation, so two weak probes from opposite ends produce
+one-sided visibility 2. For a remote target with only that wire, this
+makes the second endpoint eligible for later probing. A sufficient version
+fully reveals the link and exposes its hidden far end as unidentified.
+[Native probe mapping](../evidence/ordinary-missions.md#lan-probe-discovery)
+· [Opposite-end check](../evidence/ordinary-missions.md#probing-opposite-ends-of-one-wire)
 
 ## LAN Spoof
 

@@ -347,6 +347,9 @@ struct Fixture {
                             topology.links.back().probe.reset();
                             topology.links.push_back({7, 3, 0, LanDiscoveryParameters{0, 1}});
                             topology.links.push_back({3, 3, 0, LanDiscoveryParameters{0, 1}});
+                            topology.nodes.push_back({57, LanNodeKind::Hub, 225, 125, 2});
+                            topology.links.push_back({7, 57, 0, LanDiscoveryParameters{512, 4}});
+                            topology.links.push_back({3, 57, 3});
                             require(state.gateway.files.insert({"File_Copier", 2, 2, 0, 0, 1.0f, 1}).has_value(),
                                     "Cannot install File Copier fixture");
                         }
@@ -929,7 +932,8 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                     visibility(7) == (custom ? 0 : partial ? 1 : 2) && visibility(17) == (custom ? 1 : 0),
                     "Saved probe lost link endpoints or discovered nodes");
             if (name == "lan-probe-default")
-                require(link(5) == 3 && link(6) == 3, "Saved probe lost parallel or loopback link discoveries");
+                require(link(5) == 3 && link(6) == 3 && link(7) == 2,
+                        "Saved probe lost parallel, loopback or one-sided link discoveries");
             require(f.session.tasks()->snapshot().empty(), "Restored probe retained in-flight work");
             if (!partial) continue;
         }
@@ -1053,6 +1057,7 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                 finish();
                 require(visibility(7) == 2 && link(2) == 3 && link(3) == 1 && visibility(31) == 0,
                         "Probe lost system identification, forward mask or late link");
+                require(link(7) == 1, "Below-difficulty Probe did not record the first endpoint");
                 t.desktop.draw();
                 desktopCapture(renderer, t, root / "lan-probe-entry-finished.bmp");
                 t.frame();
@@ -1063,6 +1068,13 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
                 t.click("lansystem 7"); t.click("lan_connect");
                 require(t.button("messagescreen_subtitle")->caption == "Internal hub" && !f.session.remotePrincipal(),
                         "Discovered link did not allow ordinary hub traversal");
+                t.click("hud_lanview");
+                target(57, 70);
+                finish();
+                require(link(7) == 2, "The second endpoint did not replace the first observation");
+                t.click("lan_connect");
+                require(f.session.lanPath().back() == 7 && f.session.currentLanNode()->id == 7,
+                        "Below-difficulty probes from opposite ends opened the direct hop");
             }
             t.click("lanprobe_close" + suffix); t.frame();
         }

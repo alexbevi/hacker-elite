@@ -3366,6 +3366,29 @@ The focused probe fixture checks that this finishes with the link unchanged,
 that an accessible node still reports missing parameters, and that a
 replacement rule cannot reveal a link from an inaccessible target.
 
+##### Probing opposite ends of one wire
+
+Linux x86 `LanProbe::Tick` (`0x080c9910`) proposes 1 at the first
+endpoint and 2 at the second when the installed version is below the
+wire's difficulty. `LanComputerLink::IncreaseVisibility` (`0x08117c60`)
+keeps the higher value. `LanMonitor::IsAccessable` (`0x08119ad0`) uses
+the endpoint recorded by that value for a target elsewhere in the LAN.
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe isolated one existing router-to-hub wire
+with threshold 512 and difficulty 4. It made each end current in turn
+and called the native Probe tick (`0x1000824b0`) with version 3. Both
+checks held at 49 work units and published at 50. The wire went from
+hidden to 1, then to 2. From a third node, the first endpoint failed
+the access test and the second passed. The staged hop still refused
+extension. A version 4 Probe on the second endpoint raised the wire
+to 3 at 50 and the hop succeeded. The debugger staged the discovery
+state, active node and CPU work.
+
+`lan-probe-task-contract` uses an alternate wire to reach the second
+endpoint with Probe 3. It checks the one-sided result, the unavailable
+direct hop in LAN View and the retained observation after reopening.
+
 ##### Disconnect before probe work
 
 Linux `LanProbe::Tick` at `0x080c9910` and macOS `0x1000824b0` check
