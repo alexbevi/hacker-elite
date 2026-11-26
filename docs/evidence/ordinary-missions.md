@@ -3803,6 +3803,28 @@ nine Windows and six macOS archives. There were no loose files in their
 LANs. The separate Linux `world.dat` is referenced by the startup
 verification routine at `0x080fe6d0`. The Windows file is byte-identical.
 
+The Humble Windows 1.6 NSIS installer
+(`uplink-windows-1.6-1344894496.exe`, SHA-256
+`0b0ca4d19808bf4ea051a85251f71c2416251d9326b23480b3ed260d06b50686`)
+contains an executable byte-identical to the GOG Windows reference
+listed above. An inventory of the extracted tree and the nine decoded mount archives
+found no loose LAN definitions or `.usr` or `.sav` profiles. The sole
+LAN member, `data/lans/sample.txt` in `patch.dat`, has the same hash
+as the GOG member. The separate `world.dat` is byte-identical to GOG
+Linux's. This was a static inspection on macOS.
+
+The Bonus Disk archive contains one profile member,
+`beginning/v006/save/save1.sav`. Its `beginning/beginning.html` index
+identifies that build as version 0.06, and the matching executable's
+save-path string names that file. The file begins with a `GAME` header
+and version `SAV5` (SHA-256
+`1b04b2d8a0b5541fe7714fc506f8d12833ef2df508894dd129b6965fdf44968c`).
+The GOG Linux x86 compatibility check in `Game::LoadGame`
+(`0x0805b270`, revision `1792877132011:0c9fe5fc:3`) accepts version
+tags from `SAV56` to `SAV62` before loading the world. The Bonus Disk
+profile predates the explorable LANs introduced in the 1.2 Nakatomi
+patch. [Introversion's development history](https://www.introversion.co.uk/subversion/)
+
 For these stock inputs, generated and authored LANs use the listed
 typed factories and their fixed kinds. Kind 7 has no stock generation
 or authored tag in those paths. The save readers can restore a supplied

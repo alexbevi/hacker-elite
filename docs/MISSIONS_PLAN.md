@@ -47,7 +47,9 @@ and [financial missions](evidence/financial-missions.md).
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including Humble i386 Mac, Linux
   retail patches 1.31, 1.54 and 1.55, and Windows demos 1.54 and 1.55.
-  Their factories create no kind-7 node. The save loaders read its kind and
+  Humble Windows duplicates the GOG LAN inputs. The Bonus Disk's sole
+  profile predates explorable LANs. The inspected retail factories create
+  no kind-7 node. The save loaders read its kind and
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files or computer Logs view visible after revoking its
