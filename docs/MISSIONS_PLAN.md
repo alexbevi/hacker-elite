@@ -112,9 +112,12 @@ and [financial missions](evidence/financial-missions.md).
   without starting a copy.
   The [bridge command comparison](evidence/session-start-date.md#bridge-commands-on-staged-opening-routes)
   matches the possible resets and subsequent wired reach for all 33 bridges.
-  A saved bridge with both slots on one lock keeps the second write and
-  still resets a path through that lock.
-  [Shared bridge lock check](evidence/ordinary-missions.md#bridge-slots-sharing-a-lock)
+  The [shared bridge lock check](evidence/ordinary-missions.md#bridge-slots-sharing-a-lock)
+  verifies that a saved bridge with both slots on one lock keeps the second
+  write and still resets a path through that lock.
+  The [bridge trace check](evidence/ordinary-missions.md#connection-trace-during-a-bridge-reset)
+  verifies that a bridge reset clears LAN pursuit while the active connection
+  trace keeps its route, cursor and deadline.
   [Third-slot authentication lock check](evidence/ordinary-missions.md#third-authentication-lock-on-the-staged-path)
   verifies that Enable reopens LAN View when only that lock is on the path
   and preserves its traversable state. The [live guard check](evidence/ordinary-missions.md#guard-changes-during-probe-work)

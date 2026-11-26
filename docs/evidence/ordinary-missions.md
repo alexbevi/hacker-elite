@@ -4598,6 +4598,25 @@ The probe supplied the altered references and invoked the native handlers
 directly. The standalone bridge contract exercises the same two commands
 through LAN View across a fresh-process reopen.
 
+##### Connection trace during a bridge reset
+
+In the same Linux and macOS revisions, `Script82` tests the staged path and
+calls `LanMonitor::BeginAttack` when the first lock is on it. The Linux reset
+helper `LanMonitor::ResetAll` at `0x08119420` clears the LAN path and
+administrator state. The physical trace belongs to the player's connection.
+On macOS, `LanMonitor::Update` at `0x1000e9a10` starts it by calling
+`Connection::BeginTrace` at `0x1000f24f0` when the administrator reaches the
+entry.
+
+A windowed macOS 1.6.9 probe dialled the LAN through a relay, set the alert
+timer to expire and ran the native administrator update to start the trace.
+It set the trace cursor to the relay and invoked Enable directly. The LAN
+returned to the router and pursuit cleared. The active trace, external route,
+remote endpoint, cursor and deadline survived both the command and the next
+LAN monitor update. The standalone bridge fixture forces the approach lock,
+lets the administrator start a trace, then clicks Enable and checks the
+same separation of LAN and connection state.
+
 #### Generated LAN modem
 
 In the pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`,

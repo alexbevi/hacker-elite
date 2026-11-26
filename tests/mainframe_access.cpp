@@ -239,9 +239,9 @@ struct Fixture {
                 if (generatedLocks || generatedLevelOne || generatedLevelTwo || generatedUpper || guardedMainServer)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
-                if (generatedSections)
+                if (generatedSections || mode == "lan-bridge-default")
                     require(state.gateway.files.insert({"LAN_Force", 2, 2, 0, 0, 1, 6}).has_value(),
-                            "Cannot install LAN Force for the generated guards");
+                            "Cannot install LAN Force for generated locks");
                 if (generatedUpper)
                     require(state.gateway.files.insert({"LAN_Spoof", 2, 3, 0, 0, 2, 6}).has_value(),
                             "Cannot install LAN Spoof v2 for upper-tier layouts");
@@ -3352,6 +3352,11 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     Tour t(f, renderer);
     t.dial("messagescreen_message");
     game.state()->speed = 1;
+    if (f.name == "lan-bridge-default") {
+        std::erase_if(game.state()->worldSchedule->events, [](const auto &event) {
+            return event.kind == WorldEventKind::NpcMissionDispatch;
+        });
+    }
     const auto scanner = t.launch("LAN_Scan", 6);
     const auto finish = [&](TaskHandle task) {
         for (unsigned i = 0; i < 80 && game.lanDiscovery(task) &&
@@ -3400,6 +3405,8 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             t.button("lan_enable_bridge")->bounds.w > 0 && !game.canOperateLanLocks(),
             "Bridge control required a remote identity or opened the wrong node");
     const auto before = *game.state();
+    std::optional<SessionSecuritySnapshot> traceBeforeEnable;
+    const auto connection = game.lanConnectionEpoch();
     if (f.name == "lan-bridge-default") {
         struct ActivePage final : HighSecurityPresentation { bool active() const noexcept override { return true; } };
         const auto page = std::make_shared<ActivePage>();
@@ -3409,6 +3416,28 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(game.state()->sameWorld(before) && game.currentLanNode()->id == bridge,
                 "Stale bridge preparation published lock changes or reset the route");
         require(game.stageLanPath(std::array{router, hub, first, bridge}), "Could not restore the staged bridge path");
+
+        const auto force = t.launch("LAN_Force", 6);
+        const auto suffix = " " + std::to_string(force.instance);
+        t.click("hud_lanview");
+        t.click("lanforce_border" + suffix, 2);
+        clickNode(first);
+        finish(force);
+        require(game.lanPursuit().phase == LanPursuitPhase::Alert && !game.security()->progress.tracing,
+                "Forcing the approach lock did not wake the LAN administrator");
+        t.click("lanforce_close" + suffix);
+        t.click("lan_title");
+
+        const auto alert = game.lanPursuit();
+        require(alert.armedAt + alert.delay > f.now &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, first, bridge}),
+                "Forcing the lock changed the bridge approach or exhausted the alert");
+        game.state()->date = game.state()->worldNextUpdate + 1;
+        t.frame(true, alert.armedAt + alert.delay - f.now);
+        require(game.lanPursuit().phase == LanPursuitPhase::Following && game.lanPursuit().administrator == router &&
+                game.security() && game.security()->progress.tracing && game.security()->progress.cursor == 1,
+                "LAN pursuit did not start a trace and reach the first relay");
+        traceBeforeEnable = *game.security();
     }
     t.click("lan_enable_bridge");
     if (f.name == "lan-bridge-error") {
@@ -3425,6 +3454,13 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     }
     require(lockEnabled(first) && game.currentLanNode()->id == router && game.lanPath().size() == 1 &&
             t.button("lan_title")->bounds.w > 0, "Bridge did not reset traversal after closing the first lock");
+    const auto *trace = game.security();
+    require(traceBeforeEnable && game.lanPursuit() == LanPursuit{} && game.state()->connected &&
+            game.state()->route == before.route && game.lanConnectionEpoch() == connection && trace &&
+            trace->progress == traceBeforeEnable->progress && trace->remaining == traceBeforeEnable->remaining,
+            "Bridge reset did not clear LAN pursuit while preserving the active connection trace");
+    auto stopTrace = game.prepareSecurity(SecurityEvent::EndTrace);
+    game.commitSecurity(stopTrace);
     game.save(*f.shared->sessions, *f.shared->content);
     clickNode(hub);
     clickNode(first);

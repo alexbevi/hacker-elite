@@ -1381,7 +1381,8 @@ for the first slot on Enable and the second on Disable. If both slots point
 to the same lock, the second write determines its final state. Either command
 can still trigger a reset through that shared slot. On a path match, C++ returns
 the current node and path to the entry, clears pursuit, revokes access, and
-reopens LAN View.
+reopens LAN View. An active connection trace continues on the same route with
+its existing cursor and deadline.
 For a dialled modem, Desktop prepares the modem password field before committing
 the lock changes, then opens it with LAN View.
 If the path is unaffected, the page stays on the bridge. The command rejects
