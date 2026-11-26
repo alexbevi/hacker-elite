@@ -3021,6 +3021,47 @@ computer, bank and physical slot. This includes the visible replacements
 made during NPC relay cleanup. The comparison covers source fields on
 these two controlled streams.
 
+###### Comparing callback effects through the first save
+
+Two windowed macOS 1.6.9 captures used the same controlled opening dates,
+two-pass scheduling and menu draw gaps as the source-bank replay. The
+probe sampled state at the event call and return, `0x100142970` and
+`0x100142973`. Ghidra's Linux x86 reference at revision
+`1792877132011:0c9fe5fc:3` identifies `NotificationEvent::Run`
+(`0x0816d1f0`) and the type-3 computer sweep (`0x0816cd70`). The
+macOS reads used the same executable section hash as the previous captures.
+
+A standalone diagnostic at `9db57648` ran the mounted retail opening
+with the previous macOS adapters and instrumented the session's world
+event loop. It matched every callback by kind, deadline, dispatch date,
+pass and RNG span. The before and after counts matched for board offers,
+news, named computers, locations and the Player's assignments, inbox
+and accounts. The last three counts stayed constant within each callback.
+Registration and the opening delivery still occurred between callbacks.
+
+| Observation | Seed 7 | Seed 123456 |
+| --- | ---: | ---: |
+| Warm-up callbacks | 276 | 270 |
+| Menu callbacks before save | 55 | 58 |
+| New ordinary offers from type 2 | 60 | 62 |
+| New computers and locations from type 2, each | 7 | 9 |
+| Type-2 log writes from suspicion 1 to 2 | 38 | 24 |
+| Type-2 log writes from suspicion 2 to 3 | 38 | 22 |
+| Password writes matched by computer address | 13 | 10 |
+
+The suspicion comparison matched the number of transitions at
+`0x1000ebd40` by callback, log type and old and new value. The password
+comparison counted the complex-generator calls made inside each reset
+at `0x1000da430`. Its credential-writing branches call `0x1001154a0`
+before setting the password field. Six seed-7 and two seed-123456 reset
+calls skipped that path. The device-enable loop at `0x1000da57c` still
+runs when a reset skips password generation. The replay did not compare
+device state, credential text, or all fields of the objects counted.
+
+The standalone runs published and reopened both first saves at the same
+draw cursors as the source-bank comparison. Both again matched all
+2,432 reopened file-access sources by computer, bank and slot.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start

@@ -325,7 +325,11 @@ and [financial missions](evidence/financial-missions.md).
   matches the offer, news and paired log retention across all five passes.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
   matches the counter updates and successor deadlines from all four passes.
-  The other callback state effects still require matched inputs.
+  The [callback effects replay](evidence/session-start-date.md#comparing-callback-effects-through-the-first-save)
+  matches the before-and-after collection counts, log suspicion transitions
+  and password-write targets across both recorded openings. Device states,
+  credential values and remaining per-object callback effects still require
+  comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
