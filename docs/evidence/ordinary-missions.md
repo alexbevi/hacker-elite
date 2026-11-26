@@ -743,6 +743,32 @@ The custom contact check pays two different saved rewards in insertion order
 for one completed objective. The codec check retains older-body and
 duplicate-ID validation.
 
+##### Maiden Flight reply without an assignment
+
+Linux x86 `IsMissionComplete_MaidenFlight` at `0x0814f860` checks for a
+positive infection before calling `PlayerCompletesSpecialMission` at
+`0x0814e6d0`. The acknowledgement and campaign transition continue
+after that call. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe staged Act 2 scene 3 on a private copy
+of the seed-7 opening save. The Player retained the opening assignment
+and had no Maiden Flight assignment or completion bit. The probe queued
+three ordinary reports to ARC and reopened the save. `Person::Update`
+at `0x10013d690` consumed the first report silently with the offline
+target's infection version at zero.
+
+After setting the offline target's version to 1.0 and reopening, the
+second report sent one acknowledgement, set faction to ARC and phase to
+`(2, 4)`, and set Revelation 1.0 and Faith 0.1. One draw scheduled
+`(3, 1)` two to seven hours later. The balance, scores, objective bit,
+assignments and earlier deadlines stayed intact. A third report after
+another reopen was consumed silently in phase `(2, 4)`. A final reopen
+retained the result and the empty recipient queue.
+
+`incoming-mail-contract` replays the three reports across serialized
+standalone records with the same absence of an assignment. The retail
+probe staged the phase and target and called the recipient directly.
+
 #### macOS Maiden Flight and the Arunmor counteroffer
 
 A windowed macOS 1.6.9 probe used `/macOS/Uplink` revision

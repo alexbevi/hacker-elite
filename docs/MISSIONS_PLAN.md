@@ -648,8 +648,10 @@ missing, the welcome, credit and compatibility notices precede ordinary mail
 evaluation. The [repeated recruitment comparison](evidence/ordinary-missions.md#repeated-maiden-flight-recruitment-and-settlement)
 checks two assignments and payments against one objective bit through reopen.
 An ARC reply after a successful launch settles the first objective 5
-assignment. An eligible reply to Arunmor pays for the executable and records
-objective 0.
+assignment. The [unassigned reply check](evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
+verifies that positive proof advances the phase without a mission award
+and survives another reopen. An eligible reply to Arunmor pays for the
+executable and records objective 0.
 Both paths save the faction and queue Act 3.
 The [windowed retail branch check](evidence/ordinary-missions.md#macos-maiden-flight-and-the-arunmor-counteroffer)
 verifies both payments, the recorded faction, the retained deadlines and

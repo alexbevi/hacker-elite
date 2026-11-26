@@ -1020,10 +1020,12 @@ A clean target leaves the assignment active. A missing target produces a
 compatibility notice. A positive infection settles the first active objective
 5 assignment at its saved payment and difficulty. A later claim in an eligible
 phase can settle the next assignment. Difficulty raises the Uplink score and
-lowers the Neuromancer score for the standard ARC contact. ARC acknowledges a
-positive target even if the assignment is absent. In both cases it selects ARC,
-advances to `(2, 4)`, sets Revelation 1.0 and Faith 0.1, and schedules `(3, 1)` after
-one draw of 2 to 7 hours. It preserves the existing Act 2 deadlines.
+lowers the Neuromancer score for the standard ARC contact. The payment, scores
+and objective bit require an assignment. The reply acknowledges a positive
+infection, selects ARC, advances to `(2, 4)`, sets Revelation 1.0 and Faith 0.1,
+and schedules `(3, 1)` after one draw of 2 to 7 hours. It preserves the
+existing Act 2 deadlines.
+[Unassigned reply comparison](../evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
 
 If ARC settles the objective before the pending counteroffer, scene 3 still
 sends Arunmor's offer and sets the active phase to `(2, 3)`. Accepting it

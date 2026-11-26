@@ -394,6 +394,72 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
     }
 }
 
+void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world) {
+    constexpr auto contact = "internal@ARC.net";
+    world.plotPhase = PlotScene{2, 3};
+    world.progress = SessionProgress{};
+    world.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    world.setCampaignProgramVersion("revelation", 0.5f);
+    world.setCampaignProgramVersion("faith", 0.5f);
+    world.companyWorld->companies.front().mailbox = contact;
+    const auto target = [](SessionState &state) -> SessionComputer & {
+        const auto found = std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+        require(found != state.companyWorld->computers.end(), "Missing ARC reply fixture target");
+        return *found;
+    };
+    target(world).name = "Arunmor Internal Services Machine";
+    target(world).running = false;
+    target(world).revelationVersion = 0.0f;
+    world = prepareWorldSchedule(content, world, false);
+    world.worldSchedule->insertPlotScene(world.date + 60, {2, 2});
+    require(std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 5; }),
+            "Unassigned reply fixture contains the campaign assignment");
+
+    const auto reopen = [&](const SessionState &state) {
+        auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(state), "Reopen changed the queued ARC replies or campaign state");
+        return saved;
+    };
+    SessionMail mail(content);
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto sent = mail.prepareSend(world, {contact, "Progress report", "Here is my report.", {}}, "en");
+        require(sent.outcome == MailAdmission::Queued, "Could not queue the ARC reply");
+        world = sent.state;
+    }
+    const auto verifySilentHead = [&](const SessionState &saved) {
+        auto expected = saved;
+        expected.mail->pending.erase(expected.mail->pending.begin());
+        auto result = mail.prepare(saved);
+        require(result.completed == 0 && result.state.sameWorld(expected), "An ineligible ARC reply changed the world");
+        return std::move(result.state);
+    };
+    world = verifySilentHead(reopen(world));
+    target(world).revelationVersion = 1.0f;
+    target(world).revelationDate = world.date;
+    world.plotInfections = std::vector{target(world).address};
+    world = reopen(world);
+
+    SessionRandom random(world.randomSeed);
+    auto schedule = *world.worldSchedule;
+    schedule.insertPlotScene(world.date + 3600 * (2 + random.draw(0, 5)), {3, 1});
+    const auto result = mail.prepare(world);
+    const auto &after = result.state;
+    require(result.completed == 0 && after.account == world.account && after.missions == world.missions &&
+                after.progress == world.progress && after.mail->uplinkScore == world.mail->uplinkScore &&
+                after.mail->neuromancerScore == world.mail->neuromancerScore,
+            "ARC awarded a campaign assignment that was absent");
+    require(after.plotPhase == PlotScene{2, 4} && after.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                after.campaignProgramVersion("revelation") == 1.0f && after.campaignProgramVersion("faith") == 0.1f &&
+                after.worldSchedule == schedule && after.randomSeed == random.state(),
+            "Valid proof failed to advance the campaign without an assignment");
+    require(after.messages.size() == world.messages.size() + 1 && after.messages.back().sender == contact &&
+                after.messages.back().subject.key == "org.hackerelite.base:plot.maiden-flight.arc-accepted" &&
+                after.mail->pending == std::vector{world.mail->pending.back()},
+            "The accepted ARC reply lost its acknowledgement or the later queued report");
+    (void)reopen(verifySilentHead(reopen(after)));
+}
+
 void actFourClaimOrder(const ContentSet &content, SessionState input) {
     struct Case {
         const char *contact;
@@ -1657,6 +1723,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     campaignMailFallback(content, known);
     arunmorRevelationSubmissions(content, known);
     arunmorPurchaseWithOrdinaryClaim(content, known);
+    unassignedArcReplyAfterReload(content, known);
     actFourClaimOrder(content, known);
     leaderReplyAfterReload(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
