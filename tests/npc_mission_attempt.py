@@ -53,13 +53,18 @@ if __name__=="__main__":
             if flags:
                 assert 'NPC attempt committed' in result.stderr and 'NPC trace lookup' in result.stderr,result.stderr
                 assert all('outcome='+value in result.stderr for value in ['caught','admission-skipped','exhausted','empty']),result.stderr
-                assert result.stderr.count('NPC attempt committed')==15,result.stderr
+                attempts = re.findall(r'NPC attempt committed .*?outcome=(\S+).*? event=(\d+)', result.stderr)
+                assert len(attempts) == 18, result.stderr
+                first = next(i for i, (outcome, _) in enumerate(attempts) if outcome == 'ignored')
+                assert [outcome for outcome, _ in attempts[first:first + 3]] == ['ignored', 'caught', 'empty']
+                sequences = [int(sequence) for _, sequence in attempts[first:first + 3]]
+                assert sequences == list(range(sequences[0], sequences[0] + 3))
                 assert re.search(r'outcome=retained .*consumed=0.*caught=1',result.stderr),result.stderr
                 assert 'reason=passive-caught' in result.stderr and 'Active trace caught' not in result.stderr,result.stderr
                 assert result.stderr.count('Player passive disconnect committed')==5,result.stderr
                 assert re.search(r'Active trace stopped .*progress=1/2.*reason=passive-caught',result.stderr),result.stderr
             else:assert not result.stderr,result.stderr
-            assert len(result.stdout.splitlines())==15 and all(re.fullmatch(r"[0-9a-f]{64}",line) for line in result.stdout.splitlines()),result.stdout
+            assert len(result.stdout.splitlines())==16 and all(re.fullmatch(r"[0-9a-f]{64}",line) for line in result.stdout.splitlines()),result.stdout
             outputs.append(result.stdout)
         assert outputs[0]==outputs[1],(outputs[0],outputs[1])
     print('NPC trace/caught ordering, world guards, queue removal, persistence, late rollback and diagnostic equality passed')

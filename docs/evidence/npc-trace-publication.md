@@ -62,6 +62,25 @@ The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope. Attempt execution adds no stored fields; current
 saves use body 56.
 
+### Tied attempts for one agent
+
+Ghidra revision `1792877132011:0c9fe5fc:3` shows
+`AttemptMissionEvent::Run` at `0x08168240` resolving the saved name
+before `Agent::AttemptMission` reads the current head.
+`EventScheduler::ScheduleEvent` at `0x08169de0` inserts before the first
+strictly later deadline. `UpdateProcessEvents` at `0x08169b70` detaches
+the strictly overdue prefix and runs it in order. Tied events for the same
+name can therefore reach successive heads or an empty queue.
+
+The standalone fixture reloads three tied events for one investigator
+with two assignments. At deadline equality all three remain pending.
+One second later the first consumes a named-file head without effects,
+the second processes the investigation, and the third finds an empty
+queue. The test checks insertion order, one breach-counter increment and
+unchanged RNG. In the replacement case the investigation fails in the
+legal phase. The world and all three events remain as they were before
+the update. This is a synthetic saved case with static native evidence.
+
 ## File attempts and EstablishConnection
 
 Read-only rechecks on 2026-11-19 used the same project, program, imported hash and

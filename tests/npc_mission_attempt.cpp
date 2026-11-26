@@ -10,15 +10,20 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
+#include <ranges>
 
 namespace {
 using namespace HackerElite;
 namespace fs=std::filesystem;
 constexpr auto target="trace-target";
 void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
-template<class F> void rejects(F action) {
+template<class F> void rejects(F action, std::string_view stage = {}) {
     try {action();} catch(const std::exception &error) {
-        require(std::string_view(error.what()).find("npc-attempt-private")==std::string_view::npos,"Private attempt text escaped");return;
+        const std::string_view message = error.what();
+        require(message.find("npc-attempt-private") == message.npos, "Private attempt text escaped");
+        require(stage.empty() || message.find(stage) != message.npos, "NPC attempt failed before the expected stage");
+        return;
     }
     throw std::runtime_error("Expected NPC attempt rejection");
 }
@@ -83,6 +88,7 @@ struct LiveOptions {
     bool mailbox=false;
     int status=0;
     bool fail=false, exhausted=false, empty=false, player=false, batch=false, retained=false;
+    bool tied=false;
     PlayerRoute route=PlayerRoute::None;
 };
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,LiveOptions options={}) {
@@ -92,12 +98,27 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if(options.player) Test::attributeNpcTraceToPlayer(initial);
     if(options.exhausted)initial.companyWorld->computers.back().logs.emplace();
     if(options.empty)initial.npcWorld->people[1].missions.clear();
+    std::vector<WorldEvent> savedAttempts;
+    if (options.tied) {
+        auto head = initial.missions.front();
+        head.id = initial.missionBoard->nextMissionId++;
+        auto &missions = initial.npcWorld->people[1].missions;
+        missions.insert(missions.begin(), std::move(head));
+        for (int i = 0; i < 3; ++i)
+            initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, initial.date,
+                                          initial.population->people[1].name);
+        std::ranges::copy_if(initial.worldSchedule->events, std::back_inserter(savedAttempts),
+            [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt; });
+    }
     initial.generation=0;storage.save(initial,content);
     auto opening=prepareSession(storage,content,p,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &state=*game.state();state.loanInterestNext=state.date+100000;
     // Leave recurring phases present so restore does not have to add them.
-    for (auto &event : state.worldSchedule->events) event.date = *state.loanInterestNext;
-    std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
+    for (auto &event : state.worldSchedule->events)
+        if (event.kind != WorldEventKind::NpcMissionAttempt) event.date = *state.loanInterestNext;
+    std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
     std::optional<std::string> password;
     if(options.route!=PlayerRoute::None) {
         password=*state.findComputer(target)->records.first("Name","admin")->field("Password");
@@ -114,7 +135,8 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
             }
         }
     }
-    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-2,state.population->people[1].name);
+    if (!options.tied)
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-2,state.population->people[1].name);
     if(options.batch) {
         std::erase_if(state.worldSchedule->events,[](const auto &event){return event.kind==WorldEventKind::LoanInterest;});
         state.loanInterestNext=state.date-1;state.worldSchedule->insert(WorldEventKind::LoanInterest,*state.loanInterestNext);
@@ -122,14 +144,32 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date-1);
     }
     state.worldNextUpdate=0;state.validate(content);
+    if (options.tied) {
+        const auto waiting = game.prepareWorldUpdate();
+        const auto &after = waiting.state();
+        const auto schedulesAttempt = [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt; };
+        require(savedAttempts.size() == 3 &&
+                    std::ranges::equal(savedAttempts, after.worldSchedule->events | std::views::filter(schedulesAttempt)) &&
+                    after.npcWorld->people[1].missions == state.npcWorld->people[1].missions,
+                "Restored equal-date attempts reordered or ran at equality");
+        ++state.date;
+    }
     const auto before=encodeSessionRecord(state,content);
     const auto security=game.security() ? std::optional(game.security()->progress) : std::nullopt;
     if(options.fail) {
-        rejects([&]{game.prepareWorldUpdate();});require(encodeSessionRecord(state,content)==before,"Failed NPC world update changed the queue, banks or RNG");
+        rejects([&]{game.prepareWorldUpdate();}, options.tied ? "caught-legal" : "");
+        require(encodeSessionRecord(state,content)==before,"Failed NPC world update changed the queue, banks or RNG");
         require((game.security() ? std::optional(game.security()->progress) : std::nullopt)==security,"Failed NPC attempt retired accepted transient security");return;
     }
     auto pending=game.prepareWorldUpdate();const auto expected=pending.state();
     require(expected.npcWorld->people[1].missions.size()==unsigned(options.retained),"Selected NPC head consumption changed");
+    if (options.tied) {
+        require(std::ranges::none_of(expected.worldSchedule->events, [](const auto &event) {
+                    return event.kind == WorldEventKind::NpcMissionAttempt;
+                }) && expected.findHost(target)->recentHacks.recent == state.findHost(target)->recentHacks.recent + 1 &&
+                    expected.randomSeed == state.randomSeed,
+                "Tied attempts did not consume both heads and the empty attempt exactly once");
+    }
     require(encodeSessionRecord(state,content)==before,"NPC preparation published before review");
     auto stale=game.prepareWorldUpdate();state.population->people[0].ratings.credit=11;
     rejects([&]{game.commitSecurity(stale);});state.population->people[0].ratings.credit=10;
@@ -168,6 +208,7 @@ int main(int argc,char **argv) {
         live(content,reader,root/argv[4]/"empty",{.empty=true});
         live(content,reader,root/argv[4]/"player",{.player=true});
         live(content,reader,root/argv[4]/"batch",{.batch=true});
+        live(content,reader,root/argv[4]/"tied",{.action=0,.tied=true});
         live(content,reader,root/argv[4]/"player-connected",{.action=9,.player=true,.route=PlayerRoute::Connected});
         live(content,reader,root/argv[4]/"player-tracing",{.action=9,.player=true,.route=PlayerRoute::Tracing});
         live(content,reader,root/argv[4]/"player-draft",{.action=9,.player=true,.route=PlayerRoute::Draft});
@@ -183,6 +224,7 @@ int main(int argc,char **argv) {
         if(argc==5) {
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});
+            live(model,reader,root/"late-tied",{.fail=true,.tied=true});
             live(model,reader,root/"late-connected",{.action=9,.fail=true,.player=true,.route=PlayerRoute::Tracing});
         }
         return 0;
