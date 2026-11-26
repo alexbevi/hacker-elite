@@ -3212,6 +3212,31 @@ same first-save cursors and changed only the two officer fields.
 The [bundled officer rule](password-administration.md#selected-administrator-preparation)
 uses the Linux traversal.
 
+###### Comparing saved telephone contacts
+
+In Linux x86, `Person::Save` at `0x08163d60` writes the phone at
+`Person+0xc0`. The company contact page at `0x0808ed70` resolves the
+saved officer names through `World::GetPerson` and reads that field.
+The administrator's Add callback at `0x0808f910` resolves the officer
+again before passing the phone to `Agent::GiveLink`. These calls were
+checked in Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A comparison joined the earlier [actor](#comparing-saved-npc-grants-and-mailbox-locations),
+[company officer](#comparing-saved-company-histories-and-officers) and
+[location](#comparing-saved-locations-and-modem-bindings) snapshots for
+both reopened macOS saves. The checksummed standalone replays used the
+macOS officer traversal described above. All 160 people with a telephone
+matched by name and complete phone string. Each phone resolved to the same
+computer name, integer map position, listed flag and display mode.
+
+In each opening, 124 directors and 124 administrators resolved to people
+with phones, including 41 of each on companies with known public hosts.
+All 496 resolved officer references matched across the two openings.
+The remaining three companies in each save had neither officer resolved
+on either side. This checks saved contact inputs. The
+[company contact journey](../content/authentication.md#company-contact-discovery)
+exercises the standalone page, link acquisition and reopening.
+
 ###### Comparing saved locations and modem bindings
 
 Linux x86 `VLocation::Save` at `0x0816f8d0` writes the address,
