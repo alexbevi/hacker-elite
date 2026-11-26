@@ -3473,6 +3473,84 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     verifyTracerReply(game, content, storage, reader, mission);
 }
 
+void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint) {
+    constexpr PlotScene investigation{3, 4}, tracer{4, 1};
+    const auto deadline = campaignEvent(checkpoint, tracer);
+    checkpoint.date = deadline.date;
+    checkpoint.worldNextUpdate = deadline.date - 1;
+    checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    checkpoint.setCampaignProgramVersion("faith", 0.5f);
+    checkpoint.mail->pending.clear();
+    auto &events = checkpoint.worldSchedule->events;
+    for (auto &event : events) {
+        if (event == deadline || event.date > deadline.date + 10) continue;
+        event.date = deadline.date + 86400;
+        if (event.kind == WorldEventKind::LoanInterest) checkpoint.loanInterestNext = event.date;
+    }
+    std::ranges::sort(events, {}, [](const WorldEvent &event) { return std::pair{event.date, event.sequence}; });
+
+    const auto storage = saveCampaignBranch(content, checkpoint, "program-offer-boundary");
+    GameSession game;
+    const auto reopen = [&] {
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(*game.state()), "The program offer boundary changed on reopen");
+        game.publish(saved, content);
+    };
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    game.publish(opening, content);
+    const auto sweep = [&] {
+        auto update = game.prepareLiveWorldUpdate();
+        game.commitSecurity(update);
+    };
+    sweep();
+    require(game.state()->plotPhase == investigation && campaignEvent(*game.state(), tracer) == deadline,
+            "The program offer closed at deadline equality");
+
+    constexpr std::array versions{1.0f, 1.25f};
+    for (const auto version : versions) {
+        auto submission = game.prepareMailSend({"internal@Arunmor.net", "Program submission",
+            "For your review.", FileData{"Revelation", 2, 3, 0, 0, version, 10}}, "en");
+        require(submission.outcome() == MailAdmission::Queued, "Cannot queue a submission at the offer deadline");
+        game.commitMailSend(submission);
+    }
+    reopen();
+    const auto before = *game.state();
+    const auto later = before.mail->pending.back();
+    const auto purchases = [](const SessionState &world) {
+        return std::ranges::count_if(world.messages, [](const SessionMessage &message) {
+            return message.body.key == "org.hackerelite.base:plot.revelation-submission.purchased";
+        });
+    };
+    game.state()->date = game.state()->worldNextUpdate + 1;
+    sweep();
+    const auto &opened = *game.state();
+    require(opened.plotPhase == tracer && opened.mail->pending == std::vector{later} &&
+                opened.account.balance == before.account.balance + 25000 &&
+                opened.mail->uplinkScore == before.mail->uplinkScore + 10 &&
+                opened.mail->neuromancerScore == before.mail->neuromancerScore + 10 &&
+                opened.campaignProgramVersion("faith") == versions.front() &&
+                purchases(opened) == purchases(before) + 1 &&
+                std::ranges::count_if(opened.missionBoard->offers, [](const auto &offer) {
+                    return offer.mission.specialMission == 1;
+                }) == 1,
+            "The due sweep did not buy the first version before opening the Tracer offer");
+
+    reopen();
+    auto &world = *game.state();
+    const auto purchased = world;
+    world.date = world.worldNextUpdate + 1;
+    sweep();
+    require(world.plotPhase == tracer && world.mail->pending.empty() &&
+                world.account == purchased.account && world.campaignPrograms == purchased.campaignPrograms &&
+                world.mail->uplinkScore == purchased.mail->uplinkScore &&
+                world.mail->neuromancerScore == purchased.mail->neuromancerScore &&
+                world.messages == purchased.messages && world.missionBoard == purchased.missionBoard &&
+                world.worldSchedule == purchased.worldSchedule,
+            "The second submission received a reply or changed the new phase's offer");
+    reopen();
+}
+
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                             const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -3531,6 +3609,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The ARC investigation or Act 4 deadline changed on reload");
+    verifyProgramOfferBoundary(content, reader, *reopened.state());
     game.publish(reopened, content);
     verifyTracerIssue(game, content, storage, reader);
 }

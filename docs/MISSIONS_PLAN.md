@@ -66,6 +66,9 @@ and [financial missions](evidence/financial-missions.md).
   A queued NPC notice leaves an eligible Player report for the next
   recipient callback, including across reopen.
   [Mixed-sender reply check](evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
+  The [Act 3 purchase boundary](evidence/ordinary-missions.md#last-purchase-before-act-4)
+  checks the last eligible purchase, the Tracer offer and the consumption
+  of the remaining submission after reopening in Act 4.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)

@@ -1061,7 +1061,12 @@ Missing or mismatched attachments are consumed silently. If the saved
 Faith version or faction is missing, only the refusal conditions that
 can be decided from known facts apply.
 The ordinary mission scan skips the consumed message even when its body
-would settle an ordinary assignment.
+would settle an ordinary assignment. Recipient updates run before scheduled
+scenes. When the Tracer offer advances the campaign to Act 4 in the same
+sweep, only the inbox head can still qualify for the purchase. The next
+submission is evaluated in Act 4. An attachment without a matching
+mission claim is consumed silently.
+[Last purchase before Act 4](../evidence/ordinary-missions.md#last-purchase-before-act-4)
 
 The reply leaves the faction, phase, objective history and scene queue
 intact. It uses the existing attachment, balance, rating and notice hosts.

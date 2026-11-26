@@ -1047,6 +1047,27 @@ payment and head removal. The Act 3 case checks the purchase and head
 removal with the ordinary assignment still active. The fixture exercises
 the standalone recipient update with synthetic company and mission state.
 
+##### Last purchase before Act 4
+
+In `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
+`World::Update` at `0x081702f0` runs the person pass before the scheduler.
+`Person::Update` at `0x08163a20` reads and removes only inbox index zero.
+`PlayerContactsARUNMOR` at `0x08151950` uses the current act at receipt.
+In Act 4 the callback checks mission descriptions in the body and consumes
+the message. The attachment purchase is exclusive to the Act 3 branch.
+`Run_Scene` at `0x081503d0` writes act and scene before issuing the first
+Act 4 offer. This order permits one final purchase when the recipient's
+update and the due scene run in the same sweep.
+
+`campaign-startup-contract` opens a branch at the scheduled Tracer offer,
+queues two qualifying versions and reopens them at deadline equality.
+On the next admitted world sweep, the first version pays once, updates
+Faith and both scores, and leaves the second submission pending as the
+Tracer offer opens. Reopening in Act 4 retains both the new offer and the
+pending attachment. The next sweep consumes it without a reply or an
+additional payment. This uses synthetic attachments and standalone save
+slots. The retail order comes from the decompiled control flow.
+
 #### An older program at the Act 2 and Act 3 handoffs
 
 Linux `PlayerContactsARUNMOR` at `0x08151950` checks the attachment type
