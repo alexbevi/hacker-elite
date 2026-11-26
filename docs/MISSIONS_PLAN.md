@@ -24,6 +24,9 @@ and [financial missions](evidence/financial-missions.md).
   follows the twentieth infection to the saved ending without a GrandTour award.
   [Paired Arunmor launches](evidence/ordinary-missions.md#paired-arunmor-launches)
   check both CounterAttack grants and File Server reformatting. The
+  [release during launch check](evidence/ordinary-missions.md#release-during-the-counterattack-launch)
+  follows the twentieth infection through an overdue outbreak, saved
+  victory deadline and unpaid ending with CounterAttack still assigned. The
   [missing-server check](evidence/ordinary-missions.md#counterattack-with-a-missing-delivery-server)
   follows two aborted launches across reload and checks which assignments
   retire before the compatibility notices. The

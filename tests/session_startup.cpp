@@ -4487,6 +4487,110 @@ void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Rea
     }
 }
 
+void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,
+                                      const SessionState &firstSave) {
+    const CompanyWorldSource source{[&] { return loadSessionMask(reader, firstSave.profile.gateway.defcon); },
+                                    [&](std::string_view key) { return reader.read(key); }};
+    auto fixture = prepareFileServer(content, firstSave, "Arunmor", source).state;
+    isolateComputerActivity(fixture);
+    const auto due = fixture.date;
+    constexpr float version = 5.0f;
+    const auto target = std::ranges::find(fixture.companyWorld->computers, "Arunmor Internal Services Machine",
+                                          &SessionComputer::name);
+    require(target != fixture.companyWorld->computers.end() && target->running && target->security.type == 2 &&
+                target->revelationVersion == 0.0f, "CounterAttack release needs a clean target for the launch");
+    const auto destination = target->address;
+    for (auto &host : fixture.hosts) host.targetable = host.address == destination;
+
+    require(!fixture.plotInfections || fixture.plotInfections->empty(), "The release fixture already has tracked hosts");
+    std::vector<std::string> tracked;
+    for (auto &computer : fixture.companyWorld->computers) {
+        if (computer.address == destination || !computer.running || computer.security.type != 2 ||
+            computer.revelationVersion != 0.0f)
+            continue;
+        computer.running = false;
+        computer.revelationVersion = version;
+        computer.revelationDate = due;
+        tracked.push_back(computer.address);
+        if (tracked.size() == 19) break;
+    }
+    require(tracked.size() == 19, "The release fixture needs 19 tracked hosts");
+    fixture.plotInfections = tracked;
+    fixture.plotInfectionAttempts = 1;
+    fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+    fixture.setCampaignProgramVersion("revelation", version);
+    fixture.setCampaignProgramVersion("faith", 1.0f);
+    fixture.worldSchedule->insertPlotScene(due, {5, 2});
+    auto expectedQueue = *fixture.worldSchedule;
+
+    const auto storage = saveCampaignBranch(content, std::move(fixture), "counterattack-launch-release");
+    auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto sweep = [&] {
+        auto update = game.prepareLiveWorldUpdate();
+        game.commitSecurity(update);
+    };
+    sweep();
+    require(game.state()->worldSchedule == expectedQueue && game.state()->plotInfections == tracked,
+            "CounterAttack launched at deadline equality");
+
+    const auto launch = due + 3;
+    game.state()->date = launch;
+    const auto &launchInput = *game.state();
+    SessionRandom expectedDraws(prepareComputerActivity(content, launchInput, launchInput.randomSeed).randomSeed());
+    for (int i = 0; i < 4; ++i) (void)expectedDraws.draw(0, 25);
+    for (int i = 0; i < 4; ++i) (void)expectedDraws.draw(1, 1);
+
+    (void)expectedQueue.detachDue(launch);
+    expectedQueue.insertPlotScene(launch + 10, {5, 7});
+    expectedQueue.insertPlotScene(launch - 60, {5, 5});
+    expectedQueue.insertPlotScene(launch + 600, {5, 6});
+    (void)expectedQueue.detachDue(launch);
+    expectedQueue.insertPlotScene(launch + 60, {5, 5});
+    sweep();
+    const auto &launched = *game.state();
+    const auto *receiver = launched.findComputer(destination);
+    tracked.push_back(destination);
+    require(launched.plotPhase == PlotScene{5, 5} && launched.plotInfections == tracked &&
+                receiver && receiver->running && receiver->revelationVersion == version &&
+                receiver->revelationDate == launch && launched.plotInfectionAttempts == 1 &&
+                launched.randomSeed == expectedDraws.state() && revelationReleased(content, launched) &&
+                launched.worldSchedule == expectedQueue,
+            "The launch or its overdue outbreak lost the release, infections, draws or queued deadlines");
+    require(std::ranges::count(launched.missions, std::optional{4u}, &SessionMission::specialMission) == 1 &&
+                std::ranges::count(launched.missions, std::optional{9u}, &SessionMission::specialMission) == 0,
+            "The release replaced CounterAttack or issued a GrandTour assignment");
+
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(launched), "The launch and its release deadline changed on reopen");
+    game.publish(saved, content);
+
+    auto &world = *game.state();
+    world.date = launch + 10;
+    world.worldNextUpdate = world.date - 1;
+    sweep();
+    require(!world.obituary && world.worldSchedule == expectedQueue,
+            "The release ended the campaign at deadline equality");
+
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto pending = world;
+    auto ending = game.prepareLiveWorldUpdate();
+    (void)game.completeTerminal(ending, storage, content);
+    (void)expectedQueue.detachDue(world.date);
+    require(world.plotPhase == PlotScene{5, 7} && world.obituary &&
+                world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
+                world.missions == pending.missions && world.account == pending.account &&
+                world.progress == pending.progress && world.mail->uplinkScore == pending.mail->uplinkScore &&
+                world.mail->neuromancerScore == pending.mail->neuromancerScore && world.worldSchedule == expectedQueue,
+            "The release failed to freeze the ending or settled an unassigned objective");
+    const auto finished = storage.load(world.profile, content);
+    require(finished && finished->state.sameWorld(world), "The terminal release report changed on reopen");
+}
+
 void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, FileId issuedProgram) {
     for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
@@ -6622,6 +6726,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
             verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
             verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
+            verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());

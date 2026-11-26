@@ -7531,6 +7531,36 @@ survives reopening and produces the frozen ending and `ARC` code. The
 balance, ratings and objective mask retain the values after abandonment.
 The branch is staged in standalone; the native predicates come from Ghidra.
 
+##### Release during the CounterAttack launch
+
+Linux `Run_Act5Scene2` (`0x0814d700`) assigns CounterAttack, then makes
+three direct launch calls through `0x0814d5d0` before scheduling scenes 5
+and 6. A twentieth positive infection queues scene 7 from inside the direct
+call, so it takes an earlier insertion ID than either successor. An
+overdue scene 5 can still run before the victory on the scheduler's second
+pass. `Run_Act5Scene7` (`0x08150370`) asks the settlement helper for
+objective 9 and ends the game even when that assignment is absent.
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe staged 19 tracked computers and a scheduled
+launch in a private save. After reopening, it restricted the target pool
+to one clean computer. With Revelation 5.0 and Faith 1.0, the first
+scheduler pass consumed seven draws and queued a ten-second release,
+a scene 5 deadline one minute overdue, and a ten-minute raid. The
+second pass consumed one draw, skipped the positive target and queued
+a one-minute repeat. The infection list and all three deadlines survived
+reload. The release held at equality and ended the game one second
+later. Before saving the ending, the probe confirmed that CounterAttack,
+the balance, the completion mask and the other deadlines were intact.
+The terminal reload retained the ending and the ARC marker. The probe
+invoked the one-pass scheduler at `0x1001427f0` separately for each pass.
+Ghidra macOS revision `1792887617858:aebc3458:3`.
+
+`campaign-startup-contract` exercises the same launch through a generated
+standalone world. It checks both Linux-style passes in one update, the
+release's earlier insertion ID, and the saved outcome before and after
+the victory deadline.
+
 #### Release during timed transmission
 
 On windowed macOS 1.6.9, the debugger reopened private saves with either 18
