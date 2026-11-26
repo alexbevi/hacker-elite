@@ -91,7 +91,8 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
         require(result.state.account==state.account&&result.state.route==state.route&&result.state.connected==state.connected,"NPC connection changed Player routing or money");
         Json computers=Json::array(),locations=Json::array();
         for(const auto &computer:state.companyWorld->computers)computers.push_back({{"name",computer.name},{"address",computer.address},
-            {"company",computer.company},{"type",computer.security.type},{"speed",computer.security.speed},{"running",computer.running},{"targetable",*state.findHost(computer.address)->targetable}});
+            {"company",computer.company},{"type",computer.security.type},{"speed",computer.security.speed},{"action",computer.security.action},
+            {"running",computer.running},{"targetable",*state.findHost(computer.address)->targetable}});
         for(const auto &host:state.hosts)locations.push_back(host.address);
         output.push_back({{"input",{{"skill",skill},{"seed",state.randomSeed},{"date",state.date},{"owner",person.name},{"local",person.localHost},
             {"target",Test::npcTraceTarget},{"computers",computers},{"locations",locations},{"banks",banks(state)}}},
@@ -106,7 +107,9 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
         phase="vector-"+std::to_string(skill)+"-"+std::to_string(seed)+(background?"-copy":"-fallback")+"-"+std::to_string(speed);
         auto state=fixture(content,2,background);state.findPerson(investigator)->ratings.uplink=skill;state.randomSeed=seed;
         if (skill < 0) state.findPerson(investigator)->agent.reset();
-        std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security.speed=speed;
+        auto &security=std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security;
+        security.speed=speed;
+        security.action=speed>0?1:0;
         record(state, background);
     }
     for (bool running : {true, false}) for (const auto seed : {1u, 12345u, 0x923abcu}) {
@@ -115,6 +118,7 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
         state.findPerson(investigator)->ratings.uplink = 9;
         state.randomSeed = seed;
         auto &computers = state.companyWorld->computers;
+        std::ranges::find(computers, Test::npcTraceTarget, &SessionComputer::address)->security.action = 1;
         auto first = std::ranges::find(computers, "relay-0", &SessionComputer::address);
         first->running = running;
         for (const auto address : {"relay-2", "relay-4", "relay-6"}) {
@@ -122,6 +126,14 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
             duplicate->name = first->name;
             duplicate->running = !running;
         }
+        record(state, false);
+    }
+    for (const auto speed : {0, 10}) for (const auto action : {0, 1}) {
+        phase = "trace-action";
+        auto state = fixture(content);
+        auto &security = std::ranges::find(state.companyWorld->computers, Test::npcTraceTarget, &SessionComputer::address)->security;
+        security.speed = speed;
+        security.action = action;
         record(state, false);
     }
     std::ofstream(root/"connection-vectors.json")<<output;

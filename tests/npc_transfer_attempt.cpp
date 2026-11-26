@@ -125,14 +125,27 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     require(state.findHost(request.source.bank)==host&&state.findPerson(actor)==person&&state.findComputer(request.source.bank)==bank,"NPC transfer moved borrowed owners");
     f.game.save(SessionStorage(home),content);const auto bytes=record(state,content);std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';
 }
-void chain(const ContentSet &content,const Resources::Reader &reader,const fs::path &home) {
-    auto initial=model(content);initial.randomSeed=admittedSeed(content,initial);Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();
+void chain(const ContentSet &content, const Resources::Reader &reader, const fs::path &home, bool expectsCatch) {
+    auto initial = model(content);
+    auto bank = std::ranges::find(initial.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+    bank->security.action = static_cast<int>(expectsCatch);
+    initial.randomSeed = admittedSeed(content, initial);
+    Fixture f(content, reader, home, std::move(initial));
+    auto &state = *f.game.state();
     due(f.game);auto transfer=f.game.prepareWorldUpdate();f.game.commitSecurity(transfer);
     auto mission=state.missionBoard->offers.front().mission;state.missionBoard->offers.erase(state.missionBoard->offers.begin());queue(state,tracer).missions.push_back(mission);
+    const auto &logs = state.findComputer(mission.target)->logs->entries();
+    const auto connection = std::ranges::find_if(logs, [&](const AccessLogPair &entry) {
+        return entry.visible && entry.visible->type == 2 && entry.visible->owner == mission.traceHacker;
+    });
+    require(connection != logs.end() && connection->original &&
+                connection->visible->suspicious == static_cast<int>(expectsCatch) &&
+                connection->original->suspicious == static_cast<int>(expectsCatch),
+            "Bank connection did not mark evidence according to its trace action");
     const auto financial=state.financial;due(f.game,tracer);const auto before=record(state,content);auto traced=f.game.prepareWorldUpdate();
     require(queue(traced.state(),tracer).missions.empty()&&traced.state().financial==financial&&
-        traced.state().findHost(mission.target)->recentHacks.recent==state.findHost(mission.target)->recentHacks.recent+1&&record(state,content)==before,
-        "Bank-target investigation failed to follow computer evidence and catch the NPC");
+        traced.state().findHost(mission.target)->recentHacks.recent==state.findHost(mission.target)->recentHacks.recent+static_cast<int>(expectsCatch)&&record(state,content)==before,
+        "Bank-target investigation did not respect trace evidence");
     f.game.commitSecurity(traced);require(queue(state,tracer).missions.empty(),"Bank trace retained its consumed head");
 }
 void failures(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader) {
@@ -231,6 +244,13 @@ int main(int argc,char **argv) {
         phase="retained";live(selected("retained"),reader,root/mode/phase,{.retained=true});phase="skip";live(selected("skip"),reader,root/mode/phase,{.skip=true});
         phase="forced";live(selected("forced"),reader,root/mode/phase,{.forced=true});
         phase="conditional";live(selected("conditional"),reader,root/mode/phase,{.refused=true,.noConsequence=true});
-        if(argc==6) {phase="chain";chain(content,reader,root/"chain");failures(icu,base,root,reader);}return 0;
+        if (argc == 6) {
+            phase = "chain-traced";
+            chain(content, reader, root / phase, true);
+            phase = "chain-untraced";
+            chain(content, reader, root / phase, false);
+            failures(icu, base, root, reader);
+        }
+        return 0;
     }catch(const std::exception &error){std::cerr<<phase<<": "<<error.what()<<'\n';return 1;}
 }

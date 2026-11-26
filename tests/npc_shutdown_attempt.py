@@ -36,7 +36,7 @@ def fixtures(root, base):
         'double': ('missions.npc-attempt', 'npc-mission-attempt-v1', attempt.replace('host.shutdown()', 'host.shutdown();host.shutdown()')),
         'module': ('missions.npc-attempt', 'npc-mission-attempt-v1', 'host.shutdown();' + attempt),
         'wrong-kind': ('missions.npc-attempt', 'npc-mission-attempt-v1', 'return {attempt=function()host.shutdown();return true end}'),
-        'connection-late': ('world.npc-connection', 'npc-connection-v1', connection.replace('host.disconnect()', 'error("npc-shutdown-private")')),
+        'connection-late': ('world.npc-connection', 'npc-connection-v2', connection.replace('host.disconnect()', 'error("npc-shutdown-private")')),
     }
     for name, (target, feature, source) in rules.items():
         folder = root / name

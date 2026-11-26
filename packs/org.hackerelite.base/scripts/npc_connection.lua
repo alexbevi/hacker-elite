@@ -103,7 +103,7 @@ return {establish=function(skill,target)
         host.hop(address);used[address]=true
     end
     host.hop(target)
-    host.connect(host.trace_speed()>0)
+    host.connect(host.trace_action() > 0)
     local at = random_number(draw + 1)
     local source = math.max(0, at)
     -- Negative indices start at the route head. The second lookup advances the cached

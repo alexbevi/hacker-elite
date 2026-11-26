@@ -452,6 +452,9 @@ and [financial missions](evidence/financial-missions.md).
   NPC relay selection now resolves repeated computer names through the
   first match before checking eligibility.
   [Relay selection with repeated names](evidence/npc-trace-publication.md#relay-selection-with-repeated-computer-names)
+  The target's trace action controls the NPC connection's saved suspicion flags
+  at both zero and positive trace speeds.
+  [NPC trace-action check](evidence/npc-trace-publication.md#trace-action-during-npc-connection)
   Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).

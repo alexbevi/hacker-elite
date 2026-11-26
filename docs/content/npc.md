@@ -851,8 +851,8 @@ Body 56 stores this mission kind across owners; older bodies still reject it.
 [native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts),
 [default/custom saved UI checks](../../tests/npc_shutdown_attempt.py).
 
-org.hackerelite.base:world.npc-connection requires npc-connection-v1 and
-behaviors-v1, null state_schema and exactly
+`org.hackerelite.base:world.npc-connection` accepts `npc-connection-v1` or
+`npc-connection-v2`. Both require `behaviors-v1`, a null state schema and exactly
 `establish(rank: integer, target: string) -> nil`. The caller captures a real
 population person, its known rank and a target computer. NPC mission attempts
 and [selected campaign scenes](sessions.md#campaign-agent-actions) use the same
@@ -900,6 +900,13 @@ The [native list mapping](../evidence/npc-trace-publication.md#low-rank-route-se
 also covers signed inputs. Draws use the portable session RNG. Missing
 required banks and exhausted relay searches reject the complete candidate,
 including its private births, logs and RNG.
+
+Runtime v477 adds `trace_action() -> integer` for `npc-connection-v2`. It reads
+the current destination's captured action while routing. The bundled rule
+starts a trace when that value is positive. Trace speed does not enter this
+decision. The speed query and explicit trace flag on `connect` remain available
+to both versions. The [paired log comparison](../evidence/npc-trace-publication.md#trace-action-during-npc-connection)
+checks both speed and action through reopen.
 
 Connection evidence uses the shared writer, including type 4/5/2 connect entries
 and paired suspicion marking on disconnect. No clock advance occurs between

@@ -106,7 +106,7 @@ The constant at 0x081b7f24 is exactly `41 4c 4c 00`, ALL followed by NUL.
 | WorldGenerator::GetRandomLocation | `0x08154e50` | Draw from the complete converted location tree, independent of computer eligibility. |
 | NumberGenerator::RandomNumber | `0x08143e80` | rand is consumed even for bound zero; its final clamp returns -1 for R(0). |
 | Connection::Connect / Disconnect / Reset | `0x08120520` / `0x0811fff0` / `0x08120a40` | Connect sets remote target and writes route-order type 4/5/2 logs. Disconnect writes type 3 and paired suspicion for an unfinished trace, restores the local remote-host and clears trace/cursor. Reset retains only the owner's local location. |
-| Connection::BeginTrace | `0x0811fe60` | Activate trace when destination trace speed is positive; cursor starts at zero. |
+| Connection::BeginTrace | `0x0811fe60` | Activate trace when the destination's trace action is positive. The cursor starts at zero. |
 | ConsequenceGenerator::MissionCompleted_StealFile | `0x081226f0` | Exact ALL publishes stolen-file news before the NPC R(100) chance. Values below 30 call Generate_TraceHacker. |
 | ConsequenceGenerator::MissionCompleted_DestroyFile | `0x081225f0` | Exact ALL uses the separate NPC R(100) chance, then Generate_TraceHacker. It does not directly produce destruction news. |
 
@@ -148,7 +148,7 @@ Runtime v254 records the new commands/non-Player connect binding; base remains
 captured ALL-deletion categories.
 
 [Independent vectors and live checks](../../tests/npc_file_attempt.py) compare
-138 tree/RNG/route and visible/original evidence vectors, including quiet/traced
+142 tree/RNG/route and visible/original evidence vectors, including quiet/traced
 destinations, low ranks, copy/fallback cleanup and later recovery. Full
 512-computer/location and 4096-slot cleanup checks retain the same budgets.
 Saved recurring default/custom
@@ -172,6 +172,28 @@ The NPC connection vectors cover both a running first match with offline
 duplicates and an offline first match with running duplicates. They
 compare the selected route, RNG and both log copies against a separate
 name-tree model. These cases use synthetic worlds and static native evidence.
+
+### Trace action during NPC connection
+
+Linux `Agent::EstablishConnection` calls `Connection::Connect` at
+`0x08120520` and then `BeginTrace` at `0x0811fe60`. The latter tests
+the destination's action at `Computer+0xb0`. The macOS connection at
+`0x1000d1b70` also calls its trace start at `0x1000f24f0`, which
+tests the action at `+0xc0`. Ghidra revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 probe ran the connection directly on private copies
+of the seed-123456 save, using the same Agent, destination and RNG seed.
+With action 0, both copies of the target's connection log had suspicion 0
+at speeds 0 and 10. With action 1, both copies had suspicion 1 at either
+speed. All four cases kept suspicion 0 on the paired disconnect log and
+consumed the same four route draws. The NPC returned to its local host.
+The speed, action, log flags and returned NPC location survived reopening.
+The standalone NPC file vectors exercise the same four combinations.
+The bank transfer check also issues an investigation at actions 0 and 1.
+`Agent::AttemptMission_TraceUser` at `0x08100200` requires nonzero
+suspicion on the target evidence. In the check, the action-0 investigation
+consumes its assignment without a catch. Action 1 reaches attribution.
 
 ### Low-rank route selection
 

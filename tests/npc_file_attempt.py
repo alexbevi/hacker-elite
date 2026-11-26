@@ -114,7 +114,7 @@ def model(value):
                                          data=['Accessed File', None, None])
     target = banks[route[-1]]
     suspicious = 0
-    tracing = next(c['speed'] for c in state['computers'] if c['address'] == route[-1]) > 0
+    tracing = next(c['action'] for c in state['computers'] if c['address'] == route[-1]) > 0
     if tracing:
         suspicious = 1
         for pair in reversed(target):
@@ -153,20 +153,22 @@ def fixtures(root, base):
         'custom': {
             'missions.npc-attempt': ('npc-mission-attempt-v1', attempt.replace('host.format()', '')),
             'world.npc-connection': ('npc-connection-v1', '''return {establish=function(skill,target)
-host.reset();host.hop("relay-0");host.hop(target);host.connect(false);host.disconnect();host.reset();return nil end}'''),
+host.reset();host.hop("relay-0");host.hop(target)
+if host.trace_speed() ~= 10 then error("Legacy trace speed query changed") end
+host.connect(false);host.disconnect();host.reset();return nil end}'''),
         },
         'birth': {'world.npc-connection': ('npc-connection-v1', '''return {establish=function(skill,target)
 host.reset();local c=host.internal_services(0);host.hop(host.computer_text(c,"address"));host.hop(target);
 host.connect(true);host.disconnect();host.reset();return nil end}''')},
         'retained': {'missions.npc-attempt': ('npc-mission-attempt-v1', 'return {attempt=function()return false end}')},
         'attempt-late': {'missions.npc-attempt': ('npc-mission-attempt-v1', attempt.replace('return true', 'error("npc-files-private")'))},
-        'connection-late': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.disconnect()', 'error("npc-files-private")'))},
+        'connection-late': {'world.npc-connection': ('npc-connection-v2', connection.replace('host.disconnect()', 'error("npc-files-private")'))},
         'logs-late': {'world.access-logs': ('access-logs-v5', late('world.access-logs', 'disconnect', 'npc-files-private'))},
         'completion-late': {'missions.generate': ('mission-generation-v16', late('missions.generate', 'file_completed', 'npc-files-private'))},
-        'connection-module': {'world.npc-connection': ('npc-connection-v1', 'host.reset();' + connection)},
+        'connection-module': {'world.npc-connection': ('npc-connection-v2', 'host.reset();' + connection)},
         'connection-budget': {'world.npc-connection': ('npc-connection-v1', 'return {establish=function()while true do end end}')},
-        'connection-phase': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.disconnect()', 'host.connect(true);host.disconnect()'))},
-        'connection-bank': {'world.npc-connection': ('npc-connection-v1', connection.replace('host.bank(bank)', 'host.bank(256)'))},
+        'connection-phase': {'world.npc-connection': ('npc-connection-v2', connection.replace('host.disconnect()', 'host.connect(true);host.disconnect()'))},
+        'connection-bank': {'world.npc-connection': ('npc-connection-v2', connection.replace('host.bank(bank)', 'host.bank(256)'))},
         'connection-incomplete': {'world.npc-connection': ('npc-connection-v1', 'return {establish=function()host.reset();return nil end}')},
         'attempt-budget': {'missions.npc-attempt': ('npc-mission-attempt-v1', 'return {attempt=function()while true do end end}')},
         'attempt-result': {'missions.npc-attempt': ('npc-mission-attempt-v1', attempt.replace('return true', 'return nil'))},
@@ -217,7 +219,7 @@ if __name__ == '__main__':
             outputs.append(result.stdout)
         assert outputs[0] == outputs[1], outputs
         vectors = json.loads((root / 'connection-vectors.json').read_text())
-        assert len(vectors) == 138
+        assert len(vectors) == 142
         for index, vector in enumerate(vectors):
             expected = model(vector['input'])
             assert vector['actual'] == expected, (index, vector['input']['skill'], vector['actual'], expected)

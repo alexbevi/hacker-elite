@@ -29,7 +29,8 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
         require(captured&&captured->ratings.uplink&&state.companyWorld&&state.findHost(target));
         const auto selected=content.behavior(npcConnectionTarget);provider=selected.provider;
         const auto entry=selected.declaration.exports.find("establish");
-        require(selected.requirements.contains("npc-connection-v1")&&!selected.declaration.stateSchema&&
+        const bool hasTraceAction = selected.requirements.contains("npc-connection-v2");
+        require((hasTraceAction || selected.requirements.contains("npc-connection-v1")) && !selected.declaration.stateSchema &&
             selected.declaration.exports.size()==1&&entry!=selected.declaration.exports.end()&&
             entry->second.arguments==std::vector{ScriptKind::Integer,ScriptKind::String}&&entry->second.result==ScriptKind::Nil);
         NpcConnectionCandidate result{state,{}};auto &after=result.state;auto &observed=result.observation;
@@ -45,6 +46,13 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
         const auto active=[&] {stopped();require(running&&phase!=Phase::Finished);};
         const auto person=[&]() -> SessionPerson & {auto *value=after.findPerson(personId);require(value);return *value;};
         const auto route=[&]() -> std::vector<std::string> & {require(person().connection.has_value());return person().connection->route;};
+        const auto destinationSecurity = [&]() -> const SecurityComputer & {
+            active();
+            require(phase == Phase::Routing && route().size() >= 2);
+            const auto *destination = after.findComputer(route().back());
+            require(destination);
+            return destination->security;
+        };
         const auto computer=[&](const ScriptValue &value) -> const SessionComputer & {
             active();return after.companyWorld->computers[index(value,after.companyWorld->computers.size())];
         };
@@ -90,7 +98,7 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
                 active();return route()[index(a[0],route().size())];
             }},
             {"trace_speed",{},ScriptKind::Integer,[&](auto)->ScriptValue {
-                active();require(phase==Phase::Routing&&route().size()>=2);const auto *value=after.findComputer(route().back());require(value);return std::int64_t(value->security.speed);
+                return std::int64_t(destinationSecurity().speed);
             }},
             {"connect",{ScriptKind::Boolean},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
                 active();require(phase==Phase::Routing&&route().size()>=2&&after.findComputer(route().back()));
@@ -176,6 +184,11 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
                 active();return content.lookup(npcConnectionTarget,"en","org.hackerelite.base:access-log.file-access").message.text;
             }}
         };
+        if (hasTraceAction) {
+            hosts.push_back({"trace_action", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                return std::int64_t(destinationSecurity().action);
+            }});
+        }
         stage="policy";
         auto instance=content.activate(npcConnectionTarget,std::move(hosts),cancellation);running=true;
         const std::array<ScriptValue,2> args{std::int64_t(*captured->ratings.uplink),std::string(target)};
