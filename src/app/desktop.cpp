@@ -4160,7 +4160,7 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
         *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
         [this] { return _phone ? _phone->observation() : std::nullopt; }, VoiceAnalyserClock{},
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
-            return _voiceAnalysis?_voiceAnalysis->preparePlayback(action,name):nullptr;
+            return _voiceAnalysis && _voiceAnalysis->current() ? _voiceAnalysis->preparePlayback(action,name) : nullptr;
         }));
     _taskViewOrder.push_back(task);
 }

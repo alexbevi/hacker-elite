@@ -174,6 +174,10 @@ struct Fixture {
                         {std::nullopt, 24, std::nullopt}}});
                 lan.links = {{3, 7, 3}, {7, 24, 3}, {7, 25, 3}, {24, 15, 0, LanDiscoveryParameters{0, 1}},
                              {7, 26, 3}, {7, 27, 3}};
+                if (mode == "lan-locks-default") {
+                    lan.nodes.push_back({29, LanNodeKind::FileServer, 100, 200, 2});
+                    lan.links.push_back({25, 29, 3});
+                }
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
@@ -443,7 +447,7 @@ struct Tour {
         require(bool(task), "Software did not launch");
         return task;
     }
-    void voice() {
+    TaskHandle loadVoiceSample() {
         f.session.state()->speed=1;
         const auto task=launch("Voice_Analyser", 10);const auto suffix=" "+std::to_string(task.instance);
         click("hud_memory");frames(6);click("analyser_title"+suffix);
@@ -452,10 +456,25 @@ struct Tour {
         require(slot>=0&&slot<48,"Sample not visible");click("memory_block "+std::to_string(slot));
         for(unsigned i=0;i<500&&f.session.voiceAnalyser(task)->phase!=VoiceAnalyserPhase::Ready;++i)frame();
         require(f.session.voiceAnalyser(task)->phase==VoiceAnalyserPhase::Ready,"Sample did not load");
-        click("memory_title");frames(12);row(SecurityChallengeKind::Voice);
+        click("memory_title");frames(12);
+        return task;
+    }
+    void finishVoicePlayback(TaskHandle task) {
+        const auto limit = SDL_GetTicks() + 10000;
+        while (f.session.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing && SDL_GetTicks() < limit) {
+            SDL_Delay(10);
+            frame();
+        }
+        require(f.session.voiceAnalyser(task)->caption == VoiceAnalyserCaption::Played,
+                "Voice Analyser did not finish playback");
+    }
+    void voice() {
+        const auto task = loadVoiceSample();
+        const auto suffix = " " + std::to_string(task.instance);
+        row(SecurityChallengeKind::Voice);
         require(button("voicescreen_maintitle")->caption == (f.lan() ? "Main Server" : "Fixture Company"),"Voice title differs");
-        click("analyser_play"+suffix);const auto limit=SDL_GetTicks()+10000;
-        while(f.session.voiceAnalyser(task)->phase==VoiceAnalyserPhase::Playing&&SDL_GetTicks()<limit){SDL_Delay(10);frame();}
+        click("analyser_play" + suffix);
+        finishVoicePlayback(task);
         require(button("voicescreen_access")->caption=="Access granted","Voice playback rejected captured administrator");
         click("voicescreen_access");frames(10);
         f.session.state()->speed=0;
@@ -782,18 +801,56 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     t.frames(6);
     require(!game.passwordBreaker(breaker), "Leaving the node retained its Password Breaker target");
     if (f.custom && !research) {
+        const auto retain = [&](const char *titleId, const char *controlId) {
+            const auto control = t.button(controlId);
+            const auto title = t.button(titleId)->bounds;
+            const auto ink = t.whiteInk(title);
+            t.click("hud_lanview");
+            t.click("lansystem " + std::to_string(pageLess));
+            t.click("lan_connect");
+            t.click("lan_title");
+            require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
+                    t.desktop.buttons().contains(control) && ink > 0 && t.whiteInk(title) == ink,
+                    "A page-less File Server blanked " + std::string(titleId));
+            return control;
+        };
+        const auto reset = [&](const auto &control) {
+            t.click("hud_lanview");
+            t.click("lan_cancel");
+            require(game.currentLanNode()->id == 3 && !t.desktop.buttons().contains(control),
+                    "Reset did not retire the retained authentication screen");
+            t.click("lan_title");
+        };
+
+        enter(false);
+        const auto proceed = retain("highsecurity_maintitle", "highsecurity_proceed");
+        t.click("highsecurity_systemtitle 0");
+        t.click(proceed->id());
+        require(t.desktop.buttons().contains(proceed) && !game.remoteIdentity(),
+                "The retained challenge menu accepted input");
+        reset(proceed);
+
+        enter(false);
+        const auto analyser = t.loadVoiceSample();
+        const auto suffix = " " + std::to_string(analyser.instance);
+        t.row(SecurityChallengeKind::Voice);
+        t.click("analyser_play" + suffix);
+        require(game.voiceAnalyser(analyser)->phase == VoiceAnalyserPhase::Playing,
+                "Could not start a sample before leaving the voice prompt");
+        const auto voiceAccess = retain("voicescreen_maintitle", "voicescreen_access");
+        const auto sentence = t.button("voicescreen_sentence")->caption;
+        const auto accessCaption = voiceAccess->caption;
+        t.finishVoicePlayback(analyser);
+        t.click(voiceAccess->id());
+        require(t.desktop.buttons().contains(voiceAccess) && !game.remoteIdentity() &&
+                    t.button("voicescreen_sentence")->caption == sentence && voiceAccess->caption == accessCaption,
+                "Playback changed the retained voice prompt");
+        t.click("analyser_close" + suffix);
+        reset(voiceAccess);
+
         enter(false);
         t.row(SecurityChallengeKind::Password);
-        const auto field = t.button("passwordscreen_password");
-        const auto title = t.button("passwordscreen_maintitle")->bounds;
-        const auto ink = t.whiteInk(title);
-        t.click("hud_lanview");
-        t.click("lansystem " + std::to_string(pageLess));
-        t.click("lan_connect");
-        t.click("lan_title");
-        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
-                t.desktop.buttons().contains(field) && ink > 0 && t.whiteInk(title) == ink,
-                "A page-less File Server blanked the retained PasswordScreen");
+        const auto field = retain("passwordscreen_maintitle", "passwordscreen_password");
         const auto access = game.remoteAccessEpoch();
         const auto codes = game.state()->codes;
         field->caption = "lan-fixture-password";
@@ -801,11 +858,7 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         require(t.desktop.buttons().contains(field) && game.currentLanNode()->id == pageLess &&
                 game.remoteAccessEpoch() == access && !game.remoteIdentity() && game.state()->codes == codes,
                 "The retained PasswordScreen could authenticate the former node");
-        t.click("hud_lanview");
-        t.click("lan_cancel");
-        require(game.currentLanNode()->id == 3 && !t.desktop.buttons().contains(field),
-                "Reset did not retire the retained PasswordScreen");
-        t.click("lan_title");
+        reset(field);
     }
     enter(false);
     t.row(SecurityChallengeKind::Password);
@@ -3129,6 +3182,22 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lan_connect");
     require(game.currentLanNode()->id == 7 && t.button("lan_title")->bounds.w > 0,
             "Connect entered a blocked node outside the staged path");
+
+    t.click("lansystem 25"); t.click("lan_connect");
+    t.click("lan_authentication_ok"); t.click("highsecurity_systemtitle 1");
+    const auto grid = t.button("cypherscreen_cypher");
+    const auto title = t.button("cypherscreen_maintitle")->bounds;
+    const auto ink = t.whiteInk(title);
+    require(t.desktop.currentCypher(), "Cypher grid started without a target");
+    t.click("hud_lanview"); t.click("lansystem 29"); t.click("lan_connect"); t.click("lan_title");
+    require(game.currentLanNode()->id == 29 && t.desktop.buttons().contains(grid) &&
+                ink > 0 && t.whiteInk(title) == ink && !t.desktop.currentCypher(),
+            "The page-less node hid the Cypher grid or left it targetable");
+    t.click("cypherscreen_proceed");
+    require(t.desktop.buttons().contains(grid) && !game.canOperateLanLocks(),
+            "The retained Cypher grid could return a challenge result");
+    t.click("hud_lanview"); t.click("lan_cancel");
+    require(!t.desktop.buttons().contains(grid), "Reset left the retired Cypher grid registered");
     game.save(*f.shared->sessions, *f.shared->content);
 }
 

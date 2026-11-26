@@ -68,6 +68,7 @@ struct VoiceAnalysisPage::State {
     std::weak_ptr<State> self;
     std::vector<std::string> route;
     std::uint64_t revision, epoch = 0, serial = 0;
+    std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
     VoiceAnalyserClock clock;
     double observed = 0, sampled = 0;
@@ -100,11 +101,21 @@ struct VoiceAnalysisPage::State {
         if (!clock)
             clock = [] { return double(SDL_GetTicksNS()) / 1000000.; };
     }
-    bool active() const noexcept {
+    bool registered() const {
+        return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons.contains(b); });
+    }
+    bool attached() const {
         const auto *state = session.state();
-        return started && state && state->bootComplete && state->connected && state->route == route &&
-               session.revision() == revision && session.remoteAccessEpoch() == epoch &&
-               std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons.contains(b); });
+        return state && state->bootComplete && state->connected && state->route == route &&
+            session.revision() == revision;
+    }
+    bool retainedOnLan() const {
+        const auto *node = session.currentLanNode();
+        return lanConnection && session.lanConnectionEpoch() == lanConnection &&
+            node && node->kind == LanNodeKind::FileServer && attached();
+    }
+    bool active() const noexcept {
+        return started && attached() && session.remoteAccessEpoch() == epoch && registered();
     }
     CatalogSelection lookup(std::string_view key) const {
         return shared.content->catalogs().lookup(shared.locale,
@@ -184,6 +195,7 @@ VoiceAnalysisPage::~VoiceAnalysisPage() {
 }
 void VoiceAnalysisPage::start() noexcept {
     _state->epoch = _state->session.remoteAccessEpoch();
+    _state->lanConnection = _state->session.lanConnectionEpoch();
     _state->started = true;
 }
 bool VoiceAnalysisPage::current() const noexcept {
@@ -282,8 +294,7 @@ void VoiceAnalysisPage::update(std::uint32_t now) {
 }
 void VoiceAnalysisPage::draw() {
     auto &s = *_state;
-    if (!std::ranges::all_of(s.controls.registrations(), [&](const auto &b) { return s.buttons.contains(b); }) ||
-        (s.started && !current()))
+    if (!s.registered() || (s.started && !current() && !s.retainedOnLan()))
         return;
     RenderState restore(s.renderer);
     check(SDL_SetRenderClipRect(&s.renderer, nullptr));

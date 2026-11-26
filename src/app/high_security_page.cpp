@@ -77,6 +77,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     std::vector<std::string> route;
     std::uint64_t revision;
     std::optional<std::uint64_t> accessEpoch;
+    std::optional<std::uint64_t> lanConnection;
     Kind kind;
     std::uint32_t now;
     bool started = false, reference;
@@ -140,10 +141,18 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         return std::ranges::all_of(controls.registrations(),
                                    [&](const auto &b) { return buttons.contains(b); });
     }
-    bool current() const {
+    bool attached() const {
         const auto *s = session.state();
+        return s && s->bootComplete && s->connected && s->route == route && session.revision() == revision;
+    }
+    bool retainedOnLan() const {
+        const auto *node = session.currentLanNode();
+        return lanConnection && session.lanConnectionEpoch() == lanConnection &&
+            node && node->kind == LanNodeKind::FileServer && attached();
+    }
+    bool current() const {
         const auto *node = lanNode ? session.currentLanNode() : nullptr;
-        return s && s->bootComplete && s->connected && s->route == route && session.revision() == revision &&
+        return attached() &&
             (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch) &&
             (!lanNode || (node && node->id == *lanNode));
     }
@@ -289,6 +298,7 @@ HighSecurityPage::~HighSecurityPage() {
 }
 void HighSecurityPage::start() noexcept {
     if(_state->family != State::Family::Criminal)_state->accessEpoch=_state->session.remoteAccessEpoch();
+    if (_state->lanNode) _state->lanConnection = _state->session.lanConnectionEpoch();
     _state->started = true;
 }
 HighSecurityPage::Kind HighSecurityPage::kind() const { return _state->kind; }
@@ -335,7 +345,7 @@ const std::vector<std::shared_ptr<Button>> &HighSecurityPage::registrations() co
 }
 void HighSecurityPage::draw() {
     auto &s = *_state;
-    if (!s.registered() || (s.started && !s.current()))
+    if (!s.registered() || (s.started && !s.current() && !s.retainedOnLan()))
         return;
     const bool clipped = SDL_RenderClipEnabled(&s.renderer);
     SDL_Rect old{};

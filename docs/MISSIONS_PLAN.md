@@ -79,7 +79,7 @@ and [financial missions](evidence/financial-missions.md).
   no kind-7 node. The save loaders read its kind and
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
-  keeps the prior Files, computer Logs or LAN password view visible after
+  keeps the prior Files, computer Logs or LAN authentication view visible after
   revoking its authority. Scheduled world updates continue.
   The assigned-page path needs an unstaged capture to establish the entry,
   permissions and return for its owning pages.

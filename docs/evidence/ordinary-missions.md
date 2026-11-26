@@ -4010,13 +4010,17 @@ calls `RemoteInterface::SetSecurity` at `0x080aec60`. The setter writes only
 the principal name and security level.
 `PasswordScreenInterface::Create` at `0x080a9420` registers the title and
 field. `CodeButtonDraw` at `0x080a9990` masks the field using its widget.
+The authentication menu, cypher and voice Create routines at `0x0809b8c0`,
+`0x08096b40` and `0x080b7e20` also bind their title draws through widget
+registration. The no-entry branch leaves these registrations in place.
 These were static checks at revision `1792877132011:0c9fe5fc:3`.
 
-The standalone password controller keeps drawing its registered prompt
-on the same LAN connection after this transition. Its old challenge and
-tool target require the previous access epoch. The main-server journey
-samples the retained title, tries the old credential and resets to the
-router, which retires the prompt.
+Standalone keeps drawing the registered authentication menu and children
+on the same LAN connection after this transition. Their input and tool
+targets become inactive. Voice Analyser can finish a playing sample
+without applying its result to the retained prompt. The main-server and
+lock journeys sample the retained titles, exercise the inactive controls
+and reset to the router, which retires the old screen.
 
 Standalone records the no-entry File Server as `file-server` in body 135.
 `PublicServicePage` uses `public-service.lan-router.view.file-server`

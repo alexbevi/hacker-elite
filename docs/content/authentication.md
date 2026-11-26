@@ -1163,11 +1163,13 @@ represents the native kind with no entry page. After the Player stages a path
 and selects Connect, the File Server becomes the active node. LAN View and
 the previous page stay open. The connection stays in place and any previous
 node's grant is revoked. Files and [computer Logs](logs.md#remote-computer-logs)
-keep drawing their prepared rows. A LAN password prompt stays visible with
-its field masked. These pages stay visible until another page opens or the
-connection ends. Their controls and tool targets require the original
-authority. World and file changes continue to publish independently of the
-retained view. The next admitted world tick can start administrator pursuit.
+keep drawing their prepared rows. LAN authentication menus, masked password
+prompts, cypher grids and voice prompts keep drawing their last prepared
+state. These pages stay visible until another page opens or the connection
+ends. Their input, challenge results and tool targets still require the
+original authority. World and file changes continue to publish independently
+of the retained view. The next admitted world tick can start administrator
+pursuit.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 
