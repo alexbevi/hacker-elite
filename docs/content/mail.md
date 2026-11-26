@@ -953,6 +953,11 @@ outcomes use the existing mail and scheduler save records.
 
 The shipped rule handles ARC contact and settlement during Act 2, Arunmor's
 Act 2 counteroffer and Act 3 submissions, and both contacts' Act 4 replies.
+Campaign replies read the phase current at their recipient's visit. During
+Act 2 scene 3, the first eligible ARC claim or Arunmor submission in actor
+tree order settles before the other mailbox runs. The new phase makes the
+other campaign handler decline.
+[Native order and saved check](../evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep).
 If the contact handler declines at a known phase, the ordinary scan checks
 the same head, including any matching Directory assignment. A campaign
 address with an unknown phase keeps its pending head. Selected replacement

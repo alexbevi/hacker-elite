@@ -5022,6 +5022,85 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
             "The scheduler coalesced the two Act 3 incident events or their successors");
 }
 
+void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Reader &reader,
+                               SessionState checkpoint, const FileData &program) {
+    const SessionDraft claim{"internal@ARC.net", "Operation update", "Please check the result.", {}};
+    const SessionDraft submission{"internal@Arunmor.net", "Counteroffer reply", "Here is the program.", program};
+    const auto assignment = std::ranges::find(checkpoint.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission);
+    require(assignment != checkpoint.missions.end(), "The competing replies need an active Maiden Flight assignment");
+
+    checkpoint.plotPhase = PlotScene{2, 3};
+    isolateComputerActivity(checkpoint);
+    for (const bool arcFirst : {true, false}) {
+        auto fixture = checkpoint;
+        auto &actors = fixture.actorWorld->order;
+        const auto first = std::ranges::find(actors, SessionActorReference{MailboxActor{arcFirst ? "ARC" : "Arunmor"}});
+        require(first != actors.end(), "The competing replies need both campaign mailboxes");
+        std::rotate(actors.begin(), first, std::next(first));
+
+        const auto storage = saveCampaignBranch(content, fixture, arcFirst ? "arc-mailbox-first" : "arunmor-mailbox-first");
+        auto saved = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(saved, content);
+        for (const auto *draft : {arcFirst ? &submission : &claim, arcFirst ? &claim : &submission}) {
+            auto request = game.prepareMailSend(*draft, "en");
+            require(request.outcome() == MailAdmission::Queued, "Could not queue the competing reply");
+            game.commitMailSend(request);
+        }
+        const auto queued = *game.state();
+        require(queued.mail->pending.size() == 2 && queued.mail->pending.front().mailbox == (arcFirst ? submission.to : claim.to),
+                "The earlier submission must belong to the later mailbox");
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(queued), "The saved campaign reply or mailbox order changed");
+        game.publish(reopened, content);
+
+        auto &world = *game.state();
+        world.worldNextUpdate = world.date;
+        auto equality = game.prepareWorldUpdate();
+        game.commitSecurity(equality);
+        require(world.mail->pending == queued.mail->pending && world.account == queued.account &&
+                    world.plotPhase == queued.plotPhase, "A competing reply dispatched at the world deadline");
+
+        ++world.date;
+        const auto before = world;
+        auto tick = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "A competing reply published before commit");
+        game.commitSecurity(tick);
+
+        const auto score = static_cast<std::int32_t>(assignment->difficulty);
+        const auto winner = arcFirst ? 5u : 0u;
+        const auto loser = arcFirst ? 0u : 5u;
+        constexpr auto arcNotice = "org.hackerelite.base:plot.maiden-flight.arc-accepted";
+        constexpr auto arunmorNotice = "org.hackerelite.base:plot.maiden-flight.arunmor-accepted";
+        require(world.messages.size() > before.messages.size(), "The winning reply did not publish a notice");
+        const auto notices = std::span(world.messages).subspan(before.messages.size());
+        const auto subjectKey = [](const SessionMessage &message) -> const std::string & { return message.subject.key; };
+        require(world.mail->pending.empty() && world.plotPhase == PlotScene{2, 4} &&
+                    world.campaignState.get(baseCampaignOwner, campaignFactionKey) == (arcFirst ? -1 : 1) &&
+                    world.account.balance == before.account.balance + (arcFirst ? assignment->payment : 15000) &&
+                    world.mail->uplinkScore == before.mail->uplinkScore + (arcFirst ? score : 10) &&
+                    world.mail->neuromancerScore == before.mail->neuromancerScore + (arcFirst ? -score : 10) &&
+                    world.progress->completedObjectives.contains(winner) &&
+                    !world.progress->completedObjectives.contains(loser) &&
+                    world.campaignProgramVersion("faith") == (arcFirst ? 0.1f : program.version) &&
+                    std::ranges::count(notices, arcFirst ? arcNotice : arunmorNotice, subjectKey) == 1 &&
+                    std::ranges::count(notices, arcFirst ? arunmorNotice : arcNotice, subjectKey) == 0,
+                "The first campaign mailbox did not settle alone and consume the competing reply");
+        require(std::ranges::none_of(world.missions, [&](const auto &mission) { return mission.id == assignment->id; }) == arcFirst,
+                "The competing replies retired the wrong assignment");
+        const auto deadline = campaignEvent(world, {3, 1}).date;
+        require(std::ranges::count(world.worldSchedule->events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot) == 1 &&
+                    deadline >= world.date + (arcFirst ? 2 * 3600 : 0) &&
+                    deadline <= world.date + (arcFirst ? 7 * 3600 : 11 * 3600),
+                "The competing replies queued the wrong Act 3 successor");
+
+        game.save(storage, content);
+        auto settled = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+        require(settled.state()->sameWorld(world), "The winning reply and its successor changed on reopen");
+    }
+}
+
 void verifyArcSettlement(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
                          const FileData &program) {
     const SessionDraft reply{"internal@ARC.net", "Operation update", "Please check the result.", {}};
@@ -5138,6 +5217,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
                 replay.messages == restored.messages && replay.worldSchedule == restored.worldSchedule,
             "ARC paid or scheduled Maiden Flight a second time in phase 2.4");
     verifyCounterofferAfterArc(content, reader, restored, issuedId);
+    verifyCompetingAct2Replies(content, reader, infected, program);
 
     infected.plotPhase = PlotScene{2, 3};
     std::erase_if(infected.missions, [&](const auto &mission) { return mission.id == assignment->id; });

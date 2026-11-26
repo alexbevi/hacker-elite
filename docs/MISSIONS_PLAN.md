@@ -13,6 +13,9 @@ and [financial missions](evidence/financial-missions.md).
   follows the selected roles and scene 3 deadline through a retail reload.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
   follows both queued replies across the invitation and a standalone reopen.
+  The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
+  verifies that the first mailbox in the saved actor tree settles its reply
+  before the second mailbox reads the new phase.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

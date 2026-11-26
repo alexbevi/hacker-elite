@@ -843,6 +843,33 @@ After reopening in phase 2.3, the remaining reply qualifies for the award
 and faction switch. The test retains the earlier ARC settlement and
 dispatches both Act 3 deadlines from the reopened standalone save.
 
+##### Competing Act 2 replies in one sweep
+
+In Linux `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
+`World::Update` (`0x081702f0`) runs the person tree before the scheduler.
+`UpdateBTree` (`0x08058860`) visits the array in slot order. Its converter
+(`0x08059f00`) writes the node before its left and right subtrees.
+`Person::Update` (`0x08163a20`) takes one inbox head and routes by the
+message's exact recipient. Each callback reads the current plot phase.
+
+At phase (2, 3), a qualifying report to ARC enters
+`PlayerContactsARC` (`0x08151e90`) and settles the positive infection through
+`IsMissionComplete_MaidenFlight` (`0x0814f860`). A qualifying attachment to
+Arunmor enters `PlayerContactsARUNMOR` (`0x08151950`). Either success sets
+phase (2, 4) before the next mailbox can dispatch. The other campaign handler
+declines in that phase, so its head goes through the ordinary scan. ARC
+settlement removes the Maiden Flight assignment and records objective 5.
+The Arunmor purchase records objective 0 and leaves the assignment for expiry.
+Each outcome queues one Act 3 scene 1 successor with its own delay.
+
+`campaign-startup-contract` uses the infection earned through the standalone
+Console and moves each campaign mailbox to the root of the saved actor tree in
+turn. It submits the other reply first, reopens both pending messages, and
+checks the strict world-update deadline. It verifies that only the first reply
+earns an award, both messages are consumed, and the Maiden Flight assignment
+stays active only when Arunmor pays. The outcome and single successor survive
+another save and reopen. Native evidence for the two orders is static.
+
 ### Act 2 inquiry transition
 
 In Linux revision `1792877132011:57ded7a6:28`, `Run_Act2Scene1` at
