@@ -1527,15 +1527,15 @@ unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
 below next_sequence. The queue holds up to 256 ordinary events plus one recent-hack check,
-one membership fee, one company growth event and one campaign scene. Additional
-[campaign scenes](sessions.md#campaign-scene-queue) use ordinary slots, including
-while retained without a provider. The recent-hack check
+one membership fee, one company growth event and one campaign scene. The first
+pending entry of each reserved kind uses its reservation. Additional entries use
+ordinary slots. [Campaign scenes](sessions.md#campaign-scene-queue) count toward
+this limit while retained without a provider. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
-The queue has exactly one interest event and at most
-one generation event, one reset event and one expiry event. Generation
-requires known company/board facts; expiry requires a known board. There are no
-placeholder events for unsupported native simulation.
+The queue has exactly one interest event and at most one reset event.
+Generation requires known company and board facts. Expiry requires a
+known board. Generation and expiry can each have multiple pending events.
 
 C++ orders insertions by date and retains insertion order at equal dates. The
 fast clock can shift the head one second in place. When that changes the sort
@@ -1567,10 +1567,13 @@ Each scheduler pass detaches the complete strictly due
 prefix before invoking its callbacks. A second pass runs only if callbacks changed
 the remaining list count. There are at most two passes, including during large
 jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks
-changed by earlier mail. `generate` makes one attempt, not the 20 startup attempts.
-Its default still consumes backdating draws but publishes the current world date.
+changed by earlier mail. The default live rule consumes backdating draws and
+publishes the current world date.
 It skips shuffle/pack and their RNG draws when connected_address names the target.
-A no-offer result keeps the RNG draws already made and schedules one successor.
+Each pending generation event gets one attempt on the state left by the
+preceding callbacks. A no-offer result keeps its draws and schedules a
+successor, just as a published offer does. Multiple pending events and their
+successors use ordinary queue capacity and retain independent insertion IDs.
 The [generation check](../../tests/mission_generation.py) exercises consecutive
 no-offer attempts across save and reload with both the default and a replacement
 rule. The default cases reject same-owner targets in both file-selection paths.

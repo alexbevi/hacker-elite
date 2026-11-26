@@ -305,6 +305,54 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                           {"date", start}, {"seeds", std::move(seeds)}} << '\n';
     }
 }
+void pairedGeneration(const ContentSet &content, SessionState initial, const fs::path &home) {
+    const SessionStorage storage(home);
+    const auto profile = initial.profile;
+    const auto due = initial.date;
+    initial.generation = 0;
+    initial.randomSeed = 6;
+    initial.bootComplete = true;
+    initial.worldNextUpdate = due - 1;
+    initial.worldSchedule = WorldSchedule{};
+    initial.worldSchedule->missionDueEnabled = false;
+    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    const auto backlogDate = due + 1000000;
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                            WorldEventKind::RecentHackCheck})
+        initial.worldSchedule->insert(kind, backlogDate);
+    initial.loanInterestNext = backlogDate;
+    storage.save(initial, content);
+
+    GameSession session;
+    auto opening = prepareSession(storage, content, profile, {});
+    session.publish(opening, content);
+    auto &state = *session.state();
+    auto equality = session.prepareWorldUpdate();
+    session.commitSecurity(equality);
+    require(state.worldSchedule == initial.worldSchedule && state.randomSeed == initial.randomSeed &&
+                state.missionBoard == initial.missionBoard,
+            "Opening or equality ran one of the paired generation events");
+
+    state.date = due + 1;
+    state.worldNextUpdate = due;
+    auto expectedQueue = *initial.worldSchedule;
+    for (std::size_t i = 0; i < 2; ++i)
+        expectedQueue.events[i] = {WorldEventKind::MissionGeneration, due + 43200, expectedQueue.nextSequence++};
+    const auto before = encodeSessionRecord(state, content);
+    auto pending = session.prepareWorldUpdate();
+    require(encodeSessionRecord(state, content) == before && pending.state().worldSchedule == expectedQueue &&
+                pending.state().missionBoard->offers.size() == 1,
+            "Paired generation lost an offer or successor during preparation");
+    session.commitSecurity(pending);
+    session.save(storage, content);
+    auto reopened = prepareSession(storage, content, profile, {});
+    require(reopened.state()->sameWorld(state) && reopened.state()->worldSchedule == expectedQueue,
+            "Paired generation changed its saved board, RNG or deadlines on reopen");
+    std::cout << Json{{"paired_generation", true}, {"input", initial.randomSeed}, {"date", state.date},
+                      {"result", summary(*reopened.state(), content)}} << '\n';
+}
+
 auto savedFiles(const fs::path &root) {
     std::map<fs::path,std::pair<std::vector<std::uint8_t>,fs::file_time_type>> files;
     for(const auto &entry:fs::directory_iterator(root))if(entry.is_regular_file())
@@ -641,6 +689,9 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     clockSchedule(content, initial);
     scheduled(data, base, root);
     scheduledNoOffer(data, base, root);
+    const auto pairedHome = root / "paired-generation-profiles";
+    fs::copy(home, pairedHome, fs::copy_options::recursive);
+    pairedGeneration(content, initial, pairedHome);
     emptySingleFilePool(content, initial, source);
     emptyAllFilePoolSameOwner(content, initial, source);
     indexedCompanies(content, initial, source);

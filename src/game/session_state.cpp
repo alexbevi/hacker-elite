@@ -464,7 +464,7 @@ void SessionState::validate(const ContentSet &content) const {
     if (worldSchedule) {
         worldSchedule->validate();
         require(worldSchedule->pendingPlots.empty() || campaignPrograms.has_value());
-        unsigned interest = 0, generation = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
+        unsigned interest = 0, securityReset = 0, npcDispatch = 0, missionDue = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::PlotScene) {
                 require(campaignPrograms.has_value());
@@ -473,7 +473,6 @@ void SessionState::validate(const ContentSet &content) const {
                 ++interest;
             } else if (event.kind == WorldEventKind::MissionGeneration) {
                 require(companyWorld.has_value() && missionBoard.has_value());
-                ++generation;
             } else if (event.kind == WorldEventKind::MissionDueCheck) {
                 ++missionDue;
             } else if (event.kind == WorldEventKind::SecurityReset) {
@@ -496,7 +495,7 @@ void SessionState::validate(const ContentSet &content) const {
                         [&](const auto &entry) { return entry.person == person->id; }));
             }
         }
-        require(interest == 1 && generation <= 1 && securityReset <= 1 && npcDispatch <= 1);
+        require(interest == 1 && securityReset <= 1 && npcDispatch <= 1);
         require(missionDue == (worldSchedule->missionDueEnabled.value_or(false) ? 1u : 0u));
     }
     const auto display = [&](const SessionText &value, std::optional<std::size_t> limit = {}) {

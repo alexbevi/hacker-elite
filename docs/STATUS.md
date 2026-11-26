@@ -60,6 +60,9 @@ and [test-selection policy](TESTING.md).
   displays saved deletion reports after default and replacement recent-hack
   updates. Date and Subject head the list, and selected articles reveal below
   it over two seconds.
+  [Saved mission generation](content/missions.md#scheduled-world-events)
+  gives each pending event one attempt and retains its successor even when
+  no offer results.
   [Type-8 housekeeping](content/missions.md#type-8-housekeeping) ages computer logs and news before available offers. Paid default/custom ordinary
   type-2 journeys now retain pending news, rewards and two generation boundaries
   across saved restarts. The [paid mainframe deletion journey](evidence/file-deleter.md#paid-mainframe-all-deletion)

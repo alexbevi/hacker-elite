@@ -270,7 +270,11 @@ end}''')
                     random.draw(0, 999)
                     wanted.append(random.state)
             assert case['seeds'] == wanted, case
-        vectors = [case for case in cases if 'no_offer' not in case]
+        paired, = [case for case in cases if case.get('paired_generation')]
+        assert not expected(paired['input'], paired['date'], 1, live=True)['offers']
+        two_attempts = expected(paired['input'], paired['date'], 2, live=True)
+        assert len(two_attempts['offers']) == 1 and paired['result'] == two_attempts, paired
+        vectors = [case for case in cases if 'no_offer' not in case and not case.get('paired_generation')]
         assert len(vectors) == 35
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:

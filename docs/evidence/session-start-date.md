@@ -4627,6 +4627,34 @@ name indexes and feed the native sparse shuffles to the default rules
 as equivalent dense permutations. They compare the observed generation
 effects at each callback.
 
+###### Two pending mission generation callbacks
+
+A windowed macOS 1.6.9 probe staged two type-2 events in a private copy of
+the seed-123456 profile and left unrelated events pending after them. With
+the deadlines one second apart and the native RNG seeded to 19, the first
+attempt consumed nine draws and left the offer board intact. Its final
+requests came from the theft family's ALL-file selection at `0x1001043b0`
+and the target selector. The next branch returns on a matching owner
+before the constructor's initial difficulty draw. The second attempt
+consumed 186 draws and prepended one offer. Each scheduled a successor
+720 minutes from its own deadline.
+
+The probe repeated the run with tied deadlines, reopened before dispatch
+and verified that both waited at equality. Dispatch reproduced all 195
+raw draws, bounds and caller positions from the staggered run. The new
+offer and the prior board order matched by date, kind, payment and
+difficulty. Both successors shared the next deadline and survived
+another reload with the board. Ghidra confirms the one-attempt recurrence
+in `0x100143d10` and generator `0x100104200` for `/macOS/Uplink` at
+revision `1792887617858:aebc3458:3`. Linux uses
+`NotificationEvent::GenerateNewMission` at `0x0816cf80` in
+`/Linux/uplink.bin.x86` at revision `1792877132011:0c9fe5fc:3`.
+
+The standalone generation check uses a portable seed that first declines
+a same-owner named-file job and then publishes a second attempt. It checks
+the resulting board, target bank, RNG and both successor insertion IDs
+across reload.
+
 ##### Security checks around registration
 
 A windowed macOS capture at revision `1792887617858:2b0e7620:3`
