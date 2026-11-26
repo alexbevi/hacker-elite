@@ -57,6 +57,9 @@ and [financial missions](evidence/financial-missions.md).
   [Act 4 settlement](evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded)
   follows the saved resolution flag when the objective's completion bit
   is already set.
+  A queued NPC notice leaves an eligible Player report for the next
+  recipient callback, including across reopen.
+  [Mixed-sender reply check](evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)

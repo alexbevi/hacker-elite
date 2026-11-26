@@ -396,6 +396,8 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
 
 void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world) {
     constexpr auto contact = "internal@ARC.net";
+    const MailboxActor mailbox{"Fixture Company"};
+    const SessionDraft report{contact, "Progress report", "Here is my report.", {}};
     world.plotPhase = PlotScene{2, 3};
     world.progress = SessionProgress{};
     world.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
@@ -423,7 +425,12 @@ void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world
     };
     SessionMail mail(content);
     for (unsigned i = 0; i < 3; ++i) {
-        const auto sent = mail.prepareSend(world, {contact, "Progress report", "Here is my report.", {}}, "en");
+        if (i == 1) {
+            constexpr auto sender = "internal@Arunmor.net";
+            world = mail.prepareNotice(world, mailbox, {sender, authoredMailText(sender),
+                authoredMailText(report.subject), authoredMailText(report.body)});
+        }
+        const auto sent = mail.prepareSend(world, report, "en");
         require(sent.outcome == MailAdmission::Queued, "Could not queue the ARC reply");
         world = sent.state;
     }
@@ -439,6 +446,12 @@ void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world
     target(world).revelationDate = world.date;
     world.plotInfections = std::vector{target(world).address};
     world = reopen(world);
+    auto expected = world;
+    (*expected.findIncomingMail(mailbox))->messages.clear();
+    const auto nonPlayer = mail.prepare(world);
+    require(nonPlayer.completed == 0 && nonPlayer.state.sameWorld(expected),
+            "A non-Player report advanced the campaign or consumed the next report");
+    world = reopen(nonPlayer.state);
 
     SessionRandom random(world.randomSeed);
     auto schedule = *world.worldSchedule;

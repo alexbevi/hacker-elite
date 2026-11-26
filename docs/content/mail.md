@@ -909,10 +909,12 @@ When a selected `org.hackerelite.base:world.plot-reply` provider declares
 `plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient
-and literal body. `true` handles the head. `false` falls through to ordinary
-settlement, except when the campaign defers the head. The callback can use the
-[scene hosts](sessions.md#opening-campaign-state) to publish notices, grants,
-news, Agent computer changes and a successor. Version 2 can also read and
+and literal body. Non-Player inbox heads use the incoming-mail rule and
+leave the next Player report for a later update. `true` handles the head.
+`false` falls through to ordinary settlement, except when the campaign
+defers the head. The [scene hosts](sessions.md#opening-campaign-state)
+let the callback publish notices, grants, news, Agent computer changes
+and a successor. Version 2 can also read and
 assign the same saved Agent roles as `plot-scene-v4`. Version 3 also has
 `tracer_address() -> string`, which returns the last recorded computer address
 or an empty string for an absent observation. Version 4 adds the

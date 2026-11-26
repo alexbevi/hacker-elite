@@ -765,9 +765,18 @@ assignments and earlier deadlines stayed intact. A third report after
 another reopen was consumed silently in phase `(2, 4)`. A final reopen
 retained the result and the empty recipient queue.
 
-`incoming-mail-contract` replays the three reports across serialized
-standalone records with the same absence of an assignment. The retail
-probe staged the phase and target and called the recipient directly.
+Linux `Person::Update` at `0x08163a20` requires an exact `PLAYER`
+sender before checking either the campaign address or ordinary claims.
+A second windowed macOS run sent the same body from Arunmor between
+the first and second Player reports. With valid infection evidence
+saved, the callback consumed the Arunmor report without drawing RNG,
+sending mail, changing campaign state or consuming the following
+Player report. Reopening retained that Player report at the head.
+Its dispatch advanced the campaign once, as in the first run.
+
+`incoming-mail-contract` checks the mixed-sender order across serialized
+standalone records with the same absence of an assignment. Both retail
+runs staged the phase and target and called the recipient directly.
 
 #### macOS Maiden Flight and the Arunmor counteroffer
 
