@@ -4603,6 +4603,16 @@ updates one millisecond after each due time, a second activation at
 100 ms resolves at 1,505 ms. A separate wired transfer between transmitters
 checks that changing nodes retires the old callbacks.
 
+At Linux revision `1792877132011:0c9fe5fc:3`, a miss in `Connect`
+`0x080aa870` queues its caption through `EclRegisterCaptionChange`
+`0x08178710`. `Script85` still sees the final signal stage for the
+remaining callbacks in that timer pass. The idle handler calls
+`EclUpdateAllAnimations` `0x08178a20` after `GciMainLoop` dispatches the
+due timers. Standalone resets the signal stage at the end of its callback
+pass. `lan-radio-contract` queues repeated activations at an unmatched
+frequency, stalls past all their deadlines and checks that the miss stays
+visible without restarting. A later activation still starts a fresh signal.
+
 #### Default radio layouts
 
 `LanGenerator::GetRadioFrequency` `0x08126460` on the same Linux x86

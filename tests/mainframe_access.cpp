@@ -2345,6 +2345,16 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(!t.desktop.takeError() && status->caption == "No receiver answered" &&
             network().find(receiver)->visibility == 0 && game.currentLanNode()->id == transmitter,
             "An unmatched frequency granted radio access");
+    if (f.name == "lan-radio-default") {
+        tune("lan_radio_test", lanRadioDelays.size());
+        t.frame(true, lanRadioDelays.front() + 1);
+        require(status->caption == "No receiver answered" && game.currentLanNode()->id == transmitter,
+                "Callbacks due in the miss frame started another signal");
+        t.frame(true, lanRadioDelays.front() + 1);
+        require(status->caption == "No receiver answered" && network().find(receiver)->visibility == 0 &&
+                    network().links == wired && game.state()->randomSeed == seed,
+                "The completed miss left a restarted signal or changed the LAN");
+    }
     t.click("lan_radio_up_coarse");
     t.click("lan_radio_up_fine");
     t.click("lan_radio_up_fine");

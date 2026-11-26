@@ -918,7 +918,6 @@ struct PublicServicePage::State {
             if (radio.signalStep++ == 0) setRadioStatus(LanView::RadioPage::Testing);
             return;
         }
-        radio.signalStep = 0;
         setRadioStatus(LanView::RadioPage::Miss);
         try {
             if (!session.connectLanRadio(*shared.content)) return;
@@ -938,13 +937,16 @@ struct PublicServicePage::State {
     void startRadio() { advanceRadio(now); }
     void updateRadio() {
         if (!atRadioTransmitter() || lan->parked) return;
-        auto &deadlines = lan->transmitter->signalDeadlines;
+        auto &radio = *lan->transmitter;
+        auto &deadlines = radio.signalDeadlines;
         const auto expired = [&](std::uint32_t deadline) { return std::int32_t(now - deadline) > 0; };
         for (auto next = std::ranges::find_if(deadlines, expired); next != deadlines.end();
              next = std::ranges::find_if(deadlines, expired)) {
             deadlines.erase(next);
             advanceRadio(now);
         }
+        // The miss caption resets the sequence after the due callbacks finish.
+        if (radio.current == LanView::RadioPage::Miss) radio.signalStep = 0;
     }
     CatalogSelection radioFrequencyText(std::string_view key, int frequency) const {
         return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.radio." +

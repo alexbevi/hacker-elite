@@ -1249,8 +1249,10 @@ it to 140.0–180.9 GHz. Whole-GHz steps retain the fraction within the band.
 Test signal and Return start a sequence with delays totalling 3.1 seconds.
 A step runs on the first update after its deadline and starts its next delay
 from that update. A repeat activation advances the sequence and queues another
-step. Switching nodes, parking the page or disconnecting retires the
-callbacks. The final step uses the frequency at that time.
+step. When several callbacks become due together on a miss, they finish the
+same signal. The sequence resets after that callback pass. Switching nodes,
+parking the page or disconnecting retires the callbacks. The final step uses
+the frequency at that time.
 
 The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,
 behaviors-v1, API 1 and null state_schema.
