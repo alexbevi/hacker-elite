@@ -3406,6 +3406,31 @@ standalone Reset control. It verifies preservation of the connection and
 the active Probe, then uses a fresh spoof and a new Probe to discover the
 wire and neighbor.
 
+##### Probing from a subnet-restricted radio receiver
+
+Linux `RadioTransmitterScreenInterface::Connect` (`0x080aa870`) uses
+`ForceExtendConnection` (`0x08119e20`) to enter a matched receiver. The
+forced hop bypasses the subnet test for that step. `LanProbe::Tick`
+(`0x080c9910`) still calls `IsAccessable` (`0x08119ad0`) during link work.
+That predicate skips the discovered-endpoint requirement for the current
+node and checks its subnet separately. Ghidra revision
+`1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 run loaded a private seed-7 opening save. The
+debugger assigned a stock receiver a subnet list from the same LAN and
+staged its single wire and neighbor as hidden, with threshold 512 and
+difficulty 3. Native radio Connect (`0x100068fa0`) entered and identified
+the receiver. With no spoof, the native Probe (`0x1000824b0`) reached
+100 units without revealing either. With a matching spoof staged and
+the receiver still active, a fresh Probe kept both hidden at 49 units
+and showed the full wire and the neighbor at visibility 1 at 50.
+Ghidra revision `1792887617858:aebc3458:3`.
+
+The synthetic `lan-radio-contract` enters by radio with no discovered
+incident wires, runs Probe to completion, then uses the in-game Spoof
+tool and re-probes from the same receiver. It checks publication at
+50 units and preserves the staged route across both attempts.
+
 #### LAN main server
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateMainServer`

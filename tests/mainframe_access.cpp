@@ -245,7 +245,7 @@ struct Fixture {
                 if (generatedUpper)
                     require(state.gateway.files.insert({"LAN_Spoof", 2, 3, 0, 0, 2, 6}).has_value(),
                             "Cannot install LAN Spoof v2 for upper-tier layouts");
-                else if (generatedSubnet || generatedLevelOne || generatedLevelTwo)
+                else if (generatedSubnet || generatedLevelOne || generatedLevelTwo || mode == "lan-radio-default")
                     require(state.gateway.files.insert({"LAN_Spoof", 2, 2, 0, 0, 1, 6}).has_value(),
                             "Cannot install generated LAN Spoof");
                 if (generatedModem || mode == "lan-generated-upper-dial-up") {
@@ -2436,6 +2436,53 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(receiverBody->caption.ends_with(receiverNote), "Receiver status omitted its authored note");
     t.click("hud_lanview");
     require(t.button("lansystem 5")->bounds.w, "Reopened LAN View did not show the discovered receiver");
+    require(std::ranges::none_of(network().links, [&](const auto &link) {
+        return (link.from == receiver || link.to == receiver) && link.visibility != 0;
+    }), "Probe fixture requires hidden wires at the current receiver");
+    game.state()->speed = 1;
+    const auto startTool = [&](std::string_view title, std::string_view control, unsigned target) {
+        const auto task = t.launch(title, 6);
+        const auto buttonPrefix = std::string(control);
+        const auto suffix = " " + std::to_string(task.instance);
+        t.click(buttonPrefix + "_border" + suffix);
+        node(target);
+        const auto *progress = game.lanDiscovery(task);
+        require(progress && progress->phase == LanDiscoveryPhase::Targeted, "LAN View did not target the selected tool");
+        return task;
+    };
+    const auto waitFor = [&](TaskHandle task, LanDiscoveryPhase phase, int work) {
+        for (unsigned i = 0; i < 25; ++i) {
+            const auto *progress = game.lanDiscovery(task);
+            if (progress && progress->phase == phase && progress->completed == work) return;
+            t.frame();
+        }
+        require(false, "LAN tool did not reach the expected radio fixture work");
+    };
+    const auto closeTool = [&](TaskHandle task, std::string_view control) {
+        t.click(std::string(control) + "_close " + std::to_string(task.instance));
+        t.frame();
+    };
+    const auto blockedProbe = startTool("LAN_Probe", "lanprobe", receiver);
+    waitFor(blockedProbe, LanDiscoveryPhase::Finished, 100);
+    require(network().links == wired && network().find(decoy)->visibility == 0 &&
+                game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), wirelessPath),
+            "Probing from the current radio receiver bypassed its subnet restriction");
+    closeTool(blockedProbe, "lanprobe");
+
+    const auto spoof = startTool("LAN_Spoof", "lanspoof", terminal);
+    waitFor(spoof, LanDiscoveryPhase::Finished, 70);
+    closeTool(spoof, "lanspoof");
+    const auto allowedProbe = startTool("LAN_Probe", "lanprobe", receiver);
+    waitFor(allowedProbe, LanDiscoveryPhase::ScanningLinks, 40);
+    require(network().links.back().visibility == 0 && network().find(decoy)->visibility == 0,
+            "Probe revealed the hidden radio branch before its threshold");
+    waitFor(allowedProbe, LanDiscoveryPhase::ScanningLinks, 50);
+    require(network().links.back().visibility == 3 && network().find(decoy)->visibility == 1 &&
+                game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), wirelessPath),
+            "A valid spoof did not let Probe reveal the branch from the current receiver");
+    closeTool(allowedProbe, "lanprobe");
+    game.state()->speed = 0;
+
     node(relay);
     t.click("lan_connect");
     const std::array relayPath{router, hub, transmitter, receiver, relay};

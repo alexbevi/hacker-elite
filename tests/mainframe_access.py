@@ -236,10 +236,11 @@ if __name__ == '__main__':
                     host.lan_link(address, 0, 2, 3, 1, 1)
                     host.lan_link(address, 2, 1, 3, 2, 1)
                     host.lan_link(address, 2, 3, 3, 3, 1)
-                    host.lan_link(address, 5, 6, 3, 4, 1)
-                    host.lan_link(address, 5, 8, 3, 5, 1)
-                    host.lan_link(address, 2, 5, 3, 6, 1)
+                    host.lan_link(address, 5, 6, 0, 4, 1)
+                    host.lan_link(address, 5, 8, 0, 5, 1)
+                    host.lan_link(address, 2, 5, 0, 6, 1)
                     host.lan_link(address, 3, 8, 3, 7, 1)
+                    host.lan_link(address, 5, 4, 0, 512, 3)
                     return address
                 end}
             """

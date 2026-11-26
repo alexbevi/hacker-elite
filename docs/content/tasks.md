@@ -394,9 +394,12 @@ captured order. Fields are `from` and `to` as node ordinals, `visibility`,
 `threshold`, and `difficulty`. The default finishes the link stage with the
 links untouched if the target is locked, outside the current subnet, or lacks
 a discovered endpoint at its own end of a link. The Player's current node
-passes the endpoint check. Reachable targets require captured
-parameters for their unresolved incident links. The task rechecks reachability
-during link work and reports unavailable when it needs missing parameters.
+passes the endpoint check. A radio hop can put the Player at a restricted
+receiver. Probe link work there still needs a matching spoof. Reachable
+targets require captured parameters for their unresolved incident links.
+The task rechecks reachability during link work and reports unavailable
+when it needs missing parameters.
+[Radio receiver and Probe evidence](../evidence/ordinary-missions.md#probing-from-a-subnet-restricted-radio-receiver)
 
 `reveal` identifies only the targeted node during `system`. During `links`,
 `reveal_link(index, visibility)` stages an incident link with its discovered
