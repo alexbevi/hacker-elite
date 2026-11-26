@@ -5485,8 +5485,9 @@ masks the shift index with `0x1f`. `PlayerCompletesSpecialMission` at
 `0x0814e6d0` scans the Player's assignments in list order for a matching
 special-mission description. It returns when the assignment is absent.
 On a match, it applies the saved signed payment and the difficulty to
-Uplink score, removes the assignment, and sets the selected bit. It then
-applies negative difficulty to Neuromancer score if the raw contact is
+Uplink score, removes the assignment, and sets the selected bit even if
+that bit was already set. It applies negative difficulty to Neuromancer
+score if the raw contact is
 `internal@ARC.net`, and positive difficulty otherwise. `Run_Act4Scene1`
 at `0x0814aee0` calls `GenerateMission_Tracer` and has both an
 `Agent::GiveMission` branch and a `CompanyUplink::CreateMission` branch.
@@ -5503,6 +5504,31 @@ and settlement are available to selected scenes and replies. The
 [board ownership check](#campaign-board-placement) covers the separation
 from ordinary NPC uptake.
 [Host and save contract](../content/sessions.md#special-assignments)
+
+##### Act 4 settlement with completion already recorded
+
+Linux x86 `PlayerContactsARUNMOR` (`0x08151950`) and
+`PlayerContactsARC` (`0x08151e90`) select the first matching claim
+and check its separate resolution byte at offsets `0x194` through
+`0x199`. All six successful checks call
+`PlayerCompletesSpecialMission` at `0x0814e6d0`. The helper selects the
+first matching assignment even when its completion bit is set. These
+paths were rechecked at revision `1792877132011:0c9fe5fc:3`.
+
+A debugger-staged macOS 1.6.9 probe in a 1024 × 796 window set Darwin's
+completion bit and left the resolution byte clear. It saved and reopened
+the assignment, a 45 Gq readable delivery and the queued claim. The
+mailbox update at `0x10013d690` called the claim path and paid 15,000,
+applied both score changes, raised Revelation by 1.0 and removed the
+assignment. It set the resolution byte and used one RNG draw for the
+scene 10 deadline. The effects survived save and reopen. A duplicate
+claim then consumed the mail without a second award, notice or draw.
+
+The six bundled Act 4 replies use `complete_repeatable_special` to
+settle by saved objective in assignment order. Each reply keeps its
+existing resolution guard. The campaign startup check covers Leader
+with completion recorded and Darwin after reopening a pending claim
+with the same saved state.
 
 <a id="darwin-assignment"></a>
 `Run_Act4Scene7` at `0x0814a820` in Linux revision

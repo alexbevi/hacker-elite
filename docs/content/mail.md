@@ -919,6 +919,11 @@ Removal of the processed head publishes with those effects. A callback failure
 retains the captured head and rolls back the private world. The ordinary
 default mail rule leaves type-0 objective settlement to the campaign reply.
 
+The six bundled [Act 4 replies](../evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded)
+check their saved resolution flags before evaluating evidence. A successful
+reply pays the first active assignment even if the objective's completion bit
+is already set.
+
 #### Lua-owned campaign mail routing
 
 With `plot-reply-v14`, the selected rule sees Player mail in sessions with a

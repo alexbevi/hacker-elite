@@ -172,7 +172,7 @@ local function finish_tracer(date, body)
     else
         host.publish_notice(host.notice(0, arunmor, tracer .. "employer", tracer .. "confirmed", tracer .. "confirmed-details"))
         advance_faith("tracer-resolved", 1.0)
-        host.complete_special(1, assignment_has_arc_contact(1), tracer .. "receipt")
+        host.complete_repeatable_special(1, assignment_has_arc_contact(1), tracer .. "receipt")
         host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 4)
     end
     return true
@@ -185,7 +185,7 @@ local function finish_leader(date, body)
     if target == "" then
         compatibility_notice()
     elseif host.campaign_infection_version(target) >= 0 then
-        host.complete_special(2, assignment_has_arc_contact(2), leader .. "receipt")
+        host.complete_repeatable_special(2, assignment_has_arc_contact(2), leader .. "receipt")
         host.notice(0, arunmor, leader .. "employer", leader .. "confirmed", leader .. "confirmed-details")
         advance_faith("leader-resolved", 1.0)
         host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 5)
@@ -211,7 +211,7 @@ local function finish_infiltration(date, body)
     local integer = host.ext_integer
     local gain = host.ext_truncate(host.ext_mul(host.ext_div(integer(units), integer(90)), integer(3)))
     advance_faith("infiltration-resolved", gain)
-    host.complete_special(3, assignment_has_arc_contact(3), infiltration .. "receipt")
+    host.complete_repeatable_special(3, assignment_has_arc_contact(3), infiltration .. "receipt")
     host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 6)
     return true
 end
@@ -233,7 +233,7 @@ local function finish_darwin(date, body)
     host.campaign_state_set("darwin-resolved", 1)
     local revelation = host.campaign_program_version("revelation")
     if revelation >= 0 then host.set_campaign_program_version("revelation", revelation + units // 45) end
-    host.complete_special(6, assignment_has_arc_contact(6), darwin .. "receipt")
+    host.complete_repeatable_special(6, assignment_has_arc_contact(6), darwin .. "receipt")
     host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 10)
     return true
 end
@@ -285,7 +285,7 @@ local function finish_jury(date, body)
     local faith = host.campaign_program_version("faith")
     if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
     host.campaign_state_set("jury-resolved", 1)
-    host.complete_special(7, assignment_has_arc_contact(7), jury .. "receipt")
+    host.complete_repeatable_special(7, assignment_has_arc_contact(7), jury .. "receipt")
     host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 11)
     return true
 end
@@ -316,7 +316,7 @@ local function finish_shiny_hammer(date, body)
     if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - loss, 0.2)) end
     host.publish_notice(host.notice(0, arc, hammer .. "employer", hammer .. "report", hammer .. outcome))
     host.campaign_state_set("shiny-hammer-resolved", 1)
-    host.complete_special(8, assignment_has_arc_contact(8), hammer .. "receipt")
+    host.complete_repeatable_special(8, assignment_has_arc_contact(8), hammer .. "receipt")
     host.schedule_scene(date + 3600 * (2 + host.random(0, 2)), 4, 12)
     return true
 end

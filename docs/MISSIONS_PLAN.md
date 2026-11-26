@@ -52,6 +52,9 @@ and [financial missions](evidence/financial-missions.md).
   The [queued Leader check](evidence/ordinary-missions.md#queued-leader-claims-for-an-offline-target)
   follows a silent claim and a successful offline proof through reload, then
   checks that the last queued claim leaves the award and deadline intact.
+  [Act 4 settlement](evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded)
+  follows the saved resolution flag when the objective's completion bit
+  is already set.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)

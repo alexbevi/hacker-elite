@@ -2426,12 +2426,15 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     world.worldNextUpdate = world.date - 1;
     const auto before = world;
     auto direct = before;
+    direct.progress->completedObjectives.insert(2);
     SessionRandom random(before.randomSeed);
     const auto expectedDeadline = before.date + 3600 * (2 + random.draw(0, 5));
     require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 5}).date == expectedDeadline &&
-                campaignEvent(direct, {4, 5}).sequence == before.worldSchedule->nextSequence,
-            "The controlled test did not draw once for its exact follow-up deadline");
+                campaignEvent(direct, {4, 5}).sequence == before.worldSchedule->nextSequence &&
+                direct.account.balance == before.account.balance + mission.payment &&
+                std::ranges::none_of(direct.missions, [&](const auto &row) { return row.id == mission.id; }),
+            "The controlled test lost its award or exact follow-up deadline with completion already recorded");
     auto payment = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The controlled test settled before the live mail commit");
     game.commitSecurity(payment);
@@ -2651,6 +2654,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
     SessionMail mail(content);
     for (const int units : {0, 44, 45}) {
         auto candidate = world;
+        if (units == 45) candidate.progress->completedObjectives.insert(6);
         std::ranges::find(candidate.companyWorld->computers, delivery, &SessionComputer::address)->running = false;
         auto &files = bank(candidate);
         const int duplicateSize = units == 45 ? 44 : 45;
@@ -2674,6 +2678,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
             continue;
         }
         require(paid.account.balance == world.account.balance + mission.payment &&
+                    std::ranges::none_of(paid.missions, [&](const auto &row) { return row.id == mission.id; }) &&
                     paid.progress->completedObjectives.contains(6) &&
                     paid.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + units / 45 &&
                     std::ranges::any_of(paid.messages, [&](const auto &message) { return isConfirmation(message, units); }),
