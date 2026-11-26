@@ -328,9 +328,9 @@ and [financial missions](evidence/financial-missions.md).
   The [callback effects replay](evidence/session-start-date.md#comparing-callback-effects-through-the-first-save)
   matches the before-and-after collection counts, log suspicion transitions
   by bank and slot, and stored reset passwords by target and account across
-  both recorded openings. The sampled devices were already enabled.
-  Disabled-device recovery and other per-object callback effects still
-  require comparison.
+  both recorded openings. A separate check from the reopened seed-123456
+  save verifies disabled-device recovery on a type-2 company computer and a
+  type-8 bank. Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

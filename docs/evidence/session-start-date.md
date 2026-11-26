@@ -3073,8 +3073,28 @@ password generation. The follow-up probe read the device's enabled byte
 at `+0x10` before the setter call at `0x1000da5bc`. All 77 writes
 targeted devices that were already enabled. Standalone's reset rule
 omits already enabled devices from the candidate writes. Both builds
-had zero device state changes in these openings. Re-enabling a disabled
-device requires a separate comparison.
+had zero device state changes in these openings.
+
+A separate windowed macOS probe loaded a private copy of the seed-123456
+first save. It selected one running type-2 company computer and one
+running type-8 bank with no unprocessed suspicious logs, no pending
+deletion and all devices enabled. The probe disabled the first device of each through
+`0x1000f1370` and called the computer's breach check at `0x1000d9f20`.
+Both restored the disabled device to enabled and preserved the bypass
+flags. The type-2 check changed the stored admin password and consumed two draws. The bank
+restored its device without drawing. Rechecking either computer used
+zero draws, and the new admin password stayed in place. This probe
+isolated the two checks outside scheduler dispatch.
+
+Ghidra Linux revision `1792877132011:0c9fe5fc:3` shows
+`Computer::CheckForSecurityBreaches` at `0x0810aec0` calling
+`ChangeSecurityCodes` at `0x0810ac40`, which has a separate device-enable
+loop. The standalone `security-reset-contract` and
+`session-security-reset-contract` checks passed in the macOS Release
+build. Their synthetic cases cover re-enabling a disabled device,
+preserving bypass state and rotating passwords only on eligible kinds.
+The Linux path draws a word to check its length before selecting the
+password's base word.
 
 The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
