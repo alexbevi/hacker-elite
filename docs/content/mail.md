@@ -1104,12 +1104,13 @@ Runtime v424 adds these hosts.
 During Act 4, an ARC-aligned Player claims Darwin by including the full
 mission description in a reply to `internal@ARC.net`. The rule accepts the
 description captured at composition or the current English catalog text.
-It resolves the ARC File Server by name and scans its saved file records in
-slot order, independently of their memory positions or whether the server is
-running. The first unencrypted file with the `DARWIN` marker for each parsed
-index from 0 through 9 contributes its size. A zero-size record still takes
-that index. A missing bank produces the compatibility notice. Zero total
-sends a retry and leaves the assignment open.
+It resolves the first exact match for the ARC File Server name and scans
+its saved file records in slot order, independently of their memory
+positions or whether the computer is running. The first unencrypted file
+with the `DARWIN` marker for each parsed index from 0 through 9 contributes
+its size. A zero-size record still takes that index. A missing bank produces
+the compatibility notice. Zero total sends a retry and leaves the assignment
+open.
 
 A positive total sends a personalized confirmation with the counted Gq
 before settlement. The rule records `darwin-resolved`, adds one level to known
@@ -1201,7 +1202,8 @@ regardless of faction. The body must contain the captured mission description
 or its current English catalog description. Tracer and the controlled test
 have priority when more than one description appears.
 
-The rule resolves the Arunmor File Server and checks its saved bank. It
+The rule resolves the first exact match for the Arunmor File Server name
+and checks that computer's saved bank, including when offline. It
 counts the first unencrypted file with the `REVELATION` marker for each
 parsed index from 0 through 9, in physical slot order. A missing bank
 produces the compatibility notice. Zero useful Gq produces a retry and
@@ -1278,6 +1280,14 @@ Select a host-call budget that covers the intended scan. A complete scan of
 256 files using all three slot queries and both bank queries needs 770 calls,
 before any other reply work.
 [Native delivery checks](../evidence/ordinary-missions.md#campaign-delivery-objectives)
+
+With `campaign-delivery-bank-v1` and `plot-reply-v5` or later, the name
+query uses the first exact match in saved computer order. It returns an
+empty string if that computer has no captured bank. The slot queries
+accept any captured computer bank. The base pack uses this capability
+for Darwin and Infiltration. Directory deliveries still start with the
+assignment's saved address. Runtime v478 adds the capability.
+[Native first-match selection](../evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
 
 #### Attached programs
 

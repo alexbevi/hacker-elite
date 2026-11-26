@@ -6664,6 +6664,34 @@ The scoped file queries preserve sparse ordering and exact title, encryption
 and size. The selected rule owns matching, aggregation and consequences.
 [Delivery-bank evidence hosts](../content/mail.md#delivery-bank-evidence)
 
+##### Campaign delivery-bank name order
+
+The two Linux checkers above call `World::GetComputer` at `0x081706a0`.
+Its name-tree search at `0x08170220` stops at the first exact match. The
+checkers then read the matched computer's embedded bank at offset `0xf0`.
+They check neither the computer's running flag nor its entry screen.
+The macOS checkers at `0x100125570` and `0x100123bf0` follow the same
+path through `0x10014b850` and read the bank at offset `0x128`. Ghidra
+revisions `1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+In windowed macOS 1.6.9, the debugger registered two same-name computers
+at distinct addresses using `0x10014b4b0`, staged the assignment and
+reopened each private save. In these fixtures, native reload changed
+which address the name index returned. Both queued claims used the first
+exact match at receipt time. An empty bank on that offline computer
+produced a retry even with 90 readable Gq at the other address. Adding
+30 Gq there for Infiltration or 45 Gq for Darwin paid the respective
+assignment, raised the program version by 1.0 and drew one bulletin
+deadline. Both banks and the settlement survived another reopen. The
+debugger submitted the claims through native mail and invoked the
+recipient update directly.
+
+The standalone base pack enables `campaign-delivery-bank-v1` on
+`world.plot-reply`. `incoming-mail-contract` verifies selection in
+standalone's saved computer order, including an offline first match
+without a File Server layout. A replacement using the earlier contract
+still has the File Server layout requirement.
+
 #### Agent directory program and data
 
 The pinned Linux x86 revision `1792877132011:57ded7a6:8` creates the directory

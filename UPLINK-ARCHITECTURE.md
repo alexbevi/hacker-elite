@@ -147,6 +147,8 @@ maps the file-server factory, versioned program files and login grants to select
 uses the existing named server for Tracer, Darwin and the Agent Directory.
 [Directory settlement](docs/evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 reads the mission's saved completion address to choose the File Server.
+[Darwin and Infiltration](docs/evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
+read the saved bank of the first exact computer-name match.
 [Paired Darwin assignments](docs/evidence/ordinary-missions.md#paired-darwin-assignments)
 retain both grants, file deposits and deadlines through the first settlement.
 [Paired Jury assignments](docs/evidence/ordinary-missions.md#paired-jury-assignments)

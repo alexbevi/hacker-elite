@@ -316,6 +316,7 @@ def fixtures(root, base):
         (folder / scene['script']).write_text(offered if board else direct)
         delivery = '''local function delivered_units()
             assert(host.delivery_bank_address("missing station") == "")
+            assert(host.delivery_bank_address("Fixture Internal") == "")
             assert(host.delivery_slot_count("10.20.30.41") == -1)
             local address = host.delivery_bank_address("Station Survey Drop")
             assert(address == "10.20.30.58")

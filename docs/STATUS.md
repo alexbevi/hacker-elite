@@ -343,6 +343,9 @@ and [test-selection policy](TESTING.md).
   grants, fragment sets and deadlines. Other faction paths advance Revelation.
   The [Darwin delivery reply](content/mail.md#darwin-delivery-reply) settles
   the first saved assignment and queues the scene 10 bulletin.
+  Darwin and Infiltration use the first exact computer-name match for
+  [delivery evidence](content/mail.md#delivery-bank-evidence), including an
+  offline bank.
   [Act 4 scene 2](content/sessions.md#arunmors-controlled-test) issues
   objective 2 from the existing Arunmor File Server and queues its deadlines.
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,

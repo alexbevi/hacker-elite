@@ -547,6 +547,104 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
     }
 }
 
+void namedCampaignDelivery(const ContentSet &content, SessionState input) {
+    struct Delivery {
+        const char *company;
+        const char *key;
+        const char *fragment;
+        const char *program;
+        unsigned objective, bulletin;
+        int faction, units, payment;
+    };
+    constexpr std::array cases{
+        Delivery{"Arunmor", "infiltration", "REVELATION 1.dat", "faith", 3, 6, 1, 30, 30000},
+        Delivery{"ARC", "darwin", "DARWIN 1.dat", "revelation", 6, 10, -1, 45, 15000},
+    };
+    constexpr auto address = "10.20.30.57";
+    constexpr auto laterAddress = "10.20.30.58";
+    input.plotPhase = PlotScene{4, 9};
+    input.setCampaignProgramVersion("revelation", 1.5f);
+    input.setCampaignProgramVersion("faith", 2.0f);
+    input.progress.emplace();
+    input = prepareWorldSchedule(content, input, false);
+    SessionMail mail(content);
+
+    const auto reopen = [&](const SessionState &state) {
+        auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(state), "Reopening changed the delivery banks or queued reports");
+        return saved;
+    };
+    for (const auto &test : cases) {
+        auto world = input;
+        const auto contact = std::string("internal@") + test.company + ".net";
+        const auto key = std::string("org.hackerelite.base:plot.") + test.key;
+        world.companyWorld->companies.front().mailbox = contact;
+        world.campaignState.set(baseCampaignOwner, campaignFactionKey, test.faction);
+
+        SessionComputer first{address, std::string(test.company) + " File Server",
+                              world.companyWorld->companies.front().name, {2, 0, 1, {}}, 0, false, true, {}};
+        auto later = first;
+        later.address = laterAddress;
+        later.layout = ComputerLayout::FileServer;
+        later.running = true;
+        world.companyWorld->computers.push_back(std::move(first));
+        world.companyWorld->computers.push_back(std::move(later));
+        auto firstHost = *world.findHost(Test::companyInternal);
+        firstHost.address = address;
+        firstHost.files.emplace(100);
+        auto secondHost = firstHost;
+        secondHost.address = laterAddress;
+        require(secondHost.files->insert({test.fragment, 1, 90}).has_value(), "Cannot seed the later delivery bank");
+        world.hosts.push_back(std::move(firstHost));
+        world.hosts.push_back(std::move(secondHost));
+
+        SessionMission mission;
+        mission.id = world.missionBoard->nextMissionId++;
+        mission.specialMission = test.objective;
+        mission.difficulty = 10;
+        mission.payment = test.payment;
+        mission.employer = world.missions.front().employer;
+        mission.description = {"org.hackerelite.base:world.plot-reply", key + ".assignment", {}};
+        mission.details = world.missions.front().details;
+        mission.contact = contact;
+        mission.details.arguments["contact"] = contact;
+        world.missions.push_back(mission);
+        const auto description = formatSessionText(content, "en", mission.description);
+        const auto queueClaim = [&] {
+            auto queued = mail.prepareSend(world, {contact, "Delivery report", description, {}}, "en");
+            require(queued.outcome == MailAdmission::Queued, "Cannot queue the named delivery claim");
+            world = reopen(queued.state);
+        };
+        queueClaim();
+        auto retry = mail.prepare(world);
+        require(retry.state.missions == world.missions && retry.state.account == world.account &&
+                    retry.state.worldSchedule == world.worldSchedule && retry.state.randomSeed == world.randomSeed &&
+                    retry.state.messages.size() == world.messages.size() + 1 &&
+                    retry.state.messages.back().subject.key == key + ".retry",
+                "The delivery claim looked past the first matching bank");
+        world = std::move(retry.state);
+        auto &bank = *std::ranges::find(world.hosts, address, &SessionHost::address)->files;
+        require(bank.insert({test.fragment, 1, test.units}).has_value(), "Cannot seed the first delivery bank");
+        queueClaim();
+
+        SessionRandom random(world.randomSeed);
+        auto queue = *world.worldSchedule;
+        queue.insertPlotScene(world.date + 3600 * (2 + random.draw(0, 5)), {4, test.bulletin});
+        auto paid = mail.prepare(world);
+        const auto &after = paid.state;
+        require(after.account.balance == world.account.balance + test.payment && after.missions == input.missions &&
+                    after.progress->completedObjectives.contains(test.objective) &&
+                    after.campaignProgramVersion(test.program) == *world.campaignProgramVersion(test.program) + 1.0f &&
+                    after.randomSeed == random.state() && after.worldSchedule == queue,
+                "The named delivery did not count the files at the offline first match");
+        require(after.findHost(address)->files == world.findHost(address)->files &&
+                    after.findHost(laterAddress)->files == world.findHost(laterAddress)->files,
+                "Claiming a named delivery changed either file bank");
+        (void)reopen(after);
+    }
+}
+
 void leaderReplyAfterReload(const ContentSet &content, SessionState input) {
     constexpr auto contact = "internal@Arunmor.net";
     constexpr auto address = Test::companyInternal;
@@ -1755,6 +1853,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     arunmorPurchaseWithOrdinaryClaim(content, known);
     unassignedArcReplyAfterReload(content, known);
     actFourClaimOrder(content, known);
+    namedCampaignDelivery(content, known);
     leaderReplyAfterReload(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");

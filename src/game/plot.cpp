@@ -362,6 +362,7 @@ struct PlotHosts {
     bool personalMailDelivery = false;
     bool specialExpiry = false;
     bool inspectDelivery = false;
+    bool campaignDeliveryBank = false;
     const std::optional<FileData> *replyAttachment = nullptr;
     bool campaignVersions = false;
     bool noticePrograms = false;
@@ -1306,7 +1307,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto bank = [&](std::string_view address) -> const FileBank * {
             const auto *computer = candidate.findComputer(address);
             const auto *host = candidate.findHost(address);
-            return computer && computer->layout == ComputerLayout::FileServer && host && host->files ?
+            return computer && (capabilities.campaignDeliveryBank || computer->layout == ComputerLayout::FileServer) &&
+                host && host->files ?
                 &*host->files : nullptr;
         };
         const auto file = [&, bank](auto args) -> const FileInstance * {
@@ -1318,6 +1320,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return source->at(slot);
         };
         hosts.push_back({"delivery_bank_address", {String}, String, [&, bank](auto args) -> ScriptValue {
+            if (capabilities.campaignDeliveryBank) {
+                const auto *computer = computerNamed(args[0]);
+                return computer && bank(computer->address) ? computer->address : std::string{};
+            }
             active();
             const auto &name = std::get<std::string>(args[0]);
             require(!name.empty() && name.size() <= 63 && name.find('\0') == name.npos, "Invalid delivery computer name");
@@ -2639,6 +2645,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
     const bool versions = faction || selected.requirements.contains("plot-reply-v7");
     const bool readAttachment = versions || selected.requirements.contains("plot-reply-v6");
     const bool inspectDelivery = readAttachment || selected.requirements.contains("plot-reply-v5");
+    const bool campaignDeliveryBank = selected.requirements.contains("campaign-delivery-bank-v1");
     const bool special = inspectDelivery || selected.requirements.contains("plot-reply-v4");
     const bool tracer = special || selected.requirements.contains("plot-reply-v3");
     const bool roles = tracer || selected.requirements.contains("plot-reply-v2");
@@ -2646,6 +2653,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
             exports.size() == 1 && exports.contains("handle") &&
             exports.at("handle").arguments == std::vector{Integer, String, String} && exports.at("handle").result == Boolean,
             "Plot reply requires stateless handle(date, recipient, body) -> boolean");
+    require(!campaignDeliveryBank || inspectDelivery, "Campaign delivery banks require plot-reply-v5 or later");
     const bool legacyScope = scopedDelivery && !controlsRouting;
     require(orderedAssignments || scope.mode == PlotReplyScope::Mode::Combined, "Plot reply does not support an ordered scope");
     const bool retainOnDecline = legacyScope && isBuiltInPlotRecipient(recipient);
@@ -2663,6 +2671,7 @@ PlotReply runPlotReply(const ContentSet &content, SessionState &candidate, std::
         const auto result = runPlot(content, replyTarget, "handle", candidate, schedule, args,
                                     {.personalComputers = true, .notices = true, .roles = roles, .readTracer = tracer,
                                      .specialAssignments = special, .inspectDelivery = inspectDelivery,
+                                     .campaignDeliveryBank = campaignDeliveryBank,
                                      .replyAttachment = readAttachment ? &draft.attachment : nullptr,
                                      .campaignVersions = versions, .noticePrograms = campaignContact,
                                      .readFaction = faction, .chooseFaction = faction,

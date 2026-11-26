@@ -725,6 +725,9 @@ verifies the grant, counted fragments, one-time payment and saved bulletin.
 The [offline delivery comparison](evidence/ordinary-missions.md#darwin-delivery-order-and-the-45-gq-boundary)
 checks duplicate record order, a zero-size retry and the version boundary
 on queued claims across reload.
+The [delivery-bank name check](evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
+verifies that Darwin and Infiltration read the first exact match, including
+an offline match, when another computer has the same name.
 [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,
