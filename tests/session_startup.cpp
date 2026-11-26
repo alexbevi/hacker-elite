@@ -4221,6 +4221,77 @@ void verifyTimedTransmissionWithBypass(const ContentSet &content, const Resource
             "Saved transmission changed the infection or captured a transient bypass");
 }
 
+void verifyTimedTransmissionRelease(const ContentSet &content, const Resources::Reader &reader,
+                                    const SessionState &firstSave) {
+    for (const std::size_t count : {18u, 19u}) {
+        auto fixture = firstSave;
+        isolateComputerActivity(fixture);
+        auto &computers = fixture.companyWorld->computers;
+        const auto target = std::ranges::find(computers, "Arunmor Internal Services Machine", &SessionComputer::name);
+        require(target != computers.end() && target->running && target->revelationVersion == 0.0f &&
+                    target->security.type == 2, "The timed release fixture needs a clean target for both masks");
+        const auto destination = target->address;
+        for (auto &host : fixture.hosts)
+            host.targetable = host.address == destination;
+
+        constexpr float version = 1.25f;
+        std::vector<std::string> tracked;
+        for (auto &computer : computers) {
+            const auto *host = fixture.findHost(computer.address);
+            if (computer.address == destination || !computer.running || computer.security.type != 2 ||
+                computer.revelationVersion != 0.0f || !host || !host->files)
+                continue;
+            computer.revelationVersion = version;
+            // Only the source reaches its three-minute boundary on this sweep.
+            computer.revelationDate = tracked.empty() ? fixture.date - 180 : fixture.date;
+            tracked.push_back(computer.address);
+            if (tracked.size() == count) break;
+        }
+        require(tracked.size() == count, "The timed release fixture has too few tracked hosts");
+        const auto origin = tracked.front();
+        fixture.plotInfections = tracked;
+        fixture.plotInfectionAttempts = 0;
+        const auto storage = saveCampaignBranch(content, std::move(fixture), "timed-release-" + std::to_string(count));
+        auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto equality = game.prepareLiveWorldUpdate();
+        game.commitSecurity(equality);
+        const auto queue = *world.worldSchedule;
+        require(world.findComputer(origin)->running && world.findComputer(destination)->revelationVersion == 0.0f &&
+                    world.plotInfections == tracked && world.plotInfectionAttempts == 0 &&
+                    !world.campaignState.get(baseCampaignOwner, "revelation-released").value_or(0),
+                "Timed transmission ran at exactly three minutes");
+
+        ++world.date;
+        world.worldNextUpdate = world.date - 1;
+        auto sweep = game.prepareLiveWorldUpdate();
+        game.commitSecurity(sweep);
+        const bool released = count == 19;
+        tracked.erase(tracked.begin());
+        tracked.push_back(destination);
+        const auto &schedule = *world.worldSchedule;
+        require(world.plotInfections == tracked && world.plotInfectionAttempts == 1 &&
+                    !world.findComputer(origin)->running && world.findHost(origin)->files->formatted() &&
+                    world.findComputer(destination)->revelationVersion == version &&
+                    world.findComputer(destination)->revelationDate == world.date,
+                "Timed transmission failed to record one infection before removing the source");
+        require(world.campaignState.get(baseCampaignOwner, "revelation-released").value_or(0) == released &&
+                    schedule.events.size() == queue.events.size() + released &&
+                    std::equal(queue.events.begin(), queue.events.end(), schedule.events.begin() + released) &&
+                    schedule.nextSequence == queue.nextSequence + released,
+                "Timed transmission changed the wrong release state or pending events");
+        if (released)
+            require(campaignEvent(world, {5, 7}).date == world.date + 10,
+                    "The transient twentieth infection did not schedule release ten seconds later");
+
+        game.save(storage, content);
+        const auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "The timed release or final infection list changed on reopen");
+    }
+}
+
 void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, FileId issuedProgram) {
     for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
@@ -6353,6 +6424,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Campaign) {
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
+            verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());

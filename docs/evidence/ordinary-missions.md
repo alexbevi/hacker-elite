@@ -7292,6 +7292,28 @@ survives reopening and produces the frozen ending and `ARC` code. The
 balance, ratings and objective mask retain the values after abandonment.
 The branch is staged in standalone; the native predicates come from Ghidra.
 
+#### Release during timed transmission
+
+On windowed macOS 1.6.9, the debugger reopened private saves with either 18
+or 19 tracked hosts, including the running source. Both spread masks could
+select only one clean target. At 180 seconds, `Computer::Update` at
+`0x1000dadf0` kept the source running and performed no transmission. At
+181 seconds, the wrapper at `0x100125b70` infected the target on the first
+attempt. The second call skipped the now-infected target. The source then
+stopped, formatted its file bank and left the tracked list.
+
+Starting from 19, the append at `0x100125ed0` reached 20 before the
+removal. Release at `0x100129da0` set the flag and queued one scene 7
+deadline ten seconds later. Starting from 18 produced neither effect.
+Both saves retained the same number of tracked hosts they began with,
+with the target in place of the source, one additional attempt and no
+changes to unrelated deadlines. The shutdown and release state survived
+another reopen. Ghidra revision `1792887617858:aebc3458:3`.
+
+`campaign-startup-contract` checks the same boundary through the live
+computer sweep and save path using a generated standalone world. The
+retail debugger invoked the computer update directly.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the

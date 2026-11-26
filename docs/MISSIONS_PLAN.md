@@ -808,7 +808,10 @@ and Uplink's closure report. The [GrandTour check](evidence/ordinary-missions.md
 runs the issued executable on 21 clean targets and reopens both victory
 deadlines before verifying one settlement. The [windowed retail check](evidence/ordinary-missions.md#macos-grandtour-victory)
 verifies both release tasks, the one-time bank credit and the reopened
-closure report. Each published deadline starts the
+closure report. The [timed transmission check](evidence/ordinary-missions.md#release-during-timed-transmission)
+verifies that the twentieth infection can queue victory during a computer sweep,
+even when the source shuts down and the saved count returns to 19.
+Each published deadline starts the
 [Revelation release task](content/tasks.md#revelation-release). The installed
 program also opens from Software and can reset the gateway after its wall-clock
 deadline. [Local Faith](content/tasks.md#local-faith-executable) can purge that

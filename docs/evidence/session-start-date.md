@@ -4201,7 +4201,9 @@ plot owner and disconnect a Player dialed to the source's primary address
 before the ordinary log draw. Standalone runs the selected version 2 plot callback
 and the checked connection teardown before that draw in the same private
 sweep. It also dispatches both propagation draws before the source
-shutdown. Built-in campaign outcomes remain open.
+shutdown. [Timed transmission at the release threshold](ordinary-missions.md#release-during-timed-transmission)
+checks the victory deadline when the source leaves the tracked list after
+the twentieth infection.
 
 In revision `1792877132011:57ded7a6:8`, `World::Update` `0x081702f0` walks
 the computer tree at `World+0x380` before the person tree at `World+0x390`.
