@@ -6914,6 +6914,14 @@ Standalone treats exhaustion of its saved file ID counter as another failed
 insertion. A campaign mail check reopens an exhausted bank with free slots,
 dispatches two notices and verifies both attachments survive the next reopen.
 The selected scene owns when and what to send.
+
+In the pinned Linux revision `1792877132011:0c9fe5fc:3`,
+`MemoryInterface::Update` at `0x0807a720` reads the Player bank's file
+count at `DataBank::NumDataFiles` `0x081119d0`. `ConsequenceGenerator::CaughtHacking`
+at `0x08122ff0` disconnects through `Connection::Disconnect` at `0x0811fff0`
+and replaces the remote location through `RemoteInterface::RunNewLocation`
+at `0x080aed20`. The local pane stays active. Standalone prepares the
+updated Memory pane before committing the combined delivery and disconnect.
 [Selected notice and save contract](../content/mail.md#incoming-campaign-programs)
 
 <a id="campaign-program-versions"></a>

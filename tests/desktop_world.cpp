@@ -53,6 +53,7 @@ struct Fixture {
             name == "send-provider" || name == "interest-glyph" || name == "reward-glyph")
             packs.push_back(root / name);
         if (name == "reward-swap" || name == "reward-glyph") packs.push_back(root / "reward-silent");
+        if (name == "npc-program-disconnect") packs.push_back(root / "program-disconnect");
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -577,6 +578,58 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         check(SDL_RenderPresent(&renderer));
     }
 }
+void programDisconnect(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+                       const fs::path &font, const fs::path &example) {
+    Fixture f(root, data, base, font, example, "npc-program-disconnect");
+    Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
+    open(desktop, renderer);
+    click(desktop, renderer, "hud_memory", 1001);
+    const auto pane = desktop.buttons().get("memory_title");
+    require(pane && !desktop.takeError(), "Could not open Memory for a pending program");
+
+    auto connection = f.session.prepareConnection({"127.0.0.1", Test::npcTraceTarget}, true, *f.shared->content);
+    f.session.commitConnection(connection);
+    auto &state = *f.session.state();
+    state.setCampaignProgramVersion("faith", 0.0f);
+    state.worldNextUpdate = 0;
+    state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
+    state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, state.population->people[1].name);
+    const FileData program{"Survey tool", 2, 2, 0, 0, 1.25f, 24};
+    const auto position = state.gateway.files.findPlacement(program);
+    require(position && *position < 48, "The program must fit in the visible memory rows");
+    const auto before = f.encoded();
+    const auto files = disk(root / "active");
+    auto candidate = f.session.prepareWorldUpdate();
+    const auto hasProgram = [](const SessionMessage &notice) {
+        return notice.attachment && notice.attachment->title.starts_with("Survey ");
+    };
+    require(!candidate.state().connected, "The fixture did not prepare a disconnect");
+    require(std::ranges::count_if(candidate.state().messages, hasProgram) == 1,
+            "The fixture did not prepare a program notice");
+    desktop.takeSoundCommands();
+    desktop.update(1002);
+    require(f.encoded() == before && disk(root / "active") == files && state.connected &&
+                desktop.buttons().contains(pane) && !desktop.buttons().get("disconnectedscreen_loginslost") &&
+                desktop.takeSoundCommands().empty() && desktop.takeError().has_value(),
+            "Memory rejected the incoming program after the disconnect or notice was published");
+    desktop.messages().close();
+    const auto scene = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    require(scene != state.worldSchedule->events.end(), "The rejected Memory update consumed its notice");
+    scene->plot->scene = 1;
+    desktop.update(1003);
+    const auto *stored = state.gateway.files.atMemory(*position);
+    const auto notice = std::ranges::find_if(state.messages, hasProgram);
+    require(notice != state.messages.end() && notice->attachment == program && stored && stored->data == program,
+            "Retry did not deliver and install the program");
+    require(!state.connected && desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),
+            "Retry did not publish the disconnect");
+    require(desktop.buttons().contains(pane) &&
+                desktop.buttons().get("hud_message " + std::to_string(notice - state.messages.begin())) &&
+                !desktop.takeError(),
+            "Retry did not preserve Memory and publish the inbox badge");
+    desktop.draw();
+    check(SDL_RenderPresent(&renderer));
+}
 void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,
               const fs::path &font,const fs::path &example) {
     for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision"}) {
@@ -629,6 +682,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
             "Caught acknowledgement retained its lost-login capture");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
+    programDisconnect(renderer, root, data, base, font, example);
 }
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {

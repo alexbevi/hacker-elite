@@ -1420,7 +1420,10 @@ After the scene returns, each Player notice retains its attachment and
 attempts one copy into the first contiguous run large enough in gateway
 memory. If no run fits or no file IDs remain, the mail stays in the inbox
 and the copy is skipped. The inbox row, any file copy and the scheduler
-update publish together. The reader lists the attachment title under
+update publish together. If Memory is open, Desktop prepares the changed
+inventory before publication, including when the same update forces a
+disconnect. A presentation failure leaves the notice and disconnect pending
+for retry. The reader lists the attachment title under
 `desktop.mail.attachment`.
 
 Body 109 adds the optional `attachment` field to Player inbox rows, using

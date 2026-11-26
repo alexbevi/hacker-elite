@@ -2851,8 +2851,15 @@ void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
         }
     }
     // Destination controls and all fallible preparation precede model/header publication.
-    if (publishRemote) publishRemote();
-    else _session->commitConnection(*_nextDisconnect->change);
+    const auto publish = [&] {
+        if (publishRemote) publishRemote();
+        else _session->commitConnection(*_nextDisconnect->change);
+    };
+    const auto &candidate = _nextDisconnect->candidate;
+    if (_memory && _session->state()->gateway.files != candidate.gateway.files)
+        _memory->publishWorld(candidate, publish);
+    else
+        publish();
     _header->publishLocation(std::move(_nextDisconnect->location));
     _map->clearDisconnectCaption();
     if (_expandedActive) {

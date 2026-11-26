@@ -37,6 +37,26 @@ def fixtures(root, base):
         'route = function(recipient, agent)\n    error("send-provider-private-marker")\n',
     )
     (directory / "scripts/send.lua").write_text(source)
+    directory = root / "program-disconnect"
+    pack = gameplay_pack(directory)
+    pack["id"] = "org.example.program-disconnect"
+    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    pack["requires"].append("plot-scene-v16")
+    scene = copy.deepcopy(manifest["behaviors"]["world.plot-scene"])
+    scene["script"] = "scripts/scene.lua"
+    pack["behaviors"] = {"scene": scene}
+    pack["replacements"] = {"org.hackerelite.base:world.plot-scene": "scene"}
+    write_json(directory / "manifest.json", pack)
+    write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
+        "from": "Survey Office", "subject": "Survey equipment", "body": "The survey tool is attached."}})
+    (directory / scene["script"]).write_text(r'''return {run=function(date, act, scene)
+      assert(act == 7)
+      local prefix = "org.example.program-disconnect:"
+      local notice = host.notice(0, "Survey Office", prefix.."from", prefix.."subject", prefix.."body")
+      local title = scene == 2 and "Survey \u{10FFFF}" or "Survey tool"
+      host.notice_attach_program(notice, title, 2, 1.25, 24)
+      return nil
+    end}''')
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))[
         "messages"
     ]
