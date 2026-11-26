@@ -358,6 +358,7 @@ struct PlotHosts {
     bool computerLogs = false;
     bool personalMail = false;
     bool agentActions = false;
+    bool optionalAgentFileDeposit = false;
     bool personalMailDelivery = false;
     bool specialExpiry = false;
     bool inspectDelivery = false;
@@ -1938,8 +1939,10 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             effects.computerLogsChanged = true;
             return {};
         }});
-        hosts.push_back({"deposit_agent_file", {Integer, String, Integer, Integer, Number, Integer}, Nil,
-                [&, personalHost](auto args) -> ScriptValue {
+        const bool optionalDeposit = capabilities.optionalAgentFileDeposit;
+        hosts.push_back({optionalDeposit ? "try_deposit_agent_file" : "deposit_agent_file",
+                {Integer, String, Integer, Integer, Number, Integer}, optionalDeposit ? Boolean : Nil,
+                [&, personalHost, optionalDeposit](auto args) -> ScriptValue {
             auto *host = personalHost(agent(args[0]));
             require(host, "File deposit requires the Agent's personal computer");
             const auto size = integer(args[2]);
@@ -1952,9 +1955,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     "Invalid Agent file metadata or bank capacity");
             auto bank = *host->files;
             bank.grow(bank.memory().size() + growth);
-            require(bank.insert({std::get<std::string>(args[1]), 1, size, encryption, 0, static_cast<float>(version), 0}).has_value(),
-                    "Cannot place the Agent's file");
+            const auto file = bank.insert({std::get<std::string>(args[1]), 1, size,
+                                           encryption, 0, static_cast<float>(version), 0});
+            require(file || optionalDeposit, "Cannot place the Agent's file");
             *host->files = std::move(bank);
+            if (optionalDeposit) return file.has_value();
             return {};
         }});
     }
@@ -2545,6 +2550,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                    {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
                     .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
                     .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
+                    .optionalAgentFileDeposit = selected.requirements.contains("plot-scene-try-agent-file-v1"),
                     .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
                     .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
                     .setPhase = specialDelivery, .endCampaign = endCampaign, .recordVictory = recordVictory,

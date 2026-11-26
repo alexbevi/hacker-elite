@@ -577,6 +577,16 @@ or failed file insertion rejects the scene. Publication preserves the
 Player's connection and the existing file bank and IDs. The existing save
 fields retain the Agent's final route, logs and file.
 
+Runtime v470 adds `plot-scene-try-agent-file-v1` for version 41
+providers. Providers declaring this feature receive
+`try_deposit_agent_file(index, title, size, encryption, version, growth) -> boolean`
+in place of `deposit_agent_file`, with the same inputs and validation.
+It keeps the requested bank growth and returns false
+when a valid file cannot be placed. An invalid target, metadata or growth
+still rejects the scene. The default Act 1 scene 5 uses this operation so
+the lead's mail, status, bulletin and scene 7 deadline survive a placement
+miss.
+
 `plot-scene-v30` adds `agent_personal_address(index) -> string`. It returns
 the indexed Agent's own captured personal computer address when the computer
 and its file bank are available. An unavailable home returns an empty string.

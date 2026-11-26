@@ -37,7 +37,8 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1']
+    manifest['requires'] += ['plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1',
+                             'plot-scene-try-agent-file-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
@@ -67,7 +68,8 @@ def prepare(root, base):
             local manager = host.remembered_agent("station-manager")
             assert(host.random(1, 20) >= 1)
             host.connect_agent(manager, "10.20.30.41")
-            host.deposit_agent_file(manager, "Wind archive", 4, 2, 1.25, 6)
+            assert(not host.try_deposit_agent_file(manager, "Oversized archive", 20, 2, 1.25, 1))
+            assert(host.try_deposit_agent_file(manager, "Wind archive", 4, 2, 1.25, 6))
             local address = "10.20.30.54"
             for _, recipient in ipairs({0, 2}) do
                 local message = host.notice(recipient, "observatory@fixture", "org.example.flow:scene-sender",

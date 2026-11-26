@@ -322,12 +322,19 @@ compression 0, binary32 version 0.7 and software type 0. The size field
 at +0x48 is also the slot count used by `DataBank::PutData` at
 `0x081124a0`. The scene grows the personal bank by five memory units with
 `DataBank::SetSize` at `0x08112480`, then calls the first-fit overload of
-`DataBank::PutData` at `0x08112540`. It does not branch on its returned
-success value before setting up mail controls. Standalone rejects the entire
-private scene if placement fails. Selected scenes supply their own file
-metadata and growth. The native success path installs the two mail rows,
-sets the lead's status to 2, publishes a bulletin using the lead's alias,
-then schedules Act 1 scene 7 for five days plus a single hour draw below 12.
+`DataBank::PutData` at `0x08112540`. In Linux revision
+`1792877132011:0c9fe5fc:3`, the call at `0x0814c24b` drops the return
+value and immediately prepares the lookup of mail screen 3. The scene
+installs both mail rows, sets the lead's status to 2, publishes a bulletin
+with the lead's alias and schedules Act 1 scene 7 for five days plus one
+hour draw below 12.
+
+The default `world.plot-scene` uses `try_deposit_agent_file` to preserve
+the bank growth and continue on placement failure. The startup check
+fills the standalone file table to its 256-entry limit. It verifies the
+growth, route logs, pending mail, status, bulletin and unchanged successor
+deadline across a save round trip. The table limit is a standalone
+fixture for the ignored result at the native call site.
 Retail names the deposit `RevelationCoreV0.7` in Linux revision
 `1792877132011:57ded7a6:28`. The base pack names it `r7-manifest.dat`.
 An unavailable personal computer or file bank produces the compatibility
@@ -358,7 +365,9 @@ encryption five and version 0.7. The handler installed both mail rows and
 their View and Cancel controls, set status 2 and published the bulletin.
 An eight-hour draw scheduled scene 7 for 14 April at 07:00:04. A native
 save and reload retained the status, file metadata, bank size and exact
-scene 7 deadline.
+scene 7 deadline. Disassembly of the same macOS 1.6.9 text section shows
+the placement call at `0x10011d9d4` followed by the mail screen lookup at
+`0x10011d9e1`, with no branch on the returned value.
 
 The shipped Lua rules reproduced the ordered scene operations and deadlines
 when test hosts supplied the captured sources and draws. Standalone uses

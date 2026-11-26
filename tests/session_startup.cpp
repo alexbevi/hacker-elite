@@ -5147,6 +5147,33 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
                 (followUp.date - earliest) % 3600 == 0,
             "The loss scene did not save the five-day deadline for scene 7");
 
+    const auto dispatchLoss = [&](SessionState &state) {
+        auto events = std::move(*state.worldSchedule);
+        state.worldSchedule.reset();
+        (void)events.detachDue(state.date);
+        (void)runPlotScene(content, state, events, {1, 5}, {});
+        state.worldSchedule = std::move(events);
+    };
+    auto roomy = before;
+    dispatchLoss(roomy);
+    auto full = before;
+    FileBank fullBank(FileBank::maxFiles);
+    for (std::size_t index = 0; index < FileBank::maxFiles; ++index)
+        require(fullBank.insert({"Stored data", 1, 1, 0, 0, 1.0f, 0}).has_value(),
+                "Could not fill the Agent's file table");
+    std::ranges::find(full.hosts, home, &SessionHost::address)->files = fullBank;
+    dispatchLoss(full);
+    checkLog(full);
+    fullBank.grow(FileBank::maxFiles + 5);
+    require(full.findHost(home)->files == fullBank, "Rejected deposit changed entries or discarded bank growth");
+    require(full.personalMail == roomy.personalMail && full.personalMail.size() == before.personalMail.size() + 2 &&
+                full.actorFacts(PersonActor{lead})->status == 2 && full.news == roomy.news,
+            "Rejected deposit prevented the loss scene from publishing mail, status or news");
+    require(campaignEvent(full, {1, 7}) == campaignEvent(roomy, {1, 7}) && full.randomSeed == roomy.randomSeed,
+            "Rejected deposit changed the warning deadline or the final RNG");
+    require(decodeSessionRecord(encodeSessionRecord(full, content), full.profile, content).sameWorld(full),
+            "The loss scene with a rejected deposit changed on reopen");
+
     auto repeated = world;
     repeated.plotAgents.erase("opening-lead");
     ++repeated.date;

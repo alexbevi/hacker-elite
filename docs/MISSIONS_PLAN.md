@@ -470,8 +470,9 @@ the lead's home and schedules scene 3. After reopening, scene 3 uses the
 saved runner-up for its bulletin and schedules scene 4. [Scene 4](content/sessions.md#campaign-computer-logs)
 adds a bulletin and three deletion records to the ARC mainframe before
 scheduling scene 5. [Scene 5](content/sessions.md#campaign-agent-actions)
-records the lead's connection and copy log, deposits an encrypted file,
-queues two outgoing messages and schedules scene 7. The [retail trace](evidence/ordinary-missions.md#macos-arc-mainframe-and-home-handoff)
+records the lead's connection and copy log, grows the home bank and attempts
+to deposit an encrypted file. It queues two outgoing messages and schedules
+scene 7 even when placement fails. The [retail trace](evidence/ordinary-missions.md#macos-arc-mainframe-and-home-handoff)
 checks the log pairs, file placement and saved warning deadline.
 The [repeated loss check](evidence/ordinary-missions.md#repeated-inquiry-loss)
 verifies both deposits, saved mail copies and warning deadlines. Cancelling

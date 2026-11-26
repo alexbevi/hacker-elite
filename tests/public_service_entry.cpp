@@ -1471,7 +1471,7 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                 destinationLogs[0].original->owner == actor->name && destinationLogs[1].original->owner == actor->name &&
                 destinationLogs[0].original->source == destinationLogs[1].original->source &&
                 std::ranges::find(campaignRelays, destinationLogs[0].original->source) != campaignRelays.end() &&
-                deposit.memory().size() == 16 && deposit.at(1) && deposit.at(1)->data == FileData{"Wind archive", 1, 4, 2, 0, 1.25f, 0},
+                deposit.memory().size() == 17 && deposit.at(1) && deposit.at(1)->data == FileData{"Wind archive", 1, 4, 2, 0, 1.25f, 0},
             "Agent connection logs, local reset or deposited file were lost on publication or restore");
     const auto &sceneLogs = state.findComputer(personalAddress)->logs->entries();
     require(sceneLogs.size() >= 4 && sceneLogs[0].visible && sceneLogs[0].original &&
