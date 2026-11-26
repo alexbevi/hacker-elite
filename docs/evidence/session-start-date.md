@@ -3176,6 +3176,36 @@ two saved world states. The RNG cursors and ordered schedules matched
 the earlier replays.
 [Actor-world owner](../content/npc.md#selected-actor-preparation)
 
+###### Comparing saved Player standings and board rank gates
+
+Linux x86 `Player::Save` and `Player::Load` at `0x08165ad0` and
+`0x08165ba0` reach the Person serializers through Agent. `Person::Save`
+and `Person::Load` call `Rating::Save` and `Rating::Load` at `0x081668f0`
+and `0x081669e0` on the object at `Person+0x188`. The rating serializers
+retain five 32-bit fields. `BBSScreenInterface::ClickBBSButton` at
+`0x0808c060` reads the signed Uplink rank at `Person+0x20c` and compares
+it to the offer's minimum viewing rank. `AcceptClick` at `0x0808b7f0`
+uses the separate automatic acceptance threshold after checking mandatory
+Contact and the trace target. Both comparisons admit equality. The static
+reads used Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The reopened macOS save snapshots and checksummed standalone replays agree
+on the Player's five values in both openings. Uplink rank and score are 1,
+Neuromancer rank is 5 and score is 0, and credit rating is 10. Standalone
+reads the ranks and credit rating from `ratings` and the scores from `mail`.
+All 29 offers at seed 7 and 26 at seed 123456 have viewing and acceptance
+thresholds above the saved rank. Their details are unreadable at rank 1
+and none passes the automatic acceptance threshold.
+
+An offline replay paired the offers by saved slot, date, type, payment,
+difficulty and links. It ran the shipped Lua board rule at ranks 0 through
+10 and matched the native comparisons in all 605 viewing cases and 462
+automatic admission cases. The admission comparison covers the 42
+non-trace offers, all with payment status zero. The 13 trace offers have
+a separate target gate outside this comparison. The native decisions
+come from static code inspection and saved values. The replay drives Lua
+directly. [Board rule](../content/missions.md#mission-board-data-and-visibility)
+
 ###### Comparing saved company histories and officers
 
 Linux x86 `Company::Save` at `0x08102960` and `Company::Load` at

@@ -391,6 +391,9 @@ and [financial missions](evidence/financial-missions.md).
   The [NPC grant comparison](evidence/session-start-date.md#comparing-saved-npc-grants-and-mailbox-locations)
   checks the two saved actor cohorts, ordered Agent links and codes, and the
   pending assignment. New company mailboxes now save their initial remote host.
+  The [Player standings comparison](evidence/session-start-date.md#comparing-saved-player-standings-and-board-rank-gates)
+  checks both saved sets of ranks and scores and replays the viewing and
+  automatic acceptance gates across the retained offers.
   The [saved company comparison](evidence/session-start-date.md#comparing-saved-company-histories-and-officers)
   verifies 254 company histories and both officer fields after replaying
   the macOS company and person traversal order.
