@@ -133,7 +133,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the 31 retained theft and deletion stories in order and records
   the scientific headline's platform spelling. The [reopened file banks](evidence/session-start-date.md#reopened-file-banks-after-the-two-pass-replay)
   match the retained files, placements and deletion flags on all 791 named
-  computers. The [boot handoff](evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot)
+  computers. The [gateway software comparison](evidence/session-start-date.md#reopened-gateway-software-and-memory)
+  matches all live file entries and memory slots, with trailing holes in
+  the macOS file arrays. The [boot handoff](evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot)
   records the public-server disconnect on the first save. The [equal-name
   sweep comparison](evidence/session-start-date.md#equal-computer-names-in-the-activity-sweep)
   replays both ambient log draws in macOS tie order and verifies their

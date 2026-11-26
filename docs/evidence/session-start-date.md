@@ -2877,6 +2877,32 @@ This comparison covers named computers after reopening, using the
 captured clocks, draws and modified macOS scheduler. The gateway and
 log banks have separate storage and are outside this comparison.
 
+###### Reopened gateway software and memory
+
+Both windowed macOS 1.6.9 first saves retained the gateway file bank
+after a second save and reopen. The probe read the bank at
+`Player+0x350` by physical file index through `0x1000e0ac0`. It also
+read the independent memory map and formatted flag. The probe used the
+same executable text section and private profiles as the earlier
+two-pass comparison.
+
+Both standalone replays matched every field of the three live records,
+their indices 0–2, the mapping of all 24 memory slots and the clear
+formatted flag. File Copier starts at slot 14, File Deleter at 15,
+and Tutorial occupies slots 17–20. The reopened macOS file arrays
+have 64 entries, including 61 trailing holes. The standalone arrays
+contain the three live records.
+
+On Linux x86, `Player::Save` and `Player::Load` at `0x08165ad0` and
+`0x08165ba0` call the gateway serializers at `0x08113810` and
+`0x081143b0`. They in turn serialize the DataBank. Its default sparse
+file array starts empty and grows one entry at a time in
+`DArray<Data*>::PutData` at `0x08113210`. The macOS placement path at
+`0x1000dff50` calls the allocator at `0x1000e1770`, whose initial
+allocation in the default growth mode is 64 entries. The Linux
+inspection used Ghidra revision `1792877132011:0c9fe5fc:3`.
+[Starting records and storage contract](file-banks.md#initial-records-and-consumers)
+
 ###### Closing the opening route at gateway boot
 
 The reopened macOS first saves for both seeds contain a type-3
