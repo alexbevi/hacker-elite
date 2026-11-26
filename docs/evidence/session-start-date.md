@@ -2843,8 +2843,7 @@ by the due callbacks.
 
 Both saves had one Player message and empty non-Player inboxes before
 and after the tick. The capture therefore covers an idle recipient
-sweep. It counts ambient checks and source requests without comparing
-the destination banks. The enclosing UI frame was bypassed.
+sweep. The enclosing UI frame was bypassed.
 
 The paired standalone records kept their saved cursors, two game
 seconds beyond the saved date. After boot completion, evaluating the
@@ -2853,6 +2852,36 @@ world. Evaluation at cursor plus one admitted the first update. The
 standalone [save contract](../content/sessions.md#saves-and-compatibility)
 keeps this cadence across reopen. The `session-security-contract` fixture
 checks the same saved gate and its strict boundary.
+
+###### File and log effects of the first resumed update
+
+A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
+load and ran the first stock world update. The draw trace grouped the
+ambient requests by computer in the reopened name tree. It matched the
+libc stream through all 520 ambient draws for opening seed 7 and all
+529 for seed 123456. The file and log gates returned to `0x1000db007`
+and `0x1000db088`, and location requests returned to `0x100139ad5`.
+Linux x86 `Computer::Update` at `0x08109de0` calls `NumDataFiles`,
+`GetRandomLocation` and `LogBank::AddLog` on the corresponding branches.
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The reopened standalone records had the same 791 computer addresses
+and file-check eligibility. The replay supplied the captured bounded
+results to `applyComputerActivity` in standalone traversal order and
+mapped each selected source address to its standalone location index.
+It consumed every request. All seven ambient log appends matched by
+computer, slot, source, date, owner, suspicion, type and data fields in
+both copies. Each build preserved the preceding rows. The retail banks
+retained their pairs after another save and reopen, and the standalone
+banks survived a session codec round trip.
+
+All three file requests occurred in the seed-123456 update. The two
+insertions matched the title, type, size, encryption, compression,
+version, subtype, file index and occupied memory slots. The third
+request left its bank unchanged in both builds. All three banks kept
+their capacities. This comparison covers the computer sweep on matched
+inputs. Retail used a controlled reseed, and the standalone replay ran
+the activity rule outside the scheduler and recipient cycle.
 
 ###### Reopened bank histories after the two-pass replay
 

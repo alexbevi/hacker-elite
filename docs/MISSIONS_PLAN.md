@@ -183,7 +183,9 @@ and [financial missions](evidence/financial-missions.md).
   sweep. Standalone retains its saved gate, which delays admission on both
   paired records. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
-  callback after reopening.
+  callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)
+  matches seven paired log appends and three file-bank outcomes on
+  captured inputs after loading both first saves.
   The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)
