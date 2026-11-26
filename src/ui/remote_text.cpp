@@ -73,7 +73,7 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()), _dimmedText(theme.color("DimmedText").rgb()),
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)),
       _large(renderer, fonts.cascade(FontRole::Large)) {}
-void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
+void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const SDL_Rect *viewport) {
     const bool clipped = SDL_RenderClipEnabled(_renderer);
     SDL_Rect previous{};
     if (clipped)
@@ -84,6 +84,17 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
         ~RestoreClip() { SDL_SetRenderClipRect(renderer, previous); }
     } restore{_renderer, clipped ? &previous : nullptr};
 
+    const auto applyClip = [&](const SDL_Rect *bounds) {
+        SDL_Rect intersection{};
+        if (viewport && bounds) {
+            if (!SDL_GetRectIntersection(viewport, bounds, &intersection)) return false;
+            bounds = &intersection;
+        } else if (viewport) {
+            bounds = viewport;
+        }
+        check(SDL_SetRenderClipRect(_renderer, bounds));
+        return true;
+    };
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
     const auto color = part.style == Style::DimmedMenuOption ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
@@ -97,7 +108,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
                                part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
                                part.style == Style::MemoryIndex || part.style == Style::MemoryLabel ||
                                part.style == Style::SoftwareLabel;
-        check(SDL_SetRenderClipRect(_renderer, unclipped ? nullptr : &part.bounds));
+        if (!applyClip(unclipped ? nullptr : &part.bounds)) return;
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::MemoryLabel ? part.bounds.y + 8
@@ -120,7 +131,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
             box.bounds.y +
             (box.bounds.h - box.above - box.below - static_cast<int>(box.lines.size() - 1) * box.lineHeight) / 2 +
             box.above);
-        check(SDL_SetRenderClipRect(_renderer, &box.bounds));
+        if (!applyClip(&box.bounds)) return;
         for (const auto &line : box.lines) {
             int x = box.bounds.x - line.left;
             if (box.alignment == TextAlignment::Center)

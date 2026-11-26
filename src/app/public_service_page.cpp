@@ -102,6 +102,10 @@ struct PublicServicePage::State {
         bool active() const noexcept override {const auto s=owner.lock();return s && s->live();}
     };
     struct LanView {
+        static constexpr SDL_Rect mapArea{54, 125, 403, 243};
+        static constexpr int nodeWidth = 85, nodeHeight = 27, panStep = 100;
+        enum Command { Title, Back, Reset, Connect, Scale, PanLeft, PanRight, PanUp, PanDown, CommandCount };
+
         struct NodeControl {
             LanNode *node; // Borrowed from this view's captured topology.
             RemoteText known, unknown, preview;
@@ -124,9 +128,11 @@ struct PublicServicePage::State {
         LanTopology topology;
         std::uint32_t root, current, selected, inspected;
         std::vector<std::uint32_t> path;
-        bool open = false, parked = false;
+        bool open = false, parked = false, fullSize = false;
+        SDL_Point center{}, minimum{}, maximum{};
         std::vector<NodeControl> nodes;
-        std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> commands;
+        std::array<std::pair<RemoteText, std::shared_ptr<Button>>, CommandCount> commands{};
+        RemoteText fitMap;
         RemoteText guardedSubtitle{};
         RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
         std::shared_ptr<Button> pursuitLabel;
@@ -180,8 +186,30 @@ struct PublicServicePage::State {
                 })) path.push_back(selected);
         }
         bool canConnect() const { return selected != current && inPath(selected); }
+        void centerOnCurrent() {
+            const auto &node = *topology.find(current);
+            center = {node.x, node.y};
+        }
+        void pan(int x, int y) {
+            center.x = static_cast<int>(std::clamp(std::int64_t{center.x} + x,
+                                                    std::int64_t{minimum.x}, std::int64_t{maximum.x}));
+            center.y = static_cast<int>(std::clamp(std::int64_t{center.y} + y,
+                                                    std::int64_t{minimum.y}, std::int64_t{maximum.y}));
+        }
+        std::pair<std::int64_t, std::int64_t> nodePosition(const LanNode &node) const {
+            return {mapArea.x + (mapArea.w - nodeWidth) / 2 + (std::int64_t{node.x} - center.x),
+                    mapArea.y + (mapArea.h - nodeHeight) / 2 + (std::int64_t{node.y} - center.y)};
+        }
+        SDL_Rect nodeBounds(const NodeControl &control) const {
+            if (!fullSize) return control.known.bounds;
+            const auto [x, y] = nodePosition(*control.node);
+            if (x <= mapArea.x - nodeWidth || x >= mapArea.x + mapArea.w ||
+                y <= mapArea.y - nodeHeight || y >= mapArea.y + mapArea.h) return {};
+            return {static_cast<int>(x), static_cast<int>(y), nodeWidth, nodeHeight};
+        }
         void reset() {
             current = selected = inspected = root;
+            centerOnCurrent();
             path.resize(1);
             retainedPage.reset();
         }
@@ -715,6 +743,9 @@ struct PublicServicePage::State {
     }
     void setLanControls() {
         constexpr SDL_Rect hidden{-100, -100, 0, 0};
+        // ButtonManager includes the right and bottom coordinates in hit tests.
+        constexpr SDL_Rect mapHitArea{LanView::mapArea.x, LanView::mapArea.y,
+                                     LanView::mapArea.w - 1, LanView::mapArea.h - 1};
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
         for (std::size_t i = 0; i < names.size(); ++i)
             buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
@@ -748,7 +779,7 @@ struct PublicServicePage::State {
         if (lan->logServerGate)
             lan->logServerGate->bounds = !lan->open && !lan->parked && session.atLanLogServer()
                 ? lan->logServerOk->bounds : hidden;
-        lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, 354} : hidden;
+        lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, lan->fullSize ? 385 : 354} : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
         syncLanPursuitLabel();
         lan->previewLabel->bounds = hidden;
@@ -757,11 +788,16 @@ struct PublicServicePage::State {
         for (const auto &node : lan->nodes) {
             const auto level = lan->visibility(*node.node);
             const bool visible = lan->open && level;
-            node.button->bounds = visible ? node.known.bounds : hidden;
+            auto bounds = visible ? lan->nodeBounds(node) : hidden;
+            if (visible && lan->fullSize) {
+                SDL_Rect clipped;
+                bounds = SDL_GetRectIntersection(&bounds, &mapHitArea, &clipped) ? clipped : hidden;
+            }
+            node.button->bounds = bounds;
             const auto *role = visible ? node.bridgeLabel(bridge) : nullptr;
             node.button->caption = role ? role->text : level == 2 ? node.known.text : level == 1 ? node.unknown.text : "";
             if (!visible) continue;
-            buttons.bringToFront(node.button->id());
+            if (bounds.w) buttons.bringToFront(node.button->id());
             if (node.node->id == lan->inspected) {
                 lan->previewLabel->bounds = node.preview.bounds;
                 lan->previewLabel->caption = node.preview.text;
@@ -769,11 +805,15 @@ struct PublicServicePage::State {
         }
         for (unsigned i = 0; i < lan->commands.size(); ++i) {
             const auto &[caption, button] = lan->commands[i];
-            const bool available = i == 0 || (i < 3 && lan->path.size() > 1) ||
-                                   (i == 3 && lan->selected != lan->current);
+            const bool available = i == LanView::Title || i == LanView::Scale ||
+                ((i == LanView::Back || i == LanView::Reset) && lan->path.size() > 1) ||
+                (i == LanView::Connect && lan->selected != lan->current) ||
+                (i >= LanView::PanLeft && lan->fullSize);
             button->bounds = lan->open && available ? caption.bounds : hidden;
             if (lan->open && available) buttons.bringToFront(button->id());
         }
+        auto &[scaleCaption, scaleButton] = lan->commands[LanView::Scale];
+        scaleButton->caption = lan->fullSize ? lan->fitMap.text : scaleCaption.text;
     }
     void refreshLan() {
         if (!lan) return;
@@ -999,6 +1039,7 @@ struct PublicServicePage::State {
     }
     void openLanViewAtCurrent() {
         selectLanNode(lan->current);
+        lan->centerOnCurrent();
         lan->open = true;
     }
     void setLanNode(bool reset) {
@@ -1189,24 +1230,42 @@ struct PublicServicePage::State {
         lan->pursuitFollowing = prepare("view.pursuit-following", RemoteTextStyle::Button, pursuitBounds);
         lan->pursuitCaught = prepare("view.pursuit-caught", RemoteTextStyle::Button, pursuitBounds);
         lan->pursuitLabel = controls.add("lan_pursuit_status", pursuitBounds);
-        const auto command = [&](const char *id, const char *key, SDL_Rect bounds, auto operation) {
+        const auto command = [&](LanView::Command slot, const char *id, const char *key, SDL_Rect bounds, auto operation) {
             auto caption = prepare(key, RemoteTextStyle::Button, bounds);
             auto button = controls.add(id, bounds);
             button->caption = caption.text;
             lanAction(button, operation);
-            lan->commands.emplace_back(std::move(caption), std::move(button));
+            lan->commands[slot] = {std::move(caption), std::move(button)};
         };
-        command("lan_title", "view.title", {54, 81, 403, 26}, [](State &s) {
+        command(LanView::Title, "lan_title", "view.title", {54, 81, 295, 26}, [](State &s) {
             s.lan->open = false; s.setLanControls();
         });
-        command("lan_back", "view.back", {57, 390, 121, 28}, [](State &s) {
+        command(LanView::Back, "lan_back", "view.back", {57, 390, 121, 28}, [](State &s) {
             if (s.lan->path.size() > 1 && s.session.stageLanPath(std::span(s.lan->path).first(s.lan->path.size() - 1)))
                 s.lan->path.pop_back();
             s.lan->selected = s.lan->path.back();
             s.setLanControls();
         });
-        command("lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
-        command("lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
+        command(LanView::Reset, "lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
+        command(LanView::Connect, "lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
+        constexpr SDL_Rect scaleBounds{355, 81, 102, 26};
+        lan->fitMap = prepare("view.fit-map", RemoteTextStyle::Button, scaleBounds);
+        command(LanView::Scale, "lan_scale", "view.full-size", scaleBounds, [](State &s) {
+            s.lan->fullSize = !s.lan->fullSize;
+            s.lan->centerOnCurrent();
+            s.setLanControls();
+        });
+        const auto pan = [](int x, int y) {
+            return [x, y](State &s) {
+                s.lan->pan(x, y);
+                s.setLanControls();
+            };
+        };
+        constexpr auto step = LanView::panStep;
+        command(LanView::PanLeft, "lan_pan_left", "view.pan-left", {57, 425, 90, 26}, pan(-step, 0));
+        command(LanView::PanRight, "lan_pan_right", "view.pan-right", {159, 425, 90, 26}, pan(step, 0));
+        command(LanView::PanUp, "lan_pan_up", "view.pan-up", {261, 425, 90, 26}, pan(0, -step));
+        command(LanView::PanDown, "lan_pan_down", "view.pan-down", {363, 425, 90, 26}, pan(0, step));
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
             subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
@@ -1220,12 +1279,15 @@ struct PublicServicePage::State {
         });
         const auto [minX, maxX] = std::ranges::minmax(eligible, {}, &LanNode::x);
         const auto [minY, maxY] = std::ranges::minmax(eligible, {}, &LanNode::y);
+        lan->minimum = {minX.x, minY.y};
+        lan->maximum = {maxX.x, maxY.y};
         const auto position = [](int value, int low, int high, int start, int width) {
             return low == high ? start + width / 2 : start + int(width * (double(value) - low) / (double(high) - low));
         };
         for (auto &node : eligible) {
             const SDL_Rect bounds{position(node.x, minX.x, maxX.x, 61, 303),
-                                  position(node.y, minY.y, maxY.y, 125, 211), 85, 27};
+                                  position(node.y, minY.y, maxY.y, 125, 211),
+                                  LanView::nodeWidth, LanView::nodeHeight};
             const auto key = node.kind == LanNodeKind::RadioTransmitter ? "view.transmitter" :
                              node.kind == LanNodeKind::RadioReceiver ? "view.receiver" :
                              node.kind == LanNodeKind::IsolationBridge ? "view.bridge" :
@@ -1249,9 +1311,11 @@ struct PublicServicePage::State {
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
             lanAction(button, [id = node.id](State &s) {
                 s.selectLanNode(id);
-                const auto bounds = s.buttons.get("lansystem " + std::to_string(id))->bounds;
-                if (const auto *tasks = s.session.tasks(); tasks && tasks->selected())
+                if (const auto *tasks = s.session.tasks(); tasks && tasks->selected()) {
+                    const auto control = std::ranges::find(s.lan->nodes, id, [](const auto &node) { return node.node->id; });
+                    const auto bounds = s.lan->nodeBounds(*control);
                     s.session.targetLanTool(tasks->selected(), id, {bounds.x - 20, bounds.y + bounds.h + 5});
+                }
                 s.setLanControls();
             });
             std::optional<std::array<RemoteText, 3>> bridgeLabels;
@@ -1274,14 +1338,16 @@ struct PublicServicePage::State {
             ? ButtonState::Highlighted : toggle);
         painter.draw(*lanUpgrade);
         if (!lan->open) return;
-        constexpr SDL_Rect panel{48, 75, 415, 354};
+        const auto panel = lan->overlay->bounds;
+        const auto &mapClip = lan->fullSize ? LanView::mapArea : panel;
+        const SDL_FRect wireClip{float(mapClip.x), float(mapClip.y), float(mapClip.w), float(mapClip.h)};
         check(SDL_SetRenderClipRect(&renderer, &panel));
         backgrounds.panel(panel);
         if (const auto *status = lanPursuitStatus()) {
             check(SDL_SetRenderClipRect(&renderer, &status->bounds));
             painter.draw(*status);
-            check(SDL_SetRenderClipRect(&renderer, &panel));
         }
+        check(SDL_SetRenderClipRect(&renderer, &mapClip));
         const auto &nodes = lan->nodes;
         const auto &path = lan->path;
         const auto administratorStep = pursuit.administrator ? std::ranges::find(path, *pursuit.administrator) : path.end();
@@ -1293,26 +1359,27 @@ struct PublicServicePage::State {
             };
             const auto from = findControl(link.from), to = findControl(link.to);
             const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
-                const auto bounds = node.known.bounds;
+                const auto [x, y] = lan->fullSize ? lan->nodePosition(*node.node) :
+                    std::pair<std::int64_t, std::int64_t>{node.known.bounds.x, node.known.bounds.y};
                 if (link.anchors) {
                     const auto &offset = first ? link.anchors->from : link.anchors->to;
-                    return SDL_FPoint{bounds.x + bounds.w * offset.x, bounds.y + bounds.h * offset.y};
+                    return SDL_FPoint{float(x + double(LanView::nodeWidth) * offset.x),
+                                      float(y + double(LanView::nodeHeight) * offset.y)};
                 }
-                return SDL_FPoint{float(bounds.x + bounds.w / 2), float(bounds.y + bounds.h / 2)};
+                return SDL_FPoint{float(x + LanView::nodeWidth / 2),
+                                  float(y + (link.visibility < 3 ? LanView::nodeHeight : LanView::nodeHeight / 2))};
             };
             const auto marker = [&](SDL_FPoint point) {
                 const SDL_FRect square{point.x - 2, point.y - 2, 4, 4};
-                check(SDL_RenderFillRect(&renderer, &square));
+                if (SDL_HasRectIntersectionFloat(&wireClip, &square))
+                    check(SDL_RenderFillRect(&renderer, &square));
             };
             if (link.visibility < 3) {
                 const bool first = link.visibility == 1;
                 const auto origin = first ? from : to;
                 if (origin == nodes.end()) continue;
-                auto point = endpoint(*origin, first);
-                if (!link.anchors)
-                    point.y = float(origin->known.bounds.y + origin->known.bounds.h);
                 check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
-                marker(point);
+                marker(endpoint(*origin, first));
                 continue;
             }
             if (from == nodes.end() || to == nodes.end()) continue;
@@ -1332,7 +1399,10 @@ struct PublicServicePage::State {
                 marker(a);
                 marker(b);
             }
-            check(SDL_RenderLine(&renderer, a.x, a.y, b.x, b.y));
+            auto start = a, end = b;
+            if (!lan->fullSize ||
+                SDL_GetRectAndLineIntersectionFloat(&wireClip, &start.x, &start.y, &end.x, &end.y))
+                check(SDL_RenderLine(&renderer, start.x, start.y, end.x, end.y));
         }
         const auto &inspected = *lan->topology.find(lan->inspected);
         const auto &guards = inspected.mainServerGuards;
@@ -1350,15 +1420,21 @@ struct PublicServicePage::State {
             const bool related = controller || guard || authLock == id || bridgeLabel;
             const bool subnet = std::ranges::find(inspected.validSubnets, id) != inspected.validSubnets.end();
             if (!visibility && !related && !subnet) continue;
-            const auto bounds = node.known.bounds;
-            check(SDL_SetRenderClipRect(&renderer, &bounds));
+            const auto bounds = lan->nodeBounds(node);
+            SDL_Rect clip;
+            if (!SDL_GetRectIntersection(&bounds, &mapClip, &clip)) continue;
+            check(SDL_SetRenderClipRect(&renderer, &clip));
+            const auto drawLabel = [&](const RemoteText &label) {
+                if (lan->fullSize) painter.draw(positioned(label, bounds), 255, &clip);
+                else painter.draw(label);
+            };
             if (visibility) {
                 const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
                                    lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
                 backgrounds.button(bounds, style);
-                if (!bridgeLabel) painter.draw(visibility == 2 ? node.known : node.unknown);
+                if (!bridgeLabel) drawLabel(visibility == 2 ? node.known : node.unknown);
             }
-            if (bridgeLabel) painter.draw(*bridgeLabel);
+            if (bridgeLabel) drawLabel(*bridgeLabel);
             const bool administrator = visibility && pursuit.administrator == node.node->id;
             if (administrator || related) {
                 if (administrator)
@@ -1373,16 +1449,16 @@ struct PublicServicePage::State {
                 const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
                 check(SDL_RenderFillRect(&renderer, &underline));
             }
-            if (node.node->id == lan->inspected) {
-                check(SDL_SetRenderClipRect(&renderer, &node.preview.bounds));
-                painter.draw(node.preview);
-            }
+        }
+        if (lan->previewLabel->bounds.w) {
+            const auto node = std::ranges::find(nodes, lan->inspected, [](const auto &node) { return node.node->id; });
+            if (node != nodes.end()) painter.draw(node->preview);
         }
         for (const auto &[caption, button] : lan->commands) {
             if (button->bounds.w == 0) continue;
             check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
             backgrounds.button(caption.bounds, buttons.state(button));
-            painter.draw(caption);
+            painter.draw(lan->fullSize && button == lan->commands[LanView::Scale].second ? lan->fitMap : caption);
         }
     }
 };

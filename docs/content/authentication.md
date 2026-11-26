@@ -1045,7 +1045,20 @@ node and link visibility for the next selection. At a subnet-restricted node,
 a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
 Inspecting the restricted node underlines its allowed subnets on the map,
 including at positions of undiscovered nodes. The markers leave discovery
-and traversal to the usual checks. Existing path prefixes remain available. Reset and disconnect clear the spoof.
+and traversal to the usual checks. Existing path prefixes remain available.
+Reset and disconnect clear the spoof.
+
+LAN View opens in the fitted overview on a new connection. **Full size**
+centers on the active node and displays saved displacements directly. The
+pan buttons move the viewport in 100-unit steps within the captured graph's
+extent. Nodes, link anchors and hit areas move together and are clipped at the
+map edge. The node preview and staged route stay in place when panning.
+Reopening or resetting the view recenters it on the active node. **Fit map**
+returns to the overview. The display mode belongs to the active connection.
+`PublicServicePage` owns the viewport and uses `.view.full-size`,
+`.view.fit-map` and the four `.view.pan-*` catalog keys.
+[Native viewport movement](../evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
+
 Saved link anchors place each end relative to its node rectangle. Wire
 visibility controls drawing independently of node discovery. A fully
 discovered wire joins both anchors, and a one-sided wire shows its known

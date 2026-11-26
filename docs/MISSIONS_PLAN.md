@@ -75,9 +75,9 @@ and [financial missions](evidence/financial-missions.md).
   The [placement and rotation comparison](evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
   confirms the same final turn on all 84 graphs. Relative node placements
   and interior link offsets still differ. The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
-  measures the effect of the current axis scaling. A common-scale fit
-  preserves angles but covers more node controls. Unscaled placement
-  needs a pannable view on every captured layout.
+  measures the effect of axis scaling in the overview. The [Full size
+  view](content/authentication.md#external-lan-router) preserves saved
+  displacements and provides panning for larger graphs.
   [LAN link drawing](content/authentication.md#external-lan-router)
   uses saved wire discovery even when an endpoint node is hidden. One-sided
   links without anchors use a fixed marker. After the choice-4 fix,

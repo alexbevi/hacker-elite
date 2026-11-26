@@ -78,7 +78,8 @@ and [test-selection policy](TESTING.md).
   discovery, main-server file access, payment and recurrence.
   [Captured external LAN routers](content/authentication.md#external-lan-router)
   open through normal dialling and retain their layout across saved restart.
-  LAN View can stage and traverse captured unprotected hub paths. Inspecting
+  LAN View can stage and traverse captured unprotected hub paths. Full size
+  mode pans saved node positions and wire anchors together. Inspecting
   a visible Unknown node shows its kind and preserves the staged selection.
   Reopening LAN View restores a retracted active hop when its link and
   guards allow it.

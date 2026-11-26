@@ -3859,7 +3859,13 @@ the large angle changes but covers more button centers. Unscaled
 placement reduces overlap and needs panning on all 84 layouts in each
 set. The unscaled coverage counts compare rectangles on the full map
 before clipping to a viewport. These are measurements from saved
-coordinates. The runtime view, generation and traversal are unchanged.
+coordinates.
+
+Standalone uses the same translation model for its Full size view. It
+retains a fitted overview and stops panning at the captured graph's
+coordinate limits. The synthetic router journey checks saved displacements,
+clipped hit areas, the translated pixels of an anchored wire, connection
+through the panned view and recentering on reopen.
 
 ###### Comparing callback effects through the first save
 

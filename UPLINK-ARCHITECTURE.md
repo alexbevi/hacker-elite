@@ -244,6 +244,8 @@ maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ord
 map discovered links, selection and connection to captured router and hub screens.
 [Opening LAN View](docs/evidence/ordinary-missions.md#restaging-on-lan-view-open)
 uses the same path extension and guard checks as selecting a node.
+[LAN viewport movement](docs/evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
+maps shared node and wire translation to the Full size view.
 [LAN main-server entry](docs/evidence/ordinary-missions.md#lan-main-server)
 maps the password/voice parent, menu permissions and class-specific shutdown.
 [Main-server guard locks](docs/evidence/ordinary-missions.md#main-server-guard-locks)

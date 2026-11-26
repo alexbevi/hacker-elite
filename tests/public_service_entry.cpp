@@ -664,7 +664,7 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
             "Reset did not return to the router with a fresh path on the same connection");
 }
 
-void verifyAnchoredLinks(Tour &tour) {
+void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
     tour.click("hud_lanview");
     const auto router = tour.button("lansystem 3")->bounds;
     const auto hub = tour.button("lansystem 7")->bounds;
@@ -702,6 +702,54 @@ void verifyAnchoredLinks(Tour &tour) {
                 tour.f.session.lanPath().size() == 1,
             "Drawing the wire revealed the hidden node or allowed traversal");
     check(SDL_RenderPresent(&tour.renderer));
+
+    const auto scale = tour.button("lan_scale");
+    const auto preview = tour.button("lan_node_preview");
+    require(scale->caption == "Full size" && tour.button("lan_pan_right")->bounds.w == 0,
+            "LAN view did not open in the overview");
+    tour.click("lan_scale");
+    const auto centeredRouter = tour.button("lansystem 3")->bounds;
+    const auto centeredHub = tour.button("lansystem 7")->bounds;
+    require(scale->caption == "Fit map" && centeredHub.x - centeredRouter.x == 150 &&
+                centeredHub.y == centeredRouter.y && tour.button("lansystem 20")->bounds.w == 0,
+            "Full-size view did not preserve the saved node displacement");
+    tour.click("lan_pan_right");
+    const auto movedRouter = tour.button("lansystem 3")->bounds;
+    const auto movedHub = tour.button("lansystem 7")->bounds;
+    const auto croppedHub = tour.button("lansystem 20")->bounds;
+    const int outsideMap = scale->bounds.x + scale->bounds.w;
+    require(centeredRouter.x - movedRouter.x == 100 && centeredHub.x - movedHub.x == 100 &&
+                movedHub.y == centeredHub.y && croppedHub.x - movedHub.x == 150 &&
+                croppedHub.w > 0 && croppedHub.w < movedHub.w &&
+                tour.desktop.buttons().findAt({outsideMap, croppedHub.y + 2}) !=
+                    tour.button("lansystem 20"),
+            "Panning did not move and crop the node hit areas");
+    tour.click("lansystem 20");
+    require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
+            "Visible portion of the clipped node did not inspect it");
+    tour.click("lan_pan_down");
+    const auto downHub = tour.button("lansystem 7")->bounds;
+    const int wireX = (movedRouter.x + movedRouter.w + movedHub.x) / 2;
+    require(movedHub.y - downHub.y == 100 && downHub.x == movedHub.x,
+            "Vertical pan changed horizontal placement");
+    tour.desktop.draw();
+    pixels.reset(SDL_RenderReadPixels(&tour.renderer, nullptr));
+    check(bool(pixels));
+    require(color(wireX, downHub.y) == line && color(wireX, movedHub.y) != line,
+            "Panning did not move the anchored wire with its nodes");
+    if (!capture.empty()) check(SDL_SaveBMP(pixels.get(), path(capture).c_str()));
+    check(SDL_RenderPresent(&tour.renderer));
+
+    tour.click("lansystem 7");
+    tour.click("lan_connect");
+    require(tour.f.session.currentLanNode()->id == 7, "Could not connect through the panned LAN");
+    tour.click("hud_lanview");
+    const auto reopenedHub = tour.button("lansystem 7")->bounds;
+    require(SDL_RectsEqual(&centeredRouter, &reopenedHub), "Reopening did not center on the now-active node");
+    tour.click("lan_scale");
+    require(SDL_RectsEqual(&hub, &tour.button("lansystem 7")->bounds) &&
+                tour.button("lan_pan_right")->bounds.w == 0 && scale->caption == "Full size",
+            "Fit map did not restore the overview");
 }
 
 void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
@@ -748,7 +796,7 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
                         logs.back().visible->type == 2 && logs.back().visible->owner == "PLAYER",
                     "External router did not render read-only entry with paired connection evidence");
             if (scenario == "lan-hubs") navigateLanHubs(t, restore ? fs::path{} : root / "lan-entry-topology.bmp");
-            else if (scenario == "lan-anchors") verifyAnchoredLinks(t);
+            else if (scenario == "lan-anchors") verifyAnchoredLinks(t, restore ? fs::path{} : root / "lan-entry-panning.bmp");
             else require(!t.desktop.buttons().get("hud_lanview"), "LAN view opened without captured topology and the HUD upgrade");
             t.home();
             require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle") &&
