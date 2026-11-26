@@ -100,7 +100,10 @@ and [financial missions](evidence/financial-missions.md).
   follows a Probe through a re-lock and unlock after link work has started.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
-  choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+  choices 3 and 4, including nested occurrences. A [branch-by-branch comparison](evidence/session-start-date.md#routing-effects-of-each-radio-branch)
+  verifies that those endpoints account for the modeled route and Probe
+  differences across both openings. Choice 4 accounts for all 120 cases
+  with differing link visibility values. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
   release on Linux and Windows, Humble i386 Mac, Linux patches 1.31,
   1.54 and 1.55, and Windows demos 1.54 and 1.55.

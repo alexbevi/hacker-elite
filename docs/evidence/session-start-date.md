@@ -3611,7 +3611,7 @@ subset and named spoof option, including no spoof. The active node stays
 at the entry during probing. The final traversal check uses identified
 nodes and fully discovered wired links.
 
-| Opening seed | Cases | Node visibility or reachable sets differ | Fully discovered edge sets differ | Link visibility slots differ |
+| Opening seed | Cases | Node visibility or reachable sets differ | Fully discovered edge sets differ | Cases with different link visibility values |
 | ---: | ---: | ---: | ---: | ---: |
 | 7 | 15,030 | 0 | 696 | 72 |
 | 123456 | 18,624 | 0 | 216 | 48 |
@@ -3746,6 +3746,35 @@ matched as stored. Every LAN with moved nodes still had a relative
 position difference after testing a common translation at each of the
 four quarter-turn rotations. The [guarded reach check](#router-and-modem-reach-under-lock-and-spoof-changes)
 records the effect on reach and minimum wired hops.
+
+###### Routing effects of each radio branch
+
+The comparison used the two windowed macOS 1.6.9 opening saves and the
+corresponding standalone replays with the choice-4 fix at `5743c33f`.
+It tested the standalone saved graphs as stored, with each radio choice's
+differing ordered endpoints replaced separately, and with both choices'
+endpoints replaced. The comparison kept every link slot's initial
+visibility, Probe threshold and difficulty. It also kept node visibility,
+guards, entries and receiver frequencies. All 106 changed slots belong to
+the two branches identified in the [slot comparison](#radio-branches-behind-the-saved-lan-link-differences).
+
+The same 5,609 wired, 33,654 Probe and 2,296 radio routing cases reproduced
+the original differences. Each table entry counts cases with a difference
+from the macOS graph.
+
+| Endpoint pairs substituted in the model | Wired shortest hops | Probe discovered edge sets | Probe link visibility values | Radio shortest hops | Radio shortest main-server hops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 152 | 912 | 120 | 472 | 68 |
+| Choice 3 | 40 | 240 | 120 | 366 | 22 |
+| Choice 4 | 112 | 672 | 0 | 116 | 46 |
+| Both choices | 0 | 0 | 0 | 0 | 0 |
+
+Every variant preserved reachable node sets and Probe node visibility.
+The wired minimum to each reachable main server also agreed. Both choices
+affected route lengths and Probe edge sets. Choice 4 accounted for every
+case with a different link visibility value. These are static graph and
+completed-work results. Live traversal, partial Probe work and generated
+node coordinates and link anchors remain outside this comparison.
 
 ###### Generated LAN entrance and exit anchors
 
