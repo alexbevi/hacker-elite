@@ -409,7 +409,8 @@ and [financial missions](evidence/financial-missions.md).
   reproduces the theft and deletion choices from their respective boards
   with either Agent rank and either set of variance draws.
   The [March membership replay](evidence/session-start-date.md#monthly-membership-fee)
-  matches the account and inbox effects for all 30 native payers. The
+  matches the account and inbox effects for all 30 native payers. The [tied fee check](evidence/session-start-date.md#tied-fees-with-an-overdraft-and-an-accountless-member)
+  covers overdraft fines, accountless notices and both saved successors. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the 30 assigned-deadline checks and the first interest callback.
   The [assigned-fine replay](evidence/fines.md#daily-checks-with-assigned-fines-in-macos-retail)

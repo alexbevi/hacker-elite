@@ -466,6 +466,12 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                         decodeSessionRecord(encodeSessionRecord(migrated, *fixture.content), state.profile,
                                             *fixture.content).sameWorld(migrated),
                     "Membership migration could not retain a full body-81 queue");
+            auto repeat = *migrated.worldSchedule;
+            rejects([&] { repeat.insert(MembershipFee, due); });
+            require(repeat == *migrated.worldSchedule, "Extra fee took another reserved slot or consumed a sequence ID");
+            repeat.events.erase(std::ranges::find(repeat.events, WorldEventKind::HardwareInstall, &WorldEvent::kind));
+            repeat.insert(MembershipFee, due);
+            repeat.validate();
         }
         const auto initialMessages = state.messages.size();
         for (auto &event : state.worldSchedule->events)
@@ -503,20 +509,61 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         if (!custom) {
             Fixture insolvent(*shared, packs, root / "fee-overdraft", true, seedMembershipWorld);
             auto &player = *insolvent.session->state();
-            // Process the isolated due prefix so only the monthly fee can create a fine.
-            player.worldSchedule->events = {scheduledEvent(player, MembershipFee), scheduledEvent(player, WorldEventKind::LoanInterest)};
-            player.worldSchedule->events.back().date = due + 3 * period;
-            player.worldSchedule->missionDueEnabled = false;
+            for (auto &event : player.worldSchedule->events)
+                if (event.kind != MembershipFee) event.date = due + 3 * period;
+            std::ranges::sort(player.worldSchedule->events, {}, [](const auto &event) {
+                return std::pair{event.date, event.sequence};
+            });
+            player.worldSchedule->insert(MembershipFee, due);
             player.loanInterestNext = due + 3 * period;
             player.account.balance = 100;
-            player.date = due + 1;
-            player.worldNextUpdate = due;
+            player.findPerson(7)->ratings.uplink = 0;
+            player.date = due;
+            player.worldNextUpdate = due - 1;
             const auto missions = player.missions.size();
+            const auto messages = player.messages.size();
+            const auto receipts = player.account.logs.size();
+            const auto pending = *player.worldSchedule;
+            insolvent.save();
+            insolvent.restart();
+            auto &restored = *insolvent.session->state();
             insolvent.world();
-            require(player.account.balance == -200 && player.missions.size() == missions + 1 &&
-                        player.missions.back().type == 20 && player.missions.back().fine->amount == 500 &&
-                        player.messages.back().sender == "Uplink Corporation",
-                    "Player overdraft lost its fine or monthly notice");
+            require(restored.account.balance == 100 && *restored.worldSchedule == pending,
+                    "Tied fees ran at their saved deadline");
+            restored.date = due + 1;
+            restored.worldNextUpdate = due;
+            insolvent.world();
+            const auto &accountless = *restored.findPerson(10);
+            require(restored.account.balance == -500 && restored.missions.size() == missions + 2 &&
+                        restored.account.logs.size() == receipts + 2 && restored.messages.size() == messages + 2 &&
+                        accountless.incomingMail->messages.size() == 2,
+                    "Tied fees lost a debit, fine, receipt or notice");
+            const auto checkNotice = [&](const SessionMessage &notice, std::string_view recipient) {
+                require(notice.sender == "Uplink Corporation" && notice.to == recipient && notice.date == restored.date &&
+                            std::get<std::int64_t>(notice.body.arguments.at("fee")) == 300,
+                        "Tied fees lost the amount, delivery date or recipient");
+            };
+            for (unsigned i = 0; i < 2; ++i) {
+                const auto &fine = restored.missions[missions + i];
+                require(fine.type == 20 && fine.fine && fine.fine->amount == 500 &&
+                            fine.fine->dueDate == (due / 86400 + 7) * 86400,
+                        "Tied fee overdraft lost the fine amount or midnight deadline");
+                const auto &receipt = restored.account.logs.entries()[receipts + i];
+                const auto *log = receipt.visible ? std::get_if<SessionAccountLog>(&*receipt.visible) : nullptr;
+                require(log && receipt.visible == receipt.original && log->date == restored.date &&
+                            log->type == 1 && log->source == "unknown" && log->suspicious == 0 &&
+                            log->owner == restored.profile.registration.name,
+                        "Tied fees lost the paired receipt metadata");
+                checkNotice(restored.messages[messages + i], "PLAYER");
+                checkNotice(accountless.incomingMail->messages[i], accountless.name);
+            }
+            const auto &events = restored.worldSchedule->events;
+            require(events.size() == pending.events.size() && events[0].kind == MembershipFee && events[1].kind == MembershipFee &&
+                        events[0].date == due + period && events[1].date == due + period &&
+                        std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
+                    "Tied fees lost a successor or changed unrelated pending events");
+            insolvent.save();
+            insolvent.restart();
         } else {
             Fixture broken(*shared, {base, root / "membership-error"}, root / "fee-broken", true, seedMembershipWorld);
             auto &player = *broken.session->state();

@@ -5377,6 +5377,29 @@ selected accounts, accountless notices, overdraft fines and late failure
 rollback. An English catalog overlay changes the rendered mail while the
 saved NPC receipts and the continued world match uninterrupted play.
 
+#### Tied fees with an overdraft and an accountless member
+
+The macOS 1.6.9 monthly callback at `0x1001450e0` calls the balance
+routine `0x10013c440` before sending the notice through `0x10013b8d0`.
+An empty account list returns from the balance routine. A Player debit
+that leaves a negative balance reaches the fine factory at `0x10010e480`.
+Ghidra revision `1792887617858:aebc3458:3`.
+
+A windowed retail run staged two tied type-7 events on a private copy
+of the seed-123456 save. The only positive-rank recipients were the Player,
+whose selected account held 100 credits, and a person without accounts.
+Both events survived reload and waited at equality. One second later,
+the scheduler debited 600 credits in two transactions, appended two
+paired receipts, and assigned two 500-credit fines due at midnight on the
+seventh day. Both recipients received two notices from Uplink Corporation
+dated at dispatch. The other member's account list stayed empty. The
+account, fines, inboxes and both equal-date successors survived another
+reload. The probe staged the ranks, balance and deadlines in the debugger.
+
+`membership-fee-contract` covers the same due batch in a synthetic
+standalone save, including the paired receipts, each notice's recipient
+and processing date, and both successors from the original deadline.
+
 ## Mechanism, policy and publication
 
 [SessionRandom](../../src/game/session_random.h) adapts only Common's portable

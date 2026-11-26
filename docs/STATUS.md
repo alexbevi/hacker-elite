@@ -185,6 +185,7 @@ and [test-selection policy](TESTING.md).
   debits selected accounts and delivers notices through the saved scheduler.
   A [matched replay](evidence/session-start-date.md#monthly-membership-fee)
   checks all 30 native March debits, paired logs and delivered notices.
+  Tied fees each charge and retain separate successor deadlines across reload.
   Government, ordinary and bank company births
   [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
