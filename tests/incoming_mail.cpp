@@ -451,6 +451,87 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
     }
 }
 
+void leaderReplyAfterReload(const ContentSet &content, SessionState input) {
+    constexpr auto contact = "internal@Arunmor.net";
+    constexpr auto address = Test::companyInternal;
+    input.companyWorld->companies.front().mailbox = contact;
+    input.plotPhase = PlotScene{4, 2};
+    input.progress.emplace();
+    input.setCampaignProgramVersion("revelation", 1.0f);
+    input.setCampaignProgramVersion("faith", 2.0f);
+    input.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+    input.uplinkRating = 6;
+    input.mail->uplinkScore = 85;
+    const auto site = [](SessionState &state) -> SessionComputer & {
+        return *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+    };
+    site(input).name = "Arunmor Internal Services Machine";
+    site(input).running = false;
+    site(input).revelationVersion.reset();
+    input = prepareWorldSchedule(content, input, false);
+
+    const auto retained = input.missions;
+    SessionMission mission;
+    mission.id = input.missionBoard->nextMissionId++;
+    mission.specialMission = 2;
+    mission.difficulty = 10;
+    mission.payment = 30000;
+    mission.employer = retained.front().employer;
+    mission.description = {"org.hackerelite.base:world.plot-reply", "org.hackerelite.base:plot.leader.assignment", {}};
+    mission.details = retained.front().details;
+    mission.contact = contact;
+    mission.details.arguments["contact"] = mission.contact;
+    input.missions.push_back(mission);
+    const auto body = formatSessionText(content, "en", mission.description);
+    SessionMail mail(content);
+    for (const auto title : {"Unknown version report", "Offline infection report", "Repeated report"}) {
+        auto queued = mail.prepareSend(input, {contact, title, body, {}}, "en");
+        require(queued.outcome == MailAdmission::Queued, "Could not queue the Leader claim");
+        input = std::move(queued.state);
+    }
+    const auto reopen = [&](const SessionState &state) {
+        auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(state), "Leader mail or proof changed on reopen");
+        return saved;
+    };
+    input = reopen(input);
+    auto unknown = mail.prepare(input);
+    input.mail->pending.erase(input.mail->pending.begin());
+    require(unknown.completed == 0 && unknown.state.sameWorld(input),
+            "Unknown proof advanced the Leader assignment or consumed later mail");
+
+    site(input).revelationVersion = 3.0f;
+    input = reopen(input);
+    SessionRandom random(input.randomSeed);
+    const auto deadline = input.date + 3600 * (2 + random.draw(0, 5));
+    auto queue = *input.worldSchedule;
+    queue.insertPlotScene(deadline, {4, 5});
+    const auto paid = mail.prepare(input);
+    const auto &state = paid.state;
+    require(state.missions == retained && state.account.balance == input.account.balance + 30000 &&
+                state.progress->completedObjectives.contains(2),
+            "Positive proof at the offline site failed to settle the Leader assignment");
+    require(state.mail->uplinkScore == input.mail->uplinkScore + 10 &&
+                state.mail->neuromancerScore == input.mail->neuromancerScore + 10 &&
+                state.campaignProgramVersion("faith") == 3.0f,
+            "Leader settlement lost its rating effects or Faith upgrade");
+    require(state.worldSchedule == queue && state.randomSeed == random.state(),
+            "Leader settlement lost the one-draw bulletin deadline");
+    require(state.findComputer(address) && *state.findComputer(address) == site(input),
+            "Leader settlement changed the offline target");
+    require(state.messages.size() == input.messages.size() + 2 &&
+                state.messages[input.messages.size()].subject.key == "org.hackerelite.base:mail.uplink.subject" &&
+                state.messages.back().subject.key == "org.hackerelite.base:plot.leader.confirmed" &&
+                state.mail->pending.size() == 1 && state.mail->pending.front() == input.mail->pending.back(),
+            "Leader settlement lost the notice order or the next queued claim");
+    auto expected = reopen(state);
+    const auto repeated = mail.prepare(expected);
+    expected.mail->pending.clear();
+    require(repeated.completed == 0 && repeated.state.sameWorld(expected),
+            "A repeated Leader claim changed the saved award or deadline");
+}
+
 enum class ReplyEvidence { None, Tracer, Attachment };
 void campaignReplies(const ContentSet &base, const ContentSet &selected, const ContentSet &failing,
                      const SessionState &seed, const fs::path &home, ReplyEvidence evidence = ReplyEvidence::None) {
@@ -1577,6 +1658,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     arunmorRevelationSubmissions(content, known);
     arunmorPurchaseWithOrdinaryClaim(content, known);
     actFourClaimOrder(content, known);
+    leaderReplyAfterReload(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);

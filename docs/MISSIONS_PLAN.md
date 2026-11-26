@@ -49,6 +49,9 @@ and [financial missions](evidence/financial-missions.md).
   The [Directory reissue check](evidence/ordinary-missions.md#directory-reissue-after-abandonment)
   follows two saved launch deadlines to one fresh assignment on an existing
   offline File Server.
+  The [queued Leader check](evidence/ordinary-missions.md#queued-leader-claims-for-an-offline-target)
+  follows a silent claim and a successful offline proof through reload, then
+  checks that the last queued claim leaves the award and deadline intact.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

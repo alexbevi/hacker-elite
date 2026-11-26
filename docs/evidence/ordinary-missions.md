@@ -5713,6 +5713,33 @@ infection value and clock advances. `campaign-startup-contract` checks
 the pre-acceptance reply and dispatches the retained expiry on a reopened
 standalone candidate with other events isolated.
 
+##### Queued Leader claims for an offline target
+
+Windowed macOS 1.6.9 issued Leader through Act 4 scene 2 and queued
+four matching claims for the Arunmor mailbox. Each claim ran through
+the mailbox update at `0x10013d690`. The probe stopped the named
+Internal Services computer, staged its stored infection value, and
+saved and reloaded before processing each distinct case.
+
+The Leader checker compares the saved binary32 value with zero at
+`0x1001253c9`. The mailbox silently consumed both claims with negative
+or unordered values. Each visit removed only the head claim and left the assignment,
+inbox, scores, deadline queue and RNG cursor unchanged. With the same
+computer offline and its stored infection value at 3.0, the next claim
+paid 30,000 credits, added 10 to each raw score, removed the assignment,
+marked objective 2 resolved and raised Faith from 2.0 to 3.0. A rating
+notice preceded the campaign confirmation. One RNG draw selected the
+scene 5 deadline. The saved computer stayed offline with its original
+infection value. The last queued claim was consumed after another
+reload with the award, notices and deadline intact.
+
+The [standalone check](../../tests/incoming_mail.cpp) uses its saved
+unknown infection field for the silent case, then round-trips the
+positive value on the offline computer and the later claim. It checks
+the promotion and confirmation order and the exact one-draw deadline.
+The retail probe staged the infection values and called the mailbox
+update directly.
+
 <a id="arc-jury-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene8`
 `0x0814a600` calls `GenerateMission_SaveItForTheJury` `0x08146c60` for
