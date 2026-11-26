@@ -651,7 +651,10 @@ check](evidence/ordinary-missions.md#campaign-disruption-objective) earns
 the deletion flag through the generated Arunmor main server's Console. The
 [windowed retail probe](evidence/ordinary-missions.md#macos-shinyhammer-issue-and-settlement)
 checks the issue, the four flag combinations, and the scene 12 bulletin
-after reload. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
+after reload. The [security deadline comparison](evidence/ordinary-missions.md#shinyhammer-at-the-security-sweep)
+checks that the pending claim pays before the due sweep clears the flag,
+while a claim handled after the sweep retries.
+[Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
 The [unaligned retail sequence](evidence/ordinary-missions.md#macos-unaligned-act-4-handoff)
 follows the board expiries and Infiltration handoff through that saved deadline.

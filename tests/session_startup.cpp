@@ -1335,6 +1335,73 @@ void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::st
             "Arunmor's Console journey lost the deletion-only claim facts");
 }
 
+SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name);
+
+void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
+                                       const SessionMission &mission, std::string_view address, const SessionDraft &claim) {
+    isolateComputerActivity(checkpoint);
+    auto &schedule = *checkpoint.worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::SecurityReset; });
+    const auto due = checkpoint.date;
+    schedule.insert(WorldEventKind::SecurityReset, due);
+
+    SessionMail mail(content);
+    for (const bool queuedBeforeSweep : {true, false}) {
+        auto candidate = checkpoint;
+        if (queuedBeforeSweep) {
+            auto queued = mail.prepareSend(candidate, claim, "en");
+            require(queued.outcome == MailAdmission::Queued, "Could not queue ShinyHammer before the security sweep");
+            candidate = std::move(queued.state);
+        }
+        const auto storage = saveCampaignBranch(content, std::move(candidate),
+                                                queuedBeforeSweep ? "hammer-before-sweep" : "hammer-after-sweep");
+        GameSession game;
+        auto opened = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+        game.publish(opened, content);
+        auto &world = *game.state();
+        require(world.findHost(address)->files->formatted() && world.mail->pending.size() == std::size_t(queuedBeforeSweep),
+                "The ShinyHammer branch lost its pending deletion or claim on reopen");
+        const auto advance = [&](std::uint32_t when) {
+            world.date = when;
+            world.worldNextUpdate = when - 1;
+            auto update = game.prepareWorldUpdate();
+            game.commitSecurity(update);
+        };
+        advance(due + 1);
+        require(world.findComputer(address)->running && !world.findHost(address)->files->formatted(),
+                "The ShinyHammer security sweep did not clear the pending deletion");
+        require(std::ranges::count_if(*world.news, [&](const auto &story) {
+                    return story.type == 3 && story.date == due + 1 && story.data1 == address && story.data2 == " ";
+                }) == 1, "The ShinyHammer security sweep did not publish one deletion report for Arunmor");
+        require(std::ranges::any_of(world.worldSchedule->events, [&](const auto &event) {
+                    return event.kind == WorldEventKind::SecurityReset && event.date == due + 480 * 60;
+                }), "The ShinyHammer security sweep did not reschedule from the saved deadline");
+        if (!queuedBeforeSweep) {
+            auto queued = game.prepareMailSend(claim, "en");
+            require(queued.outcome() == MailAdmission::Queued, "Could not queue ShinyHammer after the security sweep");
+            game.commitMailSend(queued);
+            advance(due + 4);
+        }
+
+        const auto report = queuedBeforeSweep ? "org.hackerelite.base:plot.shiny-hammer.deletion-details" :
+                                               "org.hackerelite.base:plot.shiny-hammer.retry-details";
+        const auto bulletin = std::ranges::find(world.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plot);
+        require(world.mail->pending.empty() && world.account.balance == checkpoint.account.balance +
+                    (queuedBeforeSweep ? mission.payment : 0) &&
+                    world.progress->completedObjectives.contains(8) == queuedBeforeSweep &&
+                    (std::ranges::find(world.missions, mission.id, &SessionMission::id) == world.missions.end()) == queuedBeforeSweep &&
+                    world.campaignProgramVersion("faith") == (queuedBeforeSweep ? 1.5f : 2.5f) &&
+                    (bulletin != world.worldSchedule->events.end()) == queuedBeforeSweep &&
+                    std::ranges::any_of(world.messages, [&](const auto &message) {
+                        return message.id >= checkpoint.mail->nextMessageId && message.sender == mission.contact && message.body.key == report;
+                    }),
+                "ShinyHammer did not settle only the claim seen before the security sweep");
+        game.save(storage, content);
+        const auto saved = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(world), "The ShinyHammer deadline outcome changed on reopen");
+    }
+}
+
 void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader, const SessionMission &mission, std::string_view address) {
     auto &world = *game.state();
@@ -1388,6 +1455,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     }
 
     eraseShinyHammerFiles(game, content, address);
+    verifyShinyHammerSecurityDeadline(content, reader, world, mission, address, claim);
     auto unaligned = world;
     unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     const auto unalignedBefore = unaligned;
@@ -3428,8 +3496,6 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     game.publish(reopened, content);
     verifyArcInvestigation(game, content, storage, reader);
 }
-
-SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name);
 
 void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint) {
     constexpr PlotScene findings{3, 3}, investigation{3, 4}, tracer{4, 1};

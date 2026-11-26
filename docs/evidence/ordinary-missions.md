@@ -6733,6 +6733,36 @@ which passed a type-0 bulletin to the news publisher at `0x1000d4fd0`.
 The retail cases used debugger-staged flags and replies. The standalone
 Console check above covers earning the deletion flag through the LAN route.
 
+##### ShinyHammer at the security sweep
+
+Linux x86 `World::Update` at `0x081702f0` visits the person tree before
+calling the scheduler at `0x08169ce0`. The type-3 notification at
+`0x0816cd70` calls `Computer::CheckForSecurityBreaches` at `0x0810aec0`,
+which publishes a running computer's deletion report and clears the
+flag read by the ShinyHammer checker at `0x0814eaa0`. Ghidra revision
+`1792877132011:0c9fe5fc:3`. The macOS 1.6.9 world update at
+`0x10014be20` also calls the person sweep before the scheduler at
+`0x1001427f0`.
+
+A windowed macOS 1.6.9 probe started from a private copy of the seed-123456
+first save. It issued ShinyHammer through scene 9, formatted the running
+Arunmor LAN's bank, and saved a due security notification. One branch
+also sent the matching claim to ARC before saving, while a second branch
+sent it after the first world update. Both branches ran the normal world
+update after reopening, with the clock advanced past the saved deadline.
+
+| Claim sent | Award | Faith | Objective 8 |
+| --- | ---: | ---: | --- |
+| Before the due sweep | 30,000 credits | 1.5 | Settled and scene 12 queued |
+| After the sweep | 0 credits | 2.5 | Retry and assignment retained |
+
+Both sweeps published one type-3 report for the LAN, cleared its pending
+deletion flag and left it running. The report, consumed mail, award state
+and schedule survived a second reload. The probe staged the campaign and
+advanced the clock through the debugger. The standalone
+`campaign-startup-contract` exercises both orders with the deletion
+flag earned through Console and a saved security deadline.
+
 #### Paired ShinyHammer assignments
 
 Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`

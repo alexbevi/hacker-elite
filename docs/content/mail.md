@@ -1229,6 +1229,12 @@ precedes the rating notices. Settlement increases Uplink score and
 decreases Neuromancer score. It queues Act 4 scene 12 after 2 to 4 drawn
 hours independently of Act 5.
 
+Recipient mail runs before scheduled security sweeps on the same world
+update. A claim already pending can use the deletion flag on the tick
+that publishes its news report and clears it. A claim first handled
+after that sweep retries while the LAN is running.
+
+[Security deadline comparison](../evidence/ordinary-missions.md#shinyhammer-at-the-security-sweep)
 [Native outcome matrix and bulletin](../evidence/ordinary-missions.md#campaign-disruption-objective)
 [Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)
 
