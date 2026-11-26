@@ -668,6 +668,63 @@ void checkAnonymousBreach(const IcuData &data, const fs::path &base, const fs::p
                 "Background-log sweep changed unrelated state or lost its recurrence");
     }
 }
+void checkDuplicateBreach(const IcuData &data, const fs::path &base, const fs::path &root) {
+    const auto content = ContentSet::load({base}, &data);
+    struct Case { const char *profile; int action, logPairs; bool admits; };
+    constexpr Case cases[]{{"below-gate", 7, 2, false}, {"first-incident", 8, 1, true}, {"repeated-incident", 8, 2, true}};
+    std::optional<std::uint32_t> admittedSeed;
+    for (const auto &[profile, action, logPairs, admits] : cases) {
+        Fixture fixture(content, root / profile, root, {.action=action});
+        auto &session = fixture.session;
+        auto &state = *session.state();
+        state.missionBoard = SessionMissionBoard{2, {}};
+        auto &logs = computer(state).logs.emplace();
+        for (int pair = 0; pair < logPairs; ++pair)
+            logs.append({state.date, Test::companyPublic, "PLAYER", 2, 2, {}});
+        resetCalendar(state, state.date - 1);
+        state.worldNextUpdate = 0;
+        const auto seed = state.randomSeed;
+        const auto recordsBefore = computer(state).records;
+        const auto countersBefore = state.findHost(Test::companyInternal)->recentHacks;
+        auto change = session.prepareWorldUpdate();
+        session.commitSecurity(change);
+
+        const auto &target = computer(state);
+        const auto &counters = state.findHost(Test::companyInternal)->recentHacks;
+        require(target.logs->entries().size() == static_cast<std::size_t>(logPairs) &&
+                    std::ranges::all_of(target.logs->entries(), [](const auto &entry) {
+                        return entry.visible && entry.original && entry.visible->suspicious == 3 && entry.original->suspicious == 3;
+                    }) && counters == RecentHacks{countersBefore.recent + logPairs,
+                                                countersBefore.currentPeriod + logPairs, countersBefore.previousPeriod},
+                "The breach check did not consume and count each incident");
+        if (admits) {
+            require(state.missionBoard->offers.size() == 1 &&
+                        target.records.entries().size() == recordsBefore.entries().size() + 1,
+                    "The breach did not create exactly one offer and temporary account");
+            const auto &record = target.records.entries().back().fields;
+            const auto &mission = state.missionBoard->offers.front().mission;
+            require(record.at("Security") == "3" && mission.type == 6 && mission.traceHacker == "PLAYER" &&
+                        mission.npcPriority && mission.codes == std::vector<SessionCode>{
+                            {target.address, userIdAccessCode(record.at("Name"), record.at("Password"))}},
+                    "The investigation lost its target, priority or temporary account code");
+            if (admittedSeed)
+                require(state.randomSeed == *admittedSeed, "The duplicate drew another investigation");
+            else
+                admittedSeed = state.randomSeed;
+        } else {
+            require(state.missionBoard->offers.empty() && target.records == recordsBefore && state.randomSeed == seed,
+                    "A breach below trace action 8 drew or admitted an investigation");
+        }
+
+        fixture.save();
+        const auto restored = SessionStorage(fixture.home).load(fixture.profile, content);
+        require(restored && restored->state.missionBoard == state.missionBoard &&
+                    computer(restored->state).records == target.records && computer(restored->state).logs == target.logs &&
+                    restored->state.findHost(Test::companyInternal)->recentHacks == counters && restored->state.randomSeed == state.randomSeed,
+                "Reopening lost the investigation, account or processed evidence");
+    }
+}
+
 void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
     const IcuData data(dataPath);
     if(logging) Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
@@ -755,7 +812,10 @@ void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &roo
         }
         require(typed&&f.record()==original,"Failed breach lost its safe VM category or published counters, credentials, offers, flags or RNG");
     }
-    if (!restart && !logging) checkAnonymousBreach(data, base, root);
+    if (!restart && !logging) {
+        checkAnonymousBreach(data, base, root);
+        checkDuplicateBreach(data, base, root);
+    }
     std::cout<<"Breach detection/admission, default/custom publication, stale/failure rollback and saved continuation passed\n";
 }
 std::uint32_t nextMonth(const SessionState &state) {

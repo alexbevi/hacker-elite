@@ -332,7 +332,10 @@ and [financial missions](evidence/financial-missions.md).
   by bank and slot, and stored reset passwords by target and account across
   both recorded openings. A separate check from the reopened seed-123456
   save verifies disabled-device recovery on a type-2 company computer and a
-  type-8 bank. Remaining per-object callback effects still require comparison.
+  type-8 bank. The [repeated breach check](evidence/session-start-date.md#confirmed-breaches-with-a-repeated-investigation-target)
+  verifies paired-log consumption, the action-8 admission gate and the
+  saved offer and temporary account. Remaining per-object callback effects
+  still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)

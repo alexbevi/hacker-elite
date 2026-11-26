@@ -3100,6 +3100,48 @@ The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
 2,432 reopened file-access sources by computer, bank and slot.
 
+###### Confirmed breaches with a repeated investigation target
+
+The Ghidra Linux x86 recheck at revision `1792877132011:0c9fe5fc:3`
+traced the paired suspicion writes in `Computer::CheckForSecurityBreaches`
+(`0x0810aec0`) and the numeric trace-action gate and pending-board
+check in `ConsequenceGenerator::ComputerHacked` (`0x081228b0`).
+The pending-offer check uses the same hacker and first link. It runs
+after each incident increments the counters.
+[Investigation admission](access-log-tracing.md#investigation-admission)
+
+A windowed macOS 1.6.9 probe reopened private copies of the seed-123456
+first save. It staged type-2 logs owned by PLAYER on the same running
+type-2 company computer. The probe inserted each visible and original
+pair through `LogBank::AddLog` (`0x1000ea880`) and invoked that
+computer's check (`0x1000d9f20`) directly. Each pair started at
+suspicion 2. The probe seeded the same native random stream in each
+branch and counted draws around the check.
+
+| Trace action | Log pairs | New offers and temporary accounts, each | Draws |
+| ---: | ---: | ---: | ---: |
+| 7 | 2 | 0 | 0 |
+| 8 | 1 | 1 | 30 |
+| 8 | 2 | 1 | 30 |
+
+Each check moved both copies to suspicion 3 and incremented the
+recent and current-period counters once per incident. At action 8
+the factory (`0x10010ec70`) issued one priority type-6 offer with
+the target's address as its first link. Its code referenced the new
+security-3 account on that computer. The second incident in the
+two-pair run left the existing offer and account in place. The next
+check had no further effect. Reload retained the processed flags,
+counters, account and matching offer code. No hacked-computer story
+appeared for this target. The probe output recorded counts and match
+results.
+
+The standalone [breach fixture](../../tests/session_security_reset.cpp)
+runs the same boundary cases through a scheduled update. It compares
+the two action-8 RNG results, verifies the offer code against the
+generated record and reloads the resulting board, records and logs.
+The retail run stages the incident inputs and covers the PLAYER path,
+which bypasses the NPC chance draw.
+
 ###### RNG and queue behavior on retail reopen
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start
