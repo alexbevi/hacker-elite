@@ -65,6 +65,37 @@ Desktop checks cover thresholds, event-head limits, actual dispatch and view
 publication. Synthetic timings do not establish the interactive rate of an
 arbitrary saved world or native runtime parity.
 
+## Insertion after a fast-clock shift
+
+Linux `Date::Update` (`0x08121e00`) mutates the pending head's date
+in place. `EventScheduler::ScheduleEvent` (`0x08169de0`) scans from
+the first row and inserts before the first strictly later date. It
+leaves the existing rows where they are. A new event at the old deadline
+can therefore go ahead of the shifted event, and an older event with
+that same deadline can remain behind it. `UpdateProcessEvents`
+(`0x08169b70`) detaches only the prefix strictly before the current
+date, so the shifted event holds back that older row at equality.
+
+`EventScheduler::Save` (`0x08169d40`) writes list order, and
+`EventScheduler::Load` (`0x08169d90`) restores it through `LoadLList`
+(`0x08057aa0`) without inserting by date. These Linux reads used
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe staged two tied scenes on a private save.
+It used `Date::AdvanceSecond` at `0x1000f44a0` on the first event's date,
+then inserted a third scene at the original deadline through
+`0x100142270`. Reload retained the third scene, the shifted scene and
+the older tie in that order. The scheduler at `0x1001427f0` left all
+three pending at the original deadline, ran only the third scene one
+second later, and ran the shifted scene and the older tie the following
+second. The probe staged the clock mutation and checked the window flags
+through SDL. Ghidra macOS revision `1792887617858:aebc3458:3`.
+
+The standalone clock check advances the real queue head, inserts a new
+tie and checks both due boundaries. The record check preserves that
+queue in body 138 and reopens earlier supported orderings with their
+existing body. Invalid dates and duplicate insertion IDs still reject.
+
 ## Pack and ownership mapping
 
 [Default Lua](../../packs/org.hackerelite.base/scripts/session_clock.lua) implements

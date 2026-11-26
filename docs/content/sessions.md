@@ -200,7 +200,10 @@ the directory assignment (12, 1) and its follow-up (13, 1).
 
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
-prefix with ordinary insertion order and the same fast-clock head shift.
+prefix. New deadlines go before the first queued event with a later date.
+The fast clock can move an existing deadline forward without moving its
+row. A later insertion keeps that row ahead of the events it was already
+blocking, even if the new event becomes the head.
 The scheduler permits a second pass when dispatch changes the queue length
 from its length immediately after detachment. It stops after two passes.
 This follows the [pinned GOG Linux scheduler](../evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
@@ -2438,7 +2441,11 @@ that cursor. The [retail comparison](../evidence/session-start-date.md#checking-
 records the earlier update in macOS retail, whose cursor starts at its
 constructor date after load.
 
-Structural conversion accepts bodies 1 through 137. Body 137 stores
+Structural conversion accepts bodies 1 through 138. Body 138 retains
+event order when an insertion leaves a shifted event away from the head.
+Earlier orderings still use the lowest body that holds the record's facts.
+The queue allows a deadline to precede an event dated up to one second earlier.
+Body 137 stores
 [campaign Person names captured at selection](#federal-investigation-bulletin).
 Body 136 retains a
 [File Server completion target on special assignments](#special-assignments).
@@ -2779,7 +2786,11 @@ saturated date. An already overdue head gives a one-second step and forces the
 world. Otherwise it shifts the pending head by one and advances to its original
 date+2, then forces the world. At equality it takes the full step without a
 shift/force; strict dispatch leaves that event pending. This reproduces the
-native mutable-head pointer, including recurrence phase changes.
+native mutable-head pointer, including recurrence phase changes. Runtime
+v480 uses native first-later insertion even when the clock left the queue
+one second out of order. The saved order holds across reload. Dispatch
+stops at the first deadline that is equal to or later than the current date.
+[Native insertion and reload](../evidence/session-clock.md#insertion-after-a-fast-clock-shift)
 
 A custom slower clock uses the same interface:
 

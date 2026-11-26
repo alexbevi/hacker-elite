@@ -97,6 +97,7 @@ struct WorldSchedule {
     void selectPlotScenes(const std::function<bool(PlotScene)> &runnable);
     std::optional<std::uint32_t> firstDeadline(WorldEventKind kind) const;
     std::vector<WorldEvent> detachDue(std::uint32_t now);
+    bool hasLegacyEventOrder() const;
     void validate() const;
     bool operator==(const WorldSchedule &) const = default;
 private:

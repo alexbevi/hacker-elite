@@ -1541,6 +1541,31 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto repeatedExpiry = decodeSessionRecord(repeatedBytes, state.profile, content);
     require(encodeSessionRecord(repeatedExpiry, content) == repeatedBytes,
             "Same-date housekeeping events with separate sequences changed on record round trip");
+    auto shifted = state;
+    auto &shiftedQueue = *shifted.worldSchedule;
+    const auto tie = *shifted.loanInterestNext;
+    shiftedQueue.events[1].date = tie;
+    ++shiftedQueue.events.front().date;
+    ++*shifted.loanInterestNext;
+    const auto shiftedLegacy = encodeSessionRecord(shifted, content);
+    require(Json::parse(shiftedLegacy.begin() + 8, shiftedLegacy.end() - 4)["version"] == 62 &&
+                decodeSessionRecord(shiftedLegacy, state.profile, content).worldSchedule == shiftedQueue,
+            "A shifted head already supported by the old record used a new version");
+    shiftedQueue.insert(WorldEventKind::SecurityReset, tie);
+    const auto insertedBytes = encodeSessionRecord(shifted, content);
+    const auto insertedBody = Json::parse(insertedBytes.begin() + 8, insertedBytes.end() - 4);
+    require(insertedBody["version"] == 138 &&
+                decodeSessionRecord(insertedBytes, state.profile, content).sameWorld(shifted) &&
+                shiftedQueue.events[0].kind == WorldEventKind::SecurityReset &&
+                shiftedQueue.events[1].kind == WorldEventKind::LoanInterest &&
+                shiftedQueue.events[2].kind == WorldEventKind::OfferExpiry,
+            "Inserting ahead of a shifted deadline changed the saved order");
+    auto earlierVersion = insertedBody;
+    earlierVersion["version"] = 137;
+    reject(earlierVersion);
+    auto outOfRange = insertedBody;
+    outOfRange["state"]["world_schedule"]["events"][2]["date"] = tie - 1;
+    reject(outOfRange);
     auto legacy = body; legacy["version"] = 10; legacyRatings(legacy); stripCriminalStorage(legacy); legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
     legacy["state"].erase("population");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;

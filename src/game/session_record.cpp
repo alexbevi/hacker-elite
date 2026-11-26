@@ -1398,6 +1398,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind);
     require(version >= 114 || runnableScenes <= 1);
     require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
+    require(version >= 138 || result.hasLegacyEventOrder());
     result.validate();
     return result;
 }
@@ -2037,6 +2038,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
             version = 136;
         if (!value.plotPersonNames.empty()) version = 137;
+        if (value.worldSchedule && !value.worldSchedule->hasLegacyEventOrder()) version = 138;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2059,7 +2061,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 137))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 138))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

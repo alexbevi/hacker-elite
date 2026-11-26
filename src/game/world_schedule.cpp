@@ -230,17 +230,9 @@ void WorldSchedule::requireRoom(WorldEventKind kind) const {
 void WorldSchedule::place(WorldEvent event) {
     requireRoom(event.kind);
     validateEvent(event);
-    const bool shiftedHead = events.size() > 1 && eventPrecedes(events[1], events[0]);
-    const auto sorted = shiftedHead ? events.begin() + 1 : events.begin();
-    const bool displacesHead = shiftedHead && eventPrecedes(event, *sorted);
-    const auto at = displacesHead ? events.begin() : std::lower_bound(sorted, events.end(), event, eventPrecedes);
-    const auto inserted = events.insert(at, std::move(event));
-    if (displacesHead) {
-        // Only the queue head can stay out of order after a clock shift.
-        const auto head = inserted + 1;
-        const auto position = std::lower_bound(head + 1, events.end(), *head, eventPrecedes);
-        std::rotate(head, head + 1, position);
-    }
+    // A clock shift can leave an earlier row with a later deadline.
+    const auto at = std::ranges::find_if(events, [&](const auto &queued) { return eventPrecedes(event, queued); });
+    events.insert(at, std::move(event));
 }
 std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {
     const auto first = std::ranges::find(events, kind, &WorldEvent::kind);
@@ -252,6 +244,11 @@ std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     std::vector<WorldEvent> result(events.begin(), end);
     events.erase(events.begin(), end);
     return result;
+}
+bool WorldSchedule::hasLegacyEventOrder() const {
+    if (events.size() < 2) return true;
+    return events.front().date <= std::uint64_t(events[1].date) + 1 &&
+           std::is_sorted(events.begin() + 1, events.end(), eventPrecedes);
 }
 void WorldSchedule::validate() const {
     require(std::ranges::count(events, WorldEventKind::GatewayExchange, &WorldEvent::kind) <= 1);
@@ -265,18 +262,15 @@ void WorldSchedule::validate() const {
     }
     bool hasPlot = !pendingPlots.empty();
     std::set<WorldEventKind> reserved;
-    for (std::size_t i = 0; i < events.size(); ++i) {
-        const auto &event = events[i];
+    std::uint32_t latestDate = 0;
+    for (const auto &event : events) {
         validateEvent(event);
         hasPlot |= event.kind == WorldEventKind::PlotScene;
         if (usesReservedSlot(event.kind))
             reserved.insert(event.kind);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
-        if (i) {
-            const auto &previous = events[i - 1];
-            const bool shiftedHead = i == 1 && std::uint64_t(previous.date) <= std::uint64_t(event.date) + 1;
-            require(eventPrecedes(previous, event) || shiftedHead);
-        }
+        require(latestDate <= std::uint64_t(event.date) + 1);
+        latestDate = std::max(latestDate, event.date);
     }
     require(total - reserved.size() - std::size_t(hasPlot) <= maxOtherEvents);
 }

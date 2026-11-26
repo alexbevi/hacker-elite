@@ -164,6 +164,9 @@ and [financial missions](evidence/financial-missions.md).
   matches all 20 attempts and 19 offers. The [first two sweeps on that world](evidence/session-start-date.md#carrying-the-generated-world-through-the-first-two-sweeps)
   match the first growth results and both scheduled offers. Both pinned GOG
   Linux binaries use a [second pass](evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+  [Insertion after a fast-clock shift](evidence/session-clock.md#insertion-after-a-fast-clock-shift)
+  keeps the shifted deadline in the queue and restores the same dispatch
+  order on reopen.
   The [archived Linux variants](evidence/session-start-date.md#archived-linux-scheduler-variants)
   use different dispatch loops.
   The [pinned Windows executable](evidence/session-start-date.md#windows-opening-rng-and-scheduler)
