@@ -1533,7 +1533,10 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     auto expiry = repeated["state"]["world_schedule"]["events"][1]; expiry["sequence"] = 3;
     repeated["state"]["world_schedule"]["next_sequence"] = 4;
     repeated["state"]["world_schedule"]["events"].push_back(expiry);
-    reject(repeated);
+    const auto repeatedBytes = wireFrame(repeated);
+    const auto repeatedExpiry = decodeSessionRecord(repeatedBytes, state.profile, content);
+    require(encodeSessionRecord(repeatedExpiry, content) == repeatedBytes,
+            "Same-date housekeeping events with separate sequences changed on record round trip");
     auto legacy = body; legacy["version"] = 10; legacyRatings(legacy); stripCriminalStorage(legacy); legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
     legacy["state"].erase("population");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;

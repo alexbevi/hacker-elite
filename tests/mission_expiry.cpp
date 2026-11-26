@@ -233,6 +233,68 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         rejects([&] { session.commitSecurity(stale); });
     }
 }
+void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::path &root) {
+    const auto content = ContentSet::load({base}, &data);
+    const auto home = root / "paired-housekeeping";
+    const auto profile = checkpoint(content, home);
+    const SessionStorage storage(home);
+    auto initial = world(content, profile);
+    Test::addCompanyWorld(initial);
+    initial.bootComplete = true;
+    const auto due = initial.date;
+    seedHousekeeping(initial, due + 1);
+    auto &offers = initial.missionBoard->offers;
+    for (auto &offer : offers) offer.date = due - 40 * day;
+    offers[1].date = due + 1 - 30 * day;
+    offers[3].date = due - 60;
+
+    initial = prepareWorldSchedule(content, initial, true);
+    initial.loanInterestNext = due + 100 * week;
+    for (auto &event : initial.worldSchedule->events)
+        event.date = event.kind == WorldEventKind::OfferExpiry ? due : *initial.loanInterestNext;
+    std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    initial.worldSchedule->insert(WorldEventKind::OfferExpiry, due + 1);
+    auto expected = *initial.worldSchedule;
+    const auto rng = initial.randomSeed;
+    storage.save(initial, content);
+
+    for (const bool first : {true, false}) {
+        auto opening = prepareSession(storage, content, profile, {});
+        GameSession session;
+        session.publish(opening, content);
+        auto &state = *session.state();
+        require(state.worldSchedule == expected && state.randomSeed == rng,
+                "Opening changed the paired housekeeping queue");
+        const auto advance = [&](std::uint32_t now) {
+            state.date = now;
+            state.worldNextUpdate = now - 1;
+            auto update = session.prepareWorldUpdate();
+            session.commitSecurity(update);
+        };
+        if (first) {
+            advance(due);
+            require(state.worldSchedule == expected && state.missionBoard == initial.missionBoard &&
+                        state.news == initial.news && logComputer(state).logs == logComputer(initial).logs,
+                    "Housekeeping ran at deadline equality");
+        }
+        advance(due + (first ? 1 : 2));
+        expected.events[0] = expected.events[1];
+        expected.events[1] = {WorldEventKind::OfferExpiry, due + week + (first ? 0 : 1), expected.nextSequence++};
+        verifyHousekeeping(state, false, first);
+        require(state.worldSchedule == expected && state.randomSeed == rng &&
+                    ids(state) == (first ? std::vector<std::uint32_t>{2, 3, 5} : std::vector<std::uint32_t>{2, 5}),
+                "Paired housekeeping lost a retention effect or successor");
+        session.save(storage, content);
+    }
+    const auto restored = storage.load(profile, content);
+    require(restored && restored->state.worldSchedule == expected && restored->state.randomSeed == rng &&
+                ids(restored->state) == std::vector<std::uint32_t>{2, 5},
+            "Paired housekeeping successors changed on reload");
+    verifyHousekeeping(restored->state, false, false);
+}
+
 void process(const IcuData &data, const fs::path &base, const fs::path &root, std::string name, unsigned stage) {
     const auto content = ContentSet::load(name == "custom" ? std::vector<fs::path>{base,root/name} : std::vector<fs::path>{base}, &data);
     const auto home = root / (name + "-profiles");
@@ -339,6 +401,7 @@ int main(int argc, char **argv) {
         if (argc == 7) process(data, base, root, fs::path(argv[5]).string(), std::stoul(argv[6]));
         else {
             boundaries(data, base, root); joint(data, base, root);
+            pairedHousekeeping(data, base, root);
             process(data, base, root, "default", 0); process(data, base, root, "custom", 0);
         }
         std::cout << "Expiry boundaries, ownership, shared dispatch and persisted phase passed\n";

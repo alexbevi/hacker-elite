@@ -1655,9 +1655,10 @@ and log banks remain unknown. Older expiry providers retain their offer API.
 The default requests 40 days for computer logs and 30 days for news, with
 its first entry protected. It then performs its existing offer pass.
 
-These effects share the same private world update as earlier due work, offers,
-and the successor. Housekeeping draws no RNG and uses the existing save format.
-Existing Logs pages
+These effects share the same private world update as earlier due work. A save
+can retain multiple pending housekeeping events within ordinary queue capacity.
+Each event runs against the current state and schedules a successor from its own
+deadline. The default rule draws no RNG. Existing Logs pages
 preflight replacement rows before the commit. The news archive refreshes from
 the committed list. [Native evidence and checks](../evidence/ordinary-missions.md#type-8-log-and-news-housekeeping).
 

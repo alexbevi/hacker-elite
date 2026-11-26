@@ -422,6 +422,9 @@ and [financial missions](evidence/financial-missions.md).
   the two arithmetic differences in the 15 Linux ledger cases.
   The [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and paired log retention across all five passes.
+  The [two pending callbacks](evidence/session-start-date.md#two-pending-housekeeping-callbacks)
+  verify age-limit equality, one-second-later removal and independent saved
+  successors.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
   matches the counter updates and successor deadlines from all four passes.
   The [tied callback replay](evidence/session-start-date.md#tied-recent-hack-callbacks)

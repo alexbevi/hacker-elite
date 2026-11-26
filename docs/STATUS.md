@@ -179,6 +179,9 @@ and [test-selection policy](TESTING.md).
   opening and later person or agent creation. An empty eligible bank pool can
   create a bank and its first account on the same candidate. New Agents save
   the codes for their own bank accounts.
+  [Housekeeping](content/missions.md#type-8-housekeeping) retains multiple
+  pending expiry events across reload. Each ages offers, news and paired
+  logs and schedules its own successor.
   The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
   updates saved per-computer counters and retains each pending deadline on
   reload. Tied callbacks update the counters in sequence and each schedule a

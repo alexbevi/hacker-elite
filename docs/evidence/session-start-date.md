@@ -2429,6 +2429,31 @@ consumption. This replay compares the housekeeping inputs and effects.
 The [scheduled synthetic checks](ordinary-missions.md#type-8-log-and-news-housekeeping)
 cover expired news rows, expired logs and compaction.
 
+##### Two pending housekeeping callbacks
+
+A windowed macOS 1.6.9 check staged two type-8 deadlines one second apart
+on May 20 in a copy of the seed-123456 save. The save retained both events.
+At equality neither ran. At the second deadline, the first callback kept
+the offer and news rows exactly 30 days old and the paired log exactly
+40 days old. The first offer and news rows survived even though they were
+older. The callback left three offers, three stories and two visible logs
+across 396 computer banks. It compacted the remaining visible and original
+rows together, using the visible dates for retention.
+
+After reopening, the second callback ran one second later and removed the
+three boundary entries. Two offers, two stories and one paired log remained.
+Both successors were seven days from their respective stored deadlines.
+The resulting order and all retained rows survived a final reload. Neither
+callback consumed a draw. Ghidra revisions `1792887617858:aebc3458:3` for
+`/macOS/Uplink` (`0x100145630`, per-computer call `0x1000da5f0`) and
+`1792877132011:0c9fe5fc:3` for `/Linux/uplink.bin.x86`
+(`NotificationEvent::ExpireOldStuff` at `0x0816ca70`) confirm the
+separate reads of the world date and the event's deadline.
+
+The standalone `mission-expiry-contract` checks both dispatches across saved
+boundaries using synthetic entries. Each successor keeps its own insertion
+sequence, and opening preserves the other queued work.
+
 #### Comparing breach checks, deadlines and monthly notices
 
 The macOS type-3 handler at `0x100143de0` visits the computer index,
