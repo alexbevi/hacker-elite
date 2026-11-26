@@ -2993,8 +2993,33 @@ preserves the original bounce in both cases.
 | Visible rows after reopening | 579 | 652 |
 
 The replay matched the source of every type-1, single-space-owner row in
-both reopened banks by computer and physical slot. End-to-end standalone
-generation of the same log banks on these two streams remains open.
+both reopened banks by computer and physical slot.
+
+###### Carrying generated log banks through the first save
+
+A standalone diagnostic at `1c6a656e` ran
+`prepareUnregisteredOpening` with the mounted retail data and a private copy
+of the base pack. It used the recorded raw draws with macOS adapters for
+passwords, names, address formatting, record and bank selection, file
+shuffles and traversal order. The standalone constructors built the
+location indexes and log banks as the world grew. Their insertion order
+matched all 359 seed-7 and 357 seed-123456 locations before the first
+mission attempt.
+
+The replay matched the source, destination and slot at each of the 549
+and 623 constructor writes, including the plot companies. It matched all
+12 and 17 ambient writes through warm-up and the nine opening menu
+sweeps. It supplied the captured menu dates and carried the HUD and map
+draw gaps. New Game returned at draws 92,846 and 91,237. Registration and
+each menu sweep reached its captured draw cursor.
+
+`GameSession::publish` wrote the two first saves at draws 99,610 and
+99,083. Loading each save back through `SessionStorage` preserved the
+standalone world. Across both copies of each reopened log bank, all 1,140
+seed-7 and 1,292 seed-123456 file-access sources matched retail by
+computer, bank and physical slot. This includes the visible replacements
+made during NPC relay cleanup. The comparison covers source fields on
+these two controlled streams.
 
 ###### RNG and queue behavior on retail reopen
 
