@@ -244,8 +244,13 @@ if __name__ == '__main__':
                     return address
                 end}
             """
-            for name, outcome in [('lan-radio-default', None), ('lan-radio-refused', -1), ('lan-radio-invalid', 0)]:
-                sources = [('world.lan', 'lan-factory-v1', factory)]
+            for name, outcome in [('lan-radio-default', None), ('lan-radio-refused', -1), ('lan-radio-invalid', 0),
+                                  ('lan-radio-pursuit', None)]:
+                layout = factory
+                if name == 'lan-radio-pursuit':
+                    layout = layout.replace('true, 64, 5, 9,', 'true, 64, 1000, 9,').replace(
+                        '    return address', '    host.lan_link(address, 2, 6, 3, 13, 1)\n    return address')
+                sources = [('world.lan', 'lan-factory-v1', layout)]
                 if outcome is not None:
                     sources.append(('world.lan-radio', 'lan-radio-v1',
                                     f'return {{select_receiver=function() return {outcome} end}}'))

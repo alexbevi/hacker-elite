@@ -1288,7 +1288,10 @@ from that update. A repeat activation advances the sequence and queues another
 step. When several callbacks become due together on a miss, they finish the
 same signal. The sequence resets after that callback pass. Switching nodes,
 parking the page or disconnecting retires the callbacks. The final step uses
-the frequency at that time.
+the frequency at that time. Desktop dispatches due callbacks before the
+world tick, so pursuit observes the receiver after a successful reply on
+that frame.
+[Radio callback order](../evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
 
 The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,
 behaviors-v1, API 1 and null state_schema.

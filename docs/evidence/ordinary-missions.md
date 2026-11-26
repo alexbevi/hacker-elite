@@ -5092,6 +5092,24 @@ fixture then stages and enters the next wired node through the receiver's
 existing exit. The radio reply leaves all wire discoveries intact.
 The native evidence for the combined sequence is static.
 
+##### Radio reply on a pursuit tick
+
+Linux x86 Ghidra revision `1792877132011:0c9fe5fc:3` shows
+`GciMainLoop` (`0x08176200`) invoking due timers before its idle callback.
+`idle` (`0x08050d10`) calls `App::Update` (`0x0804dad0`), which
+dispatches `Game::Update` (`0x0805ab80`) and its world update.
+`Player::Update` (`0x08165760`) invokes `LanMonitor::Update`
+(`0x081194f0`). The monitor compares its location to the active node
+after the radio callback has entered a matched receiver. A timer at
+exact equality remains pending.
+
+Desktop dispatches its active radio page's timers before preparing the
+world tick. The synthetic `lan-radio-contract` stages the administrator
+at the active transmitter, holds the final radio callback at equality,
+then admits both the reply and the world tick in one frame. The receiver
+becomes active and the following phase survives the next world tick.
+Native evidence for this tie is static.
+
 #### Default radio layouts
 
 `LanGenerator::GetRadioFrequency` `0x08126460` on the same Linux x86

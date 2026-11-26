@@ -107,6 +107,8 @@ and [test-selection policy](TESTING.md).
   The default pursuit checks its timer on admitted world ticks. The monitor
   can start a trace before a same-tick LAN catch. The
   physical trace advances only if pursuit leaves the Player connected.
+  [Due radio replies](evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
+  enter the receiver before pursuit checks the active node.
   Computer activity runs first and can disconnect the Player before either trace update.
   Connected recipient mail runs on either side of the Player's trace according
   to the captured person tree.

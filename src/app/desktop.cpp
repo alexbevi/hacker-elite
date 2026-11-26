@@ -3433,6 +3433,7 @@ void Desktop::update(std::uint32_t now) {
     if (!live())
         return;
     _now = now;
+    if (_service) _service->dispatchLanRadioTimers(now);
     serviceSecurity();
     if (!live()) return;
     _toolbar->update(now, _buttonAnimations);

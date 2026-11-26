@@ -2274,6 +2274,64 @@ void advanceLanRadio(Tour &tour, std::span<const int> delays = lanRadioDelays) {
     for (const auto delay : delays) tour.frame(true, delay + 1);
 }
 
+void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    auto &state = *game.state();
+    const auto quietDeadline = state.date + 86400;
+    for (auto &event : state.worldSchedule->events)
+        event.date = quietDeadline;
+    std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
+    state.loanInterestNext = quietDeadline;
+    Tour t(f, renderer);
+    constexpr unsigned router = 0, hub = 2, transmitter = 3, receiver = 5, main = 6;
+    const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    const auto tick = [&](unsigned elapsed = 1) {
+        state.date = state.worldNextUpdate + 1;
+        t.frame(true, elapsed);
+    };
+
+    t.dial("hud_lanview");
+    t.click("hud_lanview");
+    node(hub);
+    node(main);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == main, "Could not enter the pursuit trigger");
+    state.speed = 1;
+    tick();
+    const auto &pursuit = game.lanPursuit();
+    require(pursuit.phase == LanPursuitPhase::Alert, "Sensitive node did not arm pursuit");
+
+    t.click("hud_lanview");
+    t.click("lan_back");
+    node(transmitter);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == transmitter, "Could not reach the transmitter during pursuit");
+    for (const auto step : {router, hub, transmitter}) {
+        tick(pursuit.delay);
+        require(pursuit.phase == LanPursuitPhase::Following && pursuit.administrator == step,
+                "Administrator did not follow the staged path to the transmitter");
+    }
+
+    state.speed = 0;
+    t.click("lan_radio_up_coarse");
+    t.click("lan_radio_up_fine");
+    t.click("lan_radio_up_fine");
+    t.click("lan_radio_test");
+    advanceLanRadio(t, std::span(lanRadioDelays).first(lanRadioDelays.size() - 1));
+    t.frame(true, lanRadioDelays.back());
+    require(game.currentLanNode()->id == transmitter && pursuit.phase == LanPursuitPhase::Following,
+            "Radio replied at equality or pursuit ran with the world paused");
+
+    state.speed = 1;
+    tick();
+    require(game.currentLanNode()->id == receiver && std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, receiver}) &&
+                pursuit.phase == LanPursuitPhase::Following && pursuit.administrator == transmitter,
+            "World pursuit met the Player before the already-due radio reply");
+    tick();
+    require(state.connected && game.currentLanNode()->id == receiver && pursuit.phase == LanPursuitPhase::Following,
+            "A stale pursuit meeting disconnected the radio receiver");
+}
+
 void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -4051,7 +4109,8 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
-            lanRadioJourney(f, *renderer);
+            if (mode == "lan-radio-pursuit") lanRadioPursuitJourney(f, *renderer);
+            else lanRadioJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-locks")) {

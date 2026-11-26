@@ -141,7 +141,9 @@ and [financial missions](evidence/financial-missions.md).
   place during link discovery.
   The [radio retraction check](evidence/ordinary-missions.md#radio-reply-after-path-retraction)
   follows a pending reply across Back and a newly staged path to the next
-  wired hop.
+  wired hop. The [radio reply and pursuit check](evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
+  verifies that a due reply enters the receiver before the administrator
+  checks for a meeting in the same frame.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. A [branch-by-branch comparison](evidence/session-start-date.md#routing-effects-of-each-radio-branch)

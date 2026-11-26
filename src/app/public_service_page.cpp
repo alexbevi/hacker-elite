@@ -1579,6 +1579,17 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     }
     return s.buttons.event(s.renderer,event);
 }
+void PublicServicePage::dispatchLanRadioTimers(std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.lan || !s.live()) return;
+    s.now = now;
+    try {
+        s.updateRadio();
+    } catch (...) {
+        s.failed = true;
+        s.error = "Public service presentation failed";
+    }
+}
 void PublicServicePage::update(std::uint32_t now) {
     auto &s=*_state;s.now=now;if(!s.live())return;
     try {
@@ -1594,7 +1605,6 @@ void PublicServicePage::update(std::uint32_t now) {
         }
         s.refreshLan();
         s.updateLanPreview();
-        s.updateRadio();
         if (auto *page = s.nodeStatusPage(); page && !s.lan->parked && page->reveal && page->reveal->active()) {
             page->reveal->update(now);
             s.updateStatusBody(*page);
