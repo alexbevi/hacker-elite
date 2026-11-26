@@ -82,11 +82,8 @@ Json banks(const SessionState &state) {
 }
 void vectors(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
     Json output=Json::array();
-    for(const auto skill:{-4,-3,-2,0,1,2,3,4,5,9,16})for(const auto seed:{1u,12345u,0x923abcu})for(bool background:{false,true})for(const auto speed:{-1,10}) {
-        phase="vector-"+std::to_string(skill)+"-"+std::to_string(seed)+(background?"-copy":"-fallback")+"-"+std::to_string(speed);
-        auto state=fixture(content,2,background);state.findPerson(investigator)->ratings.uplink=skill;state.randomSeed=seed;
-        if (skill < 0) state.findPerson(investigator)->agent.reset();
-        std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security.speed=speed;
+    const auto record = [&](const SessionState &state, bool background) {
+        const auto skill = *state.findPerson(investigator)->ratings.uplink;
         const auto before=hash(state,content);auto result=prepareNpcConnection(content,state,investigator,Test::npcTraceTarget,worldSource(reader));
         require(hash(state,content)==before,"Connection preparation changed its source");
         const auto &person=*result.state.findPerson(investigator);
@@ -96,7 +93,7 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
         for(const auto &computer:state.companyWorld->computers)computers.push_back({{"name",computer.name},{"address",computer.address},
             {"company",computer.company},{"type",computer.security.type},{"speed",computer.security.speed},{"running",computer.running},{"targetable",*state.findHost(computer.address)->targetable}});
         for(const auto &host:state.hosts)locations.push_back(host.address);
-        output.push_back({{"input",{{"skill",skill},{"seed",seed},{"date",state.date},{"owner",person.name},{"local",person.localHost},
+        output.push_back({{"input",{{"skill",skill},{"seed",state.randomSeed},{"date",state.date},{"owner",person.name},{"local",person.localHost},
             {"target",Test::npcTraceTarget},{"computers",computers},{"locations",locations},{"banks",banks(state)}}},
             {"actual",{{"seed",result.state.randomSeed},{"route",result.observation.route},{"cleanup",result.observation.cleanupHop},{"banks",banks(result.state)}}}});
         if(!background) {
@@ -104,6 +101,28 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
             const auto traced=rule.trace(*result.state.companyWorld,route[route.size()-2],route.back(),state.date,16);
             require(traced.stop==LogTraceStop::Origin&&traced.endpoint==person.localHost,"Original evidence did not recover the edited NPC bounce chain");
         }
+    };
+    for(const auto skill:{-4,-3,-2,0,1,2,3,4,5,9,16})for(const auto seed:{1u,12345u,0x923abcu})for(bool background:{false,true})for(const auto speed:{-1,10}) {
+        phase="vector-"+std::to_string(skill)+"-"+std::to_string(seed)+(background?"-copy":"-fallback")+"-"+std::to_string(speed);
+        auto state=fixture(content,2,background);state.findPerson(investigator)->ratings.uplink=skill;state.randomSeed=seed;
+        if (skill < 0) state.findPerson(investigator)->agent.reset();
+        std::ranges::find(state.companyWorld->computers,Test::npcTraceTarget,&SessionComputer::address)->security.speed=speed;
+        record(state, background);
+    }
+    for (bool running : {true, false}) for (const auto seed : {1u, 12345u, 0x923abcu}) {
+        phase = "same-name-relays";
+        auto state = fixture(content);
+        state.findPerson(investigator)->ratings.uplink = 9;
+        state.randomSeed = seed;
+        auto &computers = state.companyWorld->computers;
+        auto first = std::ranges::find(computers, "relay-0", &SessionComputer::address);
+        first->running = running;
+        for (const auto address : {"relay-2", "relay-4", "relay-6"}) {
+            auto duplicate = std::ranges::find(computers, address, &SessionComputer::address);
+            duplicate->name = first->name;
+            duplicate->running = !running;
+        }
+        record(state, false);
     }
     std::ofstream(root/"connection-vectors.json")<<output;
 }

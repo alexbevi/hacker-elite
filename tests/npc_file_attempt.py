@@ -64,7 +64,11 @@ def model(value):
     bound = abs(skill) // 3
     draw = random_number(-bound if skill < 0 else bound)
     route = [state['local']]
-    eligible = [c['address'] for c in preorder(state['computers'], lambda c: c['name'])
+    first_by_name = {}
+    for computer in state['computers']:
+        first_by_name.setdefault(computer['name'], computer)
+    candidates = (first_by_name[c['name']] for c in preorder(state['computers'], lambda c: c['name']))
+    eligible = [c['address'] for c in candidates
                 if c['type'] & 14 and c['running'] and c['targetable'] and c['company'] != 'Government']
     for _ in range(draw + 2):
         while True:
@@ -213,7 +217,7 @@ if __name__ == '__main__':
             outputs.append(result.stdout)
         assert outputs[0] == outputs[1], outputs
         vectors = json.loads((root / 'connection-vectors.json').read_text())
-        assert len(vectors) == 132
+        assert len(vectors) == 138
         for index, vector in enumerate(vectors):
             expected = model(vector['input'])
             assert vector['actual'] == expected, (index, vector['input']['skill'], vector['actual'], expected)

@@ -883,8 +883,12 @@ All indices below are zero-based. Raw strings remain private gameplay inputs.
 | file_access_text() | Existing English org.hackerelite.base:access-log.file-access recipe through selected catalog authority. |
 
 The default reconstructs native name-tree preorder from captured computer order.
-Each relay draw filters type mask 14, running/targetable computers and raw owner
-Government, retaining rejection draws for duplicate/current-target locations.
+Equal names go to the left. Each occurrence resolves to the first computer
+with that name before the type-mask, running, targetability and owner checks.
+Repeated names can give one eligible address several slots. If the first
+match is ineligible, none of its occurrences enter the pool. Relay draws use
+type mask 14 and exclude Government. The route still consumes rejected draws
+for addresses already on the route or equal to the target.
 An empty pool selects a native eligible company in tree order and composes the
 existing Internal Services factory. Added computers affect subsequent draws.
 The route rule divides rank by three, truncates toward zero and uses the result

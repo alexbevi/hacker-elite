@@ -5,7 +5,11 @@ local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=
 local function preorder(count, compare)
     local ordered, rank, root = {}, {}, nil
     for i=0,count-1 do ordered[i+1]=i end
-    table.sort(ordered,function(a,b)return compare(a,b)<0 end)
+    table.sort(ordered, function(a, b)
+        local order = compare(a, b)
+        -- Later equal keys belong to the left of the earlier keys.
+        return order < 0 or (order == 0 and a > b)
+    end)
     for position,i in ipairs(ordered) do rank[i]=position end
     for i=0,count-1 do
         local node={index=i}
@@ -38,10 +42,14 @@ local function random_computer()
     if cached_count~=host.computer_count() then
         eligible={}
         cached_count=host.computer_count()
-        for _,i in ipairs(preorder(cached_count,host.computer_compare)) do
-            if (host.computer_type(i)&14)~=0 and host.computer_running(i) and
-                host.computer_targetable(i) and host.computer_text(i,"company")~="Government" then
-                eligible[#eligible+1]=i
+        local first_by_name = {}
+        for _, i in ipairs(preorder(cached_count, host.computer_compare)) do
+            local name = host.computer_text(i, "name")
+            local target = first_by_name[name] or i
+            first_by_name[name] = target
+            if (host.computer_type(target) & 14) ~= 0 and host.computer_running(target) and
+                host.computer_targetable(target) and host.computer_text(target, "company") ~= "Government" then
+                eligible[#eligible + 1] = target
             end
         end
     end

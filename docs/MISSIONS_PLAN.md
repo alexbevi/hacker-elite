@@ -446,6 +446,9 @@ and [financial missions](evidence/financial-missions.md).
   The clean offline check verifies both destruction report types and the
   saved restart without changing the file bank, logs, records or devices.
   [Offline destruction reports](evidence/ordinary-missions.md#offline-destruction-reports-after-reopening)
+  NPC relay selection now resolves repeated computer names through the
+  first match before checking eligibility.
+  [Relay selection with repeated names](evidence/npc-trace-publication.md#relay-selection-with-repeated-computer-names)
   Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).

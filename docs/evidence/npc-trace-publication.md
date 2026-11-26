@@ -148,7 +148,7 @@ Runtime v254 records the new commands/non-Player connect binding; base remains
 captured ALL-deletion categories.
 
 [Independent vectors and live checks](../../tests/npc_file_attempt.py) compare
-132 tree/RNG/route and visible/original evidence vectors, including quiet/traced
+138 tree/RNG/route and visible/original evidence vectors, including quiet/traced
 destinations, low ranks, copy/fallback cleanup and later recovery. Full
 512-computer/location and 4096-slot cleanup checks retain the same budgets.
 Saved recurring default/custom
@@ -156,6 +156,22 @@ checks use the existing file-server page, separate-process restarts and catalog-
 selection. The retained-head [trace regression](../../tests/npc_mission_attempt.py)
 also verifies that caught record publication follows actual effects, independently
 of the custom head-consumption result.
+
+### Relay selection with repeated computer names
+
+Linux x86 `Agent::EstablishConnection` at `0x080ffab0` calls
+`GetRandomComputer(14)` at `0x0815a0d0` for each relay draw. The
+name-index walk at `0x08162840` produces one key per occupied tree node.
+Insertion at `0x08172aa0` sends equal keys left. The selector looks up
+each key through `World::GetComputer` at `0x081706a0`, whose search at
+`0x08170220` stops on equality. Eligibility therefore uses the first
+matching computer's state for every occurrence, and the accepted route
+uses its address. Rechecked in Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The NPC connection vectors cover both a running first match with offline
+duplicates and an offline first match with running duplicates. They
+compare the selected route, RNG and both log copies against a separate
+name-tree model. These cases use synthetic worlds and static native evidence.
 
 ### Low-rank route selection
 
