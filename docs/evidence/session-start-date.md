@@ -2942,9 +2942,41 @@ The current standalone replay projected those results into its own
 traversal order on the two matched saves. It verified all seven paired
 log appends, both successful file placements and the refused insertion,
 including unchanged capacities. The resulting banks survived the
-standalone record round trip. This covers the four object trees in
-the recorded openings. Connected Player work, populated recipient
-inboxes and later campaign effects need their own active-world checks.
+standalone record round trip. The connected recipient check below follows
+the same person sweep with active mail and a trace. Other active-world
+effects remain open.
+
+###### Recipient inboxes around a live trace hop
+
+In Linux x86 revision `1792877132011:0c9fe5fc:3`, `World::Update`
+(`0x081702f0`) calls the person tree sweep before the scheduler.
+`Person::Update` (`0x08163a20`) skips the Player inbox and processes one head
+per other recipient. `Player::Update` (`0x08165760`) then runs the monitors
+and trace at the Player's position in that tree. The macOS counterparts
+are `0x10014be20`, `0x10013d690` and `0x10013ec30`, revision
+`1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 probe queued two synthetic non-Player messages
+for a recipient before the Player and two for one after the Player in
+the seed-7 person tree. Both queues survived reopening. The debugger
+dialled through a relay, started the trace and staged its deadline at
+the world-update deadline. One call at equality left both inboxes and
+the cursor unchanged. With the world clock one second later, the native
+update observed these values at callback entry:
+
+| Callback entry | Trace cursor | Earlier inbox | Later inbox |
+| --- | ---: | ---: | ---: |
+| Earlier recipient | 0 | 2 | 2 |
+| Player | 0 | 1 | 2 |
+| Later recipient | 1 | 1 | 2 |
+| Scheduler | 1 | 1 | 1 |
+
+The Player inbox was unchanged. The trace moved one hop and set a new
+deadline. Each remaining inbox row survived another save and reopen.
+The debugger supplied the clock and entered `World::Update` directly.
+`incoming-mail-contract` checks the matching order in the standalone
+world update using selected callbacks that draw on either side of the
+trace. It also checks rollback when the later callback fails.
 
 ###### Reopened bank histories after the two-pass replay
 

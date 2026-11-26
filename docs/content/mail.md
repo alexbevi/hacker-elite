@@ -463,6 +463,7 @@ world. The sweep skips the Player's inbox. Pending mail without a captured
 actor follows in raw mailbox-key order. Per-recipient head, mission scan and
 removal order retain the recovered behavior.
 [Delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery)
+· [Connected recipient sweep](../evidence/session-start-date.md#recipient-inboxes-around-a-live-trace-hop)
 
 Process receives recipient, bounce, abandon or gateway-escape and a copied/bounded C++ snapshot:
 

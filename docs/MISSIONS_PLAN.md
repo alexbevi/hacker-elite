@@ -541,7 +541,10 @@ and [financial missions](evidence/financial-missions.md).
   resolves every callback target in the four trees of both reopened
   first saves. Only the computer pass consumes RNG on those idle
   worlds. The matched standalone replay verifies its file and log
-  effects. The [paired shutdown check](evidence/ordinary-missions.md#two-timed-shutdowns-in-one-computer-sweep)
+  effects. The [connected recipient check](evidence/session-start-date.md#recipient-inboxes-around-a-live-trace-hop)
+  verifies both inbox visits around a due Player trace hop and retains
+  their remaining heads across reload.
+  The [paired shutdown check](evidence/ordinary-missions.md#two-timed-shutdowns-in-one-computer-sweep)
   verifies that the second computer's target selection excludes the
   first after it stops in the same pass. The [transmission fallback check](evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
   verifies the effect of an older same-name computer on births and the
