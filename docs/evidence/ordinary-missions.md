@@ -3923,6 +3923,40 @@ records with their supplied IDs at `+0x20` and `+0x24`. The Connect
 callback (`0x1000314b0`) applies the same staged-path and entry-ID checks
 to every kind. An entry ID of -1 skips screen dispatch. The fixture supplies both page assignments.
 
+##### Resolution of saved LAN page IDs
+
+The Linux x86 `Computer::Save` and `Computer::Load` at `0x0810a340` and
+`0x0810a570` serialize the sparse screen array at `Computer+0xe0`.
+`LanComputerSystem::Save` at `0x08118410` writes the node's entry ID
+separately. `ConnectClick` at `0x08076590` sets the active node and
+trims the path before checking the entry ID. For an assigned ID,
+`RemoteInterface::RunScreen` at `0x080ae120` resolves the connected
+computer and retires the old page before looking up its requested slot
+through `Computer::GetComputerScreen` (`0x0810a990`). The page type
+selects the controller. An empty or invalid slot takes the fatal
+invalid-screen branch. Entry −1 skips the dispatcher and preserves the
+previous page. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The macOS 1.6.9 dispatcher at `0x10006c720` follows the same order.
+Its screen lookup at `0x1000d9ee0` checks the sparse slot, and the
+missing-slot branch at `0x10029a9c0` prints the invalid-screen diagnostic
+and traps. These failure paths were inspected statically.
+
+A windowed retail process reopened private copies of the two opening
+saves and resolved the node references against each owning computer's
+screen array. It read the page type through the same virtual getter as
+the dispatcher and classified Generic subtype 6 as Files.
+
+| Opening seed | LANs | Node entry references | Node note references | Files pages in the screen arrays |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 42 | 518 | 391 | 42 |
+| 123456 | 42 | 505 | 380 | 42 |
+
+All 1,794 entry and note references resolved, and none pointed to the
+84 Files pages. The captured arrays establish that a Files page can be
+present without a node binding. A retail kind-7 entry, its permissions
+and its return page still require an unstaged source.
+
 ##### macOS File Server dispatch on a staged kind-7 node
 
 On the same windowed macOS build, a private registration checkpoint

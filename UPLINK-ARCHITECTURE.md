@@ -291,7 +291,9 @@ map the authored node, password-to-Logs route and pursuit trigger.
 records the kind-7 table entry and
 [stock creation and load paths](docs/evidence/ordinary-missions.md#stock-creation-and-profile-loading).
 Stock generation omits the kind. The saved record can supply it with
-its entry and note pages. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
+its entry and note pages. [Saved page resolution](docs/evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
+maps dispatch to the owning computer's screen array and the invalid-slot
+failure. The [windowed control check](docs/evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
 follows the staged node's assigned page through drawing, a file access and
 its configured return. [Creating the page](docs/evidence/file-servers.md#file-server-entry-from-a-menu)
 writes one paired entry on the physical server. The [row callback](docs/evidence/file-servers.md#file-row-access)

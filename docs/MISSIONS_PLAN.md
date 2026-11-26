@@ -93,8 +93,10 @@ and [financial missions](evidence/financial-missions.md).
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files, computer Logs or LAN authentication view visible after
   revoking its authority. Scheduled world updates continue.
-  The assigned-page path needs an unstaged capture to establish the entry,
-  permissions and return for its owning pages.
+  The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
+  resolved all 1,794 saved entry and note references to page types other
+  than Files. The assigned-page path needs an unstaged capture to establish
+  the entry, permissions and return for its owning pages.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
