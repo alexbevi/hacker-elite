@@ -3386,6 +3386,38 @@ server had the same minimum hop count. This comparison covers fixed
 access states on the two saved openings. Discovery order, radio hops,
 pursuit and changes to a path already in progress were outside the model.
 
+###### Probe discovery in the saved opening LANs
+
+Linux `LanProbe::Tick` at `0x080c9910` checks accessibility before
+testing incident links. The conversion at `0x080c9ca7` truncates work
+scaled to 1,024. A link at or below the resulting threshold is processed.
+An insufficient version proposes visibility 1 from the first endpoint or
+2 from the second. `LanComputerLink::IncreaseVisibility` at `0x08117c60`
+retains the greater value. A full reveal sets the link to 3 and promotes a
+hidden neighbor to visibility 1. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+All 966 link slots match the standalone replays on initial visibility,
+threshold and difficulty. The first work unit that reaches each stored
+threshold agrees with the integer calculation used by the base Probe rule.
+The discovery model repeatedly completes Probe work at each visible node,
+in ascending and descending slot order, until visibility stops changing.
+It checks Probe versions 1–3, each router and modem entry, and every lock
+subset and named spoof option, including no spoof. The active node stays
+at the entry during probing. The final traversal check uses identified
+nodes and fully discovered wired links.
+
+| Opening seed | Cases | Node visibility or reachable sets differ | Fully discovered edge sets differ | Link visibility slots differ |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 15,030 | 0 | 696 | 72 |
+| 123456 | 18,624 | 0 | 216 | 48 |
+
+Every differing visibility slot has different saved endpoints. The retail
+link reaches visibility 3 while the corresponding standalone slot stays
+hidden. The model holds guards and spoof fixed and omits radio and other
+discovery tools. `lan-probe-task-contract` separately drives the selected
+rule, including both partial masks and parallel links. `lan-main-server-guard-contract`
+checks the locked-node gate. [Probe contract](../content/tasks.md#lan-probe)
+
 ###### Router and modem reach with radio jumps
 
 `RadioTransmitterScreenInterface::Connect` at `0x080aa870` reads receiver

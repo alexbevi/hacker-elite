@@ -68,7 +68,9 @@ and [financial missions](evidence/financial-missions.md).
   and interior link offsets still differ. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
-  cases. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
+  cases. The [Probe discovery comparison](evidence/session-start-date.md#probe-discovery-in-the-saved-opening-lans)
+  matches node visibility and reachable sets and finds 912 cases with
+  different discovered edges. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
   preserves reachable nodes. The shortest standalone route to a main server
   is one or two hops longer in 68 cases. The [terminal clue comparison](evidence/session-start-date.md#radio-reach-using-terminal-clues)
   verifies all 31 saved frequencies and matches reach when tuning depends on
