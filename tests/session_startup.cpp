@@ -4654,6 +4654,102 @@ void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Rea
     }
 }
 
+void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
+                                 const SessionState &firstSave) {
+    auto fixture = firstSave;
+    isolateComputerActivity(fixture);
+    fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    fixture.setCampaignProgramVersion("revelation", 3.0f);
+    fixture.setCampaignProgramVersion("faith", 1.0f);
+    const auto launchDate = fixture.date;
+    const auto firstGrant = fixture.mail->nextMessageId;
+    fixture.worldSchedule->insertPlotScene(launchDate - 1, {5, 2});
+
+    const auto storage = saveCampaignBranch(content, std::move(fixture), "generated-arc-ending-tie");
+    auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    auto &live = *game.state();
+    const auto tick = [&](std::uint32_t date) {
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+
+    tick(launchDate);
+    const auto defeat = campaignEvent(live, {5, 6});
+    require(defeat.date == launchDate + 900 &&
+                std::ranges::count(live.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
+            "The ARC launch did not issue GrandTour and its defeat deadline");
+    const auto payload = std::ranges::find_if(live.messages, [&](const auto &message) {
+        return message.id >= firstGrant && message.attachment &&
+               message.attachment->title == "Revelation" && message.attachment->version == 3.0f;
+    });
+    require(payload != live.messages.end(), "The ARC launch did not issue the Revelation executable");
+    const auto program = *payload->attachment;
+
+    // Dispatch the two earlier outbreaks before staging the nineteenth and twentieth hosts.
+    require(campaignEvent(live, {5, 5}).date == launchDate + 300, "The ARC launch lost its first outbreak");
+    tick(launchDate + 301);
+    require(campaignEvent(live, {5, 5}).date == launchDate + 601, "The first outbreak lost its successor");
+    tick(launchDate + 602);
+    const auto nextOutbreak = campaignEvent(live, {5, 5});
+    require(nextOutbreak.date == launchDate + 902 && campaignEvent(live, {5, 6}) == defeat &&
+                (!live.plotInfections || live.plotInfections->empty()),
+            "Earlier outbreaks changed the independent defeat deadline or infected a host");
+
+    live.date = defeat.date - 10;
+    auto &tracked = live.plotInfections.emplace();
+    std::string target;
+    for (auto &computer : live.companyWorld->computers) {
+        if (!computer.running || computer.security.type != 2 || computer.revelationVersion != 0.0f)
+            continue;
+        if (tracked.size() == 19) {
+            target = computer.address;
+            break;
+        }
+        computer.revelationVersion = program.version;
+        computer.revelationDate = live.date;
+        tracked.push_back(computer.address);
+    }
+    require(!target.empty(), "The tie fixture needs 19 tracked hosts and one clean target");
+    const auto result = runPlotProgram(content, live, target, program, {PlotTrace::Idle});
+    const auto victory = campaignEvent(live, {5, 7});
+    require(result.ran && result.launchAttempted && tracked.size() == 20 && tracked.back() == target &&
+                revelationReleased(content, live) && victory.date == defeat.date && victory.sequence > defeat.sequence,
+            "The issued program did not add the twentieth host and queue victory behind the tied defeat");
+
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(live), "The generated tie or infection changed on reopen");
+    game.publish(reopened, content);
+    auto &world = *game.state();
+    auto expectedQueue = *world.worldSchedule;
+    world.date = defeat.date;
+    world.worldNextUpdate = world.date - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(!world.obituary && world.worldSchedule == expectedQueue, "An ending ran at deadline equality");
+
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    const auto balance = world.account.balance;
+    const auto awards = world.progress->legacySpecialMask();
+    auto ending = game.prepareWorldUpdate();
+    (void)game.completeTerminal(ending, storage, content);
+    (void)expectedQueue.detachDue(world.date);
+    require(world.obituary && world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
+                world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
+                world.obituary->specialMissions == (awards | 1 << 9) && world.account.balance == balance + 50000 &&
+                std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
+                world.worldSchedule == expectedQueue && campaignEvent(world, {5, 5}) == nextOutbreak,
+            "The tied endings lost the final victory, single award or remaining outbreak");
+    const auto saved = storage.load(world.profile, content);
+    require(saved && saved->state.sameWorld(world), "The generated tie's terminal report changed on reopen");
+}
+
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,
                                       const SessionState &firstSave) {
     const CompanyWorldSource source{[&] { return loadSessionMask(reader, firstSave.profile.gateway.defcon); },
@@ -6894,6 +6990,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
             verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
+            verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());

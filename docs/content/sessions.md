@@ -1321,11 +1321,15 @@ When the release flag is already set, the base ARC deadline uses the
 GrandTour caption. If scene 7 is still pending, the saved report keeps
 the deadline reason and the assignment remains active. If both scenes
 run in one batch, the last scene sets the reason and scene 7 still
-settles GrandTour and records victory. Other selected endings use their
-authored captions. The caption starts when the presentation clock's
-whole-second reading advances by more than four. The reveal duration
-uses 50 ms per byte and keeps UTF-8 characters intact. Return appears
-after a second strict four-second gate measured from reveal start,
+settles GrandTour and records victory. A twentieth tracked infection
+ten seconds before the ARC deadline produces a tie with defeat first.
+[Generated ending tie](../evidence/ordinary-missions.md#tied-endings-from-launch-and-infection)
+
+Other selected endings use their authored captions. The caption starts
+when the presentation clock's whole-second reading advances by more than
+four. The reveal duration uses 50 ms per byte and keeps UTF-8 characters
+intact. Return appears after a second strict four-second gate measured
+from reveal start,
 regardless of reveal completion. Return opens Login. Reopening the
 terminal save opens its [frozen report](#saved-obituary-presentation).
 Scene failure, presentation failure or a rejected save keep the live

@@ -196,6 +196,9 @@ share one stop flag and settle the first assignment once.
 can schedule a containment report for each cleared outbreak while completion bit 4 is clear.
 [Campaign endings](docs/evidence/ordinary-missions.md#campaign-endings)
 map explicit game-over calls and timed presentation to the checked terminal save.
+The [generated ending tie](docs/evidence/ordinary-missions.md#tied-endings-from-launch-and-infection)
+preserves the defeat-then-victory order when the ARC launch and the
+twentieth infection schedule the same deadline.
 [Campaign victory and winning codes](docs/evidence/ordinary-missions.md#campaign-victory)
 maps the saved result and optional code independently of terminal state.
 [Campaign recovery reward](docs/evidence/ordinary-missions.md#campaign-recovery-reward)

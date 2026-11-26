@@ -7903,9 +7903,34 @@ prioritizes the release flag over the deadline flag.
 The [standalone ending fixture](../../tests/seizure_ending.cpp) stages
 both orders through Frontend. It checks the saved reason, single
 payment, frozen phase, victory record, consumed events, assignment
-retirement and victory caption. The probe stages the deadline collision
-and leaves natural routes to that collision unverified.
+retirement and victory caption.
 [Selected endings](../content/sessions.md#selected-campaign-endings)
+
+##### Tied endings from launch and infection
+
+In Ghidra, the ARC branch of scene 2 queues defeat 15 game minutes
+after launch on Linux (`0x0814d700`) and macOS (`0x1001217e0`).
+The twentieth tracked infection calls the release routine, which queues
+victory ten seconds later (Linux `0x081451b0` and `0x081450b0`,
+macOS `0x100125ed0` and `0x100129da0`). Revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 run used a copied profile with Revelation 3.0 and
+Faith 1.0. The debugger set the clock and dispatched the ARC launch at
+12:00:00. The two recurring outbreak callbacks ran at 12:05:01 and
+12:10:02, and the next remained due at 12:15:02. At 12:14:50 the probe
+staged 19 tracked hosts and invoked the native infection function
+(`0x100125d50`) on one clean host. The launch and the infection generated
+the two 12:15:00 deadlines in defeat-then-victory order.
+
+The pending save reopened with both deadlines in order. At 12:15:00
+neither fired. At 12:15:01 both ran, the outbreak callback remained
+pending, and GrandTour paid 50,000 credits once. The terminal save
+reopened with the Revelation victory reason, the ARC win marker and
+speed 0. The standalone `campaign-startup-contract` runs the issued
+executable through the plot program entry and checks the deadlines,
+persistent queue order, settlement and frozen ending. The manually queued
+check above covers the reverse insertion order.
 
 #### Paired ARC launches
 
