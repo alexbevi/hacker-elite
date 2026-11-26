@@ -947,7 +947,8 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             if (targets.size() == 3) break;
         }
     require(targets.size() == 3, "The launch fixture lacks three clean seeding targets");
-    for (const auto version : {1.0f, 2.5f}) {
+    for (const auto [version, capacity] : {std::pair{1.0f, 0}, std::pair{2.5f, 0},
+                                           std::pair{3.0f, 2}, std::pair{3.0f, 3}, std::pair{3.0f, 6}}) {
         auto candidate = world;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
         candidate.setCampaignProgramVersion("faith", 2.0f);
@@ -958,8 +959,15 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         const auto eligible = immediate ? std::span(targets) : std::span(targets).first(1);
         for (auto &host : candidate.hosts) host.targetable = std::ranges::find(eligible, host.address) != eligible.end();
         auto delivery = std::ranges::find(candidate.hosts, server, &SessionHost::address);
-        const auto prior = delivery->files->insert({"Earlier upload", 1, 1});
-        require(prior.has_value(), "Could not stage a File Server to format");
+        if (capacity) delivery->files = FileBank(capacity);
+        require(delivery->files->insert({"Earlier upload", 1, 1}).has_value(), "Could not stage a File Server to format");
+        auto expectedPrograms = *delivery->files;
+        expectedPrograms.format();
+        if (!capacity || capacity >= 3)
+            require(expectedPrograms.insert(tracker, 0).has_value(), "Could not stage the expected CounterAttack tracker");
+        if (!capacity || capacity >= 6)
+            require(expectedPrograms.insert({"Faith", 2, 3, 0, 0, 2.0f, 10}, 3).has_value(),
+                    "Could not stage the expected CounterAttack payload");
         std::ranges::find(candidate.companyWorld->computers, server, &SessionComputer::address)->running = false;
         const auto [queue, effects] = run(candidate);
         SessionRandom draws(world.randomSeed);
@@ -974,9 +982,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     mission.details.arguments == MessageArguments{{"address", server}, {"login", login},
                         {"password", "faithinchaos"}, {"contact", mission.contact}} &&
                     effects.playerGrants && account && account->field("Security") && *account->field("Security") == "3" &&
-                    !candidate.findComputer(server)->running && programs.formatted() && !programs.find(*prior) &&
-                    programs.atMemory(0) && programs.atMemory(0)->data == tracker && programs.atMemory(3) &&
-                    programs.atMemory(3)->data == FileData{"Faith", 2, 3, 0, 0, 2.0f, 10} && candidate.speed == 1,
+                    !candidate.findComputer(server)->running && programs == expectedPrograms && candidate.speed == 1,
                 "CounterAttack lost its formatted server, equipment, login or assignment");
         for (const auto &address : eligible) {
             const auto *site = candidate.findComputer(address);
@@ -1004,6 +1010,14 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                     candidate.randomSeed == draws.state() && deadlines(queue, world.date + delay, sequence, 5) &&
                     deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
                 "CounterAttack changed seeding attempts, news, draws or independent deadlines");
+
+        if (capacity) {
+            candidate.worldSchedule = queue;
+            auto saved = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+            selectPlotSceneDispatch(content, *saved.worldSchedule);
+            require(saved.sameWorld(candidate), "The capacity-limited CounterAttack grant or bank changed on reopen");
+            continue;
+        }
 
         if (!immediate) {
             for (const bool repeatLogin : {false, true}) {

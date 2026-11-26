@@ -7381,6 +7381,30 @@ The [standalone console check](../../tests/console_page.cpp) covers the
 same staged launch and saved continuation. Its two notices use the
 existing shared compatibility catalog entry.
 
+##### CounterAttack with an undersized delivery bank
+
+The Linux x86 `GenerateMission_CounterAttack` at `0x08147850` calls
+`DataBank::Format` at `0x08112ca0`, then calls `DataBank::PutData` at
+`0x08112540` for Tracker and Faith in that order. It ignores both placement
+results and continues to create the RecordBank account and mission. The
+Ghidra revision was `1792877132011:0c9fe5fc:3`.
+
+A debugger-staged, windowed macOS 1.6.9 probe reopened three saved Act 5
+scene 2 events with Revelation 3.0, Faith 2.0 and an offline Arunmor File
+Server. Each bank contained a marker file. The scheduler held at the saved
+deadline and dispatched one second later. Formatting removed the marker in
+each case and preserved capacity and offline state. The 2 Gq bank received
+no program, the 3 Gq bank received Tracker 1.0 at 0, and the 6 Gq bank also
+received Faith 2.0 at 3.
+
+All three dispatches created the login and the 50,000-credit assignment
+with its File Server access code. They used seven RNG draws and produced
+identical tracked infections. They scheduled scene 5 in 120 seconds and
+scene 6 in 600 seconds and preserved the unrelated events. The formatted
+bank, offline state, login, assignment, infections and deadlines survived
+reload. The [campaign startup check](../../tests/session_startup.cpp)
+covers the corresponding placement, grant and save round trips.
+
 #### Paired Arunmor launches
 
 The Linux scene at `0x0814d700` calls the CounterAttack factory
