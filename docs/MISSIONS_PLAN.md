@@ -348,8 +348,10 @@ and [financial missions](evidence/financial-missions.md).
   The generated investigation survives later board scans, and the
   pending attempt resumes after a save round trip.
   The [tied attempt check](evidence/npc-trace-publication.md#tied-attempts-for-one-agent)
-  reopens three due events for one investigator and checks current-head
-  dispatch, empty-queue consumption and whole-update rollback. The uptake
+  reopens three events for one Agent and checks deadline equality,
+  current-head dispatch, and empty-queue consumption. Windowed retail
+  preserves the shutdown and paired logs on reload. The standalone
+  investigation case also verifies whole-update rollback. The uptake
   journey verifies that a negative rank excludes a bystander from a new
   assignment while an inactive investigator's saved attempt still runs.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)

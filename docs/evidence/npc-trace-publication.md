@@ -79,7 +79,19 @@ the second processes the investigation, and the third finds an empty
 queue. The test checks insertion order, one breach-counter increment and
 unchanged RNG. In the replacement case the investigation fails in the
 legal phase. The world and all three events remain as they were before
-the update. This is a synthetic saved case with static native evidence.
+the update.
+
+A windowed macOS run used `/macOS/Uplink`, Ghidra revision
+`1792887617858:aebc3458:3`. The debugger staged a named-file deletion
+and a shutdown for one Agent with status 1, saved three events at the
+same deadline, and reopened the save. Calling `EventScheduler::UpdateProcessEvents`
+at `0x1001427f0` at equality left both assignments, all pending events,
+and the running target intact. One second later, `AttemptMissionEvent::Run`
+at `0x100140900` and `Agent::AttemptMission` at `0x1000d0cc0` consumed
+both heads and the third event found an empty queue. The target stopped
+and each of its two log copies gained one connection and one disconnect,
+both with zero suspicion. Reopening again preserved the shutdown, paired
+logs, empty assignment queue, Agent status, and unrelated scheduled events.
 
 The uptake journey also loads a cohort with one negative-rank bystander,
 assigns the offer to the eligible investigator, and saves that investigator
