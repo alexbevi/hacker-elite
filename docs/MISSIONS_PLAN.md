@@ -54,6 +54,10 @@ and [financial missions](evidence/financial-missions.md).
   checks that the last queued claim leaves the award and deadline intact.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
+  [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
+  identifies attachment and coordinate differences and 23 LANs with
+  different adjacency. In the static guard comparison, 11 differences
+  affect access to radio transmitters. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
   release on Linux and Windows, Humble i386 Mac, Linux patches 1.31,

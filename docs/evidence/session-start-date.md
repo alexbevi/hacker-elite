@@ -3181,6 +3181,46 @@ matched their resolved physical LAN address and node ID.
 The [modem dial-up check](ordinary-missions.md#lan-modem-dial-up)
 covers entry through those bindings separately.
 
+###### Comparing saved LAN graphs and guarded reach
+
+Linux x86 `LanComputer::Save` at `0x08118930` writes the sparse node
+and link arrays. `LanComputerSystem::Save` at `0x08118410` retains
+coordinates, discovery parameters, page IDs, guard slots and subnet
+entries. `LanComputerLink::Save` at `0x08117dc0` retains ordered
+endpoints, visibility, probe parameters and attachment offsets.
+Ghidra revision `1792877132011:0c9fe5fc:3`. The corresponding macOS
+1.6.9 serializers are `0x1000e7730`, `0x1000e7b00` and
+`0x1000e7dc0`.
+
+A windowed macOS probe read the arrays on both first saves and confirmed
+that the native nodes, links and page IDs survived a second save and
+reload. It compared each graph by computer address against the adapted
+standalone opening with the same draw cursor. All 1,023 sparse node IDs,
+kinds, visibility and scan parameters matched. Valid subnets, mapped
+guard slots and the 215 locks' enabled states matched. All 966 link
+visibility and probe values matched in slot order.
+
+| Opening seed | LANs | Nodes | Links | Nodes with different coordinates | Link slots with different endpoints | LANs with different adjacency |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 42 | 518 | 488 | 382 | 54 | 12 |
+| 123456 | 42 | 505 | 478 | 372 | 52 | 11 |
+
+The endpoint differences remain on those 23 LANs when comparing
+unordered pairs. The generated topology leaves link anchors unset,
+while the retail saves contain attachment offsets for every link.
+Standalone draws links from the node centres when anchors are absent.
+
+A graph check followed wired paths from each router with nodes and links
+fully revealed. With the saved locks active and no spoofed subnet,
+retail paths reached an extra radio transmitter in six seed-7 LANs
+and five seed-123456 LANs. The access model used the lock, main-server
+guard and subnet checks in `LanMonitor::IsAccessable` at `0x08119ad0`.
+Ignoring those gates gave both versions the same reachable node sets
+and router-to-main-server distances. This measures the effect of
+saved adjacency under static guard conditions. The
+[LAN journeys](ordinary-missions.md#lan-radio-traversal) cover live
+traversal and radio timing separately.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
