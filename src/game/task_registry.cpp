@@ -179,7 +179,8 @@ void TaskRegistry::observe(std::uint32_t now) noexcept {
     }
     _lastSample = now;
 }
-void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock) {
+void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock,
+                          const TaskTickCompletion &afterTick) {
     if (_updating) throw std::logic_error("Task dispatch cannot be reentered");
     if (!active()) return;
     if (cpuSpeed < 0 || gameSpeed > 4 || !clock) throw std::invalid_argument("Invalid task update inputs");
@@ -194,8 +195,10 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
         const auto work = evaluate([&] { return _policy.work(cycle.budget, entry->record.cpu); });
         entry->record.cpu.accumulator = work.accumulated;
         if (!work.units) continue;
-        try { entry->task->tick(work.units); }
-        catch (...) {
+        try {
+            entry->task->tick(work.units);
+            if (afterTick) afterTick(entry->record);
+        } catch (...) {
             HE_DEBUG(1, Debug::Component::Tasks,
                      "Task tick failed owner=%llu instance=%llu title=%s work-units=%d cycle-budget=%d speed=%u cpu-policy=%s",
                      static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(entry->record.handle.instance),

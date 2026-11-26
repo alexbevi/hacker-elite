@@ -608,7 +608,8 @@ public:
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
     // UI intents only. Tick is reserved for shared CPU dispatch.
     void tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation = {});
-    void updateTasks(const TaskClock &clock, TutorialObservation observation = {});
+    void updateTasks(const TaskClock &clock, TutorialObservation observation = {},
+                     const TaskTickCompletion &afterTick = {});
     // Borrowed until the next task operation/update or session replacement.
     const PasswordTaskSnapshot *passwordBreaker(TaskHandle handle) const;
     // Views are weakly retained. No live view means native hidden-task behavior.

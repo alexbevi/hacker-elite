@@ -1110,7 +1110,8 @@ void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, Tutorial
     try { task->event(event, observation); }
     catch (...) { if (_tasks->active()) _tasks->remove(handle, TaskRetirement::Failed); else task->cancel(); throw; }
 }
-void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation) {
+void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation,
+                              const TaskTickCompletion &afterTick) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks) return;
     if (_taskDispatchClock) throw std::logic_error("Task dispatch cannot be reentered");
     _taskDispatchClock = &clock;
@@ -1124,7 +1125,7 @@ void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observ
     if (speed > INT32_MAX) throw std::invalid_argument("Gateway CPU total exceeds task range");
     _taskObservation = observation;
     const auto tasks = _tasks;
-    tasks->update(static_cast<std::int32_t>(speed), _state->speed, clock);
+    tasks->update(static_cast<std::int32_t>(speed), _state->speed, clock, afterTick);
 }
 std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
     if (!_state || !_security) throw std::logic_error("Loan terms require an active session");

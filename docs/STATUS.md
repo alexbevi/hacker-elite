@@ -425,7 +425,8 @@ and [test-selection policy](TESTING.md).
   with its CPU row and launch sound. Running the installed program uses the
   same task and checks the release flag before the timed gateway reset.
   [Local Faith](content/tasks.md#local-faith-executable) compares the live task
-  versions and can purge Revelation before that reset.
+  versions and can purge Revelation before that reset. The purge takes effect
+  [within Faith's CPU turn](evidence/ordinary-missions.md#faith-purge-during-a-cpu-cycle).
   Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)
   from the four saved New Game draws.
   The [Revelation Tracker](content/tasks.md#revelation-tracker) opens from Software

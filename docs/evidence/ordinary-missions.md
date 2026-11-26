@@ -8038,6 +8038,22 @@ and a catalog-backed result after CPU work. The hardware fixture covers
 absent, older and equal versions, duplicate Revelation tasks, the cancelled
 reset, and a replacement provider with a different version threshold.
 
+##### Faith purge during a CPU cycle
+
+Linux Ghidra revision `1792877132011:0c9fe5fc:3` shows
+`SvbCycle` (`0x0817b060`) calling each tick at a live list index.
+`Faith::Tick` (`0x080c06c0`) removes the first local Revelation task
+and then itself. `SvbRemoveTask` (`0x0817b860`) removes the row and
+redistributes CPU priority before returning. If the two removals shift a
+later task behind the current index, that task waits until the next cycle.
+
+Desktop services Faith and Revelation work at the end of each task's turn,
+before the registry reads the next index. The hardware page check runs
+Revelation, Faith and an instrumented third task in that order. It verifies
+that the third task receives no work on the purge cycle and resumes on the
+next cycle, for the default and replacement Faith thresholds. Native
+verification for this case is static.
+
 <a id="campaign-endings"></a>
 `PlotGenerator::Disinfected` at `0x0814e8a0` can complete an objective,
 call `Game::WinCode` and schedule a later scene. `WinCode` at `0x0805aa70`

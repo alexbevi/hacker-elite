@@ -265,9 +265,12 @@ Both arguments are the captured binary32 task versions supplied as numbers. A
 target version of zero means the task lookup found no Revelation. The result
 is `wait`, `absent` or `purge`. C++ checks that `absent` has no target and
 `purge` has a live target. The task registry prepares both CPU reallocations
-before removing a pair. Desktop services pending Faith and Revelation work
-in task order and presents the `faith.ui.*` catalog messages. Both tasks are
-transient.
+before removing a pair. Desktop applies each Faith or Revelation result
+before the scheduler visits the next live task index. A task shifted behind
+that index waits until the next cycle. Work deferred while a background
+world update is pending is serviced before the next CPU cycle after the
+pending update clears. Desktop presents the `faith.ui.*` catalog messages.
+Both tasks are transient.
 [Native local Faith task](../evidence/ordinary-missions.md#local-faith-task)
 
 ## Agent Directory

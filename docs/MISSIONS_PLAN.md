@@ -941,7 +941,8 @@ Each published deadline starts the
 [Revelation release task](content/tasks.md#revelation-release). The installed
 program also opens from Software and can reset the gateway after its wall-clock
 deadline. [Local Faith](content/tasks.md#local-faith-executable) can purge that
-task from Software before its reset. Both ARC endings
+task from Software before its reset. The [CPU cycle check](evidence/ordinary-missions.md#faith-purge-during-a-cpu-cycle)
+verifies that purge changes which tasks receive work in the same cycle. Both ARC endings
 use the [timed campaign interstitial](content/sessions.md#selected-campaign-endings)
 and reopen as frozen reports. The [windowed retail ARC defeat check](evidence/ordinary-missions.md#macos-grandtour-handoff-and-defeat)
 covers the two attachments with limited gateway space, GrandTour, the launch

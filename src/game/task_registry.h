@@ -23,6 +23,7 @@ public:
     virtual void cancel() noexcept = 0;
 };
 using TaskClock = std::function<std::uint32_t()>;
+using TaskTickCompletion = std::function<void(const TaskRecord &)>;
 enum class TaskRetirement {
     Requested, Closed, Failed, Finished, SourceLost, Disconnected, ConnectionChanged, TargetRejected, RuleRetired
 };
@@ -50,7 +51,8 @@ public:
     bool isLastTarget(TaskHandle handle);
     // Samples a monotonic uint32 clock before policy evaluation and again after
     // one due dispatch, including an empty list. No per-task clocks or catch-up.
-    void update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock);
+    void update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock,
+                const TaskTickCompletion &afterTick = {});
     bool active();
     void cancel() noexcept;
 

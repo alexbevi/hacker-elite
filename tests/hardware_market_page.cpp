@@ -242,6 +242,25 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     desktop.update(now += 15000);
     require(state.gateway == preparedGateway && !desktop.takeError(), "A purged task left a pending gateway reset");
 
+    struct WorkCounter final : Task {
+        explicit WorkCounter(unsigned &work) : work(work) {}
+        void tick(std::int32_t units) override { work += units; }
+        void cancel() noexcept override {}
+        unsigned &work;
+    };
+    launch("Revelation", 10);
+    launch("Faith", 10);
+    unsigned laterWork = 0;
+    const auto laterTask = session.tasks()->add("Later_Task", 1, std::make_unique<WorkCounter>(laterWork));
+    desktop.update(now += 110);
+    require(!session.tasks()->first("Revelation") && !session.tasks()->first("Faith") &&
+                session.tasks()->contains(laterTask) && laterWork == 0,
+            "Faith's purge left work on a task whose index shifted behind the current CPU turn");
+    desktop.update(now += 110);
+    require(laterWork > 0 && state.gateway == preparedGateway, "The shifted task did not resume on the next CPU cycle");
+    session.tasks()->remove(laterTask);
+    desktop.messages().close();
+
     launch("Revelation", 10);
     const auto resetAt = (now / 1000 + destructionSecond) * 1000;
     desktop.update(now = resetAt - 100);

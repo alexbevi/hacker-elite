@@ -3512,9 +3512,11 @@ void Desktop::update(std::uint32_t now) {
     updateDialler(now);
     updateGateway(now);
     serviceTasks(now);
+    serviceDeferredCampaignTasks();
     try {
-        if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation());
-        else _session->updateTasks([this] { return _now; }, tutorialObservation());
+        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task); };
+        if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
+        else _session->updateTasks([this] { return _now; }, tutorialObservation(), afterTick);
     } catch (Debug::DiagnosticError &error) {
         error.report.frames.emplace_back("Desktop task update");
         error.report.log();
@@ -3529,7 +3531,6 @@ void Desktop::update(std::uint32_t now) {
         record("tasks", error.what());
         _taskFailure = true;
     }
-    serviceCampaignTasks();
     serviceTasks(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
@@ -3556,34 +3557,38 @@ void Desktop::serviceRevelationRelease() {
         }
     }
 }
-void Desktop::serviceCampaignTasks() {
+void Desktop::serviceDeferredCampaignTasks() {
     auto *tasks = live() ? _session->tasks() : nullptr;
     if (!tasks || _session->state()->obituary || _worldUpdates.backgroundPending() ||
         (!tasks->first("Revelation") && !tasks->first("Faith")) || !tasks->active()) return;
-    for (const auto &task : tasks->snapshot()) {
-        if (task.title != "Revelation" && task.title != "Faith") continue;
-        try {
-            if (task.title == "Revelation") {
-                if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
-                    publishGatewayDestruction(*change);
-                    tasks->remove(task.handle, TaskRetirement::Finished);
-                }
-            } else if (const auto result = _session->applyFaithTick(task.handle)) {
-                _taskSounds.emplace_back(PlaySound{"sounds/faith.wav", .25f});
-                if (*result != FaithOutcome::Waiting) {
-                    const auto &catalogs = _shared->content->catalogs();
-                    const auto body = *result == FaithOutcome::Purged ? "faith.ui.purged" : "faith.ui.no-revelation";
-                    _messages.show(catalogs.lookup(_shared->locale, "org.hackerelite.base:faith.ui.title"),
-                                   catalogs.lookup(_shared->locale, std::string("org.hackerelite.base:") + body), _now);
-                }
+    for (const auto &task : tasks->snapshot()) serviceCampaignTask(task);
+}
+void Desktop::serviceCampaignTask(const TaskRecord &task) {
+    if ((task.title != "Revelation" && task.title != "Faith") || !live() ||
+        _session->state()->obituary || _worldUpdates.backgroundPending()) return;
+    auto *tasks = _session->tasks();
+    if (!tasks || !tasks->active()) return;
+    try {
+        if (task.title == "Revelation") {
+            if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
+                publishGatewayDestruction(*change);
+                tasks->remove(task.handle, TaskRetirement::Finished);
             }
-        } catch (const std::exception &error) {
-            record(task.title == "Faith" ? "desktop.faith" : "desktop.revelation-release", error.what());
-            _taskFailure = true;
-            if (tasks->active()) {
-                try { tasks->remove(task.handle, TaskRetirement::Failed); }
-                catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
+        } else if (const auto result = _session->applyFaithTick(task.handle)) {
+            _taskSounds.emplace_back(PlaySound{"sounds/faith.wav", .25f});
+            if (*result != FaithOutcome::Waiting) {
+                const auto &catalogs = _shared->content->catalogs();
+                const auto body = *result == FaithOutcome::Purged ? "faith.ui.purged" : "faith.ui.no-revelation";
+                _messages.show(catalogs.lookup(_shared->locale, "org.hackerelite.base:faith.ui.title"),
+                               catalogs.lookup(_shared->locale, std::string("org.hackerelite.base:") + body), _now);
             }
+        }
+    } catch (const std::exception &error) {
+        record(task.title == "Faith" ? "desktop.faith" : "desktop.revelation-release", error.what());
+        _taskFailure = true;
+        if (tasks->active()) {
+            try { tasks->remove(task.handle, TaskRetirement::Failed); }
+            catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
     }
 }

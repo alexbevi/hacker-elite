@@ -250,7 +250,8 @@ private:
     void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
     void serviceRevelationRelease();
-    void serviceCampaignTasks();
+    void serviceDeferredCampaignTasks();
+    void serviceCampaignTask(const TaskRecord &task);
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
