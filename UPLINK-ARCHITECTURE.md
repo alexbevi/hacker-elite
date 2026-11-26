@@ -206,6 +206,8 @@ selected scene hosts. The [timed shutdown check](docs/evidence/session-start-dat
 matches the dialed address before tearing down a connection.
 [Scheduled campaign expiry](docs/evidence/ordinary-missions.md#scheduled-campaign-expiry)
 maps scene-driven removal of an active special assignment.
+[Research reports at expiry](docs/evidence/ordinary-missions.md#research-report-and-board-expiry-in-one-sweep)
+run in the recipient pass before the due board callback.
 [Repeated Maiden Flight](docs/evidence/ordinary-missions.md#repeated-maiden-flight-recruitment-and-settlement)
 keeps separate assignments and awards under one saved objective bit.
 [Campaign board placement](docs/evidence/ordinary-missions.md#campaign-board-placement)

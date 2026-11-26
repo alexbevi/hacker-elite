@@ -6485,6 +6485,39 @@ unchanged award state, the exact bulletin draw and a repeated claim.
 The expiry check reopens that resolved offer and isolates scene 15 to
 verify removal, the second Faith gain and the new bulletin deadline.
 
+##### Research report and board expiry in one sweep
+
+Linux `World::Update` at `0x081702f0` visits recipient mail before
+the scheduler. In revision `1792877132011:0c9fe5fc:3`, the Infiltration
+claim at `0x0814fa60` sets the resolution byte, and expiry at
+`0x08146010` checks the board independently. The macOS claim and expiry
+at `0x100125570` and `0x100121580` both write the resolution byte at
+plot offset `0x19a`. The expiry adds its own Faith gain only when it
+removes an offer. Ghidra macOS revision `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 run reopened a queued 30 Gq report and a staged
+expiry. The scheduler kept the expiry at equality. One second later,
+the debugger called the recipient and scheduler in world-update order.
+The reply raised Faith from 2.0 to 3.0, sent one confirmation and drew
+a bulletin deadline two hours ahead. Expiry took Faith to 5.0 and drew
+another bulletin for the current date. Both deadlines stayed queued
+and survived reopening. Balance, scores and the completion mask were
+unchanged.
+
+A second windowed run staged the due expiry after the direct assignment
+route. The reply credited 30,000, raised both scores by 10, set objective
+3 and moved Faith from 2.0 to 3.0. There was no board offer to remove.
+Expiry consumed its deadline without a draw and the reply's single
+bulletin survived reopening.
+
+`campaign-startup-contract` reopens the queued report at the saved
+expiry date and admits the next world update with both callbacks.
+It compares the exact successor dates and insertion order from the
+two draws. With an offer still on the board, both Faith gains apply
+and no payment is due. With the mission already accepted, the reply
+settles it and expiry has no second gain or draw. Both branches retain
+their state and queue across another reopen.
+
 <a id="shiny-hammer-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene9`
 `0x0814a3e0` sends faction -1 to `GenerateMission_ShinyHammer`

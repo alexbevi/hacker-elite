@@ -69,6 +69,9 @@ and [financial missions](evidence/financial-missions.md).
   The [Act 3 purchase boundary](evidence/ordinary-missions.md#last-purchase-before-act-4)
   checks the last eligible purchase, the Tracer offer and the consumption
   of the remaining submission after reopening in Act 4.
+  The [research report and expiry check](evidence/ordinary-missions.md#research-report-and-board-expiry-in-one-sweep)
+  compares same-sweep progression, payment and bulletin deadlines for
+  the board offer and the accepted assignment.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)

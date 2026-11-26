@@ -1223,11 +1223,14 @@ both ratings increasing. The full payment applies even when the version
 gain is zero. The rule queues scene 6 after a draw of 2 to 7 hours, including
 when there is no assignment to pay. A claim before acceptance leaves the
 offer on the board and preserves its expiry deadline. The later expiry can
-raise Faith by another 2.0 and queue a second bulletin when it removes the offer.
-A resolved claim has no further effects.
+raise Faith by another 2.0 and queue a second bulletin when it removes the
+offer. If both are due in the same world sweep, the recipient processes the
+report before expiry. With an accepted assignment the reply pays, and board
+expiry has no offer to remove. A resolved claim has no further effects.
 
 [Native reply, expiry and bulletin](../evidence/ordinary-missions.md#arc-infiltration-reply)
 [Claim before board acceptance](../evidence/ordinary-missions.md#infiltration-claim-before-board-acceptance)
+[Report and expiry in one sweep](../evidence/ordinary-missions.md#research-report-and-board-expiry-in-one-sweep)
 
 #### ShinyHammer reply
 

@@ -1752,6 +1752,62 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     verifyShinyHammerReply(game, content, storage, reader, mission, address);
 }
 
+void verifyInfiltrationAtExpiry(const ContentSet &content, const Resources::Reader &reader,
+                                SessionState fixture, const SessionMission &mission, const SessionDraft &claim,
+                                bool accepted) {
+    const auto expiry = campaignEvent(fixture, {4, 15});
+    fixture.date = expiry.date;
+    isolateComputerActivity(fixture);
+    auto &events = fixture.worldSchedule->events;
+    const auto deadline = std::ranges::find(events, expiry.sequence, &WorldEvent::sequence);
+    require(deadline != events.end(), "The research report fixture lost its offer deadline");
+    *deadline = expiry;
+    std::rotate(events.begin(), deadline, deadline + 1);
+    if (accepted) assignMissionOffer(content, fixture, mission.id, std::nullopt, {});
+    auto queued = SessionMail(content).prepareSend(fixture, claim, "en");
+    require(queued.outcome == MailAdmission::Queued, "Could not queue the research report at expiry");
+
+    const auto storage = saveCampaignBranch(content, std::move(queued.state),
+        accepted ? "research-assignment-at-expiry" : "research-board-at-expiry");
+    auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    auto &world = *game.state();
+    require(world.date == expiry.date && world.mail->pending.size() == 1,
+            "The report and offer deadline did not reopen together");
+    ++world.date;
+    const auto before = world;
+    auto expectedQueue = *before.worldSchedule;
+    require(expectedQueue.detachDue(before.date) == std::vector{expiry},
+            "The fixture needs only the offer expiry to be due");
+    SessionRandom random(prepareComputerActivity(content, before, before.randomSeed).randomSeed());
+    expectedQueue.insertPlotScene(before.date + 3600 * (2 + random.draw(0, 5)), {4, 6});
+    if (!accepted)
+        expectedQueue.insertPlotScene(before.date + 3600 * random.draw(0, 5), {4, 6});
+
+    auto sweep = game.prepareLiveWorldUpdate();
+    require(world.sameWorld(before), "The expiry tick published before commit");
+    game.commitSecurity(sweep);
+    require(world.plotPhase == PlotScene{4, 15} && world.worldSchedule == expectedQueue &&
+                world.randomSeed == random.state() && world.mail->pending.empty() &&
+                world.campaignState.get(baseCampaignOwner, "infiltration-resolved") == 1 &&
+                world.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + (accepted ? 1.0f : 3.0f) &&
+                world.account.balance == before.account.balance + (accepted ? mission.payment : 0) &&
+                world.mail->uplinkScore == before.mail->uplinkScore + (accepted ? 10 : 0) &&
+                world.mail->neuromancerScore == before.mail->neuromancerScore + (accepted ? 10 : 0) &&
+                world.progress->completedObjectives.contains(3) == accepted &&
+                std::ranges::none_of(world.missions, [&](const auto &item) { return item.id == mission.id; }) &&
+                std::ranges::none_of(world.missionBoard->offers, [&](const auto &item) { return item.mission.id == mission.id; }) &&
+                world.messages.size() > before.messages.size() &&
+                std::ranges::count_if(std::span(world.messages).subspan(before.messages.size()), [](const auto &message) {
+                    return message.subject.key == "org.hackerelite.base:plot.infiltration.confirmed";
+                }) == 1,
+            "The co-due claim and expiry lost the ordered awards, draws or deadlines");
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(world), "The co-due claim and expiry changed on reopen");
+}
+
 void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, const SessionMission &mission) {
     auto &world = *game.state();
@@ -1770,6 +1826,8 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
     for (int part = 0; part < 3; ++part)
         require(bank(boardClaim).insert({"ARC-REVELATION " + std::to_string(part) + ".dat", 1, 10}).has_value(),
                 "Could not stage a Revelation delivery for the board offer");
+    for (const bool accepted : {false, true})
+        verifyInfiltrationAtExpiry(content, reader, boardClaim, mission, claim, accepted);
     const auto deliveryBeforeClaim = bank(boardClaim);
     SessionRandom boardRandom(world.randomSeed);
     const auto boardBulletin = world.date + 3600 * (2 + boardRandom.draw(0, 5));
