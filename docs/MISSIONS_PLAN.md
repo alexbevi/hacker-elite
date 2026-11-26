@@ -146,7 +146,10 @@ and [financial missions](evidence/financial-missions.md).
   matches 113 menu callbacks, the registration accounts and the ordered
   queues through first-save reopen. The [saved pending event comparison](evidence/session-start-date.md#comparing-saved-pending-event-payloads)
   verifies all 21 event payloads, including both scene entries and the
-  named NPC attempt with its queued objective. The [reopened bank histories](evidence/session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
+  named NPC attempt with its queued objective. The [reopened due batches](evidence/session-start-date.md#running-the-reopened-due-batches)
+  verify consumption of the saved assignment, retention of all future rows
+  and matching recurring deadlines after two macOS passes and one GOG-style
+  update. The [reopened bank histories](evidence/session-start-date.md#reopened-bank-histories-after-the-two-pass-replay)
   also match all account balances, loans, allocation cursors and ordered
   receipt pairs for both seeds. The [reopened boards](evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks)
   match all 55 offers and the sole queued NPC attempt when the replay

@@ -2783,9 +2783,38 @@ saves. Its only queued mission was type 4. The native record under
 `Agent::Save` (`0x080ff870`), `Person::Save` (`0x08163d60`) and
 `Mission::Save` (`0x081044b0`) matched the standalone objective, contact,
 payment and advance status, optional reply flags, code-grant count,
-ordered links and absent deadline. This comparison ends at the saved
-queue and mission records. It did not observe retail dispatch of the
-overdue entries after reopening.
+ordered links and absent deadline.
+
+###### Running the reopened due batches
+
+A separate macOS 1.6.9 probe copied both first saves to a temporary
+profile and reopened them through `0x100002020`. It verified the
+executable's recorded `__TEXT,__text` hash and checked the window's SDL
+flags. At each saved world date it invoked the stock scheduler at
+`0x1001427f0` twice. The standalone probe reopened the paired records,
+completed gateway boot and published one world update at the first
+eligible game second, three seconds after the saved date.
+
+The first macOS call consumed the overdue reset and NPC dispatch in
+both seeds. In seed 123456 it also consumed the saved type-4 NPC
+assignment. The standalone attempt diagnostic recorded that assignment
+as consumed with outcome `ignored`. Each macOS call advanced both
+recurring deadlines by eight hours. After two macOS calls and one
+standalone update, all four recurring deadlines had advanced by 16
+hours and the 16 original future entries remained in the same order.
+This matches the [one-pass macOS and two-pass GOG scheduler split](#testing-the-second-pass-on-matched-opening-prefixes).
+
+New uptake decisions differed across the resumed RNG streams. For
+seed 7, the first retail dispatch declined an assignment in one run
+and selected a trace mission in another. The latter left another
+attempt pending after the second call. Standalone declined both
+dispatches. In seed 123456, the second retail call ran a newly
+assigned type-1 attempt. Standalone
+ran a newly assigned type-6 attempt in its second pass, caught a
+culprit and added an arrest warning and arrest. Retail reseeded at
+reopen, while standalone retained the saved RNG. The comparison covers
+scheduler calls and the published queue. The native calls used a fixed
+saved date and bypassed the enclosing computer and person updates.
 
 ###### Reopened bank histories after the two-pass replay
 
