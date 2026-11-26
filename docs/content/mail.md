@@ -1412,10 +1412,11 @@ gateway file contract. Unknown handles, other recipients and invalid data
 reject the scene.
 
 After the scene returns, each Player notice retains its attachment and
-attempts one copy into the first available range in gateway memory. A full
-or fragmented bank, or a bank with no file IDs left, keeps the mail and skips
-the copy. The inbox row, any file copy and the scheduler update publish
-together. The reader lists the attachment title under `desktop.mail.attachment`.
+attempts one copy into the first contiguous run large enough in gateway
+memory. If no run fits or no file IDs remain, the mail stays in the inbox
+and the copy is skipped. The inbox row, any file copy and the scheduler
+update publish together. The reader lists the attachment title under
+`desktop.mail.attachment`.
 
 Body 109 adds the optional `attachment` field to Player inbox rows, using
 the same file value as a draft attachment. Reopening restores the inbox and

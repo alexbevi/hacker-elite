@@ -7135,6 +7135,34 @@ A replay of the bundled Lua scene rule with the captured inputs matched
 both attachments, the assignment, the six scheduled events and the defeat
 request.
 
+##### GrandTour with fragmented gateway memory
+
+Linux x86 `Player::GiveMessage` at `0x081661d0` queues the message
+and passes a copy of its Data to the Player's own bank at `+0x2b8`.
+`DataBank::PutData` at `0x08112540` calls `FindValidPlacement`
+at `0x08111b80`, which tests starting slots in ascending order.
+Ghidra revision `1792877132011:0c9fe5fc:3`. The macOS handler at
+`0x10013dfd0` uses the Player bank at `+0x350` and calls the
+first-fit routine at `0x1000dfe60`.
+
+A windowed macOS 1.6.9 probe reopened two private copies of the
+seed-123456 first save with staged gateway memory and ARC alignment.
+Both banks had 6 Gq free. The launch at `0x1001217e0` added the two
+3 Gq messages in Tracker then Revelation order.
+
+| Free runs | Installed programs |
+| --- | --- |
+| 2, 2 and 2 Gq | Neither program fit |
+| 3 and 3 Gq | Tracker at offset 3, Revelation at offset 9 |
+
+Both launches added GrandTour and kept the same outbreak and defeat
+deadlines. Neither launch drew from the random stream. Reload
+retained the installed files, message rows and deadlines. The native
+inbox dropped the attached Data on load. The standalone
+`campaign-startup-contract` exercises both placements and its own
+save format, which retains the attachments. The retail probe staged
+memory and dispatched the scene through the debugger.
+
 #### Tied ARC endings
 
 In the pinned GOG Linux x86 program at revision

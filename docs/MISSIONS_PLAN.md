@@ -721,7 +721,10 @@ task from Software before its reset. Both ARC endings
 use the [timed campaign interstitial](content/sessions.md#selected-campaign-endings)
 and reopen as frozen reports. The [windowed retail ARC defeat check](evidence/ordinary-missions.md#macos-grandtour-handoff-and-defeat)
 covers the two attachments with limited gateway space, GrandTour, the launch
-deadlines and reopening the defeat report. The [Revelation Tracker](content/tasks.md#revelation-tracker)
+deadlines and reopening the defeat report. The
+[fragmented gateway check](evidence/ordinary-missions.md#grandtour-with-fragmented-gateway-memory)
+compares two banks with the same free space and different contiguous runs.
+The [Revelation Tracker](content/tasks.md#revelation-tracker)
 opens the delivered executable and follows saved infections as they change.
 Native TYPE 0x40 LANs are outside the kind-8 mask-4 pool.
 The [paid ALL-theft](evidence/all-file-theft.md#paid-generated-lan-all-theft) and

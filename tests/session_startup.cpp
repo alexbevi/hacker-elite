@@ -887,20 +887,41 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     containmentQueue.insertPlotScene(contained.date + 3 * 3600, {5, 3});
     verifyRevelationAftermath(content, std::move(contained), std::move(containmentQueue), {5, 3}, "contained");
 
-    for (const int free : {0, 3, 6}) {
+    struct GatewayHandoff {
+        std::vector<std::pair<int, int>> holes;
+        std::optional<int> trackerOffset;
+        std::optional<int> payloadOffset;
+    };
+    const auto capacity = static_cast<int>(world.gateway.memory);
+    const std::array handoffs{
+        GatewayHandoff{{}, {}, {}},
+        GatewayHandoff{{{capacity - 3, 3}}, capacity - 3, {}},
+        GatewayHandoff{{{capacity - 6, 6}}, capacity - 6, capacity - 3},
+        GatewayHandoff{{{0, 2}, {5, 2}, {10, 2}}, {}, {}},
+        GatewayHandoff{{{3, 3}, {9, 3}}, 3, 9},
+    };
+    for (const auto &handoff : handoffs) {
         auto arc = world;
         arc.setCampaignProgramVersion("faith", 6.75f);
         arc.setCampaignProgramVersion("revelation", 2.5f);
         arc.speed = 2;
         arc.gateway.files = FileBank(arc.gateway.memory);
-        const int occupied = static_cast<int>(arc.gateway.memory) - free;
-        require(occupied > 0 && arc.gateway.files.insert({"Existing file", 0, occupied}, 0),
-                "Could not stage the gateway's free space for the ARC handoff");
+        int cursor = 0;
+        for (const auto &[start, length] : handoff.holes) {
+            if (cursor < start)
+                require(arc.gateway.files.insert({"Existing file", 0, start - cursor}, cursor).has_value(),
+                        "Could not place a blocker between free runs");
+            cursor = start + length;
+        }
+        if (cursor < capacity)
+            require(arc.gateway.files.insert({"Existing file", 0, capacity - cursor}, cursor).has_value(),
+                    "Could not fill the trailing space after the free runs");
+
         auto expected = arc.gateway.files;
-        if (free >= 3)
-            require(expected.insert(tracker, occupied).has_value(), "Could not place the expected tracker");
-        if (free == 6)
-            require(expected.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}, occupied + 3).has_value(),
+        if (handoff.trackerOffset)
+            require(expected.insert(tracker, *handoff.trackerOffset).has_value(), "Could not place the expected tracker");
+        if (handoff.payloadOffset)
+            require(expected.insert({"Revelation", 2, 3, 0, 0, 2.5f, 10}, *handoff.payloadOffset).has_value(),
                     "Could not place the expected payload");
 
         const auto [arcQueue, arcEffects] = run(arc);
@@ -910,6 +931,11 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         require(arc.randomSeed == world.randomSeed && deadlines(arcQueue, world.date - 60, sequence, 5) &&
                     deadlines(arcQueue, world.date + 900, sequence + 1, 6) && arcQueue.nextSequence == sequence + 2,
                 "GrandTour did not truncate the signed version-scaled delay or preserve the independent deadline");
+
+        arc.worldSchedule = arcQueue;
+        auto saved = decodeSessionRecord(encodeSessionRecord(arc, content), arc.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(arc), "The GrandTour handoff changed gateway memory, mail or deadlines on reopen");
     }
 
     std::vector<std::string> targets;
