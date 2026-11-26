@@ -572,6 +572,8 @@ draws the rank-weighted kind and employer before the null outcomes for kinds
 0, 6 and 9. Type-6 investigations originate with their incident factories.
 The [single-file target factory](content/missions.md#single-file-target-selection)
 covers the empty mask-2 pool and preserves a birth when the offer declines.
+Scheduled theft and deletion treat a bypassed Proxy or Firewall as inactive
+when selecting a [low-security target](evidence/ordinary-missions.md#live-bypasses-in-single-file-selection).
 [Financial generation](content/missions.md#financial-generation-policy) also
 preserves empty mask-8 bank births and the type-7 destination draw.
 [Computer target draws](evidence/ordinary-missions.md#same-name-mainframe-fallback)

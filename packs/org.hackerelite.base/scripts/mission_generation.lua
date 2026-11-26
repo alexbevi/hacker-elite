@@ -477,7 +477,7 @@ local function computer_pool(mask, index)
 end
 
 local function low_security(target)
-    return not host.system_enabled(target, 1) and not host.system_enabled(target, 2)
+    return not host.system_running(target, 1) and not host.system_running(target, 2)
         and host.computer_integer(target, "trace-action") <= 7
 end
 

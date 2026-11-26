@@ -59,6 +59,7 @@ struct GenerationRequest {
     const AccessLog *incident = nullptr;
     const SessionMission *completed = nullptr;
     const CompanyWorldSource *worldSource = nullptr;
+    std::span<const SecuritySystemState> connectedSystems{};
 };
 static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &candidate,
                                       const GenerationRequest &request, ScriptCancellation cancellation) {
@@ -81,7 +82,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool indexedCompanies = selected.requirements.contains("mission-generation-v23");
+    const bool liveSecurity = selected.requirements.contains("mission-generation-v24");
+    const auto connectedAddress = candidate.connected && !request.connectedSystems.empty()
+        ? std::string(candidate.computerAddressAt(candidate.route.back())) : std::string{};
+    const bool indexedCompanies = liveSecurity || selected.requirements.contains("mission-generation-v23");
     const bool financialTargets = indexedCompanies || selected.requirements.contains("mission-generation-v22");
     const bool frameUser = financialTargets || selected.requirements.contains("mission-generation-v21");
     const bool removeUser = frameUser || selected.requirements.contains("mission-generation-v20");
@@ -623,6 +627,24 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         active(); const auto at = integer(value, 1, static_cast<std::int32_t>(board.offers.size()));
         return board.offers[at - 1].mission;
     };
+    if (liveSecurity && !incident) {
+        domain.push_back({"system_running", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = computer(a[0]);
+                const auto type = integer(a[1], 0);
+                const auto live = value.address == connectedAddress ? request.connectedSystems
+                                                                    : std::span<const SecuritySystemState>{};
+                // The candidate owns enabled changes already staged by earlier world events.
+                const auto &systems = value.security.systems;
+                for (std::size_t i = 0; i < systems.size(); ++i) {
+                    const auto &system = systems[i];
+                    if (system.type == type && system.enabled &&
+                        !(i < live.size() && live[i].type == type && live[i].level == system.level && live[i].bypassed))
+                        return true;
+                }
+                return false;
+            }});
+    }
     if (incident) {
         std::erase_if(domain, [](const auto &binding) { return binding.name.starts_with("financial_"); });
         if (transferred || completed || lanCaught) {
@@ -1153,7 +1175,7 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
     };
     const auto supported = {"mission-generation-v15", "mission-generation-v16", "mission-generation-v17",
         "mission-generation-v18", "mission-generation-v19", "mission-generation-v20", "mission-generation-v21",
-        "mission-generation-v22", "mission-generation-v23"};
+        "mission-generation-v22", "mission-generation-v23", "mission-generation-v24"};
     require(std::ranges::any_of(supported, [&](const char *feature) { return selected.requirements.contains(feature); }) &&
             !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
@@ -1169,12 +1191,17 @@ bool MissionGeneration::checkActive() {
     return !_failed;
 }
 SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source) {
+    return generate(state, initial, source, {});
+}
+SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source,
+                                         std::span<const SecuritySystemState> connectedSystems) {
     require(checkActive(), "Mission generation is inactive");
     try {
         state.validate(*_content);
         auto candidate = state;
         (void)runOffers(*_content, candidate,
-            {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate, .worldSource = source}, _cancellation);
+            {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate,
+             .worldSource = source, .connectedSystems = connectedSystems}, _cancellation);
         return prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
     }
     catch (const ScriptError &error) {

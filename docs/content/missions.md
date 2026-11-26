@@ -11,7 +11,7 @@ rule. [Campaign board offers](sessions.md#campaign-board-offers)
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v23,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v24,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -385,7 +385,12 @@ The recurring and opening ordinary attempts draw the kind and employer before
 the single/ALL draw. The single-file branch filters the computer-name preorder
 by mask 2, targetable and running flags, and non-Government ownership. Each
 name occurrence resolves to its first match. From a nonempty pool it redraws
-until the computer has Proxy and Firewall disabled and trace action at most 7.
+until neither Proxy nor Firewall is running and trace action is at most 7.
+A running system is enabled and has no active bypass. On scheduled generation,
+the host reads enabled flags from the candidate, including earlier changes in
+the same update, and bypass flags from the current connection to that computer.
+A bypass does not change the saved enabled flag.
+[Native running-state check](../evidence/ordinary-missions.md#live-bypasses-in-single-file-selection).
 
 When the full computer index is known and nonempty but the filtered pool is
 empty, the branch draws a company and requests one Internal Services birth.
@@ -1221,6 +1226,7 @@ computer_text(index: integer, field: string) -> string
 computer_integer(index: integer, field: string) -> integer
 computer_flag(index: integer, field: string) -> boolean
 system_enabled(index, system_type: integer) -> boolean
+system_running(index, system_type: integer) -> boolean
 bank_capacity(target: integer) -> integer
 bank_count(target: integer) -> integer
 bank_live_count(target: integer) -> integer
@@ -1254,9 +1260,13 @@ Company/computer/offer indices are one-based in their saved provider/emission
 order. File entry indices are zero-based, independently of stable FileIds and
 memory slots. Computer text fields are name/company/address; integer fields
 are type/trace-action; flags are running/open/targetable/bank. Unknown fields or
-indices reject. system_enabled reads actual canonical enabled systems. Unknown
-company state has count zero. The existing ten extended-math hosts plus
-ext_store_float preserve the recovered binary80 expressions/binary32 stores.
+indices reject. system_enabled reads the canonical enabled flags, including
+enabled systems with an active bypass. mission-generation-v24 retains the v23
+bindings and adds system_running to ordinary and starter attempts. It returns
+true if any matching device is enabled and has no active bypass. Incident and
+cadence exports keep their existing bindings. Unknown company state has count
+zero. The existing ten extended-math hosts plus ext_store_float preserve the
+recovered binary80 expressions and binary32 stores.
 RNG bounds are inclusive int32; random31 draws 0..INT32_MAX, including fixed
 ranges consuming a draw, from the candidate's SessionRandom stream.
 

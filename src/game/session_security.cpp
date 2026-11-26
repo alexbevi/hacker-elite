@@ -732,7 +732,12 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     schedule.insert(event.kind, *after.loanInterestNext);
                 } else if (event.kind == WorldEventKind::MissionGeneration) {
                     const auto people = after.population ? after.population->people.size() : 0;
-                    after = _generation.generate(after, false, &source);
+                    std::span<const SecuritySystemState> connectedSystems;
+                    if (after.connected) {
+                        const auto entry = _computers.find(after.computerAddressAt(after.route.back()));
+                        if (entry != _computers.end() && entry->second) connectedSystems = entry->second->systems;
+                    }
+                    after = _generation.generate(after, false, &source, connectedSystems);
                     effects.generated = true;
                     effects.npcBorn = effects.npcBorn || (after.population && after.population->people.size() > people);
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));

@@ -1724,6 +1724,26 @@ retains the birth when no offer follows. A protected newborn leaves no offer
 when the remaining pool cannot yield an eligible target. The generation check
 compares both factory declines against the isolated birth and its expected RNG.
 
+### Live bypasses in single-file selection
+
+In Linux `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
+`WorldGenerator::GetRandomLowSecurityComputer` (`0x0815a400`) calls
+`Security::IsRunning_Proxy` (`0x0811e400`) and `Security::IsRunning_Firewall`
+(`0x0811e3e0`). Both delegate to `Security::IsRunning` (`0x0811e310`).
+A device of the requested type counts only when its enabled byte at offset
+`0xc` is set and its bypass byte at `0xd` is clear. The selector also rejects
+trace actions above 7, reading the raw action at `Computer+0xb0`. The
+single-file theft and deletion generators use this selection before checking
+the employer's ownership. The ALL branches take a separate path.
+
+The selected `org.hackerelite.base:missions.generate` rule uses the
+`system_running` host for both checks. `SessionSecurity` supplies the connected
+computer's transient bypasses during scheduled generation. The
+`mission-generation-contract` fixture connects to a synthetic Internal Services
+target and runs the bypass tools. It checks that a running device prevents an
+offer, then verifies that bypassing both devices publishes the named-file theft
+or deletion and its Data without changing the saved enabled flags.
+
 ### ALL-file target birth on a same-owner decline
 
 Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28` uses mask

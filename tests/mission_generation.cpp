@@ -9,6 +9,7 @@
 #include "profiles/onboarding_identity.h"
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
+#include <array>
 #include <iostream>
 #include <map>
 #include <source_location>
@@ -359,6 +360,86 @@ auto savedFiles(const fs::path &root) {
         files.emplace(entry.path().filename(),std::pair(Detail::readFile(entry.path(),maxSessionRecordBytes),entry.last_write_time()));
     return files;
 }
+void scheduledTargetWithBypasses(const ContentSet &content, const SessionState &initial, const fs::path &home) {
+    struct Case {
+        std::uint32_t seed, kind;
+        std::string_view target;
+    };
+    constexpr std::array titles{"Proxy_Bypass", "Firewall_Bypass"};
+    for (const auto &entry : {Case{4, 2, "10.20.30.43"}, Case{10, 1, Test::companyInternal}}) {
+        auto fixture = initial;
+        fixture.generation = 0;
+        fixture.randomSeed = entry.seed;
+        fixture.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+        for (const auto title : titles)
+            require(fixture.gateway.files.insert({title, 2, 1, 0, 0, 5.0f, 5}).has_value(),
+                    "Cannot stock the gateway with bypass software");
+        for (auto &computer : fixture.companyWorld->computers) {
+            if (computer.security.type != 2) continue;
+            computer.running = computer.address == entry.target;
+            if (computer.running) computer.security.systems = {{1, 1, true, false}, {2, 1, true, false}};
+        }
+        const auto start = fixture.date;
+        const auto later = start + 1000000;
+        fixture.worldSchedule.emplace();
+        fixture.worldSchedule->missionDueEnabled = false;
+        fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, start);
+        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                                WorldEventKind::RecentHackCheck})
+            fixture.worldSchedule->insert(kind, later);
+        fixture.loanInterestNext = later;
+
+        const auto caseHome = home / std::to_string(entry.seed);
+        fs::create_directories(caseHome);
+        const OnboardingProfiles profiles(caseHome);
+        auto profile = fixture.profile;
+        profile.stage = OnboardingProfile::Stage::GatewaySelected;
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create bypass profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const SessionStorage storage(caseHome);
+        storage.save(fixture, content);
+        auto opening = prepareSession(storage, content, profile, {});
+        GameSession session;
+        session.publish(opening, content);
+        auto &state = *session.state();
+        state.bootComplete = true;
+        const std::string target(entry.target);
+        auto route = session.prepareConnection({"127.0.0.1", target}, true, content);
+        require(route.connected(), "The scheduled target was unreachable");
+        session.commitConnection(route);
+        state.date = start + 1;
+        state.worldNextUpdate = start;
+        const auto checkProtected = [&] {
+            auto tick = session.prepareWorldUpdate();
+            require(tick.state().missionBoard->offers.empty() && tick.state().findHost(target)->files->entries().empty(),
+                    "Generation selected a target with a running Proxy or Firewall");
+        };
+        checkProtected();
+        const auto bypass = [&](std::string_view title, std::size_t slot) {
+            const auto handle = session.runInstalledSoftware(title, 5, content, "en");
+            require(handle.has_value(), "Could not launch the bypass");
+            session.tasks()->select(*handle);
+            require(session.targetSecurityBypass(*handle, target, slot) && session.securityBypass(*handle)->effective,
+                    "Could not activate the bypass");
+        };
+        const auto first = entry.kind == 2 ? 0u : 1u;
+        bypass(titles[first], first);
+        checkProtected();
+        bypass(titles[1 - first], 1 - first);
+        auto tick = session.prepareWorldUpdate();
+        require(state.missionBoard->offers.empty(), "The offer was published during preparation");
+        const auto &offers = tick.state().missionBoard->offers;
+        require(offers.size() == 1 && offers.front().mission.type == entry.kind && offers.front().mission.target == target,
+                "Generation rejected the eligible target with live bypasses");
+        session.commitSecurity(tick);
+        require(state.missionBoard->offers.size() == 1 && state.findHost(target)->files->entries().size() == 1,
+                "The scheduled offer or its Data was not published");
+        require(std::ranges::all_of(state.findComputer(target)->security.systems,
+                    [](const auto &system) { return system.enabled && !system.bypassed; }),
+                "Generation changed persistent security facts");
+    }
+}
+
 void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
     struct Case {
         std::uint32_t seed, kind;
@@ -693,6 +774,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     fs::copy(home, pairedHome, fs::copy_options::recursive);
     pairedGeneration(content, initial, pairedHome);
     emptySingleFilePool(content, initial, source);
+    scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     emptyAllFilePoolSameOwner(content, initial, source);
     indexedCompanies(content, initial, source);
     {
