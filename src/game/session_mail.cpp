@@ -89,7 +89,7 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
             MailMission facts = mission.type == 5 ? failureFacts(after, mission) : MailMission{mission, {}, {}, {}};
             facts.targetKnown = after.findHost(mission.target) != nullptr;
             if (mission.type == 8)
-                facts.targetKnown = after.findComputer(mission.data) != nullptr;
+                facts.targetKnown = after.computerAt(mission.data) != nullptr;
             if (mission.type == 2) {
                 const auto *host = after.findHost(mission.target);
                 if (host && host->files)

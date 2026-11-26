@@ -2159,8 +2159,9 @@ without running the activity rule.
 
 Body 56 extends the shared mission kind set with type 8 for Player assignments,
 board offers and ordered NPC queues. It adds no key. The raw data field is a
-nonempty UTF-8/NUL-free address of at most 23 bytes resolving to a canonical
-computer. Display text, generic target and links remain separate captured values.
+nonempty UTF-8/NUL-free location address of at most 23 bytes. A primary
+address or saved dial-up modem must resolve to its owning computer. Display
+text, generic target and links remain separate captured values.
 The common ID, catalog authority and owner/queue invariants still apply. Other
 typed objective payloads are forbidden for this kind. Bodies 1..55 reject type 8;
 records without it retain their captured facts when converted to the current body.

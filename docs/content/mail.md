@@ -135,14 +135,16 @@ recipient-process operations for captured type-8 assignments:
 
 | Host | Contract |
 | --- | --- |
-| `remove_computer_result(index: integer) -> string` | Require a canonical computer at the assignment's raw data address and known news. Run the selected missions.remove-computer query over delivery-time ordered metadata. Return completed, partial, awaiting-news or unsupported. Missing observations return unsupported. Cache the first result for this assignment in the invocation. |
+| `remove_computer_result(index: integer) -> string` | Resolve the assignment's raw data location to its owning computer and require known news. Run the selected missions.remove-computer query over delivery-time ordered metadata. Return completed, partial, awaiting-news or unsupported. Missing observations return unsupported. Cache the first result for this assignment in the invocation. |
 | `record_destruction(index: integer) -> nil` | Require sender PLAYER, a completed query, a bound counter mechanism and one call per assignment. Apply preceding private effects, then increment known systems-destroyed progress with signed-32 wrapping. Unknown progress stays unknown. This does not shut down a computer. |
 
 The default requires exact mailbox/contact equality, a captured claim and its
 case-sensitive description substring. It queries the raw data address rather
 than generic target, first link or rendered text. The [selected predicate](missions.md#remove-computer-completion-query)
-owns first-match full/partial/no-news decisions. Subject, attachment, other body
-text and current running/file state do not alter that decision.
+owns first-match full/partial/no-news decisions. For a dial-up objective, the
+bulletin must name the exact modem number in its first data field. The decision
+is independent of the subject, attachment, other body text and current running
+or file state.
 
 Awaiting-news sends mail.incomplete.destruction with the native automated suffix,
 consumes the queued submission and retains the unchanged assignment without

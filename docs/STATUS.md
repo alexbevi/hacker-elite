@@ -551,7 +551,9 @@ and [test-selection policy](TESTING.md).
   now compose selected settlement and investigation consequences, with refusal,
   saved recurring default/custom balance UI checks and computer-log follow-up.
   NPC shutdown now publishes running state, bounce evidence and head consumption,
-  with default/custom recurring restart and offline UI checks. The
+  with default/custom recurring restart and offline UI checks. [Dial-up
+  shutdown objectives](evidence/npc-trace-publication.md#shutdown-objectives-at-a-dial-up-location)
+  preserve the saved modem number in bounce evidence and news matching. The
   [combined tracing journey](evidence/access-log-tracing.md#combined-diagnostic-journey)
   now compares live bounces, versioned deletion, due investigation and warning UI
   across two saved boundaries and logging modes for default/custom recovery.

@@ -5,6 +5,8 @@
   "partial": "It appears the target system was shut down, but the files were not deleted.\nThis means the company will most likely be able to recover the data.\n\nAs such, we will only be paying you half the remaining money.\n\nIn future, you should delete all files before shutting the system down.",
   "cases": [
     {"name":"full","news":[6],"complete":true,"payment":101,"counter":1,"restart":true},
+    {"name":"modem-full","modem":true,"news":[6],"complete":true,"payment":101,"counter":1,"restart":true},
+    {"name":"modem-wrong-address","modem":true,"news":[[6,"trace-target","0123-456789"]],"retry":true,"restart":true},
     {"name":"half-upfront","news":[6],"status":1,"complete":true,"payment":50,"counter":1},
     {"name":"paid-upfront","news":[6],"status":2,"complete":true,"payment":0,"counter":1},
     {"name":"partial","news":[5],"complete":true,"payment":50,"counter":0,"partial":true,"restart":true},

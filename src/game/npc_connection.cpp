@@ -49,7 +49,7 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
         const auto destinationSecurity = [&]() -> const SecurityComputer & {
             active();
             require(phase == Phase::Routing && route().size() >= 2);
-            const auto *destination = after.findComputer(route().back());
+            const auto *destination = after.computerAt(route().back());
             require(destination);
             return destination->security;
         };
@@ -101,7 +101,7 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
                 return std::int64_t(destinationSecurity().speed);
             }},
             {"connect",{ScriptKind::Boolean},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-                active();require(phase==Phase::Routing&&route().size()>=2&&after.findComputer(route().back()));
+                active();require(phase==Phase::Routing&&route().size()>=2&&after.computerAt(route().back()));
                 person().remoteHost=route().back();person().connection->trace=std::get<bool>(a[0]);person().connection->cursor=0;
                 observed.route=route();writeLogs(AccessLogEvent::Connect);phase=Phase::Connected;return {};
             }},
@@ -154,7 +154,9 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
             }},
             {"bank",{ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
                 active();require(phase==Phase::Connected&&!cleanup);const auto hop=index(a[0],route().size());
-                const auto &computers=after.companyWorld->computers;const auto found=std::ranges::find(computers,route()[hop],&SessionComputer::address);
+                const auto address = after.computerAddressAt(route()[hop]);
+                const auto &computers = after.companyWorld->computers;
+                const auto found = std::ranges::find(computers, address, &SessionComputer::address);
                 require(found!=computers.end()&&found->logs.has_value());cleanup=std::size_t(found-computers.begin());edited=found->logs->entries();observed.cleanupHop=std::int32_t(hop);return {};
             }},
             {"count",{},ScriptKind::Integer,[&](auto)->ScriptValue {return std::int64_t(bank().size());}},

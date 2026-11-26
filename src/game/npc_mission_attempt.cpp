@@ -121,14 +121,15 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
                 active();require(!established);established=true;
                 nested("connection",content.behavior(npcConnectionTarget).provider,[&] {
                     const auto &target=mission.type==8?mission.data:mission.target;
-                    if(mission.type==8)require(result.state.findComputer(target));
+                    if(mission.type==8)require(result.state.computerAt(target));
                     auto connected=prepareNpcConnection(content,result.state,person->id,target,worldSource,cancellation);
                     result.state=std::move(connected.state);result.observation.connection=std::move(connected.observation);
                 });return {};
             }},
             {"shutdown",{},ScriptKind::Nil,[&](auto)->ScriptValue {
                 active();require(mission.type==8&&!result.observation.runningBefore.has_value());
-                const auto computer=std::ranges::find(result.state.companyWorld->computers,mission.data,&SessionComputer::address);
+                const auto address = result.state.computerAddressAt(mission.data);
+                const auto computer = std::ranges::find(result.state.companyWorld->computers, address, &SessionComputer::address);
                 require(computer!=result.state.companyWorld->computers.end());
                 result.observation.runningBefore=computer->running;computer->running=false;
                 result.observation.target=mission.data;result.observation.outcome=NpcAttemptOutcome::ComputerStopped;return {};

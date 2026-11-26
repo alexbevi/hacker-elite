@@ -84,6 +84,10 @@ struct Fixture {
         mission.data=Test::companyInternal;
         mission.target=Test::companyPublic;
         mission.displayFile="Unrelated display value";
+        if (test.value("modem", false)) {
+            Test::addNpcTraceModem(state);
+            mission.data = Test::npcTraceModem;
+        }
         if (test.value("remove_user", false)) {
             mission.type = 10;
             mission.data = state.population->people.front().name;

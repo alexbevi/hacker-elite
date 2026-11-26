@@ -614,7 +614,7 @@ Queue order survives decoding without payment, grants, RNG or mission execution.
 Nonempty NPC queues require a known mission board. IDs are unique across player
 assignments, pending offers and every NPC queue, below its shared next_mission_id.
 Player draft/pending-mail claims cannot reserve an NPC-owned mission ID.
-Body 56 adds stored type-8 shutdown missions with a canonical computer address
+Body 56 adds stored type-8 shutdown missions with a computer location
 in raw data; [the storage contract](sessions.md#saved-shutdown-missions) defines
 the version gate independently of live Player admission.
 
@@ -837,9 +837,10 @@ existing typed objective in NPC queues.
 shutdown() requires kind 8 and captures that head's raw data address, independently
 of its display text, generic target and first link. It changes only the canonical
 computer's running flag to false. It can run once, including for an already offline
-computer. For this kind, establish() also uses the data address and requires that
-computer before invoking the selected connection rule. Lua owns whether and when
-to call either operation; omission and retained heads are explicit custom policy.
+computer. For this kind, establish() dials the literal data address, including
+a saved modem number. The destination security and log bank belong to the
+computer at that location. Lua chooses when to call either operation and can
+omit either call or retain the queue head.
 No file deletion, account removal, reward, news or investigation is inferred from
 shutdown. Native SetIsRunning changes only the flag, and the consequence dispatcher
 has no type-8 action.
@@ -872,14 +873,14 @@ All indices below are zero-based. Raw strings remain private gameplay inputs.
 | Hosts | Scope |
 | --- | --- |
 | reset(); hop(address: string) | Routing initialization/final reset and known-host append. Duplicate addresses are ignored; at most 256 distinct hops. |
-| route_count(); route_address(hop) | Current canonical NPC route and bounded address reads. |
-| trace_speed(); connect(tracing: boolean); disconnect() | trace_speed reads the current destination while routing. Connect/disconnect compose the selected shared access-log writer using this actor's saved route/trace, then retain native remote-host/reset effects. |
+| route_count(); route_address(hop) | Current NPC route and bounded reads of literal hop addresses. |
+| trace_speed(); connect(tracing: boolean); disconnect() | trace_speed reads the computer at the current destination while routing. Connect/disconnect compose the selected shared access-log writer using this actor's saved route/trace, then retain native remote-host/reset effects. |
 | computer_count(); computer_text(index, key); computer_type(index); computer_running(index); computer_targetable(index); computer_compare(left, right) | Captured canonical computers, raw address/name/company keys, flags and raw-name comparison. Requested unknown targetability rejects. |
 | company_count(); company_name(index); company_type(index); company_compare(left, right) | Canonical companies in captured insertion order and raw-name comparisons. |
 | internal_services(company_index) -> integer | Routing only. Compose the selected fresh Internal Services factory and shared RNG, returning its appended computer index. No alternate/default factory on error. |
 | location_count(); location(index); location_compare(left, right) | Complete canonical host cohort and raw-address comparisons, including non-computer locations. |
 | random(minimum, maximum) | Inclusive int32 portable session RNG. Singleton draws consume the stream. |
-| bank(route_hop) | Connected phase only, once. Select that hop's known computer log bank for private visible editing. |
+| bank(route_hop) | Connected phase only, once. Select the known log bank of the computer at that hop for private visible editing. |
 | count(); present(slot); date(slot); source(slot); owner(slot) | Selected bank extent and visible metadata. Null slots remain distinct from entries. |
 | investigator(); matches(slot, source); different_source(slot, source) | Raw captured owner, a present owner/source match, or a present different-source entry. These queries do not recover or mutate evidence. |
 | replace(slot, date, source, owner, type, suspicious); copy(slot, from, date, suspicious); clear(slot); set_data(slot, field, value) | Edit visible records within the selected extent. Original copies remain unchanged; no insertion, resize or second bank is permitted. Metadata obeys the shared log bounds. |

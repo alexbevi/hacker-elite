@@ -331,16 +331,16 @@ No target-running eligibility gate appears in this attempt.
 The selected missions.npc-attempt default now orders establish() and shutdown().
 The scoped C++ operation uses the raw data address rather than the separate generic
 target, first link or display text. Lua can omit setup/shutdown or retain the head.
-C++ validates a canonical computer and one call, stages the flag and records its
-previous value. SessionSecurity publishes running changes while preserving object
-addresses and commits authentication's captured world in the same operation.
+C++ resolves the owning computer, allows one call, stages the flag and
+records its previous value. SessionSecurity preserves object addresses when
+publishing the running flag and authentication world together.
 Existing Player connections remain unchanged; selected later connection admission
 sees the new flag. Default authentication rejects it as offline through the existing
 Desktop message page. No new consequence policy, provider or catalog is introduced.
 
 Body 56 adds kind 8 to the shared saved mission representation. The 23-byte
-canonical address requirement is a standalone integrity contract; native storage
-uses the existing fixed completion buffer. Older bodies reject the new kind.
+location limit is a standalone integrity contract. Native storage uses the
+existing fixed completion buffer. Older bodies reject the new kind.
 Current source mapping and [storage](../content/sessions.md#saved-shutdown-missions)
 keep all owners, raw/display separation and read-only decoding explicit. Runtime
 v259 records shutdown's additive host; base stays 0.1.0. Player generation,
@@ -361,6 +361,33 @@ offline-page path. Logging on/off produces equal saved records. Changed-provider
 inspection preserves bytes/mtime without executing attempts. Codec checks cover
 all mission owners and older-body rejection. These synthetic macOS checks do not
 establish native execution, physical input or broader remove-computer gameplay.
+
+### Shutdown objectives at a dial-up location
+
+The 2026-11-26 Ghidra recheck used the Linux program and imported SHA-256
+above at revision `1792877132011:0c9fe5fc:3`. The NPC attempt passes the
+raw Mission+0x184 value to Agent::EstablishConnection (`0x080ffab0`).
+That routine excludes relay addresses by exact comparison, appends the
+literal destination and resolves the chosen cleanup location through
+World::GetVLocation and VLocation::GetComputer. Connection::Connect
+(`0x08120520`) and Connection::Disconnect (`0x0811fff0`) follow the same
+lookup for the log banks. The preceding relay records the literal modem
+number in data1 and the destination events go to the owning computer.
+
+MissionGenerator::IsMissionComplete_RemoveComputer (`0x08130790`) also
+resolves the raw location but compares that raw value to news+0xb0 (data1).
+A bulletin naming only the parent address leaves a modem-linked claim pending.
+The native generator still draws from mask-4 computers, so the checks exercise
+captured obligations. Save layout and default offer generation stay the same.
+
+The [NPC shutdown contract](../../tests/npc_shutdown_attempt.py) opens a
+saved modem objective, dispatches it and verifies the relay data, the owning
+computer's paired logs and running flag, and the reopened world.
+A replacement connection rule selects the modem hop's owning bank for cleanup.
+The [mail contract](../../tests/remove_computer_mail.py) covers both a full
+literal match and a retry when only the owning address is in data1.
+The existing Lua rules handle both paths through the location-aware C++
+adapters. Runtime v483 records the extended NPC connection and mail hosts.
 
 ## Complete attribution cohort
 

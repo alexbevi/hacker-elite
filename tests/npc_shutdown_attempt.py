@@ -28,6 +28,7 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     attempt = (base / 'scripts/npc_mission_attempt.lua').read_text()
     connection = (base / 'scripts/npc_connection.lua').read_text()
+    assert connection.count('host.bank(bank)') == 1
     rules = {
         'retained': ('missions.npc-attempt', 'npc-mission-attempt-v1', attempt.replace('return true', 'return false')),
         'omitted': ('missions.npc-attempt', 'npc-mission-attempt-v1', attempt.replace('host.shutdown()', '')),
@@ -36,6 +37,8 @@ def fixtures(root, base):
         'double': ('missions.npc-attempt', 'npc-mission-attempt-v1', attempt.replace('host.shutdown()', 'host.shutdown();host.shutdown()')),
         'module': ('missions.npc-attempt', 'npc-mission-attempt-v1', 'host.shutdown();' + attempt),
         'wrong-kind': ('missions.npc-attempt', 'npc-mission-attempt-v1', 'return {attempt=function()host.shutdown();return true end}'),
+        'modem-bank': ('world.npc-connection', 'npc-connection-v2', connection.replace(
+            'host.bank(bank)', 'host.bank(host.route_count() - 1)')),
         'connection-late': ('world.npc-connection', 'npc-connection-v2', connection.replace('host.disconnect()', 'error("npc-shutdown-private")')),
     }
     for name, (target, feature, source) in rules.items():
@@ -104,4 +107,5 @@ if __name__ == '__main__':
         run('recovery-ui')
         run('custom-recovery-ui')
         run('recovery-connected')
+        run('modem')
     print('NPC shutdown target/publication, authentication, rollback, diagnostic equality, recurring restarts and offline UI passed')

@@ -854,7 +854,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(mission.target == mission.accountChange->source.bank &&
                     findHost(mission.accountChange->destination.bank));
         } else if (mission.type == 8) {
-            require(text(mission.data, 23) && findComputer(mission.data));
+            require(text(mission.data, 23) && computerAt(mission.data));
         } else if (mission.type == 10) {
             require(!mission.data.empty() && mission.data != "PLAYER" && mission.displayFile.empty() &&
                     mission.links.empty() && mission.codes.empty());

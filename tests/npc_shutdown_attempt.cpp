@@ -53,13 +53,17 @@ struct Fixture {
 void due(GameSession &game) {
     auto &state=*game.state();state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(actor)->name);state.worldNextUpdate=0;
 }
-struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false,recovery=false;};
+struct Options {bool already=false,retained=false,omitted=false,noRoute=false,connected=false,recovery=false,modem=false;};
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={}) {
     auto initial=model(content);if(options.already)target(initial).running=false;
     if(options.recovery) {
         target(initial).revelationVersion=0.0f;
         auto &host=*std::ranges::find(initial.hosts,Test::npcTraceTarget,&SessionHost::address);
         host.files=FileBank(20);host.files->format();
+    }
+    if (options.modem) {
+        Test::addNpcTraceModem(initial);
+        queue(initial).missions.front().data = Test::npcTraceModem;
     }
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();
     if(options.connected) {
@@ -83,7 +87,24 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         "Shutdown omitted or forced connection setup");
     if(options.noRoute)require(target(expected).logs==target(state).logs&&expected.randomSeed==state.randomSeed,"Shutdown without a route wrote evidence or drew RNG");
     else {
-        const auto connection=prepareNpcConnection(content,state,actor,Test::npcTraceTarget);
+        const auto address = options.modem ? Test::npcTraceModem : Test::npcTraceTarget;
+        const auto connection=prepareNpcConnection(content,state,actor,address);
+        if (options.modem) {
+            require(queue(state).missions.front().data == address, "Opening lost the saved modem objective");
+            const auto &route = connection.observation.route;
+            require(route.size() > 2 && route.back() == address, "NPC dialled the owning computer address");
+            const auto &relay = *expected.findComputer(route[route.size() - 2]);
+            require(std::ranges::any_of(relay.logs->entries(), [&](const auto &pair) {
+                return pair.original && pair.original->owner == person->name &&
+                    pair.original->type == 5 && pair.original->data[0] == address;
+            }), "Relay evidence lost the literal modem number");
+            for (const int kind : {2, 3}) {
+                require(std::ranges::any_of(target(expected).logs->entries(), [&](const auto &pair) {
+                    return pair.original && pair.original->owner == person->name &&
+                        pair.original->type == kind && pair.original->source == relay.address;
+                }), "Modem connection evidence missed the owning computer");
+            }
+        }
         require(expected.randomSeed==connection.state.randomSeed&&target(expected).logs==target(connection.state).logs,
             "Shutdown added consequence RNG or lost its actual bounce evidence");
     }
@@ -101,7 +122,13 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         require(target(state).running&&state.news->front().type==6&&state.connected&&state.route==route&&
             f.game.permitsRemote(RemoteOperation::ReadLogs),"Offline recovery lost the connected Player or its valid grant");
     }
-    f.game.save(SessionStorage(home),content);const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
+    const SessionStorage storage(home);
+    f.game.save(storage,content);
+    if (options.modem) {
+        const auto saved = storage.load(state.profile, content);
+        require(saved && saved->state.sameWorld(state), "Reopening changed modem shutdown or bounce evidence");
+    }
+    const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
 }
 void failures(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader) {
     for(const auto name:{"late","double","module","wrong-kind","connection-late"}) {
@@ -229,6 +256,12 @@ int main(int argc,char **argv) {
         if(mode=="recovery-ui"||mode=="custom-recovery-ui") {ui(data,base,root,font,{.custom=mode=="custom-recovery-ui",.recovered=true});return 0;}
         if(mode=="ui"||mode=="custom-ui") {ui(data,base,root,font,{.custom=mode=="custom-ui"});return 0;}
         const IcuData icu{data};Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);const auto reader=resources.reader();
+        if (mode == "modem") {
+            phase = mode;
+            live(ContentSet::load({base}, &icu), reader, root / "modem", {.modem = true});
+            live(ContentSet::load({base, root / "modem-bank"}, &icu), reader, root / "modem-custom", {.modem = true});
+            return 0;
+        }
         if(mode=="recovery-connected") {const auto content=ContentSet::load({base},&icu);live(content,reader,root/"recovery-connected",{.connected=true,.recovery=true});return 0;}
         if(mode=="recovery"||mode=="recovery-restart") {recovery(icu,base,root,reader,mode=="recovery-restart");return 0;}
         if(mode=="recurring"||mode=="restart") {recurring(icu,base,root,reader,mode=="restart");return 0;}
