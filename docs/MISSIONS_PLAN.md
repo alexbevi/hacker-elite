@@ -364,6 +364,8 @@ and [financial missions](evidence/financial-missions.md).
   The [saved company comparison](evidence/session-start-date.md#comparing-saved-company-histories-and-officers)
   verifies 254 company histories and both officer fields after replaying
   the macOS company and person traversal order.
+  The [saved location comparison](evidence/session-start-date.md#comparing-saved-locations-and-modem-bindings)
+  verifies all 809 saved locations and 18 modem bindings in those openings.
   A separate check from the reopened seed-123456
   save verifies disabled-device recovery on a type-2 company computer and a
   type-8 bank. The [repeated breach check](evidence/session-start-date.md#confirmed-breaches-with-a-repeated-investigation-target)

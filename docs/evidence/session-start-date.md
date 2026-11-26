@@ -3153,6 +3153,34 @@ same first-save cursors and changed only the two officer fields.
 The [bundled officer rule](password-administration.md#selected-administrator-preparation)
 uses the Linux traversal.
 
+###### Comparing saved locations and modem bindings
+
+Linux x86 `VLocation::Save` at `0x0816f8d0` writes the address,
+bound computer name, integer coordinates, and separate listed, displayed
+and colour bytes. `VLocationSpecial::Save` at `0x0816f9d0` adds the
+stored page and LAN node IDs. Ghidra revision
+`1792877132011:0c9fe5fc:3`. The macOS 1.6.9 serializers at
+`0x100149870` and `0x100149b70` write the same fields.
+
+A windowed macOS probe read the location tree at `World+0x3a8` from
+both first saves. For each modem it also resolved the physical computer
+through `0x100149580`. A second save and reload retained the coordinates,
+flags, bindings and modem page IDs. The standalone comparison matched
+locations by address against the checksummed saves from the
+[company officer replay](#comparing-saved-company-histories-and-officers).
+
+| Opening seed | Locations | Listed locations | Modem aliases |
+| ---: | ---: | ---: | ---: |
+| 7 | 403 | 138 | 8 |
+| 123456 | 406 | 136 | 10 |
+
+All 809 locations matched their integer coordinates, listed flag,
+display mode and bound computer name. Both first saves had every
+location displayed with the colour flag clear. All 18 modem aliases
+matched their resolved physical LAN address and node ID.
+The [modem dial-up check](ordinary-missions.md#lan-modem-dial-up)
+covers entry through those bindings separately.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
