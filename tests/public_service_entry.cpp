@@ -846,8 +846,8 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             if (!partial) continue;
         }
         t.connect(lanAddress);
-        const auto task = launchLanTool(t, "LAN_Probe");
-        const auto suffix = " " + std::to_string(task.instance);
+        auto task = launchLanTool(t, "LAN_Probe");
+        auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
         t.click("hud_lanview");
         const auto offerTarget = [&](std::uint32_t id) {
@@ -866,6 +866,21 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(progress() && progress()->phase == LanDiscoveryPhase::Finished, "Probe did not finish both work stages");
         };
         if (name == "lan-probe-default" && !restore) {
+            for (const auto phase : {LanDiscoveryPhase::Scanning, LanDiscoveryPhase::ScanningLinks}) {
+                target(3, 70);
+                t.frame();
+                if (phase == LanDiscoveryPhase::ScanningLinks) t.frame();
+                require(progress() && progress()->phase == phase && progress()->completed == 0,
+                        "Probe did not reach the requested stage before accumulating work");
+                const auto before = topology();
+                t.home();
+                require(!progress() && !t.desktop.buttons().get("lanprobe_border" + suffix) && topology() == before,
+                        "Disconnect at zero work left the Probe active or changed the LAN graph");
+                t.connect(lanAddress);
+                task = launchLanTool(t, "LAN_Probe");
+                suffix = " " + std::to_string(task.instance);
+                t.click("hud_lanview");
+            }
             target(20, 70); finish();
             require(link(2) == 0 && link(4) == 2,
                     "Probe used the far endpoint to reach the target and read missing link parameters");

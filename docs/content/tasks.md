@@ -361,8 +361,9 @@ The progress strip moves underneath the target. Its first half is node
 identification and its second half is link discovery. The first work tick starts
 identification. An already identified target moves to the link stage on the
 first identification tick. The strip shows that tick's system work until the
-first link work tick. A changed connection retires active work. The next visible
-tick after completion resets the probe for reuse.
+first link work tick. A changed connection retires active work even at zero
+progress in either stage. The next visible tick after completion resets the
+probe for reuse.
 
 A click on a visible node consumes the current LAN Probe, Spoof or Force
 selection even when the tool declines the target. Reselect the tool to replace

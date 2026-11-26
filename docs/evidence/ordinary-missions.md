@@ -3327,6 +3327,22 @@ The focused probe fixture checks that this finishes with the link unchanged,
 that an accessible node still reports missing parameters, and that a
 replacement rule cannot reveal a link from an inaccessible target.
 
+##### Disconnect before probe work
+
+Linux `LanProbe::Tick` at `0x080c9910` and macOS `0x1000824b0` check
+`Person::IsConnected` before consuming any CPU work in either stage. In a
+windowed macOS 1.6.9 run, the debugger staged a visible but unidentified node
+for the system stage, then used an identified router with an eligible hidden
+link for the link stage. In each case it set the remote address to the local
+address at zero work and dispatched 100 CPU units. The probe left the task
+registry, its strip disappeared, and node and link visibility stayed unchanged.
+This check exercised the CPU dispatch after disconnect. Ghidra revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+The standalone `lan-probe-task-contract` disconnects through the desktop in
+each zero-work stage, checks task and strip removal and compares the full LAN
+graph before reconnecting and launching a fresh probe.
+
 #### LAN main server
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateMainServer`

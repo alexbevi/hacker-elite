@@ -83,7 +83,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies all 31 saved frequencies and matches reach when tuning depends on
   reaching the terminals that reveal them. The [modem redial check](evidence/ordinary-missions.md#scan-work-across-a-modem-redial)
   verifies that changing the endpoint retires active scan work on the same
-  physical LAN and keeps completed discoveries.
+  physical LAN and keeps completed discoveries. The [Probe disconnect check](evidence/ordinary-missions.md#disconnect-before-probe-work)
+  verifies retirement before the first unit of work in either stage.
   The [bridge command comparison](evidence/session-start-date.md#bridge-commands-on-staged-opening-routes)
   matches the possible resets and subsequent wired reach for all 33 bridges.
   A saved bridge with both slots on one lock keeps the second write and
