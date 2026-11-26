@@ -5580,6 +5580,66 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
             "Act 1 scene 1 lost its phase, isolated Revelation reset or parallel scene 2 deadline");
 }
 
+void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const SessionState &firstSave,
+                                            const Resources::Reader &reader) {
+    auto candidate = firstSave;
+    const auto canBeSelected = [&](const SessionPerson &person) {
+        return person.targetable && person.ratings.uplink.value_or(0) > 0 &&
+            candidate.actorFacts(PersonActor{person.id})->status == 0;
+    };
+    const auto eligible = std::ranges::find_if(candidate.population->people, [&](const SessionPerson &person) {
+        return person.agent && canBeSelected(person);
+    });
+    require(eligible != candidate.population->people.end(), "The Directory fixture lacks an active Agent");
+    const auto last = eligible->id;
+    for (auto &person : candidate.population->people)
+        if (person.id != last && canBeSelected(person)) person.targetable = false;
+    candidate.progress->completedObjectives.insert(10);
+    const PlotScene followUp{13, 1};
+    const auto deadline = candidate.date + 120;
+    WorldSchedule queue;
+    queue.insertPlotScene(deadline, followUp);
+    queue.insertPlotScene(deadline + 86400, {1, 2});
+    candidate.loanInterestNext = deadline + 30 * 86400;
+    queue.insert(WorldEventKind::LoanInterest, *candidate.loanInterestNext);
+    candidate.worldSchedule = queue;
+    auto reopened = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+    auto schedule = std::move(*reopened.worldSchedule);
+    reopened.worldSchedule.reset();
+    selectPlotSceneDispatch(content, schedule);
+    require(schedule.detachDue(deadline).empty() && schedule.events == queue.events,
+            "The Directory notification ran at deadline equality");
+    reopened.date = deadline + 1;
+    const auto ready = schedule.detachDue(reopened.date);
+    require(ready.size() == 1 && ready.front().plot == followUp, "The saved Directory notification did not become due");
+    const auto before = reopened;
+    const CompanyWorldSource source{[&] { return loadSessionMask(reader, reopened.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    const auto effects = runPlotScene(content, reopened, schedule, *ready.front().plot, source);
+    const auto &people = reopened.population->people;
+    const auto retired = [](const SessionState &state) {
+        return std::ranges::count(state.npcWorld->people, 2, &SessionNpcPerson::status);
+    };
+    require(effects.agentStatusChanged && people.size() == before.population->people.size() + 4 &&
+                retired(reopened) == retired(before) + 5 && reopened.actorFacts(PersonActor{last})->status == 2 &&
+                std::ranges::all_of(people, [&](const SessionPerson &person) {
+                    return before.findPerson(person.id) || (person.agent && reopened.actorFacts(PersonActor{person.id})->status == 2);
+                }),
+            "The Directory follow-up did not retire the last eligible Agent and four new Agents");
+    require(reopened.news->size() == before.news->size() + 1 && reopened.news->front().date == reopened.date &&
+                reopened.news->front().type == 0 &&
+                std::get<SessionText>(reopened.news->front().headline).key == "org.hackerelite.base:plot.directory.losses-headline" &&
+                reopened.plotPhase == before.plotPhase && reopened.progress == before.progress &&
+                reopened.missions == before.missions && reopened.account == before.account &&
+                std::ranges::equal(schedule.events, queue.events | std::views::drop(1)) &&
+                schedule.nextSequence == queue.nextSequence,
+            "The Directory follow-up changed progression or lost the bulletin or unrelated deadline");
+    reopened.worldSchedule = std::move(schedule);
+    auto saved = decodeSessionRecord(encodeSessionRecord(reopened, content), reopened.profile, content);
+    selectPlotSceneDispatch(content, *saved.worldSchedule);
+    require(saved.sameWorld(reopened), "The Directory retirements, births or bulletin changed on reopen");
+}
+
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
                              const Resources::Reader &reader) {
     const auto deadline = campaignEvent(firstSave, {1, 2});
@@ -6258,6 +6318,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Campaign) {
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
+            verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
             std::cout << "Shipped campaign from generated first save through the ARC defeat passed\n";
             return;

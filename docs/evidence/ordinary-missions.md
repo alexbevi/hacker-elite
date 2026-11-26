@@ -6646,6 +6646,29 @@ reply. The debugger staged the files and submitted the report. The
 standalone Directory check uses the same sizes and verifies the award,
 receipt and follow-up through the selected mail update.
 
+##### Directory follow-up with one eligible Agent
+
+Linux x86 `ScriptLibrary::Script72` at `0x0805de70` calls
+`WorldGenerator::GetRandomAgent` at `0x08156aa0` five times. It sets
+each selected person's status to 2 before the next call. The selector
+rebuilds its eligible pool each time and calls `GenerateAgent` when
+that pool is empty. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A debugger-staged macOS 1.6.9 probe reopened a private first save with
+Directory completion recorded, one targetable active Agent with a
+positive Uplink rating, and a pending type-13 notification. In a
+1024 × 796 window, the native scheduler at `0x1001427f0` held the
+event at its deadline. One second later, the follow-up at `0x100016be0`
+set the remaining eligible Agent and four newly created Agents to
+status 2. The dispatch consumed 787 draws on this fixture and published
+one dated type-0 bulletin. It preserved the unrelated deadlines, Player
+balance and assignments, campaign phase and completion bits. The five
+status changes, four births, bulletin and remaining queue survived reload.
+
+The campaign startup check uses a generated standalone world and a
+reopened scene `(13, 1)` to verify the same Agent creation and retirement
+sequence, deadline boundary, news, unrelated deadlines and save round trip.
+
 ##### Directory reissue after abandonment
 
 Windowed macOS 1.6.9 scheduled a type-12 notification through Directory
