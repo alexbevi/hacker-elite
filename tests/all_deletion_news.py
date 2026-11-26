@@ -108,7 +108,7 @@ if __name__ == '__main__':
                 if provider == 'news-heap': assert actual['reason'] == 2, actual
                 continue
             assert not actual.get('error'), (case, actual)
-            assert (actual['date'], actual['target'], actual['data2']) == (100, '10.20.30.41', ''), actual
+            assert (actual['date'], actual['target'], actual['data2']) == (100, '10.20.30.41', ' '), actual
             if provider:
                 assert (actual['type'], actual['headline'], actual['details']) == (42, 'Custom deletion headline', 'Custom deletion details'), actual
             else:

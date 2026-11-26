@@ -992,8 +992,9 @@ It returns one owned SessionNews without publishing or drawing RNG.
 The invocation supplies only `news(type: integer, headline_key, details_key:
 string) -> nil` and `argument(field, key, value: string) -> nil`. Fields are
 headline/details, arguments must be unique, and all catalog recipes use the
-selected producer's authority. Date/source and empty second data field are
-mechanisms fixed by the captured operation. Lua selects type, recipes and
+selected producer's authority. The captured operation fixes date and source.
+Runtime v471 uses the native single-space second data field for new entries.
+Restored entries retain their saved field. Lua selects type, recipes and
 arguments. Missing/duplicate news, bad arguments/catalog authority, overlong
 formatted text, module-load host calls, provider errors, budgets and cancellation
 reject without fallback. There are no RNG, resource, UI or world-write hosts.

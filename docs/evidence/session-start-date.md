@@ -3100,6 +3100,33 @@ The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
 2,432 reopened file-access sources by computer, bank and slot.
 
+###### Comparing the saved board and news rows
+
+The windowed macOS 1.6.9 probe opened copies of both first saves from
+the callback capture. It read the Uplink company's offer and news
+lists from `+0x190` and `+0x208` in saved order, then saved and reopened
+each copy again. The compared fields survived the second reload.
+
+All 55 retained offers, 29 at seed 7 and 26 at seed 123456, matched the
+standalone replay by position, creation date, mission type, difficulty,
+viewing and acceptance ratings, payment and advance status, priority and
+ordered links. All 31 retained news entries matched by position, date,
+type, first data field and presence of details. This comparison uses the
+captured opening inputs and checks saved rows at the end of the replay.
+
+The 12 type-3 deletion reports were the only mismatches in the fields
+compared. The macOS `News::SetData` at `0x1000d6530` writes a single
+space for a null second data argument. The Linux x86 function
+`0x08106620` does the same at Ghidra revision `1792877132011:0c9fe5fc:3`.
+The standalone producer had stored an empty string in these rows.
+[ALL deletion news](file-deleter.md#all-generation-and-destruction-news)
+now uses the native value for new reports. Both adapted standalone
+openings were replayed through publication and reload with that change.
+All compared fields matched in both saves. All 659 callbacks still
+matched by kind, deadline, dispatch date, pass, draw span and collection
+counts. Existing saves retain their original field. News headlines,
+article bodies and mission briefings were outside the field comparison.
+
 ###### Confirmed breaches with a repeated investigation target
 
 The Ghidra Linux x86 recheck at revision `1792877132011:0c9fe5fc:3`

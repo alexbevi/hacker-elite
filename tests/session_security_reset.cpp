@@ -555,7 +555,7 @@ void runDeletionNews(const fs::path &dataPath,const fs::path &base,const fs::pat
         auto change=s.prepareSecurityReset();const auto &after=change.state();
         require(after.news&&after.news->size()==1&&!after.findHost(Test::companyInternal)->files->formatted()&&
             std::ranges::count_if(after.findHost(Test::companyInternal)->files->entries(),[](const auto &entry){return entry.has_value();})==1,"Deletion candidate inferred emptiness or lost Data");
-        const auto &news=after.news->front();require(news.type==(custom?42:3)&&news.date==before.date&&news.data1==Test::companyInternal&&news.data2.empty(),
+        const auto &news=after.news->front();require(news.type==(custom?42:3)&&news.date==before.date&&news.data1==Test::companyInternal&&news.data2==" ",
             "Deletion news lost selected type or captured metadata");
         require(after.randomSeed==native.at("after").get<std::uint32_t>()&&
             *computer(after).records.first("Name","admin")->field("Password")==native.at("passwords")[0][2].get<std::string>(),

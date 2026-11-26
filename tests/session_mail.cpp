@@ -570,14 +570,12 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         existing.target=existing.links.front();existing.traceHacker="PLAYER";
         state.missionBoard->offers.push_back({existing,state.date,existing.description,0,0});
         const auto oldOffer=state.missionBoard->offers.front();
-        const auto duePhase=state.worldSchedule->missionDueEnabled;
-        require(duePhase.has_value(),"ALL fixture requires the prepared daily fine phase");
-        state.worldSchedule=WorldSchedule{};
-        state.worldSchedule->missionDueEnabled=duePhase;
-        for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-            state.worldSchedule->insert(kind,state.date+100000);
-        if(*duePhase)state.worldSchedule->insert(WorldEventKind::MissionDueCheck,state.date+100000);
-        state.loanInterestNext=state.date+100000;
+        require(state.worldSchedule->missionDueEnabled.has_value(), "ALL fixture requires the prepared daily fine phase");
+        const auto parkedDeadline = state.date + 100000;
+        for (auto &event : state.worldSchedule->events)
+            event.date = parkedDeadline;
+        std::ranges::sort(state.worldSchedule->events, {}, &WorldEvent::sequence);
+        state.loanInterestNext = parkedDeadline;
         state.news=std::vector<SessionNews>{{state.date-1000,3,"other-address",{},std::string("Old"),{}},
             {state.date,1,Test::companyInternal,{},std::string("Unrelated"),{}}};
         auto &bank=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
@@ -619,7 +617,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
             require(after.news&&after.news->size()==news->size()+1&&std::equal(news->begin(),news->end(),after.news->begin()+1),
                 "ALL breach did not retain prior news behind one destruction report");
             const auto &report=after.news->front();const auto *headline=std::get_if<SessionText>(&report.headline);
-            require(report.type==3&&report.date==state.date&&report.data1==Test::companyInternal&&report.data2.empty()&&
+            require(report.type==3&&report.date==state.date&&report.data1==Test::companyInternal&&report.data2==" "&&
                 headline&&headline->behavior=="org.hackerelite.base:world.all-deletion-news"&&report.details,
                 "ALL breach produced the wrong destruction metadata or producer");
         }else require(after.news==news,"ALL claim changed news without a due breach check");

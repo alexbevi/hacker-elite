@@ -171,7 +171,8 @@ instead and remains a separate recovery/implementation scope.
 
 AllFilesDeleted chooses its introduction from recent-hack counts 0..1, exactly
 two, or other values. Category selects the headline and two further paragraphs.
-News::SetData uses type 3, the target address and no second data field. Assembly
+News::SetData receives type 3, the target address and a null second argument.
+It stores a single space for that argument. Assembly
 at 0x08141c12..0x08141c85 reads the final category paragraph from local_2f0,
 the middle paragraph from local_238 and the introduction from local_180. It
 inserts introduction, two newlines, middle, two newlines and final paragraph into

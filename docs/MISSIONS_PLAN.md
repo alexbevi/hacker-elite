@@ -340,7 +340,10 @@ and [financial missions](evidence/financial-missions.md).
   The [callback effects replay](evidence/session-start-date.md#comparing-callback-effects-through-the-first-save)
   matches the before-and-after collection counts, log suspicion transitions
   by bank and slot, and stored reset passwords by target and account across
-  both recorded openings. A separate check from the reopened seed-123456
+  both recorded openings. The [saved row comparison](evidence/session-start-date.md#comparing-the-saved-board-and-news-rows)
+  verifies all 55 retained offers and the metadata of the 31 retained news
+  entries after correcting the second data field on deletion reports.
+  A separate check from the reopened seed-123456
   save verifies disabled-device recovery on a type-2 company computer and a
   type-8 bank. The [repeated breach check](evidence/session-start-date.md#confirmed-breaches-with-a-repeated-investigation-target)
   verifies paired-log consumption, the action-8 gate, the NPC chance

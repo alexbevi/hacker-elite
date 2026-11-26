@@ -37,7 +37,7 @@ SessionNews prepareAllDeletionNews(const ContentSet &content, const AllDeletionN
             {"news",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
                     active();phase="news-declaration";require(!news);const auto type=std::get<std::int64_t>(a[0]);require(type>=INT32_MIN && type<=INT32_MAX);
-                    news=SessionNews{input.date,static_cast<std::int32_t>(type),input.address,{},recipe(a[1]),recipe(a[2])};return {};
+                    news=SessionNews{input.date,static_cast<std::int32_t>(type),input.address," ",recipe(a[1]),recipe(a[2])};return {};
                 }},
             {"argument",{ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
