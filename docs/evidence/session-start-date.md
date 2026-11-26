@@ -2760,6 +2760,33 @@ value written by `0x1000d9120`. The seed-123456 probe measured
 497,270 before save and after reopen. These comparisons used
 debugger-triggered UI callbacks and the modified macOS scheduler.
 
+###### Comparing saved pending event payloads
+
+In Linux x86, `EventScheduler::Save` (`0x08169d40`) calls `SaveLList`
+(`0x08056e70`). It writes the count and each event's class tag and data
+in list order. `UplinkEvent::Save` (`0x0816eeb0`) writes the deadline
+through `Date::Save` (`0x08121740`). `NotificationEvent::Save`
+(`0x0816b1c0`, tag `0x46`) adds the notification number.
+`RunPlotSceneEvent::Save` (`0x0816d9a0`, tag `0x4d`) adds the act and
+scene. `AttemptMissionEvent::Save` (`0x08167e20`, tag `0x4c`) adds
+the actor name. Ghidra Linux x86 revision `1792877132011:0c9fe5fc:3`.
+
+Reading the two raw macOS first saves with that layout matched all 21
+pending entries against the paired standalone replay saves by list
+position, deadline and payload. Each save held the nine recurring
+notifications and Act 1 scene 2. Seed 123456 also held a named NPC
+attempt. The saved date was past the reset and NPC dispatch deadlines
+in both seeds and past the attempt deadline in seed 123456.
+
+The named Agent in seed 123456 resolves to the same actor in both
+saves. Its only queued mission was type 4. The native record under
+`Agent::Save` (`0x080ff870`), `Person::Save` (`0x08163d60`) and
+`Mission::Save` (`0x081044b0`) matched the standalone objective, contact,
+payment and advance status, optional reply flags, code-grant count,
+ordered links and absent deadline. This comparison ends at the saved
+queue and mission records. It did not observe retail dispatch of the
+overdue entries after reopening.
+
 ###### Reopened bank histories after the two-pass replay
 
 Both retail first saves reopened in a 1024 × 796 window. The probe
