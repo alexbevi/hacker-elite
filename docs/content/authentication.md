@@ -1044,10 +1044,12 @@ a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
 Inspecting the restricted node underlines its allowed subnets on the map,
 including at positions of undiscovered nodes. The markers leave discovery
 and traversal to the usual checks. Existing path prefixes remain available. Reset and disconnect clear the spoof.
-Saved authored link anchors place each end relative to its node rectangle. A
-fully discovered link joins the two anchors. A one-sided discovery shows only
-the marker at the known anchor. Links without authored anchors use the existing
-center-based view. [Native geometry](../evidence/ordinary-missions.md#authored-lan-link-anchors)
+Saved link anchors place each end relative to its node rectangle. A fully
+discovered link joins the two anchors. A one-sided discovery shows only the
+marker at the known anchor. The default generated router entrance and
+level-zero and level-one main-server exit carry rotated edge anchors.
+Links without anchors connect the node centers.
+[Native geometry](../evidence/ordinary-missions.md#authored-lan-link-anchors)
 
 [Mounted LAN notes](world.md#mounted-lan-definitions) appear on the router, hub,
 lock, receiver and fax status pages, and on the terminal after authentication.

@@ -346,6 +346,9 @@ def expected(case, before):
 
     links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=draw(0, 1023), difficulty=1))
              for a, b in merged_edges]
+    midpoints = ([0.5, 1], [0, 0.5], [0.5, 0], [1, 0.5])
+    for edge in links[len(edges):]:
+        edge["anchors"] = {"from": midpoints[rotation], "to": midpoints[(rotation + 2) % 4]}
     capacity = int(random.normal(100, 40))
     used, files = 0, []
     for _ in range(int(random.normal(10, 5))):
@@ -379,12 +382,19 @@ def verify(case, item):
         if case.get("cancelled"):
             assert actual["failure"] == 4
         return None
+    assert "error" not in actual, (case, actual.get("error"))
     after = actual["after"]
-    if provider in {"custom", "custom-locks", "custom-dial-up"}:
+    if provider in {"custom", "custom-locks", "custom-dial-up", "custom-anchors"}:
         assert actual["address"] == "77.8.9.10"
         assert actual["reads"] == actual["masks"] == 0 and after["random_state"] == before["random_state"]
-        nodes = after["company_world"]["computers"][-1]["lan_topology"]["nodes"]
-        if provider == "custom-locks":
+        topology = after["company_world"]["computers"][-1]["lan_topology"]
+        nodes = topology["nodes"]
+        if provider == "custom-anchors":
+            assert topology["links"] == [{
+                "from": 0, "to": 1, "visibility": 3, "probe": {"threshold": 43, "difficulty": 1},
+                "anchors": {"from": [0.25, 1], "to": [0.75, 0]},
+            }]
+        elif provider == "custom-locks":
             assert [node["kind"] for node in nodes] == ["router", "authentication", "lock"]
             assert nodes[1]["authentication"] == dict(password="custom-gate", difficulty=150, cypher_difficulty=180,
                                                       password_level=2, cypher_level=4, locks=[None, None, 2])
@@ -444,8 +454,12 @@ def write_packs(root, base):
     dial_up = 'host.lan_dial_up("77.8.9.10", 1, "09876-543210", 20, 25)\n'
     terminal = 'host.lan_node("77.8.9.10", "terminal", 50, 40, 0, 80, 1, "custom-terminal")\n'
     returned = 'return "77.8.9.10"'
+    hub = 'host.lan_node("77.8.9.10", "hub", 50, 40, 2, 80, 1, "")\n'
+    anchored = 'host.lan_anchored_link("77.8.9.10", 0, 1, 3, 43, 1, 0.25, 1.0, 0.75, 0.0)\n'
     for name, body in {
         "custom": computer + router + returned,
+        "custom-anchors": computer + router + hub + anchored + returned,
+        "bad-anchor": computer + router + hub + anchored.replace("0.25", "-0.01") + returned,
         "custom-dial-up": computer + router + modem + dial_up + returned,
         "no-dial-up": computer + router + modem + returned,
         "duplicate-dial-up": computer + router + modem + dial_up + dial_up + returned,
@@ -468,6 +482,8 @@ def write_packs(root, base):
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.lan"
         manifest["requires"] += ["lan-factory-v1"]
+        if name in {"custom-anchors", "bad-anchor"}:
+            manifest["requires"].append("lan-link-anchors-v1")
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.lan"])
         declaration["script"] = "scripts/flow.lua"
@@ -494,10 +510,10 @@ if __name__ == "__main__":
         cases.append(dict(seed=5286, size=40, save=True))
         cases.append(dict(seed=9333, size=30))
         cases.append(dict(size=2**31 - 1))
-        cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up"])
+        cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up", "custom-anchors"])
         cases.append(dict(reject=True, cancelled=True))
         cases.extend(dict(provider=name, reject=True)
-                     for name in ["error", "partial", "existing", "bad-link", "bad-lock-slot", "no-auth-state",
+                     for name in ["error", "partial", "existing", "bad-link", "bad-anchor", "bad-lock-slot", "no-auth-state",
                                   "no-dial-up", "duplicate-dial-up", "bad-dial-up-node", "bad-terminal-note",
                                   "no-radio-frequency"])
         write_json(root / "cases.json", cases)

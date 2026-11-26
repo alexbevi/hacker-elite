@@ -858,16 +858,30 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     physical.display, false, {}, {}, false, LanDialUp{address, id}});
                 return {};
             }});
+        const auto addLink = [topology](std::span<const ScriptValue> a, std::optional<LanLinkAnchors> anchors) -> ScriptValue {
+            auto &network = topology(a[0]);
+            require(network.links.size() < LanTopology::maxLinks, "Generated LAN link limit exceeded");
+            network.links.push_back({std::uint32_t(integer(a[1], 0)), std::uint32_t(integer(a[2], 0)),
+                std::uint32_t(integer(a[3], 0, 3)),
+                LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}, anchors});
+            return {};
+        };
         declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
                 ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &network = topology(a[0]);
-                require(network.links.size() < LanTopology::maxLinks, "Generated LAN link limit exceeded");
-                network.links.push_back({std::uint32_t(integer(a[1], 0)), std::uint32_t(integer(a[2], 0)),
-                    std::uint32_t(integer(a[3], 0, 3)),
-                    LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}});
-                return {};
-            }});
+            [addLink](auto a) { return addLink(a, std::nullopt); }});
+        if (lan && selected.requirements.contains("lan-link-anchors-v1")) {
+            declarations.push_back({"lan_anchored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                    ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number, ScriptKind::Number,
+                    ScriptKind::Number, ScriptKind::Number}, ScriptKind::Nil,
+                [addLink](std::span<const ScriptValue> a) {
+                    const auto offset = [](const ScriptValue &xValue, const ScriptValue &yValue) {
+                        const auto x = std::get<double>(xValue), y = std::get<double>(yValue);
+                        require(x >= 0 && x <= 1 && y >= 0 && y <= 1, "Invalid generated LAN link anchor");
+                        return LanLinkAnchors::Offset{static_cast<float>(x), static_cast<float>(y)};
+                    };
+                    return addLink(a, LanLinkAnchors{offset(a[6], a[7]), offset(a[8], a[9])});
+                }});
+        }
         if (authored) {
             const auto imported = [&, topology](const ScriptValue &address) -> LanTopology & {
                 require(string(address) == definition->address, "Authored facts require their declared LAN");

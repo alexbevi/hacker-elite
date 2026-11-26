@@ -724,6 +724,7 @@ local function lan_computer(company)
     local input, output = generate(choice)
     local input_node = nodes[input + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
+    local first_boundary_link = #links + 1
     link(router, input)
     if output then
         local output_node = nodes[output + 1]
@@ -766,7 +767,19 @@ local function lan_computer(company)
             host.lan_main_server_guards(address, id, guards[1], guards[2], guards[3])
         end
     end
-    for _, edge in ipairs(links) do host.lan_link(address, edge[1], edge[2], 0, host.random(0, 1023), 1) end
+    local from_x, from_y, to_x, to_y = 0.5, 1.0, 0.5, 0.0
+    for _ = 1, turns do
+        from_x, from_y = 1.0 - from_y, from_x
+        to_x, to_y = 1.0 - to_y, to_x
+    end
+    for index, edge in ipairs(links) do
+        local threshold = host.random(0, 1023)
+        if index >= first_boundary_link then
+            host.lan_anchored_link(address, edge[1], edge[2], 0, threshold, 1, from_x, from_y, to_x, to_y)
+        else
+            host.lan_link(address, edge[1], edge[2], 0, threshold, 1)
+        end
+    end
     background_files(address, company, 4.0)
     background_logs(address)
     host.account(address, "admin", complex_password(words), 1)

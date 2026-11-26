@@ -61,7 +61,9 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
   identifies layout differences in attachment offsets, coordinates and
-  adjacency. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
+  adjacency. Generated router entrances and shared main-server exits
+  now keep their [rotated anchors](evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors).
+  Interior link offsets remain open. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
   cases. The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)

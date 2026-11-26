@@ -4166,8 +4166,8 @@ sparse-index order via `LanComputer::AddLanSystem` `0x08118ac0`. It recreates
 each link in that link's original order via `LanComputer::AddLanLink`
 `0x08118a30`, drawing its final probe threshold. The temporary thresholds
 from `LanCluster::AddLanLink` `0x08126020` consume RNG before rotation.
-The native normalized attachment coordinates have no field in the current
-LAN View adapter.
+The standalone factory saves the [shared entrance and exit link anchors](session-start-date.md#generated-lan-entrance-and-exit-anchors)
+through the existing LAN View offset fields.
 
 Disassembly of `LanGenerator::GenerateLAN` shows truncate-mode `FISTP` at
 `0x0812d76f`, `0x0812d7ae` and `0x0812d88f` for capacity, file count and

@@ -3268,9 +3268,9 @@ these differences.
 | 123456 | 42 | 505 | 478 | 372 | 52 | 11 |
 
 The endpoint differences remain on those 23 LANs when comparing
-unordered pairs. The generated topology leaves link anchors unset,
-while the retail saves contain attachment offsets for every link.
-Standalone draws links from the node centres when anchors are absent.
+unordered pairs. The compared standalone saves had no generated link
+anchors, and the retail saves contained attachment offsets for every
+link. Standalone draws from the node centres when anchors are absent.
 
 A graph check followed wired paths from each router with nodes and links
 fully revealed. With the saved locks active and no spoofed subnet,
@@ -3349,9 +3349,28 @@ Substituting the matching radio edges in the comparison accounted for
 all differences in the unordered edge sets. All other endpoint slots
 matched as stored. Every LAN with moved nodes still had a relative
 position difference after testing a common translation at each of the
-four quarter-turn rotations. Link attachment offsets remain a separate
-comparison. The [guarded reach check](#router-and-modem-reach-under-lock-and-spoof-changes)
+four quarter-turn rotations. The [guarded reach check](#router-and-modem-reach-under-lock-and-spoof-changes)
 records the effect on reach and minimum wired hops.
+
+###### Generated LAN entrance and exit anchors
+
+Linux `LanGenerator::GenerateLANCluster` at `0x0812d2f0` adds the
+router-to-cluster link with source anchor (0.5, 1) and destination anchor
+(0.5, 0). On levels zero and one it adds the cluster-to-main-server link
+using the same pair. The shared `LanCluster::Rotate` at `0x08125b10`
+applies (1 − y, x) at each anchor per quarter-turn. `LanCluster::Merge`
+at `0x08125c80` passes those fractions through while drawing the final
+link thresholds in order. These functions were checked at Ghidra
+revision `1792877132011:0c9fe5fc:3`.
+
+The rotated midpoint rule matched all 42 router links in each windowed
+macOS opening capture and all 25 and 27 shared main-server exit links,
+respectively. The [generated LAN provider](../content/world.md#selected-lan-creation)
+uses that rule for these links in new worlds. The existing save fields
+and LAN View retain and display the offsets. The factory check exercises
+all four rotations, checks the unchanged discovery draws and verifies
+valid and invalid offsets from replacement providers. Interior link
+anchors, relative node positions and the two radio branches remain open.
 
 ###### Comparing callback effects through the first save
 

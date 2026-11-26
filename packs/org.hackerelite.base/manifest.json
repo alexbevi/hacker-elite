@@ -155,6 +155,7 @@
     "access-logs-file-row-v1",
     "central-mainframe-v1",
     "lan-factory-v1",
+    "lan-link-anchors-v1",
     "authored-lan-opening-v1",
     "authored-main-server-security-v1",
     "plot-companies-v1",

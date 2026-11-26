@@ -257,6 +257,8 @@ maps the node-local password and two status screens to LAN View.
 maps the node-local password/cypher parent and the three assigned lock slots.
 [LAN layout dispatch](docs/evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the company caller, level dispatch, and level-zero prerequisites.
+[Generated entrance and exit anchors](docs/evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
+maps shared link offsets, rotation and merge to the generated LAN provider.
 [Four-terminal LAN creation](docs/evidence/ordinary-missions.md#four-terminal-lan-creation)
 maps the first complete layout, merge draws and computer contents to the
 selected factory.

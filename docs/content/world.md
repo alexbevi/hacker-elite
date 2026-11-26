@@ -999,7 +999,18 @@ lan_radio_frequency(address: string, receiver, frequency: integer) -> nil
 lan_terminal_radio(address: string, terminal, receiver: integer) -> nil
 lan_dial_up(address: string, modem: integer, number: string, x, y: integer) -> nil
 lan_link(address: string, from, to, visibility, threshold, difficulty: integer) -> nil
+lan_anchored_link(address: string, from, to, visibility, threshold, difficulty: integer,
+                   from_x, from_y, to_x, to_y: number) -> nil
 ```
+
+Runtime v473 exposes `lan_anchored_link` to generated LAN providers declaring
+`lan-link-anchors-v1` with `lan-factory-v1`. The four fractions use the
+number type and range from 0.0 to 1.0 inclusive. They are stored as
+binary32 offsets relative to the endpoint node rectangles. The default anchors the router entrance and the
+level-zero and level-one main-server exit at opposing edge midpoints, then
+turns both anchors with the graph. [Native rotation and merge](../evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
+covers these links. The existing save fields and LAN View apply the offsets
+to full lines and one-sided discovery markers.
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
 main-server, authentication, lock, isolation-bridge, modem, radio-transmitter,
