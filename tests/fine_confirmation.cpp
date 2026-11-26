@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
 #include "game/fine_generation.h"
+#include "game/game_session.h"
 #include "game/mail_rule.h"
 #include "game/session_mail.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "debug/log.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 
 using namespace HackerElite;
@@ -21,7 +24,7 @@ SessionText offenceText() { return {std::string(mailRuleTarget), "org.hackerelit
 std::optional<std::string> field(const Json &value, const char *key) {
     return value.contains(key) && !value[key].is_null() ? std::optional(value[key].get<std::string>()) : std::nullopt;
 }
-void sessionChecks(const ContentSet &content) {
+void sessionChecks(const ContentSet &content, const fs::path &root) {
     const auto world = [&] {
         OnboardingProfile profile{{"Agent", "fine-private-marker"},{3,true},
             OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(content)};
@@ -110,6 +113,69 @@ void sessionChecks(const ContentSet &content) {
     const auto next=queued(first.state);SessionMail again(content);const auto last=again.prepare(next);
     require(last.completed==1&&last.state.missions.empty()&&last.state.financial==state.financial,
         "Fine confirmation consumed its receipt or failed to reuse it");
+
+    for (const bool paid : {true, false}) {
+        auto pending = world();
+        evidence(pending, paid ? 0 : 2);
+        const auto expiry = pending.missions.front().fine->dueDate;
+        pending.date = expiry + 1;
+        pending.worldNextUpdate = expiry;
+        pending.bootComplete = true;
+        pending.gateway.instanceId = 1;
+        pending.generation = 0;
+        pending.worldSchedule.emplace();
+        pending.loanInterestNext = expiry + 172800;
+        pending.worldSchedule->insert(WorldEventKind::LoanInterest, *pending.loanInterestNext);
+        pending.worldSchedule->missionDueEnabled = true;
+        pending.worldSchedule->insert(WorldEventKind::MissionDueCheck, expiry);
+        pending = queued(std::move(pending));
+
+        const auto directory = root / (paid ? "paid-on-expiry-tick" : "unpaid-on-expiry-tick");
+        fs::create_directories(directory);
+        const OnboardingProfiles profiles(directory);
+        auto checkpoint = pending.profile;
+        checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+        require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+                "Could not create saved confirmation fixture");
+        const SessionStorage storage(directory);
+        storage.save(pending, content);
+        auto opening = prepareSession(storage, content, pending.profile, {});
+        GameSession game;
+        require(game.publish(opening, content).origin == SessionOrigin::Restored,
+                "Confirmation and expiry did not start from the saved world");
+        const auto before = *game.state();
+        require(std::ranges::count_if(before.worldSchedule->events, [&](const auto &event) {
+                    return event.date < before.date;
+                }) == 1, "The expiry fixture should have one due callback");
+        auto change = game.prepareWorldUpdate();
+        game.commitSecurity(change);
+        const auto &after = *game.state();
+        require(after.missions.empty() && after.mail->pending.empty() &&
+                    after.messages.size() == before.messages.size() + 1 &&
+                    after.account == before.account && after.financial == before.financial,
+                "Confirmation and expiry did not publish together without a bank change");
+        require(formatSessionText(content, "en", after.messages.back().subject) ==
+                    (paid ? "Fine paid" : "Outstanding fine still not paid"),
+                "Expiry removed the fine before its queued confirmation");
+        std::vector<WorldEvent> events;
+        std::ranges::copy_if(after.worldSchedule->events, std::back_inserter(events), [&](const auto &event) {
+            return event.sequence >= before.worldSchedule->nextSequence;
+        });
+        require(events.size() == (paid ? 1u : 3u), "Confirmation did not control expiry's legal requests");
+        const auto &daily = events.back();
+        require(daily.kind == WorldEventKind::MissionDueCheck && daily.date == expiry + 86400,
+                "Confirmation changed the daily check recurrence");
+        if (!paid) {
+            require(events[0].kind == WorldEventKind::GatewaySeizureWarning &&
+                        events[0].date == before.date + 178 * 60 &&
+                        events[1].kind == WorldEventKind::GatewaySeizure &&
+                        events[1].date == before.date + 180 * 60,
+                    "Unpaid confirmation did not leave the warning and seizure in order");
+        }
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, pending.profile, {});
+        require(reopened.state()->sameWorld(*game.state()), "Reopen changed the settled fine and its events");
+    }
 }
 Json run(const ContentSet &content,const fs::path &root) {
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();
@@ -196,7 +262,7 @@ int main(int argc,char **argv) {
         require(argc==4||argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");const IcuData data{fs::path(argv[1])};
         std::vector<fs::path> packs{fs::path(argv[2])};if(argc==5)packs.emplace_back(argv[4]);
         const auto content=ContentSet::load(packs,&data);const auto results=run(content,fs::path(argv[3]));
-        if(argc==4)sessionChecks(content);
+        if(argc==4)sessionChecks(content,fs::path(argv[3]));
         std::cout<<results.dump()<<'\n';return 0;
     } catch(const std::exception &error){std::cerr<<error.what()<<'\n';return 1;}
 }

@@ -364,6 +364,12 @@ through the same owner without a new record body. Selected private assignment,
 daily due dispatch and [explicit abandonment](mission-contact.md#explicit-fine-abandonment)
 are implemented. Assigned Player fines reopen; board/Contact and NPC fine
 admission retain their gates.
+
+On an eligible tick with a confirmation and an overdue fine, the recipient
+sweep runs before daily expiry. A paid confirmation settles the assignment
+before the check. An unpaid confirmation replies and leaves the assignment
+for the check to expire. [Reopened tick evidence](../evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
+
 [Earned primary-account payment](../evidence/fines.md#earned-primary-account-payment)
 checks actual bank transfers and default/custom confirmation through saved UI
 continuation without ordinary rewards. Additional-account and failure UI

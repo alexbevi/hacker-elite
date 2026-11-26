@@ -292,6 +292,34 @@ preserved the surviving assignments and queue before and after dispatch.
 The replay used staged dates to isolate the scheduler and stopped before
 legal execution. Only fines in the replay had assigned deadlines.
 
+### Confirmation and expiry on the same reopened tick
+
+Ghidra Linux x86 revision `1792877132011:0c9fe5fc:3` confirms that
+`World::Update` (`0x081702f0`) calls the person tree before the scheduler.
+`Person::Update` (`0x08163a20`) passes a matching reply to the fine
+evaluator (`0x081300f0`), then removes the assignment on a paid result.
+
+A windowed macOS 1.6.9 probe staged a 500-credit fine before a due
+daily notification, sent its confirmation, and saved and reopened
+before delivery. It repeated the setup without paying. The paid branch
+used the native transfer at `0x1000d78e0`, and both used the native
+message send at `0x10013b8d0`. The first stock `World::Update`
+(`0x10014be20`) advanced the date one second past the check deadline
+and ran the recipient sweep and scheduler in that update.
+
+The paid reply removed the fine before the due check and left no legal
+request. The unpaid reply left the fine for the due check, which removed
+it and queued its warning and seizure. The daily check recurred from
+its prior deadline in both cases. Neither update changed the Player's
+balance or scores. The final reopen retained the assignment removal,
+reply count and event queue. The probe used staged dates and called the
+world update directly, outside the UI frame.
+
+The standalone `fine-confirmation-contract` covers both outcomes after
+loading synthetic saves with a queued confirmation. It checks same-tick
+mail consumption, assignment removal, bank state and successor deadlines,
+then saves and reopens the resulting world.
+
 ## Standalone fine storage
 
 A read-only follow-up at the same pinned identity/revision rechecked
