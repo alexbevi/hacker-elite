@@ -3446,6 +3446,39 @@ assumes discovered wired links, successful password entry at each reachable
 terminal and the ability to rewind routes. Lock and spoof state stay fixed.
 [Terminal and radio contracts](../content/authentication.md#lan-radio)
 
+###### Bridge commands on staged opening routes
+
+Linux `Script82` at `0x0805d410` and `Script83` at `0x0805d070` write the
+two bridge lock slots, then call `LanMonitor::IsInConnection` at `0x08119310`
+for the lock the command closes. The test observes the whole staged path.
+On a match, `LanMonitor::BeginAttack` at `0x0811a070` starts over at the
+router or dialled modem and clears the spoof. `SetCurrentSpoof` at
+`0x08119270` changes only the spoof ID. `ConnectClick` at `0x08076590` can
+enter a staged hop without checking the new identity. The static reads
+used Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The two opening saves and their standalone replays agreed on both lock
+references for all 33 bridges. For each router or modem entry, lock
+subset, and named spoof or no spoof, the model checked both bridge commands.
+It searched for admissible wired paths that reached the bridge with and
+without the affected lock. It also checked staged paths that continue past
+the bridge while the bridge remains the active node.
+
+| Opening seed | Command cases | Reset possible only with an additional staged hop | Reach differs after reset |
+| ---: | ---: | ---: | ---: |
+| 7 | 4,192 | 23 | 0 |
+| 123456 | 7,424 | 830 | 0 |
+
+The two builds allow the same keep and reset outcomes in all 11,616
+cases. Among the 3,831 cases where a reset is possible, 338 leave the bridge
+unreachable from the entry after both lock writes and spoof clearance.
+This models discovered wires and paths without repeated nodes. It holds
+discovery fixed and omits radio jumps, pursuit and other concurrent updates.
+The local `lan-bridge-contract` checks command publication and reset in
+Desktop. `lan-subnet-contract` checks that replacing a spoof retains an
+existing staged step while gating a new extension.
+[Bridge and lock rules](../content/authentication.md#lan-isolation-bridge)
+
 ###### Radio branches behind the saved LAN link differences
 
 The same two opening saves, compared after the choice-4 fix at

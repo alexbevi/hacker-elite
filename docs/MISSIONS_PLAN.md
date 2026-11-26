@@ -72,7 +72,9 @@ and [financial missions](evidence/financial-missions.md).
   preserves reachable nodes. The shortest standalone route to a main server
   is one or two hops longer in 68 cases. The [terminal clue comparison](evidence/session-start-date.md#radio-reach-using-terminal-clues)
   verifies all 31 saved frequencies and matches reach when tuning depends on
-  reaching the terminals that reveal them. The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
+  reaching the terminals that reveal them. The [bridge command comparison](evidence/session-start-date.md#bridge-commands-on-staged-opening-routes)
+  matches the possible resets and subsequent wired reach for all 33 bridges.
+  The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
