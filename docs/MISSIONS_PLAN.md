@@ -443,6 +443,9 @@ and [financial missions](evidence/financial-missions.md).
   still draws its NPC chance. The bank comparison verifies incident dates,
   news ordering and the stored second metadata field across reopen.
   [Bank breach news](evidence/access-log-tracing.md#bank-breach-news-across-a-retail-reload)
+  The clean offline check verifies both destruction report types and the
+  saved restart without changing the file bank, logs, records or devices.
+  [Offline destruction reports](evidence/ordinary-missions.md#offline-destruction-reports-after-reopening)
   Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).

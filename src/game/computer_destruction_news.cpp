@@ -48,7 +48,7 @@ ComputerDestructionNewsResult prepareComputerDestructionNews(const ContentSet &c
             {"news",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {
                     active(); phase = "news-declaration"; require(!news);
-                    news = SessionNews{input.date,integer(a[0]),input.address,{},recipe(a[1]),recipe(a[2])}; return {};
+                    news = SessionNews{input.date,integer(a[0]),input.address," ",recipe(a[1]),recipe(a[2])}; return {};
                 }},
             {"argument",{ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a)->ScriptValue {

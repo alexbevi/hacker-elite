@@ -1134,10 +1134,12 @@ argument(field, name, value: string) -> nil
 ```
 
 Only create is an export; the other entries are phase-scoped hosts. The child
-uses a private session RNG and declares exactly one owned news item. C++ supplies
-the world date, target address as data1 and empty data2. Recipe authority belongs
-to the selected target; field is headline or details, arguments cannot repeat,
-and formatted UTF-8 bounds are 127 bytes for headline and 16,383 for details.
+uses a private session RNG and declares exactly one owned news item.
+C++ supplies the current world date and the target address as `data1`.
+Runtime v476 writes one space to `data2` on new reports. Saved reports retain
+their field values. The selected target owns recipe authority. Arguments can
+target the headline or details and cannot repeat. Formatted UTF-8 bounds are
+127 bytes for the headline and 16,383 for details.
 Input names use the existing 63-byte computer/company bounds. Inclusive signed-32
 random bounds and the returned RNG state follow the session mechanism.
 

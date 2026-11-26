@@ -2983,7 +2983,7 @@ they do not establish native execution or a playable Player mission.
 | Computer::DisinfectRevelation | `0x08109d90` | A positive version calls PlotGenerator::Disinfected before clearing +0xb8; zero skips the plot call. |
 | PlotGenerator::Disinfected | `0x0814e8a0` | Scan the infection list forward, advancing the index even after removal. An empty list, flag +0x26e, act 1 and incomplete special mission 4 trigger completion mail, the mission bit, ARU win code and plot scene 5/3 after three hours. |
 | Computer::CheckForSecurityBreaches | `0x0810aec0` | Offline with Revelation version exactly zero: generate ComputerDestroyed news using the all-files-deleted flag. The offline branch then restores running state, disinfects Revelation and clears that flag. It skips the running branch's suspicious-log/credential-reset path. |
-| NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices for headline/body sections, create type 6 when all files were deleted or type 5 otherwise, use the computer address as data1, then prepend through CreateNews. |
+| NewsGenerator::ComputerDestroyed | `0x081412b0` | Consume five RandomNumber(3) choices. Create type 6 when all files were deleted or type 5 otherwise, with the computer address as data1 and one space as data2. Prepend through CreateNews. |
 | Computer::SetIsRunning | `0x08109a50` | Change only the running byte. The existing NPC shutdown attempt does not itself generate news or delete files. |
 | ConsoleScreenInterface::RunCommand_SHUTDOWN | `0x08090390` | Reject a running Proxy. Console state +0x44 selects successful reboot versus failed-kernel messages. The failure path marks the computer offline unless its virtual discriminator returns 15, and queues a later disconnect command. |
 | ConsoleScreenInterface::ConsoleScreenInterface | `0x080935b0` | Initialize paused +0x34 false, wait +0x38 to -1 and SYS-deleted +0x44 false for each new interface. |
@@ -5090,6 +5090,25 @@ clean recovery. The independent fixture comes from the native stream branches;
 query and live checks retain exact text, custom outcomes, failure rollback and
 fresh offline/online phases. NPC default/custom recurring checks now earn the
 offline target, preserve two saved reset boundaries and reopen UserID.
+
+<a id="offline-destruction-reports-after-reopening"></a>
+In Linux x86 Ghidra revision `1792877132011:0c9fe5fc:3`,
+`NewsGenerator::ComputerDestroyed` at `0x081412b0` passes a null second
+field to `News::SetData` at `0x08106620` for both report types. The setter
+stores one space for that field.
+
+A windowed macOS 1.6.9 probe reopened two staged copies of the seed-123456
+save. The same offline mainframe had files, a disabled device and a paired
+suspicious log in both copies. The saved deletion flag was clear in one
+copy and set in the other. The direct check at `0x1000d9f20` consumed five
+bound-3 draws in each case. It prepended a type-5 report for the clear flag
+and a type-6 report for the set flag. Both reports carried the sweep date,
+the mainframe address and one space in the second field.
+
+Recovery brought the mainframe online and cleared the deletion flag.
+Files, paired logs, records and the disabled device were intact. Reopening
+again retained the report and the recovered state. This check staged the
+offline state and called the computer callback directly.
 
 On Linux revision `1792877132011:57ded7a6:3`, the positive offline path
 in `Computer::CheckForSecurityBreaches` `0x0810aec0` skips the destruction

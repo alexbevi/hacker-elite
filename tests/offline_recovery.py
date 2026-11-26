@@ -241,7 +241,7 @@ if __name__ == '__main__':
                 if case.get('cancelled'): assert actual['reason'] == 4
                 continue
             assert not actual.get('error'), (case, actual)
-            assert (actual['date'], actual['target'], actual['data2']) == (100, '10.20.30.41', '')
+            assert (actual['date'], actual['target'], actual['data2']) == (100, '10.20.30.41', ' ')
             if provider:
                 random = Random(12345); random.draw(0, 2)
                 want = (42, 'Selected recovery headline', 'Selected recovery details', random.state)

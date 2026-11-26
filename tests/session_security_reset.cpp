@@ -226,7 +226,7 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
         computer(state).logs->append({state.date,"LOCAL","PLAYER",2,1,{}});
         auto &files=*std::ranges::find(state.hosts,Test::companyInternal,&SessionHost::address)->files;
         if(full)files.format();require(files.insert({"retained",1,2}).has_value(),"Cannot refill recovery bank");
-        state.news->push_back({state.date,9,"old",{},std::string("Retained history"),{}});
+        state.news->push_back({state.date,5,Test::companyInternal,{},std::string("Retained history"),{}});
         resetCalendar(state,state.date+10);
         state.worldSchedule=prepareWorldSchedule(content,state,false).worldSchedule;
         f.save();fs::copy(home,pending,fs::copy_options::recursive);
@@ -241,7 +241,7 @@ void runRecovery(const fs::path &dataPath,const fs::path &base,const fs::path &r
         require(computer(after).running&&computer(after).revelationVersion==0.0f&&!after.findHost(Test::companyInternal)->files->formatted(),"Recovery omitted running/version/flag publication");
         require(after.news->size()==before.news->size()+!silent&&after.news->back()==before.news->back(),"Recovery lost news prepend order or silent selection");
         if(!silent)require(after.news->front().type==(custom?42:full?6:5)&&after.news->front().data1==Test::companyInternal&&
-            after.news->front().date==before.date&&after.news->front().data2.empty(),"Recovery news lost selected kind or captured metadata");
+            after.news->front().date==before.date&&after.news->front().data2==" ","Recovery news lost selected kind or captured metadata");
         auto retained=after;retained.randomSeed=before.randomSeed;retained.news=before.news;
         computer(retained).running=false;computer(retained).revelationVersion=computer(before).revelationVersion;
         std::ranges::find(retained.hosts,Test::companyInternal,&SessionHost::address)->files=before.findHost(Test::companyInternal)->files;
