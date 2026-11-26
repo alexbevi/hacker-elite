@@ -1048,6 +1048,10 @@ would settle an ordinary assignment.
 The reply leaves the faction, phase, objective history and scene queue
 intact. It uses the existing attachment, balance, rating and notice hosts.
 Both outcomes use the English catalog under `plot.revelation-submission.*`.
+A queued submission retains its attachment across standalone reloads.
+Retail keeps the queued message and drops its attachment, so the later
+recipient update consumes it silently.
+[Queued attachment comparison](../evidence/ordinary-missions.md#queued-revelation-attachments-on-reload)
 [Native recipient branch](../evidence/ordinary-missions.md#act-3-revelation-submissions)
 
 #### Tracer confirmation

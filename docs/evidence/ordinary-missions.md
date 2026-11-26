@@ -1012,6 +1012,39 @@ payment and head removal. The Act 3 case checks the purchase and head
 removal with the ordinary assignment still active. The fixture exercises
 the standalone recipient update with synthetic company and mission state.
 
+#### Queued Revelation attachments on reload
+
+Linux revision `1792877132011:0c9fe5fc:3` shows that
+`Message::Save` (`0x08162cb0`) and `Message::Load` (`0x08162d60`)
+serialize the mail record without its owned Data.
+[Native message storage](file-banks.md#initial-records-and-consumers)
+
+A windowed macOS 1.6.9 probe branched from a private copy of the
+seed-123456 first save. It staged phase 3.2, ARC faction and Faith 0.5.
+In both branches it attached a copy of a type-2 Revelation 1.0 record
+(`0x10013b820`) and sent two messages through `Message::Send`
+(`0x10013b8d0`). The recipient inbox held both records and both
+attachments before dispatch.
+
+| Dispatch preparation | First recipient update | Second recipient update |
+| --- | --- | --- |
+| Same live session | Purchases Revelation for 25,000, adds 10 to both scores and sets Faith to 1.0 | Refuses the equal version without another award |
+| Save and reload while both messages are pending | Consumes the first record silently after Data is dropped | Consumes the second record silently after Data is dropped |
+
+The native load retained the queued subjects, date stamps and order.
+The recipient update (`0x10013d690`) consumed one head per call in
+both branches. Dispatch left the campaign phase and scheduled events
+intact. The final reload retained the empty recipient inbox, payment
+and Faith version for each branch. The probe used a staged campaign
+checkpoint and called the recipient update directly.
+
+Standalone retains queued attachments in its own save format. The
+[incoming mail fixture](../../tests/incoming_mail.cpp) reopens both
+pending submissions, pays once, reopens with the second attachment
+still pending and refuses the duplicate. It checks the remaining
+queue row as well as the award and refusal.
+[Standalone mail contract](../content/mail.md#act-3-revelation-submissions)
+
 ### Act 3 services update
 
 In Linux revision `1792877132011:57ded7a6:8`, `Run_Act3Scene2` at `0x0814b140`

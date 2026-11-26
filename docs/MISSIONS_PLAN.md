@@ -552,6 +552,9 @@ The reply checks the exact saved Arunmor faction value, 1, for refusal.
 The [mixed submission check](evidence/ordinary-missions.md#act-3-revelation-submissions)
 verifies Act 2's additional ordinary settlement and Act 3's consumption
 of the same message after the program purchase.
+The [queued attachment comparison](evidence/ordinary-missions.md#queued-revelation-attachments-on-reload)
+checks the purchase and duplicate refusal through the retail inbox,
+including retail's attachment loss on reload and standalone's saved copies.
 The [Act 4 claim-order check](evidence/ordinary-missions.md#act-4-claim-order)
 verifies both recipients against competing descriptions in reopened mail.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)

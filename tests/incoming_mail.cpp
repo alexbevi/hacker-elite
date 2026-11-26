@@ -234,15 +234,18 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
     arc.worldSchedule->insertPlotScene(arc.date + 86400, {3, 4});
     const FileData newer{"Revelation", 2, 3, 0, 0, std::nextafter(0.5f, 1.0f), 10};
     SessionMail mail(content);
+    const auto reopen = [&](const SessionState &state) {
+        auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+        selectPlotSceneDispatch(content, *saved.worldSchedule);
+        require(saved.sameWorld(state), "Reopening changed Arunmor's saved submission");
+        return saved;
+    };
     const auto deliver = [&](const SessionState &before, std::optional<FileData> attachment) {
         const auto queued = mail.prepareSend(before, {contact, "Program transfer", "For the Faith project.", attachment}, "en");
         require(queued.outcome == MailAdmission::Queued && queued.state.account == before.account &&
                     queued.state.messages == before.messages && queued.state.mail->pending.back().draft.attachment == attachment,
                 "Sending Revelation published its purchase or lost the attachment");
-        auto saved = decodeSessionRecord(encodeSessionRecord(queued.state, content), before.profile, content);
-        selectPlotSceneDispatch(content, *saved.worldSchedule);
-        require(saved.sameWorld(queued.state), "Reopening changed Arunmor's saved submission");
-        auto result = mail.prepare(saved);
+        auto result = mail.prepare(reopen(queued.state));
         require(result.completed == 0 && result.state.mail->pending.empty(),
                 "Act 3 receipt did not consume the saved submission");
         require(result.state.plotPhase == before.plotPhase && result.state.campaignState == before.campaignState &&
@@ -282,6 +285,25 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
                     before.mail->neuromancerScore == after.mail->neuromancerScore,
                 "Arunmor credited a declined submission");
     };
+    const SessionDraft submission{contact, "Program transfer", "For the Faith project.", newer};
+    const auto first = mail.prepareSend(input, submission, "en");
+    require(first.outcome == MailAdmission::Queued, "Cannot queue the first Revelation submission");
+    const auto second = mail.prepareSend(first.state, submission, "en");
+    require(second.outcome == MailAdmission::Queued && second.state.mail->pending.size() == 2,
+            "Cannot queue two Revelation submissions to one inbox");
+
+    const auto firstDispatch = mail.prepare(reopen(second.state));
+    checkPurchase(input, firstDispatch.state);
+    require(firstDispatch.state.mail->pending == std::vector{second.state.mail->pending.back()} &&
+                firstDispatch.state.worldSchedule == input.worldSchedule,
+            "The purchase changed the next submission or campaign schedule");
+
+    const auto secondDispatch = mail.prepare(reopen(firstDispatch.state));
+    noPurchase(firstDispatch.state, secondDispatch.state);
+    checkNotice(firstDispatch.state, secondDispatch.state, "org.hackerelite.base:plot.revelation-submission.already-known");
+    require(secondDispatch.state.mail->pending.empty() && secondDispatch.state.worldSchedule == input.worldSchedule,
+            "The refusal left a queued submission or changed the campaign schedule");
+
     auto older = newer;
     older.version = 0.25f;
     for (const auto &program : {newer, older}) {
