@@ -150,10 +150,26 @@ struct Fixture {
         game.state()->bootComplete=true;game.state()->speed=1;
     }
 };
-struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false;int skill=9;};
+struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false,modem=false;int skill=9;};
 void one(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,OneOptions options={}) {
     const auto kind=options.kind;const bool custom=options.skipFormat,retained=options.retain,named=options.named;
     auto initial=fixture(content,kind);if(named) {auto &mission=queue(initial).missions.front();mission.allDeletionCategory.reset();mission.data="named file";mission.displayFile="named file";mission.details.arguments["target_file"]=std::string("named file");}
+    constexpr auto investigationSite = "investigation-lan";
+    constexpr auto investigationModem = "0123-456790";
+    if (options.modem) {
+        Test::addNpcTraceModem(initial);
+        auto computer = *initial.findComputer(Test::npcTraceTarget);
+        computer.address = investigationSite;
+        computer.name = "Investigation LAN";
+        initial.companyWorld->computers.push_back(std::move(computer));
+        auto host = *initial.findHost(Test::npcTraceTarget);
+        host.address = investigationSite;
+        initial.hosts.push_back(std::move(host));
+        Test::addNpcTraceModem(initial, investigationSite, investigationModem);
+        auto &mission = queue(initial).missions.front();
+        mission.target = Test::npcTraceModem;
+        mission.links = {investigationModem, Test::npcTraceModem};
+    }
     initial.findPerson(investigator)->ratings.uplink=options.skill;
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();quiet(state);
     state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);state.worldNextUpdate=0;
@@ -168,6 +184,33 @@ void one(const ContentSet &content,const Resources::Reader &reader,const fs::pat
     require(files.entries().empty()==(kind==2&&!custom&&!retained&&!named),"Selected formatting was omitted or forced");
     if(!retained&&!named)require(after.findPerson(investigator)->connection==SessionActorConnection{0,0,{person->localHost}},"File attempt omitted its connection reset");
     if(kind==1&&!named)require(after.news->size()==state.news->size()+1&&files==*host->files,"Native theft changed source files or omitted its news");
+    if (options.modem) {
+        const auto &savedMission = queue(state).missions.front();
+        require(savedMission.target == Test::npcTraceModem && savedMission.links.front() == investigationModem,
+            "Opening lost the distinct file source and investigation locations");
+        require(after.findHost(investigationSite)->files == state.findHost(investigationSite)->files,
+            "NPC file effects changed the investigation computer's files");
+        const auto &sourceLogs = computer->logs->entries();
+        const auto &newLogs = after.findComputer(Test::npcTraceTarget)->logs->entries();
+        require(newLogs.size() == sourceLogs.size() + 2 && newLogs[newLogs.size() - 2].original &&
+            newLogs[newLogs.size() - 2].original->type == 2 && newLogs.back().original &&
+            newLogs.back().original->type == 3, "NPC bounce evidence missed the file source's owning computer");
+        const auto *relay = after.findComputer(newLogs.back().original->source);
+        require(relay && std::ranges::any_of(relay->logs->entries(), [&](const auto &entry) {
+            return entry.original && entry.original->type == 5 && entry.original->data[0] == Test::npcTraceModem;
+        }), "Relay evidence lost the dialled file source address");
+        if (kind == 1) {
+            require(after.news->front().type == 4 && after.news->front().data1 == Test::npcTraceTarget,
+                "Stolen-files news did not name the source computer");
+        } else {
+            require(files.formatted() && after.news == state.news, "Deletion omitted formatting or issued early news");
+        }
+        const auto id = state.missionBoard->nextMissionId;
+        const auto offer = std::ranges::find(after.missionBoard->offers, id, [](const auto &value) { return value.mission.id; });
+        require(offer != after.missionBoard->offers.end() && offer->mission.type == 6 &&
+            offer->mission.traceHacker == person->name && offer->mission.links == std::vector<std::string>{investigationSite},
+            "File consequence did not open an investigation at the computer on the first link");
+    }
     auto stale=f.game.prepareWorldUpdate();++state.creditRating;bool rejected=false;try{f.game.commitSecurity(stale);}catch(...){rejected=true;}--state.creditRating;
     require(rejected,"Stale file attempt was accepted");f.game.commitSecurity(prepared);
     require(state.sameWorld(after),"NPC files omitted a staged world effect");
@@ -351,6 +394,13 @@ int main(int argc,char **argv) {
         const auto content=ContentSet::load({base},&icu);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
         const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
         const std::string mode=argv[4];
+        if (mode == "modem") {
+            phase = "modem theft";
+            one(content, reader, root / "modem-theft", {.kind = 1, .modem = true});
+            phase = "modem deletion";
+            one(content, reader, root / "modem-deletion", {.modem = true});
+            return 0;
+        }
         if(mode=="inspect") {inspect(selected("connection-late"),root,reader);return 0;}
         if(mode.starts_with("recurring")) {recurring(icu,base,root,font,reader,mode=="recurring-restart");return 0;}
         if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});

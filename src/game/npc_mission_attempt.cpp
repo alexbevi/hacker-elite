@@ -136,7 +136,8 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
             }},
             {"format",{},ScriptKind::Nil,[&](auto)->ScriptValue {
                 active();require(!formatted&&(mission.type==1||mission.type==2));formatted=true;
-                auto found=std::ranges::find(result.state.hosts,mission.target,&SessionHost::address);
+                const auto address = result.state.computerAddressAt(mission.target);
+                auto found = std::ranges::find(result.state.hosts, address, &SessionHost::address);
                 require(found!=result.state.hosts.end()&&found->files.has_value());auto &bank=*found->files;
                 result.observation.filesRemoved=std::ranges::count_if(bank.entries(),[](const auto &file){return file.has_value();});
                 bank.format();

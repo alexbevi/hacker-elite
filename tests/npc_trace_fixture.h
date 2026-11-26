@@ -37,20 +37,22 @@ inline void addNpcTraceWorld(SessionState &state,int action=31,bool mailbox=fals
     state.gateway.instanceId=17;state.worldNextUpdate=0;state.bootComplete=true;state.speed=1;
 }
 inline constexpr auto npcTraceModem = "0123-456789";
-inline void addNpcTraceModem(SessionState &state) {
-    auto &computer = *std::ranges::find(state.companyWorld->computers, npcTraceTarget, &SessionComputer::address);
+inline void addNpcTraceModem(SessionState &state, std::string_view location = npcTraceTarget,
+                             std::string_view number = npcTraceModem) {
+    auto &computer = *std::ranges::find(state.companyWorld->computers, location, &SessionComputer::address);
     computer.security.type = 0x40;
     computer.layout = ComputerLayout::LanRouter;
     computer.lanTopology = LanTopology{{
         {0, LanNodeKind::Router, 10, 20, 2},
         {1, LanNodeKind::Modem, 60, 35, 2, {}, SessionPasswordChallenge{"modem-fixture-key", 200}}
     }, {{0, 1, 3}}};
-    auto alias = *state.findHost(npcTraceTarget);
-    alias.address = npcTraceModem;
+    auto alias = *state.findHost(location);
+    alias.address = number;
+    alias.files.reset();
     alias.display = 1;
     alias.listed = false;
     alias.targetable = false;
-    alias.lanDialUp = LanDialUp{npcTraceTarget, 1};
+    alias.lanDialUp = LanDialUp{std::string(location), 1};
     state.hosts.push_back(std::move(alias));
 }
 inline void attributeNpcTraceToPlayer(SessionState &state) {

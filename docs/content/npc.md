@@ -802,10 +802,10 @@ Retaining a head does not undo caught, file or money consequences. Publication p
 their record authority from the phases that ran, independently of consumption.
 
 The default runs trace() for kind 6. For kinds 1/2 with raw data exactly ALL it
-runs establish(), formats the entire source bank for kind 2, then invokes the
-selected file-completion consequence. Theft leaves the source files intact;
-neither operation copies files into an invented NPC gateway. Named-file jobs and
-unhandled native kinds are no-ops followed by consumption. Kind 7 runs establish(),
+dials the source location as stored, formats the owning computer's file bank
+for kind 2, then invokes the selected file-completion consequence. Theft leaves
+the source files intact. Named-file jobs and unhandled native kinds are no-ops
+followed by consumption. Kind 7 runs establish(),
 transfer(), then money_completed(), ignoring the settlement boolean. Kind 8 runs
 establish(), then shutdown(). Its native consequence dispatch has no type-8 branch.
 The no-op cases need no rank, route,
@@ -925,9 +925,10 @@ does not edit matching logs. The budget is 4 MiB, eight million instructions and
 
 File completion uses MissionGeneration::fileCompleted with the NPC's canonical
 identity. Theft news precedes the NPC chance draw; deletion uses its distinct
-chance/admission path. A successful investigation retains its new offer,
-temporary credentials and RNG. Formatting uses FileBank::format, retaining
-capacity and the monotonic FileId counter. Destruction reports follow through
+chance/admission path. An admitted investigation resolves the first attached
+link independently of the source and retains the new offer, any temporary
+credentials and RNG. Formatting uses FileBank::format, retaining capacity and
+the monotonic FileId counter. Destruction reports follow through
 [ordered breach checks](security.md#all-deletion-news-candidates), separately
 from this attempt. Whole-world publication adopts files, evidence,
 Connection state, any new relay authority, news/offers and queue consumption

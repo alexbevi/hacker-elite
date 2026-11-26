@@ -22,6 +22,7 @@ def fixtures(root, base):
                    ("data/gatewaydefs.txt", gateway)] if name == "data" else []
         (dataset / f"{name}.dat").write_bytes(archive(entries))
     model = json.loads((base / "manifest.json").read_text())
+    generation = next(feature for feature in model["requires"] if feature.startswith("mission-generation-v"))
     source = (base / "scripts/mission_generation.lua").read_text()
     start, end = source.index("    file_completed=function"), source.index("    money_transferred=money_transferred")
     scripts = {
@@ -36,7 +37,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.all-deletion"
-        manifest["requires"] += ["mission-generation-v15", "messageformat-v1"]
+        manifest["requires"] += [generation, "messageformat-v1"]
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/flow.lua"

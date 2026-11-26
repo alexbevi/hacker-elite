@@ -197,6 +197,34 @@ selection. The retained-head [trace regression](../../tests/npc_mission_attempt.
 also verifies that caught record publication follows actual effects, independently
 of the custom head-consumption result.
 
+### ALL-file objectives at dial-up locations
+
+A 2026-11-26 Ghidra recheck of the Linux program at revision
+`1792877132011:0c9fe5fc:3` follows two independent addresses. Both
+Agent::AttemptMission_StealFile (`0x081000e0`) and AttemptMission_DeleteFile
+(`0x081009e0`) dial the raw source at Mission+0x184, then resolve its computer
+through World::GetVLocation and VLocation::GetComputer. Deletion formats that
+computer's DataBank before running consequences. Theft leaves its files in
+place. MissionCompleted_StealFile (`0x081226f0`) resolves the same raw source
+for AllFilesStolen (`0x08142090`), which writes the owning computer's primary
+address to the bulletin. Deletion's consequence (`0x081225f0`) adds no news
+during the attempt.
+
+Both consequences retain their existing NPC chance draw. On admission,
+Generate_TraceHacker(Mission*, Person*) (`0x08134cc0`) takes the first link
+at Mission+0x2e0 and resolves its owning computer before passing it to the
+computer overload (`0x081343b0`). The resulting investigation takes that
+computer's primary address. The source and the first link can point to
+different computers.
+
+The existing connection rule preserves the dialled address. The C++
+`missions.npc-attempt` formatting host resolves the source bank and the
+`missions.generate` hosts resolve the theft news source and the first-link
+investigation computer independently. Runtime v484 records the binding change.
+The [NPC attempt contract](../../tests/npc_file_attempt.py) opens theft and
+deletion jobs with two different saved modems, checks their route evidence,
+news, investigation and file effects, then reopens the committed state.
+
 ### Relay selection with repeated computer names
 
 Linux x86 `Agent::EstablishConnection` at `0x080ffab0` calls

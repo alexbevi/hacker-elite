@@ -601,10 +601,9 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         active(); require(completed && request.completed && !request.completed->links.empty() && candidate.companyWorld,
                           "Completed mission has no trace link");
         if (!completedComputer) {
-            const auto &computers = candidate.companyWorld->computers;
-            const auto found = std::ranges::find(computers, request.completed->links.front(), &SessionComputer::address);
-            require(found != computers.end(), "Completed mission trace link is unavailable");
-            completedComputer = std::size_t(found - computers.begin());
+            const auto *target = candidate.computerAt(request.completed->links.front());
+            require(target, "Completed mission trace link is unavailable");
+            completedComputer = std::size_t(target - candidate.companyWorld->computers.data());
         }
         return *completedComputer;
     };
@@ -612,7 +611,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         active();
         require(completed && request.completed && request.completed->type == 1 && request.completed->allFileTheft,
                 "Theft news requires a captured ALL theft objective");
-        const auto *source = candidate.findComputer(request.completed->target);
+        const auto *source = candidate.computerAt(request.completed->target);
         require(source, "Theft news source computer is unavailable");
         return *source;
     };

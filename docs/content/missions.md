@@ -1040,9 +1040,9 @@ owner.
 
 file_completed runs in a fresh selected missions.generate activation after the
 selected mail predicate completes a type-2 ALL job. Its captured mission is an
-input to the C++ mechanism, not mutable Lua state. completed_target() lazily
-resolves the first attached link to the canonical one-based computer index. This
-can differ from the completion target used by the news predicate. The default
+read-only input to the C++ mechanism. completed_target() lazily resolves the
+first attached location to its owning computer's one-based index. This can
+differ from the completion target used by the news predicate. The default
 always proceeds for PLAYER; NPC completion consumes R(100) and proceeds for 0..29.
 The adapter resolves an explicit population PersonId for NPC callers.
 
@@ -1094,10 +1094,10 @@ invocation-only completion hosts:
 | Host | Contract |
 | --- | --- |
 | `completed_kind() -> integer` | Captured mission kind, 1 or 2. |
-| `theft_source() -> integer` | One-based canonical computer for the captured mission target. Requires ALL theft and a resolvable source. |
+| `theft_source() -> integer` | One-based index of the computer owning the captured source location. Requires ALL theft and a resolvable source. |
 | `theft_recent() -> integer` | Source host's raw signed recent-hack counter; no increment or period summation. |
 | `theft_total() -> integer` / `theft_category() -> string` | Captured signed total size and raw category. Destination/count are not observed by this consequence. |
-| `theft_news(headline_id, details_id: string) -> nil` | At most one catalog-backed type-4 item, stamped with the processing date, captured source address and a single-space second metadata field. Requires known news history below 4096 entries. |
+| `theft_news(headline_id, details_id: string) -> nil` | At most one catalog-backed type-4 item, stamped with the processing date, the source computer's primary address and a single-space second metadata field. Requires known news history below 4096 entries. |
 | `theft_news_argument(field, argument, value: string) -> nil` | Add one unique string argument to declared headline/details; same 64-argument and 32768-byte value bounds as breach news. |
 
 Theft hosts reject deletion calls, module-time use, absent facts and undeclared
