@@ -568,10 +568,16 @@ mailboxes follow company order, then the saved population. Generic mailbox hosts
 use each company's public_host. The three developer mailboxes resolve their native
 raw computer names; Uplink uses the uplink-internal role. Missing fixed computers or
 roles leave the host unknown instead of substituting the public server. Missing
-mailbox status becomes zero. Applying these declarations to legacy worlds is
-an explicit selected migration policy, not proof of their historical facts.
-This covers the supported generated cohort; omitted plot companies and the full
-retail startup sequence remain outside its native-parity claim.
+mailbox status becomes zero. Applying these declarations to legacy worlds
+uses the selected migration policy.
+
+A fresh mailbox starts with its remote host equal to its selected local
+host. This also applies to newly attached authored-LAN and plot-company
+mailboxes. When the local host is unknown at creation, the remote host
+also stays unknown. Restoring an existing mailbox preserves the saved
+remote host or its absence. Body 54 already supports this field. Runtime
+v472 applies the initial location to new mailboxes.
+[Native mailbox and Agent comparison](../evidence/session-start-date.md#comparing-saved-npc-grants-and-mailbox-locations)
 
 C++ opens a fresh ContentSet activation and validates the complete candidate.
 Module-load hosts, wrong kinds/indices, missing or duplicate references, invalid

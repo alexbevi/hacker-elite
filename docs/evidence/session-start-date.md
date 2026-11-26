@@ -3082,6 +3082,41 @@ second save and reload. This comparison covers the computer state at the end
 of the two adapted openings. The [disabled-device probe](#comparing-callback-effects-through-the-first-save)
 covers device changes during a security sweep.
 
+###### Comparing saved NPC grants and mailbox locations
+
+Linux x86 `World::CreatePerson` at `0x08170be0` passes its location to
+both `Person::SetLocalHost` at `0x08164c60` and `Person::SetRemoteHost`
+at `0x08164b50`. Its callers include the ordinary, Uplink, fixed-site
+and plot-company mailbox factories. `Person::Save` at `0x08163d60` stores
+both addresses, status, ratings and the inbox. `Agent::Save` at
+`0x080ff870` adds the handle, ordered links, code tree and mission
+list. Ghidra revision `1792877132011:0c9fe5fc:3`. The macOS
+1.6.9 counterparts at `0x10013d4b0` and `0x1000d2c60` save the
+same fields.
+
+The windowed macOS probe reopened both controlled first saves and read
+the person tree, Agent lists and code trees. It checked the same fields
+after saving and reopening each copy again. Each save contained
+50 ordinary people, 30 Agents, 46 mailboxes and the Player.
+The standalone comparison paired people by name and mailboxes by
+email address. The 160 NPCs matched their class, locations,
+targetability, status, ratings and inbox counts. Agent handles and
+all 144 ordered Agent links and 79 remembered codes matched.
+Codes were compared with an ephemeral keyed digest. One Agent in
+seed 123456 retained an assignment. Its type, difficulty, payment,
+advance status and ordered links matched.
+
+Every retail mailbox saved the same address in both host fields.
+The standalone opening already matched its local host, status,
+targetability, ratings and inbox count, and omitted the remote host.
+Fresh ordinary, authored-LAN and plot-company mailboxes now
+initialize their remote host from their local host. A replay of both
+adapted openings matched all 92 remote-host fields after publication
+and reload. The remote-host additions were the only changes to the
+two saved world states. The RNG cursors and ordered schedules matched
+the earlier replays.
+[Actor-world owner](../content/npc.md#selected-actor-preparation)
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,

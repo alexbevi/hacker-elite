@@ -6325,6 +6325,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 }) > 0 && written->state.companyWorld == state.companyWorld && written->state.hosts == state.hosts,
                 "Normal startup did not publish and save the starting mainframes, LANs and access terminals");
         verifyAuthoredLan(state, 5);
+        require(state.actorWorld && !state.actorWorld->mailboxes.empty() &&
+                    std::ranges::all_of(state.actorWorld->mailboxes, [](const auto &mailbox) {
+                        return mailbox.localHost && mailbox.remoteHost == mailbox.localHost;
+                    }) && written->state.actorWorld == state.actorWorld,
+                "First save lost the starting location of an ordinary, authored or plot mailbox");
         verifyPlotCompanies(state, -100, false);
         verifyAgentDirectoryBank(state);
         const auto plotStart = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();

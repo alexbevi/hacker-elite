@@ -571,6 +571,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 actors.mailboxes.push_back({company.name, company.publicHost, {},
                     createRatings({ActorRatingKind::Mailbox}), SessionIncomingMail{}});
                 auto &mailbox = actors.mailboxes.back();
+                mailbox.remoteHost = mailbox.localHost;
                 try {
                     mailbox.connection = createActorConnection(content, candidate, ActorConnectionKind::Mailbox,
                         mailbox.localHost, cancellation);
@@ -942,6 +943,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 try {
                     candidate = prepareActorWorld(content, candidate, cancellation);
                     auto &mailbox = candidate.actorWorld->mailboxes.back();
+                    mailbox.remoteHost = mailbox.localHost;
                     mailbox.connection = createActorConnection(content, candidate, ActorConnectionKind::Mailbox,
                         mailbox.localHost ? std::optional<std::string_view>(*mailbox.localHost) : std::nullopt, cancellation);
                     candidate = prepareCompanyAdministrators(content, candidate, source, cancellation);

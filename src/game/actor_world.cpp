@@ -110,9 +110,11 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
         running = true;
         (void)instance->invoke("prepare", {}, cancellation);
         running = false; stopped();
-        if (context.newMailboxes) for (auto &mailbox : candidate.actorWorld->mailboxes)
+        if (context.newMailboxes) for (auto &mailbox : candidate.actorWorld->mailboxes) {
+            mailbox.remoteHost = mailbox.localHost;
             mailbox.connection = createActorConnection(content,candidate,ActorConnectionKind::Mailbox,
                 mailbox.localHost ? std::optional<std::string_view>(*mailbox.localHost) : std::nullopt,cancellation);
+        }
         candidate.validate(content); stopped();
         return candidate;
     } catch (const ScriptError &error) {
