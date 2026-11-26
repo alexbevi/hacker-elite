@@ -3372,6 +3372,33 @@ all four rotations, checks the unchanged discovery draws and verifies
 valid and invalid offsets from replacement providers. Interior link
 anchors, relative node positions and the two radio branches remain open.
 
+###### Separating generated LAN placement from rotation
+
+The same Linux `LanCluster::Rotate` rotates integer node positions around
+the pivot stored by the layout generator. The level-two generator
+(`0x0812cad0`) and shared upper-tier generator (`0x0812b320`) set different
+pivots by layout branch. The standalone generator uses a single pivot per
+tier. Changing that final pivot can only translate the rotated graph.
+These branches were checked at Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+For each saved graph, the retail router link's anchor pair identified
+one of four quarter-turns. The router-to-entrance displacement agreed
+with that turn in both saves, for all 84 graphs. Comparing the remaining
+positions relative to the entrance removes any translation that the
+final pivot could introduce.
+
+| Opening seed | Graphs with placement differences and zero turns | Node positions still different after aligning entrances | Interior links | Interior links with an off-midpoint anchor | Off-midpoint links with the same endpoint slot |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 8 | 334 | 421 | 107 | 81 |
+| 123456 | 3 | 315 | 409 | 95 | 71 |
+
+All 46 graphs with differing coordinates still had at least one relative
+position difference. The interior counts exclude the generated router
+and shared main-server links. Within each capture, some interior links
+with the same ordered node kinds and displacement had different anchor
+pairs. The outer midpoint rule covers the shared boundary links. The
+interior comparison needs the layout's own attachment choices.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
