@@ -29,7 +29,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies that each containment sends a notice and schedules a report
   even after both assignments are gone.
   The [tied raid and restart check](evidence/ordinary-missions.md#counterattack-raid-and-restart-at-the-same-deadline)
-  verifies which insertion order pays the award and publishes the report.
+  compares both saved insertion orders in windowed retail and standalone.
+  It verifies the award, report and recurring security deadline.
   [Paired Darwin assignments](evidence/ordinary-missions.md#paired-darwin-assignments)
   preserve both grants through the first claim and reload.
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)

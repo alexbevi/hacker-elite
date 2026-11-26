@@ -7331,12 +7331,31 @@ unarmed gate and one remaining infection, the restart pays and schedules a
 report if the raid runs first. A restart before the raid clears the infection
 while the gate is still unarmed. Ghidra revision `1792877132011:57ded7a6:28`.
 
-`console-page-contract` stages the last infected computer offline and runs
-both insertion orders against the same saved deadline. It checks equality,
-the surviving assignment, the reward and report, and raid mail before
-recovery mail when both are sent. Both branches reopen with the computer
-running, infection cleared and the infection date preserved. The native
-ordering comes from static inspection; the tied scenarios run in standalone.
+A windowed macOS 1.6.9 probe branched from a private copy of the first
+save. It generated Arunmor's File Server through `0x100139b70`, ran two
+native launches through `0x1001217e0` and kept one tracked host offline.
+Both assignments had distinct access codes. The debugger staged scene 6
+and a type-3 notification at the same deadline before the rest of the
+queue. Native save and reload preserved both orders.
+
+| First callback | Credit award | Active CounterAttack assignments | Published mail | Containment report |
+| --- | ---: | ---: | --- | --- |
+| Type-3 restart | 0 | 2 | Raid | None |
+| Scene 6 raid | 50,000 | 1 | Raid, then recovery | Scene 5.3, due three hours after dispatch |
+
+The scheduler (`0x1001427f0`) left both events pending at equality and
+dispatched them one game second later. Type 3 (`0x100143de0`) scheduled
+its successor eight hours from the tied deadline in both orders. Both
+branches reached phase 5.6. The reopened saves kept the recovery gate
+set, the computer running and the infection date unchanged. Raid first
+also retained objective 4's completion, the later assignment and the
+`ARU` victory suffix. The probe staged the deadline tie.
+
+`console-page-contract` runs both insertion orders against a saved
+deadline. It checks equality, both mail outcomes, the award, retained
+assignment, the eight-hour security successor and the containment
+deadline. Both branches reopen with the computer running and the
+infection cleared without changing its recorded date.
 
 <a id="scheduled-campaign-expiry"></a>
 `Run_Act3Scene1` at `0x08149be0` calls

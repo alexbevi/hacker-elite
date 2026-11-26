@@ -704,6 +704,9 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                         restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
                         state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
                     "The tied raid and restart did not both publish or preserve the infection date");
+            const auto reset = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
+            require(reset != state.worldSchedule->events.end() && reset->date == cutoff + 8 * 3600,
+                    "The security successor lost the tied event's original deadline");
             const auto expectedReports = raidFirst ? std::vector{state.date + 3 * 3600} : std::vector<std::uint32_t>{};
             require(state.progress->completedObjectives.contains(4) == raidFirst && state.plotVictory.has_value() == raidFirst &&
                         state.account.balance == candidate.account.balance + (raidFirst ? mission.payment : 0) &&
