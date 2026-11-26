@@ -305,6 +305,11 @@ struct Fixture {
                         {31, LanNodeKind::Hub, 150, 125, 1},
                         {49, LanNodeKind::Hub, 300, 125, 0}
                     }, {{3, 7, 3}, {3, 17, 1}, {7, 20, 3}, {7, 31, 3}, {20, 49, 0}}};
+                    if (name == "lan-hubs") {
+                        auto &links = computer.lanTopology->links;
+                        std::swap(links.front().from, links.front().to);
+                        links.insert(links.begin(), {{3, 7, 1}, {17, 3, 1}});
+                    }
                     if (name == "lan-anchors") {
                         auto &links = computer.lanTopology->links;
                         links[0].anchors = LanLinkAnchors{{1, 0}, {0, 0}};
@@ -617,9 +622,13 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
     for (const auto id : {"lansystem 20", "lansystem 17", "lansystem 31"}) {
         t.click(id);
         t.click("lan_connect");
-        require(status() == "External router" && open(), "LAN view admitted an unavailable path");
+        require(status() == "External router" && open() &&
+                    std::ranges::equal(t.f.session.lanPath(), std::array{3u}),
+                "LAN view admitted a hop without a fully discovered wire");
     }
     t.click("lansystem 7");
+    require(std::ranges::equal(t.f.session.lanPath(), std::array{3u, 7u}),
+            "An earlier partial wire hid the fully discovered reverse wire");
     t.click("lansystem 20");
     t.click("lan_back");
     t.click("lansystem 31");

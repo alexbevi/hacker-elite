@@ -70,7 +70,9 @@ and [financial missions](evidence/financial-missions.md).
   the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
-  cases. The [Probe discovery comparison](evidence/session-start-date.md#probe-discovery-in-the-saved-opening-lans)
+  cases. The [parallel-wire check](evidence/ordinary-missions.md#staged-lan-paths)
+  verifies that traversal needs a fully discovered wire even when separate
+  parallel wires expose opposite ends. The [Probe discovery comparison](evidence/session-start-date.md#probe-discovery-in-the-saved-opening-lans)
   matches node visibility and reachable sets and finds 912 cases with
   different discovered edges. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
   preserves reachable nodes. The shortest standalone route to a main server

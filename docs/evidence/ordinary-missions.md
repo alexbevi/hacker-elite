@@ -3068,6 +3068,23 @@ The same Linux x86 reference and saved revision establish the connected view:
 | `LanGenerator::GenerateHUB` / `LanMonitor::Update` | `0x08126de0` / `0x081194f0` | Kind-2 hubs have their own company-titled status screen. The sleeping administrator wakes on active kinds 5, 7 and 16. Router and hub movement does not trigger that wake-up. |
 | `LanComputerSystem::Save` / `LanComputerLink::Save` | `0x08118410` / `0x08117dc0` | Native saves include each node’s visibility and coordinates and each link’s visibility and endpoint indices. |
 
+`LanMonitor::ExtendConnection` checks each occupied wire slot in order,
+continuing past a partially discovered match and appending the target once
+when either direction of a visibility-3 wire matches. `IsAccessable` looks
+for a discovered target endpoint before checking locks and subnet identity.
+Discovery states remain per wire. Rechecked in Linux x86 Ghidra revision
+`1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe used a copy of the seed-7 opening save.
+It staged two wire slots between the router and an unrestricted hub,
+with reversed endpoint order. Native extension at `0x1000e8ce0`
+held at the router for the visibility pairs `(1, 1)` and `(2, 2)`.
+It appended the hub once for `(1, 3)` and `(3, 1)`. Retraction at
+`0x1000e9350` returned the path to the router in both successful cases.
+The probe staged the endpoint fields in memory and called the monitor
+directly. `lan-router-entry-contract` checks denied and successful
+parallel-link traversal through LAN View and a standalone save and reopen.
+
 The standalone adapter stores the captured unprotected router/hub graph in body 65
 and stages navigation in the connection-bound `PublicServicePage`. Committing
 the dial records the entry node's visibility at level 2. [LAN Scan](#lan-scan-discovery)

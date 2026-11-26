@@ -1026,8 +1026,10 @@ own status notes.
 A level-1 node appears as Unknown on the map. Clicking it shows its kind
 in the view's preview. The map keeps its Unknown label and the staged selection
 stays in place. Navigation selection requires level 2. A known node extends the staged path
-only over a fully discovered link from its tail. Connect opens the selected
-in-path node and truncates the staged path after it. Back retracts the last
+only over a fully discovered link from its tail. Parallel links each keep their
+own discovery state. Finding opposite ends on two separate links leaves the
+hop unavailable until at least one link is fully discovered. Connect opens the
+selected in-path node and truncates the staged path after it. Back retracts the last
 hop and selects the new tail. Back and Reset are hidden when the path has
 only its entry node. Reset reopens LAN View over the entry page, including
 when the previous page was a password challenge. Hub entry starts the same
