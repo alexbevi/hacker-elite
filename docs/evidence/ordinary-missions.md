@@ -3252,6 +3252,29 @@ journey covers default and replacement stages, UI visibility, error rollback and
 partial scan continuation through a fresh process. [LAN Probe](#lan-probe-discovery)
 owns targeted link discovery. Generated world population remains open.
 
+##### Scan work across a modem redial
+
+Linux `LanScan::Tick` at `0x080cb3f0` and its macOS counterpart at
+`0x1000834c0` compare the Player's literal remote address with the
+captured scan address when the work counter is positive. A mismatch
+retires the task before it reads the graph. The completion tick resets
+the native task counters to zero and leaves its finished caption visible.
+Ghidra revisions `1792877132011:0c9fe5fc:3` and
+`1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 probe used two saved locations that resolve to
+one stock LAN computer. The debugger staged the scan and advanced it
+through its first discovery. Switching the stored endpoint from the
+router to its modem retired the task on the next tick and left the
+other staged node hidden. A separate scan completed at the modem.
+Changing the endpoint back to the router retained its finished strip
+and discoveries. The debugger invoked the native CPU callbacks.
+
+`lan-generated-entry-contract` verifies both transitions through the
+standalone dial and disconnect controls. A completed scan can start
+again after redial. Standalone ties work to the connection from Go,
+including the interval before the first CPU tick.
+
 #### LAN Probe discovery
 
 Read-only recovery used the same Linux x86 program and saved revision

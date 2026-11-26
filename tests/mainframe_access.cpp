@@ -3419,7 +3419,31 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto scanner = t.launch("LAN_Scan", 6);
     t.click("lanscan_title " + std::to_string(scanner.instance));
     finishDiscovery(scanner);
-    t.click("lanscan_close " + std::to_string(scanner.instance));
+    if (f.name == "lan-generated-modem") {
+        const auto discovered = topology();
+        const auto dialFromCurrent = [&](const std::string &endpoint) {
+            t.click("worldmap_connect");
+            t.frames(10);
+            require(!game.state()->connected, "Could not disconnect before changing the dialled endpoint");
+            t.dial("messagescreen_message", endpoint);
+            require(game.state()->connected && game.state()->route.back() == endpoint && topology() == discovered,
+                    "Changing the dialled endpoint lost the physical LAN's discoveries");
+            game.state()->speed = 1;
+        };
+        dialFromCurrent(f.address);
+        require(game.lanDiscovery(scanner) && game.lanDiscovery(scanner)->phase == LanDiscoveryPhase::Finished,
+                "A finished scan retired on changing to the router address");
+
+        t.click("lanscan_title " + std::to_string(scanner.instance));
+        for (unsigned i = 0; i < 8 && game.lanDiscovery(scanner) && !game.lanDiscovery(scanner)->completed; ++i) t.frame();
+        const auto *work = game.lanDiscovery(scanner);
+        require(work && work->phase == LanDiscoveryPhase::Scanning && work->completed > 0 && work->completed < work->required,
+                "The finished scan did not start new work at the router address");
+        dialFromCurrent(number);
+        require(!game.lanDiscovery(scanner), "A scan in progress survived a change to the same LAN's modem");
+    } else {
+        t.click("lanscan_close " + std::to_string(scanner.instance));
+    }
     const auto probe = t.launch("LAN_Probe", 6);
     t.click("hud_lanview");
     const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };

@@ -326,9 +326,11 @@ award schedules the [status and news follow-up](sessions.md#campaign-agent-statu
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
 category. Go binds to the current connected LAN and starts a new work counter.
 The CPU scheduler advances visible scans. A changed connection retires active
-work, and Close removes the task. If an unidentified node lacks scan parameters,
-Go reports that the LAN cannot be scanned. Already identified nodes supply their
-visibility without needing scan parameters.
+work, including a redial between the modem and router on one LAN. A finished
+task stays available and Go can start work on the newly connected LAN. Close
+removes the task. If an unidentified node lacks scan parameters, Go reports
+that the LAN cannot be scanned. Already identified nodes supply their visibility
+without needing scan parameters.
 
 The selected `org.hackerelite.base:tasks.lan-scan` behavior requires `lan-scan-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports `required() -> integer`
