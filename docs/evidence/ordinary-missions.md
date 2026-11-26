@@ -4374,6 +4374,23 @@ stale path and checks selected replacement, failed publication and restart.
 [Higher-level generation](#level-one-guarded-lan-layouts) uses the same bridge
 and lock associations.
 
+##### Bridge slots sharing a lock
+
+Linux scripts `0x0805d410` and `0x0805d070` write the first slot, then the
+second, then test path membership for the slot designated by the command.
+The macOS handlers at `0x100017090` and `0x1000172b0` have the same order.
+Ghidra revisions `1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 probe staged two references to the approach lock
+on a saved bridge. It reopened the save, built the discovered approach
+through that lock and invoked Enable. The second write left the lock open.
+The path still reset to the router. After another save and reopen, Disable
+on the same approach left the lock closed and reset the path again. The
+reopened saves retained both references and the lock's auxiliary flag.
+The probe supplied the altered references and invoked the native handlers
+directly. The standalone bridge contract exercises the same two commands
+through LAN View across a fresh-process reopen.
+
 #### Generated LAN modem
 
 In the pinned Linux x86 program at saved revision `1792877132011:57ded7a6:3`,

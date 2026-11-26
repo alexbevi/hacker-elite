@@ -1345,9 +1345,12 @@ slots point to one node, it receives one combined marker. Inspecting the bridge
 does not discover the locks or change their state.
 
 The default Enable closes the first lock and opens the second. Disable opens
-the first and closes the second. The provider reports whether the staged path
-contains the newly closed lock. On that result C++ resets node, path and LAN
-administrator pursuit to the entry, revokes the old access, and reopens LAN View.
+the first and closes the second. The provider tests staged path membership
+for the first slot on Enable and the second on Disable. If both slots point
+to the same lock, the second write determines its final state. Either command
+can still trigger a reset through that shared slot. On a path match, C++ returns
+the current node and path to the entry, clears pursuit, revokes access, and
+reopens LAN View.
 For a dialled modem, Desktop prepares the modem password field before committing
 the lock changes, then opens it with LAN View.
 If the path is unaffected, the page stays on the bridge. The command rejects

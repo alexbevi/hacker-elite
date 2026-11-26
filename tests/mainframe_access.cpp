@@ -135,6 +135,14 @@ struct Fixture {
             state = std::move(created.state); address = std::move(created.address);
             require(!address.empty(), "Factory did not create its selected layout");
             auto &target = *std::ranges::find(state.companyWorld->computers,address,&SessionComputer::address);
+            if (mode == "lan-bridge-shared-lock") {
+                auto &lan = *target.lanTopology;
+                auto &slots = std::ranges::find(lan.nodes, LanNodeKind::IsolationBridge, &LanNode::kind)->isolationBridge->locks;
+                slots[1] = slots[0];
+                lan.find(*slots[0])->lock->auxiliary = true;
+                for (auto &node : lan.nodes) node.visibility = 2;
+                for (auto &link : lan.links) link.visibility = 3;
+            }
             if (generatedRadio || generatedLevelTwo || generatedUpper) {
                 // Start after wired discovery. Receiver visibility and lock states still come from the puzzle.
                 for (auto &node : target.lanTopology->nodes)
@@ -3321,6 +3329,36 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Disabling the bridge did not restore the locks and reset the second route");
 }
 
+void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    const auto router = network().entry().id;
+    const auto hub = std::ranges::find(network().nodes, LanNodeKind::Hub, &LanNode::kind)->id;
+    const auto &bridge = *std::ranges::find(network().nodes, LanNodeKind::IsolationBridge, &LanNode::kind);
+    const auto bridgeId = bridge.id;
+    const auto slots = bridge.isolationBridge->locks;
+    const auto lock = slots[0].value();
+    require(slots[1] == lock && network().find(lock)->lock == LanLock{false, true} && !game.currentLanNode(),
+            "Shared bridge lock failed to reopen with both slot references and its auxiliary flag");
+
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    t.click("hud_lanview");
+    for (const auto node : {hub, lock, bridgeId})
+        t.click("lansystem " + std::to_string(node));
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == bridgeId && std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId}),
+            "Bridge approach omitted the lock shared by both slots");
+
+    // Enable leaves the shared lock open. Disable leaves it closed after reopen.
+    t.click(restore ? "lan_disable_bridge" : "lan_enable_bridge");
+    require(t.desktop.messages().visible() && network().find(lock)->lock == LanLock{restore, true} &&
+                game.currentLanNode()->id == router && std::ranges::equal(game.lanPath(), std::array{router}) &&
+                t.button("lan_title")->bounds.w > 0, "Bridge did not apply the second write and reset the staged path");
+    t.click("msgbox_close");
+    game.save(*f.shared->sessions, *f.shared->content);
+}
+
 void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto physical = [&] { return game.state()->findComputer(f.address); };
@@ -3747,6 +3785,8 @@ int main(int argc,char **argv) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanBridgeJourney(f, *renderer, resuming);
             }
+            Fixture shared(argv[3], argv[1], argv[2], argv[4], "lan-bridge-shared-lock", resuming);
+            lanSharedBridgeJourney(shared, *renderer, resuming);
             return 0;
         }
         if (mode == "lan-generated") {
