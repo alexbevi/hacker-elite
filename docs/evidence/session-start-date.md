@@ -3321,6 +3321,38 @@ server had the same minimum hop count. This comparison covers fixed
 access states on the two saved openings. Discovery order, radio hops,
 pursuit and changes to a path already in progress were outside the model.
 
+###### Radio branches behind the saved LAN link differences
+
+The same two opening saves, compared after the choice-4 fix at
+`5743c33f`, locate every remaining directed endpoint difference in the
+level-one radio choices 3 and 4. This includes occurrences nested in
+larger LANs. The comparison matches the occupied node slots and kinds
+before counting each link in its saved slot.
+
+| Opening seed | Choice 3 occurrences | Choice 4 occurrences | Link slots with different endpoints | LANs with different adjacency | LANs with different relative node positions |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 6 | 7 | 54 | 12 | 23 |
+| 123456 | 5 | 7 | 52 | 11 | 23 |
+
+Linux `GenerateLAN_Level1Cluster` at `0x081289c0` connects the
+entrance hub directly to the authentication server and lock in choice 3.
+The standalone path reaches them through the clue terminal. In choice
+4, the retail transmitter links to the entrance hub and the lock.
+The standalone path reaches the transmitter from the authentication
+server and adds a lock-to-terminal link. Every choice-3 occurrence
+accounts for two link slot differences. Every choice-4 occurrence
+accounts for six, including links written in a different slot order.
+The Linux branches and `LanCluster::Merge` at `0x08125c80` were
+checked at Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+Substituting the matching radio edges in the comparison accounted for
+all differences in the unordered edge sets. All other endpoint slots
+matched as stored. Every LAN with moved nodes still had a relative
+position difference after testing a common translation at each of the
+four quarter-turn rotations. Link attachment offsets remain a separate
+comparison. The [guarded reach check](#router-and-modem-reach-under-lock-and-spoof-changes)
+records the effect on reach and minimum wired hops.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,

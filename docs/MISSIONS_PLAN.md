@@ -64,7 +64,9 @@ and [financial missions](evidence/financial-missions.md).
   adjacency. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
-  cases. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+  cases. The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
+  traces all remaining endpoint differences in those saves to level-one
+  choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
   release on Linux and Windows, Humble i386 Mac, Linux patches 1.31,
   1.54 and 1.55, and Windows demos 1.54 and 1.55.
