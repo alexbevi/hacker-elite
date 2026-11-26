@@ -3491,6 +3491,20 @@ highlight timing.
 and leaves the line empty in state 0. LAN View uses original captions for
 the corresponding alert, following and caught phases. Its journey checks
 the caption on initial opening, pursuit restart and reopening after arrival.
+
+In Linux x86 revision `1792877132011:0c9fe5fc:3`, the wire pass in
+`LanBackgroundDraw` calls `LanMonitor::GetNodeIndex` at `0x081192a0`
+for both endpoints and the administrator. That lookup returns the first
+staged occurrence. A fully discovered wire receives the path overlay only
+when the first endpoint positions are adjacent. The overlay marks the
+wire as followed when the administrator's index reaches the later
+endpoint. An administrator outside the staged path has index −1.
+
+The standalone keeps its own wire geometry and colors. The pursuit
+fixture checks the administrator marker, the followed wire and the
+remaining staged wire in one frame. The radio fixture revisits a receiver
+and verifies that a wire adjacent only to the second visit keeps its
+ordinary color. Path selection can still use the latest visit.
 The [investigation contract](../content/missions.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic

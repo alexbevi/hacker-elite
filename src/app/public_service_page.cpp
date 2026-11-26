@@ -1283,6 +1283,9 @@ struct PublicServicePage::State {
             check(SDL_SetRenderClipRect(&renderer, &panel));
         }
         const auto &nodes = lan->nodes;
+        const auto &path = lan->path;
+        const auto administratorStep = pursuit.administrator ? std::ranges::find(path, *pursuit.administrator) : path.end();
+        constexpr SDL_Color administratorColor{225, 75, 59, 255};
         for (const auto &link : lan->topology.links) {
             if (link.visibility == 0) continue;
             const auto findControl = [&](std::uint32_t id) {
@@ -1314,10 +1317,17 @@ struct PublicServicePage::State {
             }
             if (from == nodes.end() || to == nodes.end()) continue;
             const auto a = endpoint(*from, true), b = endpoint(*to, false);
-            const bool path = std::ranges::adjacent_find(lan->path, [&](auto left, auto right) {
-                return (left == link.from && right == link.to) || (right == link.from && left == link.to);
-            }) != lan->path.end();
-            check(SDL_SetRenderDrawColor(&renderer, path ? 92 : 123, path ? 211 : 148, path ? 174 : 159, 255));
+            const auto fromStep = std::ranges::find(path, link.from);
+            const auto toStep = std::ranges::find(path, link.to);
+            const bool staged = fromStep != path.end() && toStep != path.end() &&
+                (fromStep + 1 == toStep || toStep + 1 == fromStep);
+            if (staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep))
+                check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
+                                             administratorColor.b, administratorColor.a));
+            else if (staged)
+                check(SDL_SetRenderDrawColor(&renderer, 92, 211, 148, 255));
+            else
+                check(SDL_SetRenderDrawColor(&renderer, 123, 148, 159, 255));
             if (link.anchors) {
                 marker(a);
                 marker(b);
@@ -1351,7 +1361,9 @@ struct PublicServicePage::State {
             if (bridgeLabel) painter.draw(*bridgeLabel);
             const bool administrator = visibility && pursuit.administrator == node.node->id;
             if (administrator || related) {
-                if (administrator) check(SDL_SetRenderDrawColor(&renderer, 225, 75, 59, 255));
+                if (administrator)
+                    check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
+                                                 administratorColor.b, administratorColor.a));
                 else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
                 const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
                 check(SDL_RenderRect(&renderer, &marker));

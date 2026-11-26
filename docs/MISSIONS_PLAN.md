@@ -578,7 +578,10 @@ use original routes with password-gated frequency clues. The radio journey
 checks retuning during a signal and confirms the receiver stays gated on its
 wired route after successful wireless entry. Repeated activation advances the
 [radio timer sequence](evidence/ordinary-missions.md#lan-radio-traversal).
-Leaving one transmitter for another clears the old signal.
+Leaving one transmitter for another clears the old signal. The
+[route drawing check](evidence/ordinary-missions.md#lan-administrator-pursuit)
+covers wires beside repeated receiver visits and the administrator's progress
+along the staged route.
 [Main-server guard locks](content/authentication.md#main-server-guard-locks)
 work in authored topologies and the [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts).
 Multiple authored main servers retain independent guards, passwords and

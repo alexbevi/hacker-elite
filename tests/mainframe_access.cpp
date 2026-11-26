@@ -1429,12 +1429,23 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
     t.desktop.draw();
     require(status->caption == "Administrator tracing your route", "LAN View did not show the advancing pursuit");
+    const auto entry = t.button("lansystem 3")->bounds;
     const auto hub = t.button("lansystem 7")->bounds;
+    const auto server = t.button("lansystem 15")->bounds;
     std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer, nullptr),
         SDL_DestroySurface);
-    std::uint8_t r = 0, g = 0, b = 0;
-    require(pixels && SDL_ReadSurfacePixel(pixels.get(), hub.x, hub.y + 5, &r, &g, &b, nullptr) &&
-            r == 225 && g == 75 && b == 59, "LAN View did not mark the administrator at the hub");
+    const auto pixel = [&](int x, int y) {
+        SDL_Color color{};
+        require(pixels && SDL_ReadSurfacePixel(pixels.get(), x, y, &color.r, &color.g, &color.b, &color.a),
+                "Could not read LAN pursuit pixels");
+        return std::array{color.r, color.g, color.b, color.a};
+    };
+    constexpr std::array<std::uint8_t, 4> followed{225, 75, 59, 255}, staged{92, 211, 148, 255};
+    const auto y = hub.y + hub.h / 2;
+    require(pixel(hub.x, hub.y + 5) == followed &&
+                pixel((entry.x + entry.w + hub.x) / 2, y) == followed &&
+                pixel((hub.x + hub.w + server.x) / 2, y) == staged,
+            "LAN View did not distinguish the administrator's followed wire from the remaining route");
     t.click("lan_back");
     require(game.lanPath().size() == 2 && t.button("lan_back")->bounds.w > 0 && t.button("lan_cancel")->bounds.w > 0,
             "Back and Reset were unavailable with a remaining staged hop");
@@ -2449,6 +2460,18 @@ void lanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(game.currentLanNode()->id == main && !game.remoteIdentity(), "Radio path could not extend to the main server");
     t.click("hud_lanview");
+    {
+        const auto from = t.button("lansystem 6")->bounds;
+        const auto to = t.button("lansystem 5")->bounds;
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        SDL_Color color{};
+        require(pixels && SDL_ReadSurfacePixel(pixels.get(), (from.x + from.w + to.x) / 2, from.y + from.h / 2,
+                    &color.r, &color.g, &color.b, &color.a) &&
+                    color.r == 123 && color.g == 148 && color.b == 159,
+                "LAN View highlighted a wire adjacent only to the second receiver visit");
+    }
     t.click("lan_back");
     require(std::ranges::equal(game.lanPath(), repeatedPath), "Back could not retain the repeated radio hop");
     t.click("lan_connect");

@@ -1142,7 +1142,11 @@ monitor update after the wake highlights an installed LAN View button and plays
 the alert cue. Once the button is highlighted, later ticks keep it highlighted
 without another cue. While open, LAN View marks the administrator's
 visible node and shows a caption for alert, active pursuit or arrival at the
-Player's node. The caption follows the committed pursuit phase.
+Player's node. A discovered wire highlights as part of the staged route
+when its endpoints first appear in adjacent positions. LAN View uses the
+administrator color when the later endpoint is at or before the
+administrator's first position on the route. The caption follows the
+committed pursuit phase.
 The default [security rule](security.md#security-rule) runs the monitor before
 pursuit and advances the physical trace afterward while still connected. A
 trace started by the monitor can therefore affect the LAN catch's disconnect logs.
