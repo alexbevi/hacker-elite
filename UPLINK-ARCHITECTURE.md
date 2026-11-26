@@ -244,6 +244,8 @@ maps ordinary dialling to the first router. [Staged LAN paths](docs/evidence/ord
 map discovered links, selection and connection to captured router and hub screens.
 [Opening LAN View](docs/evidence/ordinary-missions.md#restaging-on-lan-view-open)
 uses the same path extension and guard checks as selecting a node.
+[Probe across a subnet reset](docs/evidence/ordinary-missions.md#probe-across-a-subnet-reset)
+keeps active Probe work and reevaluates access after the spoof clears.
 [LAN viewport movement](docs/evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
 maps shared node and wire translation to the Full size view.
 [LAN node previews](docs/evidence/ordinary-missions.md#lan-node-preview-reveal)

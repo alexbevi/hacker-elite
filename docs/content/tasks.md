@@ -362,8 +362,11 @@ identification and its second half is link discovery. The first work tick starts
 identification. An already identified target moves to the link stage on the
 first identification tick. The strip shows that tick's system work until the
 first link work tick. A changed connection retires active work even at zero
-progress in either stage. The next visible tick after completion resets the
-probe for reuse.
+progress in either stage. Reset in LAN View keeps the current connection and
+Probe work, and clears the spoof. In the link stage the next tick checks the
+new access state before revealing any wire. The next visible tick after
+completion resets the probe for reuse.
+[Probe across a subnet reset](../evidence/ordinary-missions.md#probe-across-a-subnet-reset)
 
 A click on a visible node consumes the current tool selection even when the
 tool declines the target. File Copier receives neither a source nor a

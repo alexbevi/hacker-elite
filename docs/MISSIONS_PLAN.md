@@ -113,6 +113,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies that Enable reopens LAN View when only that lock is on the path
   and preserves its traversable state. The [live guard check](evidence/ordinary-missions.md#guard-changes-during-probe-work)
   follows a Probe through a re-lock and unlock after link work has started.
+  [Probe across a subnet reset](evidence/ordinary-missions.md#probe-across-a-subnet-reset)
+  checks that link work survives Reset and discovery stops when the spoof clears.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. A [branch-by-branch comparison](evidence/session-start-date.md#routing-effects-of-each-radio-branch)

@@ -3382,6 +3382,30 @@ The standalone `lan-probe-task-contract` disconnects through the desktop in
 each zero-work stage, checks task and strip removal and compares the full LAN
 graph before reconnecting and launching a fresh probe.
 
+##### Probe across a subnet reset
+
+Linux `LanInterface::CancelClick` (`0x08076400`) calls
+`LanMonitor::BeginAttack` (`0x0811a070`). That routine rebuilds the
+internal route and resets the spoof to −1. It keeps the same remote
+connection. `LanProbe::Tick` (`0x080c9910`) advances link work before
+calling `IsAccessable` (`0x08119ad0`), which reads the current spoof.
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 run loaded a private copy of the seed-7 opening
+save. The debugger selected a stock subnet-restricted terminal, supplied
+a matching spoof and staged one partial wire at threshold 512 with its
+neighbor hidden. The native Probe at `0x1000824b0` reached 20 link-work
+units. Calling the Reset callback's attack routine at `0x1000e8840`
+cleared the spoof while preserving the remote address and the task.
+At work 50 and 100, the wire stayed partial and the neighbor stayed hidden.
+The cutoff at 50 would have revealed the wire with the spoof still active.
+Ghidra revision `1792887617858:aebc3458:3`.
+
+`lan-subnet-contract` exercises the same work boundaries through the
+standalone Reset control. It verifies preservation of the connection and
+the active Probe, then uses a fresh spoof and a new Probe to discover the
+wire and neighbor.
+
 #### LAN main server
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateMainServer`

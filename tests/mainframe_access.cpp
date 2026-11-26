@@ -3652,10 +3652,53 @@ void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lanspoof_close " + std::to_string(nextSpoof.instance));
     t.frame();
     t.click("lan_back");
+
+    // Give the probe work on both sides of the subnet reset before it can discover the outgoing wire.
+    auto &topology = *std::ranges::find(game.state()->companyWorld->computers, f.address,
+                                        &SessionComputer::address)->lanTopology;
+    auto &wire = topology.links.back();
+    require(wire.from == guarded && wire.probe, "The guarded fixture lacks its outgoing probeable wire");
+    wire.visibility = 1;
+    wire.probe->threshold = 512;
+    const auto neighbor = wire.to;
+    topology.find(neighbor)->visibility = 0;
+    const auto epoch = game.lanConnectionEpoch();
+    const auto active = t.launch("LAN_Probe", 6);
+    offerTarget(active, "lanprobe", guarded);
+    require(game.lanPath().back() == guarded, "The allowed spoof did not admit the protected hop");
+    const auto expectWork = [&](int work, LanDiscoveryPhase phase) {
+        for (unsigned i = 0; i < 80; ++i) {
+            const auto *progress = game.lanDiscovery(active);
+            if (!progress || (progress->phase == phase && progress->completed >= work)) break;
+            t.frame();
+        }
+        const auto *progress = game.lanDiscovery(active);
+        require(progress && progress->phase == phase && progress->completed == work &&
+                    network().links.back().visibility == 1 && network().find(neighbor)->visibility == 0,
+                "Reset lost Probe work or admitted a protected discovery");
+    };
+    expectWork(20, LanDiscoveryPhase::ScanningLinks);
+    t.click("lan_cancel");
+    const auto *afterReset = game.lanDiscovery(active);
+    require(game.lanConnectionEpoch() == epoch && game.currentLanNode()->id == router &&
+                game.lanPath().size() == 1 && afterReset && afterReset->completed == 20,
+            "Reset replaced the physical connection or reset the active Probe");
+    expectWork(50, LanDiscoveryPhase::ScanningLinks);
+    expectWork(100, LanDiscoveryPhase::Finished);
+    t.click("lanprobe_close " + std::to_string(active.instance));
+    t.frame();
+
+    clickNode(hub);
+    const auto restoredSpoof = t.launch("LAN_Spoof", 6);
+    target(restoredSpoof, "lanspoof", subnets[1]);
+    t.click("lanspoof_close " + std::to_string(restoredSpoof.instance));
+    t.frame();
+    t.click("lan_back");
     probe = t.launch("LAN_Probe", 6);
     target(probe, "lanprobe", guarded);
-    require(game.lanPath().back() == guarded && network().links.back().visibility == 3,
-            "Matching subnet did not admit traversal and reveal the outgoing link");
+    require(game.lanPath().back() == guarded && network().links.back().visibility == 3 &&
+                network().find(neighbor)->visibility == 1,
+            "Restoring the spoof did not admit traversal and reveal the outgoing link");
     t.click("lanprobe_close " + std::to_string(probe.instance));
     t.frame();
     const auto replacement = t.launch("LAN_Spoof", 6);
