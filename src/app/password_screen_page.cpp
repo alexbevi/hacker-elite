@@ -45,6 +45,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<InitializedComputerRole> siteRole;
     std::optional<LanNodeKind> lanPassword;
     std::uint64_t revision, access = 0;
+    std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
     bool started = false, failed = false, reference, poll = false;
     std::vector<RemoteText> text;
@@ -101,11 +102,19 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     bool registered() const {
         return std::ranges::all_of(controls.registrations(),[&](const auto &button){return buttons.contains(button);});
     }
-    bool valid() const {
+    bool attached() const {
         const auto *state = session.state();
-        if (!state || !state->bootComplete || !state->connected || state->route != route ||
-            session.revision() != revision || session.remoteAccessEpoch() != access || state->initializedWorld != roles)
-            return false;
+        return state && state->bootComplete && state->connected && state->route == route &&
+            session.revision() == revision && state->initializedWorld == roles;
+    }
+    bool retainedOnLan() const {
+        const auto *node = session.currentLanNode();
+        return lanConnection && session.lanConnectionEpoch() == lanConnection &&
+            node && node->kind == LanNodeKind::FileServer && attached();
+    }
+    bool valid() const {
+        if (!attached() || session.remoteAccessEpoch() != access) return false;
+        const auto *state = session.state();
         const auto *computer = state->computerAt(route.back());
         const auto *captured = session.passwordScreenChallenge();
         const auto *node = session.lanPasswordNode();
@@ -206,7 +215,11 @@ PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r,const CatalogLoginData &s
     _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 PasswordScreenPage::~PasswordScreenPage(){_state->started=false;}
-void PasswordScreenPage::start() noexcept {_state->access=_state->session.remoteAccessEpoch();_state->started=true;}
+void PasswordScreenPage::start() noexcept {
+    _state->access = _state->session.remoteAccessEpoch();
+    _state->lanConnection = _state->session.lanConnectionEpoch();
+    _state->started = true;
+}
 bool PasswordScreenPage::current() const noexcept {return _state->active();}
 std::shared_ptr<HighSecurityPresentation> PasswordScreenPage::presentation() const {return _state->source;}
 bool PasswordScreenPage::event(const SDL_Event &event,std::uint32_t now) {
@@ -230,7 +243,8 @@ std::optional<std::string> PasswordScreenPage::takeError() {
 bool PasswordScreenPage::animating() const {return _state->active() && _state->input->animating();}
 const std::vector<std::shared_ptr<Button>> &PasswordScreenPage::registrations() const {return _state->controls.registrations();}
 void PasswordScreenPage::draw() {
-    auto &s=*_state;if(!s.registered() || (s.started && !s.valid()))return;
+    auto &s=*_state;
+    if (!s.registered() || (s.started && !s.valid() && !s.retainedOnLan())) return;
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};
     if (!SDL_GetRenderClipRect(&s.renderer,&old)) throw std::runtime_error(SDL_GetError());
     struct Restore {SDL_Renderer &renderer;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&renderer,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};

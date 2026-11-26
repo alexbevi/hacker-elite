@@ -781,6 +781,32 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
     t.click("lan_title");
     t.frames(6);
     require(!game.passwordBreaker(breaker), "Leaving the node retained its Password Breaker target");
+    if (f.custom && !research) {
+        enter(false);
+        t.row(SecurityChallengeKind::Password);
+        const auto field = t.button("passwordscreen_password");
+        const auto title = t.button("passwordscreen_maintitle")->bounds;
+        const auto ink = t.whiteInk(title);
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(pageLess));
+        t.click("lan_connect");
+        t.click("lan_title");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
+                t.desktop.buttons().contains(field) && ink > 0 && t.whiteInk(title) == ink,
+                "A page-less File Server blanked the retained PasswordScreen");
+        const auto access = game.remoteAccessEpoch();
+        const auto codes = game.state()->codes;
+        field->caption = "lan-fixture-password";
+        t.frames(2);
+        require(t.desktop.buttons().contains(field) && game.currentLanNode()->id == pageLess &&
+                game.remoteAccessEpoch() == access && !game.remoteIdentity() && game.state()->codes == codes,
+                "The retained PasswordScreen could authenticate the former node");
+        t.click("hud_lanview");
+        t.click("lan_cancel");
+        require(game.currentLanNode()->id == 3 && !t.desktop.buttons().contains(field),
+                "Reset did not retire the retained PasswordScreen");
+        t.click("lan_title");
+    }
     enter(false);
     t.row(SecurityChallengeKind::Password);
     t.button("passwordscreen_password")->caption = "wrong";

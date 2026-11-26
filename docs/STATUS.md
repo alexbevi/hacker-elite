@@ -86,8 +86,8 @@ and [test-selection policy](TESTING.md).
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.
   Entering a [page-less File Server](content/authentication.md#saved-lan-file-server-without-an-entry-page)
-  keeps the prior Files or computer Logs rows visible, retires their grant and
-  allows world updates.
+  keeps prior Files rows, computer Logs rows or a LAN password prompt visible
+  while clearing their authority. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

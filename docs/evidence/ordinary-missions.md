@@ -4003,6 +4003,21 @@ entry-ID check. Only an assigned entry reaches the remote page dispatcher
 `0x10006c720` and closes LAN View through `0x100033480`. The monitor's
 kind check is independent of both calls.
 
+Linux `ConnectClick` at `0x08076590` also skips remote and local screen
+dispatch when the selected node's entry ID is −1.
+`LanMonitor::SetCurrentSystem` at `0x0811a030` changes the active node and
+calls `RemoteInterface::SetSecurity` at `0x080aec60`. The setter writes only
+the principal name and security level.
+`PasswordScreenInterface::Create` at `0x080a9420` registers the title and
+field. `CodeButtonDraw` at `0x080a9990` masks the field using its widget.
+These were static checks at revision `1792877132011:0c9fe5fc:3`.
+
+The standalone password controller keeps drawing its registered prompt
+on the same LAN connection after this transition. Its old challenge and
+tool target require the previous access epoch. The main-server journey
+samples the retained title, tries the old credential and resets to the
+router, which retires the prompt.
+
 Standalone records the no-entry File Server as `file-server` in body 135.
 `PublicServicePage` uses `public-service.lan-router.view.file-server`
 and keeps the previous page. The existing `world.lan-pursuit` rule receives
