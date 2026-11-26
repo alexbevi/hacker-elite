@@ -3926,6 +3926,34 @@ reopen preserved the matching account and terms, registered records,
 welcome grant and test assignment. Its welcome message used the
 standalone candidate's cutover date.
 
+##### Saved welcome and test mission handoff
+
+Linux x86 `ScriptLibrary::Script33` at `0x08060ea0` sends the
+Internal Services link and code before giving the Player the Test
+Machine assignment. `Message::Send` at `0x08163620` stamps the
+world date. The welcome and assignment persist their own links and
+codes through `Message::Save` at `0x08162cb0` and `Mission::Save`
+at `0x081044b0`. `Mission::SetPayment` at `0x081040e0` copies
+the payment to the maximum when its second argument is -1. Both
+starter amounts are zero. Ghidra revision
+`1792877132011:0c9fe5fc:3`. The macOS 1.6.9 registration callback
+uses `0x10013b8d0` for the send, `0x1000d5a60` for the payment
+fields and `0x1000ce960` to give the mission.
+
+A debugger probe reopened private copies of the
+[two adapted first saves](#carrying-the-two-pass-probe-through-the-first-save)
+in a 1024 × 796 retail window and checked them again after saving and
+reopening. Each matched the corresponding standalone save on the
+welcome's raw sender, recipient, registration timestamp, ordered link
+and code, and absence of a file attachment. The welcome link was the
+Internal Services site. The test assignment matched its type, employer,
+contact, difficulty, payment fields, unpaid status, completion address
+and file identifier. Its sole grant was the separate Test Machine link.
+The Player's five remembered links in order and both remembered codes
+also matched. Code values were compared with an ephemeral keyed
+digest. The check covers the saved handoff fields on both controlled
+openings. [Test file settlement](mission-mail.md#test-file-acceptance-and-effects)
+
 ##### Live updates before retail registration
 
 macOS New Game (`0x100010b00`) sets speed 1 before returning. The app

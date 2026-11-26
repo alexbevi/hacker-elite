@@ -167,6 +167,9 @@ and [financial missions](evidence/financial-missions.md).
   histories and 11 pending events at first save. The [retail registration comparison](evidence/session-start-date.md#matching-the-macos-registration-draw)
   isolates the account draw from the updates that precede the registration
   callback. It checks the account, welcome grant and test assignment.
+  The [saved handoff comparison](evidence/session-start-date.md#saved-welcome-and-test-mission-handoff)
+  verifies both welcomes, starter assignments and Player grants
+  across reload, including the distinct mission link and completion site.
   The [pre-registration updates](evidence/session-start-date.md#live-updates-before-retail-registration)
   identify the frame path and count its activity, file-bank and mission
   draws. The bundled clock and world gate match the first five live sweeps
