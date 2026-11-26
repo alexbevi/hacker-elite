@@ -598,7 +598,9 @@ at Uplink Internal Services. The [windowed retail trace](evidence/ordinary-missi
 follows the launch and report installation through the saved scene 3 deadline.
 The [repeat publication check](evidence/ordinary-missions.md#repeated-program-version-publication)
 matches both bulletin pairs and successor dates. Both publications
-add saved menu entries that open the shared report.
+add saved menu entries that open the shared report. The
+[missing-service check](evidence/ordinary-missions.md#act-3-services-update)
+verifies that a failed repeat preserves the earlier report and its deadlines.
 [Act 3 scene 3](content/sessions.md#arunmors-findings)
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC with the lead Agent's real name and saves the

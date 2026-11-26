@@ -651,8 +651,10 @@ Act 3 scene 2 publishes the Arunmor research story before the story announcing
 the report. It resolves the Uplink service by its raw computer name and adds
 the report entry, then schedules scene 3 for two days and one drawn hour from 0
 through 11. An absent service leaves both stories and sends the compatibility
-notice. The event removal, stories, entry and successor publish in the same world
-update.
+notice. A failed repeat keeps earlier report entries, row definitions and
+findings deadlines. The scheduler consumes the failed scene without drawing
+or adding another deadline. On success the event removal, stories, entry and
+successor publish in the same world update.
 The [Internal Services page](services.md#campaign-program-version-report) displays
 the saved versions on entry. [Native scene](../evidence/ordinary-missions.md#act-3-services-update)
 

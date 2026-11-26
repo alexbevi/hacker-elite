@@ -3638,7 +3638,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
         const auto &news = *candidate.news;
         const auto bulletin = [&](const SessionNews &story, std::string_view key) {
             const auto *headline = std::get_if<SessionText>(&story.headline);
-            return story.type == 0 && story.date == world.date && headline && headline->key == key;
+            return story.type == 0 && story.date == candidate.date && headline && headline->key == key;
         };
         const auto published = std::ranges::find_if(news, [&](const auto &story) {
             return bulletin(story, "org.hackerelite.base:plot.version-report.service-headline");
@@ -3721,6 +3721,42 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
             "Repeating the report did not queue a second findings deadline within the native range");
     require(decodeSessionRecord(encodeSessionRecord(repeated, content), repeated.profile, content).sameWorld(repeated),
             "Repeating the report did not preserve both entries and deadlines on reopen");
+
+    auto missing = repeated;
+    auto &computers = missing.companyWorld->computers;
+    const auto unavailable = std::ranges::find(computers, "Uplink Internal Services System", &SessionComputer::name);
+    require(unavailable != computers.end(), "The repeated report fixture has no canonical Uplink service");
+    unavailable->name = "Unavailable Uplink site";
+    ++missing.date;
+    missing.worldNextUpdate = missing.date - 1;
+    missing.worldSchedule->insertPlotScene(missing.date - 1, {3, 2});
+    const auto branch = saveCampaignBranch(content, missing, "missing-version-report-service");
+    auto pending = prepareSession(branch, content, missing.profile, {}, {}, nullptr, reader);
+    GameSession missingGame;
+    missingGame.publish(pending, content);
+    const auto &failed = *missingGame.state();
+    require(std::ranges::none_of(failed.companyWorld->computers, [](const auto &computer) {
+                return computer.name == "Uplink Internal Services System";
+            }), "The reopened fixture restored the missing service name");
+    const auto beforeFailure = failed;
+    auto remaining = *beforeFailure.worldSchedule;
+    const auto due = remaining.detachDue(beforeFailure.date);
+    require(due.size() == 1 && due.front().plot == PlotScene{3, 2}, "Expected only the failed repeat to be due");
+    auto compatibility = missingGame.prepareWorldUpdate();
+    require(failed.sameWorld(beforeFailure), "The missing-service outcome published before commit");
+    missingGame.commitSecurity(compatibility);
+    checkNews(failed);
+    require(failed.campaignVersionReportEntries() == beforeFailure.campaignVersionReportEntries() &&
+                failed.campaignVersionReport == beforeFailure.campaignVersionReport,
+            "A missing service changed the earlier report");
+    require(failed.worldSchedule == remaining, "A missing service changed the pending deadlines");
+    require(failed.news->size() == beforeFailure.news->size() + 2, "The missing-service tick lost a story");
+    require(failed.messages.size() == beforeFailure.messages.size() + 1 &&
+                failed.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+            "The missing-service tick did not send one compatibility notice");
+    missingGame.save(branch, content);
+    const auto afterFailure = prepareSession(branch, content, missing.profile, {}, {}, nullptr, reader);
+    require(afterFailure.state()->sameWorld(failed), "The missing-service outcome changed on reopen");
 
     verifyPairedAct3Reports(content, reader, *reopened.state());
     game.publish(reopened, content);

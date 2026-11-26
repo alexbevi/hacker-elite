@@ -1062,8 +1062,16 @@ decimal place. The explanatory text reveals over 2,000 milliseconds.
 `CloseClick` at `0x08099c50` returns through the generic screen's next-page
 field. Escape at `0x08099cf0` calls the same close path.
 The [standalone page](../content/services.md#campaign-program-version-report)
-uses original text and layout. If the named service is absent, the standalone
-scene keeps the published stories and sends a compatibility notice.
+uses original text and layout.
+
+At revision `1792877132011:0c9fe5fc:3`, the Linux scene publishes both stories
+before calling `World::GetComputer` at `0x081706a0`. A missing computer or an
+absent, null or wrong-type screen 1 reaches a fatal assertion before menu
+insertion and before the draw for scene 3. Standalone handles a missing named
+service by retaining both stories and sending a compatibility notice. A
+failed repeat preserves earlier report rows, menu entries and pending
+deadlines. The campaign startup check exercises this through the world
+scheduler and reopens the saved outcome.
 
 #### macOS Arunmor incident and services update
 
