@@ -83,15 +83,18 @@ void vectors(SessionState state, const ContentSet &content) {
     for (const auto age : {299, 300, 301}) {
         auto trial = state;
         AccessLog connection{date - std::uint32_t(age), Test::companyPublic, "PLAYER", 2, 0, {}};
-        AccessLogBank logs; logs.append(connection);
-        auto pairs = logs.entries(); pairs.push_back({{}, connection});
-        computer(trial).logs = AccessLogBank::restore(std::move(pairs));
+        auto original = connection;
+        original.date = date - 450;
+        original.source = "different-source";
+        computer(trial).logs = AccessLogBank::restore({{connection, original}, {{}, connection}});
         AccessLogRule rule(content);
         require(rule.evaluate(trial, AccessLogEvent::Disconnect, {.tracing=true}), "Canonical disconnect was unavailable");
         const auto &result = bank(trial).entries();
-        require(result.size() == 3 && result[0].visible->suspicious == (age <= 300 ? 1 : 0) &&
-            result[0].original->suspicious == result[0].visible->suspicious &&
-            result[2].visible->type == 3 && result[2].visible->suspicious == (age <= 300 ? 0 : 1),
+        const bool found = age <= 300;
+        connection.suspicious = original.suspicious = found;
+        require(result.size() == 3 && result[0] == AccessLogPair{connection, original} &&
+            result[2].visible == result[2].original &&
+            result[2].visible->type == 3 && result[2].visible->suspicious == !found,
             "Disconnect lost strict five-minute bound, hole handling or paired suspicion");
     }
     for (const auto &context : {AccessLogContext{}, AccessLogContext{.tracing=true,.traced=true}}) {

@@ -109,11 +109,12 @@ accepted; the other data fields remain null. It runs without UserID Login or
 Monitor evaluation and without any entered caption/secret in the log. Invalid
 credentials write nothing. Console entry writes a paired type-1, suspicion-0
 entry owned by PLAYER, with the ghost source and data[0] Accessed console.
-Disconnect always
-appends type 3. An unfinished trace scans visible entries backwards until a
-populated entry is more than 300 seconds old. The latest type-2 entry with the
-same raw owner and source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
-The equal five-minute boundary matches. Quiet and fully traced disconnects use 0.
+Disconnect always appends type 3. An unfinished trace scans visible entries
+backward in physical slot order until a populated entry is more than
+300 seconds old. The first type-2 match on raw owner and source gets suspicion
+1 in both copies. The scan uses the visible record's date, owner and source.
+If no match is found, the new disconnect entry gets suspicion 1. An entry
+exactly 300 seconds old can match. Quiet and fully traced disconnects use 0.
 
 AccessLogContext defaults to Player. Live writes require a connected route.
 Disconnect also accepts a captured route of at least two hops independently of

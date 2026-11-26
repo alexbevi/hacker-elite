@@ -177,6 +177,23 @@ not gate evidence creation. TraceInProgress at 0x0811fa20 returns the raw +0x58
 byte. Traced at 0x0811fa50 tests that byte for nonzero and compares signed +0x5c
 with size minus one using equality. A cursor beyond the last hop is not traced.
 
+<a id="npc-disconnect-evidence-age"></a>
+A windowed macOS 1.6.9 probe used an unfinished NPC trace and invoked
+Disconnect at `0x1000f3430`, Ghidra revision `1792887617858:aebc3458:3`.
+It changed the visible connection record's age
+to 299, 300 or 301 seconds. Its original copy was 450 seconds old and had
+a different source. At 299 and 300 seconds the callback marked both copies
+of the connection record. At 301 seconds it marked the disconnect pair.
+A fourth case put a 301-second-old visible record in a later slot than a
+current matching connection. The older record stopped the search, so the
+disconnect pair received the flags.
+
+All four cases retained both dates, the original source, the selected
+suspicion flags and the NPC's return to its local host after save and reopen.
+The probe staged the records and called the native routine directly.
+`session-access-logs-contract` checks both copies with unequal dates and
+sources, a physical hole, and the older blocking slot.
+
 The current access-log invocation captures a canonical population/mailbox Connection
 without borrowing Player route/connected state. Lua uses connection_owner for
 append and matching; C++ resolves immutable actor/history facts and derives the

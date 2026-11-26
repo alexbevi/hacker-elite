@@ -455,6 +455,9 @@ and [financial missions](evidence/financial-missions.md).
   The target's trace action controls the NPC connection's saved suspicion flags
   at both zero and positive trace speeds.
   [NPC trace-action check](evidence/npc-trace-publication.md#trace-action-during-npc-connection)
+  The NPC disconnect check verifies the five-minute cutoff, the stop at
+  an older record in a later slot and marking an original with different fields.
+  [NPC disconnect evidence](evidence/access-log-tracing.md#npc-disconnect-evidence-age)
   Remaining per-object callback effects still require comparison.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
