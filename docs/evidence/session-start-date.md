@@ -3386,6 +3386,41 @@ server had the same minimum hop count. This comparison covers fixed
 access states on the two saved openings. Discovery order, radio hops,
 pursuit and changes to a path already in progress were outside the model.
 
+###### Router and modem reach with radio jumps
+
+`RadioTransmitterScreenInterface::Connect` at `0x080aa870` reads receiver
+kind `0x0e` and the whole and fractional tuning fields at offsets `0x24`
+and `0x28`. The first matching occupied slot wins. Its call to
+`LanMonitor::ForceExtendConnection` at `0x08119e20` appends a hop without
+the wired access check in `ExtendConnection` at `0x08119ec0`. The Linux
+reads used Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The two saved openings and the standalone replays have the same 27
+transmitters, 31 receivers and tuning values in the corresponding slots.
+The model checked all 410 tuning values at each transmitter. All 11,070
+decisions agreed, including 39 hits. Each LAN in these saves has distinct
+receiver frequencies.
+
+The route comparison enumerated every saved router and modem entry, lock
+subset and named spoof ID, including no spoof, on the 24 LANs with radio.
+It counted a radio jump as one directed hop to the matching receiver and
+applied the original guards to subsequent wired moves. Breadth-first
+search and repeated relaxation agreed on both sets of saved links.
+
+| Opening seed | Cases | Reachable node sets differ | Shortest hop counts differ | Shortest main-server hop counts differ |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 1,600 | 0 | 116 | 50 |
+| 123456 | 696 | 0 | 356 | 18 |
+
+All reachable main servers agree. With radio enabled, the minimum
+standalone route to a main server is one hop longer in 22 cases and two
+hops longer in 46. The same cases agree on minimum main-server hop count
+with wired moves alone. In both builds the tuner offers the same jumps, so
+these route length differences come from the saved wired adjacency.
+The model assumes discovered wired links and known tuning values. It holds
+locks and spoof selection fixed and omits discovery order and pursuit.
+[Radio traversal and synthetic checks](ordinary-missions.md#lan-radio-traversal)
+
 ###### Radio branches behind the saved LAN link differences
 
 The same two opening saves, compared after the choice-4 fix at

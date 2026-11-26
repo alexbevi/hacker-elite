@@ -68,7 +68,9 @@ and [financial missions](evidence/financial-missions.md).
   and interior link offsets still differ. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
-  cases. The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
+  cases. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
+  preserves reachable nodes. The shortest standalone route to a main server
+  is one or two hops longer in 68 cases. The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
