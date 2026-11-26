@@ -56,9 +56,10 @@ and [financial missions](evidence/financial-missions.md).
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
   identifies layout differences in attachment offsets, coordinates and
-  adjacency. The choice-4 transmitter branch now matches the guarded
-  reach sets in both recorded openings. The
-  [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
+  adjacency. After the choice-4 fix, the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
+  matches wired reach from all router and modem entries across both
+  recorded openings. Shortest hop counts still differ in 152 modeled
+  cases. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
   traces the inspected stock builds, including the first Nakatomi 1.2
   release on Linux and Windows, Humble i386 Mac, Linux patches 1.31,
   1.54 and 1.55, and Windows demos 1.54 and 1.55.

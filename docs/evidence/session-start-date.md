@@ -3232,6 +3232,36 @@ differences were gone. The link changes were the only differences from
 the earlier standalone saves. Coordinate, anchor and endpoint
 parity remains open.
 
+###### Router and modem reach under lock and spoof changes
+
+The LAN graphs from both windowed macOS 1.6.9 saves and the corresponding
+standalone replays with the choice-4 fix at `5743c33f` were checked from
+every router and modem. For each entry, the comparison enumerated every
+enabled-lock subset and each spoof ID named by a subnet list, with one
+additional case for no spoof. It required the same entry IDs, lock
+references and subnet lists on both sides.
+
+Linux x86 `LanMonitor::IsAccessable` at `0x08119ad0` checks the target's
+lock, main-server guard slots and allowed spoof IDs.
+`LanMonitor::ExtendConnection` at `0x08119ec0` also requires a fully
+discovered link from the current hop. Both were rechecked at Ghidra
+revision `1792877132011:0c9fe5fc:3`. The comparison treats all nodes and
+wired links as discovered and holds the lock and spoof state fixed for
+each route. It uses the two sets of saved links separately. A
+breadth-first traversal and an independent shortest-path calculation by
+repeated relaxation agreed.
+
+| Opening seed | Router cases | Modem cases | Cases with different reachable nodes | Cases with different shortest wired hops |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 2,317 | 188 | 0 | 116 |
+| 123456 | 2,076 | 1,028 | 0 | 36 |
+
+The 152 shortest-path differences affect terminals, authentication nodes,
+locks and radio transmitters across 22 graphs. Every reachable main
+server had the same minimum hop count. This comparison covers fixed
+access states on the two saved openings. Discovery order, radio hops,
+pursuit and changes to a path already in progress were outside the model.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
