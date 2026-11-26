@@ -3048,15 +3048,24 @@ Registration and the opening delivery still occurred between callbacks.
 | Type-2 log writes from suspicion 1 to 2 | 38 | 24 |
 | Type-2 log writes from suspicion 2 to 3 | 38 | 22 |
 | Password writes matched by computer address | 13 | 10 |
+| Retail writes to already enabled devices | 43 | 34 |
+| Device state changes in either replay | 0 | 0 |
 
-The suspicion comparison matched the number of transitions at
-`0x1000ebd40` by callback, log type and old and new value. The password
-comparison counted the complex-generator calls made inside each reset
-at `0x1000da430`. Its credential-writing branches call `0x1001154a0`
+The suspicion comparison matched all 122 transitions at
+`0x1000ebd40` by callback, computer address, physical slot, visible or
+original bank, log type and old and new value. The password comparison
+counted the complex-generator calls made inside each reset at
+`0x1000da430`. Its credential-writing branches call `0x1001154a0`
 before setting the password field. Six seed-7 and two seed-123456 reset
-calls skipped that path. The device-enable loop at `0x1000da57c` still
-runs when a reset skips password generation. The replay did not compare
-device state, credential text, or all fields of the objects counted.
+calls skipped that path.
+
+The device-enable loop at `0x1000da57c` runs even when a reset skips
+password generation. The follow-up probe read the device's enabled byte
+at `+0x10` before the setter call at `0x1000da5bc`. All 77 writes
+targeted devices that were already enabled. Standalone's reset rule
+omits already enabled devices from the candidate writes. Both builds
+had zero device state changes in these openings. Re-enabling disabled
+devices and matching password text require separate comparisons.
 
 The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
