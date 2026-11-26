@@ -1288,14 +1288,18 @@ chooses when to end and supplies a qualified catalog key for the result.
 The host captures the [canonical obituary](security.md#canonical-obituary-capture)
 at the call, using the current balance, ratings and completed objectives.
 Capture requires the usual saved report facts. A scene can settle an
-assignment before requesting the ending. The report and any other
-successful effects publish together under the existing terminal save path.
+assignment before requesting the ending. The scheduler finishes the
+detached due batch, so each subsequent ending in that batch replaces the
+report using the facts at its call. The final report and successful effects
+publish together under the existing terminal save path.
 
 Frontend opens a blank interstitial after the terminal save succeeds.
 When the release flag is already set, the base ARC deadline uses the
-GrandTour caption even with scene 7 still pending. The saved report keeps
-the deadline reason and no victory is awarded. Other selected endings use
-their authored captions. The caption starts when the presentation clock's
+GrandTour caption. If scene 7 is still pending, the saved report keeps
+the deadline reason and the assignment remains active. If both scenes
+run in one batch, the last scene sets the reason and scene 7 still
+settles GrandTour and records victory. Other selected endings use their
+authored captions. The caption starts when the presentation clock's
 whole-second reading advances by more than four. The reveal duration
 uses 50 ms per byte and keeps UTF-8 characters intact. Return appears
 after a second strict four-second gate measured from reveal start,

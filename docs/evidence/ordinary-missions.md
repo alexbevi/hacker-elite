@@ -6922,6 +6922,44 @@ A replay of the bundled Lua scene rule with the captured inputs matched
 both attachments, the assignment, the six scheduled events and the defeat
 request.
 
+#### Tied ARC endings
+
+In the pinned GOG Linux x86 program at revision
+`1792877132011:0c9fe5fc:3`, `EventScheduler::UpdateProcessEvents`
+(`0x08169b70`) detaches the strictly due prefix and calls every detached
+event in queue order. `Game::GameOver` (`0x0805b5d0`) writes the reason
+and evaluates the obituary on each call, including when an earlier
+callback already set state -1. Scene 6 (`0x0814a300`) sets the deadline
+and recovery flags. Scene 7 (`0x08150370`) settles objective 9 and
+records the ARC win independently of the obituary.
+
+A windowed macOS 1.6.9 probe made two private branches from the captured
+first save. It set ARC faction, ran scene 2 to issue GrandTour, and
+staged both terminal scenes with the release flag set. The controlled
+deadline preceded the existing queue so only the two staged events
+became due. The native scheduler (`0x1001427f0`) left both events queued
+at equality and ran them in insertion order one game second later.
+Scene 6 (`0x1001225b0`) and scene 7 (`0x100122670`) both called
+`GameOver` (`0x100010f90`).
+
+| Insertion order | Last live phase | Obituary reason after reload |
+| --- | --- | --- |
+| 6, 7 | 5.7 | Revelation victory |
+| 7, 6 | 5.6 | ARC defeat |
+
+Both runs withdrew the GrandTour assignment, paid 50,000 credits once,
+set objective 9's completion bit and left the release, deadline and
+recovery flags set. Both terminal saves retained the ARC win suffix and
+reopened at speed 0. The Linux interstitial dispatch described above
+prioritizes the release flag over the deadline flag.
+
+The [standalone ending fixture](../../tests/seizure_ending.cpp) stages
+both orders through Frontend. It checks the saved reason, single
+payment, frozen phase, victory record, consumed events, assignment
+retirement and victory caption. The probe stages the deadline collision
+and leaves natural routes to that collision unverified.
+[Selected endings](../content/sessions.md#selected-campaign-endings)
+
 #### Paired ARC launches
 
 The Linux branch at `0x0814d700` and macOS branch at `0x1001217e0`

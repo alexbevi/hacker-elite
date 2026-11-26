@@ -215,7 +215,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
-    enum class LiveEnding { Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline };
+    enum class LiveEnding {
+        Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
+        DefeatThenVictory, VictoryThenDefeat
+    };
     struct EndingCase { LiveEnding ending; const char *agent; };
     constexpr EndingCase endings[]{
         {LiveEnding::Seizure, "EndingAgent"},
@@ -224,14 +227,18 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         {LiveEnding::ArcDefeat, "ArcDefeatAgent"},
         {LiveEnding::GrandTour, "GrandTourAgent"},
         {LiveEnding::ReleaseBeforeDeadline, "ReleaseAgent"},
+        {LiveEnding::DefeatThenVictory, "DefeatThenVictory"},
+        {LiveEnding::VictoryThenDefeat, "VictoryThenDefeat"},
     };
     for (const auto &[ending, agent] : endings) {
         const bool robbery = ending == LiveEnding::Robbery;
         const bool custom = ending == LiveEnding::CustomCampaign;
         const bool releaseBeforeDeadline = ending == LiveEnding::ReleaseBeforeDeadline;
         const bool arcDefeat = ending == LiveEnding::ArcDefeat || releaseBeforeDeadline;
-        const bool grandTour = ending == LiveEnding::GrandTour;
-        const bool campaign = custom || arcDefeat || grandTour;
+        const bool tied = ending == LiveEnding::DefeatThenVictory || ending == LiveEnding::VictoryThenDefeat;
+        const bool victoryLast = ending == LiveEnding::GrandTour || ending == LiveEnding::DefeatThenVictory;
+        const bool settlesGrandTour = victoryLast || ending == LiveEnding::VictoryThenDefeat;
+        const bool campaign = custom || arcDefeat || settlesGrandTour;
         const auto select = [&](std::vector<fs::path> packs) {
             shared->content = std::make_unique<const ContentSet>(ContentSet::load(std::move(packs), &shared->data));
         };
@@ -286,11 +293,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 grandTourAward = assignment->payment;
                 state.winningCodeMask = 0x78563412u;
             }
-            terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, grandTour ? 7u : 6u};
+            terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, victoryLast ? 7u : 6u};
             std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
+            if (tied)
+                schedule.insertPlotScene(state.date - 1, {5, victoryLast ? 6u : 7u});
             schedule.insertPlotScene(state.date - 1, *terminalScene);
-            if (releaseBeforeDeadline) {
+            if (tied || releaseBeforeDeadline)
                 state.campaignState.set(baseCampaignOwner, "revelation-released", 1);
+            if (releaseBeforeDeadline) {
                 releaseDeadline = state.date + 9;
                 schedule.insertPlotScene(*releaseDeadline, {5, 7});
             }
@@ -362,10 +372,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             front.update(100000); front.update(104000);
             if (campaign) {
                 const auto reason = custom ? "org.example.flow:ending"
-                    : grandTour ? "org.hackerelite.base:plot.revelation-victory.ending"
+                    : victoryLast ? "org.hackerelite.base:plot.revelation-victory.ending"
                                 : "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
-                const auto finalAwards = initialAwards | (custom ? 1 << 10 : grandTour ? 1 << 9 : 0);
-                const auto finalBalance = initialBalance + (custom ? 250 : grandTour ? grandTourAward : 0);
+                const auto finalAwards = initialAwards | (custom ? 1 << 10 : settlesGrandTour ? 1 << 9 : 0);
+                const auto finalBalance = initialBalance + (custom ? 250 : settlesGrandTour ? grandTourAward : 0);
                 require(captured.reason.key == reason && captured.specialMissions == finalAwards &&
                             stored->state.account.balance == finalBalance && stored->state.plotPhase == terminalScene &&
                             stored->state.speed == 0,
@@ -374,7 +384,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 if (custom)
                     require(victory && !victory->code && victory->description.key == "org.example.flow:award",
                             "Custom victory lost its saved award");
-                if (grandTour)
+                if (settlesGrandTour)
                     require(victory && victory->code == "ARCEHGEBKDBFEDKAHAC" &&
                                 victory->description.key == "org.hackerelite.base:plot.revelation-victory.description",
                             "GrandTour presentation lost its saved victory");
@@ -390,7 +400,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                                 return mission.specialMission == 9;
                             }), "The ARC defeat ran or removed the pending victory");
                 }
-                const auto narrativeKey = releaseBeforeDeadline
+                if (tied) {
+                    const auto &state = stored->state;
+                    require(state.plotRecoveryGate == true && state.worldSchedule &&
+                            std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
+                                return event.plot == PlotScene{5, 6} || event.plot == PlotScene{5, 7};
+                            }) && std::ranges::none_of(state.missions, [](const auto &mission) {
+                                return mission.specialMission == 9;
+                            }), "The tied endings left a pending callback or assignment, or skipped the recovery gate");
+                }
+                const auto narrativeKey = (releaseBeforeDeadline || tied)
                     ? "org.hackerelite.base:plot.revelation-victory.ending" : reason;
                 const auto narrative = shared->content->catalogs().lookup(shared->locale, narrativeKey).message.text;
                 require(front.disavowed()->buttons.get("disavowed")->caption == narrative &&
