@@ -7693,6 +7693,36 @@ only if the first source is already excluded. It checks the exact RNG
 state, formatted files, cleared logs, one tracked target, the pending
 queue and the saved result through the live world command.
 
+#### Transmission fallback during a computer sweep
+
+Linux `GetRandomComputer` at `0x0815a0d0` resolves each indexed
+name through the first exact computer lookup. With no eligible entry it
+calls `GenerateComputer` at `0x0815a050` and returns the new object
+directly. Masks 2 and 6 both dispatch the Internal Services constructor.
+`Computer::Update` starts a new selection for each mask, then transmits
+to both returned addresses in order. The sweep visits the object array
+captured at entry. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 run loaded a private seed-7 save and held all
+computers except one expired source offline. The debugger made the
+source ineligible for targeting and ran the computer sweep at
+`0x10000b9a0`. Both lookups at `0x10013a140` created an Internal Services
+computer. Each new address shared a name with an older, ineligible entry
+and received the source version and date. The source stopped and left the
+tracked list. Both births, the two attempt increments and the ordered
+pending events survived reopening. Of the 423 captured draws, the only
+ambient gate at the `Computer::Update` call sites was the source's log
+draw at return address `0x1000db088`, at the end of the sweep. The
+debugger staged the eligibility and time. Ghidra revision
+`1792887617858:aebc3458:3`.
+
+The standalone startup check supplies one eligible company and runs both
+name cases. An older ineligible entry with the same name forces a second
+birth. A unique first birth is eligible for the second lookup and takes
+only one infection. In both cases it verifies the constructor and
+transmission effects, the source's final log draw with no ambient draw
+from the births, and save round-trip.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the

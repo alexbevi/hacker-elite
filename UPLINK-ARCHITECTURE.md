@@ -125,7 +125,9 @@ count both attempts, with a second report when an intervening sweep clears the i
 maps the delayed executable, infection launch, primary-location disconnect
 check, version-dependent disinfection and tracer installation.
 Revelation launches and timed transmissions count enabled systems whose live
-bypass flag is clear. Low-version scene launches and Console share the
+bypass flag is clear. [Timed transmission fallback](docs/evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
+maps two successive name lookups and the fixed computer update list.
+Low-version scene launches and Console share the
 [Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
 with exposure-specific details and company names in the first two headline groups.
 Console presents the Faith result from the computer's post-run infection version.

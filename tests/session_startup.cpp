@@ -422,30 +422,62 @@ void verifyInfectedConnection(GameSession &session, const ContentSet &content, I
                 state.news->size() == before.news->size() + 2 && state.news->front().type == 999998,
             "Offline sweep did not consume pending deletion and deliver its callback without a destruction report");
 }
-void verifyTransmissionFallback(GameSession &session, const ContentSet &content) {
-    auto &state = *session.state();
-    isolateComputerActivity(state);
-    for (auto &host : state.hosts)
-        if (const auto *computer = state.findComputer(host.address); computer && (computer->security.type & 6) != 0)
+SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name);
+
+void verifyTransmissionFallback(const ContentSet &content, const Resources::Reader &reader,
+                                SessionState fixture, bool existingName) {
+    isolateComputerActivity(fixture);
+    auto &world = *fixture.companyWorld;
+    const auto prior = std::ranges::find_if(world.computers, [&](const auto &computer) {
+        return computer.security.type == 2 && fixture.findHost(computer.address)->targetable == true &&
+            computer.company != "Government" && computer.company != "Uplink" && computer.company != "Sample Company" &&
+            computer.name == computer.company + " Internal Services Machine";
+    });
+    require(prior != world.computers.end(), "Fallback fixture needs an existing company service");
+    const auto owner = prior->company;
+    const auto serviceName = prior->name;
+    for (auto &company : world.companies)
+        if (company.name != owner) company.type = 0;
+    for (auto &computer : world.computers) {
+        computer.running = computer.address == authoredAddress;
+        if (!existingName && computer.name == serviceName)
+            computer.name = owner + " Archived Service";
+    }
+    for (auto &host : fixture.hosts)
+        if (const auto *computer = fixture.findComputer(host.address); computer && (computer->security.type & 6) != 0)
             host.targetable = false;
-    auto &source = *std::ranges::find(state.companyWorld->computers, authoredAddress, &SessionComputer::address);
+    auto &source = *std::ranges::find(world.computers, authoredAddress, &SessionComputer::address);
     source.revelationVersion = 1.25f;
-    source.revelationDate = state.date - 181;
-    state.plotInfections = std::vector<std::string>{authoredAddress};
+    source.revelationDate = fixture.date - 181;
+    fixture.plotInfections = std::vector<std::string>{authoredAddress};
+    const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
+    auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+    GameSession session;
+    session.publish(opening, content);
+    auto &state = *session.state();
     const auto before = state;
+    const CompanyWorldSource resources{[&] { return loadSessionMask(reader, state.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    auto transmissionOnly = before;
+    runPlotTransmission(content, transmissionOnly, 1.25f, {}, &resources);
+    SessionRandom expectedDraws(transmissionOnly.randomSeed);
+    require(expectedDraws.draw(0, 999) != 0, "Fallback fixture needs a quiet final source log draw");
+
     auto proposal = session.prepareLiveWorldUpdate();
     require(state.sameWorld(before), "Transmission fallback published an uncommitted birth");
     const auto expected = proposal.state();
     const auto &computers = expected.companyWorld->computers;
     const auto oldCount = before.companyWorld->computers.size();
-    require(computers.size() > oldCount && computers.size() <= oldCount + 2 &&
+    const auto births = existingName ? 2u : 1u;
+    require(computers.size() == oldCount + births && expected.randomSeed == expectedDraws.state() &&
                 !expected.findComputer(authoredAddress)->running && before.plotInfectionAttempts == 0 &&
-                expected.plotInfectionAttempts == computers.size() - oldCount &&
+                expected.plotInfectionAttempts == births && expected.plotInfections->size() == births &&
                 std::ranges::all_of(computers.begin() + oldCount, computers.end(), [&](const auto &computer) {
-                    return computer.security.type == 2 && computer.revelationDate == expected.date &&
+                    return computer.company == owner && computer.name == serviceName &&
+                        computer.security.type == 2 && computer.revelationDate == expected.date &&
                         computer.revelationVersion == 1.25f && expected.findHost(computer.address) &&
                         std::ranges::find(*expected.plotInfections, computer.address) != expected.plotInfections->end();
-                }), "Transmission fallback failed to create and infect an Internal Services target");
+                }), "Fallback births or their ambient update order differ from the selected name lookup");
     session.commitSecurity(proposal);
     require(state.sameWorld(expected), "Transmission fallback publication lost a world owner or changed its effects");
     const auto record = encodeSessionRecord(state, content);
@@ -1374,8 +1406,6 @@ void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::st
                 std::ranges::none_of(files.entries(), [](const auto &file) { return file.has_value(); }) && !world.connected,
             "Arunmor's Console journey lost the deletion-only claim facts");
 }
-
-SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkpoint, std::string_view name);
 
 void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
                                        const SessionMission &mission, std::string_view address, const SessionDraft &claim) {
@@ -7124,13 +7154,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     campaignEvent(*resumed.state(), {1, 2}) == campaignEvent(state, {1, 2}),
                 "Restoring the first save reran plot startup or moved its scene");
         verifyLiveComputerActivity(resumed, *shared->content, false);
-        {
-            auto fallbackOpening = prepareSession(*shared->sessions, *shared->content, state.profile, {}, {}, nullptr,
-                                                  reopened.reader());
-            GameSession fallback;
-            fallback.publish(fallbackOpening, *shared->content);
-            verifyTransmissionFallback(fallback, *shared->content);
-        }
+        for (const bool existingName : {true, false})
+            verifyTransmissionFallback(*shared->content, reopened.reader(), written->state, existingName);
         for (const auto scenario : {InfectedConnectionCase::Primary, InfectedConnectionCase::Failing,
                                     InfectedConnectionCase::DialUp}) {
             const auto name = scenario == InfectedConnectionCase::Failing ? "ordered-shutdown-error" : "ordered-shutdown";

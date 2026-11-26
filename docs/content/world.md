@@ -424,7 +424,13 @@ connected computer and the saved systems for other targets. The analogous
 company count, index, name and type queries support
 `internal_services(company)`, which stages a
 new computer through the selected factory and returns its slot. `random`
-uses the shared session stream. Version 2 adds `attempt(computer, succeeded)`
+uses the shared session stream. The second target lookup sees the first
+birth's name index entry. An older ineligible computer with that name
+can force a second birth. Computers born during the sweep enter the
+ambient update list on the next sweep.
+[Transmission fallback evidence](../evidence/ordinary-missions.md#transmission-fallback-during-a-computer-sweep)
+
+Version 2 adds `attempt(computer, succeeded)`
 for a running computer with captured zero. Every call increments a known
 attempt total by one with unsigned 32-bit wrap. Success also records the
 source version and current world date. The existing `infect(computer)` host
