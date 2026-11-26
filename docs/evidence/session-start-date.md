@@ -3047,7 +3047,7 @@ Registration and the opening delivery still occurred between callbacks.
 | New computers and locations from type 2, each | 7 | 9 |
 | Type-2 log writes from suspicion 1 to 2 | 38 | 24 |
 | Type-2 log writes from suspicion 2 to 3 | 38 | 22 |
-| Password writes matched by computer address | 13 | 10 |
+| Stored password values matched by callback, computer and account | 13 | 10 |
 | Retail writes to already enabled devices | 43 | 34 |
 | Device state changes in either replay | 0 | 0 |
 
@@ -3059,13 +3059,22 @@ counted the complex-generator calls made inside each reset at
 before setting the password field. Six seed-7 and two seed-123456 reset
 calls skipped that path.
 
+A follow-up at `b533c555` read the record's stored field immediately after
+the macOS setter returned to the reset routine at `0x1000da515`,
+`0x1000da547` or `0x1000da579`. The standalone probe read the same field
+after `RecordBank::setField` on each candidate. All 23 writes matched by
+callback start cursor, computer address, write order, account name and
+stored bytes. The probes used an ephemeral keyed comparison and retained
+only match counts. The [macOS word-selection adapter](password-administration.md#company-and-lan-password-draws)
+supplied the captured draw order.
+
 The device-enable loop at `0x1000da57c` runs even when a reset skips
 password generation. The follow-up probe read the device's enabled byte
 at `+0x10` before the setter call at `0x1000da5bc`. All 77 writes
 targeted devices that were already enabled. Standalone's reset rule
 omits already enabled devices from the candidate writes. Both builds
-had zero device state changes in these openings. Re-enabling disabled
-devices and matching password text require separate comparisons.
+had zero device state changes in these openings. Re-enabling a disabled
+device requires a separate comparison.
 
 The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
