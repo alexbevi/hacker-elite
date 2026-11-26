@@ -330,6 +330,9 @@ and [financial missions](evidence/financial-missions.md).
   The [assigned-fine replay](evidence/fines.md#daily-checks-with-assigned-fines-in-macos-retail)
   verifies adjacent expiry, due-date equality and the next daily check across
   a windowed retail reload.
+  The [registered-loan replay](evidence/loan-interest.md#registered-loan-replay-in-macos-retail)
+  checks two monthly dispatches across a windowed retail reload and records
+  the two arithmetic differences in the 15 Linux ledger cases.
   The [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and paired log retention across all five passes.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)

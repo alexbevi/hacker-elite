@@ -379,14 +379,21 @@ void lightweightUpdates(const ContentSet &content, const fs::path &root, bool cu
         require(live.encoded() == reference.encoded(), "Frame and snapshot updates diverged");
     };
     both([](auto &s) { s.state()->worldNextUpdate = s.state()->date; });
-    tick(false);
     if (customGate) {
-        tick(true);
-        both([](auto &s) { s.state()->date += 8; });
+        both([](auto &s) { Test::setInterestDeadline(*s.state(), s.state()->date - 1); });
         tick(false);
         tick(true);
+        require(live.session.state()->account.loan == 3050, "Selected gate did not release the first due charge");
+        both([](auto &s) {
+            s.state()->date += 8;
+            Test::setInterestDeadline(*s.state(), s.state()->date - 1);
+        });
+        tick(false);
+        tick(true);
+        require(live.session.state()->account.loan == 3151, "Selected gate did not release the second due charge");
         return;
     }
+    tick(false);
     both([&](auto &s) { queueMission(*s.state(), content); s.state()->date = s.state()->worldNextUpdate + 1; });
     tick(true);
     both([&](auto &s) {
@@ -402,9 +409,11 @@ void lightweightUpdates(const ContentSet &content, const fs::path &root, bool cu
         s.state()->date += 3;
     });
     tick(true, true);
-    live.session.state()->worldNextUpdate = live.session.state()->date - 1;
+    live.due();
+    const auto loan = live.session.state()->account.loan;
     auto pending = live.session.updateWorld();
-    require(pending.has_value(), "Due world did not retain its candidate");
+    require(pending && pending->state().account.loan == 3050 && live.session.state()->account.loan == loan,
+            "Due interest did not prepare a deferred charge");
     live.session.state()->draft.body = "changed during presentation preparation";
     const auto changed = live.encoded();
     rejects([&] { live.session.commitSecurity(*pending); });
@@ -415,7 +424,8 @@ void lightweightUpdates(const ContentSet &content, const fs::path &root, bool cu
     live.session.save(SessionStorage(live.home), content);
     const auto generation = live.session.state()->generation;
     live.session.commitSecurity(*held);
-    require(live.session.state()->generation == generation, "Frame publication replaced a newer save generation");
+    require(live.session.state()->generation == generation && live.session.state()->account.loan == 3050,
+            "Frame publication lost the due charge or replaced a newer save generation");
 }
 void lightweightFailures(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "idle-failure");

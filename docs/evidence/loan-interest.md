@@ -89,6 +89,38 @@ Missing strings/location/computer can assert or crash native; the bank-name look
 follows the loan write. Standalone validation must instead
 retain the accepted state on error, including a failed notice preparation.
 
+### Registered loan replay in macOS retail
+
+The [pinned macOS 1.6.9 executable](session-start-date.md#recorded-macos-opening-draws)
+uses binary64 for both arithmetic operations in the type-9 handler
+`0x1001460e0`. Its multiply branches load 0.2, 0.4 or 0.7. At
+`0x1001463e0` it divides by binary64 12.0, then truncates with
+`cvttsd2si` and adds the result to the signed 32-bit loan. Ghidra revision
+`1792877132011:0c9fe5fc:3` confirms that the Linux x86 handler at
+`0x0816c590` retains the x87 intermediate through division.
+
+A windowed replay loaded a private copy of the seed-123456 first save for
+each of the 15 principal values in the [Linux ledger](../../tests/fixtures/loan-interest.json).
+It changed the registered account's principal, moved the original queue
+90 native days ahead and scheduled an isolated type-9 event at 17 March
+2010 09:00:00. The scheduler at `0x1001427f0` left the event pending at
+equality and charged it at 09:00:01. A notice recorded the charge, new
+principal and dispatch time. The next event was 17 April 09:00:00. The
+replay saved and reopened between dispatches and after the second one.
+
+First-charge amounts agreed with the Linux vectors for 13 of 15 cases.
+
+| Starting loan | Linux x86 charge | macOS 1.6.9 charge | macOS loan after first and second checks |
+| ---: | ---: | ---: | --- |
+| 7,080 | 412 | 413 | 7,493 then 7,930 |
+| 7,200 | 419 | 420 | 7,620 then 8,064 |
+
+A positive loan of one credit still produced a notice with a zero charge.
+Both overflow cases saved a negative loan. The second check skipped those
+loans and still advanced the queue to 17 May 09:00:00. Cash and the RNG
+cursor stayed constant at each dispatch. Standalone uses the Linux x86
+arithmetic on every host platform.
+
 ## Notice and persistence
 
 The subject is `Interest charged`; From is the bank computer's name, To is the
@@ -184,8 +216,9 @@ isolation, default/capped continuation through three codec/fresh-rule boundaries
 and rejection without partial mutation. Session and recurring checks cover the
 shared dispatcher and existing single-account saved UI path. See the canonical
 [banking checks](../content/banking.md#l3b3b-live-loan-interest).
-Native runtime/UI/audio, interactive registration timing and other executable
-variants remain unverified. The [Finance check](../../tests/finance.cpp) separately
-covers live opening, selection and charged loans in a retained bank page.
+The runtime replay above covers the staged macOS schedule and save state.
+Native UI and audio are outside that replay. The
+[Finance check](../../tests/finance.cpp) separately covers live opening,
+selection and charged loans in a retained bank page.
 [Earned additional-account fine payment](fines.md#earned-additional-account-payment)
 has a separate proof; it is outside this interest check.

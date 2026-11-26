@@ -43,8 +43,9 @@ Lua locals are not durable; no provider-state schema is supported by this rule.
 The default Lua loop visits captured accounts in order and skips signed loans
 at or below zero. For each positive principal it queries selected APR, converts
 the percentage to binary64, then multiplies/divides with extended handles and
-truncates to int32. A 100% rate skips multiplication. A 7200 loan incurs 419,
-retaining the native missing binary64 product store. Even a zero-interest positive
+truncates to int32. A 100% rate skips multiplication. A 7200 loan incurs 419
+under the Linux x86 arithmetic used by the default pack. Retail macOS 1.6.9
+uses binary64 arithmetic and charges 420. Even a zero-interest positive
 loan gets a notice. The 32-bit sum can wrap negative; the next default event
 skips that principal. One successor advances the previous deadline by 2,592,000
 native seconds after the loop, even when no account was charged.
