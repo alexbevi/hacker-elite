@@ -585,6 +585,9 @@ and [test-selection policy](TESTING.md).
   selected caught effects atomically. Backend default/custom and saved continuation
   checks cover this boundary. Non-self jobs now use automatic/Contact admission,
   selected advances and grants, with saved agreement-to-claim checks.
+  [Modem-linked trace jobs](evidence/npc-trace-publication.md#investigations-linked-to-a-dial-up-modem)
+  now resolve the owning LAN for caught effects. Player claims hide the modem
+  link when its owning computer is targetable.
   [Generated trace-user UI](evidence/account-change-missions.md#generated-trace-user-ui-continuation)
   now covers a rank-9 NPC deletion incident, granted/cracked log access, four
   rendered relay hops and Log Undeleter recovery of forged evidence before retry

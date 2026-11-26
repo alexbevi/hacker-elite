@@ -62,6 +62,34 @@ The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope. Attempt execution adds no stored fields; current
 saves use body 56.
 
+### Investigations linked to a dial-up modem
+
+In Linux `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
+`Agent::AttemptMission_TraceUser` (`0x08100200`) resolves the stored first
+link with `World::GetVLocation` and `VLocation::GetComputer`. It scans that
+computer's logs and uses its primary address as the destination for the
+relay lookup. The shared `ConsequenceGenerator::MissionCompleted_TraceUser`
+(`0x08123be0`) resolves the first link the same way before passing the
+computer to `CaughtHacking` (`0x08122ff0`). The disconnect branch compares
+the culprit's literal route endpoint with the computer's primary address.
+A culprit dialled through a modem can therefore receive caught effects
+while the modem route stays connected.
+
+Standalone saves retain the raw first link. Validation, NPC attempts and
+[Player claims](../content/mail.md#trace-user-completion-mail) resolve its
+owning computer for the evidence and caught effects.
+`MissionGenerator::MissionCompleted` (`0x0812f480`) reads the physical
+computer's targetable byte at `0xb4` before hiding the literal link location.
+`Computer::SetIsTargetable` (`0x08109a10`) writes that byte. Standalone uses
+the same owner check for preparation and publication.
+`npc-mission-attempt-contract` reopens a modem-linked objective and checks
+paired suspicion clearing, the physical LAN's counters, the retained dial-up route,
+legal requests
+and queue consumption. `trace-user-mail-contract` reopens a matching claim
+and verifies payment and caught publication. It checks link hiding for both
+targetable and untargetable owning computers. These cases use synthetic saved
+objectives and read-only native evidence.
+
 ### Tied attempts for one agent
 
 Ghidra revision `1792877132011:0c9fe5fc:3` shows

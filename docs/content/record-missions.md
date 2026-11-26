@@ -222,7 +222,10 @@ typed values reject; encoding never truncates a name. Omission remains unknown
 in every supported body and is never converted to a known empty value.
 
 Player assignments, board offers and ordered NPC queues use the same value and
-codec. Complete-world comparison includes the receiver. Bodies 27..30 retain
+codec. A type-6 mission keeps the address of its first link as its target. That
+address can identify a primary location or a saved LAN modem. The saved target
+and link keep that literal address for navigation. Complete-world comparison
+includes the receiver. Bodies 27..30 retain
 their existing type-6 shape and reject this new key. Decoding them does not infer
 a receiver from a current account, invoke Lua, draw RNG or write a save. Normal
 explicit saves retain this field. The envelope, four-MiB bound, two-slot publication

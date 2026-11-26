@@ -736,6 +736,10 @@ native no-op/removal cases and composes type-6, ALL-file and bank-transfer
 mechanisms. Type-8 attempts use the shutdown mechanism below.
 
 For type 6, C++ captures the first link, hacker and known signed Uplink rank.
+If the link is a modem, the log lookup and caught stages use its physical LAN.
+The culprit's route still has to end at that computer's primary address for
+the default caught disconnect.
+[Native modem resolution](../evidence/npc-trace-publication.md#investigations-linked-to-a-dial-up-modem).
 The [selected log attempt](logs.md#target-bank-attempts) owns recovery, clearing,
 lookup and attribution. All canonical actors participate; missing required
 cohort/hosts or unavailable target evidence reject. Exhaustion retains accepted

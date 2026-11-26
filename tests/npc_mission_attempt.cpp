@@ -88,7 +88,7 @@ struct LiveOptions {
     bool mailbox=false;
     int status=0;
     bool fail=false, exhausted=false, empty=false, player=false, batch=false, retained=false;
-    bool tied=false;
+    bool tied=false, dialUp=false;
     PlayerRoute route=PlayerRoute::None;
 };
 void live(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,LiveOptions options={}) {
@@ -96,6 +96,14 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     OnboardingProfiles profiles(home);require(profiles.create(checkpoint).succeeded()&&profiles.complete(checkpoint).succeeded(),"Cannot create NPC profile");
     SessionStorage storage(home);auto initial=fixture(content,options.action,options.mailbox,options.status);
     if(options.player) Test::attributeNpcTraceToPlayer(initial);
+    if (options.dialUp) {
+        Test::addNpcTraceModem(initial);
+        auto &mission = initial.npcWorld->people[1].missions.front();
+        mission.target = Test::npcTraceModem;
+        mission.links.front() = Test::npcTraceModem;
+        initial.population->people.front().connection->route.back() = Test::npcTraceModem;
+        initial.population->people.front().remoteHost = Test::npcTraceModem;
+    }
     if(options.exhausted)initial.companyWorld->computers.back().logs.emplace();
     if(options.empty)initial.npcWorld->people[1].missions.clear();
     std::vector<WorldEvent> savedAttempts;
@@ -170,6 +178,15 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
                     expected.randomSeed == state.randomSeed,
                 "Tied attempts did not consume both heads and the empty attempt exactly once");
     }
+    if (options.dialUp) {
+        const auto &logs = expected.findComputer(target)->logs->entries();
+        require(logs.front().visible->suspicious == 0 && logs.front().original->suspicious == 0 &&
+                    expected.findHost(target)->recentHacks.recent == state.findHost(target)->recentHacks.recent + 1 &&
+                    expected.findHost(Test::npcTraceModem)->recentHacks == state.findHost(Test::npcTraceModem)->recentHacks &&
+                    expected.population->people.front().connection == state.population->people.front().connection &&
+                    expected.worldSchedule->events.size() == state.worldSchedule->events.size() + 1,
+                "A modem-linked attempt missed the physical bank or lost the culprit's dial-up route");
+    }
     require(encodeSessionRecord(state,content)==before,"NPC preparation published before review");
     auto stale=game.prepareWorldUpdate();state.population->people[0].ratings.credit=11;
     rejects([&]{game.commitSecurity(stale);});state.population->people[0].ratings.credit=10;
@@ -202,6 +219,7 @@ int main(int argc,char **argv) {
         if(argc==6)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         privateChecks(content,reader);
         live(content,reader,root/argv[4]/"person");
+        live(content,reader,root/argv[4]/"dial-up",{.action=9,.dialUp=true});
         live(content,reader,root/argv[4]/"mailbox",{.mailbox=true});
         live(content,reader,root/argv[4]/"skipped",{.status=1});
         live(content,reader,root/argv[4]/"exhausted",{.exhausted=true});

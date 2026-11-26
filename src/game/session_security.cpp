@@ -628,8 +628,8 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         }
         return _generation.fileCompleted(after, mission, {}, source);
     }, [&](const SessionState &after, const SessionMission &mission) {
-        if (mission.type != 6 || !mission.traceHacker || mission.links.empty() ||
-            !after.findComputer(mission.links.front()))
+        const auto *computer = mission.links.empty() ? nullptr : after.computerAt(mission.links.front());
+        if (mission.type != 6 || !mission.traceHacker || !computer)
             throw std::runtime_error("Trace-user completion objective is unavailable");
         const auto actor = after.findActor(*mission.traceHacker);
         if (!actor || std::holds_alternative<PlayerActor>(*actor))
@@ -637,7 +637,7 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         const auto facts = after.actorFacts(*actor);
         if (!facts || !facts->status) throw std::runtime_error("Trace-user culprit status is unknown");
         if (!traceCaughtAllowed(*_content,*facts->status,_cancellation)) return after;
-        const auto &target = mission.links.front();
+        const auto &target = computer->address;
         auto caught = prepareCaughtImmediate(*_content,after,*actor,target,_cancellation);
         caught = prepareCaughtConnection(*_content,caught,*actor,target,{},_cancellation);
         caught = prepareCaughtResponse(*_content,caught,*actor,target,source,_cancellation);

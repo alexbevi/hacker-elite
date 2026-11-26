@@ -846,7 +846,7 @@ void SessionState::validate(const ContentSet &content) const {
                         [&](const auto &person) { return person.name == *mission.traceHacker; })) ||
                         (actorWorld && std::ranges::any_of(companyWorld->companies,
                             [&](const auto &company) { return company.mailbox == *mission.traceHacker; }))) &&
-                    findComputer(mission.target) && mission.data.empty() && mission.displayFile.empty() &&
+                    computerAt(mission.target) && mission.data.empty() && mission.displayFile.empty() &&
                     !mission.links.empty() && mission.links.front() == mission.target);
         } else if (mission.type == 7) {
             require(mission.accountChange && mission.data.empty() && mission.displayFile.empty());

@@ -546,6 +546,8 @@ and [financial missions](evidence/financial-missions.md).
   The target's trace action controls the NPC connection's saved suspicion flags
   at both zero and positive trace speeds.
   [NPC trace-action check](evidence/npc-trace-publication.md#trace-action-during-npc-connection)
+  [Modem-linked trace jobs](evidence/npc-trace-publication.md#investigations-linked-to-a-dial-up-modem)
+  settle against the physical LAN through both Player claims and NPC attempts.
   The NPC disconnect check verifies the five-minute cutoff, the stop at
   an older record in a later slot and marking an original with different fields.
   [NPC disconnect evidence](evidence/access-log-tracing.md#npc-disconnect-evidence-age)

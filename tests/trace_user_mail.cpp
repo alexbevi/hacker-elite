@@ -90,7 +90,11 @@ struct Fixture {
         mission.data.clear();
         mission.displayFile.clear();
         mission.target = Test::npcTraceTarget;
-        mission.links = {Test::npcTraceTarget};
+        if (test.value("dial_up", false)) {
+            Test::addNpcTraceModem(state);
+            mission.target = Test::npcTraceModem;
+        }
+        mission.links = {mission.target};
         mission.description = {std::string(mailRuleTarget),
                                "org.hackerelite.base:mail.authored",
                                {{"value", std::string("Trace fixture")}}};
@@ -115,7 +119,7 @@ struct Fixture {
         auto target = std::ranges::find(state.hosts, Test::npcTraceTarget, &SessionHost::address);
         require(target != state.hosts.end(), "Trace fixture target is absent");
         target->display = 1;
-        target->targetable = true;
+        target->targetable = !test.value("protected_owner", false);
         state.progress = SessionProgress{test.value("initial_lives", Json(0)).is_null()
                                              ? 0
                                              : test.value("initial_lives", Json(0)).get<std::int32_t>(),
@@ -279,8 +283,13 @@ void checkResult(const Json &test, const Json &texts, const SessionState &before
             "Trace claim lost assignment or queue ownership");
     require(after.account.balance == before.account.balance + test.value("payment", 0),
             "Trace payment differs from the native fixture");
-    require(after.findHost(Test::npcTraceTarget)->display == unsigned(!complete),
-            "Trace completion lost native link hiding");
+    const auto &link = before.missions.front().links.front();
+    const bool hidden = complete && !test.value("protected_owner", false);
+    require(after.findHost(link)->display == unsigned(!hidden), "Trace completion lost native link hiding");
+    if (test.value("dial_up", false))
+        require(after.findHost(Test::npcTraceTarget)->display == before.findHost(Test::npcTraceTarget)->display &&
+                    after.findHost(link)->recentHacks == before.findHost(link)->recentHacks,
+                "A modem-linked claim hid the LAN address or counted a hack on the modem");
     require(after.mail->uplinkScore == 100 + (complete ? 7 : 0) &&
                 after.mail->neuromancerScore == (complete ? -30 : 0),
             "Trace completion lost its Uplink or native moral delta");
@@ -429,6 +438,14 @@ int main(int argc, char **argv) {
                 order(content, f);
             phase = "send";
             f.send(test);
+            if (test.value("dial_up", false)) {
+                const auto queued = *f.game.state();
+                const SessionStorage storage(f.home);
+                f.game.save(storage, content);
+                auto saved = prepareSession(storage, content, f.profile, {}, f.cancellation, nullptr, f.reader);
+                require(saved.state()->sameWorld(queued), "The modem link or claim changed on reopen");
+                f.game.publish(saved, content);
+            }
             if (name == "full") {
                 f.game.save(SessionStorage(f.home), content);
                 fs::create_directory(root / "restart");

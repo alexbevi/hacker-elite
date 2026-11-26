@@ -84,12 +84,13 @@ NpcMissionAttemptCandidate prepareNpcMissionAttempt(const ContentSet &content, c
                 provider = content.behavior(caughtImmediateTarget).provider; result.observation.admission = provider;
                 result.observation.outcome = NpcAttemptOutcome::Skipped;
                 if (traceCaughtAllowed(content,*facts->status,cancellation)) {
-                    stage = "caught-prefix"; after = prepareCaughtImmediate(content,after,actor,mission.links.front(),cancellation);
+                    const auto target = state.computerAddressAt(mission.links.front());
+                    stage = "caught-prefix"; after = prepareCaughtImmediate(content,after,actor,target,cancellation);
                     provider = content.behavior(caughtResponseTarget).provider;
-                    stage = "caught-connection"; after = prepareCaughtConnection(content,after,actor,mission.links.front(),disconnectPlayer,cancellation);
-                    stage = "caught-response"; after = prepareCaughtResponse(content,after,actor,mission.links.front(),source,cancellation);
+                    stage = "caught-connection"; after = prepareCaughtConnection(content,after,actor,target,disconnectPlayer,cancellation);
+                    stage = "caught-response"; after = prepareCaughtResponse(content,after,actor,target,source,cancellation);
                     provider = content.behavior(caughtLegalTarget).provider;
-                    stage = "caught-legal"; result.schedule = prepareCaughtLegal(content,after,result.schedule,actor,mission.links.front(),cancellation);
+                    stage = "caught-legal"; result.schedule = prepareCaughtLegal(content,after,result.schedule,actor,target,cancellation);
                     result.observation.caught=true;
                     result.observation.outcome = NpcAttemptOutcome::Caught;
                 }

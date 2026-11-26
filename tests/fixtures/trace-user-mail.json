@@ -13,6 +13,25 @@
       "caught": true
     },
     {
+      "name": "dial-up",
+      "dial_up": true,
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
+      "name": "protected-dial-up",
+      "dial_up": true,
+      "protected_owner": true,
+      "answer": "hacker",
+      "complete": true,
+      "payment": 101,
+      "lives": 1,
+      "caught": true
+    },
+    {
       "name": "half",
       "answer": "hacker",
       "status": 1,

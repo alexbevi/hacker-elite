@@ -209,8 +209,11 @@ from the type-3 financial reply.
 Success identifies the culprit before common full/half/already-paid settlement,
 adds difficulty to Uplink score and -30 to Neuromancer score, then requests the
 caught consequence before hiding links and removing the assignment. The live
-owner resolves the captured non-Player culprit and first-link computer. Selected
-world.caught-immediate admission owns the status gate, zero in the default rule.
+owner resolves the captured non-Player culprit and first-link computer. For a
+dial-up link, the caught stages use the owning LAN and link hiding uses the
+original modem location.
+[Native modem resolution](../evidence/npc-trace-publication.md#investigations-linked-to-a-dial-up-modem).
+Selected world.caught-immediate admission owns the status gate, zero in the default rule.
 An admitted consequence composes the existing immediate, connection, response
 and legal stages. C++ publishes replies, money/logs, ratings, the existing
 SessionProgress counter, caught world/queue changes, hidden links and removal in
@@ -663,10 +666,11 @@ actor cohort in the order described under [canonical employer routing](#canonica
 
 The prepared result includes queue consumption, mission removal, account/logs,
 scores/ratings, response IDs/raw sender/deferred text, host display and the shared
-cursor. Hiding a targetable location sets its existing display state to hidden;
-it does not delete the saved link, its codes or route. Each response gets a
-monotonic inbox ID and the current world date. Completed-mission count is a
-semantic result for future C++ success cues, not a Lua audio operation.
+cursor. Link hiding tests the owning computer's targetable flag and sets the
+literal location's display state to hidden. Runtime v482 applies this rule to
+dial-up links during preparation and publication. The saved link, codes and route
+remain available. Each response gets a monotonic inbox ID and the current world
+date. The completed-mission count is available to C++ for success cues.
 
 commitSecurity publishes the combined result after checking its session, owners,
 access epoch and complete captured world. Transport-only save-generation changes

@@ -129,9 +129,9 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
                     return result;
                 };
             for (const auto &address : mission.links) {
-                const auto *host = after.findHost(address);
-                if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");
-                if (*host->targetable) facts.targetableLinks.push_back(address);
+                const auto *owner = after.findHost(after.computerAddressAt(address));
+                if (!owner || !owner->targetable) throw std::runtime_error("Mission link targetability is unsupported");
+                if (*owner->targetable) facts.targetableLinks.push_back(address);
             }
             input.missions.push_back(std::move(facts));
         }
@@ -153,7 +153,8 @@ void applyMailEffects(SessionState &after, const MailEvaluation &result, Applied
     for (auto i = applied.hidden; i < result.hidden.size(); ++i) {
         const auto &address = result.hidden[i];
         const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
-        if (host == after.hosts.end() || host->targetable != true)
+        const auto *owner = after.findHost(after.computerAddressAt(address));
+        if (host == after.hosts.end() || !owner || owner->targetable != true)
             throw std::runtime_error("Mail result cannot hide this location");
         host->display = 0;
     }
