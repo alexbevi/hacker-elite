@@ -133,6 +133,9 @@ with exposure-specific details and company names in the first two headline group
 Console presents the Faith result from the computer's post-run infection version.
 [Faith and offline recovery](docs/evidence/ordinary-missions.md#infection-dates-after-recovery)
 clear the version and preserve the last infection date through reload.
+[Destruction claims after recovery](docs/evidence/ordinary-missions.md#destruction-claims-after-infected-recovery)
+use saved destruction news. An infected restart clears the deletion flag without
+producing a report.
 [ARC's recurring Faith dispatch](docs/evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
 uses the tracked list and keeps the independent defeat deadline.
 [Revelation Tracker](docs/evidence/ordinary-missions.md#revelation-tracker)

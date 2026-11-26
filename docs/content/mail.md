@@ -174,8 +174,12 @@ run the query, including under a failing replacement. Player admission and
 [generation](missions.md#remove-computer-generation) use the selected v19 path.
 The [Console](security.md#selected-console-operations) supplies deletion and
 shutdown through selected game rules and C++ command/navigation mechanisms. The
-selected [known-clean offline reset](security.md#selected-offline-recovery) produces
-full/partial destruction news; positive Revelation plot disinfection remains open.
+selected [offline reset](security.md#selected-offline-recovery) produces
+full or partial destruction news for a clean target. Recovering an infected
+target clears its infection and deletion flag without adding destruction
+news. The recipient reads its queued claim before the scheduled security
+sweep, so a report generated that tick can satisfy a later submission.
+[Queued claim across recovery](../evidence/ordinary-missions.md#destruction-claims-after-infected-recovery)
 [Native recovery](../evidence/ordinary-missions.md#remove-computer-generation-and-completion)
 and [default/custom checks](../../tests/remove_computer_mail.py).
 

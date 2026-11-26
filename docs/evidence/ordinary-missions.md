@@ -5379,6 +5379,38 @@ On Linux revision `1792877132011:57ded7a6:8`, timed shutdown calls
 shutdown leaves it set. The later infected-offline branch of
 `Computer::CheckForSecurityBreaches` `0x0810aec0` clears it after disinfection.
 
+##### Destruction claims after infected recovery
+
+The Linux kind-8 checker at `0x08130790` looks for type-5 or type-6
+news carrying the target address. The offline branch at `0x0810aec0`
+publishes destruction news only when the pre-restart infection version
+is zero. `World::Update` at `0x081702f0` advances the recipient tree
+before the scheduler. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 replay staged the same type-8 assignment and
+offline mainframe with a pending deletion flag in two copies of the
+seed-123456 opening save. One copy also tracked a Revelation 2.0
+infection. Each save had a queued claim and a due security check. The
+debugger set the clock and called `World::Update` at `0x10014be20`
+after reopening. Both first claims received a reply and left their
+assignments active. The security check ran afterward and renewed its
+deadline. Both targets restarted with the deletion flag clear. Clean
+recovery published one type-6 story. Infected recovery cleared the
+tracked infection, kept its date and published no destruction story.
+
+The probe reopened both recovered saves and submitted a fresh claim.
+The clean case paid 15,000 credits, applied +7 Uplink and +30
+Neuromancer and retired the assignment. The infected case kept the
+assignment, balance and scores. Another reopen retained both outcomes.
+Ghidra revision `1792887617858:aebc3458:3`.
+
+The synthetic `remove-computer-mail-contract` verifies the initial
+retry, the recurring deadline, the report and its five RNG draws in the
+clean case, and the absence of report draws in the infected case.
+The next claim checks the destruction counter, award and retained
+assignment. Fresh-process runs reproduce both ticks from the saved
+pending claim.
+
 <a id="infection-dates-after-recovery"></a>
 Both the offline sweep and `PlotGenerator::RunFaith` `0x0814e030` call
 `Computer::DisinfectRevelation` `0x08109d90`. It notifies the plot for a

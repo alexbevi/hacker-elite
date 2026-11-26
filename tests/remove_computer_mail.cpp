@@ -131,6 +131,22 @@ struct Fixture {
         news(state,test.at("news"),test,mission.data);
         if(test.value("offline",false))
             std::ranges::find(state.companyWorld->computers,Test::companyInternal,&SessionComputer::address)->running=false;
+        if (test.contains("infected_recovery")) {
+            const bool infected = test.at("infected_recovery").get<bool>();
+            for (auto &computer : state.companyWorld->computers) computer.logs.emplace();
+            auto &target = *std::ranges::find(state.companyWorld->computers, mission.data, &SessionComputer::address);
+            target.running = false;
+            target.revelationVersion = infected ? 2.0f : 0.0f;
+            target.revelationDate = state.date - 60;
+            state.setCampaignProgramVersion("revelation", 2.0f);
+            state.plotInfections.emplace();
+            if (infected) state.plotInfections->push_back(target.address);
+            auto &bank = *std::ranges::find(state.hosts, target.address, &SessionHost::address)->files;
+            bank.format();
+            auto &schedule = *state.worldSchedule;
+            std::erase_if(schedule.events, [](const WorldEvent &event) { return event.kind == WorldEventKind::SecurityReset; });
+            schedule.insert(WorldEventKind::SecurityReset, state.date - 1);
+        }
         state.generation=0;
         SessionStorage(home).save(state,content);
         auto opening=prepareSession(SessionStorage(home),content,profile,{},cancellation,nullptr,reader);
@@ -179,8 +195,35 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
     if(test.contains("counter") && test.at("counter").is_null())require(!after.progress,"Destruction invented unknown progress");
     else require(after.progress && after.progress->systemsDestroyed==test.value("counter",0) &&
                  after.progress->livesRuined==17+((removeUser||frameUser)&&complete?1:0) && after.progress->legacySpecialMask()==-5,"Mission counter differs");
-    require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&
-            after.randomSeed==before.randomSeed,"Claim changed source evidence, computer state, NPC money or RNG");
+    if (test.contains("infected_recovery")) {
+        const bool infected = test.at("infected_recovery").get<bool>();
+        auto expectedComputers = before.companyWorld;
+        auto &target = *std::ranges::find(expectedComputers->computers, Test::companyInternal, &SessionComputer::address);
+        target.running = true;
+        target.revelationVersion = 0.0f;
+        auto expectedBank = *before.findHost(Test::companyInternal)->files;
+        expectedBank.acknowledgeDeletion();
+        require(after.companyWorld == expectedComputers && after.findHost(Test::companyInternal)->files == expectedBank &&
+                    after.plotInfections == std::vector<std::string>{} && after.financial == before.financial,
+                "Offline recovery lost the restart, deletion acknowledgement or infection cleanup");
+        SessionRandom expectedRandom(before.randomSeed);
+        if (infected) {
+            require(after.news == before.news, "Infected recovery published a destruction report");
+        } else {
+            require(after.news->size() == before.news->size() + 1 &&
+                        after.news->front().date == before.date && after.news->front().type == 6 &&
+                        after.news->front().data1 == Test::companyInternal &&
+                        std::ranges::equal(std::span(*after.news).subspan(1), *before.news),
+                    "Clean recovery did not publish the full destruction report");
+            for (unsigned draw = 0; draw < 5; ++draw) (void)expectedRandom.draw(0, 2);
+        }
+        require(after.randomSeed == expectedRandom.state(), "Recovery consumed the wrong destruction report draws");
+        require(after.worldSchedule->firstDeadline(WorldEventKind::SecurityReset) == before.date - 1 + 8 * 3600,
+                "Recovery lost the recurring security deadline");
+    } else {
+        require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&
+                after.randomSeed==before.randomSeed,"Claim changed source evidence, computer state, NPC money or RNG");
+    }
     require(after.findHost(Test::companyInternal)->display==unsigned(removeUser||!complete),"Mission link visibility differs");
     if(test.value("retry",false)) {
         require(after.messages.size()==before.messages.size()+1 && after.missions==before.missions &&
@@ -200,6 +243,25 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
             formatSessionText(content,"en",notice.body)==texts.at("partial").get<std::string>(),"Partial notice lost its text or order");
     }
     if(test.value("unmatched",false))require(after.messages==before.messages,"Unmatched claim produced mail");
+}
+void retryAfterRecovery(GameSession &game, const ContentSet &content, const Json &test, const Json &texts) {
+    auto &world = *game.state();
+    require(world.missions.size() == 1, "The first claim consumed the assignment before the security sweep");
+    const auto &mission = world.missions.front();
+    const auto description = formatSessionText(content, "en", mission.description);
+    auto queued = game.prepareMailSend({mission.contact, "Destruction report", description, {},
+                                       {{mission.id, description}}}, "en");
+    require(queued.outcome() == MailAdmission::Queued, "The recovery retry did not queue");
+    game.commitMailSend(queued);
+    world.date = world.worldNextUpdate + 1;
+    const auto before = world;
+
+    const bool infected = test.at("infected_recovery").get<bool>();
+    Json outcome{{"complete", !infected}, {"payment", infected ? 0 : 101},
+                 {"counter", infected ? 0 : 1}, {"retry", infected}};
+    auto retry = game.prepareWorldUpdate();
+    checkResult(outcome, texts, before, retry.state(), content);
+    game.commitSecurity(retry);
 }
 void order(const ContentSet &content,const Fixture &f,bool partial) {
     MailRule rule(content);MailInput input;
@@ -252,6 +314,12 @@ int main(int argc,char **argv) {
                 auto opening=prepareSession(SessionStorage(home),content,profile,{}, {},nullptr,resources.reader());
                 GameSession game;game.publish(opening,content);auto pending=game.prepareWorldUpdate();game.commitSecurity(pending);
                 require(encodeSessionRecord(*game.state(),content)==Detail::readFile(root/(scenario+"-expected.bin"),maxSessionRecordBytes),"Saved destruction continuation changed the world");
+                if (test.contains("infected_recovery")) {
+                    retryAfterRecovery(game, content, test, vectors);
+                    require(encodeSessionRecord(*game.state(), content) ==
+                                Detail::readFile(root / (scenario + "-retry.bin"), maxSessionRecordBytes),
+                            "The recovery retry changed across a fresh-process restart");
+                }
                 require(snapshot(home)==disk,"Saved destruction continuation wrote storage");
             }
             return 0;
@@ -301,6 +369,10 @@ int main(int argc,char **argv) {
             require(f.record()==expected,"Publication discarded prepared world fields");
             rejects([&]{f.game.commitSecurity(pending);});require(snapshot(f.home)==disk,"Publication wrote storage implicitly");
             if(!logging && test.value("restart",false))write(root/(scenario+"-expected.bin"),f.record());
+            if (test.contains("infected_recovery")) {
+                retryAfterRecovery(f.game, content, test, vectors);
+                if (!logging) write(root / (scenario + "-retry.bin"), f.record());
+            }
             if(scenario=="full") {
                 const auto account=f.game.state()->account;
                 const auto progress=f.game.state()->progress;

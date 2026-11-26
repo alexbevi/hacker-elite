@@ -519,6 +519,9 @@ and [financial missions](evidence/financial-missions.md).
   The clean offline check verifies both destruction report types and the
   saved restart without changing the file bank, logs, records or devices.
   [Offline destruction reports](evidence/ordinary-missions.md#offline-destruction-reports-after-reopening)
+  The [queued claim after recovery](evidence/ordinary-missions.md#destruction-claims-after-infected-recovery)
+  verifies that the initial claim precedes the security check, then
+  compares settlement after clean and infected restarts.
   NPC relay selection now resolves repeated computer names through the
   first match before checking eligibility.
   [Relay selection with repeated names](evidence/npc-trace-publication.md#relay-selection-with-repeated-computer-names)

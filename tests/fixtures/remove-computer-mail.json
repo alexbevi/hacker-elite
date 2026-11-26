@@ -22,6 +22,8 @@
     {"name":"delivery-news","news":[],"delivery_news":[6],"complete":true,"payment":101,"counter":1},
     {"name":"future-news","news":[6],"future_news":true,"complete":true,"payment":101,"counter":1},
     {"name":"offline","news":[6],"offline":true,"complete":true,"payment":101,"counter":1},
+    {"name":"offline-recovery-clean","news":[],"infected_recovery":false,"retry":true,"restart":true},
+    {"name":"offline-recovery-infected","news":[],"infected_recovery":true,"retry":true,"restart":true},
     {"name":"wrap","news":[6],"initial":2147483647,"complete":true,"payment":101,"counter":-2147483648},
     {"name":"unknown-progress","news":[6],"initial":null,"complete":true,"payment":101,"counter":null},
     {"name":"custom-query","news":[],"complete":true,"payment":101,"counter":1,"restart":true},
