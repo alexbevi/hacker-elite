@@ -3021,6 +3021,36 @@ computer, bank and physical slot. This includes the visible replacements
 made during NPC relay cleanup. The comparison covers source fields on
 these two controlled streams.
 
+###### Comparing complete computer log records at first save
+
+In the pinned Linux x86 program at revision `1792877132011:0c9fe5fc:3`,
+`AccessLog::Save` at `0x0811a6f0` and `AccessLog::Load` at `0x0811a7d0`
+write and read the date, source, owner, type, suspicion and three optional
+data strings. `LogBank::Save` at `0x0811bbb0` walks physical slots and
+writes the original separately for a modified entry.
+`LogBank::Load` at `0x0811b450` restores both copies.
+
+A windowed macOS 1.6.9 probe loaded private copies of both controlled
+first-save captures. It read both computer log arrays by physical slot,
+saved and reopened each profile again, and verified that the arrays and
+fields survived the second load.
+
+The standalone comparison read the checksummed first saves from the
+[board and news replay](#comparing-the-saved-board-and-news-rows). Their
+reopen cursors were 99,610 and 99,083. After converting the retail date
+fields through the 30-day calendar, it matched every record field and
+both array extents at each computer address. Null data fields remained
+distinct from stored strings.
+
+| Opening seed | Computer addresses | Occupied records across both copies | Pairs with different visible and original records |
+| ---: | ---: | ---: | ---: |
+| 7 | 395 | 1,336 | 19 |
+| 123456 | 396 | 1,420 | 12 |
+
+This compares the computer log state at first save for those two adapted
+openings, including NPC routes, background file-access records, the
+opening Player connection and disconnect, and visible relay replacements.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
