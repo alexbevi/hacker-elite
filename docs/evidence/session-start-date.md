@@ -5340,6 +5340,24 @@ changes on its own inputs. The
 [native counter origins](#retail-attempt-effects-and-breach-counters) trace
 all three increments to breach processing of NPC attempt logs.
 
+#### Tied recent-hack callbacks
+
+A windowed macOS 1.6.9 run staged two type-5 events with the same deadline in
+copies of the seed-123456 save. Both persisted across reload and waited at
+deadline equality. Dispatch on March 15 updated the weekly decay twice. One
+computer went from `(56, 20, 4)` to `(54, 20, 4)`, and each event queued a
+March 22 successor at 01:01:01. Dispatching a tied March 29 pair just after
+midnight on April 1 ran two rollovers. The same input became `(56, 0, 0)`, and
+both successors were due on April 1 at 01:01:01. The second callback used the
+first callback's output. The capture checked all 396 computer rows in each
+case and confirmed that the successors survived a second reload and that
+neither pair advanced the RNG.
+
+Ghidra revision `1792887617858:aebc3458:3` of `/macOS/Uplink` confirms the
+stored deadline read in `0x1001440c0` and the dispatch date read in
+`0x1000da9f0`. The standalone schedule check covers both cases, including
+separate successor sequences and retention of the unrelated queue entries.
+
 ### Monthly membership fee
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

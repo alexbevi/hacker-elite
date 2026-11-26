@@ -16,10 +16,6 @@ bool usesReservedSlot(WorldEventKind kind) {
         kind == WorldEventKind::CompanyGrowth;
 }
 
-bool allowsRepeatedReservedEvent(WorldEventKind kind) {
-    return kind == WorldEventKind::MembershipFee || kind == WorldEventKind::CompanyGrowth;
-}
-
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid world event schedule");
 }
@@ -220,10 +216,8 @@ void WorldSchedule::insert(WorldEvent event) {
 void WorldSchedule::requireRoom(WorldEventKind kind) const {
     const auto total = events.size() + pendingPlots.size();
     require(total < maxOtherEvents + reservedSlots);
-    if (usesReservedSlot(kind)) {
-        if (std::ranges::find(events, kind, &WorldEvent::kind) == events.end()) return;
-        require(allowsRepeatedReservedEvent(kind));
-    }
+    if (usesReservedSlot(kind) && std::ranges::find(events, kind, &WorldEvent::kind) == events.end())
+        return;
     if (total < maxOtherEvents) return;
     const bool hasPlot = !pendingPlots.empty() ||
         std::ranges::find(events, WorldEventKind::PlotScene, &WorldEvent::kind) != events.end();
@@ -271,7 +265,7 @@ void WorldSchedule::validate() const {
         validateEvent(event);
         hasPlot |= event.kind == WorldEventKind::PlotScene;
         if (usesReservedSlot(event.kind))
-            require(reserved.insert(event.kind).second || allowsRepeatedReservedEvent(event.kind));
+            reserved.insert(event.kind);
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
             const auto &previous = events[i - 1];

@@ -424,6 +424,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the offer, news and paired log retention across all five passes.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
   matches the counter updates and successor deadlines from all four passes.
+  The [tied callback replay](evidence/session-start-date.md#tied-recent-hack-callbacks)
+  checks both weekly decay and late rollover across reload, with a separate
+  successor for each event.
   The [callback effects replay](evidence/session-start-date.md#comparing-callback-effects-through-the-first-save)
   matches the before-and-after collection counts, log suspicion transitions
   by bank and slot, and stored reset passwords by target and account across

@@ -1572,8 +1572,11 @@ then clamps recent and previous to zero if negative. The rule uses no RNG.
 
 The event publishes the computer counters and successor together through the
 checked world update. Body 81 saves the payload-free `recent-hack-check` event
-and its sequence. Opening retains a known deadline, and the active provider
-handles it when it becomes due. [Native mapping](../evidence/session-start-date.md#recent-hack-notification).
+and its sequence. Opening retains each queued deadline. When several checks
+are due, each consumes the counters left by its predecessor and schedules its
+own successor from its stored deadline. The first pending check uses the
+recurring-event reservation. Additional checks use ordinary queue capacity.
+[Native mapping](../evidence/session-start-date.md#recent-hack-notification).
 
 ### Trace Tracker presentation
 

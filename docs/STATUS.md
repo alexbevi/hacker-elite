@@ -180,7 +180,9 @@ and [test-selection policy](TESTING.md).
   create a bank and its first account on the same candidate. New Agents save
   the codes for their own bank accounts.
   The [recent-hack notification](content/security.md#scheduled-recent-hack-updates)
-  now updates saved per-computer counters and retains its deadline on reload.
+  updates saved per-computer counters and retains each pending deadline on
+  reload. Tied callbacks update the counters in sequence and each schedule a
+  successor.
   The [monthly membership fee](content/financial-world.md#monthly-membership-fee)
   debits selected accounts and delivers notices through the saved scheduler.
   A [matched replay](evidence/session-start-date.md#monthly-membership-fee)

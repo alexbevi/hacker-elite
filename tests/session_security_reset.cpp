@@ -928,13 +928,13 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     auto &session = fixture.session;
     auto &state = *session.state();
     state.date = date(2, 24);
+    const auto isRecentHack = [](const WorldEvent &event) { return event.kind == WorldEventKind::RecentHackCheck; };
+    std::erase_if(state.worldSchedule->events, isRecentHack);
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
     require(recentHackEvent(state).date == first, "Initial deadline is not the first of the following month");
     auto fullLegacy = state;
-    std::erase_if(fullLegacy.worldSchedule->events, [](const auto &event) {
-        return event.kind == WorldEventKind::RecentHackCheck;
-    });
+    std::erase_if(fullLegacy.worldSchedule->events, isRecentHack);
     const HardwareOrder order{HardwareKind::Memory, 1, 100};
     while (fullLegacy.worldSchedule->events.size() < 256)
         fullLegacy.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order);
@@ -945,6 +945,52 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Full legacy queue lost an event during migration or serialization");
     rejects([&] { migrated.worldSchedule->insertHardware(WorldEventKind::HardwareInstall, date(7, 1), order); });
     rejects([&] { migrated.worldSchedule->insert(WorldEventKind::RecentHackCheck, first); });
+
+    for (const bool rollover : {false, true}) {
+        const auto due = date(3, rollover ? 29 : 15);
+        const auto next = rollover ? date(4, 1) : date(3, 22);
+        const auto processing = rollover
+            ? GameDate::fromFields({2010, 4, 1, 0, 0, 1})->seconds() : due + 1;
+        const auto expected = rollover ? RecentHacks{56, 0, 0} : RecentHacks{54, 20, 4};
+        Fixture tied(content, root / (rollover ? "recent-hacks-tied-rollover" : "recent-hacks-tied-weekly"),
+                     root, {.peer = true});
+        auto &pending = *tied.session.state();
+        pending = state;
+        pending.date = due;
+        pending.worldNextUpdate = due - 1;
+        pending.loanInterestNext = date(7, 1);
+        for (auto &event : pending.worldSchedule->events)
+            event.date = event.kind == WorldEventKind::RecentHackCheck ? due : *pending.loanInterestNext;
+        std::ranges::sort(pending.worldSchedule->events, {}, [](const WorldEvent &event) {
+            return std::pair{event.date, event.sequence};
+        });
+        pending.worldSchedule->insert(WorldEventKind::RecentHackCheck, due);
+        counters(pending, Test::companyInternal) = {56, 20, 4};
+        const auto queue = *pending.worldSchedule;
+        const auto rng = pending.randomSeed;
+        tied.save();
+
+        const SessionStorage storage(tied.home);
+        auto opening = prepareSession(storage, content, tied.profile, {}, {}, nullptr, reader(root));
+        GameSession reopened;
+        reopened.publish(opening, content);
+        auto &current = *reopened.state();
+        advance(reopened, due);
+        require(current.worldSchedule == queue && counters(current, Test::companyInternal) == RecentHacks{56, 20, 4} &&
+                    current.randomSeed == rng, "Reopening or equality changed tied recent-hack events");
+        advance(reopened, processing);
+        auto expectedQueue = queue;
+        expectedQueue.events[0] = {WorldEventKind::RecentHackCheck, next, expectedQueue.nextSequence++};
+        expectedQueue.events[1] = {WorldEventKind::RecentHackCheck, next, expectedQueue.nextSequence++};
+        require(current.worldSchedule == expectedQueue && counters(current, Test::companyInternal) == expected &&
+                    current.randomSeed == rng, "Tied recent-hack events lost a counter update or successor");
+        reopened.save(storage, content);
+        auto stored = storage.load(tied.profile, content);
+        require(stored && stored->state.worldSchedule == expectedQueue &&
+                    counters(stored->state, Test::companyInternal) == expected && stored->state.randomSeed == rng,
+                "Saved tied recent-hack successors or counters changed");
+    }
+
     resetCalendar(state, date(7, 1));
     state.worldSchedule->insert(WorldEventKind::RecentHackCheck, first);
     const auto internal = Test::companyInternal;
