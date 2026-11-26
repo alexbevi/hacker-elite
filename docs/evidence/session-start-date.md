@@ -2908,6 +2908,44 @@ their capacities. This comparison covers the computer sweep on matched
 inputs. Retail used a controlled reseed, and the standalone replay ran
 the activity rule outside the scheduler and recipient cycle.
 
+###### World-object callbacks in the two reopened openings
+
+At macOS revision `1792887617858:aebc3458:3`, World::Update
+(`0x10014be20`) runs the four tree sweeps through `0x10000b9a0`
+before entering the scheduler. The sweep invokes virtual slot `+0x28`
+on each object in a captured value array. The final plot update at
+`0x10012ae10` returns immediately. The pinned Linux x86 counterparts
+`0x081702f0` and `0x08058860` have the same phase order and call
+slot `+0x14` in revision `1792877132011:0c9fe5fc:3`.
+
+The windowed macOS 1.6.9 probe loaded private copies of the two first
+saves, counted each tree's occupied objects by virtual target, and
+called the four sweeps in stock order at the saved date plus one
+second. Both location classes use the no-op at `0x1000104c0`.
+The two company callbacks (`0x1000d3ae0` and `0x1000d51d0`) also
+return immediately. The bank and LAN callbacks at `0x1000d91c0`
+and `0x1000e77c0` delegate to the same base computer activity routine
+at `0x1000dadf0`. The 127 people in each save use the Person,
+Agent and Player callbacks at `0x10013d690`, `0x1000d2d50` and
+`0x10013ec30`. Person handles recipient mail. Agent delegates to Person, and Player
+adds its connected-world checks at its own tree position.
+
+| Seed | Locations | Companies | Base / bank / LAN computers | People | Computer draws |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 403 | 127 | 345 / 8 / 42 | 127 | 520 |
+| 123456 | 406 | 127 | 346 / 8 / 42 | 127 | 529 |
+
+The location, company and idle people sweeps used zero draws in both
+saves. After the same controlled reseed, every computer draw matched
+the prior full-tick capture by return address, bound and raw value.
+The current standalone replay projected those results into its own
+traversal order on the two matched saves. It verified all seven paired
+log appends, both successful file placements and the refused insertion,
+including unchanged capacities. The resulting banks survived the
+standalone record round trip. This covers the four object trees in
+the recorded openings. Connected Player work, populated recipient
+inboxes and later campaign effects need their own active-world checks.
+
 ###### Reopened bank histories after the two-pass replay
 
 Both retail first saves reopened in a 1024 × 796 window. The probe

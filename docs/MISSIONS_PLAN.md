@@ -496,7 +496,11 @@ and [financial missions](evidence/financial-missions.md).
   The NPC disconnect check verifies the five-minute cutoff, the stop at
   an older record in a later slot and marking an original with different fields.
   [NPC disconnect evidence](evidence/access-log-tracing.md#npc-disconnect-evidence-age)
-  Remaining per-object callback effects still require comparison.
+  The [world-object census](evidence/session-start-date.md#world-object-callbacks-in-the-two-reopened-openings)
+  resolves every callback target in the four trees of both reopened
+  first saves. Only the computer pass consumes RNG on those idle
+  worlds. The matched standalone replay verifies its file and log
+  effects. Active-world callback comparisons remain open.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
