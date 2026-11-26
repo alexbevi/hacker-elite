@@ -2873,6 +2873,49 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
                 crowded.randomSeed == random.state() && crowded.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
             "Darwin changed the account draws or scheduled the other faction's follow-up");
 
+    {
+        constexpr auto otherAddress = "198.51.100.66";
+        auto sameName = factory.state;
+        auto &servers = sameName.companyWorld->computers;
+        auto first = std::ranges::find(servers, factory.address, &SessionComputer::address);
+        first->running = false;
+        auto other = *first;
+        other.address = otherAddress;
+        other.running = true;
+        servers.push_back(std::move(other));
+        auto otherHost = *sameName.findHost(factory.address);
+        otherHost.address = otherAddress;
+        require(otherHost.files->insert({"DARWIN 1.dat", 1, 90}).has_value(), "Cannot seed the later Darwin server");
+        sameName.hosts.push_back(std::move(otherHost));
+        const auto reload = [&](const SessionState &input) {
+            auto saved = decodeSessionRecord(encodeSessionRecord(input, content), input.profile, content);
+            selectPlotSceneDispatch(content, *saved.worldSchedule);
+            require(saved.sameWorld(input), "The two saved File Servers changed on reopen");
+            return saved;
+        };
+        sameName = reload(sameName);
+        sameName.worldSchedule = run(sameName);
+        const auto mission = checkAssignment(sameName, fragmentBank);
+        require(mission.links.back() == factory.address && !sameName.findComputer(factory.address)->running &&
+                    sameName.findComputer(otherAddress)->records.entries().empty(),
+                "Darwin issued its grant to the later same-name server or modified the offline flag");
+        sameName = reload(sameName);
+        const SessionDraft claim{mission.contact, "Delivery report", formatSessionText(content, "en", mission.description), {}};
+        const auto balance = sameName.account.balance;
+        require(runPlotReply(content, sameName, claim.to, claim).handled &&
+                    sameName.account.balance == balance && sameName.messages.back().subject.key ==
+                    "org.hackerelite.base:plot.darwin.retry",
+                "Darwin used data from a same-name server without the grant");
+        auto &bank = *std::ranges::find(sameName.hosts, factory.address, &SessionHost::address)->files;
+        require(bank.insert({"DARWIN 1.dat", 1, 45}).has_value(), "Cannot seed the granted Darwin server");
+        sameName = reload(sameName);
+        require(runPlotReply(content, sameName, claim.to, claim).handled &&
+                    sameName.account.balance == balance + mission.payment &&
+                    sameName.progress->completedObjectives.contains(6) && campaignEvent(sameName, {4, 10}).date > sameName.date,
+                "Darwin could not settle at the granted offline File Server");
+        (void)reload(sameName);
+    }
+
     auto paired = crowded;
     paired.worldSchedule = schedule;
     paired = decodeSessionRecord(encodeSessionRecord(paired, content), paired.profile, content);

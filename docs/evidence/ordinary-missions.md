@@ -6686,11 +6686,31 @@ deadline. Both banks and the settlement survived another reopen. The
 debugger submitted the claims through native mail and invoked the
 recipient update directly.
 
+The Linux File Server factory at `0x081572e0` and Darwin issue path at
+`0x08147130` reuse the named computer. `World::Save` at `0x08170470`
+writes the computer tree through `SaveBTree` at `0x08058a70`. The value and
+key walks at `0x08059f00` and `0x08059b80` use preorder. `World::Load` at
+`0x08170530` reinserts the records in that order through `0x08059460`.
+Equal keys insert to the left and therefore retain their first match
+across a Linux save and reopen. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A separate windowed macOS probe registered two type-0 File Servers
+with the native login and Files pages. It reopened them and called
+the Darwin issue scene. The scene wrote the account and both the
+delivery link and code to the address chosen by the factory at
+`0x100139b70`. Another reopen kept the grant at that address but
+changed the first equal key in the native name index. A claim with
+proof at the granted address retried. The same claim paid once the
+currently selected bank held 45 Gq. This was a staged duplicate-name
+save. The normal factory reuses an existing name.
+
 The standalone base pack enables `campaign-delivery-bank-v1` on
 `world.plot-reply`. `incoming-mail-contract` verifies selection in
 standalone's saved computer order, including an offline first match
 without a File Server layout. A replacement using the earlier contract
-still has the File Server layout requirement.
+still has the File Server layout requirement. `campaign-startup-contract`
+reopens two same-name type-0 File Servers and verifies issue and settlement
+at the granted address using the Linux ordering.
 
 #### Agent directory program and data
 

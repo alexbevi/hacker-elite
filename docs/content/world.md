@@ -660,7 +660,9 @@ its red channel. Reuse therefore works without a map source. Failures redact
 private provider/source payloads and preserve typed script failures.
 
 The default composes the raw identity `company + " File Server"` and first reuses
-an exact name match, regardless of its existing kind or contents. Otherwise it
+the first exact name match, regardless of its existing kind or contents. It uses
+saved computer order for [same-name File Servers](sessions.md#saved-computer-layout).
+Otherwise it
 uses the native 33-attempt occupied-position rule, land retries and four reversed
 0..999 address draws. It declares an unlisted, untargetable type-0 computer with
 display 1, trace speed 0, action 1, login difficulty 1, running/open true,

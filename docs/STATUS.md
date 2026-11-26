@@ -345,7 +345,9 @@ and [test-selection policy](TESTING.md).
   the first saved assignment and queues the scene 10 bulletin.
   Darwin and Infiltration use the first exact computer-name match for
   [delivery evidence](content/mail.md#delivery-bank-evidence), including an
-  offline bank.
+  offline bank. [Same-name File Servers](content/sessions.md#saved-computer-layout)
+  keep their separate addresses and banks through reload. Darwin issues its
+  grant and settles delivery at the first match.
   [Act 4 scene 2](content/sessions.md#arunmors-controlled-test) issues
   objective 2 from the existing Arunmor File Server and queues its deadlines.
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,

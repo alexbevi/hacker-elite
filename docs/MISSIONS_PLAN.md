@@ -727,7 +727,9 @@ checks duplicate record order, a zero-size retry and the version boundary
 on queued claims across reload.
 The [delivery-bank name check](evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
 verifies that Darwin and Infiltration read the first exact match, including
-an offline match, when another computer has the same name.
+an offline match, when another computer has the same name. Standalone saves
+can retain both File Servers and the Darwin grant across reopen. The check
+records the different macOS retail reload order.
 [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,

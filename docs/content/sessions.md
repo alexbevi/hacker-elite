@@ -1991,6 +1991,12 @@ screen set with no file-page return destination. Omission means unknown metadata
 null, other strings and non-string kinds reject. Bodies 1..51 reject the key and
 retain unknown layout without examining type, name, files or mission references.
 
+Same-company type-0 File Servers can share a name. Their addresses stay
+distinct and own their files, account records, links and access codes.
+The computer list retains its order across reload, so an exact-name lookup
+continues to select the first match.
+[Native save and lookup comparison](../evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
+
 The factory's C++ mechanism captures the fact for a new server. Lua can choose
 its game fields but does not declare or navigate screens. Exact-name reuse and
 pure inspection/resaving preserve the original fact, including unknown layout.
