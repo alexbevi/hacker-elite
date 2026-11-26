@@ -121,6 +121,25 @@ loans and still advanced the queue to 17 May 09:00:00. Cash and the RNG
 cursor stayed constant at each dispatch. Standalone uses the Linux x86
 arithmetic on every host platform.
 
+### Paired interest callbacks in macOS retail
+
+In Ghidra, Linux `0x0816c590` (revision `1792877132011:0c9fe5fc:3`) and
+macOS `0x1001460e0` (revision `1792887617858:aebc3458:3`) insert a
+fresh type-9 callback dated one native month after the current event's
+stored date.
+
+A windowed macOS 1.6.9 replay began with a 3,000-credit loan. It moved the
+original queue 90 native days ahead and placed two type-9 callbacks at 17 March
+2010 09:00:00, first with equal deadlines and then with the second one a second
+later. The first callback stayed pending at equality. The two charges were 50
+and 101 credits, recorded in that order at dispatch, and left loan principals of
+3,050 and 3,151 credits. In the staggered case, the untouched second check stayed
+pending across a save and reopen after the first charge. Two April 17 successors
+survived a save and reopen with the original gap. Cash and RNG stayed constant.
+[The standalone session check](../../tests/session_interest.cpp) covers both
+gaps, strict due time, saved order, separate insertion identities and the
+remaining deadline after the first charge.
+
 ## Notice and persistence
 
 The subject is `Interest charged`; From is the bank computer's name, To is the

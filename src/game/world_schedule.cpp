@@ -242,6 +242,11 @@ void WorldSchedule::place(WorldEvent event) {
         std::rotate(head, head + 1, position);
     }
 }
+std::optional<std::uint32_t> WorldSchedule::firstDeadline(WorldEventKind kind) const {
+    const auto first = std::ranges::find(events, kind, &WorldEvent::kind);
+    if (first == events.end()) return std::nullopt;
+    return first->date;
+}
 std::vector<WorldEvent> WorldSchedule::detachDue(std::uint32_t now) {
     const auto end = std::ranges::find_if(events, [&](const auto &event) { return event.date >= now; });
     std::vector<WorldEvent> result(events.begin(), end);

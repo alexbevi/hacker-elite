@@ -7,12 +7,14 @@
 #include "profiles/onboarding_identity.h"
 #include "loan_interest_fixture.h"
 #include "player_financial_fixture.h"
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
 #include <source_location>
+#include <tuple>
 
 using namespace HackerElite;
 namespace {
@@ -159,6 +161,71 @@ void catchUp(const ContentSet &content, const fs::path &root) {
                     *next.state().loanInterestNext > *small.session.state()->loanInterestNext,
                 "Zero loan or positive zero-truncation charge changed native behavior");
         small.session.commitSecurity(next);
+    }
+}
+void pairedInterest(const ContentSet &content, const fs::path &root) {
+    constexpr auto kind = WorldEventKind::LoanInterest;
+    for (const auto gap : {0u, 1u}) {
+        Fixture f(content, root / (gap ? "staggered-interest" : "tied-interest"));
+        auto &initial = *f.session.state();
+        const auto due = initial.date;
+        const auto random = initial.randomSeed;
+        const auto messages = initial.messages.size();
+        Test::setInterestDeadline(initial, due);
+        for (auto &event : initial.worldSchedule->events)
+            if (event.kind != kind) event.date = due + 3 * period;
+        std::ranges::sort(initial.worldSchedule->events, [](const auto &a, const auto &b) {
+            return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
+        });
+        initial.worldSchedule->insert(kind, due + gap);
+
+        const SessionStorage storage(f.home);
+        const auto reopen = [&] {
+            f.session.save(storage, content);
+            auto opened = prepareSession(storage, content, f.profile, {});
+            require(opened.state()->sameWorld(*f.session.state()), "Paired interest changed across reload");
+            f.session.publish(opened, content);
+        };
+        const auto advance = [&](std::uint32_t date) -> const SessionState & {
+            auto &live = *f.session.state();
+            live.date = date;
+            live.worldNextUpdate = date - 1;
+            auto update = f.session.prepareWorldUpdate();
+            f.session.commitSecurity(update);
+            return *f.session.state();
+        };
+
+        auto expected = *initial.worldSchedule;
+        const auto sequence = expected.nextSequence;
+        reopen();
+        const auto &equal = advance(due);
+        require(equal.worldSchedule == expected && equal.account.loan == 3000 && equal.messages.size() == messages,
+                "Paired interest ran at equality");
+        if (gap) {
+            expected.events[0] = expected.events[1];
+            expected.events[1] = WorldEvent{kind, due + period, expected.nextSequence++};
+            const auto &first = advance(due + 1);
+            require(first.worldSchedule == expected && first.loanInterestNext == due + gap &&
+                        first.account.loan == 3050 && first.messages.size() == messages + 1,
+                    "First charge lost the pending earlier check or its independent successor");
+            reopen();
+        }
+        expected.events[0] = WorldEvent{kind, due + period, sequence};
+        expected.events[1] = WorldEvent{kind, due + gap + period, sequence + 1};
+        expected.nextSequence = sequence + 2;
+        const auto &charged = advance(due + gap + 1);
+        require(charged.worldSchedule == expected && charged.loanInterestNext == due + period &&
+                    charged.account.loan == 3151 && charged.account.balance == 3000 && charged.randomSeed == random &&
+                    charged.messages.size() == messages + 2,
+                "Paired interest lost the compounded charge or an independent successor");
+        const auto &first = charged.messages[messages];
+        const auto &second = charged.messages[messages + 1];
+        require(first.date == due + 1 && first.body.arguments.at("interest") == MessageArgument{std::int64_t(50)} &&
+                    first.body.arguments.at("loan") == MessageArgument{std::int64_t(3050)} &&
+                    second.date == due + gap + 1 && second.body.arguments.at("interest") == MessageArgument{std::int64_t(101)} &&
+                    second.body.arguments.at("loan") == MessageArgument{std::int64_t(3151)},
+                "Paired interest notices changed amount or order");
+        reopen();
     }
 }
 void selected(const IcuData &data, const fs::path &base, const fs::path &root, const fs::path &examples) {
@@ -473,6 +540,7 @@ int main(int argc, char *argv[]) {
         }
         defaults(content, root);
         catchUp(content, root);
+        pairedInterest(content, root);
         selected(data, base, root, examples);
         failures(data, content, base, root);
         staleWorldFields(content, root);

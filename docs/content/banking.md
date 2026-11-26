@@ -61,9 +61,12 @@ uses the same API to cap each account at five credits with its own text.
 
 ## L3b2 persisted loan-interest schedule
 
-The current [save contract](sessions.md#saves-and-compatibility) retains the pending
-loanInterestNext deadline and the [ordered event queue](missions.md#scheduled-world-events).
-The deadline is a nonzero uint32 date; overdue/custom phases remain valid.
+The [save contract](sessions.md#saves-and-compatibility) retains the deadlines
+and insertion identities of all pending interest events in the
+[ordered event queue](missions.md#scheduled-world-events). The first pending
+interest event supplies the `loanInterestNext` view. Before a queue is prepared,
+the legacy field supplies the nonzero uint32 deadline. Overdue and custom phases
+remain valid.
 Bodies 1..8 decode with an unknown deadline. Decoding and storage inspection run
 no Lua, charges, clock advance or file writes. Encoding requires selected schedule
 preparation. A restored known deadline is preserved even after provider selection changes.
@@ -99,7 +102,9 @@ the existing current-account capture without discovering additional ownership.
 Known lists must resolve and remain unique under financial integrity validation;
 this deliberately rejects native missing/duplicate reference states.
 
-Lua chooses eligibility, charge order, amount, notice keys and one successor.
+Lua chooses eligibility, charge order, amount, notice keys and a successor for
+each dispatch. Each dispatch reads the loans after earlier callbacks in the
+batch and schedules from its own prior deadline.
 C++ applies accepted loans to their actual owners and appends immediate PLAYER
 notices in request order, at processing time with checked message identities.
 From uses the captured bank-name recipe; raw sender uses the canonical saved

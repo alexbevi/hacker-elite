@@ -425,7 +425,10 @@ and [financial missions](evidence/financial-missions.md).
   a windowed retail reload.
   The [registered-loan replay](evidence/loan-interest.md#registered-loan-replay-in-macos-retail)
   checks two monthly dispatches across a windowed retail reload and records
-  the two arithmetic differences in the 15 Linux ledger cases.
+  the two arithmetic differences in the 15 Linux ledger cases. The
+  [paired interest replay](evidence/loan-interest.md#paired-interest-callbacks-in-macos-retail)
+  verifies compounding, notices in dispatch order and independent successors
+  at equal and adjacent deadlines across reload.
   The [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and paired log retention across all five passes.
   The [two pending callbacks](evidence/session-start-date.md#two-pending-housekeeping-callbacks)

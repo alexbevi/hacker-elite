@@ -688,7 +688,9 @@ and [test-selection policy](TESTING.md).
   progress, and customer scope. Dialing and open bank
   pages retain their captured account after selection changes. Default/custom
   saved UI checks cover two banks, stale/failed commands, reopening and interest
-  charged across all Player accounts.
+  charged across all Player accounts. The [paired interest check](evidence/loan-interest.md#paired-interest-callbacks-in-macos-retail)
+  preserves equal and adjacent deadlines, ordered compounding and both
+  successors through reload.
   [Public bank opening](content/financial-world.md#opening-an-additional-bank-account)
   creates a new Player account and signs into it. Borrowing, withdrawal and
   account closure remain open. Earned additional-account fine payment has saved

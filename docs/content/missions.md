@@ -1536,7 +1536,7 @@ ordinary slots. [Campaign scenes](sessions.md#campaign-scene-queue) count toward
 this limit while retained without a provider. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
-The queue has exactly one interest event and at most one reset event.
+A complete queue has at least one interest event and at most one reset event.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
 
@@ -1546,11 +1546,12 @@ order, an insertion at or after the second event's date leaves the shifted
 head first. An earlier insertion moves the shifted event into date and sequence
 order at its updated deadline. Validation permits only the head exception.
 Known queues restore exactly, including overdue events and insertion identities.
-Their wire `loan_interest_next` is null: the decoder derives the existing C++
-loanInterestNext compatibility view from the interest event and validates equality.
-It is not a second authority. With world_schedule null, loan_interest_next retains
-its body-9/10 nonzero form for unprepared/tool worlds. Bodies 1..10 decode without
-creating a queue, running Lua, advancing time or writing storage.
+Their wire `loan_interest_next` is null. The decoder derives the C++
+`loanInterestNext` view from the first pending interest event in queue order,
+including when the clock has shifted the head. With `world_schedule` null,
+`loan_interest_next` retains its body-9/10 nonzero form for unprepared worlds
+and tools. Bodies 1..10 decode without creating a queue, invoking Lua, advancing
+time or writing storage.
 
 Opening preparation preserves the selected interest deadline. Missing generation
 uses next_deadline(current_date, new_world). Default new worlds start at the
@@ -1588,8 +1589,9 @@ After generation, next_deadline(prior_event_date, false) must return a nonzero
 uint32 strictly later than that event date. Default cadence is 720 minutes.
 Custom providers choose different cadence and job consequences through these same
 exports. There is no C++ default period, extra reroll or fallback after failure.
-Interest retains its selected evaluate/schedule operations and uses its captured
-prior event date. Its compatibility view updates mechanically with that event.
+Each interest callback uses its own captured date for the selected schedule
+operation and inserts a separate successor. After dispatch, the deadline view
+follows the first pending interest event.
 
 Queue, offers, target bank changes, RNG, earlier mail, loan and scores share one
 candidate/publication. Host and FileBank object addresses remain stable; file-page

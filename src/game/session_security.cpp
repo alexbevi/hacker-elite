@@ -191,7 +191,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
     const auto has = [&](WorldEventKind kind) {
-        return std::ranges::any_of(result.worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+        return result.worldSchedule->firstDeadline(kind).has_value();
     };
     if (!has(WorldEventKind::CompanyGrowth) && companyGrowthFactsKnown(state))
         result.worldSchedule->insert(WorldEventKind::CompanyGrowth, companyGrowthDeadline(content, state.date, newWorld, cancellation));
@@ -222,6 +222,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     if (!has(WorldEventKind::LoanInterest))
         result.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     result.validate(content);
     return result;
 }
@@ -782,6 +783,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
         }
         if (oldCount - due.size() == schedule.events.size()) break;
     }
+    after.loanInterestNext = schedule.firstDeadline(WorldEventKind::LoanInterest);
     after.worldSchedule = std::move(schedule);
     if (after.obituary) after.speed = 0;
     after.validate(*_content);

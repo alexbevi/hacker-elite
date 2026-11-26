@@ -589,8 +589,7 @@ struct SessionState {
     std::uint32_t worldNextUpdate = 0;
     // Missing only when inspecting an older record, before selected preparation.
     std::optional<std::uint32_t> loanInterestNext;
-    // Canonical ordered deadlines. loanInterestNext is a checked compatibility
-    // view of its interest event, never a second scheduling authority.
+    // loanInterestNext mirrors the first pending interest event in queue order.
     std::optional<WorldSchedule> worldSchedule;
     // Absent in older records; selected preparation supplies only missing state.
     std::optional<SessionMissionBoard> missionBoard;
