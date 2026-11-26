@@ -4619,7 +4619,23 @@ new work. Standalone records the submitted target separately from whether
 work starts. The Force fixture clicks a visible hub, verifies that the next
 lock click starts no work, then selects Force again and opens the lock.
 
-In that revision, the Force, Probe and Spoof target setters at `0x080c8820`,
+<a id="lan-node-tool-selection"></a>
+On Linux revision `1792877132011:0c9fe5fc:3`, the same dispatcher clears
+selection even when the selected task expects a different kind of object.
+`LanSystemClick` passes the physical LAN and node ID to the task manager
+only for a visible node. `FileCopier::SetTarget` (`0x080c1be0`) needs a
+DataBank to start a copy and a DataBank or mail record for the destination.
+The macOS manager at `0x10008eae0` likewise remembers the target attempt
+and clears the selected task after invoking it. Ghidra macOS revision
+`1792887617858:aebc3458:3`.
+
+The standalone LAN target handler checks node visibility once and completes
+the selection whether or not a LAN tool accepts it. The Probe contract
+selects File Copier and clicks a visible router. It checks that the tool
+leaves selection, remains available and starts no copy. An undiscovered
+node submitted directly to the session leaves the selection intact.
+
+The Linux Force, Probe and Spoof target setters at `0x080c8820`,
 `0x080ca360` and `0x080ccfc0` accept phase zero even when the task already
 stores a LAN and target. Each setter replaces the node and zeros its work.
 The first visible tick in `0x080c8250`, `0x080c9910` or `0x080cc980` changes

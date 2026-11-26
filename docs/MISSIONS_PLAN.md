@@ -92,6 +92,9 @@ and [financial missions](evidence/financial-missions.md).
   verifies that changing the endpoint retires active scan work on the same
   physical LAN and keeps completed discoveries. The [Probe disconnect check](evidence/ordinary-missions.md#disconnect-before-probe-work)
   verifies retirement before the first unit of work in either stage.
+  The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
+  verifies that clicking a visible LAN node clears the selected File Copier
+  without starting a copy.
   The [bridge command comparison](evidence/session-start-date.md#bridge-commands-on-staged-opening-routes)
   matches the possible resets and subsequent wired reach for all 33 bridges.
   A saved bridge with both slots on one lock keeps the second write and

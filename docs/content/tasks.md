@@ -365,10 +365,12 @@ first link work tick. A changed connection retires active work even at zero
 progress in either stage. The next visible tick after completion resets the
 probe for reuse.
 
-A click on a visible node consumes the current LAN Probe, Spoof or Force
-selection even when the tool declines the target. Reselect the tool to replace
-its pending target before the first work tick. Once work starts, it continues
-on the accepted target. A visible non-lock clears a pending Force target.
+A click on a visible node consumes the current tool selection even when the
+tool declines the target. File Copier receives neither a source nor a
+destination from a LAN node. A hidden node leaves the selection in place.
+Reselect a LAN tool to replace its pending target before the first work tick.
+Once work starts, it continues on the accepted target. A visible non-lock
+clears a pending Force target.
 If Probe or Force receives a target before its completion resets, the strip
 moves with the old result and the reset discards the new target.
 

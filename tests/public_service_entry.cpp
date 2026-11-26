@@ -347,6 +347,8 @@ struct Fixture {
                             topology.links.back().probe.reset();
                             topology.links.push_back({7, 3, 0, LanDiscoveryParameters{0, 1}});
                             topology.links.push_back({3, 3, 0, LanDiscoveryParameters{0, 1}});
+                            require(state.gateway.files.insert({"File_Copier", 2, 2, 0, 0, 1.0f, 1}).has_value(),
+                                    "Cannot install File Copier fixture");
                         }
                         state.gateway.cpus = {100};
                         require(state.gateway.files.insert({"LAN_Probe",2,3,0,0,3,6}).has_value(), "Cannot install LAN Probe fixture");
@@ -857,6 +859,21 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             if (!partial) continue;
         }
         t.connect(lanAddress);
+        if (name == "lan-probe-default") {
+            const auto copier = t.launch("File_Copier", 1);
+            const auto before = *f.session.fileCopier(copier);
+            t.click("hud_lanview");
+            f.session.tasks()->select(copier);
+            require(visibility(7) == 0 && !f.session.targetLanTool(copier, 7, {}) &&
+                        f.session.tasks()->selected() == copier,
+                    "An undiscovered LAN node consumed the selected tool");
+            t.click("lansystem 3");
+            require(!f.session.tasks()->selected() && f.session.tasks()->isLastTarget(copier) &&
+                        f.session.fileCopier(copier) && *f.session.fileCopier(copier) == before,
+                    "A visible LAN node did not dismiss File Copier without starting work");
+            t.click("lan_title");
+            t.click("filecopier_close " + std::to_string(copier.instance));
+        }
         auto task = launchLanTool(t, "LAN_Probe");
         auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
