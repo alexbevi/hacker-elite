@@ -1005,9 +1005,11 @@ deadlines. Earlier File Server accounts remain usable, including when a
 new draw repeats a login. Each briefing retains its own password. The
 remembered code follows the latest grant for a shared login at that server.
 
-Both allied branches keep signed minute offsets. An absent Arunmor
-File Server produces two compatibility notices before equipment, speed
-or further deadlines. A save lacking required program versions receives a
+Both allied branches keep signed minute offsets. A zero-minute first tick
+stays pending at the launch date. An overdue tick can run on the conditional
+second pass of that update. The recurrence interval has a one-minute minimum.
+An absent Arunmor File Server produces two compatibility notices before
+equipment, speed or further deadlines. A save lacking required versions receives a
 compatibility notice. The [recurring outbreak](#recurring-revelation-outbreak)
 uses the scene 5 deadline. The [tracker](tasks.md#revelation-tracker) opens
 from Software after installation. The [aftermath scenes](#revelation-aftermath)

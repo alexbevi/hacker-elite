@@ -4405,6 +4405,88 @@ void verifyTwoTimedShutdowns(const ContentSet &content, const Resources::Reader 
     require(reopened.state()->sameWorld(world), "The two timed shutdowns changed on reload");
 }
 
+void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Reader &reader,
+                                 const SessionState &firstSave) {
+    for (const bool overdue : {false, true}) {
+        auto fixture = firstSave;
+        isolateComputerActivity(fixture);
+        const auto due = fixture.date;
+        const auto launch = due + 3;
+        auto &computers = fixture.companyWorld->computers;
+        const auto target = std::ranges::find_if(computers, [](const auto &computer) {
+            return computer.running && computer.security.type == 2 && computer.revelationVersion == 0.0f;
+        });
+        require(target != computers.end(), "Signed outbreak needs one tracked computer");
+        const auto address = target->address;
+        target->running = false;
+        target->revelationVersion = 1.0f;
+        target->revelationDate = due;
+        fixture.plotInfections = std::vector{address};
+        fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+        fixture.setCampaignProgramVersion("revelation", 1.0f);
+        fixture.setCampaignProgramVersion("faith", overdue ? 5.0f : 4.0f);
+        const auto backlog = *fixture.worldSchedule;
+        fixture.worldSchedule->insertPlotScene(due, {5, 2});
+
+        const auto storage = saveCampaignBranch(content, std::move(fixture),
+                                                  overdue ? "overdue-outbreak" : "equal-outbreak");
+        auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        const auto sweep = [&](std::uint32_t date, bool cleanup) -> const SessionState & {
+            auto &state = *game.state();
+            state.date = date;
+            SessionRandom expected(prepareComputerActivity(content, state, state.randomSeed).randomSeed());
+            if (cleanup) expected.draw(1, 1);
+            auto update = game.prepareLiveWorldUpdate();
+            game.commitSecurity(update);
+            require(game.state()->randomSeed == expected.state(),
+                    "Signed outbreak handoff consumed the wrong number of draws");
+            return *game.state();
+        };
+        const auto reopen = [&] {
+            game.save(storage, content);
+            auto restored = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+            require(restored.state()->sameWorld(*game.state()), "Signed outbreak changed across reload");
+            game.publish(restored, content);
+        };
+
+        const auto pendingLaunch = game.state()->worldSchedule;
+        const auto &waiting = sweep(due, false);
+        require(waiting.worldSchedule == pendingLaunch && waiting.plotInfections == std::vector{address},
+                "The launch ran at deadline equality");
+
+        const auto &launched = sweep(launch, overdue);
+        const auto repeat = campaignEvent(launched, {5, 5});
+        const auto ending = campaignEvent(launched, {5, 6});
+        require(launched.plotPhase == PlotScene{5, overdue ? 5u : 2u} &&
+                    repeat.date == launch + (overdue ? 60u : 0u) &&
+                    repeat.sequence == pendingLaunch->nextSequence + (overdue ? 2u : 0u) &&
+                    ending.date == launch + 900 && ending.sequence == pendingLaunch->nextSequence + 1 &&
+                    std::ranges::count(launched.missions, std::optional{9u}, &SessionMission::specialMission) == 1 &&
+                    launched.worldSchedule->events.size() == backlog.events.size() + 2,
+                "Signed launch did not honor the scheduler's second-pass boundary");
+        reopen();
+        if (!overdue) (void)sweep(launch + 3, true);
+
+        const auto &cleaned = *game.state();
+        const auto &events = cleaned.worldSchedule->events;
+        require(std::ranges::all_of(backlog.events, [&](const auto &event) {
+                    return std::ranges::find(events, event) != events.end();
+                }),
+                "Signed outbreak changed an unrelated deadline");
+        const auto *receiver = cleaned.findComputer(address);
+        require(!receiver->running && receiver->revelationVersion == 0.0f && cleaned.plotInfections->empty() &&
+                    cleaned.plotPhase == PlotScene{5, 5} &&
+                    campaignEvent(cleaned, {5, 5}).date == launch + (overdue ? 60u : 63u) &&
+                    campaignEvent(cleaned, {5, 5}).sequence == pendingLaunch->nextSequence + 2 &&
+                    campaignEvent(cleaned, {5, 6}) == ending &&
+                    std::ranges::count(cleaned.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
+                "Signed outbreak lost its cleanup, clamped repeat or launch result");
+        reopen();
+    }
+}
+
 void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, FileId issuedProgram) {
     for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
@@ -6539,6 +6621,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
             verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
+            verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());

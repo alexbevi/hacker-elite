@@ -6536,6 +6536,39 @@ The replacement console fixture exercises the version-41 speed and offline
 equipment operations. The [Revelation Tracker](#revelation-tracker)
 opens the delivered executable through Software.
 
+#### Zero and overdue outbreak deadlines at launch
+
+In the pinned Linux x86 program, `Run_Act5Scene2` at `0x0814d700`
+passes the signed first interval to `Date::AdvanceMinute`
+(`0x081212d0`). `Run_Act5Scene5` at `0x0814e160` clamps its repeat
+to at least one minute. `EventScheduler::Update` at `0x08169ce0`
+allows a second pass when the first callback changed the pending
+count. Event equality is still held. Ghidra revision
+`1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 replay staged ARC alignment, Revelation 1.0
+and one tracked offline computer. Faith 4.0 made the first interval
+zero, and Faith 5.0 made it minus one minute. Both launch events
+held at equality and appended one GrandTour assignment on dispatch.
+At noon, the one-pass scheduler at `0x1001427f0` retained the new
+outbreak at noon or 11:59, respectively, and queued the independent
+12:15 ending.
+
+After saving and reopening the launch, an additional scheduler pass
+at noon kept the equal event pending and ran the overdue one. Advancing
+one second made the equal event due. Both outbreak callbacks cleared
+the sole tracked infection with one selection draw, retained the
+assignment and ending, and queued a repeat one minute after cleanup.
+The final queues survived reopening. The probe called the stock
+macOS scheduler separately for each pass.
+
+The standalone `campaign-startup-contract` checks both cases
+through the live world command. Its Linux-style second pass runs the
+overdue cleanup in the same update as the launch. The equal event
+survives a reload and runs on the next admitted world tick, three
+seconds later. The regression checks the saved phase, draw count,
+event identities, single assignment and independent ending deadline.
+
 <a id="recurring-revelation-outbreak"></a>
 `PlotGenerator::Run_Act5Scene5` `0x0814e160` at Linux revision
 `1792877132011:57ded7a6:15` clears byte `+0x26d` and returns when it is

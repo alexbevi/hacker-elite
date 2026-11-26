@@ -825,7 +825,9 @@ for each of objectives 1, 2, 3, 6, 7 and 8 and starts GrandTour,
 CounterAttack or the unaligned path. The
 [paired ARC retirement check](evidence/ordinary-missions.md#act-5-retirement-of-repeated-arc-assignments)
 follows both sets of Darwin, Jury and ShinyHammer assignments through
-the two saved launches.
+the two saved launches. The [signed deadline check](evidence/ordinary-missions.md#zero-and-overdue-outbreak-deadlines-at-launch)
+verifies the zero-delay and overdue first outbreak ticks and preserves the
+separate ending deadline across reload.
 [Scenes 3 and 4](content/sessions.md#revelation-aftermath) publish the two
 aftermath reports and queue Act 6. The [Act 6 sequence](content/sessions.md#revelation-investigation-reports)
 publishes the statement, verdict and retrospective on their saved deadlines.
