@@ -5615,6 +5615,36 @@ or deadline. Reload kept the award and the scene 10 deadline, which
 dispatched one type-0 bulletin through `0x1001211b0`. The standalone
 main-server check above covers the player-operated transfer and decryption.
 
+##### Darwin delivery order and the 45 Gq boundary
+
+The Linux x86 delivery checker at `0x0814f3c0` reads the file array
+through `DataBank::GetDataFile` at Ghidra revision
+`1792877132011:0c9fe5fc:3`. The macOS checker at `0x100123bf0`
+does the same through `0x1000e0ac0`. These indices count file records
+independently of the bank's memory positions.
+
+A windowed macOS 1.6.9 probe staged objective 6 and an offline ARC
+File Server. It placed an encrypted part 9 first in the file array,
+a renamed readable part 9 second at memory offset 55, and another
+readable part 9 third at memory offset zero. The first readable part
+was compressed and its title had a signed index and a suffix other
+than `.dat`. The queued claim and bank survived reload before the
+ARC mailbox update at `0x10013d690`.
+
+| First readable record | Later copy at offset zero | Result |
+| ---: | ---: | --- |
+| 0 Gq | 45 Gq | Retry notice. Assignment, Revelation and queue remain. |
+| 44 Gq | 45 Gq | Full 15,000-credit settlement. Revelation stays at 1.5. |
+| 45 Gq | 44 Gq | Full 15,000-credit settlement. Revelation rises from 1.5 to 2.5. |
+
+The two successful notices reported the size of the first readable
+record. Each used one draw for the scene 10 deadline. The retry used no
+draw. The three records, their memory positions, the offline flag and
+the resulting notices, award state and deadlines survived reload.
+The [standalone campaign check](../../tests/session_startup.cpp)
+round-trips the same delivery cases. The retail probe staged the
+assignment and files and called the mailbox update directly.
+
 <a id="arunmor-controlled-test"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene2`
 `0x0814ac80` calls `GenerateMission_TakeMeToYourLeader` `0x08148520`.

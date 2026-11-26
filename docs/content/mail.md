@@ -1086,10 +1086,12 @@ Runtime v424 adds these hosts.
 During Act 4, an ARC-aligned Player claims Darwin by including the full
 mission description in a reply to `internal@ARC.net`. The rule accepts the
 description captured at composition or the current English catalog text.
-It resolves the ARC File Server by name and scans its saved file slots in
-order. The first unencrypted file with the `DARWIN` marker and each parsed
-index from 0 through 9 contributes its size. A missing bank produces the
-compatibility notice. Zero total sends a retry and leaves the assignment open.
+It resolves the ARC File Server by name and scans its saved file records in
+slot order, independently of their memory positions or whether the server is
+running. The first unencrypted file with the `DARWIN` marker for each parsed
+index from 0 through 9 contributes its size. A zero-size record still takes
+that index. A missing bank produces the compatibility notice. Zero total
+sends a retry and leaves the assignment open.
 
 A positive total sends a personalized confirmation with the counted Gq
 before settlement. The rule records `darwin-resolved`, adds one level to known

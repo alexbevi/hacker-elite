@@ -611,6 +611,9 @@ scene 10 bulletin. The [Darwin delivery check](evidence/ordinary-missions.md#dar
 downloads, decrypts and uploads five issued fragments before claiming payment.
 The [windowed retail Darwin check](evidence/ordinary-missions.md#macos-darwin-issue-and-settlement)
 verifies the grant, counted fragments, one-time payment and saved bulletin.
+The [offline delivery comparison](evidence/ordinary-missions.md#darwin-delivery-order-and-the-45-gq-boundary)
+checks duplicate record order, a zero-size retry and the version boundary
+on queued claims across reload.
 [Act 4 scene 2](content/sessions.md#arunmors-controlled-test)
 issues Arunmor's controlled test from the existing File Server. Its
 [reply](content/mail.md#arunmors-controlled-test-reply) settles objective 2,

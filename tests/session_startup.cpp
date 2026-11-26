@@ -2541,19 +2541,33 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
             "A sub-45 Gq Darwin delivery did not pay the full reward with zero version gain");
 
     SessionMail mail(content);
-    for (const auto [units, gain] : {std::pair{44, 0.0f}, std::pair{45, 1.0f}}) {
+    for (const int units : {0, 44, 45}) {
         auto candidate = world;
-        require(bank(candidate).insert({"Report +9.backup DARWIN", 1, units, 0, 2}).has_value(),
-                "Could not stage a renamed, compressed Darwin fragment");
+        std::ranges::find(candidate.companyWorld->computers, delivery, &SessionComputer::address)->running = false;
+        auto &files = bank(candidate);
+        const int duplicateSize = units == 45 ? 44 : 45;
+        require(files.insert({"DARWIN 9.dat", 1, 1, 5}, 50) &&
+                    files.insert({"Report +9.backup DARWIN", 1, units, 0, 2}, 55) &&
+                    files.insert({"DARWIN 9.dat", 1, duplicateSize}, 0),
+                "Could not stage Darwin fragments with different file and memory orders");
         const auto deliveryBefore = bank(candidate);
         auto queued = mail.prepareSend(candidate, claim, "en");
         require(queued.outcome == MailAdmission::Queued, "Could not queue the Darwin boundary claim");
         auto reopened = decodeSessionRecord(encodeSessionRecord(queued.state, content), candidate.profile, content);
         auto paid = mail.prepare(reopened).state;
-        require(paid.mail->pending.empty() && paid.account.balance == world.account.balance + mission.payment &&
+        require(paid.mail->pending.empty() && bank(paid) == deliveryBefore && !paid.findComputer(delivery)->running,
+                "The Darwin claim changed the offline delivery bank");
+        if (units == 0) {
+            require(paid.missions == world.missions && paid.account == world.account && paid.randomSeed == world.randomSeed &&
+                        paid.campaignState == world.campaignState && paid.worldSchedule == world.worldSchedule &&
+                        paid.messages.size() == world.messages.size() + 1 &&
+                        paid.messages.back().subject.key == "org.hackerelite.base:plot.darwin.retry",
+                    "A later duplicate overrode the first readable zero-size Darwin fragment");
+            continue;
+        }
+        require(paid.account.balance == world.account.balance + mission.payment &&
                     paid.progress->completedObjectives.contains(6) &&
-                    paid.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + gain &&
-                    bank(paid) == deliveryBefore &&
+                    paid.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + units / 45 &&
                     std::ranges::any_of(paid.messages, [&](const auto &message) { return isConfirmation(message, units); }),
                 "Darwin did not count the renamed fragment or truncated the version gain incorrectly");
     }
