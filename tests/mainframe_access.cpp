@@ -239,7 +239,7 @@ struct Fixture {
                 if (generatedLocks || generatedLevelOne || generatedLevelTwo || generatedUpper || guardedMainServer)
                     require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value(),
                             "Cannot install generated LAN Decypher");
-                if (generatedSections || mode == "lan-bridge-default")
+                if (generatedSections || guardedMainServer || mode == "lan-bridge-default")
                     require(state.gateway.files.insert({"LAN_Force", 2, 2, 0, 0, 1, 6}).has_value(),
                             "Cannot install LAN Force for generated locks");
                 if (generatedUpper)
@@ -2677,6 +2677,49 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     expectWork(100, 3, 1);
     t.click("lanprobe_close " + std::to_string(liveProbe.instance));
     t.frame();
+    for (const bool forceFirst : {true, false}) {
+        t.click("lan_cancel");
+        node(hub);
+        network().find(secondLock)->visibility = 2;
+        network().find(secondLock)->lock->enabled = true;
+        network().find(terminal)->visibility = 0;
+        hiddenLink().visibility = 1;
+        // Probe reaches 95 units in the cycle that gives Force its last five.
+        hiddenLink().probe->threshold = 972;
+        game.state()->speed = 0;
+        const auto launchAndTarget = [&](bool isForce) {
+            const auto task = t.launch(isForce ? "LAN_Force" : "LAN_Probe", 6);
+            if (t.button("lan_overlay")->bounds.w == 0) t.click("hud_lanview");
+            require(game.tasks()->selected() == task, "Launching a tool did not select it");
+            node(isForce ? secondLock : main);
+            require(game.lanDiscovery(task) && game.lanDiscovery(task)->phase == LanDiscoveryPhase::Targeted,
+                    isForce ? "Could not target Force at the final guard" : "Could not target Probe at the guarded main server");
+            return task;
+        };
+        const auto first = launchAndTarget(forceFirst);
+        const auto second = launchAndTarget(!forceFirst);
+        const auto force = forceFirst ? first : second;
+        const auto probe = forceFirst ? second : first;
+        const auto forceSuffix = " " + std::to_string(force.instance);
+        const auto probeSuffix = " " + std::to_string(probe.instance);
+        require(game.lanPath().back() == hub, "Targeting the tools bypassed the closed guard");
+        game.state()->speed = 1;
+        t.frames(20);
+        require(lock(secondLock).enabled && game.lanDiscovery(force)->completed == 95 &&
+                game.lanDiscovery(probe)->completed == 90 && hiddenLink().visibility == 1,
+                "Force or Probe crossed the shared CPU boundary early");
+        t.frame();
+        require(!lock(secondLock).enabled && game.lanDiscovery(force)->phase == LanDiscoveryPhase::Finished &&
+                game.lanDiscovery(probe)->completed == 95 && hiddenLink().visibility == (forceFirst ? 3u : 1u) &&
+                network().find(terminal)->visibility == (forceFirst ? 1u : 0u),
+                "Probe saw the wrong lock state at the shared CPU boundary");
+        t.frame();
+        require(game.lanDiscovery(probe)->phase == LanDiscoveryPhase::Finished && hiddenLink().visibility == 3 &&
+                network().find(terminal)->visibility == 1, "Probe did not finish with both guards open");
+        t.click("lanforce_close" + forceSuffix);
+        t.click("lanprobe_close" + probeSuffix);
+        node(main);
+    }
     t.click("lan_connect");
     require(game.atLanMainServer() && !game.remoteIdentity() && t.button("lan_main_server_ok")->bounds.w,
             "Open guards did not admit the main-server password/voice gate");

@@ -128,6 +128,9 @@ and [financial missions](evidence/financial-missions.md).
   verifies that Enable reopens LAN View when only that lock is on the path
   and preserves its traversable state. The [live guard check](evidence/ordinary-missions.md#guard-changes-during-probe-work)
   follows a Probe through a re-lock and unlock after link work has started.
+  The [Force and Probe check](evidence/ordinary-missions.md#force-and-probe-in-one-cpu-cycle)
+  verifies which dispatch reveals the wire when Force opens its guard in
+  the same CPU cycle.
   [Probe across a subnet reset](evidence/ordinary-missions.md#probe-across-a-subnet-reset)
   checks that link work survives Reset and discovery stops when the spoof clears.
   [Probe after a radio hop](evidence/ordinary-missions.md#probing-from-a-subnet-restricted-radio-receiver)

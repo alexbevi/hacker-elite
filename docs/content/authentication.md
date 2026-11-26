@@ -1115,6 +1115,8 @@ path to the server. A probe can still identify the server and finish, including
 when the save lacks probe parameters for hidden links. Each link work tick
 rechecks the current guard flags. Work accumulates while a guard is enabled
 and can reveal eligible links on the first tick after the last guard opens.
+When Force runs earlier in the same CPU cycle, Probe sees the opened guard
+in that cycle.
 Inspecting a visible server outlines its guard locks before either the server
 or locks are identified.
 An undiscovered lock remains unavailable for selection. The locks can sit on
@@ -1128,6 +1130,7 @@ files, logs and console. Single-server topologies can still use the computer's
 stored password and requirements. Guards, lock state, node-local requirements
 and remembered codes survive saving.
 [Native mapping](../evidence/ordinary-missions.md#main-server-guard-locks)
+· [Force and Probe timing](../evidence/ordinary-missions.md#force-and-probe-in-one-cpu-cycle)
 
 ### LAN administrator pursuit
 

@@ -3547,6 +3547,27 @@ The standalone `lan-main-server-guard-contract` targets the server through
 LAN View, stages the same guard flag changes and verifies the same work,
 wire and node observations on its synthetic topology.
 
+##### Force and Probe in one CPU cycle
+
+Linux x86 `SvbCycle` (`0x0817b060`) dispatches tasks in registry order.
+`LanForce::Tick` (`0x080c8250`) clears the lock flag before returning.
+`LanProbe::Tick` (`0x080c9910`) reads the guard during its own link tick.
+Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe used native `SvbCycle` (`0x1000b44a0`)
+with Force and Probe each receiving five units. The debugger staged Force
+at 95 units, Probe at 90 units and one closed guard on the stock main
+server. At the next cycle, Force finished and Probe reached 95, the first
+work value that met the wire threshold with those allocations. When Force
+ran first, Probe fully revealed the wire and identified its far node at
+level 1 in that cycle. When Probe ran first, both visibility values held
+until its next tick at 100 work units. The debugger staged the task list
+order and progress. Ghidra macOS revision `1792887617858:aebc3458:3`.
+
+`lan-main-server-guard-contract` launches and targets both tools through
+the standalone desktop in each order. It checks the opening of the final
+guard and the different discovery ticks on a synthetic LAN.
+
 #### LAN administrator pursuit
 
 `Player::Update` `0x08165760` calls `LanMonitor::Update` `0x081194f0` for a
