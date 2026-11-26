@@ -1619,6 +1619,92 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
     }), "NPC trace did not resolve the modem as a source location");
 }
 
+void verifyDirectoryReissue(const Fixture &f, SessionState staged, const SessionMission &first,
+                            std::uint32_t issuingSeed) {
+    const auto &content = *f.shared->content;
+    const auto resources = f.shared->resources->reader();
+    const auto home = f.home / "directory-reissue";
+    fs::create_directory(home);
+    auto profile = staged.profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Cannot create reissue checkpoint");
+    const SessionStorage storage(home);
+    staged.generation = 0;
+    staged.randomSeed = issuingSeed;
+    auto &server = *std::ranges::find(staged.companyWorld->computers, first.target, &SessionComputer::address);
+    server.running = false;
+    auto &bank = *std::ranges::find(staged.hosts, first.target, &SessionHost::address)->files;
+    require(bank.insert({"Delivery note.txt", 1, 3}).has_value(),
+            "Cannot stage the existing delivery file");
+    const auto retainedBank = bank;
+    const auto retainedAccounts = server.records.entries();
+    const auto retainedProgress = staged.progress;
+    const auto computerCount = staged.companyWorld->computers.size();
+    const auto due = staged.date + 7 * 86400;
+    for (auto &event : staged.worldSchedule->events) {
+        event.date = due + 86400;
+        if (event.kind == WorldEventKind::LoanInterest)
+            staged.loanInterestNext = event.date;
+    }
+    std::ranges::sort(staged.worldSchedule->events, {}, &WorldEvent::sequence);
+    storage.save(staged, content);
+
+    GameSession game;
+    const auto reopen = [&] {
+        auto opening = prepareSession(storage, content, staged.profile, {}, {}, nullptr, resources);
+        game.publish(opening, content);
+    };
+    reopen();
+    for (unsigned launch = 0; launch < 2; ++launch) {
+        const auto handle = game.runInstalledSoftware(agentDirectoryProgram, 1, content, "en");
+        require(handle.has_value(), "Cannot relaunch the Directory after abandonment");
+        game.openAgentDirectory(*handle, content);
+    }
+    game.save(storage, content);
+    reopen();
+    auto &world = *game.state();
+    const auto directory = [](const WorldEvent &event) { return event.plot == PlotScene{12, 1}; };
+    require(std::ranges::count_if(world.worldSchedule->events, directory) == 2,
+            "The paired Directory deadlines disappeared on reopen");
+    const auto dispatch = [&](std::uint32_t date) {
+        world.date = date;
+        world.worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+    dispatch(due);
+    require(world.missions == staged.missions && world.randomSeed == issuingSeed,
+            "Directory reissue dispatched at deadline equality");
+    dispatch(due + 1);
+    require(world.missions.size() == staged.missions.size() + 1 &&
+                std::ranges::none_of(world.worldSchedule->events, directory),
+            "Paired reissue deadlines failed to grant exactly one assignment");
+    const auto &reissued = world.missions.back();
+    const auto *reused = world.findComputer(first.target);
+    const auto *delivery = world.findHost(first.target);
+    require(reissued.specialMission == 10 && reissued.id != first.id && reissued.target == first.target &&
+                reissued.links == first.links && reissued.codes.size() == 1 && reissued.codes != first.codes &&
+                std::ranges::find(world.codes, reissued.codes.front()) != world.codes.end(),
+            "Directory reissue lost its delivery site or fresh grant");
+    require(reused && delivery && delivery->files, "Directory reissue lost the existing server or its bank");
+    const auto &accounts = reused->records.entries();
+    require(!reused->running && world.companyWorld->computers.size() == computerCount &&
+                *delivery->files == retainedBank && accounts.size() == retainedAccounts.size() + 1 &&
+                std::equal(retainedAccounts.begin(), retainedAccounts.end(), accounts.begin()) &&
+                world.progress == retainedProgress && world.account == staged.account,
+            "Directory reissue changed the existing delivery file, records, or settlement state");
+    const auto credentials = parseAccessCode(reissued.codes.front().value);
+    const auto &appended = accounts.back();
+    require(credentials && appended.field("Name") && *appended.field("Name") == credentials->key &&
+                appended.field("Password") && *appended.field("Password") == credentials->code,
+            "The reissued grant does not match the appended account");
+    game.save(storage, content);
+    const auto saved = storage.load(staged.profile, content);
+    require(saved && saved->state.sameWorld(world), "Directory reissue changed on reload");
+}
+
 void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     Tour t(f, renderer);
     auto &game = f.session;
@@ -1718,6 +1804,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         world.worldNextUpdate = due;
         const auto missionId = world.missionBoard->nextMissionId;
         const auto phase = world.plotPhase;
+        const auto issuingSeed = world.randomSeed;
         auto update = game.prepareWorldUpdate();
         require(!objectiveCount(), "Directory assignment published while preparing the candidate");
         game.commitSecurity(update);
@@ -1766,6 +1853,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     abandoned.state.account == world.account && abandoned.state.mail->uplinkScore == world.mail->uplinkScore &&
                     abandoned.state.mail->neuromancerScore == world.mail->neuromancerScore,
                 "Abandoning the optional directory assignment changed the account or ratings");
+        verifyDirectoryReissue(f, abandoned.state, mission, issuingSeed);
 
         const std::string login(credentials->key), contact = mission.contact;
         const auto claim = formatSessionText(*f.shared->content, "en", mission.description);

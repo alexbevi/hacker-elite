@@ -43,6 +43,9 @@ and [financial missions](evidence/financial-missions.md).
   New rows and remaining copies appear on reopening. The [paired unaligned aftermath](evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
   checks both warning chains through their last reports, including assignment
   retirement and reopening between due batches.
+  The [Directory reissue check](evidence/ordinary-missions.md#directory-reissue-after-abandonment)
+  follows two saved launch deadlines to one fresh assignment on an existing
+  offline File Server.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

@@ -6556,6 +6556,35 @@ reply. The debugger staged the files and submitted the report. The
 standalone Directory check uses the same sizes and verifies the award,
 receipt and follow-up through the selected mail update.
 
+##### Directory reissue after abandonment
+
+Windowed macOS 1.6.9 scheduled a type-12 notification through Directory
+launch action `0x46` at `0x100012610`. At seven days plus one second,
+the handler at `0x100016450` created one 100-unit File Server and appended
+one account. The probe inserted a three-unit delivery file, stopped the
+server, and applied the failure and assignment removal used by Abandon.
+It used the native failure function `0x1001134e0` and list removal
+`0x100035010`. The objective remained incomplete and the balance and
+scores stayed the same.
+
+Two more launches at the same world date queued two notifications for
+seven days later. Both deadlines, the stopped server and the deposited
+file survived reload. The scheduler kept both events at equality and
+processed them one second later. Resetting the C RNG to the same seed
+before both issues selected the same company. The factory at
+`0x100139b70` reused the existing address without bringing the server
+online. It kept the delivered file and appended one new account with
+different credentials. The first issue consumed 23 draws, while the
+reissue and its suppressed repeat consumed 11. The assignment, access
+grant, both accounts and stopped bank survived a second reload.
+
+The [standalone Directory check](../../tests/mainframe_access.cpp) forks
+the abandoned assignment, launches the saved program twice, and reloads
+before dispatch. It checks one new assignment and grant, retained file
+and account records, the stopped flag and the final saved state. The
+retail probe staged the delivery file and stopped flag and called the
+underlying abandonment operations directly.
+
 <a id="campaign-infection-objective"></a>
 `PlayerContactsARC` at `0x08151e90` routes the reply during the relevant
 campaign phase to `IsMissionComplete_MaidenFlight` at `0x0814f860`. The
