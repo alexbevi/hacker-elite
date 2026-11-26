@@ -424,7 +424,99 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                 "The reopened victory did not continue to its scheduled scene");
     }
 }
+void missingCounterAttack(Fixture &fixture) {
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    const auto &storage = *fixture.shared->sessions;
+    auto staged = *game.state();
+    staged.progress.emplace();
+    staged.setCampaignProgramVersion("revelation", 1.0f);
+    staged.setCampaignProgramVersion("faith", 2.0f);
+    staged.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+    staged.speed = 3;
+    staged.companyWorld->companies.push_back({"Arunmor", "internal@Arunmor.net", {}, 2});
+    require(std::ranges::none_of(staged.companyWorld->computers, [](const auto &computer) {
+                return computer.name == "Arunmor File Server";
+            }), "The missing CounterAttack fixture already has a delivery server");
+
+    const auto retained = staged.missions;
+    for (const auto objective : {1u, 2u, 3u, 6u, 7u, 8u, 8u}) {
+        SessionMission mission;
+        mission.id = staged.missionBoard->nextMissionId++;
+        mission.specialMission = objective;
+        mission.employer = retained.front().employer;
+        mission.description = retained.front().description;
+        mission.details = retained.front().details;
+        mission.contact = "internal@Arunmor.net";
+        mission.details.arguments["contact"] = mission.contact;
+        mission.payment = objective * 1000;
+        staged.missions.push_back(std::move(mission));
+    }
+    const auto duplicate = staged.missions.back();
+    const auto deadline = staged.date;
+    for (auto &event : staged.worldSchedule->events) {
+        event.date = deadline + 86400;
+        if (event.kind == WorldEventKind::LoanInterest)
+            staged.loanInterestNext = event.date;
+    }
+    std::ranges::sort(staged.worldSchedule->events, {}, &WorldEvent::sequence);
+    staged.worldSchedule->insertPlotScene(deadline, {5, 2});
+    staged.worldSchedule->insertPlotScene(deadline + 1, {5, 2});
+    const auto reopen = [&] {
+        auto opening = prepareSession(storage, content, staged.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        game.publish(opening, content);
+    };
+    storage.save(staged, content);
+    reopen();
+    const auto initial = *game.state();
+    const auto dispatch = [&](std::uint32_t date) {
+        auto &state = *game.state();
+        state.date = date;
+        state.worldNextUpdate = date - 1;
+        auto change = game.prepareWorldUpdate();
+        game.commitSecurity(change);
+    };
+    dispatch(deadline);
+    require(game.state()->worldSchedule == initial.worldSchedule && game.state()->missions == initial.missions &&
+                game.state()->messages == initial.messages,
+            "The missing-server launch ran at deadline equality");
+    auto expectedQueue = *initial.worldSchedule;
+    auto expectedMissions = retained;
+    expectedMissions.push_back(duplicate);
+    for (const auto date : {deadline + 1, deadline + 2}) {
+        const auto before = game.state()->messages;
+        (void)expectedQueue.detachDue(date);
+        dispatch(date);
+        const auto &after = *game.state();
+        require(after.plotPhase == PlotScene{5, 2} && after.missions == expectedMissions &&
+                    after.worldSchedule == expectedQueue && after.speed == initial.speed && after.randomSeed == initial.randomSeed,
+                "The missing-server launch changed the wrong assignments, phase, clock, RNG or deadlines");
+        require(after.hosts == initial.hosts && after.companyWorld == initial.companyWorld && after.links == initial.links &&
+                    after.codes == initial.codes && after.news == initial.news && after.plotInfections == initial.plotInfections &&
+                    after.plotRecoveryGate == initial.plotRecoveryGate && after.missionBoard == initial.missionBoard &&
+                    after.progress == initial.progress && after.account == initial.account &&
+                    after.mail->uplinkScore == initial.mail->uplinkScore && after.mail->neuromancerScore == initial.mail->neuromancerScore,
+                "The missing-server launch changed delivery, infection, ratings or settlement state");
+        require(after.messages.size() == before.size() + 2 &&
+                    std::equal(before.begin(), before.end(), after.messages.begin()),
+                "The missing-server launch did not append exactly two notices");
+        for (const auto &notice : std::span(after.messages).last(2))
+            require(notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" && notice.date == date,
+                    "A compatibility notice lost its subject or dispatch time");
+        game.save(storage, content);
+        const auto saved = *game.state();
+        reopen();
+        require(game.state()->sameWorld(saved), "The missing-server launch changed on reload");
+        expectedMissions = retained;
+    }
+}
+
 void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    {
+        phase = "CounterAttack with no delivery server";
+        Fixture missing(root, data, base, font, "counterattack-missing-server");
+        missingCounterAttack(missing);
+    }
     phase = "paired CounterAttack deadlines";
     constexpr auto address = Test::companyInternal;
     constexpr auto sender = "internal@Arunmor.net";

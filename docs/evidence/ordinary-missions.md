@@ -7231,6 +7231,34 @@ or another tick. Scene 3 remained queued three hours after settlement.
 This probe checked native campaign state with debugger-driven disinfection.
 The standalone Console fixture above covers the player-operated route.
 
+##### CounterAttack with a missing delivery server
+
+Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and
+`GenerateMission_CounterAttack` at `0x08147850` confirm the two failure
+sites at revision `1792877132011:0c9fe5fc:3`. The factory reports the missing
+named computer and returns null. The caller reports that null result and
+returns before setting normal speed, seeding infections or queuing events.
+
+A windowed macOS 1.6.9 probe staged the Arunmor faction and two saved
+Act 5 scene 2 deadlines one second apart. The private seed-123456 first
+save had no Arunmor File Server. The probe assigned objectives 1, 2, 3,
+6, 7 and 8 plus a second copy of 8. At the first deadline equality all
+assignments remained. The first dispatch retired one of each of the six
+objectives and left the later copy of 8. The second dispatch, after reload,
+retired that copy. The onboarding assignment survived both.
+
+Each dispatch committed phase 5.2 and appended two compatibility messages
+at the processing date. The message body identified the factory first
+and the caller second by their source locations. Both calls use the native
+notice helper `0x10012a540`. The balance, scores, completion mask, clock
+speed, infection count, computer count and traced RNG cursor held across
+dispatch. The unrelated scheduled events retained their order and dates.
+Reload preserved the mission removals, notices and pending events.
+
+The [standalone console check](../../tests/console_page.cpp) covers the
+same staged launch and saved continuation. Its two notices use the
+existing shared compatibility catalog entry.
+
 #### Paired Arunmor launches
 
 The Linux scene at `0x0814d700` calls the CounterAttack factory
