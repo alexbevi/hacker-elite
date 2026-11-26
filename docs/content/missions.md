@@ -391,6 +391,9 @@ the host reads enabled flags from the candidate, including earlier changes in
 the same update, and bypass flags from the current connection to that computer.
 A bypass does not change the saved enabled flag.
 [Native running-state check](../evidence/ordinary-missions.md#live-bypasses-in-single-file-selection).
+When a reset and generation share a deadline, generation uses the reset's
+enabled flags if the reset was inserted first.
+[Tied callback check](../evidence/ordinary-missions.md#tied-security-reset-and-single-file-generation).
 
 When the full computer index is known and nonempty but the filtered pool is
 empty, the branch draws a company and requests one Internal Services birth.

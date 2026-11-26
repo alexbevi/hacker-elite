@@ -1771,6 +1771,28 @@ target and runs the bypass tools. It checks that a running device prevents an
 offer, then verifies that bypassing both devices publishes the named-file theft
 or deletion and its Data without changing the saved enabled flags.
 
+#### Tied security reset and single-file generation
+
+In the same Linux revision, scheduler insertion at `0x08169de0` leaves
+equal-date entries in insertion order. The type-3 notification
+(`0x0816cd70`) calls `Computer::CheckForSecurityBreaches` (`0x0810aec0`).
+A running computer with a disabled system takes `ChangeSecurityCodes`
+(`0x0810ac40`). For Internal Services it rotates the admin password and
+enables each device. `SecuritySystem::Enable` (`0x0811f620`) writes the
+enabled byte at `0xc`. It preserves the bypass byte at `0xd`, which the
+single-file selector reads separately. A reset before generation can put
+a disabled Firewall back in service even while the Proxy remains bypassed.
+
+`mission-generation-contract` reopens equal-date callbacks in both saved
+orders, then activates Proxy Bypass on the synthetic target. It checks the
+strict deadline and stages both effects in one update. With generation
+first, the open target receives the deletion job and its Data before the
+Firewall comes back online. With reset first, the generator rejects that
+target and draws the employer's own server, which gives no offer. Both
+orders retain the live Proxy bypass, publish the enabled Firewall and
+keep one deadline for each callback. The reset-first RNG assertion uses
+the standalone stream with a fixed synthetic password pool.
+
 ### ALL-file target birth on a same-owner decline
 
 Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28` uses mask

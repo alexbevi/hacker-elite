@@ -577,6 +577,8 @@ The [single-file target factory](content/missions.md#single-file-target-selectio
 covers the empty mask-2 pool and preserves a birth when the offer declines.
 Scheduled theft and deletion treat a bypassed Proxy or Firewall as inactive
 when selecting a [low-security target](evidence/ordinary-missions.md#live-bypasses-in-single-file-selection).
+The [tied reset check](evidence/ordinary-missions.md#tied-security-reset-and-single-file-generation)
+covers both dispatch orders when a Firewall comes back online.
 [Financial generation](content/missions.md#financial-generation-policy) also
 preserves empty mask-8 bank births and the type-7 destination draw.
 [Computer target draws](evidence/ordinary-missions.md#same-name-mainframe-fallback)

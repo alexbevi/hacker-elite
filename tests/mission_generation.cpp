@@ -440,6 +440,90 @@ void scheduledTargetWithBypasses(const ContentSet &content, const SessionState &
     }
 }
 
+void generationAtSecurityReset(const ContentSet &content, const SessionState &initial, const fs::path &root) {
+    constexpr auto target = "10.20.30.43";
+    auto fixture = initial;
+    fixture.generation = 0;
+    fixture.randomSeed = 403;
+    fixture.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    require(fixture.gateway.files.insert({"Proxy_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
+            "Cannot stock the gateway with Proxy Bypass");
+    auto &computer = *std::ranges::find(fixture.companyWorld->computers, target, &SessionComputer::address);
+    computer.security.action = 0;
+    computer.security.systems = {{1, 1, true, false}, {2, 1, false, false}};
+
+    Resources resources;
+    resources.load(root / "reset-resources", ResourceVariant::MacOS);
+    for (const bool resetFirst : {false, true}) {
+        auto input = fixture;
+        const auto start = input.date;
+        const auto later = start + 1000000;
+        input.worldSchedule.emplace();
+        input.worldSchedule->missionDueEnabled = false;
+        constexpr auto reset = WorldEventKind::SecurityReset;
+        constexpr auto generate = WorldEventKind::MissionGeneration;
+        input.worldSchedule->insert(resetFirst ? reset : generate, start);
+        input.worldSchedule->insert(resetFirst ? generate : reset, start);
+        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::RecentHackCheck})
+            input.worldSchedule->insert(kind, later);
+        input.loanInterestNext = later;
+
+        const auto home = root / (resetFirst ? "reset-before-generation" : "generation-before-reset");
+        fs::create_directory(home);
+        auto profile = input.profile;
+        profile.stage = OnboardingProfile::Stage::GatewaySelected;
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create reset profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const SessionStorage storage(home);
+        storage.save(input, content);
+        auto saved = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
+        GameSession session;
+        session.publish(saved, content);
+        auto &state = *session.state();
+        state.bootComplete = true;
+        auto route = session.prepareConnection({"127.0.0.1", target}, true, content);
+        require(route.connected(), "Cannot connect to the scheduled reset target");
+        session.commitConnection(route);
+        const auto proxy = session.runInstalledSoftware("Proxy_Bypass", 5, content, "en");
+        require(proxy.has_value(), "Cannot launch the reset fixture's Proxy Bypass");
+        session.tasks()->select(*proxy);
+        require(session.targetSecurityBypass(*proxy, target, 0) && session.securityBypass(*proxy)->effective,
+                "Cannot bypass the reset fixture's Proxy");
+
+        state.worldNextUpdate = start - 1;
+        auto equality = session.prepareWorldUpdate();
+        session.commitSecurity(equality);
+        require(!state.findComputer(target)->security.systems[1].enabled && state.missionBoard->offers.empty() &&
+                    state.worldSchedule->events == input.worldSchedule->events,
+                "A tied event ran at its deadline");
+
+        state.date = start + 1;
+        state.worldNextUpdate = start;
+        auto pending = session.prepareWorldUpdate();
+        require(!state.findComputer(target)->security.systems[1].enabled && state.missionBoard->offers.empty(),
+                "Tied events published before commit");
+        session.commitSecurity(pending);
+
+        require(state.findComputer(target)->security.systems[1].enabled && session.securityBypass(*proxy)->effective,
+                "The reset did not enable the Firewall and preserve the live Proxy bypass");
+        require(state.worldSchedule->firstDeadline(reset) == start + 28800 &&
+                    state.worldSchedule->firstDeadline(generate) == start + 43200,
+                "A tied callback lost its recurring deadline");
+        const auto &offers = state.missionBoard->offers;
+        const auto &files = state.findHost(target)->files->entries();
+        if (resetFirst) {
+            // The post-reset draw hits the protected computer once, then the employer's own server.
+            require(offers.empty() && files.empty() && state.randomSeed == 2965527474u,
+                    "Generation ignored the earlier reset or drew past a same-owner decline");
+        } else {
+            require(offers.size() == 1 && offers.front().mission.type == 2 &&
+                        offers.front().mission.target == target && files.size() == 1,
+                    "Generation missed the open target before its Firewall was enabled");
+        }
+    }
+}
+
 void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
     struct Case {
         std::uint32_t seed, kind;
@@ -775,6 +859,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     pairedGeneration(content, initial, pairedHome);
     emptySingleFilePool(content, initial, source);
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
+    generationAtSecurityReset(content, initial, root);
     emptyAllFilePoolSameOwner(content, initial, source);
     indexedCompanies(content, initial, source);
     {

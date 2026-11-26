@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 
+from archive_probe import archive
+
 
 def binary32(value):
     return F(struct.unpack('<f', struct.pack('<f', float(value)))[0])
@@ -246,6 +248,11 @@ end}''')
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
                 'public': 'Custom terms', 'details': {'format': 'icu-mf1',
                 'text': 'Send {target_file} to {contact}.', 'arguments': {'target_file': 'string', 'contact': 'string'}}}}))
+        resources = root / 'reset-resources'
+        (resources / 'data').mkdir(parents=True)
+        for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
+            (resources / (name + '.dat')).write_bytes(archive([]))
+        (resources / 'data/wordlist.txt').write_text('alpha ' * 100)
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True,
                                 text=True, check=False, timeout=90)
         assert 'generation-private-key' not in result.stdout + result.stderr
