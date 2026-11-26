@@ -3303,6 +3303,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     _map->setEventTime(now);
     if (_service)
         _service->setEventTime(now);
+    if (_lanNavigation)
+        _lanNavigation->setEventTime(now);
     if (_expandedActive)
         _expanded->setEventTime(now);
     if (_links)
@@ -3850,6 +3852,7 @@ bool Desktop::animating() const {
             (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
             (_registration && _registration->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
+            (_lanNavigation && _lanNavigation->animating()) ||
             (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) ||
             (_news && _news->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||

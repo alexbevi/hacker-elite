@@ -620,9 +620,22 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
     const auto open = [&] { return t.button("lan_title")->bounds.w > 0; };
     t.click("hud_lanview");
     const auto preview = t.button("lan_node_preview");
+    const auto detail = t.button("lan_node_detail");
     require(open() && preview->caption == "Router" && t.button("lansystem 3")->caption == "Router" &&
             t.button("lansystem 31")->caption == "Unknown" && !t.desktop.buttons().get("lansystem 49"),
             "LAN view exposed a hidden system or skipped the entry router");
+    const std::string routerDetail = "A router provides an entry point to the network.";
+    const std::string hubDetail = "Use discovered links to reach neighboring systems.";
+    require(detail->caption.empty(), "The router preview appeared before its reveal");
+    t.wait(4);
+    require(!detail->caption.empty() && detail->caption != routerDetail && routerDetail.starts_with(detail->caption),
+            "The router preview did not reveal a partial description");
+    t.click("lansystem 31");
+    require(detail->caption.empty(), "The unknown node preview retained the previous reveal");
+    t.wait(8);
+    require(!detail->caption.empty() && detail->caption != hubDetail && hubDetail.starts_with(detail->caption) &&
+                preview->caption == "Hub" && t.f.session.lanPath().size() == 1,
+            "Inspecting the unknown hub did not start a new reveal while preserving the route");
     for (const auto id : {"lansystem 20", "lansystem 17", "lansystem 31"}) {
         t.click(id);
         t.click("lan_connect");
@@ -639,12 +652,19 @@ void navigateLanHubs(Tour &t, const fs::path &capture) {
     require(preview->caption == "Hub" && t.button("lansystem 31")->caption == "Unknown" &&
             t.f.session.lanPath().back() == 7 && t.f.session.currentLanNode()->id == 3,
             "Inspecting an unknown node changed its discovery or the staged route");
+    t.wait(18);
+    require(detail->caption != hubDetail && hubDetail.starts_with(detail->caption),
+            "The description finished before two seconds");
+    t.frame();
+    require(detail->caption == hubDetail, "The unknown hub's description did not finish");
     if (!capture.empty()) desktopCapture(t.renderer, t, capture);
     t.click("lan_connect");
     require(status() == "Internal hub" && !open() && preview->bounds.w == 0 &&
+            detail->bounds.w == 0 && detail->caption.empty() &&
             t.f.session.currentLanNode()->id == 7 && t.f.record() == record && !t.f.session.remotePrincipal(),
             "Hub connect lost the staged selection, visibility or Guest authority");
     t.click("hud_lanview");
+    require(detail->caption.empty(), "Reopening the map reused a finished description");
     t.click("lansystem 20");
     t.click("lan_connect");
     require(status() == "Internal hub" && !open(), "LAN view failed to extend the current path after reopening");
@@ -727,7 +747,14 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
     tour.click("lansystem 20");
     require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
             "Visible portion of the clipped node did not inspect it");
+    tour.wait(4);
+    const auto detail = tour.button("lan_node_detail");
+    const auto prefix = detail->caption;
     tour.click("lan_pan_down");
+    require(!prefix.empty() && detail->caption == prefix, "Panning replaced the active description");
+    tour.frame();
+    require(detail->caption.size() > prefix.size() && detail->caption.starts_with(prefix),
+            "The description stopped revealing after a pan");
     const auto downHub = tour.button("lansystem 7")->bounds;
     const int wireX = (movedRouter.x + movedRouter.w + movedHub.x) / 2;
     require(movedHub.y - downHub.y == 100 && downHub.x == movedHub.x,

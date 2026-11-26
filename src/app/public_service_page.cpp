@@ -103,12 +103,15 @@ struct PublicServicePage::State {
     };
     struct LanView {
         static constexpr SDL_Rect mapArea{54, 125, 403, 243};
+        static constexpr SDL_Rect detailArea{54, 389, 403, 30};
+        static constexpr SDL_Rect overviewPanel{48, 75, 415, 386};
         static constexpr int nodeWidth = 85, nodeHeight = 27, panStep = 100;
         enum Command { Title, Back, Reset, Connect, Scale, PanLeft, PanRight, PanUp, PanDown, CommandCount };
 
         struct NodeControl {
             LanNode *node; // Borrowed from this view's captured topology.
             RemoteText known, unknown, preview;
+            CatalogSelection description;
             std::shared_ptr<Button> button;
             std::optional<std::array<RemoteText, 3>> bridgeLabels;
 
@@ -133,6 +136,13 @@ struct PublicServicePage::State {
         std::vector<NodeControl> nodes;
         std::array<std::pair<RemoteText, std::shared_ptr<Button>>, CommandCount> commands{};
         RemoteText fitMap;
+        struct Preview {
+            CaptionReveal reveal;
+            CatalogSelection description;
+            std::optional<RemoteText> visible;
+        };
+        std::optional<Preview> preview;
+        std::shared_ptr<Button> detailLabel;
         RemoteText guardedSubtitle{};
         RemoteText pursuitAlert, pursuitFollowing, pursuitCaught;
         std::shared_ptr<Button> pursuitLabel;
@@ -209,6 +219,7 @@ struct PublicServicePage::State {
         }
         void reset() {
             current = selected = inspected = root;
+            preview.reset();
             centerOnCurrent();
             path.resize(1);
             retainedPage.reset();
@@ -779,11 +790,14 @@ struct PublicServicePage::State {
         if (lan->logServerGate)
             lan->logServerGate->bounds = !lan->open && !lan->parked && session.atLanLogServer()
                 ? lan->logServerOk->bounds : hidden;
-        lan->overlay->bounds = lan->open ? SDL_Rect{48, 75, 415, lan->fullSize ? 385 : 354} : hidden;
+        auto panel = LanView::overviewPanel;
+        if (lan->fullSize) panel.h += 31;
+        lan->overlay->bounds = lan->open ? panel : hidden;
         if (lan->open) buttons.bringToFront(lan->overlay->id());
         syncLanPursuitLabel();
         lan->previewLabel->bounds = hidden;
         lan->previewLabel->caption.clear();
+        const CatalogSelection *description = nullptr;
         const auto &bridge = lan->topology.find(lan->inspected)->isolationBridge;
         for (const auto &node : lan->nodes) {
             const auto level = lan->visibility(*node.node);
@@ -801,8 +815,17 @@ struct PublicServicePage::State {
             if (node.node->id == lan->inspected) {
                 lan->previewLabel->bounds = node.preview.bounds;
                 lan->previewLabel->caption = node.preview.text;
+                description = &node.description;
             }
         }
+        if (!description) lan->preview.reset();
+        if (description && !lan->preview) {
+            LanView::Preview preview{CaptionReveal(shared.data), *description, {}};
+            preview.reveal.start(description->message.text, now, 2000);
+            lan->preview.emplace(std::move(preview));
+        }
+        lan->detailLabel->bounds = description ? LanView::detailArea : hidden;
+        if (!lan->preview || !lan->preview->visible) lan->detailLabel->caption.clear();
         for (unsigned i = 0; i < lan->commands.size(); ++i) {
             const auto &[caption, button] = lan->commands[i];
             const bool available = i == LanView::Title || i == LanView::Scale ||
@@ -814,6 +837,17 @@ struct PublicServicePage::State {
         }
         auto &[scaleCaption, scaleButton] = lan->commands[LanView::Scale];
         scaleButton->caption = lan->fullSize ? lan->fitMap.text : scaleCaption.text;
+    }
+    void updateLanPreview() {
+        if (!lan || !lan->preview || !lan->preview->reveal.active()) return;
+        auto &preview = *lan->preview;
+        preview.reveal.update(now);
+        if (preview.reveal.text() == lan->detailLabel->caption) return;
+        auto description = preview.description;
+        description.message.text = preview.reveal.text();
+        preview.visible = prepareRemoteText(shared.data, shared.assets->fonts, description,
+                                            RemoteTextStyle::ClippedBody, LanView::detailArea, reference);
+        lan->detailLabel->caption = preview.visible->text;
     }
     void refreshLan() {
         if (!lan) return;
@@ -1027,6 +1061,7 @@ struct PublicServicePage::State {
     }
     void selectLanNode(std::uint32_t id) {
         const auto size = lan->path.size();
+        lan->preview.reset();
         lan->select(*lan->topology.find(id));
         if (lan->path.size() == size) return;
         try {
@@ -1212,7 +1247,7 @@ struct PublicServicePage::State {
             lockCommands(lan->bridge->commands, "bridge", "bridge",
                          PublicServiceRequest::LanEnableBridge, PublicServiceRequest::LanDisableBridge);
         }
-        lan->overlay = controls.add("lan_overlay", {48, 75, 415, 354});
+        lan->overlay = controls.add("lan_overlay", LanView::overviewPanel);
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
         lanUpgrade = prepare("view.toggle", RemoteTextStyle::Button, {195, 726, 32, 24});
@@ -1225,6 +1260,7 @@ struct PublicServicePage::State {
         });
         constexpr SDL_Rect previewBounds{54, 370, 403, 19};
         lan->previewLabel = controls.add("lan_node_preview", previewBounds);
+        lan->detailLabel = controls.add("lan_node_detail", LanView::detailArea);
         constexpr SDL_Rect pursuitBounds{54, 107, 403, 18};
         lan->pursuitAlert = prepare("view.pursuit-alert", RemoteTextStyle::Button, pursuitBounds);
         lan->pursuitFollowing = prepare("view.pursuit-following", RemoteTextStyle::Button, pursuitBounds);
@@ -1240,14 +1276,14 @@ struct PublicServicePage::State {
         command(LanView::Title, "lan_title", "view.title", {54, 81, 295, 26}, [](State &s) {
             s.lan->open = false; s.setLanControls();
         });
-        command(LanView::Back, "lan_back", "view.back", {57, 390, 121, 28}, [](State &s) {
+        command(LanView::Back, "lan_back", "view.back", {57, 422, 121, 28}, [](State &s) {
             if (s.lan->path.size() > 1 && s.session.stageLanPath(std::span(s.lan->path).first(s.lan->path.size() - 1)))
                 s.lan->path.pop_back();
             s.lan->selected = s.lan->path.back();
             s.setLanControls();
         });
-        command(LanView::Reset, "lan_cancel", "view.reset", {188, 390, 121, 28}, [](State &s) { s.setLanNode(true); });
-        command(LanView::Connect, "lan_connect", "view.connect", {319, 390, 135, 28}, [](State &s) { s.setLanNode(false); });
+        command(LanView::Reset, "lan_cancel", "view.reset", {188, 422, 121, 28}, [](State &s) { s.setLanNode(true); });
+        command(LanView::Connect, "lan_connect", "view.connect", {319, 422, 135, 28}, [](State &s) { s.setLanNode(false); });
         constexpr SDL_Rect scaleBounds{355, 81, 102, 26};
         lan->fitMap = prepare("view.fit-map", RemoteTextStyle::Button, scaleBounds);
         command(LanView::Scale, "lan_scale", "view.full-size", scaleBounds, [](State &s) {
@@ -1262,10 +1298,10 @@ struct PublicServicePage::State {
             };
         };
         constexpr auto step = LanView::panStep;
-        command(LanView::PanLeft, "lan_pan_left", "view.pan-left", {57, 425, 90, 26}, pan(-step, 0));
-        command(LanView::PanRight, "lan_pan_right", "view.pan-right", {159, 425, 90, 26}, pan(step, 0));
-        command(LanView::PanUp, "lan_pan_up", "view.pan-up", {261, 425, 90, 26}, pan(0, -step));
-        command(LanView::PanDown, "lan_pan_down", "view.pan-down", {363, 425, 90, 26}, pan(0, step));
+        command(LanView::PanLeft, "lan_pan_left", "view.pan-left", {57, 457, 90, 26}, pan(-step, 0));
+        command(LanView::PanRight, "lan_pan_right", "view.pan-right", {159, 457, 90, 26}, pan(step, 0));
+        command(LanView::PanUp, "lan_pan_up", "view.pan-up", {261, 457, 90, 26}, pan(0, -step));
+        command(LanView::PanDown, "lan_pan_down", "view.pan-down", {363, 457, 90, 26}, pan(0, step));
         std::set<std::uint32_t> subnetSources;
         for (const auto &node : lan->topology.nodes)
             subnetSources.insert(node.validSubnets.begin(), node.validSubnets.end());
@@ -1308,6 +1344,7 @@ struct PublicServicePage::State {
             auto preview = prepareRemoteText(shared.data, shared.assets->fonts, previewValue,
                                              RemoteTextStyle::Button, previewBounds, reference);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
+            auto description = lookup("view.detail." + std::string(std::string_view(key).substr(5)));
             auto button = controls.add("lansystem " + std::to_string(node.id), bounds);
             lanAction(button, [id = node.id](State &s) {
                 s.selectLanNode(id);
@@ -1326,7 +1363,7 @@ struct PublicServicePage::State {
                     prepare("view.bridge-lock-both", RemoteTextStyle::Button, bounds)});
             }
             lan->nodes.push_back({&node, std::move(known), std::move(unknown), std::move(preview),
-                                  std::move(button), std::move(bridgeLabels)});
+                                  std::move(description), std::move(button), std::move(bridgeLabels)});
         }
         syncLanPage();
     }
@@ -1454,6 +1491,7 @@ struct PublicServicePage::State {
             const auto node = std::ranges::find(nodes, lan->inspected, [](const auto &node) { return node.node->id; });
             if (node != nodes.end()) painter.draw(node->preview);
         }
+        if (lan->preview && lan->preview->visible) painter.draw(*lan->preview->visible);
         for (const auto &[caption, button] : lan->commands) {
             if (button->bounds.w == 0) continue;
             check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
@@ -1555,6 +1593,7 @@ void PublicServicePage::update(std::uint32_t now) {
             return;
         }
         s.refreshLan();
+        s.updateLanPreview();
         s.updateRadio();
         if (auto *page = s.nodeStatusPage(); page && !s.lan->parked && page->reveal && page->reveal->active()) {
             page->reveal->update(now);
@@ -1587,6 +1626,7 @@ bool PublicServicePage::animating() const {
     return s.live() && ((s.reveal && s.reveal->active()) ||
         (s.launcher && s.launcher->reveal.active()) ||
         (s.simulation && std::ranges::any_of(s.simulation->pulses, [](const auto &pulse) { return pulse.has_value(); })) ||
+        (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         (page && !s.lan->parked && page->reveal && page->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
 }

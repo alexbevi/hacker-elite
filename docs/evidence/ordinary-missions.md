@@ -3221,6 +3221,24 @@ active terminal and its page stayed in place. The standalone pursuit
 check verifies the Back and Reset controls before and after retraction
 to the entry, then exercises the suppressed Back action.
 
+##### LAN node preview reveal
+
+In `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
+`LanInterface::SelectSystem` at `0x08077fe0` accepts any node with
+nonzero visibility for inspection. It queues the kind's name without
+a delay and passes its description to `EclRegisterCaptionChange` at
+`0x08178710` with a duration of 2,000 ms. Staging a hop remains subject
+to discovery and access checks. `BackClick` at `0x08075ff0` only
+calls `LanMonitor::RetractConnection` at `0x081193b0`, which retracts
+a hop and updates the navigation selection.
+
+Standalone shows original English descriptions in the existing map preview.
+`PublicServicePage` reveals text on its presentation clock. Changing the
+inspected node replaces the reveal. Back and pan keep the inspected node;
+closing or resetting the view retires the old caption. The router journey
+checks an interrupted reveal, inspection of a still-unknown hub, the
+unchanged staged path, and caption retirement on close and reopen.
+
 ##### Restaging on LAN View open
 
 Linux `LanInterface::Create` at `0x08078930` calls `SelectSystem`

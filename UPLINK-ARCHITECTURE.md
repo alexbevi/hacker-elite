@@ -246,6 +246,8 @@ map discovered links, selection and connection to captured router and hub screen
 uses the same path extension and guard checks as selecting a node.
 [LAN viewport movement](docs/evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
 maps shared node and wire translation to the Full size view.
+[LAN node previews](docs/evidence/ordinary-missions.md#lan-node-preview-reveal)
+map inspection and its timed description to the existing preview area.
 [LAN main-server entry](docs/evidence/ordinary-missions.md#lan-main-server)
 maps the password/voice parent, menu permissions and class-specific shutdown.
 [Main-server guard locks](docs/evidence/ordinary-missions.md#main-server-guard-locks)
