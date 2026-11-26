@@ -172,6 +172,10 @@ and [financial missions](evidence/financial-missions.md).
   reseeds from wall time, reconstructs banks before restoring their saved
   account cursors, and restores the queue in saved order. The Linux reopen
   mapping comes from static inspection. Standalone keeps its saved RNG.
+  The [first full update after reopen](evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
+  measures the retail clock gate, ambient draw prefix and idle recipient
+  sweep. Standalone retains its saved gate, which delays admission on both
+  paired records.
   The [one-pass replay](evidence/session-start-date.md#carrying-starter-offers-into-the-first-npc-attempts)
   matches six scheduled offers and four starters. With the macOS
   investigator traversal and password draw, the [continued warm-up replay](evidence/session-start-date.md#matching-the-investigator-order-through-the-last-warm-up-sweep)

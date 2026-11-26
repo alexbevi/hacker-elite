@@ -2816,6 +2816,44 @@ reopen, while standalone retained the saved RNG. The comparison covers
 scheduler calls and the published queue. The native calls used a fixed
 saved date and bypassed the enclosing computer and person updates.
 
+###### Checking the first world update after reopen
+
+In the pinned Linux x86 build, `World::Save` (`0x08170470`) and
+`World::Load` (`0x08170530`) serialize the game date at `World+0x28`.
+The next-update cursor at `World+4` is outside that layout. The
+`World` constructor (`0x08171c30`) default-constructs that `Date` via
+`0x08121da0`, which initializes it to 1 January 1000 at 01:01:01.
+`World::Update` (`0x081702f0`) admits each sweep only when the game date
+is later than the cursor, then sets the cursor to that date plus two
+seconds. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe reopened copies of both first saves.
+It read the cursor at `World+8` and called stock `World::Update` at
+`0x10014be20` with the clock and all tree updates enabled. Both loads
+left the cursor at the constructor date. The call advanced the game
+date by one second, admitted the sweep and moved the cursor two
+seconds ahead. An immediate repeat left the date, cursor and ordered
+queue intact. The draw trace starts with computer activity, followed
+by the due callbacks.
+
+| Seed | File checks | Log checks | Log-source draws | Scheduler draws |
+| ---: | ---: | ---: | ---: | ---: |
+| 7 | 120 | 395 | 1 | 1 |
+| 123456 | 125 | 396 | 1 | 40 |
+
+Both saves had one Player message and empty non-Player inboxes before
+and after the tick. The capture therefore covers an idle recipient
+sweep. It counts ambient checks and source requests without comparing
+the destination banks. The enclosing UI frame was bypassed.
+
+The paired standalone records kept their saved cursors, two game
+seconds beyond the saved date. After boot completion, evaluating the
+world at the saved date and at cursor equality preserved the complete
+world. Evaluation at cursor plus one admitted the first update. The
+standalone [save contract](../content/sessions.md#saves-and-compatibility)
+keeps this cadence across reopen. The `session-security-contract` fixture
+checks the same saved gate and its strict boundary.
+
 ###### Reopened bank histories after the two-pass replay
 
 Both retail first saves reopened in a 1024 × 796 window. The probe

@@ -2407,8 +2407,14 @@ fingerprint in the current installation is allowed. Login leaves the records
 intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
-world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1 through 137. Body 137 stores
+world values are restored without rerunning initialization or delivery. The
+saved world update cursor is restored with the date and queue. The next sweep
+admitted by the default rule requires the game date to be strictly later than
+that cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
+records the earlier update in macOS retail, whose cursor starts at its
+constructor date after load.
+
+Structural conversion accepts bodies 1 through 137. Body 137 stores
 [campaign Person names captured at selection](#federal-investigation-bulletin).
 Body 136 retains a
 [File Server completion target on special assignments](#special-assignments).
