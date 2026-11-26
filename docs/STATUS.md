@@ -189,7 +189,8 @@ and [test-selection policy](TESTING.md).
   Government, ordinary and bank company births
   [initialize their stock histories](content/world.md#company-stock-initialization).
   [Monthly growth](content/world.md#monthly-company-growth) updates captured
-  company sizes, prices and growth rates through the saved scheduler.
+  company sizes, prices and growth rates through the saved scheduler. Tied
+  callbacks update the same month in order and each retain a successor.
   Full new-game creation consumes the four native prefix draws before
   fixed-service generation. [macOS retail
   captures](evidence/session-start-date.md#recorded-macos-opening-draws) record

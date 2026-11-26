@@ -608,6 +608,43 @@ void checkGrowth(const SessionState &state, const nlohmann::json &expected) {
     }
 }
 
+void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
+    using enum WorldEventKind;
+    auto &state = *fixture.session->state();
+    state.randomSeed = 12345;
+    const auto deadline = expected.at("deadline").get<std::uint32_t>();
+    require(scheduledEvent(state, CompanyGrowth).date == deadline, "Tied growth fixture seeded the wrong date");
+    for (auto &event : state.worldSchedule->events)
+        if (event.kind != CompanyGrowth) event.date = deadline + 3 * period;
+    std::ranges::sort(state.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    state.worldSchedule->insert(CompanyGrowth, deadline);
+    state.loanInterestNext = deadline + 3 * period;
+    state.date = deadline;
+    state.worldNextUpdate = deadline - 1;
+    const auto pending = *state.worldSchedule;
+    const auto before = state.companyWorld->companies;
+    fixture.save();
+    fixture.restart();
+    auto &restored = *fixture.session->state();
+    fixture.world();
+    require(restored.randomSeed == 12345 && restored.companyWorld->companies == before && *restored.worldSchedule == pending,
+            "Tied growth changed companies or their queue at equality");
+    restored.date = deadline + 1;
+    restored.worldNextUpdate = deadline;
+    fixture.world();
+    checkGrowth(restored, expected);
+    const auto &events = restored.worldSchedule->events;
+    require(events.size() == pending.events.size() && events[1].kind == CompanyGrowth &&
+                events[1].date == events[0].date && events[0].sequence == pending.nextSequence &&
+                events[1].sequence == pending.nextSequence + 1 &&
+                std::equal(events.begin() + 2, events.end(), pending.events.begin() + 2, pending.events.end()),
+            "Tied growth lost a successor, insertion order or unrelated events");
+    fixture.save();
+    fixture.restart();
+}
+
 void growthFine(SDL_Renderer &renderer, Fixture &fixture, const fs::path &home, int amount) {
     auto after = prepareCaughtResponse(*fixture.content, *fixture.session->state(), PlayerActor{}, Test::companyInternal,
         [](std::string_view) { return std::vector<std::uint8_t>{'o','n','e','\n','t','w','o','\n'}; });
@@ -712,6 +749,8 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 
         if (name == "default") {
+            Fixture tied(*shared, packs, root / "growth-tied-profiles", true, seedGrowthWorld);
+            checkTiedGrowth(tied, vectors.at("tied"));
             Fixture broken(*shared, {base, root / "growth-error"}, root / "growth-error-profiles", true, seedGrowthWorld);
             auto &brokenState = *broken.session->state();
             brokenState.worldSchedule = state.worldSchedule;

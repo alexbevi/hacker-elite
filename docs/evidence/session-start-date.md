@@ -5267,6 +5267,25 @@ slots. The native snapshot was taken one second after the cutover in
 the shared replay. The [continuous comparison](#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
 checks both callbacks and their retained histories on the generated world.
 
+#### Tied monthly growth callbacks
+
+A windowed macOS 1.6.9 run staged two type-1 events on a private copy of
+the seed-123456 first save. After reloading, the scheduler at `0x1001427f0`
+left both pending at equality. One second later it ran both callbacks and
+queued two successors for 1 April at the original time of day. It retained
+the other events in order. The probe compared this batch against two direct
+calls to `0x1001439b0` on the same saved inputs, processing date and RNG seed.
+Each call drew 3,048 values. Both paths agreed on the size, growth, quote month
+and all twelve quotes for all 127 companies. The second call changed at least
+one of those fields on 42 companies relative to the first call's results.
+The batch's histories and queue survived reload. Ghidra revision
+`1792887617858:aebc3458:3`.
+
+The standalone `monthly-company-growth-contract` reopens a tied batch on
+a synthetic world and checks both applications against an independent
+calculation for the same processing month. It checks the final RNG, both
+successor dates and sequence IDs, and reloads the result.
+
 ### Recent-hack notification
 
 In `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`

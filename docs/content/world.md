@@ -345,7 +345,10 @@ rate. The default grows for 30 days, then varies the prior growth rate by
 stock variance.
 
 Body 84 stores the payload-free `company-growth` event and supports signed
-company sizes for known stock histories. Size, growth rate, history and the
+company sizes for known stock histories. The first pending event uses the
+reserved growth slot. Additional growth events use ordinary queue capacity.
+Tied events each update the candidate history in order and schedule their
+own successor from the saved deadline. Size, growth rate, history and the
 successor are staged with the RNG and other due work. A failed or stale
 batch leaves the accepted world intact. The caught fine rule uses the
 resulting size and signed division toward zero. [Native mapping](../evidence/session-start-date.md#monthly-company-growth).

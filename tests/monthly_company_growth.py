@@ -19,7 +19,7 @@ DAY = 86400
 MONTH = 30 * DAY
 
 
-def reference(custom):
+def reference(custom, *, tied=False):
     seed = 12345
 
     def draw():
@@ -68,7 +68,8 @@ def reference(custom):
         result.append(dict(deadline=deadline, next=successor, seed=seed,
                            companies=[dict(c, prices=c["prices"][:]) for c in companies],
                            fine=(companies[0]["size"] // 10 + 1) * 1000))
-        deadline = successor
+        if not tied:
+            deadline = successor
     return result
 
 
@@ -106,7 +107,9 @@ advance = function(growth)
     if growth < 0 then error("private company growth fixture failure") end
     return growth
 end}""")
-        write_json(root / "growth.json", {"default": reference(False), "custom": reference(True)})
+        write_json(root / "growth.json", {
+            "default": reference(False), "custom": reference(True), "tied": reference(False, tied=True)[1],
+        })
         command = [str(binary), str(root), str(icu), str(base), str(font), "--company-growth"]
         for phase in ("live", "resume"):
             run = subprocess.run([*command, phase], capture_output=True, text=True, timeout=120)
