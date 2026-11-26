@@ -3665,13 +3665,18 @@ reaches `LanCluster::AddLanLink` `0x08126020` for one discovery draw. Merge
 fractions at link offsets `+0x18` through `+0x24` by the corresponding node
 type's width and height. It adds the node origin and the view's offsets. Link
 visibility 1 shows the source marker, 2 shows the destination marker, and 3
-draws both markers and the connecting line. The drawing branches were
-rechecked in Linux x86 revision `1792877132011:0c9fe5fc:3`.
+draws both markers and the connecting line. The branch loads both node
+positions and bases visibility on the wire field. The separate
+`SelectSystem` path at `0x08077fe0` requires a visible node for preview
+and level 2 for selection. Rechecked in Linux x86 Ghidra revision
+`1792877132011:0c9fe5fc:3`.
 
 The standalone applies those fractions to its own LAN button rectangles.
 [Save body 85](../content/sessions.md#saves-and-compatibility) retains the
 four fractions. The router-entry journey checks the rendered line and both
-one-sided marker cases before and after a fresh-process restore. For a link
+one-sided marker cases before and after a fresh-process restore. It also
+checks a saved wire to a hidden node and a one-sided marker on that node.
+The node remains hidden and a staged path to it is rejected. For a link
 without anchors, the journey checks the fallback marker at the known node's
 bottom-edge midpoint. The marker sits on the node's border and its position
 depends only on that node. The startup fixture checks ordered parallel and

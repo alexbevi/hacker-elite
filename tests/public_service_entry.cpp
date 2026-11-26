@@ -316,7 +316,9 @@ struct Fixture {
                         links[1].anchors = LanLinkAnchors{{0.25f, 1}, {1, 0}};
                         links[3].visibility = 2;
                         links[3].anchors = LanLinkAnchors{{1, 1}, {1, 0}};
-                        links[4].visibility = 1;
+                        links[4] = {20, 31, 1};
+                        links.push_back({20, 49, 3, {}, LanLinkAnchors{{1, 1}, {1, 0}}});
+                        links.push_back({17, 49, 2, {}, LanLinkAnchors{{1, 1}, {0.5f, 0}}});
                     }
                     if (name != "lan-no-upgrade") state.gateway.upgrades.push_back("HUD_LANView");
                     if (name.starts_with("lan-scan-")) {
@@ -688,6 +690,15 @@ void verifyAnchoredLinks(Tour &tour) {
     require(color(legacy.x + legacy.w / 2, legacy.y + legacy.h + 1) == marker &&
                 color(legacy.x + legacy.w / 2, legacy.y + legacy.h + 16) != marker,
             "One-sided link without anchors exposed the hidden endpoint's direction");
+    const auto neighbor = tour.button("lansystem 17")->bounds;
+    require(color(legacy.x + legacy.w, (legacy.y + legacy.h + unknown.y) / 2) == line &&
+                color(legacy.x + legacy.w / 2, unknown.y - 1) == marker &&
+                color(neighbor.x + neighbor.w, neighbor.y + neighbor.h + 1) != marker,
+            "Discovered wire endpoints did not draw independently of hidden nodes");
+    require(tour.button("lansystem 49")->bounds.w == 0 &&
+                !tour.f.session.stageLanPath(std::array{3u, 7u, 20u, 49u}) &&
+                tour.f.session.lanPath().size() == 1,
+            "Drawing the wire revealed the hidden node or allowed traversal");
     check(SDL_RenderPresent(&tour.renderer));
 }
 

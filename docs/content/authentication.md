@@ -1046,9 +1046,11 @@ a new step requires an allowed identity from [LAN Spoof](tasks.md#lan-spoof).
 Inspecting the restricted node underlines its allowed subnets on the map,
 including at positions of undiscovered nodes. The markers leave discovery
 and traversal to the usual checks. Existing path prefixes remain available. Reset and disconnect clear the spoof.
-Saved link anchors place each end relative to its node rectangle. A fully
-discovered link joins the two anchors. A one-sided discovery shows only the
-marker at the known anchor. For links without saved anchors, one-sided
+Saved link anchors place each end relative to its node rectangle. Wire
+visibility controls drawing independently of node discovery. A fully
+discovered wire joins both anchors, and a one-sided wire shows its known
+endpoint marker. Unidentified and hidden nodes keep their usual preview and
+traversal restrictions. For links without saved anchors, one-sided
 discovery marks the midpoint of the known node's bottom edge. A fully
 discovered link without anchors joins the node centers. The default generated
 router entrance and level-zero and level-one main-server exit carry rotated

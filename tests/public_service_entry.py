@@ -273,7 +273,10 @@ def lan_router_entry(command, root):
                 assert wire['version'] == 85
                 assert anchors == [{'from': [1.0, 0.0], 'to': [0.0, 0.0]},
                                    {'from': [0.25, 1.0], 'to': [1.0, 0.0]}, None,
-                                   {'from': [1.0, 1.0], 'to': [1.0, 0.0]}, None]
+                                   {'from': [1.0, 1.0], 'to': [1.0, 0.0]}, None,
+                                   {'from': [1.0, 1.0], 'to': [1.0, 0.0]},
+                                   {'from': [1.0, 1.0], 'to': [0.5, 0.0]}]
+                assert router['lan_topology']['nodes'][-1]['visibility'] == 0
             else:
                 assert all(value is None for value in anchors)
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})

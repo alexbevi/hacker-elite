@@ -40,6 +40,8 @@ and [test-selection policy](TESTING.md).
   The [saved LAN graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
   tracks remaining layout differences. Generated router entrances and
   shared main-server exits keep their [rotated link anchors](evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors).
+  Saved wires draw their discovered endpoints independently of node
+  discovery. [LAN rendering](content/authentication.md#external-lan-router).
   Choice-4 radio transmitters are reachable before the terminal lock opens.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the

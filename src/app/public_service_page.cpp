@@ -1214,7 +1214,8 @@ struct PublicServicePage::State {
             return lan->visibility(node) != 0 || node.scan.has_value() || node.receiverFrequency.has_value() ||
                 node.lock || node.authentication || node.isolationBridge || subnetSources.contains(node.id) ||
                 std::ranges::any_of(lan->topology.links, [&node](const LanLink &link) {
-                    return link.probe && (link.from == node.id || link.to == node.id);
+                    return (link.from == node.id && (link.probe || (link.visibility & 1))) ||
+                           (link.to == node.id && (link.probe || (link.visibility & 2)));
                 });
         });
         const auto [minX, maxX] = std::ranges::minmax(eligible, {}, &LanNode::x);
@@ -1284,12 +1285,10 @@ struct PublicServicePage::State {
         const auto &nodes = lan->nodes;
         for (const auto &link : lan->topology.links) {
             if (link.visibility == 0) continue;
-            const auto has = [&](std::uint32_t id) {
-                return std::ranges::find_if(nodes, [&](const auto &node) {
-                    return node.node->id == id && lan->visibility(*node.node);
-                });
+            const auto findControl = [&](std::uint32_t id) {
+                return std::ranges::find(nodes, id, [](const auto &node) { return node.node->id; });
             };
-            const auto from = has(link.from), to = has(link.to);
+            const auto from = findControl(link.from), to = findControl(link.to);
             const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
                 const auto bounds = node.known.bounds;
                 if (link.anchors) {

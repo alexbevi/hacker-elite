@@ -71,8 +71,9 @@ and [financial missions](evidence/financial-missions.md).
   now keep their [rotated anchors](evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors).
   The [placement and rotation comparison](evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
   confirms the same final turn on all 84 graphs. Relative node placements
-  and interior link offsets still differ. [One-sided link drawing](content/authentication.md#external-lan-router)
-  uses a fixed marker for links without saved anchors. After the choice-4 fix,
+  and interior link offsets still differ. [LAN link drawing](content/authentication.md#external-lan-router)
+  uses saved wire discovery even when an endpoint node is hidden. One-sided
+  links without anchors use a fixed marker. After the choice-4 fix,
   the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
   recorded openings. Shortest hop counts still differ in 152 modeled
