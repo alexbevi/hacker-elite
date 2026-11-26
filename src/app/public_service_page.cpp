@@ -7,7 +7,6 @@
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <map>
 #include <ranges>
 #include <set>
@@ -1307,18 +1306,11 @@ struct PublicServicePage::State {
                 const bool first = link.visibility == 1;
                 const auto origin = first ? from : to;
                 if (origin == nodes.end()) continue;
-                const auto a = endpoint(*origin, first);
+                auto point = endpoint(*origin, first);
+                if (!link.anchors)
+                    point.y = float(origin->known.bounds.y + origin->known.bounds.h);
                 check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
-                if (link.anchors) {
-                    marker(a);
-                    continue;
-                }
-                const auto &other = *lan->topology.find(first ? link.to : link.from);
-                const double dx = double(other.x) - origin->node->x, dy = double(other.y) - origin->node->y;
-                const double length = std::hypot(dx, dy);
-                if (length == 0) continue;
-                check(SDL_RenderLine(&renderer, a.x, a.y, std::clamp(a.x + float(55 * dx / length), 54.f, 457.f),
-                                     std::clamp(a.y + float(55 * dy / length), 115.f, 369.f)));
+                marker(point);
                 continue;
             }
             if (from == nodes.end() || to == nodes.end()) continue;

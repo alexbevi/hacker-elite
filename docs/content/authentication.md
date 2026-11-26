@@ -1046,9 +1046,11 @@ including at positions of undiscovered nodes. The markers leave discovery
 and traversal to the usual checks. Existing path prefixes remain available. Reset and disconnect clear the spoof.
 Saved link anchors place each end relative to its node rectangle. A fully
 discovered link joins the two anchors. A one-sided discovery shows only the
-marker at the known anchor. The default generated router entrance and
-level-zero and level-one main-server exit carry rotated edge anchors.
-Links without anchors connect the node centers.
+marker at the known anchor. For links without saved anchors, one-sided
+discovery marks the midpoint of the known node's bottom edge. A fully
+discovered link without anchors joins the node centers. The default generated
+router entrance and level-zero and level-one main-server exit carry rotated
+edge anchors.
 [Native geometry](../evidence/ordinary-missions.md#authored-lan-link-anchors)
 
 [Mounted LAN notes](world.md#mounted-lan-definitions) appear on the router, hub,

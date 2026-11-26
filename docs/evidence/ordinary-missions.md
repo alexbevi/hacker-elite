@@ -3534,15 +3534,18 @@ reaches `LanCluster::AddLanLink` `0x08126020` for one discovery draw. Merge
 fractions at link offsets `+0x18` through `+0x24` by the corresponding node
 type's width and height. It adds the node origin and the view's offsets. Link
 visibility 1 shows the source marker, 2 shows the destination marker, and 3
-draws both markers and the connecting line. Verified in Linux x86 revision
-`1792877132011:57ded7a6:3`.
+draws both markers and the connecting line. The drawing branches were
+rechecked in Linux x86 revision `1792877132011:0c9fe5fc:3`.
 
 The standalone applies those fractions to its own LAN button rectangles.
 [Save body 85](../content/sessions.md#saves-and-compatibility) retains the
 four fractions. The router-entry journey checks the rendered line and both
-one-sided marker cases before and after a fresh-process restore. The startup
-fixture checks ordered parallel and loopback links with distinct anchors and
-difficulty. From the same seed, adding one parallel row leaves node generation
+one-sided marker cases before and after a fresh-process restore. For a link
+without anchors, the journey checks the fallback marker at the known node's
+bottom-edge midpoint. The marker sits on the node's border and its position
+depends only on that node. The startup fixture checks ordered parallel and
+loopback links with distinct anchors and difficulty. From the same seed,
+adding one parallel row leaves node generation
 unchanged and shifts the sequence of saved link thresholds by one draw. The
 three overlapping thresholds verify that the extra cluster draw comes before
 the merge draws. The Probe journey discovers both parallel links and reveals the

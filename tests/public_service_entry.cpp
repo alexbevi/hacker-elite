@@ -311,6 +311,7 @@ struct Fixture {
                         links[1].anchors = LanLinkAnchors{{0.25f, 1}, {1, 0}};
                         links[3].visibility = 2;
                         links[3].anchors = LanLinkAnchors{{1, 1}, {1, 0}};
+                        links[4].visibility = 1;
                     }
                     if (name != "lan-no-upgrade") state.gateway.upgrades.push_back("HUD_LANView");
                     if (name.starts_with("lan-scan-")) {
@@ -654,6 +655,7 @@ void verifyAnchoredLinks(Tour &tour) {
     tour.click("hud_lanview");
     const auto router = tour.button("lansystem 3")->bounds;
     const auto hub = tour.button("lansystem 7")->bounds;
+    const auto legacy = tour.button("lansystem 20")->bounds;
     const auto unknown = tour.button("lansystem 31")->bounds;
     require(router.y == hub.y && router.x + router.w < hub.x, "Anchored test link needs a visible gap");
     tour.desktop.draw();
@@ -674,6 +676,9 @@ void verifyAnchoredLinks(Tour &tour) {
                 color(router.x + router.w / 2, router.y + router.h + 16) != marker &&
                 color(hub.x + hub.w, hub.y + hub.h + 1) != marker,
             "One-sided link did not reveal exactly its known endpoint marker");
+    require(color(legacy.x + legacy.w / 2, legacy.y + legacy.h + 1) == marker &&
+                color(legacy.x + legacy.w / 2, legacy.y + legacy.h + 16) != marker,
+            "One-sided link without anchors exposed the hidden endpoint's direction");
     check(SDL_RenderPresent(&tour.renderer));
 }
 
