@@ -679,6 +679,9 @@ of the same message after the program purchase.
 The [queued attachment comparison](evidence/ordinary-missions.md#queued-revelation-attachments-on-reload)
 checks the purchase and duplicate refusal through the retail inbox,
 including retail's attachment loss on reload and standalone's saved copies.
+The Act 2 counteroffer accepts an older packaged executable that Act 3
+refuses. Both outcomes survive reopening.
+[Older program handoff comparison](evidence/ordinary-missions.md#an-older-program-at-the-act-2-and-act-3-handoffs)
 The [Act 4 claim-order check](evidence/ordinary-missions.md#act-4-claim-order)
 verifies both recipients against competing descriptions in reopened mail.
 [Act 4 scene 1](content/sessions.md#tracer-assignment)

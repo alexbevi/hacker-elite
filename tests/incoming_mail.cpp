@@ -339,7 +339,8 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
 
 void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState input) {
     constexpr auto contact = "internal@Arunmor.net";
-    const FileData program{"Revelation", 2, 3, 0, 0, 1.0f, 10};
+    const FileData newer{"Revelation", 2, 3, 0, 0, 1.0f, 10};
+    const FileData older{"Revelation", 2, 3, 2, 1, 0.25f, 10};
     input.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
     input.setCampaignProgramVersion("revelation", 1.0f);
     input.setCampaignProgramVersion("faith", 0.5f);
@@ -351,12 +352,22 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
     require(source.erase(source.entries().front()->id), "Cannot stage Arunmor's ordinary deletion claim");
     input.missions.front().type = 2;
     const auto &mission = input.missions.front();
-    const SessionDraft submission{contact, "Contract update", formatSessionText(content, "en", mission.description), program};
+    const auto claim = formatSessionText(content, "en", mission.description);
+    struct SubmissionCase {
+        PlotScene phase;
+        const FileData &program;
+        bool purchased;
+    };
+    const SubmissionCase cases[]{
+        {{2, 3}, newer, true}, {{3, 2}, newer, true},
+        {{2, 3}, older, true}, {{3, 2}, older, false},
+    };
 
     SessionMail mail(content);
-    for (const auto phase : {PlotScene{2, 3}, PlotScene{3, 2}}) {
+    for (const auto &[phase, program, purchased] : cases) {
         auto before = input;
         before.plotPhase = phase;
+        const SessionDraft submission{contact, "Contract update", claim, program};
         const auto queued = mail.prepareSend(before, submission, "en");
         require(queued.outcome == MailAdmission::Queued, "Cannot submit the program and deletion claim together");
         auto saved = decodeSessionRecord(encodeSessionRecord(queued.state, content), before.profile, content);
@@ -365,7 +376,8 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
 
         const auto result = mail.prepare(saved);
         const auto &after = result.state;
-        require(after.mail->pending.empty() && after.campaignProgramVersion("faith") == program.version &&
+        const auto expectedFaith = purchased ? std::optional{program.version} : before.campaignProgramVersion("faith");
+        require(after.mail->pending.empty() && after.campaignProgramVersion("faith") == expectedFaith &&
                     after.messages.size() > before.messages.size(),
                 "Arunmor did not finish processing the mixed submission");
         const auto replies = std::span(after.messages).subspan(before.messages.size());
@@ -382,14 +394,19 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
             require(ordinary != replies.end() && purchase < ordinary,
                     "The Act 2 acknowledgement must precede the ordinary reply");
         } else {
+            const auto notice = purchased ? "org.hackerelite.base:plot.revelation-submission.purchased"
+                                          : "org.hackerelite.base:plot.revelation-submission.already-known";
             require(result.completed == 0 && after.missions == before.missions &&
-                        after.account.balance == before.account.balance + 25000 && after.plotPhase == phase &&
+                        after.account.balance == before.account.balance + (purchased ? 25000 : 0) &&
+                        after.mail->uplinkScore == before.mail->uplinkScore + (purchased ? 10 : 0) &&
+                        after.mail->neuromancerScore == before.mail->neuromancerScore + (purchased ? 10 : 0) &&
+                        after.plotPhase == phase &&
                         after.progress == before.progress && after.worldSchedule == before.worldSchedule &&
                         after.randomSeed == before.randomSeed &&
-                        std::ranges::any_of(replies, [](const SessionMessage &message) {
-                            return message.body.key == "org.hackerelite.base:plot.revelation-submission.purchased";
+                        std::ranges::any_of(replies, [&](const SessionMessage &message) {
+                            return message.body.key == notice;
                         }),
-                    "The Act 3 purchase did not consume the submission before ordinary settlement");
+                    "The Act 3 reply lost its purchase/refusal or settled the ordinary claim");
         }
     }
 }

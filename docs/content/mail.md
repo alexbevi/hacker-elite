@@ -1008,8 +1008,10 @@ notices before passing the same message to ordinary mission evaluation through
 
 Scene 3 sends the Player Arunmor's 15,000 credit offer. A reply during that
 scene qualifies when it carries a type-2 executable named exactly `Revelation`.
-Arunmor adopts its version for Faith, deposits the payment, adds 10 to each
-of the Player's Uplink and Neuromancer scores, and sends an acknowledgement.
+Encryption and compression do not affect this check. Arunmor adopts its
+version for Faith even when it is lower than the saved version. Arunmor
+deposits the payment, adds 10 to each of the Player's Uplink and Neuromancer
+scores, and sends an acknowledgement.
 The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
 and schedules `(3, 1)` after one draw of 0 to 11 hours. Each dispatch of that
 scene can expire one pending objective 5 assignment. A missing or
@@ -1050,7 +1052,8 @@ Runtime v422 exposes these hosts.
 During Act 3, a Player message to `internal@Arunmor.net` is consumed by
 the bundled campaign reply. A type-2 attachment named exactly `Revelation`
 qualifies for purchase if its binary32 version exceeds saved Faith and a
-faction other than 1 (Arunmor) is stored. The reply saves the new Faith version,
+faction other than 1 (Arunmor) is stored. Encryption and compression do not
+affect this check. The reply saves the new Faith version,
 credits 25,000 through the selected balance rule, adds 10 to both Uplink and
 Neuromancer scores, and publishes an acknowledgement from `Arunmor`.
 An equal or older version, or faction 1, receives a refusal.

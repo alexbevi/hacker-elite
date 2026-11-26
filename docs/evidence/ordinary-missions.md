@@ -1047,6 +1047,29 @@ payment and head removal. The Act 3 case checks the purchase and head
 removal with the ordinary assignment still active. The fixture exercises
 the standalone recipient update with synthetic company and mission state.
 
+#### An older program at the Act 2 and Act 3 handoffs
+
+Linux `PlayerContactsARUNMOR` at `0x08151950` checks the attachment type
+and title in both branches. Act 2 scene 3 copies the version to Faith
+without a version comparison. Act 3 requires a higher version. Neither
+branch checks encryption or compression. Ghidra revision
+`1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 probe opened two private copies of the seed-123456
+save. Both used Faith 0.5, ARC alignment and the same type-2 submission
+at version 0.25, encryption 2 and compression 1. The Act 2 scene 3
+recipient update copied 0.25 to Faith, credited 15,000, added 10 to both
+scores and recorded objective 0. One draw scheduled Act 3 scene 1.
+Act 3 scene 2 refused the older version, left Faith at 0.5 and preserved
+the balance, scores, objective bits and queue. Both results survived
+save and reopen. The probe staged the phases and dispatched each attachment
+in the live inbox before saving the outcome.
+
+The standalone `incoming-mail-contract` reopens this attachment before
+dispatch. Its Act 2 case also settles an ordinary claim on the same
+message after the purchase. Act 3 consumes the message after the refusal
+and leaves the ordinary claim active.
+
 #### Queued Revelation attachments on reload
 
 Linux revision `1792877132011:0c9fe5fc:3` shows that
