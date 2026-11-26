@@ -81,6 +81,13 @@ unchanged RNG. In the replacement case the investigation fails in the
 legal phase. The world and all three events remain as they were before
 the update. This is a synthetic saved case with static native evidence.
 
+The uptake journey also loads a cohort with one negative-rank bystander,
+assigns the offer to the eligible investigator, and saves that investigator
+with an inactive status. After reopening, the named attempt still runs
+against the original head and keeps the later assignment. This follows
+the distinct [uptake rank and status checks](access-log-tracing.md#investigator-selection-and-scheduling)
+and saved-name dispatch.
+
 ## File attempts and EstablishConnection
 
 Read-only rechecks on 2026-11-19 used the same project, program, imported hash and

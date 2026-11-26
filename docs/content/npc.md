@@ -1002,8 +1002,9 @@ The live adapter uses actorWorld.order, including Player, population and mailbox
 entries. Player is untargetable in the standalone model, matching GeneratePlayer;
 population and mailbox targetability come from their saved canonical owners.
 Names are unique, nonempty UTF-8 without NUL and at most 127 bytes. Comparison
-uses their raw bytes and returns -1/0/1. A captured rating is nonnegative int32;
-reading an unknown rating fails. Untargetable actors need no rating query. Status is
+uses their raw bytes and returns -1/0/1. Runtime v474 accepts a captured
+signed int32 Uplink rating in the selection cohort. Reading an unknown
+rating fails. Untargetable actors need no rating query. Status is
 optional signed int32; reading an unknown status fails rather than inventing zero.
 The default sorts immutable indices by raw-name comparison, then reconstructs
 the native creation-order tree using those numeric ranks. This retains native

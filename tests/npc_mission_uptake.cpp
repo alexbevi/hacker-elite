@@ -78,6 +78,12 @@ struct Fixture {
         for(auto &person:state.npcWorld->people) {person.status=0;person.missions.clear();}
         for(auto &person:state.population->people) {person.targetable=false;person.ratings.uplink=0;}
         state.findPerson(7)->ratings.uplink=9;state.findPerson(7)->targetable=!options.factory&&!options.custom;
+        if (options.journey) {
+            auto &other = *state.findPerson(9);
+            other.agent.reset();
+            other.ratings.uplink = -1;
+            other.targetable = true;
+        }
         state.uplinkRating=30;state.actorWorld->mailboxes[0].ratings.uplink=20;
         if(options.noAccounts) {
             auto &first=state.financial->people[0],&other=state.financial->people[1];
@@ -144,8 +150,10 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         require(assigned.links==(options.custom?std::vector<std::string>{Test::companyPublic}:options.factory?
             std::vector<std::string>{Test::companyPublic,Test::npcTraceTarget}:
             std::vector<std::string>{Test::npcTraceTarget,Test::companyPublic}),"Selected link grants were replaced or reordered");
-        require(assigned.codes.size()==(options.custom?1u:2u)&&assigned.codes.front().value==
-            (options.custom?"NAME:'same', CODE:'old-npc-secret'":"NAME:'same', CODE:'new-npc-secret'"),"Code replacement lost captured account identity");
+        auto expectedCodes = born ? queue(born->state, f.investigator).codes : std::vector<SessionCode>{};
+        const auto &grants = options.custom ? queue(state, f.investigator).codes : state.missionBoard->offers.front().mission.codes;
+        expectedCodes.insert(expectedCodes.end(), grants.begin(), grants.end());
+        require(assigned.codes == expectedCodes, "Uptake lost a birth code or changed the ordered mission grants");
         require(expected.findHost(Test::npcTraceTarget)->display==unsigned(!options.custom)&&
             expected.findHost(Test::companyPublic)->display==unsigned(!options.custom),"NPC grants lost shared location visibility");
         const auto event=std::ranges::find(expected.worldSchedule->events,WorldEventKind::NpcMissionAttempt,&WorldEvent::kind);
@@ -174,14 +182,19 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     require(state.sameWorld(expected)&&&state.population->people[0]==person&&&state.npcWorld->people[0]==npc&&
         &state.companyWorld->computers[0]==computer&&&state.hosts[0]==host,"Uptake omitted effects or moved borrowed owners");
     if(options.journey) {
+        constexpr int inactiveStatus = 17;
+        auto &assigned = *std::ranges::find(state.npcWorld->people, f.investigator, &SessionNpcPerson::person);
+        assigned.status = inactiveStatus;
         SessionStorage storage(home);f.game.save(storage,content);
         auto opening=prepareSession(storage,content,f.profile,{}, {},nullptr,reader);f.game.publish(opening,content);
         auto &live=*f.game.state();live.date=attemptDate;live.worldNextUpdate=0;
+        require(queue(live, f.investigator).status == inactiveStatus, "Saved investigator status was lost");
         auto equal=f.game.prepareWorldUpdate();require(queue(equal.state(),f.investigator).missions==queue(live,f.investigator).missions,
             "Attempt ran at deadline equality");f.game.commitSecurity(equal);
         live.date=attemptDate+3;live.worldNextUpdate=0;
         auto attempted=f.game.prepareWorldUpdate();const auto &after=queue(attempted.state(),f.investigator);
-        require(after.missions.size()==std::size_t(options.oldHead)&&(!options.oldHead||after.missions.front().id==f.mission)&&
+        require(after.status == inactiveStatus &&
+            after.missions.size()==std::size_t(options.oldHead)&&(!options.oldHead||after.missions.front().id==f.mission)&&
             attempted.state().findHost(Test::npcTraceTarget)->recentHacks.recent==1,"Named attempt did not execute the current head and apply caught effects");
         f.game.commitSecurity(attempted);
     }

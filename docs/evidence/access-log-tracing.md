@@ -770,7 +770,14 @@ news is covered by [theft](all-file-theft.md) and [deletion](file-deleter.md).
 ## Investigator selection and scheduling
 
 WorldGenerator::GetRandomAgent 0x08156aa0 traverses the people tree's converted
-index array and retains people with targetability true, Uplink rating greater than zero and status zero.
+index array and retains targetable people whose signed Uplink rank is above
+zero and whose status is zero. At `0x08156b70`–`0x08156b78` the signed test
+skips zero and negative ranks before calling GetStatus. Ghidra revision
+`1792877132011:0c9fe5fc:3` confirms that branch. The standalone selector
+passes saved signed ranks to Lua so a negative rank on one person cannot
+abort the cohort scan.
+Default vectors verify the rank gate. A replacement reads the signed int32
+minimum.
 Person::SetIsTargetable 0x08163880 and GetStatus 0x08163840 prove the two fields
 at +0x220/+0x224. Selection is not a test of a C++ Agent subclass or handle.
 Person::Person 0x08165250 initializes status at +0x224 to zero and targetability

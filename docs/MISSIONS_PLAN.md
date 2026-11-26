@@ -316,7 +316,9 @@ and [financial missions](evidence/financial-missions.md).
   pending attempt resumes after a save round trip.
   The [tied attempt check](evidence/npc-trace-publication.md#tied-attempts-for-one-agent)
   reopens three due events for one investigator and checks current-head
-  dispatch, empty-queue consumption and whole-update rollback.
+  dispatch, empty-queue consumption and whole-update rollback. The uptake
+  journey verifies that a negative rank excludes a bystander from a new
+  assignment while an inactive investigator's saved attempt still runs.
   The [native attempt and breach capture](evidence/session-start-date.md#retail-attempt-effects-and-breach-counters)
   traces the three counter increments to individual NPC attempt logs.
   The [route replay](evidence/session-start-date.md#matching-the-retail-npc-routes-and-cleanup)

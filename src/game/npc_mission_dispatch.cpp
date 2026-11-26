@@ -92,7 +92,10 @@ SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &popu
 NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,std::uint32_t seed) {
     require(people.size()<=SessionActorWorld::maxActors&&seed!=0);
     std::set<std::string_view> names;
-    for(const auto &person:people) { name(person.name);require((!person.rating||*person.rating>=0)&&names.emplace(person.name).second); }
+    for (const auto &person : people) {
+        name(person.name);
+        require(names.emplace(person.name).second);
+    }
     if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
     try {
         SessionRandom random(seed);bool running=false;

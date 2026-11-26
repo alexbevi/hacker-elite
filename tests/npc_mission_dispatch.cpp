@@ -56,6 +56,12 @@ void replacements(const IcuData &data,const fs::path &base,const fs::path &root)
     require(rule.chooseAgent(people,12345)==NpcInvestigatorChoice{0,12345}&&
         rule.chooseMission(offers,people[0].name,0,900000,800000,12345)==NpcMissionChoice{43,800017,random.state()}&&
         rule.nextDeadline(100,true)==117&&rule.nextDeadline(100)==117,"Custom NPC decisions fell back to native policy");
+    const auto signedContent = selected("signed-rank");
+    auto signedPeople = people;
+    signedPeople.front().rating = INT32_MIN;
+    NpcMissionDispatchRule signedRule(signedContent);
+    require(signedRule.chooseAgent(signedPeople, 12345) == NpcInvestigatorChoice{1, 12345},
+            "Selected investigator rule did not receive the captured signed rank");
     const auto fresh=selected("fresh");NpcMissionDispatchRule freshRule(fresh);
     for(unsigned i=0;i<3;++i)require(freshRule.chooseAgent(people,12345)==NpcInvestigatorChoice{0,12345}&&
         freshRule.chooseMission(offers,people[0].name,0,900000,800000,12345)==NpcMissionChoice{42,800001,12345}&&

@@ -131,6 +131,8 @@ def vectors():
         add([person("Actor", 14)], [offer(i + 1, difficulty=i, kind=4) for i in range(size)])
         add([person("Actor", 14)], [offer(i + 1, difficulty=size - i, kind=3) for i in range(size)])
     add([person("Zulu", 7), person("Alpha", 7), person("Middle", 7)], [offer(1)])
+    add([person("Below zero", -1, status=None), person("Eligible", 7)], [offer(1)])
+    add([person("Below zero", -(2**31), status=None)], [offer(1)])
     for status in [None, 0, 1, -1, 0x7fffffff]:
         add([person("Actor", status=status)], [offer(1)])
         add([person("Actor", rating=0, status=status)], [offer(1)])
@@ -153,6 +155,7 @@ def fixtures(root, base):
     }'''
     scripts = {
         "custom": source,
+        "signed-rank": source.replace("return 0 end", "assert(host.person_rating(0)==-2147483648);return 1 end"),
         "fresh": '''local count=0;return {
           choose_agent=function()count=count+1;return count-1 end,
           choose_mission=function(now,notified)count=count+1;host.assign(0);host.attempt(notified+count);return nil end,
