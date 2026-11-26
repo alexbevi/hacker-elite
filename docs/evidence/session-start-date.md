@@ -3108,6 +3108,39 @@ second save and reload. This comparison covers the computer state at the end
 of the two adapted openings. The [disabled-device probe](#comparing-callback-effects-through-the-first-save)
 covers device changes during a security sweep.
 
+###### Comparing saved computer records and board grants
+
+Linux x86 `Computer::Save` at `0x0810a340` and `Computer::Load` at
+`0x0810a570` serialize the RecordBank at `Computer+0x13c`.
+`RecordBank::Save` at `0x0811cf40` writes its ordered record list.
+Ghidra revision `1792877132011:0c9fe5fc:3`. The macOS 1.6.9 path
+uses the bank at `Computer+0x200`, with save and load routines at
+`0x1000eeb80` and `0x1000eebb0`.
+
+Two windowed macOS probes reopened copies of both adapted first saves
+and checked the record banks and the Uplink mission board's access codes
+again after a second save and reload. The standalone comparison paired
+banks by computer address and records by physical list position. It
+paired offers by board position and codes by address within each offer.
+Ephemeral keyed digests compared field and code values.
+
+| Opening seed | Computer banks | Records | Fields | Board offers | Codes | Temporary login and code pairs with a different suffix |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 395 | 482 | 1,775 | 29 | 6 | 1 |
+| 123456 | 396 | 485 | 1,784 | 26 | 9 | 5 |
+
+The six differing names belonged to security-3 temporary accounts on type-2
+computers. Each differed only in the order of the four letters after
+`temp`. Linux `Generate_TraceHacker` at `0x081343b0` passes the four
+draws to the formatter in reverse order at `0x08134529`. The macOS
+factory at `0x10010ec70` passes them in draw order at
+`0x10010ed4e..0x10010eda2`. Reversing the suffix on those six
+standalone pairs made all 3,559 fields and all 15 codes match, with
+each code still referring to its saved account. The shipped
+[investigation rule](access-log-tracing.md#investigation-admission)
+uses the pinned Linux ordering. The suffix conversion was applied only
+for comparing the two controlled opening captures.
+
 ###### Comparing saved NPC grants and mailbox locations
 
 Linux x86 `World::CreatePerson` at `0x08170be0` passes its location to

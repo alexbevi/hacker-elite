@@ -369,7 +369,9 @@ and [financial missions](evidence/financial-missions.md).
   including all 2,756 occupied records and 31 pairs whose copies differ.
   The [saved security comparison](evidence/session-start-date.md#comparing-saved-computer-security-and-hack-counters)
   verifies trace settings, access flags, hack counters and all 683 installed
-  devices on the same two saved worlds.
+  devices on the same two saved worlds. The [record and grant comparison](evidence/session-start-date.md#comparing-saved-computer-records-and-board-grants)
+  accounts for all 967 records and 15 board access codes across both
+  openings, including six temporary login suffixes that differ by build.
   The [NPC grant comparison](evidence/session-start-date.md#comparing-saved-npc-grants-and-mailbox-locations)
   checks the two saved actor cohorts, ordered Agent links and codes, and the
   pending assignment. New company mailboxes now save their initial remote host.
