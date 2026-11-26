@@ -1118,7 +1118,9 @@ A new tracked infection that leaves at least 20 hosts queues Act 5 scene 7
 after ten game seconds and sets `revelation-released` in the base campaign
 state. Each eligible append queues its own deadline. The observer checks
 the count regardless of faction and consumes no RNG. The release flag
-persists as soon as the outbreak update publishes.
+persists as soon as the outbreak update publishes. Later cleanup can
+lower the count below 20 while the issued deadlines stay pending.
+[Cleanup before victory](../evidence/ordinary-missions.md#cleanup-before-the-queued-grandtour-victory).
 
 Scene 7 sets the same flag and settles the first assigned objective 9
 using its saved award and contact. Each queued copy in the due batch can

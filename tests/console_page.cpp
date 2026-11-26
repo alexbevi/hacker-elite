@@ -1264,16 +1264,47 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     require(finalAssignment != launched.missions.end(), "The pending GrandTour assignment is missing");
     finalAssignment->contact = "internal@arc.net";
     finalAssignment->details.arguments.at("contact") = finalAssignment->contact;
+    const auto cleanup = deadline - 5;
+    launched.setCampaignProgramVersion("faith", 3.0f);
+    launched.worldSchedule->insertPlotScene(cleanup, {5, 5});
+    launched.worldSchedule->insertPlotScene(cleanup, {5, 5});
     game.save(storage, content);
-    auto saved = prepareSession(storage, content, launched.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+    const auto reader = fixture.shared->resources->reader();
+    auto saved = prepareSession(storage, content, launched.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(launched), "The queued victory changed on reopen");
     game.publish(saved, content);
+    auto &pendingVictory = *game.state();
+    {
+        Desktop restored(renderer, *fixture.shared, game, pendingVictory, now, Desktop::Entry::Restored);
+        restored.start(now);
+        restored.update(now + 100);
+        require(releaseCues(restored) == 0 && releaseTasks().empty(),
+                "Saved queue entries replayed a live release");
+    }
+
+    auto victoryEvents = pendingVictory.worldSchedule->events | std::views::filter(victoryEvent);
+    const std::vector<WorldEvent> queued(victoryEvents.begin(), victoryEvents.end());
+    auto targets = *pendingVictory.plotInfections;
+    SessionRandom random(pendingVictory.randomSeed);
+    for (int tick = 0; tick < 2; ++tick)
+        targets.erase(targets.begin() + random.draw(0, static_cast<std::int32_t>(targets.size() - 1)));
+    const auto beforeCleanup = pendingVictory;
+    pendingVictory.date = cleanup + 1;
+    pendingVictory.worldNextUpdate = cleanup;
+    auto faith = game.prepareWorldUpdate();
+    game.commitSecurity(faith);
+    require(targets.size() == 19 && pendingVictory.plotInfections == targets &&
+                pendingVictory.randomSeed == random.state() && pendingVictory.plotPhase == PlotScene{5, 5} &&
+                pendingVictory.missions == beforeCleanup.missions && pendingVictory.account == beforeCleanup.account &&
+                !pendingVictory.obituary && pendingVictory.campaignState.get(baseCampaignOwner, "revelation-released") == 1 &&
+                std::ranges::equal(pendingVictory.worldSchedule->events | std::views::filter(victoryEvent), queued),
+            "Cleanup below the release threshold changed the queued victory or award");
+
+    game.save(storage, content);
+    auto afterCleanup = prepareSession(storage, content, pendingVictory.profile, {}, {}, nullptr, reader);
+    require(afterCleanup.state()->sameWorld(pendingVictory), "The victory changed on reopen after cleanup");
+    game.publish(afterCleanup, content);
     auto &resumed = *game.state();
-    Desktop restored(renderer, *fixture.shared, game, resumed, now, Desktop::Entry::Restored);
-    restored.start(now);
-    restored.update(now + 100);
-    require(releaseCues(restored) == 0 && releaseTasks().empty(),
-            "Saved queue entries replayed a live release");
     resumed.date = deadline;
     resumed.worldNextUpdate = deadline - 1;
     auto equal = game.prepareWorldUpdate();
@@ -1293,7 +1324,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                 resumed.account.balance == before.account.balance + mission.payment &&
                 resumed.mail->uplinkScore == before.mail->uplinkScore + 20 &&
                 resumed.mail->neuromancerScore == before.mail->neuromancerScore + 20 &&
-                resumed.progress->completedObjectives.contains(9) &&
+                resumed.progress->completedObjectives.contains(9) && resumed.plotInfections == targets &&
                 std::ranges::find(resumed.missions, mission.id, &SessionMission::id) == resumed.missions.end(),
             "GrandTour lost its one-time award, saved victory or terminal report");
     const auto terminal = storage.load(resumed.profile, content);

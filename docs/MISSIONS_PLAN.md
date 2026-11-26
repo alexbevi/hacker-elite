@@ -839,6 +839,9 @@ verifies both release tasks, the one-time bank credit and the reopened
 closure report. The [timed transmission check](evidence/ordinary-missions.md#release-during-timed-transmission)
 verifies that the twentieth infection can queue victory during a computer sweep,
 even when the source shuts down and the saved count returns to 19.
+The [cleanup check](evidence/ordinary-missions.md#cleanup-before-the-queued-grandtour-victory)
+verifies that a pending Faith tick can lower the count to 19 before
+GrandTour settles, including across reopening.
 Each published deadline starts the
 [Revelation release task](content/tasks.md#revelation-release). The installed
 program also opens from Software and can reset the gateway after its wall-clock

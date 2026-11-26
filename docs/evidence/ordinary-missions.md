@@ -7437,6 +7437,30 @@ The standalone `seizure-ending-contract` checks payment, both scores,
 assignment removal, consumption of the three callbacks and the reopened
 terminal report. Its scene uses the repeatable settlement hosts.
 
+##### Cleanup before the queued GrandTour victory
+
+A windowed macOS 1.6.9 check issued GrandTour in a copied profile and staged
+20 infection registrations at version 2.5. The twentieth call to the native
+registration routine, `0x100125ed0`, queued scene 7 for ten seconds later.
+The probe scheduled scene 5 five seconds before the victory and set
+Faith to 3.0. It saved and reopened with both events pending.
+
+The scheduler waited at the cleanup deadline. One second later, scene 5
+at `0x1001221d0` used one draw to pick a host and disinfected it through
+`0x100125e00`. The tracked count fell to 19. The release flag, assignment
+and victory deadline survived another reload. At the victory deadline
+equality still held. One second later, scene 7 at `0x100122670` passed
+objective 9 to the award helper at `0x100122a20`. It paid 50,000 credits,
+removed the assignment and set the completion bit without drawing RNG or
+rechecking the infection count. The terminal save reopened the victory
+report and kept the ARC marker. Ghidra revision `1792887617858:aebc3458:3`.
+
+The standalone Console journey earns 21 infections, reopens two victory
+events and dispatches two cleanup ticks that leave 19 infected hosts.
+It checks both victory deadlines and insertion IDs across the cleanup and
+a second reopen, then verifies settlement of one issued assignment and
+the saved ending.
+
 #### Revelation release without a GrandTour assignment
 
 In Linux revision `1792877132011:57ded7a6:28`, `Infected` (`0x081451b0`)
