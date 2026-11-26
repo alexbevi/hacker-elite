@@ -85,13 +85,16 @@ struct Journey {
                 throw std::runtime_error("Fine failure opened a dialog: "+std::string(desktop->messages().text()));
         }
     }
-    void fast() {
+    void dismissPause() {
         if(front.desktop()->messages().visible()) {
             auto &box=front.desktop()->messages();box.update(now,false);
             require(front.session()->speed==0 && box.text()==shared.content->catalogs().lookup(shared.locale,
                     "org.hackerelite.base:hud.pause.body").message.text,"Unexpected dialog before fine resume");
             click("msgbox_close");
         }
+    }
+    void fast() {
+        dismissPause();
         click("hud_speed 3");
     }
     template<class F> void until(F done, const char *why, unsigned limit=1000) {
@@ -154,6 +157,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         throw std::runtime_error("Opening changed saved fine facts:"+paths);
     }
     require(files(home)==beforeOpening,"Fine opening rewrote its profile checkpoint");
+    t.dismissPause();
     t.click("okbutton 0 0 127.0.0.1");for(unsigned i=0;i<12;++i)t.frame();
     Json result;
     if(continuous) {
@@ -231,9 +235,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             }
         }
         const auto &after=*t.front.session();
-        require(after.account==before.account && after.financial==before.financial && after.randomSeed==before.randomSeed &&
-                after.uplinkRating==before.uplinkRating && after.neuromancerRating==before.neuromancerRating &&
-                after.creditRating==before.creditRating,"Fine failure changed money, receipt evidence, ratings or RNG");
+        require(after.account == before.account, "Fine failure changed the active account");
+        require(after.financial == before.financial, "Fine failure changed the financial world");
+        require(after.randomSeed == before.randomSeed, "Fine failure changed the RNG");
+        require(after.uplinkRating == before.uplinkRating && after.neuromancerRating == before.neuromancerRating &&
+                    after.creditRating == before.creditRating,
+                "Fine failure changed ratings");
         if(abandon) {
             require(after.messages.size()==before.messages.size()+1 && after.mail->uplinkScore==before.mail->uplinkScore &&
                     after.mail->neuromancerScore==before.mail->neuromancerScore && after.mail->pending==before.mail->pending,
@@ -289,7 +296,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             write(checkpointFile("warned"),result["warned"]);
             checkpoint(root/(prefix+"-warned-profiles"),*t.front.session(),content);
         }
-    } else result["warned"]=facts(*t.front.session(),content);
+    } else result["warned"]=opened;
     stage="terminal "+phase;t.fast();
     t.until([&]{return t.front.disavowed()!=nullptr;},"Earned fine did not enter Disavowed",10);
     require(!t.front.session() && !t.front.desktop() && !t.front.obituary(),"Fine terminal retained live gameplay");

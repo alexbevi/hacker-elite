@@ -266,6 +266,32 @@ MissionFailed is a different path. It first changes Player's Uplink score by
 AbandonClick (`0x0807c890`) uses MissionFailed, so it must not be substituted for the
 direct overdue path or suppressed because its score delta is zero.
 
+### Daily checks with assigned fines in macOS retail
+
+Windowed macOS 1.6.9 used the same executable as the
+[opening trace](session-start-date.md#comparing-breach-checks-deadlines-and-monthly-notices).
+The controlled replay loaded a copy of the seed-123456 first save, kept its
+undated onboarding assignment, and used the native fine generator
+`0x10010e480` and assignment routine `0x1000ce960`. The replay set the world
+clock and queued a type-4 notification at 17 March 2010 09:00:00 before the
+profile's existing events. It used the native scheduler `0x1001427f0`,
+type-4 handler `0x100143fe0` and Player due scan `0x1000d0a10`.
+
+| Scheduler update | Assigned fines | Result |
+| --- | --- | --- |
+| 17 March 09:00:00 | 1,000c due at 08:59:59, 2,000c at 09:00:00, and 3,000c at 09:00:01 | Notification stays queued. All assignments remain. |
+| 17 March 09:00:01 | Same three fines | Both adjacent overdue fines are removed. The 3,000c fine survives at exact due-date equality. The next check is 18 March 09:00:00. |
+| 18 March 09:00:01 | Run containing only the 3,000c fine, retained across the first check and reload | The fine is removed. The next check is 19 March 09:00:00. |
+
+The two expired fines queued warnings at 11:58:01 and seizures at 12:00:01
+in assignment order within each tied deadline. Each warning retained its
+matching seizure amount and terminal date. The single-fine run queued its
+pair at the same times on 18 March. The onboarding assignment, account
+balance, scores and inbox count held through both runs. Save and reload
+preserved the surviving assignments and queue before and after dispatch.
+The replay used staged dates to isolate the scheduler and stopped before
+legal execution. Only fines in the replay had assigned deadlines.
+
 ## Standalone fine storage
 
 A read-only follow-up at the same pinned identity/revision rechecked

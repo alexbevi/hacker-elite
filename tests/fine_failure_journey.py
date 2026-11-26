@@ -17,6 +17,17 @@ from tiff_probe import tiff
 def prepare(root, base):
     fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
+    # Live computer updates share the RNG with scheduled callbacks.
+    isolated = root / 'fine-no-offers'
+    manifest = json.loads((isolated / 'manifest.json').read_text())
+    activity = copy.deepcopy(model['behaviors']['world.computer-activity'])
+    activity['script'] = 'scripts/activity.lua'
+    manifest['requires'].append('computer-activity-v1')
+    manifest['behaviors']['activity'] = activity
+    manifest['replacements']['org.hackerelite.base:world.computer-activity'] = 'activity'
+    write_json(isolated / 'manifest.json', manifest)
+    (isolated / activity['script']).write_text('return {update=function() return nil end}\n')
+
     native = (base / 'scripts/fine_expiry.lua').read_text()
     for name, source in (
         ('fine-expiry-custom', native.replace('1440*60', '720*60')),

@@ -327,6 +327,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the account and inbox effects for all 30 native payers. The
   [unregistered Player replay](evidence/session-start-date.md#comparing-unregistered-player-deadlines-and-interest)
   matches the 30 assigned-deadline checks and the first interest callback.
+  The [assigned-fine replay](evidence/fines.md#daily-checks-with-assigned-fines-in-macos-retail)
+  verifies adjacent expiry, due-date equality and the next daily check across
+  a windowed retail reload.
   The [retail housekeeping replay](evidence/session-start-date.md#matched-retail-housekeeping-replay)
   matches the offer, news and paired log retention across all five passes.
   The [retail recent-hack replay](evidence/session-start-date.md#matched-retail-recent-hack-replay)
