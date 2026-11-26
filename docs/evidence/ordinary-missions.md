@@ -4267,6 +4267,27 @@ selected default/replacement lock effects, failed publication and fresh-process
 reopen. [Level-zero generation](#level-zero-lan-lock-layouts) uses the same
 node state and control path.
 
+##### Third authentication lock on the staged path
+
+The macOS Enable and Disable scripts at `0x100016cf0` and `0x100016f50`
+use the primary word at `+0x28`. Enable writes to `+0x30` for the
+third slot, corresponding to Linux `+0x2c`. Both leave the separate
+macOS word at `+0x2c` intact. Ghidra revisions
+`1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+A windowed macOS probe staged three distinct lock references on an
+existing authentication server. The debugger reopened the save, staged
+the existing wires, and invoked the scripts directly. Only the third
+lock was in the route. Enable set the first two primary flags and the
+third auxiliary flag. The third lock stayed accessible, LAN View opened,
+and both the active authentication node and staged route stayed in place.
+Disable cleared all three primary flags. The distinct secondary words
+and all slot references survived reload.
+
+`lan-locks-contract` checks the third-slot route on its own before the
+existing first-slot case. It exercises the standalone controls and
+reopens the saved flags.
+
 #### Generated LAN layout dispatch
 
 `WorldGenerator::GenerateLAN` `0x08155110` resolves the company and caps its
@@ -4552,8 +4573,9 @@ Standalone follows Linux and requires the player to pick up the strip again.
 tick changes the caption and enters the working phase. Subsequent ticks clamp
 CPU work to the requirement and scale the strip to 120 pixels. A disconnected
 player or invalid target during work retires the task. Completion clears
-the primary node field at `+0x24`, preserves the auxiliary field at `+0x28`,
-and calls `LanMonitor::SysAdminAwaken` `0x08119480`. The wake applies to a
+the primary node field at `+0x24`, leaves the other two words at
+`+0x28` and `+0x2c` intact, and calls
+`LanMonitor::SysAdminAwaken` `0x08119480`. The wake applies to a
 dormant administrator and uses the same normal draw and time conversion as
 [sensitive-node entry](#lan-administrator-pursuit). The next visible tick
 clears the work and returns the tool to idle.

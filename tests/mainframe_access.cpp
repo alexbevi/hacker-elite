@@ -3163,6 +3163,25 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(!lock(26).enabled, "Disable missed its third assigned slot");
     t.click("hud_lanview");
     t.click("lan_back");
+    t.click("lansystem 26");
+    require(std::ranges::equal(game.lanPath(), std::array{3u, 7u, 26u}),
+            "Could not stage a path through only the third lock");
+    t.click("hud_lanview");
+    t.click("lan_enable_locks");
+    require(lock(26) == LanLock{false, true} && game.currentLanNode()->id == 25 &&
+                std::ranges::equal(game.lanPath(), std::array{3u, 7u, 26u}) &&
+                t.desktop.messages().visible() && t.button("lan_title")->bounds.w > 0,
+            "The third slot did not reopen LAN View while preserving its route and primary lock flag");
+    t.click("msgbox_close");
+    t.click("lan_back");
+    t.click("hud_lanview");
+    t.click("lan_disable_locks");
+    require(!lock(24).enabled && lock(26) == LanLock{false, true},
+            "Disable changed the third slot's auxiliary flag");
+    t.click("msgbox_close");
+
+    t.click("hud_lanview");
+    t.click("lan_back");
     t.click("lansystem 24");
     require(game.lanPath().back() == 24, "Open lock did not admit staging");
     t.click("hud_lanview");

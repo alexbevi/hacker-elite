@@ -86,6 +86,9 @@ and [financial missions](evidence/financial-missions.md).
   A saved bridge with both slots on one lock keeps the second write and
   still resets a path through that lock.
   [Shared bridge lock check](evidence/ordinary-missions.md#bridge-slots-sharing-a-lock)
+  [Third-slot authentication lock check](evidence/ordinary-missions.md#third-authentication-lock-on-the-staged-path)
+  verifies that Enable reopens LAN View when only that lock is on the path
+  and preserves its traversable state.
   The [radio branch comparison](evidence/session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
   traces all remaining endpoint differences in those saves to level-one
   choices 3 and 4, including nested occurrences. The [kind-7 creation and load audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)

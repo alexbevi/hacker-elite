@@ -1322,14 +1322,16 @@ is `enabled` or `auxiliary`. The default enable action sets the primary
 state for the first two slots and the auxiliary state for the third. Disable
 clears the primary state in all assigned slots. Only the primary state gates
 traversal. The default result reports whether the enable command addresses
-an assigned lock in the staged path. Desktop presents the result and opens
-LAN View when the path is affected. The checked command publishes the lock
+an assigned lock in the staged path, including the third slot. Desktop opens
+LAN View when the third slot is the only match and its lock remains traversable.
+The checked command publishes the lock
 facts together and rejects a stale path or grant.
 
 Body 71 stores the [node and lock facts](sessions.md#saves-and-compatibility).
 The [native evidence](../evidence/ordinary-missions.md#lan-authentication-and-lock-controls)
 covers the ordered requirements, open and closed paths, and the three slot
-writes. [Generated level-zero choices 1, 2 and 4](world.md#selected-lan-creation)
+writes. [Third-slot path check](../evidence/ordinary-missions.md#third-authentication-lock-on-the-staged-path).
+[Generated level-zero choices 1, 2 and 4](world.md#selected-lan-creation)
 use the same authentication and lock contracts.
 
 ### LAN isolation bridge
