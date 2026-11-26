@@ -3823,6 +3823,44 @@ with the same ordered node kinds and displacement had different anchor
 pairs. The outer midpoint rule covers the shared boundary links. The
 interior comparison needs the layout's own attachment choices.
 
+###### LAN viewport scaling and overlap
+
+Linux `LanInterface::CreateLayout` (`0x080756e0`) places node
+controls at their saved coordinates and sets the map offset from the
+active node and viewport center. `PositionLayout` (`0x08075470`)
+adds that shared offset to each node's saved coordinates.
+`ScrollClick` (`0x08075bc0`) changes one offset by 100 units and
+repositions the controls. `LanBackgroundDraw` (`0x08076ee0`) uses
+the same offsets when placing wire anchors. These functions use
+translation for map movement and leave the saved positions and links
+intact. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+The two opening saves and their corresponding standalone replays show
+how much the view's projection adds to the saved geometry differences.
+The comparison projects each set of 84 LANs into the standalone view.
+It uses the standalone 85 × 27 control rectangles and counts coverage
+in their draw order with all nodes visible. The common-scale fit keeps
+positions in the current 303 × 211 origin range. The unscaled projection
+keeps the saved displacements. The link angles use node centers, so
+this comparison measures the position transform independently of
+individual wire anchors.
+
+| Saved layouts | Projection | Link angles changed by more than 15° | Covered control centers | Completely covered controls | LANs extending past the current view |
+| --- | --- | ---: | ---: | ---: | ---: |
+| macOS retail | Current fit by axis | 182 | 115 | 1 | 0 |
+| macOS retail | Common-scale fit | 0 | 187 | 6 | 0 |
+| macOS retail | Unscaled | 0 | 10 | 0 | 84 |
+| Standalone | Current fit by axis | 274 | 136 | 0 | 0 |
+| Standalone | Common-scale fit | 0 | 218 | 0 | 0 |
+| Standalone | Unscaled | 0 | 0 | 0 | 84 |
+
+Each set contains 1,023 nodes and 966 links. A common-scale fit removes
+the large angle changes but covers more button centers. Unscaled
+placement reduces overlap and needs panning on all 84 layouts in each
+set. The unscaled coverage counts compare rectangles on the full map
+before clipping to a viewport. These are measurements from saved
+coordinates. The runtime view, generation and traversal are unchanged.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,
