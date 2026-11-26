@@ -3117,6 +3117,42 @@ two saved world states. The RNG cursors and ordered schedules matched
 the earlier replays.
 [Actor-world owner](../content/npc.md#selected-actor-preparation)
 
+###### Comparing saved company histories and officers
+
+Linux x86 `Company::Save` at `0x08102960` and `Company::Load` at
+`0x08102ad0` retain the director and administrator names independently
+of the company type, size, growth, alignment and monthly quotes. Ghidra
+revision `1792877132011:0c9fe5fc:3`. The macOS company serializer at
+`0x1000d3850` stores the same fields. The Uplink company uses its
+wrapper at `0x1000d5110`.
+
+A windowed macOS 1.6.9 probe read both first saves and verified that
+all 127 company records in each capture survived a second save and
+reload. The standalone replay matched every company by name, with
+equal type, size, growth, alignment, quote month and all twelve
+quotes. It used the existing opening adapters and the bundled Linux
+officer order.
+
+| Opening seed | Companies | Directors differing under Linux preorder | Administrators differing under Linux preorder |
+| ---: | ---: | ---: | ---: |
+| 7 | 127 | 117 | 118 |
+| 123456 | 127 | 120 | 118 |
+
+The Linux initializer `0x0815abb0` reads company-tree preorder through
+`0x080b2430`. Its person selector `0x08156ed0` uses the person index
+in preorder. In macOS the calls at `0x10012e186` and `0x10012ec36`
+convert the company and person trees through `0x100070b00` and
+`0x10013b190`. Both converters visit the left subtree, node and
+right subtree in order. The initializer still draws the director before
+the administrator.
+
+A private replay used that macOS name order for both lists in the
+ordinary officer initializer. All 254 saved company records then
+matched, including the two officer fields. The replays reached the
+same first-save cursors and changed only the two officer fields.
+The [bundled officer rule](password-administration.md#selected-administrator-preparation)
+uses the Linux traversal.
+
 ###### Comparing callback effects through the first save
 
 Two windowed macOS 1.6.9 captures used the same controlled opening dates,

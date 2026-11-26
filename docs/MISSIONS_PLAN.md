@@ -361,6 +361,9 @@ and [financial missions](evidence/financial-missions.md).
   The [NPC grant comparison](evidence/session-start-date.md#comparing-saved-npc-grants-and-mailbox-locations)
   checks the two saved actor cohorts, ordered Agent links and codes, and the
   pending assignment. New company mailboxes now save their initial remote host.
+  The [saved company comparison](evidence/session-start-date.md#comparing-saved-company-histories-and-officers)
+  verifies 254 company histories and both officer fields after replaying
+  the macOS company and person traversal order.
   A separate check from the reopened seed-123456
   save verifies disabled-device recovery on a type-2 company computer and a
   type-8 bank. The [repeated breach check](evidence/session-start-date.md#confirmed-breaches-with-a-repeated-investigation-target)
