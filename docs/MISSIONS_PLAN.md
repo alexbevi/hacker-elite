@@ -380,6 +380,9 @@ and [financial missions](evidence/financial-missions.md).
   both recorded openings. The [saved row comparison](evidence/session-start-date.md#comparing-the-saved-board-and-news-rows)
   verifies all 55 retained offers and the metadata of the 31 retained news
   entries after correcting the second data field on deletion reports.
+  The [saved objectives and Contact comparison](evidence/session-start-date.md#comparing-saved-offer-objectives-and-contact-terms)
+  verifies all five objective fields, employer and contact, payment ceiling
+  and answer availability across the same 55 offers.
   The [saved computer log comparison](evidence/session-start-date.md#comparing-complete-computer-log-records-at-first-save)
   verifies both arrays on all 791 computers across the two openings,
   including all 2,756 occupied records and 31 pairs whose copies differ.

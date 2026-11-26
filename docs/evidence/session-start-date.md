@@ -3570,6 +3570,33 @@ matched by kind, deadline, dispatch date, pass, draw span and collection
 counts. Existing saves retain their original field. News headlines,
 article bodies and mission briefings were outside the field comparison.
 
+###### Comparing saved offer objectives and Contact terms
+
+Linux `CompanyUplink::Save` at `0x08103540` stores the available offers in
+list order through `Mission::Save` at `0x081044b0`. The mission serializer
+writes five objective strings before the date. It writes the payment
+ceiling and advance status after the optional deadline. The three Contact
+answer strings follow the public and assigned details in the order money,
+security, target. `ContactScreenInterface::AskQuestion` at `0x08094380`
+resolves these fields through `Mission::GetWhySoMuchMoney` at `0x08104180`,
+`Mission::GetHowSecure` at `0x08104190` and `Mission::GetWhoIsTheTarget` at
+`0x081041a0`. Ghidra revision `1792877132011:0c9fe5fc:3`.
+
+An offline comparison found one complete serialized list per macOS save
+whose count, order and recorded terms matched the reopened retail board.
+Across the 55 matched offers, all five objective fields agreed with the
+checksummed standalone replays. The comparison used typed bank and account
+references, the captured financial mode and receiver, and the bulk theft
+delivery location, file count, size and category. It also checked the
+deletion category, both required record fragments and the trace targets.
+
+Both saves matched every employer name, contact address, payment ceiling
+and grant count. All offers had absent deadlines. The 41 money answers,
+41 target answers and 16 security answers matched by presence. This check
+covers the saved inputs to Contact. It leaves wording and negotiation
+outcomes outside the comparison.
+[Contact contract](../content/mission-contact.md#contact-fact-preparation)
+
 ###### Confirmed breaches with a repeated investigation target
 
 The Ghidra Linux x86 recheck at revision `1792877132011:0c9fe5fc:3`
