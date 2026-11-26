@@ -6341,6 +6341,22 @@ reopening. The received outcome uses the existing checked mail publication.
 Both log restoration and suspicion clearing flag their results for publication.
 Relay restoration commits even when the claim produces retry mail.
 
+##### Jury evidence from a dial-up source
+
+The Linux x86 claim at `0x0814ed30` resolves the source string through
+`World::GetVLocation` and `VLocation::GetComputer`. It passes the owning
+computer's log bank and address to `LogBank::TraceLog` at `0x0811bd70`,
+with the bank's address as destination and skill 10. The trace follows each
+later relay through the same location lookup. The macOS claim at
+`0x1001241e0` uses the same source lookup before `0x1000eacc0`. Ghidra
+revisions `1792877132011:0c9fe5fc:3` and `1792887617858:aebc3458:3`.
+
+The campaign startup fixture stages a generated modem address in the bank's
+log. The route marker is in the modem's owning computer. The queued reply
+recovers that marker, clears the first qualifying bank entry and its
+original, and pays the assignment. Reopening retains the evidence and the
+single bulletin deadline. The bank log keeps the dialled source string.
+
 #### macOS Jury issue and settlement
 
 Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`

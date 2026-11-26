@@ -1148,10 +1148,12 @@ then resolves their personal computer and the saved bank. An older save with
 only the target ID uses that ID. Missing facts produce the compatibility
 notice. The rule reads visible physical slots in the
 bank computer's log, in order. For each type-2 connection with nonzero
-suspicion it traces the source at skill 10 using the entry's date. The first
-trace that reaches the person's home clears suspicion in that bank slot and
-its original. The other slots retain their suspicion. Relay recoveries from
-the selected trace rule persist even if the claim is unsuccessful.
+suspicion it traces the source at skill 10 using the entry's date. A dial-up
+source starts the trace in the modem's owning computer and keeps the source
+string in the bank log. The first trace that reaches the person's home clears
+suspicion in that bank slot and its original. The other slots retain their
+suspicion. Relay recoveries from the selected trace rule persist even if
+the claim is unsuccessful.
 
 Without a matching trace, a type-2 arrest story with both the raw person name
 and bank address also qualifies and leaves the bank flags alone. The rule

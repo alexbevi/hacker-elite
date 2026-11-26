@@ -48,6 +48,9 @@ and [financial missions](evidence/financial-missions.md).
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)
   retain both briefings and deadlines and use the latest selection for
   the first settlement.
+  The [Jury dial-up check](evidence/ordinary-missions.md#jury-evidence-from-a-dial-up-source)
+  follows a queued claim through the modem's owning log bank and verifies
+  the recovered evidence and award after reopen.
   [Paired ShinyHammer assignments](evidence/ordinary-missions.md#paired-shinyhammer-assignments)
   retain both deposits and warning deadlines through the first award.
   [Repeated inquiry mail](evidence/ordinary-missions.md#repeated-inquiry-loss)

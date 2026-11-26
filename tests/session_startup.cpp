@@ -2131,11 +2131,11 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     const auto suspicious = [&](std::string source, std::int32_t type = 2) {
         return AccessLog{incident, std::move(source), "Unrelated account", type, 9, {}};
     };
-    const auto route = [&](SessionState &state, std::int32_t type) {
+    const auto route = [&](SessionState &state, std::string_view address, std::int32_t type) {
         const auto original = AccessLog{incident, home, "Route", type, 0, {bank, {}, {}}};
         auto marker = original;
         marker.type = -1;
-        site(state, relayAddress).logs = AccessLogBank::restore({{marker, original}});
+        site(state, address).logs = AccessLogBank::restore({{marker, original}});
     };
     const SessionDraft claim{mission.contact, "Bank evidence", formatSessionText(content, "en", mission.description), {}};
     const auto retry = [&](SessionState &candidate, std::string_view subject) {
@@ -2163,7 +2163,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     auto wrong = world;
     site(wrong, bank).logs.emplace();
     logs(wrong, bank).append(suspicious(relayAddress));
-    route(wrong, 4);
+    route(wrong, relayAddress, 4);
     require(retry(wrong, "org.hackerelite.base:plot.jury.wrong-person") &&
                 logs(wrong, relayAddress).entries().front().visible->type == 4 &&
                 logs(wrong, bank).entries().front().visible->suspicious == 9,
@@ -2195,11 +2195,20 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     auto competing = world;
     require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
             "A jury claim ran before the resolved Darwin claim in the same reply");
+
+    const auto dialUp = std::ranges::find_if(world.hosts, [&](const auto &host) {
+        if (!host.lanDialUp || host.lanDialUp->computer == bank || host.lanDialUp->computer == home) return false;
+        const auto *computer = world.computerAt(host.address);
+        return computer && computer->logs.has_value();
+    });
+    require(dialUp != world.hosts.end(), "The jury fixture lacks a dial-up relay");
+    const auto dialledAddress = dialUp->address;
+    const auto physicalRelay = dialUp->lanDialUp->computer;
     site(world, bank).logs.emplace();
     logs(world, bank).append(suspicious(home, 1));
-    logs(world, bank).append(suspicious(relayAddress));
-    logs(world, bank).append(suspicious(relayAddress));
-    route(world, 5);
+    logs(world, bank).append(suspicious(dialledAddress));
+    logs(world, bank).append(suspicious(dialledAddress));
+    route(world, physicalRelay, 5);
     world.setCampaignProgramVersion("faith", 0.5f);
     world.uplinkRating = 6;
     world.mail->uplinkScore = 85;
@@ -2238,8 +2247,9 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
                 world.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 && world.campaignProgramVersion("faith") == 0.2f &&
                 std::ranges::none_of(world.missions, [&](const auto &row) { return row.id == mission.id; }) &&
                 std::ranges::none_of(world.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
-                bankLogs[0].visible->suspicious == 9 && bankLogs[1].visible->suspicious == 0 && bankLogs[1].original->suspicious == 0 &&
-                bankLogs[2].visible->suspicious == 9 && logs(world, relayAddress).entries().front().visible->type == 5 &&
+                bankLogs[0].visible->suspicious == 9 && bankLogs[1].visible->source == dialledAddress &&
+                bankLogs[1].visible->suspicious == 0 && bankLogs[1].original->suspicious == 0 &&
+                bankLogs[2].visible->suspicious == 9 && logs(world, physicalRelay).entries().front().visible->type == 5 &&
                 world.worldSchedule->pendingPlots == before.worldSchedule->pendingPlots,
             "The jury settlement changed its first match, recovery, reward or parallel deadline");
     game.save(storage, content);
