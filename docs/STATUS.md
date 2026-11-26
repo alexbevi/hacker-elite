@@ -38,7 +38,8 @@ and [test-selection policy](TESTING.md).
   · [Security page evidence](evidence/criminal-authentication.md#remote-security-settings).
 - Follow the [mission plan](MISSIONS_PLAN.md) for incomplete mission families.
   The [saved LAN graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
-  found generated routes that change guarded radio access.
+  tracks remaining layout differences. Choice-4 radio transmitters are
+  now reachable before the terminal lock opens.
   The [tracing plan](TRACING_PLAN.md) maps implemented diagnostics and acceptance.
   [Mounted LAN startup](content/world.md#mounted-lan-definitions) creates the
   company and supported authored network after the initial offer attempts and

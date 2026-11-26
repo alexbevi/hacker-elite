@@ -2763,7 +2763,11 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         openView();
         node(3);
         require(game.lanPath().back() == 2, "Terminal lock admitted an unauthorized extension");
-        t.click("lan_title");
+        enter({1});
+        require(network().find(3)->lock->enabled && t.button("lan_radio_test")->bounds.w > 0,
+                "The transmitter needed the terminal lock opened");
+        back(2);
+        enter({2});
         disableGeneratedLanLock(t, 3);
         const auto note = std::ranges::find_if(network().nodes, [](const LanNode &node) {
             return node.terminalRadios.size() == 1 && node.terminalRadios.front() == 8;
@@ -2773,7 +2777,7 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         const auto terminal = note->id;
         enter({3, 4, terminal});
         const auto frequency = frequencyNote(terminal, 8);
-        back(3);
+        back(2);
         enter({1});
         transmit(8, frequency);
     } else {

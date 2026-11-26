@@ -508,7 +508,7 @@ local function lan_computer(company)
             auth_gate(auth, lock)
             link(input, auth)
             link(auth, lock)
-            link(lock, transmitter)
+            link(auth, transmitter)
             link(lock, hub)
             for _, terminal in ipairs(terminals) do link(hub, terminal) end
             link(lock, terminals[2])

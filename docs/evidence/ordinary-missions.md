@@ -4594,20 +4594,27 @@ selects a terminal in construction order. Eight link thresholds follow.
 Checked in revisions `1792877132011:57ded7a6:28` and
 `1792887617858:2b0e7620:3`.
 
-`world.lan` uses those draws with its own wired routes and map positions.
+In Linux choice 4, the link creation in `0x081289c0` gives the
+transmitter a wired path from the entrance side of the lock. The
+[macOS saved graphs](session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
+give it the same access. The three clue candidates remain behind the lock.
+
+`world.lan` uses the same draws with standalone routes and map positions.
 In choice 3 the clue is available before the lock that guards the
-transmitter. In choice 4 the lock guards both the transmitter and the
-three clue candidates. Only the selected terminal gets a frequency note.
-The shared router, main-server and rotation steps follow. The constructors
-use the checked radio hosts and existing body 75 fields. The
-[opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
+transmitter. In choice 4 the transmitter branches from the authentication
+node on the entrance side. The clue terminals stay behind the lock, and
+only the chosen one gets a frequency note. The shared router, main-server
+and rotation steps follow. Both choices use the existing body 75 fields.
+The [opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
 checks both radio sections nested inside a level-two LAN.
 
 `lan-factory-contract` checks both layouts, all four rotations, all three
 possible clue terminals, constructor RNG and fresh-process load.
-`lan-generated-entry-contract` starts with the wired layout discovered,
-opens the locks with scoped password and cypher access, reads the terminal
-clues and follows the wireless paths to the main-server gate.
+`lan-generated-entry-contract` starts with the wired layout discovered.
+The choice-4 journey enters the transmitter while the terminal lock
+remains active. Both journeys open their locks with scoped password and
+cypher access, read the terminal clues and follow the wireless paths to
+the main-server gate.
 
 #### Default level-two layouts
 

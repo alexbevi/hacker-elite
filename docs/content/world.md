@@ -1085,8 +1085,10 @@ and retains the node and final link thresholds, private file-bank details,
 background logs and administrator record. Body 69 covers the modem and dial-up
 relationships. Bodies 70 through 74 cover terminal, authentication and lock,
 isolation bridge, subnet and terminal dial-up note facts. Body 75 adds radio
-nodes, receiver frequencies and terminal references. Body 76 adds the main
-server's guard references. Body 77 saves a terminal's ordered list of
+nodes, receiver frequencies and terminal references. In level-one choice 4,
+the transmitter is reachable from the entrance side once the wired path is
+discovered. The selected clue terminal requires opening the lock. Body 76
+adds the main server's guard references. Body 77 saves a terminal's ordered list of
 two or three receivers. The native mappings cover
 [choice 0 and the shared merge order](../evidence/ordinary-missions.md#four-terminal-lan-creation),
 [the authentication layouts](../evidence/ordinary-missions.md#level-zero-lan-lock-layouts),

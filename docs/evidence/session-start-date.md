@@ -3200,6 +3200,9 @@ kinds, visibility and scan parameters matched. Valid subnets, mapped
 guard slots and the 215 locks' enabled states matched. All 966 link
 visibility and probe values matched in slot order.
 
+Before the choice-4 transmitter branch change, the comparison found
+these differences.
+
 | Opening seed | LANs | Nodes | Links | Nodes with different coordinates | Link slots with different endpoints | LANs with different adjacency |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 7 | 42 | 518 | 488 | 382 | 54 | 12 |
@@ -3220,6 +3223,14 @@ and router-to-main-server distances. This measures the effect of
 saved adjacency under static guard conditions. The
 [LAN journeys](ordinary-missions.md#lan-radio-traversal) cover live
 traversal and radio timing separately.
+
+Moving the choice-4 transmitter branch to the entrance side in the
+standalone layout restored the retail reachable node sets under those
+same conditions. Replaying both openings moved one endpoint on seven
+transmitter links per seed. After reload, all eleven earlier reach
+differences were gone. The link changes were the only differences from
+the earlier standalone saves. Coordinate, anchor and endpoint
+parity remains open.
 
 ###### Comparing callback effects through the first save
 
