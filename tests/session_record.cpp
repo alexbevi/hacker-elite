@@ -1524,11 +1524,15 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                     resetState.worldSchedule,
             "Body-19 reset kind or queue order did not round trip");
     auto oldReset = resetBody; oldReset["version"] = 18; legacyRatings(oldReset); stripCriminalStorage(oldReset); oldReset["state"].erase("initialized_world"); reject(oldReset);
-    auto duplicateReset = resetBody;
-    auto resetEvent = duplicateReset["state"]["world_schedule"]["events"][2];
-    resetEvent["sequence"] = 4; resetEvent["date"] = resetEvent["date"].get<std::uint32_t>() + 1;
-    duplicateReset["state"]["world_schedule"]["events"].push_back(resetEvent);
-    duplicateReset["state"]["world_schedule"]["next_sequence"] = 5; reject(duplicateReset);
+    const auto secondReset = *resetState.loanInterestNext + 8 * 86400 + 1;
+    resetState.worldSchedule->insert(WorldEventKind::SecurityReset, secondReset);
+    const auto pairedResets = encodeSessionRecord(resetState, content);
+    require(decodeSessionRecord(pairedResets, state.profile, content).worldSchedule == resetState.worldSchedule,
+            "Separate reset checks did not round trip");
+    auto duplicateReset = Json::parse(pairedResets.begin() + 8, pairedResets.end() - 4);
+    auto &events = duplicateReset["state"]["world_schedule"]["events"];
+    events[3]["sequence"] = events[2]["sequence"];
+    reject(duplicateReset);
     auto repeated = body;
     auto expiry = repeated["state"]["world_schedule"]["events"][1]; expiry["sequence"] = 3;
     repeated["state"]["world_schedule"]["next_sequence"] = 4;

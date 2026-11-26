@@ -250,7 +250,10 @@ and [financial missions](evidence/financial-missions.md).
   checks a decline followed by a published offer in one saved batch and
   verifies both successors.
   The [security replay](evidence/session-start-date.md#security-checks-around-registration)
-  matches all nine sweeps and their successor deadlines. The [continuous standalone comparison](evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
+  matches all nine sweeps and their successor deadlines. The
+  [paired reset replay](evidence/session-start-date.md#paired-security-checks-across-reload)
+  verifies that the second sweep checks the restored state and keeps its
+  own successor across reload. The [continuous standalone comparison](evidence/session-start-date.md#continuous-standalone-opening-through-first-save)
   checks two portable seeds and both scheduler modes through first-save
   reopen. The menu cadence matches macOS for both seeds. The first
   requested bounds diverge at placement when using each generator's own

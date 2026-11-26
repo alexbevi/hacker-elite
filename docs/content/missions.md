@@ -1536,7 +1536,8 @@ ordinary slots. [Campaign scenes](sessions.md#campaign-scene-queue) count toward
 this limit while retained without a provider. The recent-hack check
 requires known canonical computers. The membership fee requires known actor
 and financial domains and mail. Growth requires known company stock histories.
-A complete queue has at least one interest event and at most one reset event.
+A complete queue has at least one interest event. Separate reset events retain
+their own dates and insertion sequences.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
 

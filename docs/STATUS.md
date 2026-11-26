@@ -165,8 +165,9 @@ and [test-selection policy](TESTING.md).
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.
   Fixed services, company factories and all three record databases retry vacant
-  wordlist slots. The scheduled security
-  reset uses the same retries for rotated passwords. Computer investigations and
+  wordlist slots. Scheduled security resets use the same retries for rotated
+  passwords and keep separate deadlines through [paired dispatch and reload](evidence/session-start-date.md#paired-security-checks-across-reload).
+  Computer investigations and
   ALL theft delivery use them for temporary credentials. Financial generation
   uses them for bank administration and individual accounts. InterNIC and Player-bank
   challenges draw during fixed construction, before ordinary companies.

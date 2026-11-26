@@ -3835,6 +3835,29 @@ The standalone runs published and reopened both first saves at the same
 draw cursors as the source-bank comparison. Both again matched all
 2,432 reopened file-access sources by computer, bank and slot.
 
+###### Paired security checks across reload
+
+Ghidra Linux revision `1792877132011:0c9fe5fc:3` at `0x0816cd70`
+and macOS revision `1792887617858:aebc3458:3` at `0x100143de0`
+show each type-3 callback sweeping the current computer index and
+scheduling its own successor 480 minutes after its stored date.
+
+The windowed macOS 1.6.9 replay postponed the original queue by 90 native
+days, disabled one device on a running type-2 computer and scheduled two
+checks at 17 March 2010 09:00:00. It ran with equal dates and with the
+second date one second later. Neither check ran at equality. The first
+sweep restored the device, changed the target's administrator password
+and used 28 draws across the computer index. The second used zero draws.
+The tied batch left the same device flags and password as the staggered
+batch under the same seed. Saving between staggered dispatches preserved
+the completed reset, its successor and the pending second check. Both
+17:00 successors survived a final reopen, keeping the original gap.
+
+The standalone `security-reset-schedule-contract` covers both gaps,
+including dispatch equality, one restoration, the RNG cursor and both
+saved successor identities. It uses a synthetic computer and the Linux
+word-selection rule.
+
 ###### Comparing the saved board and news rows
 
 The windowed macOS 1.6.9 probe opened copies of both first saves from

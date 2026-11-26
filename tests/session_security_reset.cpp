@@ -1070,6 +1070,64 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Late rollover used the saved date for the counter branch");
 }
 
+void checkPairedResets(const ContentSet &content, const fs::path &root, const Json &expectedReset) {
+    constexpr auto kind = WorldEventKind::SecurityReset;
+    constexpr std::uint32_t period = 28800;
+    for (const auto gap : {0u, 1u}) {
+        Fixture fixture(content, root / (gap ? "staggered-resets" : "tied-resets"), root, {.disabled = true});
+        auto &session = fixture.session;
+        auto &initial = *session.state();
+        const auto due = initial.date + 100;
+        const auto before = computer(initial);
+        const auto seed = initial.randomSeed;
+        resetCalendar(initial, due);
+        initial.worldSchedule = prepareWorldSchedule(content, initial, false).worldSchedule;
+        initial.worldSchedule->insert(kind, due + gap);
+        auto queue = *initial.worldSchedule;
+
+        const SessionStorage storage(fixture.home);
+        const auto reopen = [&] {
+            fixture.save();
+            auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader(root));
+            require(opening.state()->sameWorld(*session.state()), "Paired reset state changed across reload");
+            session.publish(opening, content);
+        };
+        const auto advance = [&](std::uint32_t now) -> const SessionState & {
+            auto &state = *session.state();
+            state.date = now;
+            state.worldNextUpdate = now - 1;
+            auto change = session.prepareWorldUpdate();
+            session.commitSecurity(change);
+            return *session.state();
+        };
+        const auto checkReset = [&](const SessionState &state) {
+            const auto &target = computer(state);
+            require(state.worldSchedule == queue &&
+                        state.randomSeed == expectedReset.at("seed").get<std::uint32_t>() &&
+                        target.records.find(1)->fields.at("Password") == expectedReset.at("password").get<std::string>() &&
+                        std::ranges::all_of(target.security.systems, &SecuritySystemState::enabled),
+                    "Paired resets lost a successor or rotated the restored target twice");
+        };
+
+        reopen();
+        const auto &equal = advance(due);
+        require(equal.worldSchedule == queue && computer(equal) == before && equal.randomSeed == seed,
+                "Paired resets ran at equality");
+        if (gap) {
+            queue.events.erase(queue.events.begin());
+            queue.insert(kind, due + period);
+            checkReset(advance(due + 1));
+            reopen();
+            queue.events.erase(queue.events.begin());
+        } else {
+            queue.events.erase(queue.events.begin(), queue.events.begin() + 2);
+            queue.insert(kind, due + period);
+        }
+        queue.insert(kind, due + gap + period);
+        checkReset(advance(due + gap + 1));
+        reopen();
+    }
+}
 void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
     Json expected;std::ifstream(root/"schedule-expected.json")>>expected;
@@ -1183,7 +1241,8 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});
         require(f.record()==original,"Failed sweep/cadence/later recipient published partial bank/RNG/queue state");
     }
-    std::cout<<"Initial/missing/known phases, strict gate/order, repeated default/custom resets, bounded jumps and rollback passed\n";
+    checkPairedResets(content, root, expected.at("default")[0]);
+    std::cout<<"Initial/missing/known phases, strict gate/order, repeated and paired resets, bounded jumps and rollback passed\n";
 }
 void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);

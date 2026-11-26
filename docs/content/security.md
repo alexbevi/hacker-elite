@@ -1249,11 +1249,10 @@ now presents captured lost-login outcomes through the same checked transaction.
 
 ### Scheduled security resets
 
-WorldSchedule admits one `security-reset` event. Body 19 adds this tag to the
-existing kind/date/sequence shape, without another deadline, callback, heap or
-provider-state field. Body 18 rejects it. Bodies 1..18 decode structurally without
-rules or writes, leaving a missing reset phase unprepared. loan_interest_next
-still derives only from the canonical interest event when the queue is known.
+WorldSchedule retains each pending `security-reset` event with its own date
+and insertion sequence. Body 19 adds this tag to the existing queue shape.
+Body 18 rejects it. Bodies 1..18 decode structurally without rules or writes,
+leaving a missing reset phase unprepared.
 
 prepareWorldSchedule calls selected world.security-reset next_deadline only when
 this kind is absent. New worlds pass initial=true. Supported initial order is
@@ -1264,11 +1263,11 @@ plus 480 minutes. Known dates, including overdue ones, survive provider changes.
 An absent kind is unprepared, not a persistent request to suppress scheduling.
 
 World admission processes mail before the strictly due event prefix in saved
-order. A reset sees preceding callbacks' candidate facts/RNG, stages a selected
-sweep and inserts its successor with next_deadline(event.date,false). Cadence
-uses the prior event date, including the existing fast-clock head alias. Stable
-equal-date insertion and the two-pass bound remain; large jumps leave overdue
-successors queued for later admission.
+order. Each reset sees the current candidate facts and RNG, including changes
+from earlier sweeps in the same batch. It inserts its own successor with
+`next_deadline(event.date, false)`. Cadence uses the event's saved date, including
+a fast-clock shift at the head. Equal deadlines follow insertion order. The
+two-pass bound leaves overdue successors queued for later admission.
 
 Bank/flag/description/authentication, trace/RNG, recipient results and the complete
 queue publish together for connected and disconnected updates. Trace processing
