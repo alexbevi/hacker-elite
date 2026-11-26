@@ -440,7 +440,10 @@ providers still support spread. A scene that asks one of those providers to
 choose a target rejects the update.
 
 The default draws once from mask 2 and once from mask 6 before attempting
-either target. Scenes use the same selector for individual draws.
+either target. Later timed shutdowns in the same sweep select from the current
+candidate, including earlier stops. Scenes use the same selector for
+individual draws.
+[Paired shutdown evidence](../evidence/ordinary-missions.md#two-timed-shutdowns-in-one-computer-sweep)
 The selector follows the computer-name index, keeps duplicate name
 weighting and excludes Government, offline and untargetable computers.
 An empty pool uses the ordered company draw and Internal Services factory.

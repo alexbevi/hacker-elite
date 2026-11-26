@@ -4335,6 +4335,76 @@ void verifyTimedTransmissionRelease(const ContentSet &content, const Resources::
     }
 }
 
+void verifyTwoTimedShutdowns(const ContentSet &content, const Resources::Reader &reader,
+                             const SessionState &firstSave) {
+    auto fixture = firstSave;
+    isolateComputerActivity(fixture);
+    auto &computers = fixture.companyWorld->computers;
+    const auto order = namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
+    std::vector<std::string> eligible;
+    for (const auto index : order) {
+        const auto &computer = computers[index];
+        const auto *host = fixture.findHost(computer.address);
+        if (computer.security.type == 2 && computer.running && computer.revelationVersion == 0.0f &&
+            computer.company != "Government" && computer.logs && host && host->files &&
+            std::ranges::any_of(host->files->entries(), [](const auto &entry) { return entry.has_value(); }) &&
+            std::ranges::count(computers, computer.name, &SessionComputer::name) == 1) {
+            eligible.push_back(computer.address);
+            if (eligible.size() == 3) break;
+        }
+    }
+    require(eligible.size() == 3, "Two-shutdown fixture needs three ordered type-2 computers");
+    const auto &first = eligible[0], &second = eligible[1], &destination = eligible[2];
+    for (auto &host : fixture.hosts) host.targetable = std::ranges::find(eligible, host.address) != eligible.end();
+    for (auto &computer : computers) {
+        computer.running = std::ranges::find(eligible, computer.address) != eligible.end();
+        if (computer.address != first && computer.address != second) continue;
+        computer.revelationVersion = computer.address == first ? 1.25f : 1.5f;
+        computer.revelationDate = fixture.date - 180;
+        computer.logs->append({fixture.date, "127.0.0.1", "fixture", 1, 0, {}});
+    }
+    fixture.plotInfections = std::vector{first, second};
+    fixture.plotInfectionAttempts = 0;
+    fixture.randomSeed = 25;
+    const auto storage = saveCampaignBranch(content, std::move(fixture), "two-timed-shutdowns");
+    auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    auto &world = *game.state();
+    const auto queue = world.worldSchedule;
+    const auto originalFirst = *world.findComputer(first);
+    const auto originalSecond = *world.findComputer(second);
+    auto equality = game.prepareLiveWorldUpdate();
+    game.commitSecurity(equality);
+    require(*world.findComputer(first) == originalFirst && *world.findComputer(second) == originalSecond &&
+                world.plotInfections == std::vector{first, second} && world.plotInfectionAttempts == 0 &&
+                world.findComputer(destination)->revelationVersion == 0.0f && world.worldSchedule == queue,
+            "Either timed shutdown ran at equality");
+
+    ++world.date;
+    world.worldNextUpdate = world.date - 1;
+    // This seed misses the clean slot with pool size three and selects it with size two.
+    world.randomSeed = 25;
+    auto sweep = game.prepareLiveWorldUpdate();
+    require(world.findComputer(first)->running && world.findComputer(second)->running,
+            "Preparing timed shutdowns changed the live computer bank");
+    game.commitSecurity(sweep);
+    for (const auto &address : {first, second}) {
+        const auto *computer = world.findComputer(address);
+        require(!computer->running && computer->logs->entries().empty() &&
+                    world.findHost(address)->files->formatted(),
+                "An expired source kept its running flag or unformatted banks");
+    }
+    const auto *receiver = world.findComputer(destination);
+    require(receiver->running && receiver->revelationVersion == 1.5f && receiver->revelationDate == world.date &&
+                world.plotInfections == std::vector{destination} && world.plotInfectionAttempts == 1 &&
+                world.randomSeed == 1038858396u && world.worldSchedule == queue,
+            "The second shutdown did not exclude the stopped source or changed the ambient draw order");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(world), "The two timed shutdowns changed on reload");
+}
+
 void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader, FileId issuedProgram) {
     for (const auto scene : {PlotScene{2, 3}, PlotScene{3, 1}, PlotScene{3, 2}}) {
@@ -6468,6 +6538,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Campaign) {
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
+            verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());

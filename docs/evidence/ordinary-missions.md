@@ -7520,6 +7520,37 @@ another reopen. Ghidra revision `1792887617858:aebc3458:3`.
 computer sweep and save path using a generated standalone world. The
 retail debugger invoked the computer update directly.
 
+#### Two timed shutdowns in one computer sweep
+
+In macOS Ghidra revision `1792887617858:aebc3458:3`, the computer tree
+sweep at `0x10000b9a0` calls each object's update with an array captured
+at entry. The timed branch of `Computer::Update` at `0x1000dadf0`
+selects both targets before stopping the source and clearing its banks.
+The selector at `0x10013a140` builds a fresh eligible pool for each draw
+and tests the current running flag. Linux x86 has the same order in
+`UpdateBTree` (`0x08058860`), `Computer::Update` (`0x08109de0`) and
+`GetRandomComputer` (`0x0815a0d0`), revision `1792877132011:0c9fe5fc:3`.
+
+A windowed macOS 1.6.9 replay staged two tracked sources and one clean
+receiver in computer visit order. All three were eligible for both
+target masks. Other computers were held offline during the two sweeps
+and restored to their earlier running flags before the final save.
+
+At 180 seconds both sources stayed running and only the ordinary
+activity gates drew. At 181 seconds, seed 202 chose already positive
+targets from pools of three for the first source. The second source
+drew from pools of two after the first stopped. It reached the clean
+receiver once. Four selection draws and four ordinary activity gates
+ran in total. Both stop states, empty file banks, the receiver's dated
+1.5 version and the single attempt increment survived reopening. The
+pending event list stayed in order.
+
+The standalone `campaign-startup-contract` stages the same boundary
+with portable seed 25. Its second source reaches the clean receiver
+only if the first source is already excluded. It checks the exact RNG
+state, formatted files, cleared logs, one tracked target, the pending
+queue and the saved result through the live world command.
+
 <a id="local-faith-task"></a>
 In pinned Linux revision `1792877132011:57ded7a6:28`, the `Faith` arm of
 `TaskManager::RunSoftware` `0x080dbd50` assigns vtable `0x081a2608`, saves the

@@ -500,7 +500,10 @@ and [financial missions](evidence/financial-missions.md).
   resolves every callback target in the four trees of both reopened
   first saves. Only the computer pass consumes RNG on those idle
   worlds. The matched standalone replay verifies its file and log
-  effects. Active-world callback comparisons remain open.
+  effects. The [paired shutdown check](evidence/ordinary-missions.md#two-timed-shutdowns-in-one-computer-sweep)
+  verifies that the second computer's target selection excludes the
+  first after it stops in the same pass. Other active-world callback
+  comparisons remain open.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
   The [synthetic startup checks](evidence/session-start-date.md#checks-and-limits)
