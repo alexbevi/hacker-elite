@@ -874,6 +874,21 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         const auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
         t.click("lanscan_title" + suffix);
+        if (partial && !restore) {
+            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
+                    "The scan performed work before the first CPU tick");
+            auto disconnect = f.session.prepareConnection({"127.0.0.1"}, false, *f.shared->content);
+            f.session.commitConnection(disconnect);
+            t.frame();
+            require(!f.session.state()->connected && progress() && progress()->completed > 0 &&
+                        visibility(7) == 2 && visibility(20) == 0 && visibility(31) == 0,
+                    "The first scan tick did not apply work to the captured LAN after disconnect");
+            t.frame();
+            require(!progress() && visibility(7) == 2 && visibility(20) == 0,
+                    "The next scan tick did not retire work while keeping the first discovery");
+            f.session.save(*f.shared->sessions, *f.shared->content);
+            continue;
+        }
         if (name == "lan-scan-error") {
             bool failure = false;
             for (unsigned i = 0; i < 8 && !failure; ++i) {
@@ -897,18 +912,15 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
         t.click("hud_lanview");
         require(t.button(custom ? "lansystem 31" : "lansystem 7")->caption == "Hub" &&
                 t.button("lansystem 20")->bounds.w == 0, "LAN View did not reflect the live discovery");
-        if (!partial || restore) {
-            for (unsigned i = 0; i < 70 && progress() && progress()->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
-            require(progress() && progress()->phase == LanDiscoveryPhase::Finished && visibility(20) == (custom ? 0 : 2) &&
-                    visibility(31) == (custom ? 2 : 1) && visibility(17) == 0 && visibility(49) == 0,
-                    "Finished scan did not preserve visibility tiers and version eligibility");
-            require(t.button("lanscan_progress" + suffix)->caption == "Finished", "Missing scan completion caption");
-            if (name == "lan-scan-default") desktopCapture(renderer, t, root / "lan-scan-entry-finished.bmp");
-            t.click("lanscan_close" + suffix); t.frame();
-            require(!progress(), "Closing a finished scan left its task registered");
-        }
+        for (unsigned i = 0; i < 70 && progress() && progress()->phase != LanDiscoveryPhase::Finished; ++i) t.frame();
+        require(progress() && progress()->phase == LanDiscoveryPhase::Finished && visibility(20) == (custom ? 0 : 2) &&
+                visibility(31) == (custom ? 2 : 1) && visibility(17) == 0 && visibility(49) == 0,
+                "Finished scan did not preserve visibility tiers and version eligibility");
+        require(t.button("lanscan_progress" + suffix)->caption == "Finished", "Missing scan completion caption");
+        if (name == "lan-scan-default") desktopCapture(renderer, t, root / "lan-scan-entry-finished.bmp");
+        t.click("lanscan_close" + suffix); t.frame();
+        require(!progress(), "Closing a finished scan left its task registered");
         t.home();
-        require(!progress(), "Disconnect retained an in-flight scan");
         if (!restore) f.session.save(*f.shared->sessions, *f.shared->content);
     }
     std::cout << "Selected LAN scans, incremental discovery, failure rollback and saved continuation passed\n";

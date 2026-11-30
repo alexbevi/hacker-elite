@@ -327,13 +327,15 @@ award schedules the [status and news follow-up](sessions.md#campaign-agent-statu
 ## LAN Scan
 
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
-category. Go binds to the current connected LAN and starts a new work counter.
-The CPU scheduler advances visible scans. A changed connection retires active
-work, including a redial between the modem and router on one LAN. A finished
-task stays available and Go can start work on the newly connected LAN. Close
-removes the task. If an unidentified node lacks scan parameters, Go reports
-that the LAN cannot be scanned. Already identified nodes supply their visibility
-without needing scan parameters.
+category. Go captures the dialed location and starts a new work counter.
+The CPU scheduler advances visible scans against that location's LAN.
+Runtime v487 keeps the first work tick on the captured LAN even if the
+player has since disconnected or dialed elsewhere. Once the counter is
+positive, a different endpoint retires the scan. A modem and its router
+count as separate endpoints. A finished task stays available and Go can
+start work on the newly connected LAN. Close removes the task.
+If an unidentified node lacks scan parameters, Go reports that the LAN
+cannot be scanned. Identified nodes need only their saved visibility.
 
 The selected `org.hackerelite.base:tasks.lan-scan` behavior requires `lan-scan-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports `required() -> integer`
@@ -347,7 +349,7 @@ nodes in sparse-ID order using zero-based invocation indices. The fields are
 rejects its read. `reveal(index, visibility)` stages one nondecreasing observation
 per unidentified node with captured scan parameters. It accepts levels 1 and 2.
 The external entry is already identified for the scan. The C++ owner validates the
-current connection and prepares the caption before publishing the discoveries.
+captured LAN and prepares the caption before publishing the discoveries.
 The graph reads committed visibility. Closing or reopening the game clears work
 counters and retains node discoveries through the save format.
 

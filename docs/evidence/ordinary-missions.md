@@ -3378,10 +3378,21 @@ other staged node hidden. A separate scan completed at the modem.
 Changing the endpoint back to the router retained its finished strip
 and discoveries. The debugger invoked the native CPU callbacks.
 
-`lan-generated-entry-contract` verifies both transitions through the
-standalone dial and disconnect controls. A completed scan can start
-again after redial. Standalone ties work to the connection from Go,
-including the interval before the first CPU tick.
+`LanScan::GoClick` (`0x080cb800`) copies the dialed address to the task.
+Before the world-location comparison, `LanScan::Tick` checks whether the
+work counter is positive. At zero it resolves the copied address and can
+publish the first discoveries after disconnect. The next tick tests the
+address once work is positive. Rechecked at Linux Ghidra revision
+`1792877132011:0c9fe5fc:3`. The macOS tick checks the same counter before
+comparing the addresses in revision `1792887617858:aebc3458:3`.
+
+`lan-scan-task-contract` disconnects between Go and the first CPU tick.
+The first tick discovers the early node on the captured LAN. The next
+retires the scan before later discoveries. Reopening retains the visibility
+change and clears the transient task. `lan-generated-entry-contract`
+checks retirement after work starts on a different dialed address and
+verifies that a finished task can start a new scan after redial. The
+zero-work boundary comparison uses static native evidence.
 
 #### LAN Probe discovery
 

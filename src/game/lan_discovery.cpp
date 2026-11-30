@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string>
 #include <utility>
 
 namespace HackerElite {
@@ -89,18 +90,20 @@ private:
                _session._revision == _revision && _session._state && _session._state->bootComplete &&
                !_session._state->obituary && registry->record(_handle);
     }
-    LanTopology *topology() const {
+    LanTopology *topologyAt(std::string_view location) const {
         auto &world = *_session._state;
-        if (!_session.lanEntryNode() || !world.companyWorld) return nullptr;
+        if (!world.companyWorld) return nullptr;
         auto &computers = world.companyWorld->computers;
-        const auto at = std::ranges::find(computers, world.computerAddressAt(world.route.back()), &SessionComputer::address);
+        const auto at = std::ranges::find(computers, world.computerAddressAt(location), &SessionComputer::address);
         if (at == computers.end() || !at->lanTopology) return nullptr;
         return &*at->lanTopology;
     }
+    LanTopology *topology() const {
+        return _session.lanEntryNode() ? topologyAt(_session._state->route.back()) : nullptr;
+    }
     bool canScan(const LanTopology &lan) const {
-        const auto entry = _session.lanEntryNode()->id;
-        return std::ranges::all_of(lan.nodes, [entry](const LanNode &node) {
-            return node.id == entry || node.visibility == 2 || node.scan.has_value();
+        return std::ranges::all_of(lan.nodes, [](const LanNode &node) {
+            return node.visibility == 2 || node.scan.has_value();
         });
     }
     std::optional<std::uint32_t> currentProbeNode() const {
@@ -143,7 +146,7 @@ private:
     }
     unsigned advance(LanTopology &candidate, LanDiscoveryState &next, std::int32_t units,
                      std::optional<std::uint32_t> currentNode) const {
-        const auto entry = _session.lanEntryNode()->id;
+        const auto entry = _probe ? std::optional{_session.lanEntryNode()->id} : std::nullopt;
         const auto &nodes = candidate.nodes;
         auto result = std::vector<std::optional<std::uint32_t>>(nodes.size());
         auto linkResult = std::vector<std::optional<std::uint32_t>>(_probe ? candidate.links.size() : 0);
@@ -298,7 +301,13 @@ private:
         if (!current()) return;
         const auto view = _view.lock();
         if (!view || !view->active()) return;
-        if (!start && (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access) {
+        const bool scan = !_probe && !_spoof && !_force;
+        const auto &world = *_session._state;
+        // Scan reads its saved endpoint on the first tick, before it has any work.
+        const bool leftTarget = scan
+            ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
+            : (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access;
+        if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
         }
@@ -314,7 +323,8 @@ private:
             force(view, _state, units, access);
             return;
         }
-        auto *target = topology();
+        auto *target = scan && !start ? topologyAt(_scanEndpoint) : topology();
+        std::string scanEndpoint = start && target ? world.route.back() : std::string{};
         const auto currentNode = _probe ? currentProbeNode() : std::nullopt;
         const auto spoof = _session._lanSpoof;
         auto next = _state;
@@ -363,7 +373,7 @@ private:
                                                  {}, finalSystemWork);
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         if (before) {
-            target = topology();
+            target = scan ? topologyAt(_scanEndpoint) : topology();
             require(target && *target == *before &&
                     (!_probe || (currentProbeNode() == currentNode && _session._lanSpoof == spoof)));
         }
@@ -375,6 +385,7 @@ private:
                     target->links[i].visibility = after->links[i].visibility;
         }
         if (_spoof && next.phase == LanDiscoveryPhase::Finished) _session._lanSpoof = _node;
+        if (start) _scanEndpoint = std::move(scanEndpoint);
         _state = next;
         _access = access;
         presentation->publish();
@@ -386,6 +397,7 @@ private:
     std::shared_ptr<std::atomic_bool> _cancel = std::make_shared<std::atomic_bool>(false);
     std::uint64_t _revision;
     std::optional<std::uint64_t> _access;
+    std::string _scanEndpoint;
     float _version;
     std::string_view _behavior;
     std::uint32_t _node = 0;
