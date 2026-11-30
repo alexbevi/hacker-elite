@@ -1155,10 +1155,14 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     t.click(fieldBeforeHop->id());
     const auto hop = [&](unsigned id) {
         t.click("hud_lanview");
+        require(t.button("lan_title")->bounds.w > 0, "LAN hop could not open the map");
         t.click("lansystem " + std::to_string(id));
+        require(std::ranges::find(game.lanPath(), id) != game.lanPath().end(),
+                "LAN hop could not stage node " + std::to_string(id));
         t.click("lan_connect");
         t.click("lan_title");
-        require(game.currentLanNode()->id == id && !game.remoteIdentity(), "LAN hop lost its active node or kept old authority");
+        require(game.currentLanNode()->id == id, "LAN hop did not enter node " + std::to_string(id));
+        require(!game.remoteIdentity(), "LAN hop kept the old authority");
     };
     hop(18);
     fieldBeforeHop->caption = "wrong";
@@ -1242,21 +1246,30 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     require(field->caption == "usr:>" && row->caption == openingRow && files == before && game.state()->connected,
             "The retained Console accepted input or continued its pending deletion");
 
-    t.click("hud_lanview");
-    t.click("lansystem 7");
-    t.click("lan_connect");
+    const auto enterHub = [&] {
+        t.click("hud_lanview");
+        t.click("lansystem 7");
+        t.click("lan_connect");
+    };
+    enterHub();
     require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical &&
                 !t.desktop.buttons().contains(title), "Entering a hub did not retire the retained Console");
 
-    t.click("hud_lanview");
-    t.click("lansystem 15");
-    t.click("lan_connect");
-    t.click("lan_main_server_ok");
-    t.row(SecurityChallengeKind::Password);
-    t.button("passwordscreen_password")->caption = "lan-fixture-password";
-    t.frames(5);
-    t.voice();
-    t.click("highsecurity_proceed");
+    const auto authenticate = [&] {
+        t.click("hud_lanview");
+        t.click("lansystem 15");
+        t.click("lan_connect");
+        t.click("lan_main_server_ok");
+        t.row(SecurityChallengeKind::Password);
+        t.button("passwordscreen_password")->caption = "lan-fixture-password";
+        t.frames(5);
+        t.voice();
+        const auto analyserTask = game.tasks()->first("Voice_Analyser");
+        t.click("analyser_close " + std::to_string(analyserTask.instance));
+        game.state()->speed = 1;
+        t.click("highsecurity_proceed");
+    };
+    authenticate();
     t.frames(10);
     t.click(t.menu(1));
     const auto logRow = t.button("logscreen_log 0");
@@ -1265,6 +1278,20 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     verifyGuestLanMainMenu(t, 18);
     require(game.lanConnectionEpoch() == physical && !t.desktop.buttons().contains(logRow),
             "Closing retained Logs kept its rows or changed the connection");
+
+    enterHub();
+    authenticate();
+    const auto menuRow = t.button(t.menu(0));
+    const auto menuIcon = t.button("menuscreenimage 0 4 " + f.address);
+    require(game.permitsRemote(RemoteOperation::ListFiles) && menuRow->bounds.x < 140 && menuIcon->bounds.x < 100,
+            "The main-server menu did not start moving under an active grant");
+    hop(18);
+    t.frames(10);
+    require(t.desktop.buttons().contains(menuRow) && t.desktop.buttons().contains(menuIcon) &&
+                menuRow->bounds.x == 140 && menuIcon->bounds.x == 100 && t.whiteInk(menuRow->bounds) > 0,
+            "The retained menu did not finish drawing its registered row and icon");
+    require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
+                !game.permitsRemote(RemoteOperation::ListFiles), "The completed animation restored the revoked Files grant");
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {

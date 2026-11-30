@@ -4590,12 +4590,25 @@ Close paths at `0x100057c10` and `0x1000626d0`. Both use the dispatcher at
 `0x1000e8c80` writes Guest at security level 10, and Connect at `0x1000314b0`
 skips page dispatch when the new node has no entry. These checks are static.
 
+On Linux, `MenuScreenInterface::Create` (`0x080a4830`) registers a movement
+for each row and icon through `EclRegisterMovement` (`0x081788e0`).
+`EclUpdateAllAnimations` (`0x08178a20`) resolves those movements by widget
+name and applies them on the UI clock. It reads no remote security level.
+The no-entry branch of `LanInterface::ConnectClick` (`0x08076590`)
+leaves the registered widgets in place. The macOS menu Create at
+`0x100063c80` registers the same row and icon movements, and Connect
+at `0x1000314b0` preserves the widgets on the same branch.
+
 Standalone allows Close on retained Files and main-server Logs, then builds
 the original server's menu with disabled service rows and no authenticated
 principal. The LAN journeys check both returns, their unchanged node and
-connection, and Close on the dedicated log server. Already registered menu
+connection, and Close on the dedicated log server. A retained menu finishes
+moving its registered rows and icons after the hop. `lan-main-server-contract`
+enters a page-less node during that movement and checks the settled row,
+icon and rendered caption at Guest security. Already registered menu
 callbacks have a separate lifetime from new menu registration. Native menu
-selection (`0x080a5060`) dispatches the encoded page. Files targeting
+selection (`0x080a5060` on Linux and `0x100063bc0` on macOS) dispatches
+the encoded page for the physical computer. Linux Files targeting
 (`0x0809af70`) checks Firewall, Logs targeting (`0x080a4240`) checks Proxy,
 and Console updates (`0x08093100`) can run queued commands. The effect of
 those callbacks after the hop still needs a runtime comparison.

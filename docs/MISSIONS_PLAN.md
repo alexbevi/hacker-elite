@@ -186,9 +186,10 @@ and [financial missions](evidence/financial-missions.md).
   completes password and cypher checks at the owning page, then opens its
   lock dialog. Lock changes still require the active controller. The retained
   main server completes password and voice checks and opens its menu with
-  the selected permission thresholds. After a later hop revokes the grant,
-  Close on Files or Logs rebuilds the Guest menu with all three services
-  dimmed. The dedicated LAN log server has no return page. The [retained
+  the selected permission thresholds. The menu rows and icons finish their
+  entrance after a later hop revokes the grant. Close on Files or Logs
+  rebuilds the Guest menu with all three services dimmed. The dedicated LAN
+  log server has no return page. The [retained
   service callbacks](evidence/ordinary-missions.md#closing-retained-main-server-services)
   still need runtime comparison for menu selection, row targeting and
   queued Console commands.

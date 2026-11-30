@@ -213,11 +213,17 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                state->route == route && (!accessEpoch || session->remoteAccessEpoch() == *accessEpoch) &&
                (kind != RemoteComputerKind::LanMainServer || session->lanMainServerPage());
     }
+    bool presenting() const {
+        return started && !failed && registered() && current();
+    }
     bool live() const {
-        if (!started || failed || !registered() || !current()) return false;
+        if (!presenting()) return false;
         if (!access) return true;
         const auto *principal = session->remotePrincipal();
         return access->principal ? principal && *principal == *access->principal : !principal;
+    }
+    bool canUpdatePresentation() const {
+        return kind == RemoteComputerKind::LanMainServer ? presenting() : live();
     }
     bool active() const noexcept override { return input && !access && !welcome && live(); }
     std::unique_ptr<PasswordPresentationCommit> prepare(std::optional<std::string_view> name,
@@ -637,7 +643,7 @@ bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
 void RemoteComputerPage::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (!s.live()) return;
+    if (!s.canUpdatePresentation()) return;
     try {
         if (s.input) s.input->updateCaptions(now);
         if (s.caption && s.caption->active()) {
@@ -674,7 +680,7 @@ void RemoteComputerPage::update(std::uint32_t now) {
 }
 bool RemoteComputerPage::animating() const {
     const auto &s = *_state;
-    return s.live() && ((s.input && s.input->animating()) || (s.caption && s.caption->active()) ||
+    return s.canUpdatePresentation() && ((s.input && s.input->animating()) || (s.caption && s.caption->active()) ||
                         (!s.rows.empty() && s.now - s.startedAt < s.rows.size() * (1000 / s.rows.size())));
 }
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {

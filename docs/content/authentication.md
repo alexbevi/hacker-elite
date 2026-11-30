@@ -1222,6 +1222,8 @@ Open log-server, terminal and modem prompts stay usable on the same
 physical LAN. The [authentication server](#captured-lan-authentication-servers-and-locks)
 can still open and complete its checks. The [main server](#captured-lan-main-server)
 can complete its password and voice checks and grant scoped service access.
+If the hop takes place while the main-server menu is opening, its registered
+rows and icons finish sliding into place after the grant is revoked.
 A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
