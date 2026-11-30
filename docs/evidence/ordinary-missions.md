@@ -4610,8 +4610,42 @@ callbacks have a separate lifetime from new menu registration. Native menu
 selection (`0x080a5060` on Linux and `0x100063bc0` on macOS) dispatches
 the encoded page for the physical computer. Linux Files targeting
 (`0x0809af70`) checks Firewall, Logs targeting (`0x080a4240`) checks Proxy,
-and Console updates (`0x08093100`) can run queued commands. The effect of
-those callbacks after the hop still needs a runtime comparison.
+and Console updates (`0x08093100`) can run queued commands.
+
+###### Selecting a retained main-server menu row
+
+A windowed macOS 1.6.9 run reopened a private New Game save and dialled
+its generated LAN. The 1024 × 768 window used SDL creation flags `0x2`.
+The debug copy kept the retail `__TEXT,__text` section byte for byte.
+The test staged an adjacent node as kind 7 with entry −1. It set Valid
+at security level 1 and opened the physical LAN's main-server menu, page
+35, through `0x10006c720`. This setup isolates menu lifetime from the
+authentication challenge.
+
+For each row, native Connect (`0x1000314b0`) entered node 15 from router
+17 and restored Guest at security level 10. The test looked up the same
+row object after 12 app frames and invoked its registered callback
+(`0x100063bc0`). Files opened page 32, Logs opened 33 and Console opened
+34. Each kept node 15 and Guest/10. Recreating page 35 at the end
+registered three rows with null click callbacks. Revision
+`1792887617858:aebc3458:3`.
+
+The probe also opened Files as Valid before entering node 15. After the
+hop, the first row kept its callback (`0x100057da0`). With the Firewall
+inactive, invoking that row at Guest/10 appended one entry to each of
+the physical LAN's two log banks. Files stayed open.
+
+The same windowed setup opened Console while Valid and queued `exit`
+through its Post callback (`0x10004cb00`). Connect switched to node 15
+before the next app frame. The Console controller and its pending queue
+survived the hop. Subsequent frames ran the command and returned to the
+Guest menu with node 15 still active.
+
+Standalone still requires the original grant for those three menu
+actions and cancels pending Console work when it revokes the grant.
+The probes establish Files row access logging and queued `exit`. File
+Copier and Logs row targeting and a queued deletion still need runtime
+comparison.
 
 #### LAN modem dial-up
 

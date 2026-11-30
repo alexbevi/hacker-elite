@@ -171,8 +171,8 @@ and [financial missions](evidence/financial-missions.md).
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files, computer Logs, Console or LAN authentication view
-  visible after revoking its authority. Console cancels pending commands and
-  scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
+  visible after revoking its authority. Standalone currently cancels pending
+  Console commands. Scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
   keeps its tuner and completes a pending signal from the current staged path.
   A [retained bridge dialog](content/authentication.md#lan-isolation-bridge)
   keeps both controls visible and checks the active node before changing locks.
@@ -189,10 +189,12 @@ and [financial missions](evidence/financial-missions.md).
   the selected permission thresholds. The menu rows and icons finish their
   entrance after a later hop revokes the grant. Close on Files or Logs
   rebuilds the Guest menu with all three services dimmed. The dedicated LAN
-  log server has no return page. The [retained
-  service callbacks](evidence/ordinary-missions.md#closing-retained-main-server-services)
-  still need runtime comparison for menu selection, row targeting and
-  queued Console commands.
+  log server has no return page. The [windowed retail comparison](evidence/ordinary-missions.md#selecting-a-retained-main-server-menu-row)
+  verifies that older registered rows still open Files, Logs and Console
+  as Guest. A retained Files row writes paired access logs when the
+  Firewall is inactive. A queued Console `exit` survives the hop and opens
+  the Guest menu. Implement these behaviors and compare File Copier
+  targeting, Logs row targeting and a queued Console deletion after the hop.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish
