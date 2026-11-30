@@ -348,10 +348,13 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
 
     if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
     const bool newMailboxes = worldSource && !state->companyWorld;
+    bool publicRouteOpened = false;
     if (worldSource) {
         if (origin == SessionOrigin::Created) {
             const auto mode = registeredRank ? WorldOpeningMode::Warmup : WorldOpeningMode::DateOnly;
-            *state = prepareOpeningWorld(content, *state, *worldSource, mode, cancellation);
+            auto world = prepareOpeningWorld(content, *state, *worldSource, mode, cancellation);
+            *state = std::move(world.state);
+            publicRouteOpened = world.publicRouteOpened;
         } else {
             *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
             *state = preparePopulation(content, *state, *worldSource, cancellation);
@@ -423,6 +426,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         }
         if (selectedGateway)
             state->hosts.front().location = *selectedGateway;
+        if (publicRouteOpened && !state->unregisteredOpening())
+            AccessLogRule(content, cancellation).recordOpeningEvent(*state, AccessLogEvent::Disconnect);
     }
     state->validate(content);
     reserveWorldOwners(*state);

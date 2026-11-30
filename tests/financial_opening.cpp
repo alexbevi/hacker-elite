@@ -93,7 +93,7 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
     require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
             "Opening reserved a Player account or delivered registration before creating the bank");
-    auto before = prepareOpeningWorld(openingContent, seed.state, source, WorldOpeningMode::Warmup);
+    auto before = prepareOpeningWorld(openingContent, seed.state, source, WorldOpeningMode::Warmup).state;
     constexpr auto siteAddress = "284.345.42.283";
     const auto &world = *before.companyWorld;
     const auto companion = std::ranges::find(world.companies, "Protovision", &SessionCompany::name);
@@ -269,11 +269,22 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                 std::ranges::any_of(state.companyWorld->computers, [](const auto &computer) {
                     return computer.layout == ComputerLayout::FileServer;
                 }), "Opening did not finish warm-up with generated delivery servers");
+    const auto &publicServer = state.initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
+    const auto &logs = state.findComputer(publicServer)->logs->entries();
+    const AccessLog connect{GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds(), "127.0.0.1", "PLAYER", 2, 0};
+    const AccessLog disconnect{state.date, "127.0.0.1", "PLAYER", 3, 0};
+    require(!logs.empty() && logs.front() == AccessLogPair{connect, connect},
+            "The connected checkpoint did not record the opening connection");
+    require(logs.back() == AccessLogPair{disconnect, disconnect} &&
+                std::ranges::count(logs, AccessLogPair{disconnect, disconnect}) == 1 && !state.connected,
+            "Checkpoint boot did not record one paired public-server disconnect");
     GameSession game;
     game.publish(opening, content);
     const auto saved = storage.load(profile, content);
     require(saved && saved->state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
             "First save did not use the selected gateway location");
+    require(saved->state.findComputer(publicServer)->logs->entries() == logs,
+            "Reopening the first save changed the checkpoint boot logs");
 }
 std::size_t historyCount(const SessionState &state) {
     std::size_t count = 0;

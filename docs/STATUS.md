@@ -289,7 +289,9 @@ and [test-selection policy](TESTING.md).
   The bundled interactive opening advances its private world from the public
   server through registration and gateway connection. Registration uses the
   date and RNG of the last frame. Later sweeps can charge the registered Player's
-  loan before the first save. Full retail draw parity remains open.
+  loan before the first save. Boot records the paired public-server disconnect
+  whether the world was prepared in the menus or at the connected checkpoint.
+  Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
   grant the Internal Services and Test Machine links on the warmed candidate,

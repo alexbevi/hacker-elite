@@ -3154,15 +3154,20 @@ cursor. Reopening retained both copies. Ghidra macOS revision
 `1792887617858:2b0e7620:81`.
 
 The pinned Linux boot start, `ScriptLibrary::Script36` at
-`0x08060500`, calls `Connection::Disconnect` at `0x0811fff0` before
-resetting the route and entering boot. Ghidra Linux revision
-`1792877132011:57ded7a6:28`.
+`0x08060500`, calls `Connection::Disconnect` at `0x0811fff0` and
+`Connection::Reset` at `0x08120a40` before entering boot. Rechecked
+at Ghidra Linux revision `1792877132011:0c9fe5fc:3`.
 
 `SessionOpening::finishOpeningMenus` invokes the selected
 `world.access-logs` disconnect on the private localhost-to-public route.
 It keeps the session's live connection state local. Boot preparation
 publishes the candidate once and the first save retains it. The startup
-check compares the two copies, date, RNG, retry and reopen. The
+check compares the two copies, date, RNG, retry and reopen.
+When a connected checkpoint prepares the world at boot, the phased
+world builder tells `prepareLoadedSession` whether it opened the public
+route. The same selected writer closes that route after registration.
+`financial-opening-contract` checks the ordered connection and disconnect,
+both copies of each log, and the first save. The
 [terminal replay](#equal-computer-names-in-the-activity-sweep)
 accounts for the two ambient destination differences.
 

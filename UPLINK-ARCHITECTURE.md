@@ -91,6 +91,8 @@ map the ordinary dispatch table, running-computer activity and the person inbox.
 [Player registration and delivery](docs/evidence/session-start-date.md#registration-delivery)
 map the bank allocator, Player record order, welcome timestamp and test assignment
 to Script33.
+The [gateway boot handoff](docs/evidence/session-start-date.md#closing-the-opening-route-at-gateway-boot)
+maps the public-server disconnect to Script36 and records both opening paths.
 [Fixed-service order](docs/evidence/initialized-computers.md#ordering-resets-and-the-local-tool-path)
 maps the Player gateway and [Government's company birth](docs/evidence/initialized-computers.md#government-company-opening)
 to their opening phases.

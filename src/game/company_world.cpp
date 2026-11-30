@@ -1771,19 +1771,21 @@ bool supportsPhasedWorldOpening(const ContentSet &content) {
         supports(initializedComputersTarget, "fixed-world-opening-v1") && supports(companyWorldTarget, "fixed-world-opening-v1");
 }
 
-SessionState prepareOpeningWorld(const ContentSet &content, const SessionState &state,
-                                const CompanyWorldSource &source, WorldOpeningMode mode, ScriptCancellation cancellation) {
+PreparedOpeningWorld prepareOpeningWorld(const ContentSet &content, const SessionState &state,
+                                         const CompanyWorldSource &source, WorldOpeningMode mode,
+                                         ScriptCancellation cancellation) {
     const bool fresh = !state.companyWorld && !state.population && !state.socialSecurity && !state.criminal &&
                        !state.initializedWorld && !state.financial;
     if (fresh && supportsPhasedWorldOpening(content)) {
         std::optional<CompanyNamingPools> names;
         auto *openingNames = mode == WorldOpeningMode::Warmup ? &names : nullptr;
-        return prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation),
-                                     true, {}, PersonKind::Ordinary, {}, nullptr, openingNames).state;
+        auto opening = prepareGeneratedWorld(PopulationDomain::OpeningPeople, content, state, source, std::move(cancellation),
+                                             true, {}, PersonKind::Ordinary, {}, nullptr, openingNames);
+        return {std::move(opening.state), openingNames != nullptr};
     }
 
     auto companies = prepareCompanyWorld(content, state, source, cancellation);
-    return prepareGeneratedWorld(PopulationDomain::People, content, companies, source, std::move(cancellation), true).state;
+    return {prepareGeneratedWorld(PopulationDomain::People, content, companies, source, std::move(cancellation), true).state};
 }
 SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, ScriptCancellation cancellation) {
