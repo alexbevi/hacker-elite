@@ -1015,6 +1015,22 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
             require(progress() && progress()->phase == LanDiscoveryPhase::Finished, "Probe did not finish both work stages");
         };
         if (name == "lan-probe-default" && !restore) {
+            target(3, 70);
+            const auto beforePending = topology();
+            t.click("worldmap_connect");
+            require(!f.session.state()->connected, "The pending Probe fixture did not disconnect");
+            t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0 &&
+                    topology() == beforePending, "Disconnect retired a pending Probe before its startup tick");
+            t.frame();
+            require(!progress() && !t.desktop.buttons().get("lanprobe_border" + suffix) && topology() == beforePending,
+                    "A disconnected Probe consumed work after its startup tick");
+            t.click("disconnectedscreen_click 0 127.0.0.1");
+            t.wait(12);
+            t.connect(lanAddress);
+            task = launchLanTool(t, "LAN_Probe");
+            suffix = " " + std::to_string(task.instance);
+            t.click("hud_lanview");
             for (const auto phase : {LanDiscoveryPhase::Scanning, LanDiscoveryPhase::ScanningLinks}) {
                 target(3, 70);
                 t.frame();

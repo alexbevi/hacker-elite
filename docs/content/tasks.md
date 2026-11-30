@@ -365,14 +365,16 @@ toward zero. Results 0 and 1 reveal visibility 1 and 2 respectively. See the
 An installed `LAN_Probe` and `HUD_LANView` expose the probe in the LAN software
 category. Pick it up using its progress strip and select a visible LAN node.
 The progress strip moves underneath the target. Its first half is node
-identification and its second half is link discovery. The first work tick starts
-identification. An already identified target moves to the link stage on the
-first identification tick. The strip shows that tick's system work until the
-first link work tick. A changed connection retires active work even at zero
-progress in either stage. Reset in LAN View keeps the current connection and
-Probe work, and clears the spoof. In the link stage the next tick checks the
-new access state before revealing any wire. The next visible tick after
-completion resets the probe for reuse.
+identification and its second half is link discovery. The startup tick enters
+identification without advancing the bar. An already identified target moves
+to the link stage on the first identification tick. The strip shows that
+tick's system work until the first link work tick. Startup publishes the caption even
+after a disconnect. The connection check begins on the following tick and
+retires work on a changed connection even at zero progress in either stage.
+Reset in LAN View keeps the current connection and Probe work and clears the
+spoof. In the link stage the next tick checks the new access state before
+revealing any wire. The next visible tick after completion resets the probe
+for reuse.
 [Probe across a subnet reset](../evidence/ordinary-missions.md#probe-across-a-subnet-reset)
 
 A click on a visible node consumes the current tool selection even when the
@@ -435,10 +437,10 @@ fully reveals the link and exposes its hidden far end as unidentified.
 An installed `LAN_Spoof` and `HUD_LANView` expose the spoof tool in the LAN
 software category. Use the progress strip to pick up the tool, then select a
 visible node with known difficulty. The strip moves under the target in
-300 ms. The first work tick starts the operation. After success or failure,
-selecting another node moves the strip and preserves the result. Launch a
-fresh Spoof task for a new attempt. A change to the bound connection retires
-the task.
+300 ms. The first tick publishes the scanning caption before checking the
+connection or consuming work. After success or failure, selecting another node
+moves the strip and preserves the result. Launch a fresh Spoof task for a new
+attempt. A change to the bound connection retires the task on its next check.
 
 The selected `org.hackerelite.base:tasks.lan-spoof` requires `lan-spoof-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports
@@ -458,9 +460,10 @@ See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-s
 
 Install `LAN_Force` and `HUD_LANView`. Select the tool's progress strip, then
 choose a visible lock in LAN View. The strip moves to the node in 300 ms.
-The first eligible tick starts work. Closing the tool or losing its bound LAN
-connection cancels unfinished work. The next visible tick after completion
-resets the tool for reuse.
+The first tick publishes the scanning caption. Starting with the next tick,
+losing its bound LAN connection cancels unfinished work. Closing the tool
+cancels immediately. The next visible tick after completion resets the tool
+for reuse.
 
 The selected `org.hackerelite.base:tasks.lan-force` requires `lan-force-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports:

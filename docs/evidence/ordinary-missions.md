@@ -3496,6 +3496,17 @@ The standalone `lan-probe-task-contract` disconnects through the desktop in
 each zero-work stage, checks task and strip removal and compares the full LAN
 graph before reconnecting and launching a fresh probe.
 
+Disconnecting before the startup tick differs from either work stage.
+In Linux revision `1792877132011:0c9fe5fc:3`, `LanProbe::Tick`
+(`0x080c9910`), `LanForce::Tick` (`0x080c8250`) and
+`LanSpoof::Tick` (`0x080cc980`) all enter phase 1 from a stored target
+and publish their caption before reading the connection. The next
+work tick retires the task if disconnected, with no discovery or other
+target change. The Probe journey commits a disconnect before that startup
+tick and verifies both dispatches and the unchanged LAN. Standalone keeps
+the original connection epoch for work after startup so a new route
+cannot inherit the old target.
+
 ##### Probe across a subnet reset
 
 Linux `LanInterface::CancelClick` (`0x08076400`) calls

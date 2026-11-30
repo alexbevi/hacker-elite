@@ -267,26 +267,22 @@ private:
         const auto pursuit = _session._lanPursuit;
         const auto random = _session._state->randomSeed;
         LanPursuitStep wake{pursuit, random};
-        if (next.phase == LanDiscoveryPhase::Targeted) {
-            next.phase = LanDiscoveryPhase::Scanning;
-        } else {
-            const auto rule = _content.activate(_behavior, {}, _cancel);
-            const std::array<ScriptValue, 4> work{std::int64_t(next.required), std::int64_t(next.completed),
-                                                   std::int64_t(units), double(_version)};
-            const auto completed = std::get<std::int64_t>(rule->invoke("advance", work, _cancel));
-            require(completed >= next.completed && completed <= next.required && completed - next.completed <= units);
-            next.completed = static_cast<std::int32_t>(completed);
-            if (next.completed == next.required) {
-                const std::array<ScriptValue, 1> args{double(_version)};
-                const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
-                next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
-                if (succeeded && pursuit.phase == LanPursuitPhase::Dormant) {
-                    require(_session._taskDispatchClock && _session.currentLanNode());
-                    const auto now = (*_session._taskDispatchClock)();
-                    require(current() && _session.lanConnectionEpoch() == access && _session.currentLanNode());
-                    wake = advanceLanPursuit(_content, pursuit, now, _session.currentLanNode()->id, true,
-                                             _session.lanPath(), random, _cancel);
-                }
+        const auto rule = _content.activate(_behavior, {}, _cancel);
+        const std::array<ScriptValue, 4> work{std::int64_t(next.required), std::int64_t(next.completed),
+                                              std::int64_t(units), double(_version)};
+        const auto completed = std::get<std::int64_t>(rule->invoke("advance", work, _cancel));
+        require(completed >= next.completed && completed <= next.required && completed - next.completed <= units);
+        next.completed = static_cast<std::int32_t>(completed);
+        if (next.completed == next.required) {
+            const std::array<ScriptValue, 1> args{double(_version)};
+            const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
+            next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
+            if (succeeded && pursuit.phase == LanPursuitPhase::Dormant) {
+                require(_session._taskDispatchClock && _session.currentLanNode());
+                const auto now = (*_session._taskDispatchClock)();
+                require(current() && _session.lanConnectionEpoch() == access && _session.currentLanNode());
+                wake = advanceLanPursuit(_content, pursuit, now, _session.currentLanNode()->id, true,
+                                         _session.lanPath(), random, _cancel);
             }
         }
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, {});
@@ -308,11 +304,12 @@ private:
         const auto view = _view.lock();
         if (!view || !view->active()) return;
         const bool scan = !_probe && !_spoof && !_force;
+        const bool pending = _state.phase == LanDiscoveryPhase::Targeted;
         const auto &world = *_session._state;
-        // Scan reads its saved endpoint on the first tick, before it has any work.
+        // Startup publishes the caption before a targeted tool checks its connection.
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
-            : (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access;
+            : !pending && (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access;
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
@@ -325,7 +322,7 @@ private:
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto access = _session.lanConnectionEpoch();
-        if (_force) {
+        if (_force && !pending) {
             force(view, _state, units, access);
             return;
         }
@@ -344,7 +341,7 @@ private:
             next = (target ? canScan(*target) : knownNonLan(scanEndpoint))
                 ? LanDiscoveryState{LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0}
                 : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
-        } else if (_state.phase == LanDiscoveryPhase::Targeted) {
+        } else if (pending) {
             next.phase = LanDiscoveryPhase::Scanning;
         } else if (_spoof) {
             const auto *node = target ? target->find(_node) : nullptr;
@@ -403,7 +400,6 @@ private:
         if (start) _scanEndpoint = std::move(scanEndpoint);
         _scanCompleting = scanCompleting;
         _state = next;
-        _access = access;
         presentation->publish();
     }
     GameSession &_session;
