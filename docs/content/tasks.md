@@ -327,8 +327,10 @@ award schedules the [status and news follow-up](sessions.md#campaign-agent-statu
 ## LAN Scan
 
 An installed `LAN_Scan` and `HUD_LANView` open the scan through the LAN software
-category. Go captures the dialed location and starts a new work counter.
+category. Go captures the current location and starts a new work counter.
 The CPU scheduler advances visible scans against that location's LAN.
+At a known non-LAN endpoint, including the gateway, the first tick leaves the
+bar empty and the second publishes the finished caption.
 Runtime v487 keeps the first work tick on the captured LAN even if the
 player has since disconnected or dialed elsewhere. Once the counter is
 positive, a different endpoint retires the scan. A modem and its router

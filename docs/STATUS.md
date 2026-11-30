@@ -89,7 +89,8 @@ and [test-selection policy](TESTING.md).
   An authentication server's preview marks the lock in its first slot.
   An isolation bridge's preview labels its two lock slots. A restricted node's
   preview underlines its allowed subnets. [LAN Scan](content/tasks.md#lan-scan)
-  publishes saved node discoveries on captured topologies. [LAN Probe](content/tasks.md#lan-probe)
+  publishes saved node discoveries on captured topologies and finishes at the
+  gateway with an empty progress bar. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)

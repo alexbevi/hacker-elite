@@ -120,7 +120,9 @@ and [financial missions](evidence/financial-missions.md).
   verifies that changing the endpoint retires active scan work on the same
   physical LAN and keeps completed discoveries. The zero-work regression
   checks that the first CPU tick uses the captured LAN after disconnect,
-  then the scan retires on the next tick. The [Probe disconnect check](evidence/ordinary-missions.md#disconnect-before-probe-work)
+  then the scan retires on the next tick. A [scan at the gateway](evidence/ordinary-missions.md#lan-scan-discovery)
+  reaches the finished caption on its second visible tick without doing
+  discovery work. The [Probe disconnect check](evidence/ordinary-missions.md#disconnect-before-probe-work)
   verifies retirement before the first unit of work in either stage.
   The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
   verifies that clicking a visible LAN node clears the selected File Copier

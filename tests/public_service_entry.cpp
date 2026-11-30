@@ -881,10 +881,28 @@ void lanScanJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path
             require(f.session.tasks()->snapshot().empty(), "Restored scan retained a running task");
             if (!partial) continue;
         }
-        t.connect(lanAddress);
+        const bool scanAtGateway = name == "lan-scan-default" && !restore;
+        if (!scanAtGateway) t.connect(lanAddress);
         const auto task = launchLanTool(t, "LAN_Scan");
         const auto suffix = " " + std::to_string(task.instance);
         const auto progress = [&] { return f.session.lanDiscovery(task); };
+        if (scanAtGateway) {
+            t.click("lanscan_title" + suffix);
+            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
+                    "Go did not start a zero-work scan at the gateway");
+            t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,
+                    "The first gateway scan tick performed work or finished early");
+            t.frame();
+            require(progress() && progress()->phase == LanDiscoveryPhase::Finished && progress()->completed == 0,
+                    "The second gateway scan tick did not finish at zero work");
+            const auto bar = t.button("lanscan_progress" + suffix);
+            require(bar->caption == "Finished" && bar->bounds.w == 0,
+                    "The gateway scan did not display completion with an empty bar");
+            require(visibility(7) == 0 && visibility(20) == 0 && visibility(31) == 0,
+                    "Scanning the gateway revealed nodes in an unrelated LAN");
+            t.connect(lanAddress);
+        }
         t.click("lanscan_title" + suffix);
         if (partial && !restore) {
             require(progress() && progress()->phase == LanDiscoveryPhase::Scanning && progress()->completed == 0,

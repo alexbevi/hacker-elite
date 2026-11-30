@@ -101,6 +101,12 @@ private:
     LanTopology *topology() const {
         return _session.lanEntryNode() ? topologyAt(_session._state->route.back()) : nullptr;
     }
+    bool knownNonLan(std::string_view location) const {
+        const auto &world = *_session._state;
+        if (location == world.route.front()) return true;
+        const auto *computer = world.computerAt(location);
+        return computer && computer->security.type != 0x40;
+    }
     bool canScan(const LanTopology &lan) const {
         return std::ranges::all_of(lan.nodes, [](const LanNode &node) {
             return node.visibility == 2 || node.scan.has_value();
@@ -324,16 +330,20 @@ private:
             return;
         }
         auto *target = scan && !start ? topologyAt(_scanEndpoint) : topology();
-        std::string scanEndpoint = start && target ? world.route.back() : std::string{};
+        std::string scanEndpoint;
         const auto currentNode = _probe ? currentProbeNode() : std::nullopt;
         const auto spoof = _session._lanSpoof;
         auto next = _state;
+        bool scanCompleting = _scanCompleting;
         std::optional<LanDiscoveryState> finalSystemWork;
         std::optional<LanTopology> before, after;
         unsigned cues = 0;
         if (start) {
-            next = target && canScan(*target) ? LanDiscoveryState{LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0}
-                                             : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
+            scanEndpoint = world.connected ? world.route.back() : world.route.front();
+            scanCompleting = false;
+            next = (target ? canScan(*target) : knownNonLan(scanEndpoint))
+                ? LanDiscoveryState{LanDiscoveryPhase::Scanning, required(LanDiscoveryPhase::Scanning), 0}
+                : LanDiscoveryState{LanDiscoveryPhase::Unavailable, 0, 0};
         } else if (_state.phase == LanDiscoveryPhase::Targeted) {
             next.phase = LanDiscoveryPhase::Scanning;
         } else if (_spoof) {
@@ -346,8 +356,13 @@ private:
                 const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
                 next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
             }
-        } else if (!_probe && _state.completed == _state.required) {
+        } else if (scan && scanCompleting) {
+            next = {LanDiscoveryPhase::Finished, 0, 0};
+            scanCompleting = false;
+        } else if (scan && _state.completed == _state.required) {
             next.phase = LanDiscoveryPhase::Finished;
+        } else if (scan && !target && knownNonLan(_scanEndpoint)) {
+            scanCompleting = true;
         } else {
             require(target && (_probe ? target->find(_node) != nullptr : canScan(*target)));
             before = *target;
@@ -386,6 +401,7 @@ private:
         }
         if (_spoof && next.phase == LanDiscoveryPhase::Finished) _session._lanSpoof = _node;
         if (start) _scanEndpoint = std::move(scanEndpoint);
+        _scanCompleting = scanCompleting;
         _state = next;
         _access = access;
         presentation->publish();
@@ -404,6 +420,7 @@ private:
     bool _probe, _spoof, _force;
     TaskHandle _handle;
     LanDiscoveryState _state;
+    bool _scanCompleting = false;
     bool _busy = false;
 };
 

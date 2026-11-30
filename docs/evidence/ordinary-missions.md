@@ -3341,6 +3341,15 @@ target. Once progress is positive, a location change removes the task. The
 completion transition leaves the bar full and publishes the finished caption on
 the next work tick. `LanScan::CloseClick` `0x080cb7c0` removes the task.
 
+At Linux revision `1792877132011:0c9fe5fc:3`, phase 1 resolves the saved
+location to its computer and checks the virtual discriminator at vtable
+offset `0x1c`. A result other than 15 skips CPU work, the progress bar
+update, graph reads and discovery sound. That tick still sets phase 2.
+The next tick registers `Finished...` and clears the task counters. The
+native lookup asserts if the location or computer is absent. The
+standalone task keeps its unavailable result for unknown endpoints and
+LANs missing required facts.
+
 Both `LanCluster::AddLanSystem` `0x081264d0` and `LanComputer::AddLanSystem`
 `0x08118ae0` store `RandomNumber(1024)` at node offset `0x14` and the caller's
 difficulty at `0x18`. They set kind-1 routers to visibility 2. Tick visits nodes
@@ -3352,13 +3361,15 @@ raise visibility to 1 and 2. The increase is monotonic and each eligible
 node calls the discovery sound. The scan does not change link visibility.
 
 [Selected LAN Scan](../content/tasks.md#lan-scan) exposes captured scan facts and
-publishes validated visibility at CPU dispatch. It binds work to the current
-connection epoch and reports unavailable when needed facts are unknown. The
+publishes validated visibility at CPU dispatch. It binds work to the
+captured location and reports unavailable when needed facts are unknown. The
 progress window combines simultaneous discoveries into one sound command per
 dispatch. Body 66 retains known parameters and the updated topology. The focused
 journey covers default and replacement stages, UI visibility, error rollback and
-partial scan continuation through a fresh process. [LAN Probe](#lan-probe-discovery)
-owns targeted link discovery. Generated world population remains open.
+partial scan continuation through a fresh process. It also starts a scan at
+the gateway, checks zero work through both ticks, then reuses the task on a LAN.
+[LAN Probe](#lan-probe-discovery) owns targeted link discovery. Generated world
+population remains open.
 
 ##### Scan work across a modem redial
 
