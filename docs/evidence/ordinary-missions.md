@@ -4740,6 +4740,14 @@ shows the confirmation. The standalone [bridge rule and controller](../content/a
 use those lock writes and the path-dependent reset, including clearing the
 spoofed node. A dial-up reset preflights its modem password page.
 
+At Linux revision `1792877132011:0c9fe5fc:3`, `LanInterface::ConnectClick`
+(`0x08076590`) leaves the dialog registered when the destination's entry
+ID is −1. `Script82` and `Script83` check the active node's kind before
+reading lock slots, changing the path or showing confirmation. The bridge
+journey enters an unassigned File Server, checks the retained controls and
+activates both. The locks and staged path stay in place without a dialog.
+Returning to the bridge makes its commands work again.
+
 In `GenerateLAN_Level0Cluster` `0x0812a3b0`, choice 3 emits the hub (110, 100),
 first lock (190, 200), second lock (110, 280), bridge (197, 273) and terminal
 (10, 200) before rotation. Their scan difficulties are 1, 1, 2, 2 and 1.

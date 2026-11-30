@@ -137,11 +137,17 @@ struct Fixture {
             auto &target = *std::ranges::find(state.companyWorld->computers,address,&SessionComputer::address);
             if (mode == "lan-bridge-shared-lock") {
                 auto &lan = *target.lanTopology;
-                auto &slots = std::ranges::find(lan.nodes, LanNodeKind::IsolationBridge, &LanNode::kind)->isolationBridge->locks;
+                const auto bridge = std::ranges::find(lan.nodes, LanNodeKind::IsolationBridge, &LanNode::kind);
+                auto &slots = bridge->isolationBridge->locks;
                 slots[1] = slots[0];
                 lan.find(*slots[0])->lock->auxiliary = true;
                 for (auto &node : lan.nodes) node.visibility = 2;
                 for (auto &link : lan.links) link.visibility = 3;
+                const auto bridgeId = bridge->id;
+                const auto pageLess = lan.nodes.back().id + 1;
+                const auto x = std::ranges::max_element(lan.nodes, {}, &LanNode::x)->x + 130;
+                lan.nodes.push_back({pageLess, LanNodeKind::FileServer, x, bridge->y, 2});
+                lan.links.push_back({bridgeId, pageLess, 3});
             }
             if (generatedRadio || generatedLevelTwo || generatedUpper) {
                 // Start after wired discovery. Receiver visibility and lock states still come from the puzzle.
@@ -3928,6 +3934,33 @@ void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.click("lan_connect");
     require(game.currentLanNode()->id == bridgeId && std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId}),
             "Bridge approach omitted the lock shared by both slots");
+
+    const auto enable = t.button("lan_enable_bridge");
+    const auto disable = t.button("lan_disable_bridge");
+    const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
+    const auto bridgeText = [&](SDL_Color color) {
+        return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
+    };
+    const auto ink = t.pixelCount(enable->bounds, bridgeText);
+    require(ink > 0, "The fixture bridge did not draw its command");
+    const auto pageLess = std::ranges::find(network().nodes, LanNodeKind::FileServer, &LanNode::kind)->id;
+    t.click("hud_lanview");
+    t.click("lansystem " + std::to_string(pageLess));
+    t.click("lan_connect");
+    t.click("lan_title");
+    require(game.currentLanNode()->id == pageLess && enable->bounds.w > 0 && disable->bounds.w > 0 &&
+                t.pixelCount(enable->bounds, bridgeText) == ink,
+            "The page-less node hid the retained bridge controls");
+    const auto before = *game.state();
+    t.click(enable->id());
+    t.click(disable->id());
+    require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
+                game.currentLanNode()->id == pageLess &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, lock, bridgeId, pageLess}),
+            "A retained bridge control changed the world or route");
+    t.click("hud_lanview");
+    t.click("lansystem " + std::to_string(bridgeId));
+    t.click("lan_connect");
 
     // Enable leaves the shared lock open. Disable leaves it closed after reopen.
     t.click(restore ? "lan_disable_bridge" : "lan_enable_bridge");

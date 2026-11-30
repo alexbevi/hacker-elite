@@ -1407,6 +1407,8 @@ For a dialled modem, Desktop prepares the modem password field before committing
 the lock changes, then opens it with LAN View.
 If the path is unaffected, the page stays on the bridge. The command rejects
 stale world, node, page and path before publishing either lock change.
+Entering a node without an entry page keeps the bridge dialog visible.
+Enable and Disable take effect only while the bridge is the active node.
 
 [Body 72](sessions.md#saves-and-compatibility) retains the ordered assignments
 and the separately saved lock flags. The [native evidence](../evidence/ordinary-missions.md#lan-isolation-bridge)

@@ -292,7 +292,8 @@ selected factory.
 [Level-zero LAN lock layouts](docs/evidence/ordinary-missions.md#level-zero-lan-lock-layouts)
 maps choices 1, 2 and 4 and their authentication-server assignments.
 [LAN isolation bridge](docs/evidence/ordinary-missions.md#lan-isolation-bridge)
-maps choice 3, opposing lock states and the conditional path reset.
+maps choice 3, opposing lock states and the conditional path reset. Retained
+controls still require the bridge to be the active node.
 [Generated LAN modem](docs/evidence/ordinary-missions.md#generated-lan-modem)
 maps choice 6, its dial-up location and the bridge reset to the modem password.
 [LAN Scan discovery](docs/evidence/ordinary-missions.md#lan-scan-discovery)

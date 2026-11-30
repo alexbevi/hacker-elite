@@ -731,6 +731,9 @@ struct PublicServicePage::State {
     bool atBridge() const {
         return lan && lan->topology.find(lan->current)->kind == LanNodeKind::IsolationBridge;
     }
+    bool showsBridge() const {
+        return lan && displayedLanNode().kind == LanNodeKind::IsolationBridge;
+    }
     bool showsRadioTransmitter() const {
         return lan && displayedLanNode().kind == LanNodeKind::RadioTransmitter;
     }
@@ -773,7 +776,7 @@ struct PublicServicePage::State {
                 button->bounds = granted ? text.bounds : hidden;
         }
         if (lan->bridge) {
-            const bool visible = !lan->open && !lan->parked && atBridge();
+            const bool visible = !lan->open && !lan->parked && showsBridge();
             for (const auto &[text, button] : lan->bridge->commands) button->bounds = visible ? text.bounds : hidden;
         }
         if (lan->transmitter) {
@@ -1222,14 +1225,17 @@ struct PublicServicePage::State {
         if (hasNode(LanNodeKind::RadioTransmitter)) presentRadio();
         const auto lockCommands = [&](LanView::LockCommands &commands, std::string_view kind, std::string_view suffix,
                                       PublicServiceRequest enable, PublicServiceRequest disable) {
+            const bool bridge = kind == "bridge";
             const std::array actions{std::pair{"enable", enable}, std::pair{"disable", disable}};
             for (unsigned i = 0; i < actions.size(); ++i) {
                 const auto &[action, request] = actions[i];
                 auto caption = prepare(std::string(kind) + "." + action, RemoteTextStyle::Button,
-                                       {65, 265 + int(i) * 35, kind == "bridge" ? 188 : 160, 25});
+                                       {65, 265 + int(i) * 35, bridge ? 188 : 160, 25});
                 auto button = controls.add(std::string("lan_") + action + "_" + std::string(suffix), caption.bounds);
                 button->caption = caption.text;
-                lanAction(button, [request](State &s) { s.request = request; });
+                lanAction(button, [bridge, request](State &s) {
+                    if (bridge ? s.atBridge() : s.lockControlsAvailable()) s.request = request;
+                });
                 commands[i] = {std::move(caption), std::move(button)};
             }
         };
@@ -1727,7 +1733,7 @@ void PublicServicePage::draw() {
             if (s.lockControlsAvailable()) {
                 for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
             } else drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
-        } else if (s.atBridge()) {
+        } else if (s.showsBridge()) {
             for (const auto &[caption, button] : s.lan->bridge->commands) drawAction(caption, button);
         } else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)
             drawAction(s.lan->terminal->acknowledge, s.lan->terminalGate);

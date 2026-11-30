@@ -174,6 +174,8 @@ and [financial missions](evidence/financial-missions.md).
   visible after revoking its authority. Console cancels pending commands and
   scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
   keeps its tuner and completes a pending signal from the current staged path.
+  A [retained bridge dialog](content/authentication.md#lan-isolation-bridge)
+  keeps both controls visible and checks the active node before changing locks.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish
