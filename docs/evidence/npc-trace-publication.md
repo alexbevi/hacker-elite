@@ -128,6 +128,24 @@ against the original head and keeps the later assignment. This follows
 the distinct [uptake rank and status checks](access-log-tracing.md#investigator-selection-and-scheduling)
 and saved-name dispatch.
 
+### A LAN catch with an attempt already due
+
+Linux `/Linux/uplink.bin.x86` at revision `1792877132011:0c9fe5fc:3`
+runs the person tree before the scheduler in `World::Update` (`0x081702f0`).
+The Player update (`0x08165760`) calls `LanMonitor::Update` (`0x081194f0`),
+which prepends the investigation, schedules a separate attempt, and
+disconnects the Player. When the scheduler reaches an already overdue
+`AttemptMissionEvent::Run` (`0x08168240`) for the same investigator,
+`Agent::AttemptMission` (`0x08100b10`) reads and removes the new queue head.
+The later event remains pending with the previous assignment still in the queue.
+
+`lan-pursuit-contract` stages an overdue attempt for the investigator on
+the catch tick. It checks that the live update disconnects the Player,
+consumes the new investigation and leaves the former head and the new
+event. After reopening, the saved event waits at equality and consumes
+the remaining head on the next admitted update. The scenario uses
+synthetic save data and static native evidence.
+
 ## File attempts and EstablishConnection
 
 Read-only rechecks on 2026-11-19 used the same project, program, imported hash and

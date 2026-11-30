@@ -395,7 +395,7 @@ if __name__ == '__main__':
                 print(result.stdout, end='')
                 if mode == 'lan-pursuit':
                     saved = {path: (path.read_bytes(), path.stat().st_mtime_ns)
-                             for name in ('default', 'custom', 'monitor')
+                             for name in ('default', 'custom', 'monitor', 'queued')
                              for path in (root / f'lan-pursuit-{name}-profiles').iterdir() if path.is_file()}
             assert saved and {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)

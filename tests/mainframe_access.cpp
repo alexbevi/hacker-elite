@@ -1311,6 +1311,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const bool custom = f.name.ends_with("-custom");
     const bool failure = f.name.ends_with("-error");
     const bool monitorCatch = f.name.ends_with("-monitor");
+    const bool queuedAttempt = f.name.ends_with("-queued");
     auto investigator = [&]() -> const SessionNpcPerson & {
         const auto &people = game.state()->npcWorld->people;
         return *std::ranges::find(people, 7, &SessionNpcPerson::person);
@@ -1334,6 +1335,26 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     if (restore) {
         require(progress.phase == LanPursuitPhase::Dormant && !game.currentLanNode(),
                 "Restore resumed transient LAN pursuit");
+        if (queuedAttempt) {
+            const auto &missions = investigator().missions;
+            require(missions.size() == 1 && missions.front().type != 6,
+                    "Restore lost the former head or revived the consumed investigation");
+            const auto scheduled = event();
+            require(scheduled.date > game.state()->date, "Restore lost the pending attempt deadline");
+            game.state()->date = scheduled.date;
+            auto waiting = game.prepareWorldUpdate();
+            game.commitSecurity(waiting);
+            require(event() == scheduled && investigator().missions.size() == 1,
+                    "The saved attempt ran at its exact deadline");
+            game.state()->date = game.state()->worldNextUpdate + 1;
+            auto next = game.prepareWorldUpdate();
+            game.commitSecurity(next);
+            require(investigator().missions.empty() &&
+                        std::ranges::none_of(game.state()->worldSchedule->events, [&](const auto &candidate) {
+                            return candidate.sequence == scheduled.sequence;
+                        }), "The later attempt did not consume the former head");
+            return;
+        }
         verifyQueue();
         const auto scheduled = event();
         const auto before = game.state()->findComputer(f.address)->logs->entries();
@@ -1366,6 +1387,7 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(!game.state()->missions.empty(), "LAN fixture requires a former assignment");
     auto former = game.state()->missions.front();
     former.id = static_cast<std::uint32_t>(game.state()->missionBoard->nextMissionId++);
+    const auto formerId = former.id;
     std::ranges::find(game.state()->npcWorld->people, 7, &SessionNpcPerson::person)->missions.push_back(std::move(former));
     Tour t(f, renderer);
     t.dial("hud_lanview");
@@ -1502,6 +1524,12 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     } else {
         game.state()->date = game.state()->worldNextUpdate + 1;
     }
+    std::optional<std::uint64_t> dueAttempt;
+    if (queuedAttempt) {
+        auto &schedule = *game.state()->worldSchedule;
+        dueAttempt = schedule.nextSequence;
+        schedule.insert(WorldEventKind::NpcMissionAttempt, game.state()->date - 1, "Speaker");
+    }
     const auto before = f.record();
     if (failure) {
         t.frame(false, 1);
@@ -1529,7 +1557,17 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frame(true, 1);
     require(!game.state()->connected && !game.remotePrincipal() && !game.currentLanNode() &&
             !t.desktop.buttons().get("hud_lanview"), "LAN catch did not publish disconnection and retire the view");
-    verifyQueue();
+    if (dueAttempt) {
+        const auto &missions = investigator().missions;
+        require(missions.size() == 1 && missions.front().id == formerId,
+                "The due attempt consumed the former head instead of the new LAN investigation");
+        const auto &events = game.state()->worldSchedule->events;
+        require(std::ranges::count(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind) == 1 &&
+                    event().sequence == *dueAttempt + 1,
+                "The due attempt removed or replaced the catch's later deadline");
+    } else {
+        verifyQueue();
+    }
     const auto delay = event().date - game.state()->date;
     require(custom ? delay == 45 : delay >= 20 && delay <= 40, "LAN attempt date differs from the selected rule");
     game.save(*f.shared->sessions, *f.shared->content);
@@ -4175,7 +4213,8 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-pursuit")) {
             const bool resuming = mode == "lan-pursuit-restore";
-            for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor", "lan-pursuit-error"}) {
+            for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor",
+                                    "lan-pursuit-queued", "lan-pursuit-error"}) {
                 if (resuming && std::string_view(name).ends_with("-error")) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);
