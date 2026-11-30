@@ -103,8 +103,10 @@ and [test-selection policy](TESTING.md).
   its signal. Retained bridge and authentication dialogs draw their lock
   controls. Main-server, log-server and authentication-server welcomes
   retain OK. The retained log-server welcome can open its password prompt
-  and Logs without leaving the active node. Main-server and authentication-server
-  challenges and lock commands require the corresponding active node.
+  and Logs without leaving the active node. An open log-server prompt
+  keeps its input and Password Breaker target across the hop. Main-server
+  and authentication-server challenges and lock commands require the
+  corresponding active node.
   Authentication commands also require a grant. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.

@@ -706,8 +706,8 @@ public:
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
     const LanNode *currentLanNode() const noexcept;
-    const LanNode *retainedLanLogServer() const noexcept;
-    bool beginRetainedLanLogPassword() noexcept;
+    const LanNode *lanLogServerPage() const noexcept;
+    bool beginLanLogServerPassword() noexcept;
     const LanNode *lanPasswordNode() const noexcept;
     const SessionPasswordChallenge *passwordScreenChallenge() const;
     std::string_view passwordScreenKey() const;

@@ -16,6 +16,7 @@ struct PasswordTargetState {
     std::uint64_t epoch;
     PasswordTargetKind kind;
     std::optional<std::weak_ptr<HighSecurityPresentation>> child;
+    std::optional<std::uint32_t> logServer;
     bool live = true;
 };
 PasswordTarget::~PasswordTarget() { close(); }
@@ -244,8 +245,10 @@ static_assert(std::is_nothrow_move_assignable_v<std::string>);
 bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const {
     if (!target || !target->live || target->owner != this || target->registry.lock() != _tasks || !_state ||
         !_state->bootComplete || !_state->connected || _state->route.size() < 2 || _state->route != target->route ||
-        _accessEpoch != target->epoch || _state->profile.registration != target->registration || !_authentication ||
+        _state->profile.registration != target->registration || !_authentication ||
         !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
+        return false;
+    if (_accessEpoch != target->epoch && (!target->logServer || target->logServer != _lanRetainedLogServer))
         return false;
     if (target->kind == PasswordTargetKind::PasswordScreen) {
         const auto *computer = _state->computerAt(target->route.back());
@@ -298,10 +301,13 @@ PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPre
                 _tasks->active() && view && view->active() && _authentication && _authentication->checkActive(),
             "Password target requires a current form");
     auto state = std::make_shared<PasswordTargetState>(PasswordTargetState{
-        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, {}, true});
+        this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, {}, {}, true});
     if (child) state->child = std::move(child);
-    if (kind == PasswordTargetKind::PasswordScreen)
+    if (kind == PasswordTargetKind::PasswordScreen) {
+        if (const auto *node = lanPasswordNode(); node && node->kind == LanNodeKind::LogServer)
+            state->logServer = node->id;
         require(currentPasswordTarget(state), "Password-only target requires its current supported screen");
+    }
     return PasswordTarget(std::move(state));
 }
 bool GameSession::targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name) {

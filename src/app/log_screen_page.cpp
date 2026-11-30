@@ -66,7 +66,7 @@ struct LogScreenPage::State {
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,0}, {8.f/255,20.f/255,80.f/255})},
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,80.f/255}, {8.f/255,20.f/255,0})}}},
           revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
-          lanLogServer(source == LogScreenSource::Computer && (game.atLanLogServer() || game.retainedLanLogServer())),
+          lanLogServer(source == LogScreenSource::Computer && game.lanLogServerPage()),
           now(time) {
         if (!game.usesGameplay(*s.content)) throw std::logic_error("Logs require the active content selection");
         if (source == LogScreenSource::BankStatement) {

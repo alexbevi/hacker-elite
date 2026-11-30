@@ -1448,13 +1448,17 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Entering the log server lost pursuit or granted access");
     const auto entries = [&] { return game.state()->findComputer(f.address)->logs->entries().size(); };
     const auto before = entries();
-    const auto hopFromWelcome = [&] {
+    const auto hopToPageLess = [&] {
         t.click("hud_lanview");
         t.click("lansystem " + std::to_string(pageLess));
         t.click("lan_connect");
         t.click("lan_title");
-        require(t.button("lan_log_server_ok")->bounds.w > 0 && game.currentLanNode()->id == pageLess &&
-                    !game.remoteIdentity() && !game.lanPasswordNode(),
+        require(game.currentLanNode()->id == pageLess && !game.remoteIdentity(),
+                "The page-less hop failed to move or revoke access");
+    };
+    const auto hopFromWelcome = [&] {
+        hopToPageLess();
+        require(t.button("lan_log_server_ok")->bounds.w > 0 && !game.lanPasswordNode(),
                 "The page-less hop lost the welcome or opened its challenge early");
     };
     if (f.name == "lan-log-server" && !restore) {
@@ -1539,19 +1543,39 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         t.click("hud_lanview");
         t.click("lansystem 2");
         t.click("lan_connect");
-        hopFromWelcome();
         const auto physical = game.lanConnectionEpoch();
-        const auto staged = std::vector(game.lanPath().begin(), game.lanPath().end());
         const auto beforeLogin = entries();
-        if (restore) t.pressReturn();
-        else t.click("lan_log_server_ok");
+        std::optional<TaskHandle> retainedBreaker;
+        if (restore) {
+            hopFromWelcome();
+            t.pressReturn();
+            t.button("passwordscreen_password")->caption = "wrong";
+        } else {
+            t.click("lan_log_server_ok");
+            game.state()->gateway.cpus = {1000};
+            const auto field = t.button("passwordscreen_password");
+            field->caption = "wrong";
+            retainedBreaker = t.launch("Password_Breaker", 4);
+            t.click(field->id());
+            const auto *targeted = game.passwordBreaker(*retainedBreaker);
+            require(targeted && targeted->targeted, "The open prompt did not accept Password Breaker");
+            hopToPageLess();
+            require(t.desktop.buttons().contains(field) && field->caption == "wrong",
+                    "The page-less hop replaced the open password field");
+        }
+        const auto staged = std::vector(game.lanPath().begin(), game.lanPath().end());
         require(game.lanPasswordNode() && game.lanPasswordNode()->id == 2 &&
                     t.button("passwordscreen_maintitle")->caption == "Log Server",
-                "The retained welcome did not open the original log-server challenge");
-        t.button("passwordscreen_password")->caption = "wrong";
+                "The page-less hop lost the original log-server challenge");
         t.frames(4);
         require(entries() == beforeLogin && !game.remoteIdentity(), "Wrong retained password changed the log bank or grant");
-        t.button("passwordscreen_password")->caption = "fixture-log-code";
+        if (retainedBreaker) {
+            require(game.passwordBreaker(*retainedBreaker), "Password Breaker lost its retained field");
+            for (unsigned i = 0; i < 100 && game.passwordBreaker(*retainedBreaker); ++i) t.frame();
+            require(!game.passwordBreaker(*retainedBreaker), "Password Breaker did not finish on the retained field");
+        } else {
+            t.button("passwordscreen_password")->caption = "fixture-log-code";
+        }
         t.frames(8);
         t.click("logscreen_close");
         require(t.button("logscreen_maintitle")->caption == "Log Server" && entries() == beforeLogin + 1 &&
@@ -1565,7 +1589,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         t.click("hud_lanview");
         t.click("lansystem 1");
         t.click("lan_connect");
-        require(!game.remoteIdentity() && !game.retainedLanLogServer() && !t.desktop.buttons().get("logscreen_maintitle"),
+        require(!game.remoteIdentity() && !game.lanLogServerPage() && !t.desktop.buttons().get("logscreen_maintitle"),
                 "Leaving the retained log-server page kept its access");
     }
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);

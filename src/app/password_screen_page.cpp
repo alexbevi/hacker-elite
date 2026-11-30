@@ -44,6 +44,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     bool bank = false, lan = false, lanAuthentication = false, plotPersonal = false;
     std::optional<InitializedComputerRole> siteRole;
     std::optional<LanNodeKind> lanPassword;
+    std::optional<std::uint32_t> logServerNode;
     std::uint64_t revision, access = 0;
     std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
@@ -62,7 +63,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool reset = entry == Entry::LanReset;
         const bool direct = entry == Entry::Direct;
-        const bool retainedLog = entry == Entry::RetainedLanLog;
+        const bool logServer = entry == Entry::LanLogServer;
         const auto role = roles && computer ? roles->role(computer->address) : std::nullopt;
         plotPersonal = computer && computer->layout == ComputerLayout::PlotPersonal;
         if (plotPersonal) reference = false;
@@ -76,12 +77,13 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         lan = !direct && !reset && game.atLanMainServer();
         lanAuthentication = !direct && !reset && game.atLanAuthentication();
         const auto *node = direct ? nullptr : reset ? game.lanEntryNode() :
-            retainedLog ? game.retainedLanLogServer() : game.lanPasswordNode();
+            logServer ? game.lanLogServerPage() : game.lanPasswordNode();
         if (node) lanPassword = node->kind;
         if (reset && (!node || node->kind != LanNodeKind::Modem || !node->passwordChallenge))
             throw std::logic_error("LAN reset requires its dialled modem challenge");
-        if (retainedLog && !node)
-            throw std::logic_error("LAN log-server entry requires its retained welcome");
+        if (logServer && !node)
+            throw std::logic_error("LAN log-server entry requires its welcome");
+        if (logServer) logServerNode = node->id;
         const auto *captured = direct ? (computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr)
             : node ? &*node->passwordChallenge : game.passwordScreenChallenge();
         const auto *parent = direct || lanPassword ? nullptr : game.highSecurityRequirements(snapshot);
@@ -96,7 +98,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         challenge = *captured;
         if (parent) requirements = *parent;
         company = computer->company;
-        const auto key = direct || reset || retainedLog ? std::string_view(route.back()) : game.passwordScreenKey();
+        const auto key = direct || reset || logServer ? std::string_view(route.back()) : game.passwordScreenKey();
         const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
         const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
             return saved.address == key && saved.lanNode == nodeScope;
@@ -117,7 +119,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool valid() const {
-        if (!attached() || session.remoteAccessEpoch() != access) return false;
+        if (!attached() || (session.remoteAccessEpoch() != access && (!logServerNode || !retainedOnLan()))) return false;
         const auto *state = session.state();
         const auto *computer = state->computerAt(route.back());
         const auto *captured = session.passwordScreenChallenge();
@@ -128,6 +130,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             (parent ? requirements && *parent == *requirements : !requirements) &&
             (!bank || hasBankAdministration(*state, computer->address)) && (!lan || session.atLanMainServer()) &&
             (!lanPassword || (node && node->kind == *lanPassword)) &&
+            (!logServerNode || (node && node->id == *logServerNode)) &&
             (!lanAuthentication || session.atLanAuthentication());
     }
     bool active() const noexcept override { return started && !failed && input && registered() && valid(); }
