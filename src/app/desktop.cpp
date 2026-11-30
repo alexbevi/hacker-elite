@@ -3695,10 +3695,11 @@ void Desktop::serviceSecurity() {
                 const auto remote = [&] {
                     const auto *beforeSite = after->connected ? _session->state()->computerAt(after->route.back()) : nullptr;
                     const auto *afterSite = beforeSite ? after->computerAt(after->route.back()) : nullptr;
-                    const auto signInKind = change.revokesAuthentication() && _session->remotePrincipal()
+                    const auto entryKind = change.revokesAuthentication()
                         ? connectedRemoteComputerKind(*_session, *after) : std::nullopt;
-                    const bool reopenSignIn = signInKind == RemoteComputerKind::CompanyInternal ||
-                                              signInKind == RemoteComputerKind::FileServer;
+                    const bool reopenSignIn = (entryKind == RemoteComputerKind::CompanyInternal ||
+                                               entryKind == RemoteComputerKind::FileServer) &&
+                                              _session->remotePrincipal();
                     if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
                         auto notice = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages,
@@ -3708,6 +3709,18 @@ void Desktop::serviceSecurity() {
                         clearRemote();
                         _service = std::move(notice);
                         _service->start();
+                        replacement.commit();
+                    } else if (entryKind == RemoteComputerKind::Mainframe) {
+                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        auto parent = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages,
+                            *_session, *after, HighSecurityPage::Kind::Parent, _now,
+                            static_cast<std::uint32_t>(SDL_GetTicksNS()));
+                        parent->draw();
+                        publish();
+                        clearRemote();
+                        _highSecurity = std::move(parent);
+                        _highSecurity->start();
+                        _attachTaskViews = true;
                         replacement.commit();
                     } else if (reopenSignIn || (change.dispatchesWorld() && _computer && _computer->isMainMenu() &&
                                after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&

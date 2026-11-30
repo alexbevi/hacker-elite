@@ -590,6 +590,11 @@ the shared selected parent review. Default Proceed requires all levels below
 10, grants Valid at their maximum with a minimum of 1, resets requirements to 10
 and increments known high-security count once. A failed menu preflight retains
 the original parent, levels and score. Restore retains facts and recreates no grant.
+A [scheduled credential reset](security.md#scheduled-security-resets) that
+retires the current access returns the live route to the challenge screen.
+If that screen is already open, Desktop rebuilds its controls for the new
+access epoch. The reset preserves the saved challenge levels and score.
+The player can complete the challenges with the rotated credential.
 
 The C++ main menu presents native pages 4/5/6 for File Server, Logs and Console,
 returning each child to page 3. Default world.authentication permits files.list

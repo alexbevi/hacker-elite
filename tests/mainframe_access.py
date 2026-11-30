@@ -438,7 +438,9 @@ if __name__ == '__main__':
                     shutil.copy2(source, captures / source.name)
             sys.exit(0)
 
-        for mode in ['prepare', 'restore']:
+        (root / 'data').mkdir(exist_ok=True)
+        (root / 'data/wordlist.txt').write_text('wren lark crane finch')
+        for mode in ['reset', 'prepare', 'restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                 text=True, capture_output=True, timeout=180)
             assert 'mainframe-private-marker' not in result.stdout + result.stderr

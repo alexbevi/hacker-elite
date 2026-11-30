@@ -1274,11 +1274,12 @@ queue publish together for connected and disconnected updates. Trace processing
 precedes events, so a reset cannot retroactively prevent a caught hack. Current
 trace/monitor progress remains for later observation. Target credential changes
 retire old access and password scopes. Unrelated grants survive. When a reset
-revokes an authenticated company Internal Services or dedicated File Server
-login, Desktop prepares the normal sign-in page before accepting the sweep.
-The old controls retire with the grant. The route stays connected and can
-authenticate with the new credentials. Default running, enabled computers
-consume no reset RNG. Replacements can choose other valid effects.
+revokes a full grant at company Internal Services or a dedicated File Server,
+Desktop prepares UserID before accepting the sweep. On a protected mainframe,
+Desktop prepares the challenge screen whenever the reset retires the current
+access. The old controls retire with the access and the route stays connected.
+Running, enabled computers without breach or deletion evidence consume no
+reset RNG under the default rule. Replacements can choose other valid effects.
 The [windowed opening replay](../evidence/session-start-date.md#security-checks-around-registration)
 checks nine sweeps on the captured device states and paired log flags.
 

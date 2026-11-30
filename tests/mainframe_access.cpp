@@ -150,6 +150,10 @@ struct Fixture {
                 for (auto &link : target.lanTopology->links) link.visibility = 3;
             }
             if (mode == "unknown") target.highSecurity.reset();
+            if (mode == "reset") {
+                target.security.speed = -1;
+                target.security.action = 0;
+            }
             if (lan() && !generated) {
                 target.security.type = 0x40;
                 target.externallyOpen = true;
@@ -539,6 +543,95 @@ void journey(Fixture &f,SDL_Renderer &renderer,bool restore) {
     require(!f.session.remotePrincipal()&&!f.session.state()->connected,"Disconnect kept authority");
     if(!restore)std::cout<<f.name<<" mainframe gate/menu/files/logs/console/save passed\n";
 }
+void credentialReset(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    t.connect();
+    t.password();
+    t.voice();
+    t.click("highsecurity_proceed");
+    t.frames(2);
+    t.click(t.menu(0));
+    const auto files = t.button("fileserverscreen_maintitle");
+
+    auto &game = f.session;
+    auto &state = *game.state();
+    const auto computer = [&] { return state.findComputer(f.address); };
+    const auto password = [&] { return *computer()->records.first("Name", "admin")->field("Password"); };
+    require(game.permitsRemote(RemoteOperation::ListFiles) && !computer()->security.systems.empty(),
+            "The fixture did not open Files on a protected mainframe");
+    const auto route = state.route;
+    const auto score = state.highSecurityHacks.value();
+    const auto requirements = computer()->highSecurity;
+    const auto oldPassword = password();
+    const auto disableDevice = [&] {
+        const std::array<std::size_t, 1> device{0};
+        auto disabled = game.prepareSystemDisable({device, false});
+        game.commitSecurity(disabled);
+    };
+    disableDevice();
+
+    constexpr auto kind = WorldEventKind::SecurityReset;
+    auto &queue = *state.worldSchedule;
+    const auto due = state.date;
+    std::erase_if(queue.events, [](const auto &event) { return event.kind == kind; });
+    for (auto &event : queue.events)
+        event.date = std::max(event.date, due + 60);
+    std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+    state.loanInterestNext = queue.firstDeadline(WorldEventKind::LoanInterest);
+    queue.insert(kind, due);
+    state.speed = 1;
+    state.worldNextUpdate = due - 1;
+    t.frame();
+    require(game.permitsRemote(RemoteOperation::ListFiles) && t.desktop.buttons().contains(files) &&
+                queue.firstDeadline(kind) == due,
+            "The reset ran at deadline equality");
+
+    state.date = state.worldNextUpdate + 1;
+    const auto before = f.record();
+    auto collision = t.desktop.buttons().add("highsecurity_proceed", {0, 0, 0, 0});
+    t.frame(false);
+    require(t.desktop.takeError().has_value() && f.record() == before &&
+                t.desktop.buttons().contains(files) && game.permitsRemote(RemoteOperation::ListFiles),
+            "Failed challenge screen preparation published the reset or retired Files");
+    t.desktop.buttons().remove(collision);
+    t.desktop.messages().close();
+
+    t.frame();
+    require(state.connected && state.route == route && !game.remoteIdentity() &&
+                password() != oldPassword && computer()->security.systems.front().enabled &&
+                queue.firstDeadline(kind) == due + 28800 && computer()->highSecurity == requirements &&
+                state.highSecurityHacks == score,
+            "The reset changed the route or requirements, or missed credential rotation");
+    require(!t.desktop.buttons().contains(files) && t.desktop.buttons().get("highsecurity_proceed"),
+            "The reset left Files open instead of returning to the challenge screen");
+
+    t.click("highsecurity_proceed");
+    t.frames(2);
+    require(!game.remoteIdentity() && state.highSecurityHacks == score,
+            "Returning to the challenge screen reused the old grant");
+
+    const auto priorChallenge = t.button("highsecurity_proceed");
+    const auto secondDue = state.worldNextUpdate;
+    disableDevice();
+    queue.insert(kind, secondDue);
+    state.date = secondDue + 1;
+    t.frame();
+    require(!t.desktop.buttons().contains(priorChallenge) && t.desktop.buttons().get("highsecurity_proceed") &&
+                !game.remoteIdentity() && state.route == route && computer()->highSecurity == requirements &&
+                queue.firstDeadline(kind) == due + 28800,
+            "A second reset left the challenge screen attached to retired access");
+    t.password();
+    if (const auto analyser = game.tasks()->first("Voice_Analyser")) {
+        t.click("analyser_close " + std::to_string(analyser.instance));
+        t.frames(2);
+    }
+    t.voice();
+    t.click("highsecurity_proceed");
+    t.frames(2);
+    require(state.connected && state.route == route && game.permitsRemote(RemoteOperation::ListFiles) &&
+                state.highSecurityHacks == score + 1, "The new credentials could not renew mainframe access");
+}
+
 void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMission &research) {
     auto &game = t.f.session;
     auto &world = *game.state();
@@ -4260,6 +4353,11 @@ int main(int argc,char **argv) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, mode == "lan-restore");
                 lanJourney(f, *renderer, argv[3], mode == "lan-restore");
             }
+            return 0;
+        }
+        if (mode == "reset") {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "reset");
+            credentialReset(f, *renderer);
             return 0;
         }
         if(restore){Fixture f(argv[3],argv[1],argv[2],argv[4],"default",true);require(!f.session.remoteIdentity(),"Restore retained authority");journey(f,*renderer,true);return 0;}

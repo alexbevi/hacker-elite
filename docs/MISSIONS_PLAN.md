@@ -580,6 +580,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies that pausing rejects a pending empty sweep and that resuming admits
   a fresh sweep. A [scheduled credential reset](content/security.md#scheduled-security-resets)
   returns open company Files to sign-in and leaves the next sweep usable.
+  On a protected mainframe it returns to the [challenge screen](content/authentication.md#captured-mainframe-access)
+  and preserves the high-security score.
   Other active-world callback comparisons remain open.
   Finish the remaining live
   [campaign notification triggers and outcomes](evidence/session-start-date.md#opening-notifications-and-object-updates).
