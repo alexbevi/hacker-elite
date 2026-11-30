@@ -164,8 +164,9 @@ and [financial missions](evidence/financial-missions.md).
   no kind-7 node. The save loaders read its kind and
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
-  keeps the prior Files, computer Logs or LAN authentication view visible after
-  revoking its authority. Scheduled world updates continue.
+  keeps the prior Files, computer Logs, Console or LAN authentication view
+  visible after revoking its authority. Console cancels pending commands and
+  scheduled world updates continue.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

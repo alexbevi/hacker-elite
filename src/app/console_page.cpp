@@ -63,13 +63,15 @@ struct ConsolePage::State {
     AgentRegistration registration;
     RemotePrincipal principal;
     std::uint64_t revision, access;
+    std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game, std::uint32_t time)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), reveal(s.data),
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          revision(game.revision()), access(game.remoteAccessEpoch()),
+          lanConnection(game.atLanMainServer() ? game.lanConnectionEpoch() : std::nullopt), now(time) {
         if (!game.usesGameplay(*s.content) || !game.permitsRemote(RemoteOperation::OpenConsole) || !game.remotePrincipal())
             throw std::logic_error("Console requires its current remote authority");
         route = game.state()->route; registration = game.state()->profile.registration; principal = *game.remotePrincipal();
@@ -85,12 +87,20 @@ struct ConsolePage::State {
         return prepareRemoteText(shared->data,shared->assets->fonts,selected,style,bounds,!shared->localized && shared->locale=="en");
     }
     std::string prompt() const { return std::string(consoleDirectoryName(directory))+":>"; }
-    bool current() const {
-        const auto *state = session->state(); const auto *identity = session->remotePrincipal();
+    bool attached() const {
+        const auto *state = session->state();
         return state && state->bootComplete && state->connected && state->route == route &&
             state->profile.registration == registration && session->revision() == revision &&
-            session->remoteAccessEpoch() == access && identity && *identity == principal &&
-            std::ranges::all_of(controls.registrations(),[&](const auto &b){return buttons->contains(b);});
+            std::ranges::all_of(controls.registrations(), [&](const auto &button) { return buttons->contains(button); });
+    }
+    bool current() const {
+        const auto *identity = session->remotePrincipal();
+        return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
+    }
+    bool retainedOnLan() const {
+        const auto *node = session->currentLanNode();
+        return lanConnection && session->lanConnectionEpoch() == lanConnection &&
+            node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool interactive() const { return started && !failed && !request && !disconnection && current() && !messages->visible(); }
     void failure(const std::exception &why) {
@@ -356,7 +366,10 @@ void ConsolePage::update(std::uint32_t now) {
         s.execute(std::move(command));
     } catch (const std::exception &why) { s.failure(why); }
 }
-void ConsolePage::draw() { if (_state->current()) _state->render(); }
+void ConsolePage::draw() {
+    auto &s = *_state;
+    if (s.current() || s.retainedOnLan()) s.render();
+}
 bool ConsolePage::animating() const { const auto &s=*_state; return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline || s.input->animating()); }
 std::optional<ConsoleNavigation> ConsolePage::takeRequest() { return std::exchange(_state->request,{}); }
 std::optional<SessionConsoleChange> ConsolePage::takeDisconnection() {

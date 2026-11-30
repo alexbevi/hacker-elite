@@ -1685,8 +1685,11 @@ the same command at the front with zero delay and resume strictly after the UI
 millisecond deadline. A text command shifts 21 rows and pauses processing for a
 200 ms UTF-8-safe caption reveal. These presentation waits continue independently
 of game speed. Closing/replacing the page or losing its captured route, principal,
-access epoch, registration or session revision cancels the owned queue. SYS
-finalization changes only the view flag. USR/LOG finalizers and shutdown invoke
+access epoch, registration or session revision cancels the owned queue.
+Entering a saved [LAN node without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
+on the same physical connection leaves the previous Console visible with
+its last displayed output. The change revokes its input and queued commands.
+SYS finalization changes only the view flag. USR/LOG finalizers and shutdown invoke
 the selected game rule. A custom declined erase prints an authored decline line.
 
 The parser preserves native ASCII lowercase and substring precedence, CD/RUN

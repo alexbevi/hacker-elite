@@ -4367,6 +4367,16 @@ page-less node from the authenticated views. They check an unrelated due
 event, pixels from the retained view, inert row input and removal on entering
 a hub. The Logs journey repeats the transition after reopening the save.
 
+The Linux no-entry branch in `ConnectClick` (`0x08076590`) also preserves
+an active Console because it skips the page dispatcher. Its
+`ConsoleScreenInterface::Update` (`0x08093100`) owns the delayed command
+queue. These paths were read at revision `1792877132011:0c9fe5fc:3`.
+Standalone retains the visible Console on the same LAN connection and
+cancels input and queued effects when the grant is revoked. The
+`lan-main-server-contract` case leaves an authorized Console during a
+delayed delete, checks that pixels and output remain visible, verifies the
+bank stays unchanged and then enters a hub.
+
 ##### File Copier on the staged kind-7 page
 
 The Linux row callback `0x0809af70` and macOS callback `0x100057da0`

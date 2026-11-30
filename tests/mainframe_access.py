@@ -404,6 +404,7 @@ if __name__ == '__main__':
             quiet = ('world.lan-pursuit', 'lan-pursuit-v1',
                      'return {advance=function() return "none" end, investigation_date=function() error("No catch") end}')
             replacement(root, base, 'lan-default', [quiet])
+            replacement(root, base, 'lan-console-retained', [quiet])
             replacement(root, base, 'lan-custom', [
                 quiet,
                 ('world.voice-identification', 'voice-identification-v1',
@@ -415,6 +416,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
                 assert 'lan-fixture-password' not in result.stdout + result.stderr
                 print(result.stdout, end='')
+            run('lan-console-retained')
             run('lan')
             saved = {}
             for name in ('lan-default', 'lan-custom'):

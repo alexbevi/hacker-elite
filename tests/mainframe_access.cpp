@@ -170,6 +170,16 @@ struct Fixture {
                 }
                 if (name != "lan-modem-no-hud") state.gateway.upgrades.push_back("HUD_LANView");
             }
+            if (mode == "lan-console-retained") {
+                target.lanTopology->nodes.push_back({18, LanNodeKind::FileServer, 420, 170, 2});
+                target.lanTopology->links.push_back({15, 18, 3});
+                target.security.systems.clear();
+                target.security.speed = -1;
+                target.security.action = 0;
+                auto &host = *std::ranges::find(state.hosts, address, &SessionHost::address);
+                require(host.files->insert({"Retained console fixture", 1, 2}).has_value(),
+                        "Could not stage a file for the delayed delete");
+            }
             if (mode.starts_with("lan-locks-")) {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Lock, 200, 100, 2, {}, {}, {}, LanLock{true, false}});
@@ -379,7 +389,7 @@ struct Tour {
         if(checkError) if(auto error=desktop.takeError()) throw std::runtime_error(stage+": "+*error);
     }
     void frames(unsigned count) { while(count--)frame(); }
-    unsigned whiteInk(SDL_Rect bounds) {
+    unsigned pixelCount(SDL_Rect bounds, const auto &matches) {
         desktop.draw();
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
             SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
@@ -390,10 +400,15 @@ struct Tour {
                 SDL_Color color{};
                 require(SDL_ReadSurfacePixel(pixels.get(), x, y, &color.r, &color.g, &color.b, &color.a),
                         "Could not sample the rendered desktop");
-                if (color.r > 200 && color.g > 200 && color.b > 200) ++count;
+                if (matches(color)) ++count;
             }
         }
         return count;
+    }
+    unsigned whiteInk(SDL_Rect bounds) {
+        return pixelCount(bounds, [](SDL_Color color) {
+            return color.r > 200 && color.g > 200 && color.b > 200;
+        });
     }
     void pressReturn() {
         SDL_Event event{};
@@ -1060,6 +1075,73 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         game.save(*f.shared->sessions, *f.shared->content);
         std::cout << f.name << " staged entry, password/voice scope, menu permissions and disconnect passed\n";
     }
+}
+
+void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    t.dial("hud_lanview");
+    t.click("hud_lanview");
+    t.click("lansystem 7");
+    t.click("lansystem 15");
+    t.click("lan_connect");
+    t.click("lan_main_server_ok");
+    t.row(SecurityChallengeKind::Password);
+    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    t.frames(5);
+    t.voice();
+    t.click("highsecurity_proceed");
+    t.frames(5);
+    require(game.permitsRemote(RemoteOperation::OpenConsole), "Could not authorize the LAN Console");
+    t.click(t.menu(2));
+    t.frames(10);
+    t.command("cd usr", 10);
+    const auto title = t.button("console_title");
+    const auto field = t.button("console_typehere");
+    const auto row = t.button("console_text 20");
+    const auto &before = *game.state()->findHost(f.address)->files;
+    const auto files = before;
+    require(field->caption == "usr:>" && !files.entries().empty(), "Console target has no file to delete");
+    t.command("delete", 0);
+    for (int i = 0; i < 12 && row->caption != "Deleting all files in USR..."; ++i)
+        t.frame(true, 250);
+    require(row->caption == "Deleting all files in USR..." && before == files,
+            "The Console did not reach a pending file deletion");
+    const auto openingRow = row->caption;
+    const auto physical = game.lanConnectionEpoch();
+    const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
+    const auto consoleText = [&](SDL_Color color) {
+        return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
+    };
+    const auto ink = t.pixelCount(row->bounds, consoleText);
+    require(ink > 0, "The pending delete did not draw any Console text");
+
+    t.click("hud_lanview");
+    t.click("lansystem 18");
+    t.click("lan_connect");
+    t.click("lan_title");
+    require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
+                !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::OpenConsole) &&
+                t.desktop.buttons().contains(title), "Page-less entry changed the physical route or kept Console authority");
+    require(t.pixelCount(row->bounds, consoleText) == ink, "Page-less entry blanked the Console");
+
+    t.click("console_typehere");
+    SDL_Event text{};
+    text.type = SDL_EVENT_TEXT_INPUT;
+    text.text.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    text.text.text = "disconnect";
+    t.desktop.event(text, ++f.now);
+    t.pressReturn();
+    t.click("console_post");
+    for (int i = 0; i < 12; ++i) t.frame(true, 1001);
+    require(field->caption == "usr:>" && row->caption == openingRow && files == before && game.state()->connected,
+            "The retained Console accepted input or continued its pending deletion");
+
+    t.click("hud_lanview");
+    t.click("lansystem 7");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical &&
+                !t.desktop.buttons().contains(title), "Entering a hub did not retire the retained Console");
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -4346,6 +4428,11 @@ int main(int argc,char **argv) {
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanPursuitJourney(f, *renderer, resuming);
             }
+            return 0;
+        }
+        if (mode == "lan-console-retained") {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-console-retained");
+            retainedLanConsole(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan")) {
