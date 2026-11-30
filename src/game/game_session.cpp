@@ -633,10 +633,22 @@ const LanNode *GameSession::currentLanNode() const noexcept {
     const auto *lan = connectedLan();
     return lan && _lanConnectionEpoch ? lan->find(*_lanNode) : nullptr;
 }
-const LanNode *GameSession::lanPasswordPage() const noexcept {
+bool GameSession::retainsLanPage(std::uint32_t node) const noexcept {
+    const auto *active = currentLanNode();
+    return active && active->kind == LanNodeKind::FileServer && _lanRetainedPage == node;
+}
+const LanNode *GameSession::lanPageNode() const noexcept {
     const auto *node = currentLanNode();
-    if (node && node->kind == LanNodeKind::FileServer && _lanRetainedPasswordPage)
-        node = connectedLan()->find(*_lanRetainedPasswordPage);
+    if (node && node->kind == LanNodeKind::FileServer && _lanRetainedPage)
+        return connectedLan()->find(*_lanRetainedPage);
+    return node;
+}
+const LanNode *GameSession::lanAuthenticationPage() const noexcept {
+    const auto *node = lanPageNode();
+    return node && node->authentication ? node : nullptr;
+}
+const LanNode *GameSession::lanPasswordPage() const noexcept {
+    const auto *node = lanPageNode();
     return node && node->passwordChallenge ? node : nullptr;
 }
 const LanNode *GameSession::lanLogServerPage() const noexcept {
@@ -654,15 +666,15 @@ const LanNode *GameSession::lanPasswordNode() const noexcept {
 const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return nullptr;
     if (const auto *node = lanPasswordNode()) return &*node->passwordChallenge;
+    if (const auto *node = lanAuthenticationPage()) return &node->authentication->password;
     const auto *node = currentLanNode();
-    if (node && node->authentication) return &node->authentication->password;
     if (node && node->mainServerSecurity) return &node->mainServerSecurity->password;
     const auto *computer = _state->computerAt(_state->route.back());
     return computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr;
 }
 std::string_view GameSession::passwordScreenKey() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return {};
-    if (atLanAuthentication()) return _state->route.back();
+    if (lanAuthenticationPage()) return _state->route.back();
     const auto computer = _state->computerAddressAt(_state->route.back());
     if (const auto *node = lanPasswordNode()) {
         if (node->kind != LanNodeKind::Modem) return _state->route.back();
@@ -695,7 +707,9 @@ const std::vector<SessionSecurityChallenge> *GameSession::highSecurityRequiremen
     if (snapshot.route.empty()) return nullptr;
     const auto *computer = snapshot.computerAt(snapshot.route.back());
     if (!computer) return nullptr;
-    if (const auto *current = currentLanNode(); current && _state->route == snapshot.route) {
+    const auto *current = lanAuthenticationPage();
+    if (!current) current = currentLanNode();
+    if (current && _state->route == snapshot.route) {
         const auto *node = computer->lanTopology ? computer->lanTopology->find(current->id) : nullptr;
         if (current->authentication)
             return node && node->authentication ? &node->authentication->requirements : nullptr;
@@ -707,7 +721,9 @@ const std::vector<SessionSecurityChallenge> *GameSession::highSecurityRequiremen
 void GameSession::setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const {
     auto &computer = *std::ranges::find(snapshot.companyWorld->computers, snapshot.computerAddressAt(snapshot.route.back()),
                                        &SessionComputer::address);
-    if (const auto *current = currentLanNode(); current && computer.lanTopology) {
+    const auto *current = lanAuthenticationPage();
+    if (!current) current = currentLanNode();
+    if (current && computer.lanTopology) {
         auto *node = computer.lanTopology->find(current->id);
         if (node && node->authentication) {
             node->authentication->requirements = std::move(requirements);
@@ -722,14 +738,14 @@ void GameSession::setHighSecurityRequirements(SessionState &snapshot, std::vecto
 }
 std::optional<std::int32_t> GameSession::cypherDifficulty() const {
     if (!_state || _state->route.empty()) return {};
-    if (atLanAuthentication()) return currentLanNode()->authentication->cypherDifficulty;
+    if (const auto *node = lanAuthenticationPage()) return node->authentication->cypherDifficulty;
     const auto *computer = _state->computerAt(_state->route.back());
     return computer ? computer->cypherDifficulty : std::nullopt;
 }
 void GameSession::resetLanTraversal() noexcept {
     _lanConnectionEpoch = 0;
     _lanNode.reset();
-    _lanRetainedPasswordPage.reset();
+    _lanRetainedPage.reset();
     _lanSpoof.reset();
     _lanPasswordPending = false;
     _lanRadioRetained = false;
@@ -782,11 +798,11 @@ bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
     const auto target = path.back();
     if (!stageLanPath(path)) return false;
     const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
-    const auto passwordPage = current->passwordChallenge ? std::optional(current->id) : _lanRetainedPasswordPage;
+    const auto page = _lanRetainedPage.value_or(current->id);
     _lanNode = target;
     const auto *arrived = currentLanNode();
-    _lanRetainedPasswordPage = arrived->kind == LanNodeKind::FileServer ? passwordPage : std::nullopt;
-    if (!_lanRetainedPasswordPage)
+    _lanRetainedPage = arrived->kind == LanNodeKind::FileServer ? std::optional(page) : std::nullopt;
+    if (!_lanRetainedPage)
         _lanPasswordPending = arrived->kind != LanNodeKind::LogServer && arrived->passwordChallenge.has_value();
     _lanRadioRetained = showingRadio && arrived->kind == LanNodeKind::FileServer;
     revokeAuthentication();
@@ -796,7 +812,7 @@ bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();
     if (!entry || _accessEpoch == UINT64_MAX) return false;
     _lanNode.reset();
-    _lanRetainedPasswordPage.reset();
+    _lanRetainedPage.reset();
     _lanSpoof.reset();
     _lanPath.clear();
     _lanPursuit = {};
@@ -850,7 +866,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     computer.lanTopology->find(id)->visibility = 2;
     _lanPath.swap(next);
     _lanNode = id;
-    _lanRetainedPasswordPage.reset();
+    _lanRetainedPage.reset();
     _lanPasswordPending = false;
     _lanRadioRetained = false;
     revokeAuthentication();

@@ -105,9 +105,10 @@ and [test-selection policy](TESTING.md).
   welcomes retain OK. Log-server and terminal welcomes open their password
   prompts after the hop. Open log-server, terminal and modem prompts keep
   their input and Password Breaker target and open their success pages
-  without leaving the active node. Main-server and authentication-server
-  challenges and lock commands require the corresponding active node.
-  Authentication commands also require a grant. World updates continue.
+  without leaving the active node. The retained authentication-server
+  welcome, password and cypher can proceed to its lock dialog. Lock commands
+  require the active controller and its grant. Main-server challenges still
+  require the active main server. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

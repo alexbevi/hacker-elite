@@ -206,8 +206,11 @@ struct Fixture {
                     lan.nodes.push_back({29, LanNodeKind::FileServer, 100, 200, 2});
                     lan.links.push_back({25, 29, 3});
                 }
-                if (mode == "lan-locks-retained")
+                if (mode == "lan-locks-retained") {
+                    lan.nodes.push_back({30, LanNodeKind::FileServer, 285, 245, 2});
+                    lan.links.push_back({29, 30, 3});
                     for (auto &challenge : lan.find(25)->authentication->requirements) challenge.security = 1;
+                }
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
@@ -3742,7 +3745,62 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(game.atLanAuthentication() && !game.canOperateLanLocks() && !enable->bounds.w && !disable->bounds.w &&
                 t.button("lan_authentication_ok")->bounds.w > 0, "Returning to the server reused a retired lock grant");
-    verifyRetainedLanWelcome(t, 29, "lan_authentication_ok", "highsecurity_proceed");
+    game.state()->speed = 1;
+    const auto hop = [&](unsigned node) {
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(node));
+        t.click("lan_connect");
+        t.click("lan_title");
+        require(game.currentLanNode()->id == node && !game.canOperateLanLocks(),
+                "The challenge changed the active node or granted lock access early");
+    };
+    hop(29);
+    t.pressReturn();
+    t.frame();
+    require(t.button("highsecurity_maintitle")->caption == "Authentication Server",
+            "The retained welcome did not open the authentication menu");
+    t.click("hud_lanview");
+    t.click("lansystem 25");
+    t.click("lan_connect");
+    t.click("lan_authentication_ok");
+    t.click("highsecurity_systemtitle 0");
+    const auto field = t.button("passwordscreen_password");
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click(field->id());
+    require(game.passwordBreaker(breaker) && game.passwordBreaker(breaker)->targeted,
+            "Password Breaker did not target the authentication server");
+    hop(29);
+    require(t.desktop.buttons().contains(field), "The hop replaced the open authentication field");
+    const auto node = [&] { return game.state()->findComputer(f.address)->lanTopology->find(25); };
+    field->caption = "lan-fixture-password";
+    t.frames(3);
+    require(!game.remoteIdentity() && t.desktop.buttons().contains(field) && game.passwordBreaker(breaker),
+            "The retained prompt accepted a wrong password or retired its target");
+    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    field->caption = "fixture-lan-auth-password";
+    t.frames(3);
+    require(node()->authentication->requirements[0].security == 1 && node()->authentication->requirements[1].security == 10,
+            "The retained password did not advance its authentication server");
+    t.click("highsecurity_systemtitle 1");
+    t.launch("Decypher", 4);
+    t.click("cypherscreen_cypher");
+    hop(30);
+    for (unsigned i = 0; i < 1000 && t.desktop.currentCypher() && t.desktop.currentCypher()->unlocked(); ++i)
+        t.frame();
+    require(t.desktop.currentCypher() && !t.desktop.currentCypher()->unlocked(), "The hop retired the Decypher grid or task");
+    t.click("cypherscreen_proceed");
+    require(node()->authentication->requirements[1].security == 1 && !game.canOperateLanLocks(),
+            "The retained cypher did not return to its authentication server");
+    t.click("highsecurity_proceed");
+    require(game.remoteIdentity() && !game.canOperateLanLocks() && !game.remotePrincipal() &&
+                node()->authentication->requirements[0].security == 10 && node()->authentication->requirements[1].security == 10 &&
+                disable->bounds.w > 0 && game.currentLanNode()->id == 30 &&
+                std::ranges::equal(game.lanPath(), std::array{3u, 7u, 25u, 29u, 30u}),
+            "The retained authentication did not open only its lock dialog");
+    const auto completed = *game.state();
+    t.click(disable->id());
+    require(game.state()->sameWorld(completed) && !t.desktop.messages().visible() && !t.desktop.takeError(),
+            "The newly opened lock dialog used slots outside the active node");
 }
 
 void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -3925,11 +3983,11 @@ void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(t.desktop.currentCypher(), "Cypher grid started without a target");
     t.click("hud_lanview"); t.click("lansystem 29"); t.click("lan_connect"); t.click("lan_title");
     require(game.currentLanNode()->id == 29 && t.desktop.buttons().contains(grid) &&
-                ink > 0 && t.whiteInk(title) == ink && !t.desktop.currentCypher(),
-            "The page-less node hid the Cypher grid or left it targetable");
+                ink > 0 && t.whiteInk(title) == ink && t.desktop.currentCypher() && t.desktop.currentCypher()->unlocked(),
+            "The page-less node hid or retired the unfinished Cypher grid");
     t.click("cypherscreen_proceed");
-    require(t.desktop.buttons().contains(grid) && !game.canOperateLanLocks(),
-            "The retained Cypher grid could return a challenge result");
+    require(t.desktop.buttons().contains(grid) && levels()[1].security == 10 && !game.canOperateLanLocks(),
+            "The unfinished retained Cypher grid returned a challenge result");
     t.click("hud_lanview"); t.click("lan_cancel");
     require(!t.desktop.buttons().contains(grid), "Reset left the retired Cypher grid registered");
     game.save(*f.shared->sessions, *f.shared->content);

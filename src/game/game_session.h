@@ -706,6 +706,8 @@ public:
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
     const LanNode *currentLanNode() const noexcept;
+    const LanNode *lanAuthenticationPage() const noexcept;
+    bool retainsLanPage(std::uint32_t node) const noexcept;
     const LanNode *lanLogServerPage() const noexcept;
     bool beginLanLogServerPassword() noexcept;
     const LanNode *lanPasswordNode() const noexcept;
@@ -880,6 +882,7 @@ private:
         std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     const LanTopology *connectedLan() const noexcept;
+    const LanNode *lanPageNode() const noexcept;
     const LanNode *lanPasswordPage() const noexcept;
     bool lanSubnetAllowed(const LanNode &node) const;
     void setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const;
@@ -921,7 +924,7 @@ private:
     std::uint64_t _accessEpoch = 0;
     std::uint64_t _lanConnectionEpoch = 0;
     std::optional<std::uint32_t> _lanNode;
-    std::optional<std::uint32_t> _lanRetainedPasswordPage;
+    std::optional<std::uint32_t> _lanRetainedPage;
     std::optional<std::uint32_t> _lanSpoof;
     bool _lanPasswordPending = false;
     bool _lanRadioRetained = false;

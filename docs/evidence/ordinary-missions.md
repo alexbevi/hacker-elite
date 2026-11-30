@@ -4475,11 +4475,12 @@ These were static checks at revision `1792877132011:0c9fe5fc:3`.
 
 Standalone keeps drawing the registered authentication menu and children
 on the same LAN connection after this transition. Log-server, modem and
-terminal prompts remain active as described below. Other retained menus
-and children retire their input and tool targets. Voice Analyser can finish a
-playing sample without applying its result to the retained prompt. The
-main-server and lock journeys sample the retained titles, exercise the
-inactive controls and reset to the router, which retires the old screen.
+terminal prompts and authentication-server challenges remain active as
+described below. Main-server challenges retire their input and tool targets.
+Voice Analyser can finish a playing sample without applying its result to
+the retained prompt. The main-server journey checks that resetting to the
+router retires that screen. The lock journey checks the retained dialog's
+title and its inactive commands after leaving the controller.
 
 Standalone records the no-entry File Server as `file-server` in body 135.
 `PublicServicePage` uses `public-service.lan-router.view.file-server`
@@ -4532,8 +4533,13 @@ high-security menus. `HighSecurityScreenInterface::SystemClick`
 (`0x0809c0e0`) dispatches the selected child on the same computer.
 `Create` (`0x0809b8c0`) takes the returned permission from the previous
 child page. `ProceedClick` (`0x0809bf40`) checks the child levels and can
-dispatch the configured next page. The lock dialog's scripts still check
-the active node's kind before changing any locks.
+dispatch the configured next page. `GenerateAuthentication` (`0x081284f0`)
+points both children back to that parent and the parent at its lock dialog.
+`Decypher::Tick` (`0x080bc680`) reads the active remote cypher interface.
+Because the hop leaves that interface in place, the tool can finish its work.
+`CypherScreenInterface::ProceedClick` (`0x08096ed0`) returns through the
+cypher's owning computer. The lock dialog scripts (`0x0805da30`, `0x0805d7b0`)
+still check the active node's kind before changing any locks.
 
 Standalone lets the retained log-server welcome start a new password
 challenge on the same connection. `PublicServicePage` handles OK and
@@ -4547,9 +4553,11 @@ The terminal journey checks Return on a retained welcome and completion of
 an open prompt after reopening the save. The internal modem journey keeps
 the original dial-up code key and reveals the saved number and note. Both
 check a retained task target, the physical log and the unchanged staged path.
-Main-server and authentication-server welcomes still require their active
-nodes before opening a challenge. The native findings here come from
-static inspection.
+The authentication-server journey follows a retained welcome and then
+completes a password and a targeted Decypher across two page-less hops.
+The new lock dialog leaves the staged path and lock slots intact. The
+main-server welcome still requires its active node before opening a
+challenge. The native findings here come from static inspection.
 
 #### LAN modem dial-up
 

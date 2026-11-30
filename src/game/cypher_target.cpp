@@ -13,6 +13,7 @@ struct CypherTargetState {
     AgentRegistration registration;
     std::uint64_t revision, epoch;
     bool standalone;
+    std::optional<std::uint32_t> lanPage;
     bool live = true;
 };
 CypherTarget::~CypherTarget() { close(); }
@@ -30,16 +31,18 @@ void CypherTarget::close() noexcept {
 bool GameSession::highSecurityRequired() const {
     if (!_state || _state->route.empty()) return false;
     const auto *computer = _state->computerAt(_state->route.back());
-    if (computer && computer->layout == ComputerLayout::LanRouter) return atLanMainServer() || atLanAuthentication();
+    if (computer && computer->layout == ComputerLayout::LanRouter) return atLanMainServer() || lanAuthenticationPage();
     return computer && (computer->highSecurity || computer->security.type == 4 ||
         (_state->criminal && _state->criminal->host == computer->address));
 }
 bool GameSession::currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const {
     if (!target || !target->live || target->owner != this || target->registry.lock() != _tasks || !_state || !_state->bootComplete ||
-        !_state->connected || _state->route.size() < 2 || target->revision != _revision || target->epoch != _accessEpoch ||
+        !_state->connected || _state->route.size() < 2 || target->revision != _revision ||
         target->route != _state->route || target->registration != _state->profile.registration ||
         !_authentication || !_authentication->checkActive() ||
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
+        return false;
+    if (target->epoch != _accessEpoch && (!target->lanPage || !retainsLanPage(*target->lanPage)))
         return false;
     const auto *computer = _state->computerAt(_state->route.back());
     if (!computer || !cypherDifficulty()) return false;
@@ -66,7 +69,8 @@ bool GameSession::currentCypherAuthentication(const SessionAuthentication &authe
 CypherTarget GameSession::openCypherTarget(std::shared_ptr<CypherTargetPresentation> view) {
     auto state = std::make_shared<CypherTargetState>(CypherTargetState{
         this, _tasks, std::move(view), _state ? _state->route : std::vector<std::string>{},
-        _state ? _state->profile.registration : AgentRegistration{}, _revision, _accessEpoch, !highSecurityRequired()});
+        _state ? _state->profile.registration : AgentRegistration{}, _revision, _accessEpoch, !highSecurityRequired(), {}});
+    if (const auto *node = lanAuthenticationPage()) state->lanPage = node->id;
     if (!currentCypherTarget(state) || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Cypher target requires a current configured page");
     if (state->standalone && !permitsRemote(RemoteOperation::AdministerHost))

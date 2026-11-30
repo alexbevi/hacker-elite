@@ -1215,8 +1215,9 @@ prompts keep drawing their last prepared state. Main-server, log-server,
 terminal and authentication-server welcomes retain their OK controls.
 Retained log-server and terminal welcomes can start their challenges.
 Open log-server, terminal and modem prompts stay usable on the same
-physical LAN. Main-server and authentication-server challenges still require
-their respective active nodes. A retained radio transmitter keeps its tuner
+physical LAN. The [authentication server](#captured-lan-authentication-servers-and-locks)
+can still open and complete its checks. Main-server challenges still require
+the active main server. A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
 receiver from the current staged path. A retained page lasts until another
@@ -1352,12 +1353,13 @@ The link bank keeps its wired topology.
 
 A known authentication server opens a status page. OK or Return opens its
 high-security parent. The parent owns an ordered difficulty-150 password and
-difficulty-180 cypher. The shared password and Decypher controls bind to the
-current node. Password acceptance appends a paired log on the physical LAN
-computer. Finishing both requirements grants access to the server's own lock
-controls. Entering a node without an entry page keeps the lock dialog visible.
-Both commands require the active authentication node and its grant. Returning
-to the server opens its welcome page and requires authentication again.
+difficulty-180 cypher. The shared password and Decypher controls bind to that
+server's page. When a hop opens no new page, the retained welcome can open the
+parent and any open challenge can finish. Password acceptance appends a paired
+log on the physical LAN computer. The two requirements update the owning server
+and open its lock dialog without changing the active node. Both commands require
+the active authentication node and its grant. Returning to the server opens its
+welcome page again. After a completed authentication, the requirements reset.
 Inspecting the server in LAN View outlines its first lock, including when
 that lock is still undiscovered.
 

@@ -604,7 +604,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
             _effect = Effect::LanLocks;
         } else if (action == "lan-authenticate" && _service->kind() == PublicServiceKind::LanRouter &&
-                   _service->currentLan() && (_session->atLanMainServer() || _session->atLanAuthentication())) {
+                   _service->currentLan() && (_session->atLanMainServer() || _session->lanAuthenticationPage())) {
             _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
             _effect = Effect::HighParent;
         }
@@ -693,7 +693,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (const auto *node = _session->lanPasswordNode()) {
                 _nextAuthentication.emplace(std::move(*authentication));
                 _effect = node->kind == LanNodeKind::LogServer ? Effect::Logs : Effect::LanNodeStatus;
-            } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()) {
+            } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->lanAuthenticationPage()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
             } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
@@ -827,10 +827,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         } else throw std::runtime_error("Invalid remote page request");
     } else if (source=="high-security") {
         if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services" && destination()!="bank-public" && destination()!="mainframe" && !_session->atLanMainServer() &&
-            !_session->atLanAuthentication()))
+            !_session->lanAuthenticationPage()))
             throw std::logic_error("Cypher navigation requires its current page");
         if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent)
-            _effect = destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()
+            _effect = destination() == "bank-public" || _session->atLanMainServer() || _session->lanAuthenticationPage()
                 ? Effect::PasswordScreen : Effect::RemoteUserId;
         else if(action=="voice" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::VoiceAnalysis;
         else if (action=="cypher" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::Cypher;
@@ -854,7 +854,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextHighSecurity.emplace(_session->prepareHighSecurityFinish(_highSecurity->presentation()));
             const auto *authentication=_nextHighSecurity->authentication();
             if (!authentication) _effect=Effect::HighDenied;
-            else if (_session->atLanAuthentication()) _effect = Effect::LanAuthenticationStatus;
+            else if (_session->lanAuthenticationPage()) _effect = Effect::LanAuthenticationStatus;
             else if(destination()=="bank-public") {
                 _nextServiceAccess=serviceAdministrationAccess(authentication);
                 _effect=Effect::PublicAdministration;
@@ -1627,7 +1627,7 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
 }
 void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset, Connection *connection) {
     const bool protectedChild = _highSecurity && _highSecurity->kind() == HighSecurityPage::Kind::Parent &&
-        (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication());
+        (destination() == "bank-public" || _session->atLanMainServer() || _session->lanAuthenticationPage());
     const bool logServer = !lanReset && !connection && _service && _service->currentLan() &&
         _session->lanLogServerPage();
     const bool lanPassword = !connection && (lanReset || logServer || _session->lanPasswordNode()) &&
@@ -1797,7 +1797,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     if (_service && _service->kind() == PublicServiceKind::LanRouter &&
-        (_session->atLanMainServer() || _session->atLanAuthentication())) {
+        (_session->atLanMainServer() || _session->lanAuthenticationPage())) {
         _service->parkLan();
         _lanNavigation = std::move(_service);
     }
@@ -2637,17 +2637,17 @@ void Desktop::installEffect(std::uint32_t now) {
         _session->commitAuthentication(*_nextAuthentication);
         clearRemote();
         _service = std::move(_lanNavigation);
-        _service->resumeLanAfterPassword();
+        _service->resumeLanAfterAuthentication();
         _buttons.resetInteraction();
         return;
     }
     if (_effect == Effect::LanAuthenticationStatus) {
-        if (!_lanNavigation || !_lanNavigation->currentLan() || !_nextHighSecurity || !_session->atLanAuthentication())
+        if (!_lanNavigation || !_lanNavigation->currentLan() || !_nextHighSecurity || !_session->lanAuthenticationPage())
             throw std::logic_error("LAN authentication status requires its current server");
         _session->commitHighSecurity(*_nextHighSecurity);
         clearRemote();
         _service = std::move(_lanNavigation);
-        _service->resumeLan();
+        _service->resumeLanAfterAuthentication();
         _buttons.resetInteraction();
         return;
     }

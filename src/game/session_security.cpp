@@ -1126,7 +1126,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->computerAt(_state->route.back());
     const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) ||
-                                              atLanMainServer() || atLanAuthentication());
+                                              atLanMainServer() || lanAuthenticationPage());
     const auto *requirements = highSecurityRequirements(*_state);
     const auto *lanPassword = lanPasswordNode();
     const auto *challenge = passwordScreenChallenge();
@@ -1293,7 +1293,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr
             d.after->highSecurityHacks = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(*d.after->highSecurityHacks) + 1u);
         result._authentication.emplace(SessionAuthentication(this, _revision, _accessEpoch,
             d.before->profile.registration, d.before->route, *finish.principal));
-        if (atLanAuthentication()) result._authentication->_access = SessionAuthentication::Access::LanNode;
+        if (lanAuthenticationPage()) result._authentication->_access = SessionAuthentication::Access::LanNode;
         else if (hasBankAdministration(*d.before, address))
             result._authentication->_access = SessionAuthentication::Access::BankAdministration;
     }

@@ -103,11 +103,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
           backgrounds(r, s.assets->theme), route(snapshot.route), revision(g.revision()), kind(mode),
           now(time), reference(!s.localized && s.locale == "en"), clock(std::move(timer)) {
         const auto *facts = route.empty() ? nullptr : snapshot.computerAt(route.back());
+        const auto *authentication = g.lanAuthenticationPage();
         const bool administration = kind == Kind::AdministrationCypher;
         if (hasBankAdministration(snapshot, route.empty()?"":route.back())) family = Family::Bank;
-        else if (g.state() && g.state()->route == route && (g.atLanMainServer() || g.atLanAuthentication())) {
-            family = g.atLanMainServer() ? Family::LanMainServer : Family::LanAuthentication;
-            lanNode = g.currentLanNode()->id;
+        else if (g.state() && g.state()->route == route && (g.atLanMainServer() || authentication)) {
+            family = authentication ? Family::LanAuthentication : Family::LanMainServer;
+            lanNode = (authentication ? authentication : g.currentLanNode())->id;
         }
         else if (facts && facts->security.type == 4 && facts->highSecurity) family = Family::Mainframe;
         if (!snapshot.connected || route.size() < 2 || !facts)
@@ -151,9 +152,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool current() const {
-        const auto *node = lanNode ? session.currentLanNode() : nullptr;
+        const bool authentication = family == Family::LanAuthentication;
+        const auto *node = authentication ? session.lanAuthenticationPage() : lanNode ? session.currentLanNode() : nullptr;
+        const bool retained = authentication && lanNode && lanConnection &&
+            session.lanConnectionEpoch() == lanConnection && session.retainsLanPage(*lanNode);
         return attached() &&
-            (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch) &&
+            (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch || retained) &&
             (!lanNode || (node && node->id == *lanNode));
     }
     bool active() const noexcept override { return started && registered() && current(); }

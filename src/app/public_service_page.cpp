@@ -973,7 +973,7 @@ struct PublicServicePage::State {
         if (auto *page = nodeStatusPage(); page && !lan->parked) {
             page->reveal.reset();
             const bool accepted = nodeStatusAccepted();
-            if (!atAuthentication() || !accepted) {
+            if (displayedLanNode().kind != LanNodeKind::Authentication || !accepted) {
                 page->reveal.emplace(shared.data);
                 page->reveal->start(nodeStatusBody(*page).message.text, now, 2000);
             }
@@ -1251,9 +1251,7 @@ struct PublicServicePage::State {
             const auto &ack = lan->authentication->acknowledge;
             lan->authenticationGate = controls.add("lan_authentication_ok", ack.bounds);
             lan->authenticationGate->caption = ack.text;
-            lanAction(lan->authenticationGate, [](State &s) {
-                if (s.atAuthentication()) s.request = PublicServiceRequest::LanAuthenticate;
-            });
+            lanAction(lan->authenticationGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
             lockCommands(lan->lockCommands, "authentication", "locks",
                          PublicServiceRequest::LanEnableLocks, PublicServiceRequest::LanDisableLocks);
         }
@@ -1547,11 +1545,12 @@ void PublicServicePage::resumeLan() {
     _state->lan->parked = false;
     _state->syncLanPage();
 }
-void PublicServicePage::resumeLanAfterPassword() {
+void PublicServicePage::resumeLanAfterAuthentication() {
     auto &s = *_state;
     if (s.lan->retainedPage) {
         s.lan->retainedPage->passwordPending = false;
-        s.lan->retainedPage->accepted = s.displayedLanNode().kind == LanNodeKind::Terminal;
+        const auto kind = s.displayedLanNode().kind;
+        s.lan->retainedPage->accepted = kind == LanNodeKind::Terminal || kind == LanNodeKind::Authentication;
     }
     resumeLan();
 }
@@ -1591,7 +1590,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
             s.request = PublicServiceRequest::LanNodePassword;
             return true;
         }
-        if (s.atMainServer() || (s.atAuthentication() && !s.lockControlsAvailable())) {
+        if (s.atMainServer() || (s.lan->authenticationGate && s.lan->authenticationGate->bounds.w)) {
             s.request = PublicServiceRequest::LanAuthenticate;
             return true;
         }

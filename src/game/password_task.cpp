@@ -16,7 +16,7 @@ struct PasswordTargetState {
     std::uint64_t epoch;
     PasswordTargetKind kind;
     std::optional<std::weak_ptr<HighSecurityPresentation>> child;
-    std::optional<std::uint32_t> lanPasswordNode;
+    std::optional<std::uint32_t> lanPage;
     bool live = true;
 };
 PasswordTarget::~PasswordTarget() { close(); }
@@ -248,8 +248,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         _state->profile.registration != target->registration || !_authentication ||
         !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
-    if (_accessEpoch != target->epoch &&
-        (!target->lanPasswordNode || target->lanPasswordNode != _lanRetainedPasswordPage))
+    if (_accessEpoch != target->epoch && (!target->lanPage || !retainsLanPage(*target->lanPage)))
         return false;
     if (target->kind == PasswordTargetKind::PasswordScreen) {
         const auto *computer = _state->computerAt(target->route.back());
@@ -258,7 +257,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
         const bool scopedStandalone = isScopedPasswordRole(role) || computer->layout == ComputerLayout::PlotPersonal;
         if (scopedStandalone && highSecurityRequired()) return false;
-        if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || atLanAuthentication()) {
+        if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || lanAuthenticationPage()) {
             const auto *requirements = highSecurityRequirements(*_state);
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
@@ -305,7 +304,9 @@ PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPre
         this, _tasks, std::move(view), _state->route, _state->profile.registration, _accessEpoch, kind, {}, {}, true});
     if (child) state->child = std::move(child);
     if (kind == PasswordTargetKind::PasswordScreen) {
-        if (const auto *node = lanPasswordNode()) state->lanPasswordNode = node->id;
+        const auto *node = lanPasswordNode();
+        if (!node) node = lanAuthenticationPage();
+        if (node) state->lanPage = node->id;
         require(currentPasswordTarget(state), "Password-only target requires its current supported screen");
     }
     return PasswordTarget(std::move(state));
