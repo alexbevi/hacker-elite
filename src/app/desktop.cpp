@@ -3695,6 +3695,10 @@ void Desktop::serviceSecurity() {
                 const auto remote = [&] {
                     const auto *beforeSite = after->connected ? _session->state()->computerAt(after->route.back()) : nullptr;
                     const auto *afterSite = beforeSite ? after->computerAt(after->route.back()) : nullptr;
+                    const auto signInKind = change.revokesAuthentication() && _session->remotePrincipal()
+                        ? connectedRemoteComputerKind(*_session, *after) : std::nullopt;
+                    const bool reopenSignIn = signInKind == RemoteComputerKind::CompanyInternal ||
+                                              signInKind == RemoteComputerKind::FileServer;
                     if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
                         auto notice = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages,
@@ -3705,12 +3709,14 @@ void Desktop::serviceSecurity() {
                         _service = std::move(notice);
                         _service->start();
                         replacement.commit();
-                    } else if (change.dispatchesWorld() && _computer && _computer->isMainMenu() &&
+                    } else if (reopenSignIn || (change.dispatchesWorld() && _computer && _computer->isMainMenu() &&
                                after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
-                               destination() == "internal-services" && _session->remotePrincipal()) {
+                               destination() == "internal-services" && _session->remotePrincipal())) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        auto access = reopenSignIn ? std::nullopt
+                            : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, after)};
                         auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,
-                            *_session, *after, _now, remoteMenuAccess(RemoteComputerPage::Entry::UserId, after));
+                            *_session, *after, _now, std::move(access));
                         menu->draw();
                         publish();
                         clearRemote();

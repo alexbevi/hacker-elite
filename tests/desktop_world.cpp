@@ -62,21 +62,30 @@ struct Fixture {
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const bool resetFiles = name == "reset-files" || name == "reset-dedicated";
         NewSessionFactory factory = [&](ScriptCancellation token) {
             auto state = createSession(*shared->content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  token);
             if (name == "send-company") { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+            if (resetFiles) {
+                Test::addCompanyWorld(state);
+                auto &server = state.companyWorld->computers.back();
+                server.security.speed = -1;
+                server.security.action = 0;
+                if (name == "reset-dedicated") server.layout = ComputerLayout::FileServer;
+                state.links.push_back(Test::companyInternal);
+            }
             if(name.starts_with("caught"))Test::addCaughtTestMachine(state);
             if(name.starts_with("npc-")) {Test::addNpcTraceWorld(state,name=="npc-active-full" || name=="npc-active-collision" ? 31 : 9);Test::attributeNpcTraceToPlayer(state);state.bootComplete=false;state.generation=0;}
             return state;
         };
-        if(name.starts_with("npc-") || name.starts_with("caught")) {
+        if (name.starts_with("npc-") || name.starts_with("caught") || resetFiles) {
             auto saved=factory({}).state;saved.bootComplete=true;
             shared->sessions->save(saved,*shared->content);factory={};
         }
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,factory,{},nullptr,
-            name.starts_with("npc-") ? shared->resources->reader() : Resources::Reader{});
+            name.starts_with("npc-") || resetFiles ? shared->resources->reader() : Resources::Reader{});
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
@@ -684,6 +693,72 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
     }
     programDisconnect(renderer, root, data, base, font, example);
 }
+void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f) {
+    auto &state = *f.session.state();
+    Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+    open(desktop, renderer);
+    std::uint32_t now = 1001;
+    const auto link = std::ranges::find(state.links, Test::companyInternal);
+    require(link != state.links.end(), "The fixture is missing its company link");
+    click(desktop, renderer, "linksscreen_link " + std::to_string(link - state.links.begin()), now);
+    for (int i = 0; i < 24 && !desktop.buttons().get("useridscreen_name"); ++i)
+        desktop.update(now += 250);
+
+    const auto signIn = [&](const std::string &password) {
+        const auto name = desktop.buttons().get("useridscreen_name");
+        const auto code = desktop.buttons().get("useridscreen_code");
+        require(name && code, "The connection did not open the sign-in fields");
+        name->caption = "admin";
+        code->caption = password;
+        click(desktop, renderer, "useridscreen_proceed", ++now);
+        desktop.update(now += 1000);
+    };
+    signIn("ordinary-private-key");
+    if (!state.findComputer(Test::companyInternal)->layout)
+        click(desktop, renderer, std::string("menuscreentext 0 2 ") + Test::companyInternal, ++now);
+    const auto row = desktop.buttons().get("fileserverscreen_file 0");
+    require(row && f.session.permitsRemote(RemoteOperation::ListFiles), "Could not open authenticated company Files");
+    const auto route = state.route;
+    const auto oldEpoch = f.session.remoteAccessEpoch();
+    const std::array<std::size_t, 1> device{0};
+    auto disabled = f.session.prepareSystemDisable({device, false});
+    f.session.commitSecurity(disabled);
+
+    constexpr auto kind = WorldEventKind::SecurityReset;
+    const auto deadline = state.date;
+    auto &queue = *state.worldSchedule;
+    std::erase_if(queue.events, [](const auto &event) { return event.kind == kind; });
+    queue.insert(kind, deadline);
+    state.worldNextUpdate = deadline - 1;
+    desktop.update(++now);
+    require(f.session.permitsRemote(RemoteOperation::ListFiles) && desktop.buttons().contains(row) &&
+                queue.firstDeadline(kind) == deadline,
+            "The reset retired the Files page at deadline equality");
+
+    state.date = state.worldNextUpdate + 1;
+    desktop.update(++now);
+    const auto *host = state.findComputer(Test::companyInternal);
+    const auto newPassword = *host->records.entries().front().field("Password");
+    if (const auto error = desktop.takeError()) throw std::runtime_error(*error);
+    require(state.connected && state.route == route, "The scheduled reset disconnected the route");
+    require(!f.session.remotePrincipal() && f.session.remoteAccessEpoch() > oldEpoch,
+            "The scheduled reset did not revoke authentication");
+    require(host->security.systems.front().enabled && newPassword != "ordinary-private-key" &&
+                queue.firstDeadline(kind) == deadline + 28800, "The scheduled reset did not publish its effects");
+    require(!desktop.buttons().contains(row) && desktop.buttons().get("useridscreen_name"),
+            "The scheduled reset left the old Files page instead of reopening sign-in");
+
+    const auto next = state.worldNextUpdate;
+    queue.insert(kind, next);
+    state.date = next + 1;
+    desktop.update(++now);
+    require(state.worldNextUpdate > next && queue.firstDeadline(kind) == deadline + 28800 &&
+                !desktop.takeError(), "The retired file view blocked a later sweep");
+    signIn(newPassword);
+    require(state.route == route && f.session.permitsRemote(RemoteOperation::ListFiles),
+            "Could not renew access with the rotated credential on the same connection");
+}
+
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     {
@@ -968,6 +1043,10 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         check(SDL_RenderPresent(&renderer));
     }
     rewardIdentity(renderer,root,data,base,font,example);
+    for (const auto name : {"reset-files", "reset-dedicated"}) {
+        Fixture fixture(root, data, base, font, example, name);
+        rotateFilesAccess(renderer, fixture);
+    }
     sendFlows(renderer, root, data, base, font, example);
     sendRestarts(renderer, root, data, base, font, example);
     interestFlows(renderer, root, data, base, font, example);

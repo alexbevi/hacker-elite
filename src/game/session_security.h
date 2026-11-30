@@ -108,6 +108,7 @@ class SessionSecurityChange {
     bool dispatchesWorld() const;
     bool caught() const;
     bool lanAlarm() const;
+    bool revokesAuthentication() const;
     std::uint32_t completedMissions() const;
     std::span<const PlotMailDelivery> personalMailDeliveries() const;
     SecurityCaughtOutcome outcome() const;

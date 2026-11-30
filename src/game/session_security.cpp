@@ -918,6 +918,9 @@ bool SessionSecurityChange::caught() const { return _data && _data->caught; }
 bool SessionSecurityChange::lanAlarm() const {
     return _data && _data->lan && _data->lan->alarm;
 }
+bool SessionSecurityChange::revokesAuthentication() const {
+    return _data && _data->computers && _data->computers->revokeAccess;
+}
 bool SessionSecurityChange::dispatchesWorld() const {
     if (!_data) throw std::logic_error("Consumed world preparation");
     return _data->world;
