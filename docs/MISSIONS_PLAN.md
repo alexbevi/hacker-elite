@@ -615,6 +615,11 @@ preserves empty mask-8 bank births and the type-7 destination draw.
 use the computer-name index for ALL-file and remove-computer offers.
 [Employer and fallback-owner draws](content/missions.md#employer-and-fallback-owner-draws)
 use the company-name index for ordinary and starter attempts.
+The [paid protected-source journey](evidence/all-file-theft.md#paid-desktop-continuation)
+checks the initial Firewall denial and verifies that disabling the device
+preserves the Proxy and active trace. A reconnect retains the disabled
+flag. Default and replacement rules both reach payment and recurring offers
+after reopening.
 
 Finish the remaining LAN node, tool and guarded-access behavior.
 [External router and hub entry](content/authentication.md#external-lan-router)

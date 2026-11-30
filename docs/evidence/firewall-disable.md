@@ -107,8 +107,9 @@ Desktop input. A fresh process
 restores accepted flags without recreating a task or writing the save. Proxy
 runs the same lifecycle checks independently.
 
-The [paid ALL-theft journey](all-file-theft.md#paid-desktop-continuation) composes
-the real Firewall tool with denied and accepted file targeting, native-generated
-protected sources, default/custom job outcomes and saved paid/recurring
+The [paid ALL-theft journey](all-file-theft.md#paid-desktop-continuation)
+(`all-theft-protected-journey-contract`) composes the Firewall tool with
+denied and accepted file targeting, generated protected sources,
+default/custom job outcomes and saved paid/recurring
 continuation. These synthetic checks do not establish physical input, audible
 output, native startup or full gameplay parity.
