@@ -311,6 +311,7 @@ struct Fixture {
                         links.insert(links.begin(), {{3, 7, 1}, {17, 3, 1}});
                     }
                     if (name == "lan-anchors") {
+                        computer.lanTopology->nodes.push_back({50, LanNodeKind::Hub, 343, 45, 2});
                         auto &links = computer.lanTopology->links;
                         links[0].anchors = LanLinkAnchors{{1, 0}, {0, 0}};
                         links[1].anchors = LanLinkAnchors{{0.25f, 1}, {1, 0}};
@@ -747,6 +748,17 @@ void verifyAnchoredLinks(Tour &tour, const fs::path &capture) {
                 tour.desktop.buttons().findAt({outsideMap, croppedHub.y + 2}) !=
                     tour.button("lansystem 20"),
             "Panning did not move and crop the node hit areas");
+    const auto edgeHub = tour.button("lansystem 50");
+    const SDL_Point edgePoint{outsideMap - 1, centeredRouter.y + 47};
+    auto &buttons = tour.desktop.buttons();
+    require(buttons.findAt(edgePoint) == edgeHub &&
+                buttons.findAt({edgePoint.x - 1, edgePoint.y}) != edgeHub &&
+                buttons.findAt({edgePoint.x + 1, edgePoint.y}) != edgeHub,
+            "The node visible in the last map column did not own exactly that column");
+    buttons.pointer(PointerAction::Down, edgePoint.x, edgePoint.y);
+    buttons.pointer(PointerAction::Up, edgePoint.x, edgePoint.y);
+    require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
+            "Clicking the last map column did not inspect the clipped node");
     tour.click("lansystem 20");
     require(preview->caption == "Hub" && tour.f.session.lanPath().size() == 1,
             "Visible portion of the clipped node did not inspect it");

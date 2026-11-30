@@ -95,7 +95,8 @@ and [financial missions](evidence/financial-missions.md).
   and interior link offsets still differ. The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved
-  displacements and provides panning for larger graphs. The [node preview](evidence/ordinary-missions.md#lan-node-preview-reveal)
+  displacements and provides panning for larger graphs. The visible part of
+  a clipped node remains clickable. The [node preview](evidence/ordinary-missions.md#lan-node-preview-reveal)
   reveals a description for an inspected node while preserving discovery
   and navigation selection.
   [LAN link drawing](content/authentication.md#external-lan-router)

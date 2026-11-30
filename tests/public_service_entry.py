@@ -266,8 +266,12 @@ def lan_router_entry(command, root):
         assert router.get('layout') == layout
         assert bool(router.get('lan_topology')) == has_topology
         if has_topology:
-            assert [node['id'] for node in router['lan_topology']['nodes']] == [3, 7, 17, 20, 31, 49]
-            assert router['lan_topology']['nodes'][0]['visibility'] == 2
+            nodes = {node['id']: node for node in router['lan_topology']['nodes']}
+            expected_ids = [3, 7, 17, 20, 31, 49]
+            if name == 'lan-anchors':
+                expected_ids.append(50)
+            assert list(nodes) == expected_ids
+            assert nodes[3]['visibility'] == 2
             anchors = [edge.get('anchors') for edge in router['lan_topology']['links']]
             if name == 'lan-anchors':
                 assert wire['version'] == 85
@@ -276,7 +280,7 @@ def lan_router_entry(command, root):
                                    {'from': [1.0, 1.0], 'to': [1.0, 0.0]}, None,
                                    {'from': [1.0, 1.0], 'to': [1.0, 0.0]},
                                    {'from': [1.0, 1.0], 'to': [0.5, 0.0]}]
-                assert router['lan_topology']['nodes'][-1]['visibility'] == 0
+                assert nodes[49]['visibility'] == 0 and nodes[50]['visibility'] == 2
             else:
                 assert all(value is None for value in anchors)
         saved.update({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir() if p.is_file()})

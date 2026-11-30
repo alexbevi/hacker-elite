@@ -102,6 +102,7 @@ struct PublicServicePage::State {
         bool active() const noexcept override {const auto s=owner.lock();return s && s->live();}
     };
     struct LanView {
+        static constexpr SDL_Rect hiddenBounds{-100, -100, 0, 0};
         static constexpr SDL_Rect mapArea{54, 125, 403, 243};
         static constexpr SDL_Rect detailArea{54, 389, 403, 30};
         static constexpr SDL_Rect overviewPanel{48, 75, 415, 386};
@@ -714,7 +715,8 @@ struct PublicServicePage::State {
                 s->buttons.press(s->buttons.get(control.id()));
         });
         button->on(PointerAction::Up, [weak = self, operation](Button &control) {
-            if (const auto s = weak.lock(); s && control.bounds.w > 0 && s->live() && !s->controls.messages().visible()) {
+            if (const auto s = weak.lock(); s && !SDL_RectsEqual(&control.bounds, &LanView::hiddenBounds) &&
+                s->live() && !s->controls.messages().visible()) {
                 try { operation(*s); }
                 catch (...) { s->error = "LAN view action failed"; }
             }
@@ -748,15 +750,12 @@ struct PublicServicePage::State {
     void syncLanPursuitLabel() {
         auto &label = *lan->pursuitLabel;
         const auto *status = lanPursuitStatus();
-        label.bounds = status ? status->bounds : SDL_Rect{-100, -100, 0, 0};
+        label.bounds = status ? status->bounds : LanView::hiddenBounds;
         if (status) label.caption = status->text;
         else label.caption.clear();
     }
     void setLanControls() {
-        constexpr SDL_Rect hidden{-100, -100, 0, 0};
-        // ButtonManager includes the right and bottom coordinates in hit tests.
-        constexpr SDL_Rect mapHitArea{LanView::mapArea.x, LanView::mapArea.y,
-                                     LanView::mapArea.w - 1, LanView::mapArea.h - 1};
+        constexpr auto hidden = LanView::hiddenBounds;
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
         for (std::size_t i = 0; i < names.size(); ++i)
             buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
@@ -803,15 +802,18 @@ struct PublicServicePage::State {
             const auto level = lan->visibility(*node.node);
             const bool visible = lan->open && level;
             auto bounds = visible ? lan->nodeBounds(node) : hidden;
+            bool hittable = visible;
             if (visible && lan->fullSize) {
                 SDL_Rect clipped;
-                bounds = SDL_GetRectIntersection(&bounds, &mapHitArea, &clipped) ? clipped : hidden;
+                hittable = SDL_GetRectIntersection(&bounds, &LanView::mapArea, &clipped);
+                // ButtonManager treats the last pixel as inclusive, even for a one-pixel hit area.
+                if (hittable) bounds = {clipped.x, clipped.y, clipped.w - 1, clipped.h - 1};
             }
-            node.button->bounds = bounds;
+            node.button->bounds = hittable ? bounds : hidden;
             const auto *role = visible ? node.bridgeLabel(bridge) : nullptr;
             node.button->caption = role ? role->text : level == 2 ? node.known.text : level == 1 ? node.unknown.text : "";
             if (!visible) continue;
-            if (bounds.w) buttons.bringToFront(node.button->id());
+            if (hittable) buttons.bringToFront(node.button->id());
             if (node.node->id == lan->inspected) {
                 lan->previewLabel->bounds = node.preview.bounds;
                 lan->previewLabel->caption = node.preview.text;

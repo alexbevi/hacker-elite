@@ -1059,7 +1059,8 @@ LAN View opens in the fitted overview on a new connection. **Full size**
 centers on the active node and displays saved displacements directly. The
 pan buttons move the viewport in 100-unit steps within the captured graph's
 extent. Nodes, link anchors and hit areas move together and are clipped at the
-map edge. The node preview and staged route stay in place when panning.
+map edge. A node stays clickable down to its last visible pixel. The node
+preview and staged route stay in place when panning.
 Reopening or resetting the view recenters it on the active node. **Fit map**
 returns to the overview. The display mode belongs to the active connection.
 `PublicServicePage` owns the viewport and uses `.view.full-size`,
