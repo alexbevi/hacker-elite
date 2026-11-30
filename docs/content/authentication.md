@@ -1211,10 +1211,11 @@ node's grant is revoked. Files, [computer Logs](logs.md#remote-computer-logs)
 and [Console](security.md#selected-console-operations) keep drawing their
 prepared rows. Console input and delayed commands retire with the grant.
 LAN authentication menus, masked password prompts, cypher grids and voice
-prompts keep drawing their last prepared state. Main-server, log-server and
-authentication-server welcomes retain their OK controls. A retained log-server
-welcome can start a new challenge, and an open log-server prompt remains
-usable. Main-server and authentication-server challenges still require
+prompts keep drawing their last prepared state. Main-server, log-server,
+terminal and authentication-server welcomes retain their OK controls.
+Retained log-server and terminal welcomes can start their challenges.
+Open log-server, terminal and modem prompts stay usable on the same
+physical LAN. Main-server and authentication-server challenges still require
 their respective active nodes. A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
@@ -1255,9 +1256,11 @@ route and reopens LAN View. The modem password is distinct from the main
 server's challenge. Password Breaker binds to the current field and keys
 remembered modem codes by dial-up number. A match grants Admin/1 within the
 modem and writes the password acceptance log. The accepted modem status
-starts the same two-second reveal. Access to the main-server services still
-requires entering and finishing that server's parent.
-Moving nodes or disconnecting retires the modem's authority.
+starts the same two-second reveal. A hop to a node with no entry page
+leaves an open modem prompt and its tool target usable. On acceptance the
+modem status opens without moving the active node. Access to the main-server
+services requires entering and finishing that server's parent. A later hop
+or disconnect revokes the modem's grant.
 
 Files, the security systems and log banks belong to the canonical computer.
 Access-log route fields keep the literal dialled addresses. The selected
@@ -1272,15 +1275,18 @@ See [native evidence](../evidence/ordinary-missions.md#lan-modem-dial-up) and
 
 A terminal node carries its own difficulty-75 password challenge. Selecting a
 known terminal over a discovered path opens its company status page. OK and
-Return open the password field during or after the two-second caption reveal.
+Return open the password field during or after the two-second caption reveal,
+including when a hop leaves the welcome in place.
 Password Breaker targets that live field and remembers its raw CODE under the
 dialled address. The selected `world.authentication` password operation checks
 the captured node challenge through the existing password API.
 
 Acceptance publishes the paired password log to the owning LAN computer and
-opens the terminal's access-granted page. Its Admin/1 identity is scoped to the
-current node. Moving or resetting the path retires the field and its authority.
-Main-server services require that server's separate authentication.
+opens the terminal's access-granted page. An already-open prompt stays usable
+across a hop that preserves the page. Its Admin/1 result opens the original
+terminal's status without moving the active node. Reset and disconnect retire
+the field. Later node changes revoke the grant. Main-server services require
+that server's separate authentication.
 
 Body 70 holds the [captured terminal facts](sessions.md#saves-and-compatibility).
 The [native evidence](../evidence/ordinary-missions.md#lan-terminal-entry) maps

@@ -2637,7 +2637,7 @@ void Desktop::installEffect(std::uint32_t now) {
         _session->commitAuthentication(*_nextAuthentication);
         clearRemote();
         _service = std::move(_lanNavigation);
-        _service->resumeLan();
+        _service->resumeLanAfterPassword();
         _buttons.resetInteraction();
         return;
     }

@@ -179,12 +179,12 @@ and [financial missions](evidence/financial-missions.md).
   A [retained lock dialog](content/authentication.md#captured-lan-authentication-servers-and-locks)
   keeps its controls visible after the authentication grant is revoked.
   [Retained welcomes](evidence/ordinary-missions.md#retained-welcome-controls)
-  keep OK visible. The log-server welcome can open its password challenge
-  and physical Logs while the new node stays active. An open log-server
-  prompt keeps its input and Password Breaker target across the hop. Carry
-  the same-computer page dispatch through the retained main-server and
-  authentication-server challenges and their destination permissions.
-  Check the continuation of already-open terminal and modem prompts.
+  keep OK visible. Log-server and terminal welcomes can open their own
+  challenges after the hop. Log-server, terminal and modem prompts keep
+  their input and Password Breaker target, then dispatch their success
+  pages without moving the active node. Carry the same-computer page
+  dispatch through the retained main-server and authentication-server
+  challenges and their destination permissions.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

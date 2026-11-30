@@ -101,12 +101,12 @@ and [test-selection policy](TESTING.md).
   keeps prior Files, computer Logs, Console and LAN authentication screens
   visible while clearing their authority. A retained transmitter can finish
   its signal. Retained bridge and authentication dialogs draw their lock
-  controls. Main-server, log-server and authentication-server welcomes
-  retain OK. The retained log-server welcome can open its password prompt
-  and Logs without leaving the active node. An open log-server prompt
-  keeps its input and Password Breaker target across the hop. Main-server
-  and authentication-server challenges and lock commands require the
-  corresponding active node.
+  controls. Main-server, log-server, terminal and authentication-server
+  welcomes retain OK. Log-server and terminal welcomes open their password
+  prompts after the hop. Open log-server, terminal and modem prompts keep
+  their input and Password Breaker target and open their success pages
+  without leaving the active node. Main-server and authentication-server
+  challenges and lock commands require the corresponding active node.
   Authentication commands also require a grant. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.

@@ -29,7 +29,7 @@ below match MCP reads byte-for-byte through ELF32 PT_LOAD mapping.
 | PasswordBreaker constructor/Initialise, 0x080d7150/0x080d67a0 | Start with length, nominal difficulty and locked cursor zero. Initialise allocates the text Select target. |
 | PasswordBreaker::PasswordClick, 0x080d6330 | Clicking the tool body selects its PID again. It does not enable pointer following. |
 | UserIDScreenInterface::CodeButtonClick, 0x080b7020 | The image, name and code controls all route the selected task to the current UserID screen, field identity useridscreen_code and data index -1. |
-| PasswordScreenInterface::PasswordClick, 0x080a9bb0 | The separate password-only screen routes its screen and clicked field identity. A [retained LAN log-server prompt](ordinary-missions.md#retained-welcome-controls) keeps that target through a page-less hop. |
+| PasswordScreenInterface::PasswordClick, 0x080a9bb0 | The separate password-only screen routes its screen and clicked field identity. [Retained log-server, modem and terminal prompts](ordinary-missions.md#retained-welcome-controls) keep that target through a page-less hop. |
 | TaskManager::SetProgramTarget, 0x080dbce0 | Dispatch the selected task's SetTarget through vtable +0x20, then clear current selection and retain its PID as the last target. No selected task means no task callback. |
 | PasswordBreaker::SetTarget, 0x080d6810 | Capture the screen/control identity. Accept PasswordScreen object type 0x20 or UserIDScreen 0x25, then obtain the secret/difficulty as described below. |
 

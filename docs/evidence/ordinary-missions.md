@@ -4474,9 +4474,9 @@ registration. The no-entry branch leaves these registrations in place.
 These were static checks at revision `1792877132011:0c9fe5fc:3`.
 
 Standalone keeps drawing the registered authentication menu and children
-on the same LAN connection after this transition. The log-server password
-prompt remains active as described below. The other retained menus and
-children retire their input and tool targets. Voice Analyser can finish a
+on the same LAN connection after this transition. Log-server, modem and
+terminal prompts remain active as described below. Other retained menus
+and children retire their input and tool targets. Voice Analyser can finish a
 playing sample without applying its result to the retained prompt. The
 main-server and lock journeys sample the retained titles, exercise the
 inactive controls and reset to the router, which retires the old screen.
@@ -4517,6 +4517,16 @@ retires on a missing widget. A page-less hop leaves both the entered
 caption and target intact. On completion Tick starts the field reveal,
 records the access code and retires the task.
 
+`LanGenerator::GenerateTerminal` (`0x08127c90`) assigns the welcome to the
+node's entry, the password prompt to the welcome's next page and the
+access-granted message to the prompt's next page. The retained welcome
+therefore still opens that terminal's prompt. `LanGenerator::GenerateModem`
+(`0x08127150`) assigns the prompt directly to the node's internal entry.
+It points to the same status message used for direct dialling. The
+configured messages follow successful password entry on the same computer
+even when Connect has moved the active node. These reads used Linux
+revision `1792877132011:0c9fe5fc:3`.
+
 The main-server and authentication-server welcomes open their configured
 high-security menus. `HighSecurityScreenInterface::SystemClick`
 (`0x0809c0e0`) dispatches the selected child on the same computer.
@@ -4533,6 +4543,10 @@ grant. An open log-server password prompt keeps its field and task binding
 across the same hop. The log-server journey completes a targeted Password
 Breaker after the hop, uses direct password entry after reopening the save,
 and checks rejected passwords, failed page preparation and departure.
+The terminal journey checks Return on a retained welcome and completion of
+an open prompt after reopening the save. The internal modem journey keeps
+the original dial-up code key and reveals the saved number and note. Both
+check a retained task target, the physical log and the unchanged staged path.
 Main-server and authentication-server welcomes still require their active
 nodes before opening a challenge. The native findings here come from
 static inspection.

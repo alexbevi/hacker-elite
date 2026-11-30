@@ -231,6 +231,9 @@ struct Fixture {
                     SessionPasswordChallenge{"another-terminal-password", 75}});
                 lan.links.push_back({7, 24, 3});
                 lan.links.push_back({7, 25, 3});
+                lan.nodes.push_back({26, LanNodeKind::FileServer, 160, 190, 2});
+                lan.links.push_back({24, 26, 3});
+                lan.links.push_back({25, 26, 3});
             }
             if (modem()) {
                 target.externallyOpen = name != "lan-modem-private";
@@ -240,6 +243,10 @@ struct Fixture {
                     SessionPasswordChallenge{"fixture-modem-password", 200}});
                 target.lanTopology->nodes.back().authoredNote = modemNote;
                 target.lanTopology->links.push_back({7, 24, 3});
+                if (name == "lan-modem-internal") {
+                    target.lanTopology->nodes.push_back({25, LanNodeKind::FileServer, 405, 110, 2});
+                    target.lanTopology->links.push_back({24, 25, 3});
+                }
                 auto alias = *state.findHost(Test::companyPublic);
                 alias.address = modemNumber;
                 alias.location = {325, 100};
@@ -1941,9 +1948,20 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         const auto *breaker = game.passwordBreaker(task);
         require(breaker && breaker->targeted && breaker->progress.nominal == 200 &&
                 game.passwordScreenKey() == modemNumber, "Modem target used the wrong password challenge");
+        const auto physicalEpoch = game.lanConnectionEpoch();
+        if (internal) {
+            t.click("hud_lanview");
+            t.click("lansystem 25");
+            t.click("lan_connect");
+            t.click("lan_title");
+            require(game.currentLanNode()->id == 25 && game.lanPasswordNode() && game.lanPasswordNode()->id == 24 &&
+                        game.passwordScreenKey() == modemNumber && t.desktop.buttons().contains(field) && !game.remoteIdentity(),
+                    "The page-less hop lost the open modem challenge or its dial-up number");
+        }
         field->caption = "lan-fixture-password";
         t.frames(2);
         require(game.lanPasswordNode() && t.desktop.buttons().contains(field), "Main-server password opened the modem");
+        if (internal) require(game.passwordBreaker(task), "The modem hop lost its Password Breaker target");
         field->caption = "fixture-modem-password";
         t.frames(4);
         const auto *identity = game.remoteIdentity();
@@ -1956,6 +1974,9 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         t.frame(true, 2000);
         require(caption->caption.find(modemNumber) != std::string::npos && caption->caption.ends_with(modemNote),
                 "Accepted modem status did not finish revealing its number and note");
+        if (internal) require(game.lanConnectionEpoch() == physicalEpoch && game.currentLanNode()->id == 25 &&
+                                  std::ranges::equal(game.lanPath(), std::array{3u, 7u, 24u, 25u}),
+                              "The retained modem login changed traversal");
         const auto &entry = physical()->logs->entries().back();
         require(entry.visible && entry.original == entry.visible && entry.visible->data[0] == "Password authentication accepted",
                 "Modem challenge did not write to the physical access log");
@@ -4465,7 +4486,10 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto enter = [&](unsigned id) {
         t.click("hud_lanview");
         if (game.currentLanNode()->id == 3) t.click("lansystem 7");
-        else t.click("lan_back");
+        else {
+            if (game.currentLanNode()->id == 26) t.click("lan_back");
+            t.click("lan_back");
+        }
         t.click("lansystem " + std::to_string(id));
         require(game.lanPath().back() == id, "Terminal did not become the staged path tail");
         t.click("lan_connect");
@@ -4484,6 +4508,15 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             capture("terminal-entry.bmp");
             t.click("lan_terminal_ok");
         } else {
+            if (!restore) {
+                t.click("hud_lanview");
+                t.click("lansystem 26");
+                t.click("lan_connect");
+                t.click("lan_title");
+                require(game.currentLanNode()->id == 26 && t.button("lan_terminal_ok")->bounds.w > 0 &&
+                            !t.desktop.buttons().get("passwordscreen_password"),
+                        "The terminal welcome lost OK across the hop");
+            }
             SDL_Event enter{};
             enter.type = SDL_EVENT_KEY_DOWN;
             enter.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
@@ -4501,10 +4534,21 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto *breaker = game.passwordBreaker(task);
     require(breaker && breaker->targeted && breaker->progress.nominal == 75 && game.passwordScreenKey() == f.address,
             "Terminal target did not use its native password difficulty or physical code address");
+    const auto physicalEpoch = game.lanConnectionEpoch();
+    if (restore) {
+        t.click("hud_lanview");
+        t.click("lansystem 26");
+        t.click("lan_connect");
+        t.click("lan_title");
+        require(game.currentLanNode()->id == 26 && game.lanPasswordNode() && game.lanPasswordNode()->id == 24 &&
+                    game.passwordScreenKey() == f.address && t.desktop.buttons().contains(first) && !game.remoteIdentity(),
+                "The page-less hop lost the open terminal challenge");
+    }
     first->caption = "another-terminal-password";
     t.frames(2);
     require(t.desktop.buttons().contains(first) && !game.remoteIdentity(),
             "Another terminal's password opened this terminal");
+    if (restore) require(game.passwordBreaker(task), "The terminal hop lost its Password Breaker target");
     first->caption = "fixture-terminal-password";
     t.frames(4);
     const auto *identity = game.remoteIdentity();
@@ -4515,6 +4559,9 @@ void terminalJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     t.frames(20);
     require(t.button("messagescreen_message")->caption.ends_with("Dispatch closes at midnight."),
             "Authenticated terminal did not display its authored note");
+    if (restore) require(game.lanConnectionEpoch() == physicalEpoch && game.currentLanNode()->id == 26 &&
+                             std::ranges::equal(game.lanPath(), std::array{3u, 7u, 24u, 26u}),
+                         "The retained terminal login changed traversal");
     capture("terminal-accepted.bmp");
     const auto log = game.state()->findComputer(f.address)->logs->entries().back();
     require(log.visible && log.visible == log.original && log.visible->data[0] == "Password authentication accepted",

@@ -1547,6 +1547,14 @@ void PublicServicePage::resumeLan() {
     _state->lan->parked = false;
     _state->syncLanPage();
 }
+void PublicServicePage::resumeLanAfterPassword() {
+    auto &s = *_state;
+    if (s.lan->retainedPage) {
+        s.lan->retainedPage->passwordPending = false;
+        s.lan->retainedPage->accepted = s.displayedLanNode().kind == LanNodeKind::Terminal;
+    }
+    resumeLan();
+}
 void PublicServicePage::openLanView() {
     auto &s = *_state;
     s.openLanViewAtCurrent();

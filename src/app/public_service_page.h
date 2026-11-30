@@ -38,6 +38,7 @@ public:
     bool currentLan() const;
     void parkLan(bool keepViewOpen = false);
     void resumeLan();
+    void resumeLanAfterPassword();
     void openLanView();
     void resetLanView();
     bool isWelcome() const;
