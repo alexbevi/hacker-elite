@@ -5713,6 +5713,33 @@ executable from Console. The physical computer stops and gets its report,
 and the modem route and Console stay active without a disconnect log.
 The default offline recovery clears a tracked infection on the later sweep.
 
+#### Console programs after an NPC shutdown
+
+Linux x86 `Agent::AttemptMission_RemoveComputer` (`0x080fffd0`) calls
+`Computer::SetIsRunning(false)` (`0x08109a50`). The write changes the
+running byte only. The NPC attempt leaves the Player's route, Console
+screen and file bank in place.
+
+`ConsoleScreenInterface::Update` (`0x08093100`) dispatches the delayed
+command when the timer expires. The RUN continuation (`0x08090990`)
+resolves the executable again and calls the selected program routine.
+`RunFaith` (`0x0814e030`) checks the infection version and may call
+`DisinfectRevelation` (`0x08109d90`). `RunRevelationTracer` (`0x08146340`) writes the target's
+primary address, after which Console searches for the program to remove it.
+The Revelation wrapper (`0x0814e470`) checks the target's version, trace
+and security systems. These paths have no running-flag check. The primary
+address comparison still governs disconnection. Confirmed in Ghidra
+revision `1792877132011:0c9fe5fc:3`. The macOS RUN continuation
+(`0x10004f130`) calls the corresponding routines at `0x100125e00`,
+`0x100126ad0` and `0x100125b70` in revision `1792887617858:aebc3458:3`.
+
+`lan-modem-contract` reopens a synthetic LAN, authenticates at its main
+server through a modem, and dispatches a scheduled NPC shutdown while
+Console is open. Faith cleans the infection and retains its date without
+restarting the computer. Tracer records the primary address and removes its
+copy. A fresh Revelation launch infects the stopped computer and leaves
+the modem route connected. The native comparison is static.
+
 <a id="retail-revelation-on-stock-modem"></a>
 On windowed macOS retail, revision `1792887617858:2b0e7620:3`, a debugger
 check reopened a copy of the same registration save for each case. Native
@@ -5763,7 +5790,7 @@ Ghidra revisions `1792877132011:57ded7a6:28` and `1792887617858:2b0e7620:3`.
 The default `world.plot-program` rule runs that decision. The host removes
 the tracked address and passes the prior version and the remaining count to
 an opted-in `plot-recovery-v3` through `plot-recovery-v6` provider, then clears the local version and
-date. The console uses authored English result lines under
+keeps the saved infection date. The console uses authored English result lines under
 `remote.console.faith.*`. An unknown version in a standalone save leaves
 the result unreported. The console check exercises the two visible
 results at the inclusive RNG threshold and its next value, a clean

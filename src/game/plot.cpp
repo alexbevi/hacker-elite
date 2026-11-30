@@ -346,7 +346,6 @@ struct PlotHosts {
     bool outbreakState = false;
     SessionComputer *programComputer = nullptr;
     const SecurityComputer *programSecurity = nullptr;
-    bool sceneFaith = false;
     bool recordTracer = false;
     bool installTracer = false;
     bool readTracer = false;
@@ -1704,8 +1703,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
             const auto launchInfection = [&, target](bool succeeded, unsigned mask) {
                 active();
-                require(candidate.campaignPrograms && target->running && target->revelationVersion == 0.0f && !launched,
-                        "Console infection launch requires a running, known clean computer");
+                require(candidate.campaignPrograms && target->revelationVersion == 0.0f && !launched,
+                        "Console infection launch requires a known clean computer");
                 launched = true;
                 if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
                 if (!succeeded) return;
@@ -1738,7 +1737,6 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         if (capabilities.recordTracer) {
             const auto recordTracer = [&, target] {
                 active();
-                require(target->running, "Tracer requires a running computer");
                 candidate.plotTracerAddress = target->address;
             };
             hosts.push_back({"record_tracer", {}, Nil, [recordTracer](auto) -> ScriptValue {
@@ -1770,8 +1768,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
         hosts.push_back({"disinfect", {}, Nil, [&, target](auto) -> ScriptValue {
             active();
-            require((target->running || capabilities.sceneFaith) && target->revelationVersion > 0.0f,
-                    "Program disinfection requires an eligible infected computer");
+            require(target->revelationVersion > 0.0f, "Program disinfection requires a known infection");
             if (candidate.plotInfections) {
                 std::erase(*candidate.plotInfections, target->address);
                 if (content.providers().contains(recoveryTarget)) {
@@ -2485,7 +2482,7 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
         target = &*found;
     }
     return runPlot(content, programTarget, "execute", candidate, *schedule, args,
-                   {.programComputer = target, .programSecurity = invocation.context.liveComputer, .sceneFaith = invocation.sceneFaith,
+                   {.programComputer = target, .programSecurity = invocation.context.liveComputer,
                     .recordTracer = tracer && !invocation.sceneFaith,
                     .installTracer = launch && !invocation.sceneFaith && selected.requirements.contains("plot-tracer-install-v1"),
                     .launchVersion = launch && candidate.campaignPrograms && !invocation.sceneFaith ? invocation.version : 0.0f,

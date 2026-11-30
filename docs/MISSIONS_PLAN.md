@@ -977,7 +977,9 @@ file version and can invoke a selected recovery callback. The tracer records
 its latest computer for a selected campaign reply after save and reopen.
 Console infection launch applies trace resistance and immediate or delayed
 infection. It checks the dialed address for disconnection and preserves modem
-routes. A [stock macOS LAN check](evidence/ordinary-missions.md#retail-revelation-on-stock-modem)
+routes. A [Console check after NPC shutdown](evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)
+verifies that Console can still run Faith, Tracer and Revelation from the
+stopped host's file bank through an authenticated modem connection. A [stock macOS LAN check](evidence/ordinary-missions.md#retail-revelation-on-stock-modem)
 confirms that both immediate and timed shutdown leave the modem route connected.
 The offline sweep can clear the resulting infection under the default
 selection. [Selected scene launches](content/sessions.md#campaign-scene-infection-launches)

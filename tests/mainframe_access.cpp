@@ -1719,12 +1719,46 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
         if (!state.news) state.news.emplace();
         const auto reports = state.news->size();
         auto &bank = *std::ranges::find(state.hosts, f.address, &SessionHost::address)->files;
-        require(bank.insert({"Revelation", 2, 2, 0, 0, 0.5f}).has_value(), "Cannot place the modem launch fixture");
+        require(bank.insert({"Revelation", 2, 2, 0, 0, 0.5f}).has_value() &&
+                    bank.insert({"Faith", 2, 2, 0, 0, 0.5f}).has_value() &&
+                    bank.insert({"RevelationTracer", 2, 2}).has_value(),
+                "Cannot install the modem's campaign programs");
         auto trace = game.prepareSecurity(SecurityEvent::EndTrace);
         game.commitSecurity(trace);
 
         t.click(menu(2)); t.frames(10);
         t.command("cd usr", 10);
+
+        auto shutdown = state.missions.front();
+        shutdown.id = state.missionBoard->nextMissionId++;
+        shutdown.type = 8;
+        shutdown.data = f.address;
+        auto &investigator = state.npcWorld->people.front();
+        auto &person = *state.findPerson(investigator.person);
+        person.ratings.uplink = 0;
+        investigator.missions.push_back(std::move(shutdown));
+        auto &computer = *std::ranges::find(state.companyWorld->computers, f.address, &SessionComputer::address);
+        const auto infectedDate = state.date;
+        computer.revelationVersion = 0.5f;
+        computer.revelationDate = infectedDate;
+        state.plotInfections = std::vector{f.address};
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date - 1, person.name);
+        state.worldNextUpdate = state.date - 1;
+        const auto beforeShutdown = bank;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+        require(!physical()->running && state.connected && f.session.remotePrincipal() &&
+                    *state.findHost(f.address)->files == beforeShutdown,
+                "NPC shutdown changed the authenticated route or removed its programs");
+
+        t.command("run faith", 40);
+        require(!physical()->running && physical()->revelationVersion == 0.0f &&
+                    physical()->revelationDate == infectedDate && state.plotInfections->empty(),
+                "Faith did not clean the stopped host without restarting it");
+        t.command("run revelationtracer", 40);
+        require(state.plotTracerAddress == f.address &&
+                    !findConsoleFile(*state.findHost(f.address)->files, "revelationtracer"),
+                "Tracer did not record its address and conceal itself on the stopped host");
         t.command("run revelation", 40);
         require(state.connected && state.route.back() == modemNumber && game.atLanMainServer() &&
                     t.desktop.buttons().get("console_typehere"),

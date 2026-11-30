@@ -1705,7 +1705,10 @@ software-rendered pixels.
 ASCII case folding. A type-2 file queues the launch captions and a callback
 with a 1,000 ms UI delay. The callback resolves the name again on the current
 authorized computer and checks that the file is still executable. The queue
-owns the callback until it fires or the console closes.
+owns the callback until it fires or the console closes. Runtime v486
+permits program effects on a stopped computer while that Console authority
+is still current. The connection rules still govern a new dial.
+[Native NPC shutdown and Console dispatch](../evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)
 
 A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
 `plot-program-v1` through `plot-program-v4` rule. Each exports
@@ -1718,7 +1721,7 @@ errors discard those effects. Versions 2 through 4 dispatch when the saved
 schedule is known and have these hosts scoped to the executing computer.
 
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
-- `disinfect() -> nil` requires a running computer with a positive version. It
+- `disinfect() -> nil` requires a captured positive infection version. It
   removes the address from the known infection list and calls a selected version
   3 recovery rule when available. It then clears the version and retains the
   saved infection date. A missing list stays unknown. The attempt total, banks
@@ -1739,7 +1742,7 @@ result captions publish together after the console validates the text.
 [Native Faith results](../evidence/ordinary-missions.md#remote-faith-results)
 
 Version 3 adds `record_tracer() -> nil`. It replaces the saved address with
-the running computer's address in the console transaction. A selected
+the executing computer's address in the console transaction. A selected
 version 3 campaign reply can use that address after save and reopen.
 
 Version 4 adds the following launch hosts when the global campaign version
@@ -1750,7 +1753,7 @@ is known.
   Runtime v444 reads the live security description at Console dispatch.
 - `infection_attempts()` returns the known attempt total or `-1` for an
   absent observation.
-- `launch_infection(succeeded, immediate)` accepts one attempt on a running,
+- `launch_infection(succeeded, immediate)` accepts one attempt on a
   known-clean computer. It increments a known count even when the launch is
   resisted. Success captures the executable version and the current date.
   Immediate success stops the computer and clears both banks before the
@@ -1768,9 +1771,9 @@ with every system running resist it. A version at or below 1.0 takes a
 successfully infected computer offline immediately and reports the attempt
 even when resisted. Its English details report containment, local file
 and log loss, damage to nearby systems, or damage across the company network
-for exposures 0 through 3. Higher versions leave the computer running for the
-timed sweep. Either attempted outcome disconnects a route dialed to the
-computer's primary address after applying the program effects. Through a modem
+for exposures 0 through 3. Higher versions preserve the running flag.
+Either attempted outcome disconnects a route dialed to the computer's primary
+address after applying the program effects. Through a modem
 route, the effects apply to the physical computer and the connection stays open.
 When a disconnect is due, Desktop preflights the destination screen before
 publishing the world change, disconnect logs and any lost logins. The
