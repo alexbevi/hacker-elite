@@ -184,9 +184,10 @@ and [financial missions](evidence/financial-missions.md).
   their input and Password Breaker target, then dispatch their success
   pages without moving the active node. The retained authentication server
   completes password and cypher checks at the owning page, then opens its
-  lock dialog. Lock changes still require the active controller. Carry
-  the same-computer page dispatch through the retained main-server
-  challenges and menu permissions.
+  lock dialog. Lock changes still require the active controller. The retained
+  main server completes password and voice checks and opens its menu with
+  the selected permission thresholds. Compare the native callbacks that
+  remain registered when a later hop revokes an existing main-server grant.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

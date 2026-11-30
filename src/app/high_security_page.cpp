@@ -104,11 +104,12 @@ struct HighSecurityPage::State : CypherTargetPresentation {
           now(time), reference(!s.localized && s.locale == "en"), clock(std::move(timer)) {
         const auto *facts = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const auto *authentication = g.lanAuthenticationPage();
+        const auto *mainServer = g.lanMainServerPage();
         const bool administration = kind == Kind::AdministrationCypher;
         if (hasBankAdministration(snapshot, route.empty()?"":route.back())) family = Family::Bank;
-        else if (g.state() && g.state()->route == route && (g.atLanMainServer() || authentication)) {
+        else if (g.state() && g.state()->route == route && (mainServer || authentication)) {
             family = authentication ? Family::LanAuthentication : Family::LanMainServer;
-            lanNode = (authentication ? authentication : g.currentLanNode())->id;
+            lanNode = (authentication ? authentication : mainServer)->id;
         }
         else if (facts && facts->security.type == 4 && facts->highSecurity) family = Family::Mainframe;
         if (!snapshot.connected || route.size() < 2 || !facts)
@@ -153,8 +154,8 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     }
     bool current() const {
         const bool authentication = family == Family::LanAuthentication;
-        const auto *node = authentication ? session.lanAuthenticationPage() : lanNode ? session.currentLanNode() : nullptr;
-        const bool retained = authentication && lanNode && lanConnection &&
+        const auto *node = authentication ? session.lanAuthenticationPage() : lanNode ? session.lanMainServerPage() : nullptr;
+        const bool retained = lanNode && lanConnection &&
             session.lanConnectionEpoch() == lanConnection && session.retainsLanPage(*lanNode);
         return attached() &&
             (!accessEpoch || session.remoteAccessEpoch() == *accessEpoch || retained) &&

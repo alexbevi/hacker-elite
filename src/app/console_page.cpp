@@ -71,7 +71,7 @@ struct ConsolePage::State {
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), reveal(s.data),
           revision(game.revision()), access(game.remoteAccessEpoch()),
-          lanConnection(game.atLanMainServer() ? game.lanConnectionEpoch() : std::nullopt), now(time) {
+          lanConnection(game.lanMainServerPage() ? game.lanConnectionEpoch() : std::nullopt), now(time) {
         if (!game.usesGameplay(*s.content) || !game.permitsRemote(RemoteOperation::OpenConsole) || !game.remotePrincipal())
             throw std::logic_error("Console requires its current remote authority");
         route = game.state()->route; registration = game.state()->profile.registration; principal = *game.remotePrincipal();

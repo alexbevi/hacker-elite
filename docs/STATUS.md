@@ -107,8 +107,9 @@ and [test-selection policy](TESTING.md).
   their input and Password Breaker target and open their success pages
   without leaving the active node. The retained authentication-server
   welcome, password and cypher can proceed to its lock dialog. Lock commands
-  require the active controller and its grant. Main-server challenges still
-  require the active main server. World updates continue.
+  require the active controller and its grant. The retained main-server
+  welcome and password/voice checks can open Files, Logs and Console at
+  their granted security levels. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

@@ -1126,7 +1126,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
         throw std::logic_error("Password authentication requires a live remote connection");
     const auto *computer = _state->computerAt(_state->route.back());
     const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) ||
-                                              atLanMainServer() || lanAuthenticationPage());
+                                              lanMainServerPage() || lanAuthenticationPage());
     const auto *requirements = highSecurityRequirements(*_state);
     const auto *lanPassword = lanPasswordNode();
     const auto *challenge = passwordScreenChallenge();
@@ -1189,15 +1189,18 @@ std::optional<SessionAuthentication> GameSession::prepareVoiceAuthentication(std
     SessionAuthentication result(this, revision, epoch, before.profile.registration, before.route, std::move(*principal));
     result._access = SessionAuthentication::Access::VoiceChild;
     result._voiceSource = std::move(source);
+    if (const auto *node = lanMainServerPage()) result._lanVoiceNode = node->id;
     if (!currentAuthentication(result)) throw std::runtime_error("Voice authentication became stale");
     return result;
 }
 SessionAuthentication GameSession::prepareVoiceReturn(const SessionAuthentication &identity) {
-    if (identity._access != SessionAuthentication::Access::VoiceChild || !currentAuthentication(identity))
+    if (identity._access != SessionAuthentication::Access::VoiceChild || identity._owner != this ||
+        (identity._epoch != _accessEpoch && (!identity._lanVoiceNode || !retainsLanPage(*identity._lanVoiceNode))))
         throw std::logic_error("Voice return requires its retained current result");
-    SessionAuthentication result(this, identity._revision, identity._epoch, identity._registration, identity._route, identity._principal);
+    SessionAuthentication result(this, identity._revision, _accessEpoch, identity._registration, identity._route, identity._principal);
     result._access = SessionAuthentication::Access::VoiceChild;
     result._voiceSource = identity._voiceSource;
+    if (!currentAuthentication(result)) throw std::logic_error("Voice return requires its retained current result");
     return result;
 }
 SessionHighSecurityChange GameSession::prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,
@@ -1523,7 +1526,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
     const bool test = _state->initializedWorld &&
         _state->initializedWorld->role(address) == InitializedComputerRole::UplinkTest;
     if (!computer || !host || !host->files || !computer->logs || !description ||
-        (computer->security.type != 2 && !(computer->security.type == 4 && computer->highSecurity) && !test && !atLanMainServer()))
+        (computer->security.type != 2 && !(computer->security.type == 4 && computer->highSecurity) && !test && !lanMainServerPage()))
         throw std::logic_error("Console target is unsupported or incomplete");
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this; data->owner = _security; data->revision = _revision;
@@ -1562,7 +1565,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
         }
     } else {
         auto result = _security->_console.prepare(
-            {description->systems, &*host->files, &*computer->logs, _state->date, !atLanMainServer()}, request);
+            {description->systems, &*host->files, &*computer->logs, _state->date, !lanMainServerPage()}, request);
         outcome = result.outcome;
         auto &after = *data->after;
         auto &target = *std::ranges::find(after.companyWorld->computers, address, &SessionComputer::address);

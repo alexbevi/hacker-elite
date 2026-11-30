@@ -69,6 +69,7 @@ struct VoiceAnalysisPage::State {
     std::vector<std::string> route;
     std::uint64_t revision, epoch = 0, serial = 0;
     std::optional<std::uint64_t> lanConnection;
+    std::optional<std::uint32_t> lanNode;
     std::uint32_t now;
     VoiceAnalyserClock clock;
     double observed = 0, sampled = 0;
@@ -92,10 +93,12 @@ struct VoiceAnalysisPage::State {
           painter(r, s.assets->fonts, s.assets->theme), route(snapshot.route), revision(g.revision()), now(tick),
           clock(std::move(timer)), random(seed), reference(!s.localized && s.locale == "en") {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
-        if (!snapshot.connected || route.size() < 2 || !computer || !computer->highSecurity ||
-            std::ranges::none_of(*computer->highSecurity,
+        const auto *requirements = g.highSecurityRequirements(snapshot);
+        if (!snapshot.connected || route.size() < 2 || !computer || !requirements ||
+            std::ranges::none_of(*requirements,
                                  [](const auto &v) { return v.kind == SecurityChallengeKind::Voice; }))
             throw std::logic_error("Voice page requires its configured child connection");
+        if (const auto *node = g.lanMainServerPage()) lanNode = node->id;
         for (auto &height : wave)
             height = random.draw(0, 39);
         if (!clock)
@@ -115,7 +118,11 @@ struct VoiceAnalysisPage::State {
             node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool active() const noexcept {
-        return started && attached() && session.remoteAccessEpoch() == epoch && registered();
+        if (!started || !attached() || !registered()) return false;
+        if (!lanNode) return session.remoteAccessEpoch() == epoch;
+        const auto *node = session.lanMainServerPage();
+        return node && node->id == *lanNode && session.lanConnectionEpoch() == lanConnection &&
+            (session.remoteAccessEpoch() == epoch || session.retainsLanPage(*lanNode));
     }
     CatalogSelection lookup(std::string_view key) const {
         return shared.content->catalogs().lookup(shared.locale,
@@ -138,7 +145,7 @@ struct VoiceAnalysisPage::State {
     void build(const SessionState &snapshot) {
         RenderState restore(renderer);
         const auto *computer = snapshot.computerAt(route.back());
-        auto heading = session.atLanMainServer()
+        auto heading = session.lanMainServerPage()
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title")
             : computer->security.type == 4
             ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",computer->company}})

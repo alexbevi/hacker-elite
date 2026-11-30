@@ -1101,14 +1101,16 @@ result. Proceed calls the selected high-security rule, which aggregates the
 default child levels, grants `Valid` on success, resets the rows and increments
 the count when captured.
 
-The selected authentication provider receives `computer_role() == "lan-main-server"`
-during permission queries for the active main-server node. The default grants
-Files at level 3 or lower, Logs and Console at level 1 or lower. Those pages
-return to the main menu. The LAN View stays attached to the physical connection
-through all these screens. Moving to another node clears the principal and
-retires the previous screen. Disconnect retires the graph and current node.
-Child scopes and transactions use the access epoch. Discovery tasks use the
-physical connection epoch.
+A hop to a node without an entry page leaves the main-server welcome or
+challenge usable. The password target, voice playback and accepted voice
+result stay attached to the original page. Proceed opens that server's menu
+without moving the active node. The selected authentication provider receives
+`computer_role() == "lan-main-server"` for its permission queries. The default
+grants Files at level 3 or lower, Logs and Console at level 1 or lower. Those
+pages return to the main menu. LAN View stays attached to the physical
+connection through all these screens. A later node change clears the principal.
+Disconnect retires the graph and current node. Discovery tasks use the physical
+connection epoch.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
 entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).
@@ -1216,8 +1218,9 @@ terminal and authentication-server welcomes retain their OK controls.
 Retained log-server and terminal welcomes can start their challenges.
 Open log-server, terminal and modem prompts stay usable on the same
 physical LAN. The [authentication server](#captured-lan-authentication-servers-and-locks)
-can still open and complete its checks. Main-server challenges still require
-the active main server. A retained radio transmitter keeps its tuner
+can still open and complete its checks. The [main server](#captured-lan-main-server)
+can complete its password and voice checks and grant scoped service access.
+A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
 receiver from the current staged path. A retained page lasts until another

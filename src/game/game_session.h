@@ -281,6 +281,7 @@ public:
           _access(other._access),
           _passwordSource(std::move(other._passwordSource)),
           _voiceSource(std::move(other._voiceSource)),
+          _lanVoiceNode(other._lanVoiceNode),
           _cypherTarget(std::move(other._cypherTarget)), _unlocked(other._unlocked) {}
     const RemotePrincipal &principal() const { return _principal; }
 private:
@@ -299,6 +300,7 @@ private:
     Access _access = Access::Full;
     std::optional<std::weak_ptr<HighSecurityPresentation>> _passwordSource{};
     std::optional<std::weak_ptr<HighSecurityPresentation>> _voiceSource{};
+    std::optional<std::uint32_t> _lanVoiceNode;
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
@@ -706,6 +708,7 @@ public:
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
     const LanNode *currentLanNode() const noexcept;
+    const LanNode *lanMainServerPage() const noexcept;
     const LanNode *lanAuthenticationPage() const noexcept;
     bool retainsLanPage(std::uint32_t node) const noexcept;
     const LanNode *lanLogServerPage() const noexcept;

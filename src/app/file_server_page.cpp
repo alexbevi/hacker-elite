@@ -141,7 +141,7 @@ struct FileServerPage::State {
     }
     bool retainedOnLan() const {
         const auto *node = session->currentLanNode();
-        return kind == RemoteComputerKind::LanMainServer && lanConnection &&
+        return kind == RemoteComputerKind::LanMainServer && session->remoteAccessEpoch() != access && lanConnection &&
                session->lanConnectionEpoch() == lanConnection && node && node->kind == LanNodeKind::FileServer &&
                attached();
     }

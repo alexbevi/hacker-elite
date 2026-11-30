@@ -4475,12 +4475,10 @@ These were static checks at revision `1792877132011:0c9fe5fc:3`.
 
 Standalone keeps drawing the registered authentication menu and children
 on the same LAN connection after this transition. Log-server, modem and
-terminal prompts and authentication-server challenges remain active as
-described below. Main-server challenges retire their input and tool targets.
-Voice Analyser can finish a playing sample without applying its result to
-the retained prompt. The main-server journey checks that resetting to the
-router retires that screen. The lock journey checks the retained dialog's
-title and its inactive commands after leaving the controller.
+terminal prompts and both high-security server challenges remain active as
+described below. Resetting to the router retires the challenge and its tool
+target. The lock journey checks the retained dialog's title and its inactive
+commands after leaving the controller.
 
 Standalone records the no-entry File Server as `file-server` in body 135.
 `PublicServicePage` uses `public-service.lan-router.view.file-server`
@@ -4541,6 +4539,18 @@ Because the hop leaves that interface in place, the tool can finish its work.
 cypher's owning computer. The lock dialog scripts (`0x0805da30`, `0x0805d7b0`)
 still check the active node's kind before changing any locks.
 
+`GenerateMainServer` (`0x08127f30`) points the password and voice children
+back to the same parent. `VoiceAnalysisScreenInterface::FinishVoicePlayback`
+(`0x080b8410`) compares the sample with the owning computer's administrator.
+`ClickAccess` (`0x080b84e0`) uses the result from that interface, sets
+Admin at level 1 and follows the configured next page. A hop without a
+new page preserves the voice interface and its result. The parent grants
+`Valid` and dispatches the main menu. `MenuScreenInterface::Create`
+(`0x080a4830`) uses the grant to admit Files at level 3 and Logs and Console
+at level 1. The callback (`0x080a5060`) dispatches the encoded page on the
+owning computer. A later hop's effect on registered menu and service
+callbacks still needs a runtime comparison.
+
 Standalone lets the retained log-server welcome start a new password
 challenge on the same connection. `PublicServicePage` handles OK and
 Return. `GameSession` keeps the retained log server separate from the
@@ -4555,9 +4565,12 @@ the original dial-up code key and reveals the saved number and note. Both
 check a retained task target, the physical log and the unchanged staged path.
 The authentication-server journey follows a retained welcome and then
 completes a password and a targeted Decypher across two page-less hops.
-The new lock dialog leaves the staged path and lock slots intact. The
-main-server welcome still requires its active node before opening a
-challenge. The native findings here come from static inspection.
+The new lock dialog leaves the staged path and lock slots intact. The main-server
+checks cover a retained welcome, Password Breaker, a voice sample that finishes
+after a hop, and an accepted voice result used after another hop. The default
+grant opens Files, Logs and Console without changing traversal. The selected
+level-2 grant opens Files and denies Logs and Console. The native findings
+here come from static inspection.
 
 #### LAN modem dial-up
 

@@ -74,8 +74,9 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (direct && role != InitializedComputerRole::Protovision && !plotPersonal)
             throw std::logic_error("Direct password entry requires a standalone site");
         bank=computer && hasBankAdministration(snapshot,computer->address);
-        lan = !direct && !reset && game.atLanMainServer();
+        const auto *mainServer = direct || reset ? nullptr : game.lanMainServerPage();
         const auto *authenticationNode = direct || reset ? nullptr : game.lanAuthenticationPage();
+        lan = mainServer != nullptr;
         lanAuthentication = authenticationNode != nullptr;
         const auto *node = direct ? nullptr : reset ? game.lanEntryNode() :
             logServer ? game.lanLogServerPage() : game.lanPasswordNode();
@@ -86,6 +87,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             throw std::logic_error("LAN log-server entry requires its welcome");
         if (node) lanPasswordNodeId = node->id;
         else if (authenticationNode) lanPasswordNodeId = authenticationNode->id;
+        else if (mainServer) lanPasswordNodeId = mainServer->id;
         const auto *captured = direct ? (computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr)
             : node ? &*node->passwordChallenge : game.passwordScreenChallenge();
         const auto *parent = direct || lanPassword ? nullptr : game.highSecurityRequirements(snapshot);
@@ -125,12 +127,13 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         const auto *state = session.state();
         const auto *computer = state->computerAt(route.back());
         const auto *captured = session.passwordScreenChallenge();
-        const auto *node = lanAuthentication ? session.lanAuthenticationPage() : session.lanPasswordNode();
+        const auto *node = lan ? session.lanMainServerPage() :
+            lanAuthentication ? session.lanAuthenticationPage() : session.lanPasswordNode();
         const auto *parent = lanPassword ? nullptr : session.highSecurityRequirements(*state);
         return computer && captured && *captured == challenge &&
             (!plotPersonal || computer->layout == ComputerLayout::PlotPersonal) &&
             (parent ? requirements && *parent == *requirements : !requirements) &&
-            (!bank || hasBankAdministration(*state, computer->address)) && (!lan || session.atLanMainServer()) &&
+            (!bank || hasBankAdministration(*state, computer->address)) &&
             (!lanPassword || (node && node->kind == *lanPassword)) &&
             (!lanPasswordNodeId || (node && node->id == *lanPasswordNodeId));
     }

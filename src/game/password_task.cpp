@@ -257,7 +257,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
         const auto role = _state->initializedWorld ? _state->initializedWorld->role(computer->address) : std::nullopt;
         const bool scopedStandalone = isScopedPasswordRole(role) || computer->layout == ComputerLayout::PlotPersonal;
         if (scopedStandalone && highSecurityRequired()) return false;
-        if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || atLanMainServer() || lanAuthenticationPage()) {
+        if (scopedStandalone || lanPassword || hasBankAdministration(*_state, computer->address) || lanMainServerPage() || lanAuthenticationPage()) {
             const auto *requirements = highSecurityRequirements(*_state);
             const auto source = target->child ? target->child->lock() : nullptr;
             if (!source || !source->active() || !source->belongsTo(*this) || source->challenge()!=SecurityChallengeKind::Password ||
@@ -306,6 +306,7 @@ PasswordTarget GameSession::openPasswordTarget(std::shared_ptr<PasswordTargetPre
     if (kind == PasswordTargetKind::PasswordScreen) {
         const auto *node = lanPasswordNode();
         if (!node) node = lanAuthenticationPage();
+        if (!node) node = lanMainServerPage();
         if (node) state->lanPage = node->id;
         require(currentPasswordTarget(state), "Password-only target requires its current supported screen");
     }

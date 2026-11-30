@@ -178,7 +178,9 @@ struct Fixture {
             }
             if (mode == "lan-console-retained") {
                 target.lanTopology->nodes.push_back({18, LanNodeKind::FileServer, 420, 170, 2});
+                target.lanTopology->nodes.push_back({19, LanNodeKind::FileServer, 530, 210, 2});
                 target.lanTopology->links.push_back({15, 18, 3});
+                target.lanTopology->links.push_back({18, 19, 3});
                 target.security.systems.clear();
                 target.security.speed = -1;
                 target.security.action = 0;
@@ -842,13 +844,10 @@ void verifyRetainedLanWelcome(Tour &t, unsigned destination, std::string_view ga
     t.click("lan_title");
     require(game.currentLanNode()->id == destination && button->bounds.w > 0 && gateInk() == ink,
             "The page-less node hid the retained welcome control");
-    const auto before = *game.state();
-    t.click(button->id());
     t.pressReturn();
-    require(!t.desktop.buttons().get(std::string(nextControl)) && !t.desktop.messages().visible() &&
-                !t.desktop.takeError() && game.state()->sameWorld(before) &&
+    require(t.desktop.buttons().get(std::string(nextControl)) && !game.remoteIdentity() &&
                 game.currentLanNode()->id == destination && game.lanPath().back() == destination,
-            "The retained welcome started an out-of-scope challenge");
+            "The retained welcome did not open its challenge menu");
     t.click("hud_lanview");
     t.click("lansystem " + std::to_string(origin));
     t.click("lan_connect");
@@ -996,41 +995,25 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
 
         enter(false);
         const auto proceed = retain("highsecurity_maintitle", "highsecurity_proceed");
-        t.click("highsecurity_systemtitle 0");
         t.click(proceed->id());
         require(t.desktop.buttons().contains(proceed) && !game.remoteIdentity(),
-                "The retained challenge menu accepted input");
-        reset(proceed);
-
-        enter(false);
-        const auto analyser = t.loadVoiceSample();
-        const auto suffix = " " + std::to_string(analyser.instance);
-        t.row(SecurityChallengeKind::Voice);
-        t.click("analyser_play" + suffix);
-        require(game.voiceAnalyser(analyser)->phase == VoiceAnalyserPhase::Playing,
-                "Could not start a sample before leaving the voice prompt");
-        const auto voiceAccess = retain("voicescreen_maintitle", "voicescreen_access");
-        const auto sentence = t.button("voicescreen_sentence")->caption;
-        const auto accessCaption = voiceAccess->caption;
-        t.finishVoicePlayback(analyser);
-        t.click(voiceAccess->id());
-        require(t.desktop.buttons().contains(voiceAccess) && !game.remoteIdentity() &&
-                    t.button("voicescreen_sentence")->caption == sentence && voiceAccess->caption == accessCaption,
-                "Playback changed the retained voice prompt");
-        t.click("analyser_close" + suffix);
-        reset(voiceAccess);
-
-        enter(false);
+                "The incomplete retained challenge menu granted access");
         t.row(SecurityChallengeKind::Password);
-        const auto field = retain("passwordscreen_maintitle", "passwordscreen_password");
-        const auto access = game.remoteAccessEpoch();
-        const auto codes = game.state()->codes;
-        field->caption = "lan-fixture-password";
-        t.frames(2);
-        require(t.desktop.buttons().contains(field) && game.currentLanNode()->id == pageLess &&
-                game.remoteAccessEpoch() == access && !game.remoteIdentity() && game.state()->codes == codes,
-                "The retained PasswordScreen could authenticate the former node");
-        reset(field);
+        t.button("passwordscreen_password")->caption = "lan-fixture-password";
+        t.frames(5);
+        require(f.level(SecurityChallengeKind::Password) == 1 && !game.remotePrincipal(),
+                "The retained password skipped the menu checks");
+        t.voice();
+        const auto analyser = game.tasks()->first("Voice_Analyser");
+        t.click("analyser_close " + std::to_string(analyser.instance));
+        game.state()->speed = 1;
+        t.click("highsecurity_proceed");
+        require(game.currentLanNode()->id == pageLess && game.remotePrincipal() && game.remotePrincipal()->security == 2 &&
+                    game.permitsRemote(RemoteOperation::ListFiles) && !game.permitsRemote(RemoteOperation::ReadLogs) &&
+                    !game.permitsRemote(RemoteOperation::OpenConsole), "The retained menu lost the selected access thresholds");
+        t.click(t.menu(0));
+        t.frames(10);
+        reset(t.button("fileserverscreen_maintitle"));
     }
     enter(false);
     t.row(SecurityChallengeKind::Password);
@@ -1083,9 +1066,12 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         const auto bounds = t.button("fileserverscreen_filenametitle")->bounds;
         const auto header = t.whiteInk(bounds);
         t.click("hud_lanview");
-        t.click("lansystem " + std::to_string(pageLess)); t.click("lan_connect");
-        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
-                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles),
+        t.click("lansystem " + std::to_string(pageLess));
+        require(game.lanPath().back() == pageLess, "The retained-Files test could not stage the page-less node");
+        t.click("lan_connect");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical,
+                "The retained-Files test did not reach the page-less node on its original connection");
+        require(!game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles),
                 "A page-less File Server inherited another node's Files grant");
         t.click("lan_title");
         auto &state = *game.state();
@@ -1137,18 +1123,60 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
     auto &game = f.session;
     t.dial("hud_lanview");
+    game.state()->speed = 1;
     t.click("hud_lanview");
     t.click("lansystem 7");
     t.click("lansystem 15");
     t.click("lan_connect");
     t.click("lan_main_server_ok");
     t.row(SecurityChallengeKind::Password);
-    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    const auto fieldBeforeHop = t.button("passwordscreen_password");
+    const auto breaker = t.launch("Password_Breaker", 4);
+    t.click(fieldBeforeHop->id());
+    const auto hop = [&](unsigned id) {
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(id));
+        t.click("lan_connect");
+        t.click("lan_title");
+        require(game.currentLanNode()->id == id && !game.remoteIdentity(), "LAN hop lost its active node or kept old authority");
+    };
+    hop(18);
+    fieldBeforeHop->caption = "wrong";
+    t.frames(3);
+    require(game.passwordBreaker(breaker) && game.passwordBreaker(breaker)->targeted &&
+                t.desktop.buttons().contains(fieldBeforeHop) && !game.remoteIdentity(),
+            "The hop retired the main-server field or accepted a wrong password");
+    t.click("passwordbreaker_close " + std::to_string(breaker.instance));
+    fieldBeforeHop->caption = "lan-fixture-password";
     t.frames(5);
-    t.voice();
+    const auto analyser = t.loadVoiceSample();
+    t.row(SecurityChallengeKind::Voice);
+    t.click("analyser_play " + std::to_string(analyser.instance));
+    hop(19);
+    t.finishVoicePlayback(analyser);
+    const auto access = t.button("voicescreen_access");
+    require(access->caption == "Access granted", "The retained voice screen did not receive playback");
+    hop(18);
+    require(t.desktop.buttons().contains(access) && access->caption == "Access granted",
+            "The second hop lost the accepted voice result");
+    t.click(access->id());
     t.click("highsecurity_proceed");
-    t.frames(5);
-    require(game.permitsRemote(RemoteOperation::OpenConsole), "Could not authorize the LAN Console");
+    t.frames(10);
+    require(game.currentLanNode()->id == 18 && game.remotePrincipal() && game.remotePrincipal()->security == 1 &&
+                game.permitsRemote(RemoteOperation::ListFiles) && game.permitsRemote(RemoteOperation::ReadLogs) &&
+                game.permitsRemote(RemoteOperation::OpenConsole) &&
+                std::ranges::equal(game.lanPath(), std::array{3u, 7u, 15u, 18u}),
+            "The retained main-server login lost traversal or selected permissions");
+    t.click(t.menu(0));
+    t.frames(10);
+    require(t.button("fileserverscreen_maintitle")->caption == "Main Server", "Retained authority did not open Files");
+    t.click("fileserverscreen_click 3 " + f.address);
+    t.frames(10);
+    t.click(t.menu(1));
+    t.frames(10);
+    require(t.button("logscreen_maintitle")->caption == "Log Server", "Retained authority did not open Logs");
+    t.click("logscreen_close");
+    t.frames(10);
     t.click(t.menu(2));
     t.frames(10);
     t.command("cd usr", 10);
@@ -1173,10 +1201,10 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     require(ink > 0, "The pending delete did not draw any Console text");
 
     t.click("hud_lanview");
-    t.click("lansystem 18");
+    t.click("lansystem 19");
     t.click("lan_connect");
     t.click("lan_title");
-    require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
+    require(game.currentLanNode()->id == 19 && game.lanConnectionEpoch() == physical &&
                 !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::OpenConsole) &&
                 t.desktop.buttons().contains(title), "Page-less entry changed the physical route or kept Console authority");
     require(t.pixelCount(row->bounds, consoleText) == ink, "Page-less entry blanked the Console");

@@ -78,7 +78,7 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
     return {};
 }
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state) {
-    if (state.connected && session.atLanMainServer() && state.route == session.state()->route)
+    if (state.connected && session.lanMainServerPage() && state.route == session.state()->route)
         return RemoteComputerKind::LanMainServer;
     return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
 }
@@ -208,7 +208,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         const auto *state = session->state();
         return state && state->bootComplete && revision == session->revision() && state->connected &&
                state->route == route && (!accessEpoch || session->remoteAccessEpoch() == *accessEpoch) &&
-               (kind != RemoteComputerKind::LanMainServer || session->atLanMainServer());
+               (kind != RemoteComputerKind::LanMainServer || session->lanMainServerPage());
     }
     bool live() const {
         if (!started || failed || !registered() || !current()) return false;

@@ -722,9 +722,6 @@ struct PublicServicePage::State {
             }
         });
     }
-    bool atMainServer() const {
-        return lan && lan->topology.find(lan->current)->kind == LanNodeKind::MainServer;
-    }
     bool atAuthentication() const {
         return lan && lan->topology.find(lan->current)->kind == LanNodeKind::Authentication;
     }
@@ -1176,9 +1173,7 @@ struct PublicServicePage::State {
             lan->mainServerOk = prepare("main-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
             lan->mainServerGate = controls.add("lan_main_server_ok", lan->mainServerOk->bounds);
             lan->mainServerGate->caption = lan->mainServerOk->text;
-            lanAction(lan->mainServerGate, [](State &s) {
-                if (s.atMainServer()) s.request = PublicServiceRequest::LanAuthenticate;
-            });
+            lanAction(lan->mainServerGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
         }
         if (hasNode(LanNodeKind::LogServer)) {
             lan->logServerOk = prepare("log-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
@@ -1590,7 +1585,8 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
             s.request = PublicServiceRequest::LanNodePassword;
             return true;
         }
-        if (s.atMainServer() || (s.lan->authenticationGate && s.lan->authenticationGate->bounds.w)) {
+        if ((s.lan->mainServerGate && s.lan->mainServerGate->bounds.w) ||
+            (s.lan->authenticationGate && s.lan->authenticationGate->bounds.w)) {
             s.request = PublicServiceRequest::LanAuthenticate;
             return true;
         }

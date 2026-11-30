@@ -647,6 +647,10 @@ const LanNode *GameSession::lanAuthenticationPage() const noexcept {
     const auto *node = lanPageNode();
     return node && node->authentication ? node : nullptr;
 }
+const LanNode *GameSession::lanMainServerPage() const noexcept {
+    const auto *node = lanPageNode();
+    return node && node->kind == LanNodeKind::MainServer ? node : nullptr;
+}
 const LanNode *GameSession::lanPasswordPage() const noexcept {
     const auto *node = lanPageNode();
     return node && node->passwordChallenge ? node : nullptr;
@@ -667,8 +671,8 @@ const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
     if (!_state || !_state->connected || _state->route.size() < 2) return nullptr;
     if (const auto *node = lanPasswordNode()) return &*node->passwordChallenge;
     if (const auto *node = lanAuthenticationPage()) return &node->authentication->password;
-    const auto *node = currentLanNode();
-    if (node && node->mainServerSecurity) return &node->mainServerSecurity->password;
+    if (const auto *node = lanMainServerPage(); node && node->mainServerSecurity)
+        return &node->mainServerSecurity->password;
     const auto *computer = _state->computerAt(_state->route.back());
     return computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr;
 }
@@ -688,7 +692,7 @@ std::string_view GameSession::passwordScreenKey() const {
     return computer;
 }
 std::optional<std::uint32_t> GameSession::passwordScreenNodeScope() const noexcept {
-    const auto *node = currentLanNode();
+    const auto *node = lanMainServerPage();
     return node && node->mainServerSecurity ? std::optional(node->id) : std::nullopt;
 }
 bool GameSession::atLanMainServer() const noexcept {
@@ -707,8 +711,7 @@ const std::vector<SessionSecurityChallenge> *GameSession::highSecurityRequiremen
     if (snapshot.route.empty()) return nullptr;
     const auto *computer = snapshot.computerAt(snapshot.route.back());
     if (!computer) return nullptr;
-    const auto *current = lanAuthenticationPage();
-    if (!current) current = currentLanNode();
+    const auto *current = lanPageNode();
     if (current && _state->route == snapshot.route) {
         const auto *node = computer->lanTopology ? computer->lanTopology->find(current->id) : nullptr;
         if (current->authentication)
@@ -721,8 +724,7 @@ const std::vector<SessionSecurityChallenge> *GameSession::highSecurityRequiremen
 void GameSession::setHighSecurityRequirements(SessionState &snapshot, std::vector<SessionSecurityChallenge> requirements) const {
     auto &computer = *std::ranges::find(snapshot.companyWorld->computers, snapshot.computerAddressAt(snapshot.route.back()),
                                        &SessionComputer::address);
-    const auto *current = lanAuthenticationPage();
-    if (!current) current = currentLanNode();
+    const auto *current = lanPageNode();
     if (current && computer.lanTopology) {
         auto *node = computer.lanTopology->find(current->id);
         if (node && node->authentication) {
@@ -955,6 +957,7 @@ void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
     value._cypherTarget.reset();
     value._passwordSource.reset();
     value._voiceSource.reset();
+    value._lanVoiceNode.reset();
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
     HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s access=%s",
@@ -991,7 +994,7 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
         if (authentication._access != SessionAuthentication::Access::Full &&
             authentication._access != SessionAuthentication::Access::BankAdministration) return false;
         if (connectedLan()) {
-            if (!atLanMainServer()) return false;
+            if (!lanMainServerPage()) return false;
             lanSite = LanNodeKind::MainServer;
         }
     }

@@ -317,7 +317,7 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
         auto control=s.controls.add(ids[i],boxes[i]);
         const auto label = !i && s.lanLogServer
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-log-server.title")
-            : !i && !s.account && session.atLanMainServer()
+            : !i && !s.account && session.lanMainServerPage()
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.logs.title")
             : i?(interNic?shared.content->catalogs().lookup(shared.locale,
             "org.hackerelite.base:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
