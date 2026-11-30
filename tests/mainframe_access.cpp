@@ -245,6 +245,10 @@ struct Fixture {
             }
             if (generated) {
                 if (mode.starts_with("lan-radio-")) target.lanTopology->find(5)->authoredNote = receiverNote;
+                if (mode == "lan-radio-page-less") {
+                    target.lanTopology->nodes.push_back({10, LanNodeKind::FileServer, 300, 120, 2});
+                    target.lanTopology->links.push_back({3, 10, 3});
+                }
                 state.gateway.upgrades.push_back("HUD_LANView");
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"LAN_Scan", 2, 2, 0, 0, 3, 6}).has_value() &&
@@ -2522,6 +2526,57 @@ void advanceLanRadio(Tour &tour, std::span<const int> delays = lanRadioDelays) {
     for (const auto delay : delays) tour.frame(true, delay + 1);
 }
 
+void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
+    Tour t(f, renderer);
+    auto &game = f.session;
+    const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
+    constexpr unsigned router = 0, hub = 2, transmitter = 3, receiver = 5, pageLess = 10;
+    t.dial("hud_lanview");
+    const auto node = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+    t.click("hud_lanview");
+    node(hub);
+    node(transmitter);
+    t.click("lan_connect");
+    t.click("lan_radio_up_coarse");
+    t.click("lan_radio_up_fine");
+    t.click("lan_radio_test");
+    const auto status = t.button("lan_radio_status");
+    const auto readout = t.button("lan_radio_frequency");
+    require(status->caption == "Waiting for a reply...", "The retained-radio fixture did not start its signal");
+    const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
+    const auto frequencyInk = [&] {
+        return t.pixelCount(readout->bounds, [&](SDL_Color color) {
+            return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
+        });
+    };
+    const auto ink = frequencyInk();
+    require(ink > 0, "The fixture transmitter did not draw its frequency");
+
+    const auto connection = game.lanConnectionEpoch();
+    const auto seed = game.state()->randomSeed;
+    const auto links = network().links;
+    t.click("hud_lanview");
+    node(pageLess);
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == connection &&
+                !game.remoteIdentity() && t.button("lan_title")->bounds.w &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess}),
+            "Page-less entry replaced the route, kept authority or closed LAN View");
+    t.click("lan_title");
+    require(readout->bounds.w, "The retained tuner did not show its controls");
+    require(status->caption == "Waiting for a reply...", "Page-less entry cleared the pending radio status");
+    require(frequencyInk() == ink, "The retained tuner did not draw its frequency");
+    t.click("lan_radio_up_fine");
+    require(game.lanRadioFrequency() == 1612, "The retained transmitter could not retune its pending signal");
+    t.click("hud_lanview");
+    advanceLanRadio(t);
+    require(game.currentLanNode()->id == receiver && game.lanConnectionEpoch() == connection &&
+                std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess, receiver}) &&
+                network().find(receiver)->visibility == 2 && network().links == links &&
+                game.state()->randomSeed == seed && !t.button("lan_title")->bounds.w && !readout->bounds.w,
+            "The retained signal did not append the receiver to the current path and replace the page");
+}
+
 void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     auto &state = *game.state();
@@ -4378,6 +4433,7 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             if (mode == "lan-radio-pursuit") lanRadioPursuitJourney(f, *renderer);
+            else if (mode == "lan-radio-page-less") retainedLanRadioJourney(f, *renderer);
             else lanRadioJourney(f, *renderer);
             return 0;
         }

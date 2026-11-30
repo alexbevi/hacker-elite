@@ -731,8 +731,8 @@ struct PublicServicePage::State {
     bool atBridge() const {
         return lan && lan->topology.find(lan->current)->kind == LanNodeKind::IsolationBridge;
     }
-    bool atRadioTransmitter() const {
-        return lan && lan->topology.find(lan->current)->kind == LanNodeKind::RadioTransmitter;
+    bool showsRadioTransmitter() const {
+        return lan && displayedLanNode().kind == LanNodeKind::RadioTransmitter;
     }
     bool lockControlsAvailable() const {
         return started && atAuthentication() && session.canOperateLanLocks();
@@ -778,7 +778,7 @@ struct PublicServicePage::State {
         }
         if (lan->transmitter) {
             const auto &radio = *lan->transmitter;
-            const bool visible = !lan->open && !lan->parked && atRadioTransmitter();
+            const bool visible = !lan->open && !lan->parked && showsRadioTransmitter();
             for (const auto &[caption, button] : radio.commands) button->bounds = visible ? caption.bounds : hidden;
             radio.readout->bounds = visible ? radio.frequency.bounds : hidden;
             radio.statusLabel->bounds = visible ? radio.status[radio.current].bounds : hidden;
@@ -960,7 +960,7 @@ struct PublicServicePage::State {
         buttons.get("messagescreen_message")->caption = page.visibleBody.text;
     }
     void syncLanPage() {
-        if (!atRadioTransmitter() || lan->parked) resetRadio();
+        if (!showsRadioTransmitter() || lan->parked) resetRadio();
         buttons.get("messagescreen_subtitle")->caption = lanSubtitle().text;
         if (auto *page = nodeStatusPage(); page && !lan->parked) {
             page->reveal.reset();
@@ -1011,7 +1011,7 @@ struct PublicServicePage::State {
     }
     void startRadio() { advanceRadio(now); }
     void updateRadio() {
-        if (!atRadioTransmitter() || lan->parked) return;
+        if (!showsRadioTransmitter() || lan->parked) return;
         auto &radio = *lan->transmitter;
         auto &deadlines = radio.signalDeadlines;
         const auto expired = [&](std::uint32_t deadline) { return std::int32_t(now - deadline) > 0; };
@@ -1099,13 +1099,12 @@ struct PublicServicePage::State {
             lan->path.erase(afterSelection, lan->path.end());
             lan->retainedPage = std::move(previousPage);
             if (!hasEntryPage) {
-                resetRadio();
                 setLanControls();
                 return;
             }
             lan->open = false;
         }
-        if (atRadioTransmitter()) resetRadio();
+        if (showsRadioTransmitter()) resetRadio();
         if (modemPasswordPending()) {
             request = PublicServiceRequest::LanNodePassword;
         } else if (lan->parked) {
@@ -1556,7 +1555,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
         s.controls.messages().raise();
         return s.buttons.event(s.renderer, event);
     }
-    if (s.live() && s.atRadioTransmitter() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
+    if (s.live() && s.showsRadioTransmitter() && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         s.startRadio();
@@ -1712,7 +1711,7 @@ void PublicServicePage::draw() {
             s.backgrounds.button(caption.bounds, s.buttons.state(button));
             s.painter.draw(caption);
         };
-        if (s.atRadioTransmitter()) {
+        if (s.showsRadioTransmitter()) {
             const auto &radio = *s.lan->transmitter;
             constexpr SDL_Rect panel{54, 211, 395, 157};
             check(SDL_SetRenderClipRect(&s.renderer, &panel));

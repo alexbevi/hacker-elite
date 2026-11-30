@@ -1208,11 +1208,14 @@ node's grant is revoked. Files, [computer Logs](logs.md#remote-computer-logs)
 and [Console](security.md#selected-console-operations) keep drawing their
 prepared rows. Console input and delayed commands retire with the grant.
 LAN authentication menus, masked password prompts, cypher grids and voice
-prompts keep drawing their last prepared state. These pages stay visible
-until another page opens or the connection ends. Input, challenge results and
-tool targets still require the original authority. World and file changes
-continue to publish independently of the retained view. The next admitted
-world tick can start administrator pursuit.
+prompts keep drawing their last prepared state. A retained radio transmitter
+keeps its tuner and pending signal on the same physical LAN. Hiding LAN View
+exposes its controls, and a successful reply enters the receiver from the
+current staged path. A retained page lasts until another page opens or the
+connection ends. Protected input, challenge results and tool targets still
+require the original authority. World and file changes continue to publish
+independently of the retained view. The next admitted world tick can start
+administrator pursuit.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 
@@ -1293,11 +1296,12 @@ Test signal and Return start a sequence with delays totalling 3.1 seconds.
 A step runs on the first update after its deadline and starts its next delay
 from that update. A repeat activation advances the sequence and queues another
 step. When several callbacks become due together on a miss, they finish the
-same signal. The sequence resets after that callback pass. Switching nodes,
-parking the page or disconnecting retires the callbacks. The final step uses
-the frequency at that time. Desktop dispatches due callbacks before the
-world tick, so pursuit observes the receiver after a successful reply on
-that frame.
+same signal. The sequence resets after that callback pass. Replacing the
+transmitter page, parking it or disconnecting retires the callbacks. Entering
+a node without an entry page keeps the transmitter and its signal active.
+The final step uses the frequency at that time. Desktop dispatches due
+callbacks before the world tick, so pursuit observes the receiver after a
+successful reply on that frame.
 [Radio callback order](../evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
 
 The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,

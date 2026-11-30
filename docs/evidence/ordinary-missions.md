@@ -5074,8 +5074,9 @@ the next positive delay from its actual dispatch tick. The macOS script
 at `0x1000174d0`, timer registration at `0x1000a4790` and loop at
 `0x1000a4820` use the same boundary. Checked at Linux revision
 `1792877132011:57ded7a6:28` and macOS revision `1792887617858:2b0e7620:3`.
-Standalone uses that dispatch boundary and retires callbacks when leaving
-or parking the transmitter.
+Standalone uses that dispatch boundary and retires callbacks when replacing
+or parking the transmitter. [A node without an entry page](#radio-retained-at-a-node-with-no-entry-page)
+keeps the transmitter active.
 
 `RadioTransmitterScreenInterface::Connect` `0x080aa870` checks receivers
 for an exact two-part match in physical-computer node order. A match calls
@@ -5136,6 +5137,24 @@ due timers. Standalone resets the signal stage at the end of its callback
 pass. `lan-radio-contract` queues repeated activations at an unmatched
 frequency, stalls past all their deadlines and checks that the miss stays
 visible without restarting. A later activation still starts a fresh signal.
+
+##### Radio retained at a node with no entry page
+
+At Linux revision `1792877132011:0c9fe5fc:3`, `LanInterface::ConnectClick`
+(`0x08076590`) changes the active node and trims the path before checking
+the entry ID. An ID of −1 leaves both interfaces and the transmitter
+widgets registered. `ScriptLibrary::Script85` (`0x0805ce60`) continues
+its timer sequence if the transmitter status widget still exists.
+`RadioTransmitterScreenInterface::Connect` (`0x080aa870`) checks the
+physical LAN and current frequency independently of the active node.
+A match appends the receiver to the staged path and dispatches its page.
+
+The standalone `lan-radio-contract` stages an unassigned File Server node
+after a transmitter with a pending signal. It checks that the tuner still
+draws and accepts a frequency change when LAN View is closed. The reply uses
+the new tuning, appends the receiver after the File Server and closes LAN View.
+The test checks that the wired graph, connection and RNG are preserved.
+The native comparison uses static evidence.
 
 ##### Radio reply after path retraction
 

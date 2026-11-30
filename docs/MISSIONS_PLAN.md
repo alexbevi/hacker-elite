@@ -172,7 +172,8 @@ and [financial missions](evidence/financial-missions.md).
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files, computer Logs, Console or LAN authentication view
   visible after revoking its authority. Console cancels pending commands and
-  scheduled world updates continue.
+  scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
+  keeps its tuner and completes a pending signal from the current staged path.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

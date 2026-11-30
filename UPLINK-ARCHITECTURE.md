@@ -308,7 +308,9 @@ maps the first three level-one choices and their guard associations.
 [Level-one terminal dial-up note](docs/evidence/ordinary-missions.md#level-one-terminal-dial-up-note)
 maps choice 5 and the modem number shown after terminal authentication.
 [LAN radio traversal](docs/evidence/ordinary-missions.md#lan-radio-traversal)
-maps terminal hints, tuning and receiver discovery.
+maps terminal hints, tuning and receiver discovery. A
+[node without an entry page](docs/evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
+leaves the transmitter's signal and controls active.
 [Probe at a restricted receiver](docs/evidence/ordinary-missions.md#probing-from-a-subnet-restricted-radio-receiver)
 checks the receiver's subnet even after direct radio entry.
 [LAN log servers](docs/evidence/ordinary-missions.md#lan-log-servers)

@@ -245,7 +245,7 @@ if __name__ == '__main__':
                 end}
             """
             for name, outcome in [('lan-radio-default', None), ('lan-radio-refused', -1), ('lan-radio-invalid', 0),
-                                  ('lan-radio-pursuit', None)]:
+                                  ('lan-radio-pursuit', None), ('lan-radio-page-less', None)]:
                 layout = factory
                 if name == 'lan-radio-pursuit':
                     layout = layout.replace('true, 64, 5, 9,', 'true, 64, 1000, 9,').replace(

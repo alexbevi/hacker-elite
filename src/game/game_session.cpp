@@ -717,6 +717,7 @@ void GameSession::resetLanTraversal() noexcept {
     _lanNode.reset();
     _lanSpoof.reset();
     _lanPasswordPending = false;
+    _lanRadioRetained = false;
     _lanPath.clear();
     _lanPursuit = {};
 }
@@ -765,8 +766,11 @@ bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
     if (!current || path.empty() || path.back() == current->id || _accessEpoch == UINT64_MAX) return false;
     const auto target = path.back();
     if (!stageLanPath(path)) return false;
+    const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
     _lanNode = target;
-    _lanPasswordPending = currentLanNode()->passwordChallenge.has_value();
+    const auto *arrived = currentLanNode();
+    _lanPasswordPending = arrived->passwordChallenge.has_value();
+    _lanRadioRetained = showingRadio && arrived->kind == LanNodeKind::FileServer;
     revokeAuthentication();
     return true;
 }
@@ -778,6 +782,7 @@ bool GameSession::resetLanPath() {
     _lanPath.clear();
     _lanPursuit = {};
     _lanPasswordPending = entry->passwordChallenge.has_value();
+    _lanRadioRetained = false;
     revokeAuthentication();
     return true;
 }
@@ -787,7 +792,8 @@ void GameSession::adjustLanRadioFrequency(int step) {
 }
 bool GameSession::connectLanRadio(const ContentSet &content) {
     const auto *source = currentLanNode();
-    if (!source || source->kind != LanNodeKind::RadioTransmitter || _accessEpoch == UINT64_MAX) return false;
+    if (!source || (!_lanRadioRetained && source->kind != LanNodeKind::RadioTransmitter) ||
+        _accessEpoch == UINT64_MAX) return false;
     const auto &nodes = connectedLan()->nodes;
     constexpr auto target = "org.hackerelite.base:world.lan-radio";
     const auto selected = content.behavior(target);
@@ -826,6 +832,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     _lanPath.swap(next);
     _lanNode = id;
     _lanPasswordPending = false;
+    _lanRadioRetained = false;
     revokeAuthentication();
     return true;
 }

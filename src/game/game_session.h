@@ -920,6 +920,7 @@ private:
     std::optional<std::uint32_t> _lanNode;
     std::optional<std::uint32_t> _lanSpoof;
     bool _lanPasswordPending = false;
+    bool _lanRadioRetained = false;
     int _lanRadioFrequency = 1600;
     std::vector<std::uint32_t> _lanPath;
     LanPursuit _lanPursuit;
