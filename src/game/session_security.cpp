@@ -281,6 +281,7 @@ struct SessionSecurityChange::Data {
     std::shared_ptr<SessionSecurity> owner;
     std::uint64_t revision, epoch, access;
     Inputs inputs;
+    std::optional<unsigned> worldSpeed;
     std::optional<Progress> progress;
     std::optional<ComputerActivity> activityReads;
     std::optional<std::pair<std::string, RecentHacks>> targetInput;
@@ -956,6 +957,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
+    if (d.worldSpeed && *d.worldSpeed != _state->speed) return false;
     if (d.lan && !std::ranges::equal(d.lan->path, lanPath())) return false;
     if (d.lanLockPath && !std::ranges::equal(*d.lanLockPath, lanPath())) return false;
     if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
@@ -1877,6 +1879,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->epoch = owner->_epoch;
     data->access = _accessEpoch;
     data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    if (world) data->worldSpeed = source.speed;
     data->progress = SessionSecurityChange::Data::Progress{source.randomSeed, source.worldNextUpdate};
     const auto snapshot = [&] {
         if (data->after) return;

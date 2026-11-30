@@ -700,7 +700,20 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         };
         state.speed = 0;
         require(!updates.propose(1), "A paused tick created a proposal");
-        state.speed = 3;
+        prepareSessionCommand(f.session, SetSessionSpeed{3}).commit(f.session);
+        state.date = state.worldNextUpdate + 1;
+        const auto empty = updates.propose(1);
+        require(empty && !updates.preview(*empty).preview(), "The empty tick was not a lightweight proposal");
+        prepareSessionCommand(f.session, SetSessionSpeed{0}).commit(f.session);
+        const auto paused = f.encoded();
+        const auto cursor = state.worldNextUpdate;
+        require(rejects([&] { updates.reply(*empty, WorldUpdateDecision::Accept); }) && f.encoded() == paused,
+                "A lightweight proposal advanced the paused world");
+        prepareSessionCommand(f.session, SetSessionSpeed{3}).commit(f.session);
+        const auto resumed = updates.propose(2);
+        require(resumed && !updates.preview(*resumed).preview() &&
+                    updates.reply(*resumed, WorldUpdateDecision::Accept) && state.worldNextUpdate > cursor,
+                "Resuming lost the pending world tick");
         f.enqueue();
         const auto original = f.encoded();
         const auto files = disk(root / "active");

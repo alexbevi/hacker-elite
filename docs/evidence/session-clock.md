@@ -55,9 +55,11 @@ catch-up iterations would change those rules.
 The live C++ world-update path avoids complete-world copies, repeated validation
 and Desktop replacement views when recipient queues are known empty and no event
 is strictly due. It still evaluates selected security progress and publishes its
-world cursor. Unknown mail/schedule history, inactive rules, pending recipient
-mail, due events and caught effects retain the full checked path. This is a
-C++ dispatch optimization, with no Lua/API/save contract change.
+world cursor. Lightweight proposals check the captured speed before publication.
+Pausing before the reply rejects the proposal without advancing the cursor or
+consuming RNG, and resuming can prepare the same due tick again. Unknown
+mail/schedule history, inactive rules, pending recipient mail, due events and
+caught effects retain the full checked path.
 
 The accelerated empty-sweep regression compares complete world/RNG state with
 the full captured-dispatch path under default/custom security rules. Clock and
