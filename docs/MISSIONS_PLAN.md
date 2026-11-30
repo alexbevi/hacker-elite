@@ -179,8 +179,11 @@ and [financial missions](evidence/financial-missions.md).
   A [retained lock dialog](content/authentication.md#captured-lan-authentication-servers-and-locks)
   keeps its controls visible after the authentication grant is revoked.
   [Retained welcomes](evidence/ordinary-missions.md#retained-welcome-controls)
-  keep OK visible. The native challenge flow after activating a retained
-  welcome still needs verification.
+  keep OK visible. The log-server welcome can open its password challenge
+  and physical Logs while the new node stays active. Carry the same-computer
+  page dispatch through the retained main-server and authentication-server
+  challenges and their destination permissions. Check native password
+  continuation when the hop occurs after a challenge is already open.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

@@ -1187,9 +1187,11 @@ records the timers, state branches and default and replacement checks.
 
 The `log-server` node reveals its welcome over two seconds. OK or Return
 can open the separate difficulty-300 PasswordScreen as soon as the welcome
-appears. Password Breaker binds to that screen's current node and
-physical connection. Successful entry prepares the password evidence and the
-physical LAN's Logs page before publishing the grant. The selected
+appears, including after a hop to a node with no entry page. In that case,
+the password belongs to the retained log server and the new node stays
+active. Password Breaker binds to the challenge and physical connection.
+Successful entry prepares the password evidence and the physical LAN's
+Logs page before publishing the grant. The selected
 `world.authentication` rule sees the `lan-log-server` role for
 `logs.read`. The node's scoped grant exposes Logs, including the normal log
 tool checks, until the Player moves to another node, resets or disconnects.
@@ -1209,8 +1211,9 @@ and [Console](security.md#selected-console-operations) keep drawing their
 prepared rows. Console input and delayed commands retire with the grant.
 LAN authentication menus, masked password prompts, cypher grids and voice
 prompts keep drawing their last prepared state. Main-server, log-server and
-authentication-server welcomes retain their OK controls. Opening a challenge
-in Hacker Elite requires the corresponding active node. A retained radio
+authentication-server welcomes retain their OK controls. A retained log-server
+welcome can start a new challenge. Main-server and authentication-server
+challenges still require their respective active nodes. A retained radio
 transmitter keeps its tuner and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
 receiver from the current staged path. A retained page lasts until another

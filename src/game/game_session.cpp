@@ -633,8 +633,21 @@ const LanNode *GameSession::currentLanNode() const noexcept {
     const auto *lan = connectedLan();
     return lan && _lanConnectionEpoch ? lan->find(*_lanNode) : nullptr;
 }
+const LanNode *GameSession::retainedLanLogServer() const noexcept {
+    if (!_lanRetainedLogServer || !_lanConnectionEpoch) return nullptr;
+    const auto *lan = connectedLan();
+    const auto *node = lan ? lan->find(*_lanRetainedLogServer) : nullptr;
+    return node && node->kind == LanNodeKind::LogServer && node->passwordChallenge ? node : nullptr;
+}
+bool GameSession::beginRetainedLanLogPassword() noexcept {
+    if (_remoteAccess || _lanPasswordPending || !retainedLanLogServer()) return false;
+    _lanPasswordPending = true;
+    return true;
+}
 const LanNode *GameSession::lanPasswordNode() const noexcept {
-    const auto *node = _lanPasswordPending ? currentLanNode() : nullptr;
+    if (!_lanPasswordPending) return nullptr;
+    if (const auto *retained = retainedLanLogServer()) return retained;
+    const auto *node = currentLanNode();
     return node && node->passwordChallenge ? node : nullptr;
 }
 const SessionPasswordChallenge *GameSession::passwordScreenChallenge() const {
@@ -715,6 +728,7 @@ std::optional<std::int32_t> GameSession::cypherDifficulty() const {
 void GameSession::resetLanTraversal() noexcept {
     _lanConnectionEpoch = 0;
     _lanNode.reset();
+    _lanRetainedLogServer.reset();
     _lanSpoof.reset();
     _lanPasswordPending = false;
     _lanRadioRetained = false;
@@ -767,8 +781,10 @@ bool GameSession::enterLanNode(std::span<const std::uint32_t> path) {
     const auto target = path.back();
     if (!stageLanPath(path)) return false;
     const bool showingRadio = _lanRadioRetained || current->kind == LanNodeKind::RadioTransmitter;
+    const auto logServer = current->kind == LanNodeKind::LogServer ? std::optional(current->id) : _lanRetainedLogServer;
     _lanNode = target;
     const auto *arrived = currentLanNode();
+    _lanRetainedLogServer = arrived->kind == LanNodeKind::FileServer ? logServer : std::nullopt;
     _lanPasswordPending = arrived->passwordChallenge.has_value();
     _lanRadioRetained = showingRadio && arrived->kind == LanNodeKind::FileServer;
     revokeAuthentication();
@@ -778,6 +794,7 @@ bool GameSession::resetLanPath() {
     const auto *entry = lanEntryNode();
     if (!entry || _accessEpoch == UINT64_MAX) return false;
     _lanNode.reset();
+    _lanRetainedLogServer.reset();
     _lanSpoof.reset();
     _lanPath.clear();
     _lanPursuit = {};
@@ -831,6 +848,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     computer.lanTopology->find(id)->visibility = 2;
     _lanPath.swap(next);
     _lanNode = id;
+    _lanRetainedLogServer.reset();
     _lanPasswordPending = false;
     _lanRadioRetained = false;
     revokeAuthentication();
@@ -949,7 +967,7 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
         throw std::logic_error("Permission preview requires a current authentication preparation");
     std::optional<LanNodeKind> lanSite;
     if (authentication._access == SessionAuthentication::Access::LanLogs) {
-        if (!atLanLogServer() || operation != RemoteOperation::ReadLogs) return false;
+        if (operation != RemoteOperation::ReadLogs || (!atLanLogServer() && !retainedLanLogServer())) return false;
         lanSite = LanNodeKind::LogServer;
     } else {
         if (authentication._access != SessionAuthentication::Access::Full &&

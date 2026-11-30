@@ -1421,7 +1421,8 @@ void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
 void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     constexpr auto pageLess = 3u;
-    if (!restore && f.name == "lan-log-server") {
+    const bool rollback = f.name == "lan-log-server-rollback";
+    if (!restore && (f.name == "lan-log-server" || rollback)) {
         auto &computers = f.session.state()->companyWorld->computers;
         auto &lan = *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
         lan.nodes.push_back({pageLess, LanNodeKind::FileServer, 450, 50, 2});
@@ -1447,12 +1448,21 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Entering the log server lost pursuit or granted access");
     const auto entries = [&] { return game.state()->findComputer(f.address)->logs->entries().size(); };
     const auto before = entries();
+    const auto hopFromWelcome = [&] {
+        t.click("hud_lanview");
+        t.click("lansystem " + std::to_string(pageLess));
+        t.click("lan_connect");
+        t.click("lan_title");
+        require(t.button("lan_log_server_ok")->bounds.w > 0 && game.currentLanNode()->id == pageLess &&
+                    !game.remoteIdentity() && !game.lanPasswordNode(),
+                "The page-less hop lost the welcome or opened its challenge early");
+    };
     if (f.name == "lan-log-server" && !restore) {
         require(!welcome->caption.empty() && !welcome->caption.ends_with("password to continue."),
                 "Log-server welcome did not reveal gradually");
-        verifyRetainedLanWelcome(t, pageLess, "lan_log_server_ok", "passwordscreen_password");
         t.pressReturn();
     } else {
+        if (rollback) hopFromWelcome();
         t.click("lan_log_server_ok");
     }
     t.frames(4);
@@ -1466,7 +1476,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(work && work->targeted && work->progress.nominal == 300, "Incorrect log-server password task binding");
     t.click("passwordbreaker_close " + std::to_string(breaker.instance));
     t.button("passwordscreen_password")->caption = "fixture-log-code";
-    if (f.name == "lan-log-server-rollback" || f.name == "lan-log-server-denied") {
+    if (rollback || f.name == "lan-log-server-denied") {
         bool failure = false;
         for (unsigned i = 0; i < 8 && !failure; ++i) {
             t.frame(false);
@@ -1475,6 +1485,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(failure && entries() == before && game.lanPasswordNode() && !game.remoteIdentity() &&
                     !t.desktop.buttons().get("logscreen_maintitle"),
                 "Rejected Logs entry changed the password page, log bank or access");
+        require(game.currentLanNode()->id == (rollback ? pageLess : 2u), "Rejected Logs entry moved the active node");
         return;
     }
     t.frames(8);
@@ -1524,6 +1535,39 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(game.currentLanNode()->kind == LanNodeKind::Hub && !game.remoteIdentity() &&
                 !t.desktop.buttons().contains(row) && !t.desktop.buttons().get("logscreen_maintitle"),
             "An entered hub retained Logs or its scope");
+    if (f.name == "lan-log-server") {
+        t.click("hud_lanview");
+        t.click("lansystem 2");
+        t.click("lan_connect");
+        hopFromWelcome();
+        const auto physical = game.lanConnectionEpoch();
+        const auto staged = std::vector(game.lanPath().begin(), game.lanPath().end());
+        const auto beforeLogin = entries();
+        if (restore) t.pressReturn();
+        else t.click("lan_log_server_ok");
+        require(game.lanPasswordNode() && game.lanPasswordNode()->id == 2 &&
+                    t.button("passwordscreen_maintitle")->caption == "Log Server",
+                "The retained welcome did not open the original log-server challenge");
+        t.button("passwordscreen_password")->caption = "wrong";
+        t.frames(4);
+        require(entries() == beforeLogin && !game.remoteIdentity(), "Wrong retained password changed the log bank or grant");
+        t.button("passwordscreen_password")->caption = "fixture-log-code";
+        t.frames(8);
+        t.click("logscreen_close");
+        require(t.button("logscreen_maintitle")->caption == "Log Server" && entries() == beforeLogin + 1 &&
+                    game.permitsRemote(RemoteOperation::ReadLogs) && !game.permitsRemote(RemoteOperation::ListFiles) &&
+                    !game.permitsRemote(RemoteOperation::OpenConsole) && game.lanConnectionEpoch() == physical &&
+                    game.currentLanNode()->id == pageLess && std::ranges::equal(game.lanPath(), staged),
+                "The retained log-server login changed traversal or lost its scoped Logs grant");
+        const auto &accepted = game.state()->findComputer(f.address)->logs->entries().back();
+        require(accepted.visible && accepted.visible == accepted.original &&
+                    accepted.visible->data[0] == "Password authentication accepted", "Retained login logged the wrong evidence");
+        t.click("hud_lanview");
+        t.click("lansystem 1");
+        t.click("lan_connect");
+        require(!game.remoteIdentity() && !game.retainedLanLogServer() && !t.desktop.buttons().get("logscreen_maintitle"),
+                "Leaving the retained log-server page kept its access");
+    }
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "LAN log-server entry, password, log scope and pursuit passed\n";
 }

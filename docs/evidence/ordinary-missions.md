@@ -4498,12 +4498,33 @@ the visible screen. `RemoteInterface::RunScreen` (`0x080ae120`) checks the
 physical computer. The native callback can dispatch the old page's
 destination after an internal hop on that computer.
 
-Standalone retains the welcome and its control. The active node still
-owns its challenges. Click and Return leave a retained welcome in place
-until the Player returns to its node or opens another page. The synthetic
-main-server, log-server and lock journeys compare the retained control
-and check for an unchanged staged route and no challenge publication.
-The native challenge flow reached from a retained welcome remains open.
+The log-server welcome's destination is the password page configured by
+`LanGenerator::GenerateLogServer` (`0x081279e0`). The password page's
+visibility check (`0x080a93a0`) looks for its message widget.
+`PasswordScreenInterface::Update` (`0x080a98e0`) tests the connection and
+the displayed page's password. On a match, `NextPage` (`0x080a9780`) sets
+Admin at level 1, writes the accepted-password entry to the page's
+computer and dispatches the configured Logs page. `LogScreen::GetTargetLogBank`
+(`0x0810f690`) resolves target 0 through that page's computer. None of
+these calls changes the current LAN node or trims the staged path.
+
+The main-server and authentication-server welcomes open their configured
+high-security menus. `HighSecurityScreenInterface::SystemClick`
+(`0x0809c0e0`) dispatches the selected child on the same computer.
+`Create` (`0x0809b8c0`) takes the returned permission from the previous
+child page. `ProceedClick` (`0x0809bf40`) checks the child levels and can
+dispatch the configured next page. The lock dialog's scripts still check
+the active node's kind before changing any locks.
+
+Standalone lets the retained log-server welcome start a new password
+challenge on the same connection. `PublicServicePage` handles OK and
+Return. `GameSession` keeps the retained log server separate from the
+active node and commits the password log with the existing `logs.read`
+grant. The log-server journey exercises both controls across a save and
+reopen, with wrong-password, page-preparation failure and departure checks.
+Main-server and authentication-server welcomes still require their active
+nodes before opening a challenge. The native findings here come from
+static inspection.
 
 #### LAN modem dial-up
 

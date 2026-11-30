@@ -52,6 +52,7 @@ struct LogScreenPage::State {
     RemotePrincipal principal;
     std::uint64_t revision, access;
     std::optional<std::uint64_t> lanConnection;
+    bool lanLogServer;
     std::uint32_t now;
     bool started = false, failed = false, returning = false, preparing = false;
     std::optional<std::string> error;
@@ -65,6 +66,7 @@ struct LogScreenPage::State {
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,0}, {8.f/255,20.f/255,80.f/255})},
               {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,80.f/255}, {8.f/255,20.f/255,0})}}},
           revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
+          lanLogServer(source == LogScreenSource::Computer && (game.atLanLogServer() || game.retainedLanLogServer())),
           now(time) {
         if (!game.usesGameplay(*s.content)) throw std::logic_error("Logs require the active content selection");
         if (source == LogScreenSource::BankStatement) {
@@ -115,7 +117,8 @@ struct LogScreenPage::State {
     }
     bool retainedOnLan() const {
         const auto *node = session->currentLanNode();
-        return !account && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+        return !account && session->remoteAccessEpoch() != access &&
+               lanConnection && session->lanConnectionEpoch() == lanConnection &&
                node && node->kind == LanNodeKind::FileServer && attached();
     }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
@@ -312,7 +315,7 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
-        const auto label = !i && !s.account && session.atLanLogServer()
+        const auto label = !i && s.lanLogServer
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-log-server.title")
             : !i && !s.account && session.atLanMainServer()
             ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.logs.title")
@@ -333,7 +336,7 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     }
     s.close=s.controls.add("logscreen_close",{421,121,13,13});
     s.close->tooltip=s.catalog("close.tooltip").message.text; buttons.validateTooltip(s.close->tooltip);
-    if (!session.atLanLogServer())
+    if (!s.lanLogServer)
         s.action(s.close,[weak=s.self](Button &) { if (auto s=weak.lock(); s && s->interactive()) s->returning=true; });
     constexpr std::array suffixes{".tif","_h.tif","_c.tif"};
     for (unsigned i=0; i<3; ++i) {
@@ -361,7 +364,7 @@ bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
     if (!s.interactive()) return false;
     if (event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_ESCAPE &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
-        if (!s.session->atLanLogServer()) s.returning = true;
+        if (!s.lanLogServer) s.returning = true;
         return true;
     }
     if (s.scroll) s.scroll->event(*s.renderer,event);

@@ -1184,9 +1184,7 @@ struct PublicServicePage::State {
             lan->logServerOk = prepare("log-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
             lan->logServerGate = controls.add("lan_log_server_ok", lan->logServerOk->bounds);
             lan->logServerGate->caption = lan->logServerOk->text;
-            lanAction(lan->logServerGate, [](State &s) {
-                if (s.session.atLanLogServer()) s.request = PublicServiceRequest::LanNodePassword;
-            });
+            lanAction(lan->logServerGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
         }
         const auto status = [&](const std::string &key) {
             auto entry = lookup(key + ".body");
@@ -1581,7 +1579,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     if (s.live() && s.lan && !s.lan->parked && !s.lan->open && !s.controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
-        if (s.terminalPasswordPending() || s.session.atLanLogServer()) {
+        if (s.terminalPasswordPending() || (s.lan->logServerGate && s.lan->logServerGate->bounds.w)) {
             s.request = PublicServiceRequest::LanNodePassword;
             return true;
         }

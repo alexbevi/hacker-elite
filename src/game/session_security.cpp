@@ -1128,7 +1128,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     const bool protectedChild = computer && (hasBankAdministration(*_state, computer->address) ||
                                               atLanMainServer() || atLanAuthentication());
     const auto *requirements = highSecurityRequirements(*_state);
-    const bool lanPassword = lanPasswordNode() != nullptr;
+    const auto *lanPassword = lanPasswordNode();
     const auto *challenge = passwordScreenChallenge();
     if (!computer || !challenge)
         throw std::logic_error("Password authentication requires known challenge facts");
@@ -1160,7 +1160,7 @@ std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(
     auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
     SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
     if (protectedChild || lanPassword) {
-        result._access = atLanLogServer() ? SessionAuthentication::Access::LanLogs :
+        result._access = lanPassword && lanPassword->kind == LanNodeKind::LogServer ? SessionAuthentication::Access::LanLogs :
             lanPassword ? SessionAuthentication::Access::LanNode : SessionAuthentication::Access::PasswordChild;
     }
     if (protectedChild || lanPassword || scopedStandalone) result._passwordSource = std::move(child);

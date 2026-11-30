@@ -9,7 +9,7 @@ class ButtonManager;
 class MessageBox;
 class PasswordScreenPage {
 public:
-    enum class Entry { Current, LanReset, Direct };
+    enum class Entry { Current, LanReset, Direct, RetainedLanLog };
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,

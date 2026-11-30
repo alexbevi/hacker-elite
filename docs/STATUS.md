@@ -102,9 +102,10 @@ and [test-selection policy](TESTING.md).
   visible while clearing their authority. A retained transmitter can finish
   its signal. Retained bridge and authentication dialogs draw their lock
   controls. Main-server, log-server and authentication-server welcomes
-  retain OK. Protected commands and challenges require the corresponding
-  active node. Authentication commands also require a grant. World updates
-  continue.
+  retain OK. The retained log-server welcome can open its password prompt
+  and Logs without leaving the active node. Main-server and authentication-server
+  challenges and lock commands require the corresponding active node.
+  Authentication commands also require a grant. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

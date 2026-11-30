@@ -62,6 +62,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool reset = entry == Entry::LanReset;
         const bool direct = entry == Entry::Direct;
+        const bool retainedLog = entry == Entry::RetainedLanLog;
         const auto role = roles && computer ? roles->role(computer->address) : std::nullopt;
         plotPersonal = computer && computer->layout == ComputerLayout::PlotPersonal;
         if (plotPersonal) reference = false;
@@ -74,12 +75,15 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         bank=computer && hasBankAdministration(snapshot,computer->address);
         lan = !direct && !reset && game.atLanMainServer();
         lanAuthentication = !direct && !reset && game.atLanAuthentication();
-        const auto *node = direct ? nullptr : reset ? game.lanEntryNode() : game.lanPasswordNode();
+        const auto *node = direct ? nullptr : reset ? game.lanEntryNode() :
+            retainedLog ? game.retainedLanLogServer() : game.lanPasswordNode();
         if (node) lanPassword = node->kind;
         if (reset && (!node || node->kind != LanNodeKind::Modem || !node->passwordChallenge))
             throw std::logic_error("LAN reset requires its dialled modem challenge");
+        if (retainedLog && !node)
+            throw std::logic_error("LAN log-server entry requires its retained welcome");
         const auto *captured = direct ? (computer && computer->passwordChallenge ? &*computer->passwordChallenge : nullptr)
-            : reset ? &*node->passwordChallenge : game.passwordScreenChallenge();
+            : node ? &*node->passwordChallenge : game.passwordScreenChallenge();
         const auto *parent = direct || lanPassword ? nullptr : game.highSecurityRequirements(snapshot);
         const bool standalone = computer && !computer->highSecurity &&
             (siteRole || plotPersonal || role == InitializedComputerRole::InterNic);
@@ -92,7 +96,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         challenge = *captured;
         if (parent) requirements = *parent;
         company = computer->company;
-        const auto key = direct || reset ? std::string_view(route.back()) : game.passwordScreenKey();
+        const auto key = direct || reset || retainedLog ? std::string_view(route.back()) : game.passwordScreenKey();
         const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
         const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
             return saved.address == key && saved.lanNode == nodeScope;

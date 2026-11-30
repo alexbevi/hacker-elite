@@ -589,7 +589,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         else if (action=="password" &&
                  ((_service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
                   (_service->kind()==PublicServiceKind::Introversion && _service->isWelcome()))) _effect=Effect::PasswordScreen;
-        else if (action == "lan-node-password" && _service->currentLan() && _session->lanPasswordNode())
+        else if (action == "lan-node-password" && _service->currentLan() &&
+                 (_session->lanPasswordNode() || _session->retainedLanLogServer()))
             _effect = Effect::PasswordScreen;
         else if ((action == "lan-enable-locks" || action == "lan-disable-locks" ||
                   action == "lan-enable-bridge" || action == "lan-disable-bridge") && _service->currentLan()) {
@@ -689,9 +690,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             throw std::logic_error("Password publication requires its current field");
         if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
             const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
-            if (_session->lanPasswordNode()) {
+            if (const auto *node = _session->lanPasswordNode()) {
                 _nextAuthentication.emplace(std::move(*authentication));
-                _effect = _session->atLanLogServer() ? Effect::Logs : Effect::LanNodeStatus;
+                _effect = node->kind == LanNodeKind::LogServer ? Effect::Logs : Effect::LanNodeStatus;
             } else if (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication()) {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
                 _effect=Effect::HighParent;
@@ -1627,7 +1628,9 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
 void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset, Connection *connection) {
     const bool protectedChild = _highSecurity && _highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == "bank-public" || _session->atLanMainServer() || _session->atLanAuthentication());
-    const bool lanPassword = !connection && (lanReset || _session->lanPasswordNode()) &&
+    const bool retainedLog = !lanReset && !connection && _service && _service->currentLan() &&
+        _session->retainedLanLogServer();
+    const bool lanPassword = !connection && (lanReset || retainedLog || _session->lanPasswordNode()) &&
         ((_service && _service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
     const bool standalone = _service &&
         ((_service->kind() == PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
@@ -1643,7 +1646,8 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
     const auto &snapshot = connection ? connection->candidate : lanReset ? lanReset->state() : *_session->state();
     const auto entry = connection ? PasswordScreenPage::Entry::Direct :
-        lanReset ? PasswordScreenPage::Entry::LanReset : PasswordScreenPage::Entry::Current;
+        lanReset ? PasswordScreenPage::Entry::LanReset :
+        retainedLog ? PasswordScreenPage::Entry::RetainedLanLog : PasswordScreenPage::Entry::Current;
     auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,entry);
     next->draw();
     if (connection) {
@@ -1655,6 +1659,8 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
             throw std::logic_error("LAN reset requires its confirmation dialog");
         _session->commitHighSecurity(*lanReset);
         _service->resetLanView();
+    } else if (retainedLog && !_session->beginRetainedLanLogPassword()) {
+        throw std::logic_error("Retained LAN log-server challenge became stale");
     }
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;
