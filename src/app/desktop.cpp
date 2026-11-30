@@ -956,6 +956,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
+        } else if (const auto *node = _session->lanMainServerPage();
+                   node && _session->retainsLanPage(node->id) && (source == "file-server" || source == "logs")) {
+            const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer, false);
+            _nextRemoteAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
         }
         _effect = Effect::RemoteMenu;
     } else if (source == "public-server") {
@@ -1154,12 +1158,12 @@ void Desktop::installCustomerBank(std::uint32_t now) {
             _session->permitsRemote(RemoteOperation::ManageBankAccount),
             _session->permitsRemote(RemoteOperation::ReadBankStatement)}};
     } else if (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
-               _nextRemoteAccess->permitted.size() != 3) {
+               !_nextRemoteAccess->principal || _nextRemoteAccess->permitted.size() != 3) {
         throw std::logic_error("Customer menu requires its accepted bank login");
     }
 
     auto scope = std::make_shared<BankCustomerAccess>(BankCustomerAccess{
-        _session->state()->route.back(), _nextRemoteAccess->principal, _session->revision()});
+        _session->state()->route.back(), *_nextRemoteAccess->principal, _session->revision()});
     const auto &permitted = _nextRemoteAccess->permitted;
     BankMenuAccess access{
         {permitted[0] && permitted[1], permitted[2] && permitted[1], permitted[1], permitted[1], permitted[1]},

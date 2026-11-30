@@ -27,7 +27,7 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind, bool versionReportAvailable);
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
     std::vector<bool> permitted;
     std::optional<std::uint64_t> grantEpoch{};
 };

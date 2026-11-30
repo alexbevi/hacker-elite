@@ -854,6 +854,22 @@ void verifyRetainedLanWelcome(Tour &t, unsigned destination, std::string_view ga
     require(game.currentLanNode()->id == origin && button->bounds.w > 0, "Returning to the welcome lost its entry control");
 }
 
+void verifyGuestLanMainMenu(Tour &t, unsigned activeNode) {
+    t.frames(10);
+    auto &game = t.f.session;
+    const auto menu = t.button("menuscreen_subtitle");
+    require(menu->caption == "Main Menu" && game.currentLanNode()->id == activeNode && !game.remoteIdentity(),
+            "Closing the retained service did not reopen the main menu as Guest");
+    const auto before = *game.state();
+    for (unsigned row = 0; row < 3; ++row) {
+        require(t.button(t.menu(row))->bounds.x == 140, "The Guest service row did not finish entering the menu");
+        t.click(t.menu(row));
+    }
+    require(t.desktop.buttons().contains(menu) && !t.desktop.messages().visible() && !t.desktop.takeError() &&
+                game.state()->sameWorld(before) && game.currentLanNode()->id == activeNode && !game.remoteIdentity(),
+            "The Guest menu retained an authenticated service action");
+}
+
 void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     std::optional<SessionMission> research;
     auto &game = f.session;
@@ -1093,6 +1109,10 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         t.click(row->id());
         require(t.desktop.buttons().contains(row) && logs->entries().size() == beforeRow,
                 "A retained file row used revoked access");
+        t.click("fileserverscreen_click 3 " + f.address);
+        verifyGuestLanMainMenu(t, pageLess);
+        require(!t.desktop.buttons().contains(row) && game.lanConnectionEpoch() == physical,
+                "Closing retained Files kept its rows or changed the connection");
         t.click("hud_lanview");
         t.click("lansystem 7"); t.click("lan_connect");
         require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical && !game.remoteIdentity() &&
@@ -1160,6 +1180,7 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     require(t.desktop.buttons().contains(access) && access->caption == "Access granted",
             "The second hop lost the accepted voice result");
     t.click(access->id());
+    t.click("analyser_close " + std::to_string(analyser.instance));
     t.click("highsecurity_proceed");
     t.frames(10);
     require(game.currentLanNode()->id == 18 && game.remotePrincipal() && game.remotePrincipal()->security == 1 &&
@@ -1226,6 +1247,24 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical &&
                 !t.desktop.buttons().contains(title), "Entering a hub did not retire the retained Console");
+
+    t.click("hud_lanview");
+    t.click("lansystem 15");
+    t.click("lan_connect");
+    t.click("lan_main_server_ok");
+    t.row(SecurityChallengeKind::Password);
+    t.button("passwordscreen_password")->caption = "lan-fixture-password";
+    t.frames(5);
+    t.voice();
+    t.click("highsecurity_proceed");
+    t.frames(10);
+    t.click(t.menu(1));
+    const auto logRow = t.button("logscreen_log 0");
+    hop(18);
+    t.click("logscreen_close");
+    verifyGuestLanMainMenu(t, 18);
+    require(game.lanConnectionEpoch() == physical && !t.desktop.buttons().contains(logRow),
+            "Closing retained Logs kept its rows or changed the connection");
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -1569,6 +1608,9 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         t.click(row->id());
         t.frame();
         require(t.desktop.buttons().contains(row) && entries() == beforeRow, "A retained log row used revoked access");
+        t.click("logscreen_close");
+        require(t.desktop.buttons().contains(row) && !t.desktop.buttons().get("menuscreen_subtitle"),
+                "The retained dedicated log server followed an absent next page");
     }
     t.click("hud_lanview");
     t.click("lansystem 1");

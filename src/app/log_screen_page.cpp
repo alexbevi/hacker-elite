@@ -337,7 +337,10 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     s.close=s.controls.add("logscreen_close",{421,121,13,13});
     s.close->tooltip=s.catalog("close.tooltip").message.text; buttons.validateTooltip(s.close->tooltip);
     if (!s.lanLogServer)
-        s.action(s.close,[weak=s.self](Button &) { if (auto s=weak.lock(); s && s->interactive()) s->returning=true; });
+        s.action(s.close,[weak=s.self](Button &) {
+            if (auto s=weak.lock(); s && s->started && !s->failed && !s->messages->visible() &&
+                (s->current() || (s->retainedOnLan() && s->session->lanMainServerPage()))) s->returning=true;
+        });
     constexpr std::array suffixes{".tif","_h.tif","_c.tif"};
     for (unsigned i=0; i<3; ++i) {
         const auto path="graphics/close"+std::string(suffixes[i]);

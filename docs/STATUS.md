@@ -109,7 +109,9 @@ and [test-selection policy](TESTING.md).
   welcome, password and cypher can proceed to its lock dialog. Lock commands
   require the active controller and its grant. The retained main-server
   welcome and password/voice checks can open Files, Logs and Console at
-  their granted security levels. World updates continue.
+  their granted security levels. After a later hop revokes that grant,
+  Close on retained Files or Logs returns to the main menu with its service
+  rows disabled. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

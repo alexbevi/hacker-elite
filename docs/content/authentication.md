@@ -1109,8 +1109,10 @@ without moving the active node. The selected authentication provider receives
 grants Files at level 3 or lower, Logs and Console at level 1 or lower. Those
 pages return to the main menu. LAN View stays attached to the physical
 connection through all these screens. A later node change clears the principal.
-Disconnect retires the graph and current node. Discovery tasks use the physical
-connection epoch.
+If the hop leaves Files or Logs in place, Close still opens the main menu.
+Its three service rows are dimmed and disabled. Disconnect
+retires the graph and current node. Discovery tasks use the physical connection
+epoch.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
 entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).

@@ -4548,8 +4548,8 @@ new page preserves the voice interface and its result. The parent grants
 `Valid` and dispatches the main menu. `MenuScreenInterface::Create`
 (`0x080a4830`) uses the grant to admit Files at level 3 and Logs and Console
 at level 1. The callback (`0x080a5060`) dispatches the encoded page on the
-owning computer. A later hop's effect on registered menu and service
-callbacks still needs a runtime comparison.
+owning computer. The [service return](#closing-retained-main-server-services)
+also uses the same computer after a later hop clears the grant.
 
 Standalone lets the retained log-server welcome start a new password
 challenge on the same connection. `PublicServicePage` handles OK and
@@ -4571,6 +4571,34 @@ after a hop, and an accepted voice result used after another hop. The default
 grant opens Files, Logs and Console without changing traversal. The selected
 level-2 grant opens Files and denies Logs and Console. The native findings
 here come from static inspection.
+
+##### Closing retained main-server services
+
+On Linux revision `1792877132011:0c9fe5fc:3`, the Files Close callback
+(`0x0809b360`) reads the saved next-page ID and computer from the button.
+Logs Close (`0x080a4420`) reads them from the displayed page. Both follow
+the configured destination through `RemoteInterface::RunScreen`
+(`0x080ae120`) with the same physical computer even at Guest security.
+The main server assigns both returns to its main menu.
+After a page-less hop, creating that menu reads Guest security level 10,
+which exceeds all three service thresholds. The dedicated log server's
+return ID is −1. Close leaves that page in place.
+
+The pinned macOS program at revision `1792887617858:aebc3458:3` has the same
+Close paths at `0x100057c10` and `0x1000626d0`. Both use the dispatcher at
+`0x10006c720`. Logs checks for −1 before dispatch. The node setter at
+`0x1000e8c80` writes Guest at security level 10, and Connect at `0x1000314b0`
+skips page dispatch when the new node has no entry. These checks are static.
+
+Standalone allows Close on retained Files and main-server Logs, then builds
+the original server's menu with disabled service rows and no authenticated
+principal. The LAN journeys check both returns, their unchanged node and
+connection, and Close on the dedicated log server. Already registered menu
+callbacks have a separate lifetime from new menu registration. Native menu
+selection (`0x080a5060`) dispatches the encoded page. Files targeting
+(`0x0809af70`) checks Firewall, Logs targeting (`0x080a4240`) checks Proxy,
+and Console updates (`0x08093100`) can run queued commands. The effect of
+those callbacks after the hop still needs a runtime comparison.
 
 #### LAN modem dial-up
 

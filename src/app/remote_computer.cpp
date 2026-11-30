@@ -181,6 +181,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Security settings require current administrator access");
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
+        if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
+            std::ranges::any_of(access->permitted, [](bool permitted) { return permitted; })))
+            throw std::logic_error("An unauthenticated LAN menu cannot enable services");
         if (campaignVersions && (!versionReportEntries || !access || !access->permitted.back()))
             throw std::logic_error("Version report requires its unlocked authenticated service");
         if (kind == RemoteComputerKind::FileServer && access)
@@ -214,7 +217,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (!started || failed || !registered() || !current()) return false;
         if (!access) return true;
         const auto *principal = session->remotePrincipal();
-        return principal && *principal == access->principal;
+        return access->principal ? principal && *principal == *access->principal : !principal;
     }
     bool active() const noexcept override { return input && !access && !welcome && live(); }
     std::unique_ptr<PasswordPresentationCommit> prepare(std::optional<std::string_view> name,

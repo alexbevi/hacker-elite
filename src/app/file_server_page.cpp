@@ -408,7 +408,7 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     s.close->tooltip = s.catalog("close.tooltip").message.text;
     buttons.validateTooltip(s.close->tooltip);
     s.action(s.close, [weak = s.self](Button &) {
-        if (auto s = weak.lock(); s && s->started && s->current() && !s->messages->visible() &&
+        if (auto s = weak.lock(); s && s->started && (s->current() || s->retainedOnLan()) && !s->messages->visible() &&
             s->kind != RemoteComputerKind::FileServer) s->returning = true;
     });
     constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
