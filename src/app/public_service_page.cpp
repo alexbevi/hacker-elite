@@ -740,6 +740,9 @@ struct PublicServicePage::State {
     bool lockControlsAvailable() const {
         return started && atAuthentication() && session.canOperateLanLocks();
     }
+    bool showsLockCommands() const {
+        return lan && displayedLanNode().kind == LanNodeKind::Authentication && nodeStatusAccepted();
+    }
     const RemoteText *lanPursuitStatus() const {
         if (!lan->open) return nullptr;
         switch (session.lanPursuit().phase) {
@@ -769,11 +772,12 @@ struct PublicServicePage::State {
             lan->terminalGate->bounds = !lan->open && !lan->parked && terminalPasswordPending()
                 ? lan->terminal->acknowledge.bounds : hidden;
         if (lan->authenticationGate) {
-            const bool visible = !lan->open && !lan->parked && atAuthentication();
-            const bool granted = visible && lockControlsAvailable();
-            lan->authenticationGate->bounds = visible && !granted ? lan->authentication->acknowledge.bounds : hidden;
+            const bool visible = !lan->open && !lan->parked;
+            const bool showCommands = visible && showsLockCommands();
+            lan->authenticationGate->bounds = visible && atAuthentication() && !showCommands
+                ? lan->authentication->acknowledge.bounds : hidden;
             for (const auto &[text, button] : lan->lockCommands)
-                button->bounds = granted ? text.bounds : hidden;
+                button->bounds = showCommands ? text.bounds : hidden;
         }
         if (lan->bridge) {
             const bool visible = !lan->open && !lan->parked && showsBridge();
@@ -1729,10 +1733,10 @@ void PublicServicePage::draw() {
         } else if (s.atMainServer()) drawAction(*s.lan->mainServerOk, s.lan->mainServerGate);
         else if (s.lan && s.lan->logServerGate && s.lan->logServerGate->bounds.w)
             drawAction(*s.lan->logServerOk, s.lan->logServerGate);
-        else if (s.atAuthentication()) {
-            if (s.lockControlsAvailable()) {
-                for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
-            } else drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
+        else if (s.showsLockCommands()) {
+            for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
+        } else if (s.atAuthentication()) {
+            drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
         } else if (s.showsBridge()) {
             for (const auto &[caption, button] : s.lan->bridge->commands) drawAction(caption, button);
         } else if (s.lan && s.lan->terminalGate && s.lan->terminalGate->bounds.w)

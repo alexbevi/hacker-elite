@@ -176,6 +176,8 @@ and [financial missions](evidence/financial-missions.md).
   keeps its tuner and completes a pending signal from the current staged path.
   A [retained bridge dialog](content/authentication.md#lan-isolation-bridge)
   keeps both controls visible and checks the active node before changing locks.
+  A [retained lock dialog](content/authentication.md#captured-lan-authentication-servers-and-locks)
+  keeps its controls visible after the authentication grant is revoked.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

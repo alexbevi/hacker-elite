@@ -4594,6 +4594,15 @@ indices is in the staged connection. Script81 `0x0805d7b0` writes 0 at
 target offset 0x24 for each present slot. These actions display confirmation.
 The node remains current and the staged path is retained.
 
+In Linux revision `1792877132011:0c9fe5fc:3`, `ConnectClick`
+(`0x08076590`) changes the active node before checking the entry page.
+Entry ID −1 leaves the lock dialog registered. Both scripts check for
+kind 8 before reading its lock slots or showing confirmation.
+`lan-locks-contract` enters an unassigned File Server from the granted
+dialog, checks that both controls still draw and activates them. The
+locks and route stay in place. Returning to the server shows its
+welcome and requires a new grant.
+
 The [standalone lock contract](../content/authentication.md#captured-lan-authentication-servers-and-locks)
 uses the shared high-security parent and selected password/cypher providers.
 `world.lan-locks` owns the slot changes and reports an affected path.

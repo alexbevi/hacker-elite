@@ -202,10 +202,12 @@ struct Fixture {
                         {std::nullopt, 24, std::nullopt}}});
                 lan.links = {{3, 7, 3}, {7, 24, 3}, {7, 25, 3}, {24, 15, 0, LanDiscoveryParameters{0, 1}},
                              {7, 26, 3}, {7, 27, 3}};
-                if (mode == "lan-locks-default") {
+                if (mode == "lan-locks-default" || mode == "lan-locks-retained") {
                     lan.nodes.push_back({29, LanNodeKind::FileServer, 100, 200, 2});
                     lan.links.push_back({25, 29, 3});
                 }
+                if (mode == "lan-locks-retained")
+                    for (auto &challenge : lan.find(25)->authentication->requirements) challenge.security = 1;
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"Decypher", 2, 2, 0, 0, 3, 4}).has_value() &&
                         state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 3, 6}).has_value(),
@@ -3578,6 +3580,47 @@ void generatedLanJourney(Fixture &f, SDL_Renderer &renderer) {
             t.button("messagescreen_subtitle")->caption == "Access granted", "Generated challenge did not grant terminal access");
 }
 
+void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    t.click("hud_lanview");
+    t.click("lansystem 7");
+    t.click("lansystem 25");
+    t.click("lan_connect");
+    t.click("lan_authentication_ok");
+    t.click("highsecurity_proceed");
+    require(game.canOperateLanLocks(), "Completed checks did not open the lock dialog");
+    const auto enable = t.button("lan_enable_locks");
+    const auto disable = t.button("lan_disable_locks");
+    const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
+    const auto dialogText = [&](SDL_Color color) {
+        return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
+    };
+    const auto ink = t.pixelCount(disable->bounds, dialogText);
+    require(ink > 0, "The lock dialog did not draw its command");
+
+    t.click("hud_lanview");
+    t.click("lansystem 29");
+    t.click("lan_connect");
+    t.click("lan_title");
+    require(game.currentLanNode()->id == 29 && !game.canOperateLanLocks() &&
+                enable->bounds.w > 0 && disable->bounds.w > 0 && t.pixelCount(disable->bounds, dialogText) == ink,
+            "Entering the page-less node hid the lock dialog or kept its grant");
+    const auto before = *game.state();
+    t.click(enable->id());
+    t.click(disable->id());
+    require(!t.desktop.messages().visible() && !t.desktop.takeError() && game.state()->sameWorld(before) &&
+                game.currentLanNode()->id == 29 && std::ranges::equal(game.lanPath(), std::array{3u, 7u, 25u, 29u}),
+            "The retained lock dialog applied an unauthorized command");
+
+    t.click("hud_lanview");
+    t.click("lansystem 25");
+    t.click("lan_connect");
+    require(game.atLanAuthentication() && !game.canOperateLanLocks() && !enable->bounds.w && !disable->bounds.w &&
+                t.button("lan_authentication_ok")->bounds.w > 0, "Returning to the server reused a retired lock grant");
+}
+
 void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto computer = [&] { return game.state()->findComputer(f.address); };
@@ -4476,6 +4519,10 @@ int main(int argc,char **argv) {
                 if (resuming && std::string_view(name) != "lan-locks-default") continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanLocksJourney(f, *renderer, resuming);
+            }
+            if (!resuming) {
+                Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-locks-retained");
+                retainedLanLocksJourney(f, *renderer);
             }
             return 0;
         }

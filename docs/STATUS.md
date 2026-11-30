@@ -100,8 +100,9 @@ and [test-selection policy](TESTING.md).
   Entering a [page-less File Server](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps prior Files, computer Logs, Console and LAN authentication screens
   visible while clearing their authority. A retained transmitter can finish
-  its signal. A retained bridge shows both controls, with lock changes
-  gated on the active node. World updates continue.
+  its signal. Retained bridge and authentication dialogs draw their lock
+  controls. Lock changes require the corresponding active node. Authentication
+  commands also require a grant. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

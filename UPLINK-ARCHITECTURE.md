@@ -278,7 +278,8 @@ maps the alternate location, guarded internal screen and physical log bank.
 [LAN terminal entry](docs/evidence/ordinary-missions.md#lan-terminal-entry)
 maps the node-local password and two status screens to LAN View.
 [LAN authentication and locks](docs/evidence/ordinary-missions.md#lan-authentication-and-lock-controls)
-maps the node-local password/cypher parent and the three assigned lock slots.
+maps the node-local password/cypher parent, the three assigned lock slots and
+the active-node check in the lock dialog.
 [LAN layout dispatch](docs/evidence/ordinary-missions.md#generated-lan-layout-dispatch)
 identifies the company caller, level dispatch, and level-zero prerequisites.
 [Generated entrance and exit anchors](docs/evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)

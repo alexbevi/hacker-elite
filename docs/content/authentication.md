@@ -1342,9 +1342,11 @@ high-security parent. The parent owns an ordered difficulty-150 password and
 difficulty-180 cypher. The shared password and Decypher controls bind to the
 current node. Password acceptance appends a paired log on the physical LAN
 computer. Finishing both requirements grants access to the server's own lock
-controls. Re-entering a node revokes the previous node's access. Inspecting
-the server in LAN View outlines the lock in its first slot, even if that lock
-has yet to be discovered.
+controls. Entering a node without an entry page keeps the lock dialog visible.
+Both commands require the active authentication node and its grant. Returning
+to the server opens its welcome page and requires authentication again.
+Inspecting the server in LAN View outlines its first lock, including when
+that lock is still undiscovered.
 
 An enabled lock blocks an extension that would newly add it to the staged
 path. Connect can enter a retained lock step after the lock is enabled.
