@@ -5810,6 +5810,29 @@ and save/reopen. The
 [base CounterAttack callback](#campaign-recovery-reward) sends its notice
 and settles the objective on eligible cleanup.
 
+<a id="queued-faith-on-a-security-sweep-tick"></a>
+
+Linux `Game::Update` (`0x0805ab80`) updates the world before the interface.
+The type-3 notification (`0x0816cd70`) runs the computer security sweep
+from the world scheduler. Its stopped-computer branch
+(`0x0810aec0`) restarts the host and disinfects it. It produces a destruction
+report only if the version was zero before the restart.
+`PlotGenerator::Disinfected` (`0x0814e8a0`) can queue the containment
+report for three hours later. The later `Interface::Update` (`0x08062ef0`)
+dispatches the remote Console's `Update` (`0x08093100`). A due RUN
+continuation then sees the clean computer. `RunFaith` (`0x0814e030`) makes its clean-target draw, and
+Console reports success. These paths were read at Ghidra revision
+`1792877132011:0c9fe5fc:3`.
+
+`console-page-contract` arms CounterAttack recovery on a stopped,
+infected host and submits Faith through Desktop. At equality, the
+world event and command both wait. On the next admitted update with
+both due, recovery restarts the host, clears the tracked infection and
+queues one containment report. Faith leaves the connection open,
+reports a clean target and consumes one draw after the sweep. The
+case checks the absence of destruction news and the saved report
+deadline. It uses a synthetic session and static native evidence.
+
 `RunRevelationTracer` `0x08146340` copies the computer address into the 24-byte
 slot at `PlotGenerator+0x232`. The zero write at `+0x249` terminates that slot.
 The constructors initialize it to the sentinel `None`. `Save` `0x08144340`

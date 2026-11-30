@@ -46,6 +46,9 @@ and [financial missions](evidence/financial-missions.md).
   The [tied raid and restart check](evidence/ordinary-missions.md#counterattack-raid-and-restart-at-the-same-deadline)
   compares both saved insertion orders in windowed retail and standalone.
   It verifies the award, report and recurring security deadline.
+  The [queued Faith check](evidence/ordinary-missions.md#queued-faith-on-a-security-sweep-tick)
+  verifies that a due restart clears the infection before Console runs Faith
+  on the same frame. The containment deadline survives reopening.
   [Paired Darwin assignments](evidence/ordinary-missions.md#paired-darwin-assignments)
   preserve both grants through the first claim and reload.
   [Paired Jury assignments](evidence/ordinary-missions.md#paired-jury-assignments)

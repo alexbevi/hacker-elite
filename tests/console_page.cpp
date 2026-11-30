@@ -31,6 +31,7 @@ struct FixtureOptions {
     bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false;
     std::string_view extraPack{};
     bool financial = false;
+    bool faithAtReset = false;
 };
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
@@ -1596,7 +1597,8 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
 void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,FixtureOptions options={}) {
     const auto custom=options.custom;
     phase=options.test?"Uplink Test Desktop":options.bad?"rollback Desktop":custom?"selected Desktop":"default Desktop";
-    const auto name = options.programs ? (options.extraPack.empty() ? "desktop-launch" : "desktop-launch-bad")
+    const auto name = options.faithAtReset ? "desktop-faith-reset" :
+        options.programs ? (options.extraPack.empty() ? "desktop-launch" : "desktop-launch-bad")
                                       : options.test ? "desktop-test" : options.bad ? "desktop-bad" : custom ? "desktop-custom" : "desktop";
     Fixture f(root,data,base,font,name,options);
     const auto address=options.test?f.game.state()->initializedWorld->roles.at(InitializedComputerRole::UplinkTest):std::string(Test::companyInternal);
@@ -1643,6 +1645,58 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
         auto &state = *f.game.state();
         state.plotInfectionAttempts = 0;
         command("cd usr", 10);
+        if (options.faithAtReset) {
+            phase = "desktop Faith on a security sweep";
+            auto shutdown = f.game.prepareConsole({ConsoleAction::Shutdown, ConsoleDirectory::System, true});
+            require(shutdown.outcome() == ConsoleOutcome::KernelMissing, "Could not stage a stopped host");
+            f.game.commitConsole(shutdown);
+            auto &computer = *std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
+            computer.revelationVersion = 0.5f;
+            computer.revelationDate = state.date - 7;
+            state.plotInfections = std::vector{address};
+            state.progress.emplace();
+            state.plotRecoveryGate = true;
+            state.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+
+            command("run faith", 0);
+            const auto output = desktop.buttons().get("console_text 20");
+            for (unsigned i = 0; i < 10 && output->caption != "Program started."; ++i) frame();
+            require(output->caption == "Program started.", "Faith did not reach its delayed launch");
+            frame();
+
+            const auto due = state.date;
+            auto &queue = *state.worldSchedule;
+            std::erase_if(queue.events, [](const auto &event) { return event.kind == WorldEventKind::SecurityReset; });
+            queue.insert(WorldEventKind::SecurityReset, due);
+            state.worldNextUpdate = due - 1;
+            state.speed = 1;
+            frame(1000);
+            require(!computer.running && computer.revelationVersion == 0.5f && !state.plotVictory &&
+                        queue.firstDeadline(WorldEventKind::SecurityReset) == due,
+                    "The sweep or the pending Console program ran at deadline equality");
+
+            state.date = state.worldNextUpdate + 1;
+            const auto infectedDate = computer.revelationDate;
+            const auto expected = f.game.prepareWorldUpdate();
+            SessionRandom random(expected.state().randomSeed);
+            random.draw(0, 99);
+            frame(1);
+            require(computer.running && computer.revelationVersion == 0.0f &&
+                        computer.revelationDate == infectedDate && state.plotInfections->empty() && state.news->empty() &&
+                        state.randomSeed == random.state() && state.connected && f.game.remotePrincipal(),
+                    "Faith did not run on the clean host after the infected recovery sweep");
+            require(state.plotVictory && std::ranges::count_if(queue.events, [&](const auto &event) {
+                        return event.plot == PlotScene{5, 3} && event.date == state.date + 3 * 3600;
+                    }) == 1, "The offline recovery did not retain one CounterAttack report deadline");
+            frames(6);
+            require(desktop.buttons().get("console_text 18")->caption == "Cleanup succeeded." &&
+                        desktop.buttons().get("console_text 19")->caption == "This computer is clear of Revelation.",
+                    "Queued Faith missed its success result");
+            f.game.save(*f.shared->sessions, *f.shared->content);
+            const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);
+            require(saved && saved->state.sameWorld(state), "Recovery or the report deadline changed on reopen");
+            return;
+        }
         const auto before = state;
         if (!options.extraPack.empty()) {
             bool rejected = false;
@@ -1992,6 +2046,7 @@ int main(int argc,char **argv) {
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.test=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.programs=true});
         desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.programs=true,.extraPack="bad-disconnect"});
+        desktopChecks(*renderer,argv[3],argv[1],argv[2],argv[4],{.programs=true,.faithAtReset=true});
         std::cout<<"Native console rows, timing, cancellation, selected effects, Desktop navigation, news and saves passed\n";return 0;
     }catch(const std::exception &why){std::cerr<<phase<<": "<<why.what()<<'\n';return 1;}
 }
