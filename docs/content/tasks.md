@@ -368,9 +368,11 @@ The progress strip moves underneath the target. Its first half is node
 identification and its second half is link discovery. The startup tick enters
 identification without advancing the bar. An already identified target moves
 to the link stage on the first identification tick. The strip shows that
-tick's system work until the first link work tick. Startup publishes the caption even
-after a disconnect. The connection check begins on the following tick and
-retires work on a changed connection even at zero progress in either stage.
+tick's system work until the first link work tick. Startup publishes the
+caption even after a disconnect. The connection check begins on the
+following tick and retires work if the Player is disconnected or at another
+LAN. A router-to-modem redial completed before that check keeps the target
+and progress on the same LAN. Subsequent work uses the new entry and live guards.
 Reset in LAN View keeps the current connection and Probe work and clears the
 spoof. In the link stage the next tick checks the new access state before
 revealing any wire. The next visible tick after completion resets the probe
@@ -440,7 +442,8 @@ visible node with known difficulty. The strip moves under the target in
 300 ms. The first tick publishes the scanning caption before checking the
 connection or consuming work. After success or failure, selecting another node
 moves the strip and preserves the result. Launch a fresh Spoof task for a new
-attempt. A change to the bound connection retires the task on its next check.
+attempt. Spoof checks the same LAN as Probe. Redial clears the old spoofed
+identity even when the strip keeps its result.
 
 The selected `org.hackerelite.base:tasks.lan-spoof` requires `lan-spoof-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports
@@ -461,7 +464,7 @@ See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-s
 Install `LAN_Force` and `HUD_LANView`. Select the tool's progress strip, then
 choose a visible lock in LAN View. The strip moves to the node in 300 ms.
 The first tick publishes the scanning caption. Starting with the next tick,
-losing its bound LAN connection cancels unfinished work. Closing the tool
+Force checks the same LAN as Probe before advancing work. Closing the tool
 cancels immediately. The next visible tick after completion resets the tool
 for reuse.
 

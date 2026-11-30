@@ -381,7 +381,8 @@ struct Fixture {
 };
 struct Tour {
     Fixture &f; SDL_Renderer &renderer; Desktop desktop;
-    Tour(Fixture &fixture,SDL_Renderer &r):f(fixture),renderer(r),desktop(r,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored) {
+    Tour(Fixture &fixture,SDL_Renderer &r,TaskClock taskClock={}):f(fixture),renderer(r),
+        desktop(r,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored,std::move(taskClock)) {
         desktop.start(0);click("okbutton 0 0 127.0.0.1");frames(10);
     }
     void frame(bool checkError=true,unsigned delta=110) {
@@ -3900,7 +3901,8 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto locked = [&](unsigned id) { return topology().find(id)->lock->enabled; };
     require(!locked(first) && locked(second), "Generated modem layout started with the wrong locks");
 
-    Tour t(f, renderer);
+    std::optional<std::uint32_t> heldCpuTime;
+    Tour t(f, renderer, [&] { return heldCpuTime.value_or(f.now); });
     t.dial("messagescreen_message", number);
     t.frame(true, 1000);
     require(game.lanEntryNode()->id == modem && game.currentLanNode()->id == modem && !game.lanPasswordNode() &&
@@ -3938,13 +3940,32 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(game.lanDiscovery(scanner) && game.lanDiscovery(scanner)->phase == LanDiscoveryPhase::Finished,
                 "A finished scan retired on changing to the router address");
 
+        const auto redialProbe = t.launch("LAN_Probe", 6);
+        const auto suffix = " " + std::to_string(redialProbe.instance);
+        t.click("hud_lanview");
+        t.click("lanprobe_border" + suffix);
+        t.click("lansystem " + std::to_string(topology().entry().id));
         t.click("lanscan_title " + std::to_string(scanner.instance));
         for (unsigned i = 0; i < 8 && game.lanDiscovery(scanner) && !game.lanDiscovery(scanner)->completed; ++i) t.frame();
         const auto *work = game.lanDiscovery(scanner);
         require(work && work->phase == LanDiscoveryPhase::Scanning && work->completed > 0 && work->completed < work->required,
                 "The finished scan did not start new work at the router address");
+        const auto *probeWork = game.lanDiscovery(redialProbe);
+        require(probeWork && probeWork->phase == LanDiscoveryPhase::Scanning && probeWork->completed == 0,
+                "Probe did not enter identification before the redial");
+        heldCpuTime = f.now;
         dialFromCurrent(number);
+        probeWork = game.lanDiscovery(redialProbe);
+        require(game.lanDiscovery(scanner) && probeWork && probeWork->phase == LanDiscoveryPhase::Scanning &&
+                probeWork->completed == 0, "Redial did not hold both tasks between dispatches");
+        heldCpuTime.reset();
+        t.frame();
         require(!game.lanDiscovery(scanner), "A scan in progress survived a change to the same LAN's modem");
+        // Removing Scan shifts Probe into the slot the scheduler just visited.
+        t.frame();
+        require(game.lanDiscovery(redialProbe) && game.lanDiscovery(redialProbe)->phase == LanDiscoveryPhase::ScanningLinks,
+                "Probe did not resume on the original LAN through its modem");
+        t.click("lanprobe_close" + suffix);
     } else {
         t.click("lanscan_close " + std::to_string(scanner.instance));
     }

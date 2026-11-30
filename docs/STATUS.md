@@ -92,6 +92,8 @@ and [test-selection policy](TESTING.md).
   publishes saved node discoveries on captured topologies and finishes at the
   gateway with an empty progress bar. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
+  Probe, Force and Spoof keep their targets when a redial reaches the same LAN
+  between CPU dispatches.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.

@@ -70,6 +70,8 @@ public:
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         const auto node = system.id;
         const auto access = _session.lanConnectionEpoch();
+        const auto &world = *_session._state;
+        auto computer = std::string(world.computerAddressAt(world.route.back()));
         const bool retainResult = _state.phase == LanDiscoveryPhase::Finished ||
                                   (_spoof && _state.phase == LanDiscoveryPhase::Failed);
         const auto phase = retainResult ? _state.phase : LanDiscoveryPhase::Targeted;
@@ -78,7 +80,7 @@ public:
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
         _node = node;
         _state = next;
-        _access = access;
+        _targetComputer = std::move(computer);
         presentation->publish();
         return true;
     }
@@ -140,7 +142,7 @@ private:
     void clearTarget() {
         _state = {};
         _node = 0;
-        _access.reset();
+        _targetComputer.clear();
     }
     std::int32_t required(LanDiscoveryPhase phase) const {
         const auto script = _content.activate(_behavior, {}, _cancel);
@@ -306,10 +308,12 @@ private:
         const bool scan = !_probe && !_spoof && !_force;
         const bool pending = _state.phase == LanDiscoveryPhase::Targeted;
         const auto &world = *_session._state;
+        const auto access = _session.lanConnectionEpoch();
         // Startup publishes the caption before a targeted tool checks its connection.
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
-            : !pending && (working() || (_spoof && _access)) && _session.lanConnectionEpoch() != _access;
+            : !pending && (working() || (_spoof && !_targetComputer.empty())) &&
+                (!access || world.computerAddressAt(world.route.back()) != _targetComputer);
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
@@ -321,7 +325,6 @@ private:
         require(!_busy && units >= 0);
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
-        const auto access = _session.lanConnectionEpoch();
         if (_force && !pending) {
             force(view, _state, units, access);
             return;
@@ -408,8 +411,7 @@ private:
     std::weak_ptr<LanDiscoveryPresentation> _view;
     std::shared_ptr<std::atomic_bool> _cancel = std::make_shared<std::atomic_bool>(false);
     std::uint64_t _revision;
-    std::optional<std::uint64_t> _access;
-    std::string _scanEndpoint;
+    std::string _targetComputer, _scanEndpoint;
     float _version;
     std::string_view _behavior;
     std::uint32_t _node = 0;

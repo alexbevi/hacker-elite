@@ -3443,8 +3443,9 @@ returns the probe to idle. A target submitted in the completed phase moves
 the strip but is discarded at that reset. See the [shared targeting lifecycle](#lan-force).
 
 The selected [LAN Probe rule](../content/tasks.md#lan-probe) stages discoveries
-against the current connection epoch. The graph retains those observations in
-body 67 and consumes them for navigation. A stale or failed dispatch publishes
+on the targeted LAN and uses the current connection epoch to validate each
+dispatch. The graph retains those observations in body 67 and consumes them
+for navigation. A stale or failed dispatch publishes
 neither link nor node changes. The shared progress window places the strip below
 the selected node and combines discoveries into one sound command per dispatch.
 The fixture covers default and replacement rules, both partial endpoint values,
@@ -3502,10 +3503,28 @@ In Linux revision `1792877132011:0c9fe5fc:3`, `LanProbe::Tick`
 `LanSpoof::Tick` (`0x080cc980`) all enter phase 1 from a stored target
 and publish their caption before reading the connection. The next
 work tick retires the task if disconnected, with no discovery or other
-target change. The Probe journey commits a disconnect before that startup
-tick and verifies both dispatches and the unchanged LAN. Standalone keeps
-the original connection epoch for work after startup so a new route
-cannot inherit the old target.
+target change. The Probe journey disconnects before that startup tick and
+verifies both dispatches and the unchanged LAN.
+
+##### Redial between LAN tool dispatches
+
+Linux `LanProbe::SetTarget` (`0x080ca360`), `LanForce::SetTarget`
+(`0x080c8820`) and `LanSpoof::SetTarget` (`0x080ccfc0`) retain the
+physical LAN pointer at offset `0x28`. Their work ticks validate the
+node on that computer and check `Person::IsConnected` without comparing
+dialled addresses. `Connection::Disconnect` (`0x0811fff0`) calls
+`LanMonitor::EndAttack` (`0x08119470`) to clear the monitor. It leaves task
+retirement to the work tick. `LanMonitor::BeginAttack` (`0x0811a070`) resolves
+the new dialled location to its computer and chooses its router or modem.
+These Linux reads used revision `1792877132011:0c9fe5fc:3`. The distinction
+from Scan follows from static control flow.
+
+Standalone keeps the target when the next dispatch sees the same physical
+LAN. A different LAN retires the task before it can combine the saved target
+with the current LAN's guards. `lan-generated-entry-contract` holds the
+CPU clock while disconnecting from the router and dialling its modem.
+Scan retires on the first resumed tick. The task list shifts and Probe
+proceeds to link discovery on the next tick.
 
 ##### Probe across a subnet reset
 

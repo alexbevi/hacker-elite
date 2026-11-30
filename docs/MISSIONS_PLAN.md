@@ -125,6 +125,9 @@ and [financial missions](evidence/financial-missions.md).
   discovery work. The [Probe disconnect check](evidence/ordinary-missions.md#disconnect-before-probe-work)
   verifies that disconnect before startup still enters the scanning phase
   for one tick and that both work stages retire before consuming any work.
+  The [redial between dispatches check](evidence/ordinary-missions.md#redial-between-lan-tool-dispatches)
+  verifies that Probe resumes on the same physical LAN through its modem
+  while Scan retires on the address change.
   The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
   verifies that clicking a visible LAN node clears the selected File Copier
   without starting a copy.
