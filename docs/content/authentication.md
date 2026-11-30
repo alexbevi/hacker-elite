@@ -1208,14 +1208,16 @@ node's grant is revoked. Files, [computer Logs](logs.md#remote-computer-logs)
 and [Console](security.md#selected-console-operations) keep drawing their
 prepared rows. Console input and delayed commands retire with the grant.
 LAN authentication menus, masked password prompts, cypher grids and voice
-prompts keep drawing their last prepared state. A retained radio transmitter
-keeps its tuner and pending signal on the same physical LAN. Hiding LAN View
-exposes its controls, and a successful reply enters the receiver from the
-current staged path. A retained page lasts until another page opens or the
-connection ends. Protected input, challenge results and tool targets still
-require the original authority. World and file changes continue to publish
-independently of the retained view. The next admitted world tick can start
-administrator pursuit.
+prompts keep drawing their last prepared state. Main-server, log-server and
+authentication-server welcomes retain their OK controls. Opening a challenge
+in Hacker Elite requires the corresponding active node. A retained radio
+transmitter keeps its tuner and pending signal on the same physical LAN.
+Hiding LAN View exposes its controls, and a successful reply enters the
+receiver from the current staged path. A retained page lasts until another
+page opens or the connection ends. Protected input, challenge results and
+tool targets still require the original authority. World and file changes
+continue to publish independently of the retained view. The next admitted
+world tick can start administrator pursuit.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 

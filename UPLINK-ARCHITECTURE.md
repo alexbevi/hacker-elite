@@ -330,6 +330,8 @@ writes one paired entry on the physical server. The [row callback](docs/evidence
 checks the Firewall and logs occupied and free-space clicks on the physical
 computer. The [no-entry branch](docs/evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 keeps LAN View and the previous page while still waking pursuit.
+[Retained welcome controls](docs/evidence/ordinary-missions.md#retained-welcome-controls)
+trace the previous page's OK and Return callbacks on the owning computer.
 [Mounted LAN startup](docs/evidence/ordinary-missions.md#mounted-lan-definitions)
 maps authored modem placement and dial-up locations in node order.
 [Constructor log source order](docs/evidence/ordinary-missions.md#constructor-log-source-order)

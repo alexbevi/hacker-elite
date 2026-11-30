@@ -763,6 +763,8 @@ struct PublicServicePage::State {
     void setLanControls() {
         constexpr auto hidden = LanView::hiddenBounds;
         constexpr std::array names{"messagescreen_maintitle", "messagescreen_subtitle", "messagescreen_message"};
+        const bool showRemotePage = !lan->open && !lan->parked;
+        const auto displayedKind = displayedLanNode().kind;
         for (std::size_t i = 0; i < names.size(); ++i)
             buttons.get(names[i])->bounds = lan->parked ? hidden : text[i].bounds;
         if (lan->modemGate)
@@ -772,9 +774,8 @@ struct PublicServicePage::State {
             lan->terminalGate->bounds = !lan->open && !lan->parked && terminalPasswordPending()
                 ? lan->terminal->acknowledge.bounds : hidden;
         if (lan->authenticationGate) {
-            const bool visible = !lan->open && !lan->parked;
-            const bool showCommands = visible && showsLockCommands();
-            lan->authenticationGate->bounds = visible && atAuthentication() && !showCommands
+            const bool showCommands = showRemotePage && showsLockCommands();
+            lan->authenticationGate->bounds = showRemotePage && displayedKind == LanNodeKind::Authentication && !showCommands
                 ? lan->authentication->acknowledge.bounds : hidden;
             for (const auto &[text, button] : lan->lockCommands)
                 button->bounds = showCommands ? text.bounds : hidden;
@@ -791,10 +792,10 @@ struct PublicServicePage::State {
             radio.statusLabel->bounds = visible ? radio.status[radio.current].bounds : hidden;
         }
         if (lan->mainServerGate)
-            lan->mainServerGate->bounds = !lan->open && !lan->parked && atMainServer()
+            lan->mainServerGate->bounds = showRemotePage && displayedKind == LanNodeKind::MainServer
                 ? lan->mainServerOk->bounds : hidden;
         if (lan->logServerGate)
-            lan->logServerGate->bounds = !lan->open && !lan->parked && session.atLanLogServer()
+            lan->logServerGate->bounds = showRemotePage && displayedKind == LanNodeKind::LogServer
                 ? lan->logServerOk->bounds : hidden;
         auto panel = LanView::overviewPanel;
         if (lan->fullSize) panel.h += 31;
@@ -1175,13 +1176,17 @@ struct PublicServicePage::State {
             lan->mainServerOk = prepare("main-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
             lan->mainServerGate = controls.add("lan_main_server_ok", lan->mainServerOk->bounds);
             lan->mainServerGate->caption = lan->mainServerOk->text;
-            lanAction(lan->mainServerGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
+            lanAction(lan->mainServerGate, [](State &s) {
+                if (s.atMainServer()) s.request = PublicServiceRequest::LanAuthenticate;
+            });
         }
         if (hasNode(LanNodeKind::LogServer)) {
             lan->logServerOk = prepare("log-server.ok", RemoteTextStyle::Button, {300, 370, 45, 24});
             lan->logServerGate = controls.add("lan_log_server_ok", lan->logServerOk->bounds);
             lan->logServerGate->caption = lan->logServerOk->text;
-            lanAction(lan->logServerGate, [](State &s) { s.request = PublicServiceRequest::LanNodePassword; });
+            lanAction(lan->logServerGate, [](State &s) {
+                if (s.session.atLanLogServer()) s.request = PublicServiceRequest::LanNodePassword;
+            });
         }
         const auto status = [&](const std::string &key) {
             auto entry = lookup(key + ".body");
@@ -1248,7 +1253,9 @@ struct PublicServicePage::State {
             const auto &ack = lan->authentication->acknowledge;
             lan->authenticationGate = controls.add("lan_authentication_ok", ack.bounds);
             lan->authenticationGate->caption = ack.text;
-            lanAction(lan->authenticationGate, [](State &s) { s.request = PublicServiceRequest::LanAuthenticate; });
+            lanAction(lan->authenticationGate, [](State &s) {
+                if (s.atAuthentication()) s.request = PublicServiceRequest::LanAuthenticate;
+            });
             lockCommands(lan->lockCommands, "authentication", "locks",
                          PublicServiceRequest::LanEnableLocks, PublicServiceRequest::LanDisableLocks);
         }
@@ -1730,12 +1737,13 @@ void PublicServicePage::draw() {
             for (const auto &[caption, button] : radio.commands) drawAction(caption, button);
             check(SDL_SetRenderClipRect(&s.renderer, &panel));
             s.painter.draw(radio.status[radio.current]);
-        } else if (s.atMainServer()) drawAction(*s.lan->mainServerOk, s.lan->mainServerGate);
+        } else if (s.lan && s.lan->mainServerGate && s.lan->mainServerGate->bounds.w)
+            drawAction(*s.lan->mainServerOk, s.lan->mainServerGate);
         else if (s.lan && s.lan->logServerGate && s.lan->logServerGate->bounds.w)
             drawAction(*s.lan->logServerOk, s.lan->logServerGate);
         else if (s.showsLockCommands()) {
             for (const auto &[caption, button] : s.lan->lockCommands) drawAction(caption, button);
-        } else if (s.atAuthentication()) {
+        } else if (s.lan && s.lan->authenticationGate && s.lan->authenticationGate->bounds.w) {
             drawAction(s.lan->authentication->acknowledge, s.lan->authenticationGate);
         } else if (s.showsBridge()) {
             for (const auto &[caption, button] : s.lan->bridge->commands) drawAction(caption, button);

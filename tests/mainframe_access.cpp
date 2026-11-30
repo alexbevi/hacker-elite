@@ -814,6 +814,37 @@ void deliverResearch(Tour &t, const SessionMission &mission, const ResearchMissi
     require(saved && saved->state.sameWorld(world), "The paid research delivery changed on reopen");
 }
 
+void verifyRetainedLanWelcome(Tour &t, unsigned destination, std::string_view gate, std::string_view nextControl) {
+    auto &game = t.f.session;
+    const auto origin = game.currentLanNode()->id;
+    const auto button = t.button(std::string(gate));
+    const auto foreground = t.f.shared->assets->theme.color("DefaultText").rgb();
+    const auto gateInk = [&] {
+        return t.pixelCount(button->bounds, [&](SDL_Color color) {
+            return color.r == foreground.r && color.g == foreground.g && color.b == foreground.b;
+        });
+    };
+    const auto ink = gateInk();
+    require(ink > 0, "The welcome did not draw its entry control");
+    t.click("hud_lanview");
+    t.click("lansystem " + std::to_string(destination));
+    t.click("lan_connect");
+    t.click("lan_title");
+    require(game.currentLanNode()->id == destination && button->bounds.w > 0 && gateInk() == ink,
+            "The page-less node hid the retained welcome control");
+    const auto before = *game.state();
+    t.click(button->id());
+    t.pressReturn();
+    require(!t.desktop.buttons().get(std::string(nextControl)) && !t.desktop.messages().visible() &&
+                !t.desktop.takeError() && game.state()->sameWorld(before) &&
+                game.currentLanNode()->id == destination && game.lanPath().back() == destination,
+            "The retained welcome started an out-of-scope challenge");
+    t.click("hud_lanview");
+    t.click("lansystem " + std::to_string(origin));
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == origin && button->bounds.w > 0, "Returning to the welcome lost its entry control");
+}
+
 void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     std::optional<SessionMission> research;
     auto &game = f.session;
@@ -883,6 +914,8 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         const auto welcome = t.button("messagescreen_message");
         require(welcome->caption.empty(), "Main-server welcome skipped the start of its reveal");
         if (finishWelcome) {
+            if (f.custom && !restore && !f.research)
+                verifyRetainedLanWelcome(t, pageLess, "lan_main_server_ok", "highsecurity_proceed");
             game.state()->speed = 0;
             constexpr std::string_view fullWelcome =
                 "Connected to the LAN main server. Verify your identity to access its services.";
@@ -1417,6 +1450,7 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     if (f.name == "lan-log-server" && !restore) {
         require(!welcome->caption.empty() && !welcome->caption.ends_with("password to continue."),
                 "Log-server welcome did not reveal gradually");
+        verifyRetainedLanWelcome(t, pageLess, "lan_log_server_ok", "passwordscreen_password");
         t.pressReturn();
     } else {
         t.click("lan_log_server_ok");
@@ -3619,6 +3653,7 @@ void retainedLanLocksJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_connect");
     require(game.atLanAuthentication() && !game.canOperateLanLocks() && !enable->bounds.w && !disable->bounds.w &&
                 t.button("lan_authentication_ok")->bounds.w > 0, "Returning to the server reused a retired lock grant");
+    verifyRetainedLanWelcome(t, 29, "lan_authentication_ok", "highsecurity_proceed");
 }
 
 void lanLocksJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {

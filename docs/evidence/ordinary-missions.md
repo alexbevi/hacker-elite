@@ -4487,6 +4487,24 @@ the sensitive-node flag on the next admitted update. The status-node check
 stages and enters the node, then reopens the saved topology in a fresh
 process. [Standalone contract](../content/authentication.md#saved-lan-file-server-without-an-entry-page)
 
+##### Retained welcome controls
+
+At Linux revision `1792877132011:0c9fe5fc:3`, entry ID −1 in
+`LanInterface::ConnectClick` (`0x08076590`) leaves the existing
+MessageScreen and its OK widget registered. `MessageScreenInterface::Click`
+(`0x080a59e0`) reads the saved next-page ID and address from the
+widget. Return (`0x080a5890`) reads the next-page ID and computer from
+the visible screen. `RemoteInterface::RunScreen` (`0x080ae120`) checks the
+physical computer. The native callback can dispatch the old page's
+destination after an internal hop on that computer.
+
+Standalone retains the welcome and its control. The active node still
+owns its challenges. Click and Return leave a retained welcome in place
+until the Player returns to its node or opens another page. The synthetic
+main-server, log-server and lock journeys compare the retained control
+and check for an unchanged staged route and no challenge publication.
+The native challenge flow reached from a retained welcome remains open.
+
 #### LAN modem dial-up
 
 In the pinned Linux x86 reference above, `LanGenerator::GenerateModem`
