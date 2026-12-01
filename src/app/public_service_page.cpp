@@ -248,7 +248,6 @@ struct PublicServicePage::State {
     std::optional<SimulationLauncher> launcher;
     std::optional<Simulation> simulation;
     std::optional<LanView> lan;
-    std::optional<RemoteText> lanUpgrade;
     std::string company,server;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
@@ -1259,14 +1258,6 @@ struct PublicServicePage::State {
         lan->overlay = controls.add("lan_overlay", LanView::overviewPanel);
         for (const auto action : {PointerAction::Down, PointerAction::Move, PointerAction::Up})
             lan->overlay->on(action, {});
-        lanUpgrade = prepare("view.toggle", RemoteTextStyle::Button, {195, 726, 32, 24});
-        auto toggle = controls.add("hud_lanview", lanUpgrade->bounds);
-        toggle->caption = lanUpgrade->text;
-        lanAction(toggle, [](State &s) {
-            if (s.lan->open) s.lan->open = false;
-            else s.openLanViewAtCurrent();
-            s.setLanControls();
-        });
         constexpr SDL_Rect previewBounds{54, 370, 403, 19};
         lan->previewLabel = controls.add("lan_node_preview", previewBounds);
         lan->detailLabel = controls.add("lan_node_detail", LanView::detailArea);
@@ -1377,13 +1368,8 @@ struct PublicServicePage::State {
         syncLanPage();
     }
     void drawLan() {
-        check(SDL_SetRenderClipRect(&renderer, &lanUpgrade->bounds));
-        const auto &pursuit = session.lanPursuit();
-        const auto toggle = buttons.state(buttons.get("hud_lanview"));
-        backgrounds.button(lanUpgrade->bounds, pursuit.hudHighlighted && toggle == ButtonState::Normal
-            ? ButtonState::Highlighted : toggle);
-        painter.draw(*lanUpgrade);
         if (!lan->open) return;
+        const auto &pursuit = session.lanPursuit();
         const auto panel = lan->overlay->bounds;
         const auto &mapClip = lan->fullSize ? LanView::mapArea : panel;
         const SDL_FRect wireClip{float(mapClip.x), float(mapClip.y), float(mapClip.w), float(mapClip.h)};
@@ -1528,6 +1514,13 @@ void PublicServicePage::start() noexcept {
 PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
 bool PublicServicePage::currentLan() const {
     return _state->lan && _state->current();
+}
+void PublicServicePage::toggleLanView() {
+    auto &s = *_state;
+    if (!s.lan || !s.live()) return;
+    if (s.lan->open) s.lan->open = false;
+    else s.openLanViewAtCurrent();
+    s.setLanControls();
 }
 void PublicServicePage::parkLan(bool keepViewOpen) {
     auto &s = *_state;

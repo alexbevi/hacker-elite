@@ -5231,8 +5231,6 @@ reference executable.
 holding the CPU clock at 90 work units across the change. Both LANs have a
 lock with the same node ID. The final tick opens the original lock, keeps its
 auxiliary flag and arms pursuit on the second LAN with the expected RNG state.
-Standalone currently requires a live LAN for the work tick.
-
 ##### Force after leaving the LAN
 
 In a second windowed macOS 1.6.9 run, the debugger followed the same
@@ -5245,8 +5243,17 @@ Calling that update with a staged LAN View control highlighted it and left
 the pursuit phase at Alert. Disconnect at `0x10003cab0` cleared the
 highlight and left the phase armed. The next LAN dial at `0x10003d1a0`
 called BeginAttack at `0x1000e8840`, which returned the phase to Dormant.
-The new lock state, inactive alert and monitor reset are still open in
-standalone.
+The dial calls BeginAttack before the destination's LAN type check, so
+public dials also reset the phase. Linux `HUDInterface::AddUpgrade`
+(`0x0806a5d0`) registers the button for the installed upgrade independently
+of the current page.
+
+`lan-force-contract` follows the public dial through the standalone
+Desktop. It checks the original lock, armed state and RNG, then verifies
+the rendered highlight and a single siren command on an admitted connected
+update past the timer. The monitor stays in Alert until the next dial.
+Disconnect clears the highlight and retires the remote page. The HUD control
+stays registered and the opened lock remains open on the next LAN visit.
 
 #### Level-one guarded LAN layouts
 

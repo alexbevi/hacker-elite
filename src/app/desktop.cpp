@@ -10,6 +10,9 @@ namespace {
 bool ownsConnectionAnalysis(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
 }
+bool ownsLanView(const SessionState &state) {
+    return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
+}
 
 constexpr auto owner = "Desktop navigation";
 void check(bool ok) {
@@ -136,6 +139,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _toolbar = std::make_unique<HudToolbar>(content, shared.locale, _buttons, _messages, *shared.resources, 768, now);
     if (ownsConnectionAnalysis(initial))
         _toolbar->installConnectionAnalysis(content, shared.locale, now);
+    if (ownsLanView(initial)) _lanViewToggle = prepareLanViewToggle();
     const auto setSpeed = [this](unsigned speed) {
         if (!live())
             throw std::runtime_error("Cannot change speed for an inactive desktop");
@@ -1826,6 +1830,26 @@ HighSecurityPage *Desktop::currentCypher() {
     return live() && _highSecurity && _highSecurity->kind()!=HighSecurityPage::Kind::Parent &&
         _highSecurity->presentation()->active()?_highSecurity.get():nullptr;
 }
+RemoteText Desktop::prepareLanViewToggle() {
+    constexpr SDL_Rect bounds{222, 726, 32, 24};
+    const auto caption = _shared->content->catalogs().lookup(_shared->locale,
+        "org.hackerelite.base:public-service.lan-router.view.toggle");
+    auto text = prepareRemoteText(_shared->data, _shared->assets->fonts, caption, RemoteTextStyle::Button,
+        bounds, !_shared->localized && _shared->locale == "en");
+    auto toggle = _buttons.add("hud_lanview", bounds);
+    toggle->caption = text.text;
+    toggle->on(PointerAction::Down, [this](Button &control) {
+        if (live() && !_messages.visible()) _buttons.press(_buttons.get(control.id()));
+    });
+    toggle->on(PointerAction::Up, [this](Button &) {
+        if (!live() || _messages.visible()) return;
+        auto *page = _lanNavigation ? _lanNavigation.get() : _service.get();
+        if (!page) return;
+        try { page->toggleLanView(); }
+        catch (const std::exception &error) { record("desktop.lan-view", error.what()); }
+    });
+    return text;
+}
 void Desktop::installMarket(std::uint32_t now) {
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -1838,12 +1862,17 @@ void Desktop::installMarket(std::uint32_t now) {
         [this](SessionSoftwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(*purchase.state());
             std::optional<ButtonManager::Replacement> toolbar;
-            if (ownsConnectionAnalysis(*purchase.state()) && !ownsConnectionAnalysis(*_session->state())) {
+            const bool addAnalysis = ownsConnectionAnalysis(*purchase.state()) && !ownsConnectionAnalysis(*_session->state());
+            const bool addLanView = ownsLanView(*purchase.state()) && !ownsLanView(*_session->state());
+            std::optional<RemoteText> lanView;
+            if (addAnalysis || addLanView)
                 toolbar.emplace(_buttons, std::span<const std::shared_ptr<Button>>{});
+            if (addAnalysis)
                 _toolbar->installConnectionAnalysis(*_shared->content, _shared->locale, _now);
-            }
+            if (addLanView) lanView = prepareLanViewToggle();
             _session->commitSoftwarePurchase(purchase, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
+            if (lanView) _lanViewToggle = std::move(lanView);
             if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
         });
     next->draw();
@@ -3980,6 +4009,12 @@ void Desktop::draw() {
     else if (_account)
         _accountView->draw(*_account);
     if (_lanNavigation) _lanNavigation->draw();
+    if (_lanViewToggle) {
+        const auto state = _buttons.state(_buttons.get("hud_lanview"));
+        _gatewayBackgrounds.button(_lanViewToggle->bounds,
+            _session->lanPursuit().hudHighlighted && state == ButtonState::Normal ? ButtonState::Highlighted : state);
+        _gatewayPainter.draw(*_lanViewToggle);
+    }
     if (_expandedActive)
         _expanded->draw();
     if (_finance)
@@ -4407,6 +4442,8 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         _software.reset();
         if (_analysis || _hardware) installLocal("none");
         _toolbar->removeConnectionAnalysis();
+        _buttons.remove(_buttons.get("hud_lanview"));
+        _lanViewToggle.reset();
     } catch (...) {
         reset();
         throw;

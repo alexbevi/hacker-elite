@@ -317,6 +317,7 @@ struct SessionSecurityChange::Data {
     std::optional<SecurityEvent> traceTrigger;
     struct LanChange {
         std::vector<std::uint32_t> path;
+        LanPursuit before;
         LanPursuitStep step;
         bool alarm = false;
         PersonId investigator = 0;
@@ -961,7 +962,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
     if (d.worldSpeed && *d.worldSpeed != _state->speed) return false;
-    if (d.lan && !std::ranges::equal(d.lan->path, lanPath())) return false;
+    if (d.lan && (d.lan->before != _lanPursuit || !std::ranges::equal(d.lan->path, lanPath()))) return false;
     if (d.lanLockPath && !std::ranges::equal(*d.lanLockPath, lanPath())) return false;
     if ((d.world || d.computers || d.bankBinding || !d.logs.empty()) && !_state->sameWorld(*d.before))
         return false;
@@ -2056,10 +2057,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         return finish();
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
+    const bool updateLanMonitor = now && world && event == SecurityEvent::Update &&
+        (currentLanNode() || _lanPursuit.phase != LanPursuitPhase::Dormant);
     std::optional<std::uint32_t> worldDeadline;
     if (world && event == SecurityEvent::Update && owner->_rule.orderedWorldUpdate()) {
         const bool sweep = supportsLiveComputerActivity(source);
-        if (sweep || (now && currentLanNode()) || (source.actorWorld && hasRecipientMail(source)))
+        if (sweep || updateLanMonitor || (source.actorWorld && hasRecipientMail(source)))
             worldDeadline = owner->_rule.idle(source.date, source.worldNextUpdate);
         if (sweep && *worldDeadline != source.worldNextUpdate) {
             stageActivity(source, source.randomSeed, *worldDeadline);
@@ -2112,38 +2115,36 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     previous.nextUpdate = source.worldNextUpdate;
     auto random = data->after ? data->after->randomSeed : data->progress->random;
     std::optional<SessionSecuritySnapshot> afterMonitor;
-    if (now && world && event == SecurityEvent::Update) {
-        const auto *node = currentLanNode();
-        if (node && (!worldDeadline || *worldDeadline != previous.nextUpdate)) {
-            if (worldDeadline) {
-                const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
-                previous = monitor.state;
-                random = monitor.random.state();
-                afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
-            }
-            const auto path = lanPath();
-            auto step = advanceLanPursuit(*owner->_content, _lanPursuit, *now, node->id,
-                node->kind == LanNodeKind::MainServer || node->kind == LanNodeKind::LogServer ||
-                    node->kind == LanNodeKind::FileServer,
-                path, random, owner->_cancellation);
-            // The monitor announces the phase that was active at the start of this update.
-            const bool awake = _lanPursuit.phase != LanPursuitPhase::Dormant;
-            const auto &upgrades = source.gateway.upgrades;
-            const bool alarm = awake && !_lanPursuit.hudHighlighted;
-            step.state.hudHighlighted = awake && std::ranges::find(upgrades, "HUD_LANView") != upgrades.end();
-            if (step.state != _lanPursuit || alarm || step.caught || step.random != random)
-                data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, step, alarm});
-            random = step.random;
-            if (step.beginTrace) {
-                const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous,
-                                                           SessionRandom(random));
-                if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
-                if (!previous.tracing && started.state.tracing) data->traceTrigger = SecurityEvent::TraceRequest;
-                previous = started.state;
-                random = started.random.state();
-            }
-            if (alarm) snapshot();
+    if (updateLanMonitor && (!worldDeadline || *worldDeadline != previous.nextUpdate)) {
+        const auto *lanNode = currentLanNode();
+        if (worldDeadline) {
+            const auto monitor = owner->_rule.evaluate(SecurityEvent::MonitorUpdate, context, previous, SessionRandom(random));
+            previous = monitor.state;
+            random = monitor.random.state();
+            afterMonitor = SessionSecuritySnapshot{monitor.state, monitor.remaining};
         }
+        const auto path = lanPath();
+        auto step = lanNode ? advanceLanPursuit(*owner->_content, _lanPursuit, *now, lanNode->id,
+            lanNode->kind == LanNodeKind::MainServer || lanNode->kind == LanNodeKind::LogServer ||
+                lanNode->kind == LanNodeKind::FileServer, path, random, owner->_cancellation)
+            : LanPursuitStep{_lanPursuit, random};
+        // The monitor announces the phase that was active at the start of this update.
+        const bool awake = _lanPursuit.phase != LanPursuitPhase::Dormant;
+        const auto &upgrades = source.gateway.upgrades;
+        const bool alarm = awake && !_lanPursuit.hudHighlighted;
+        step.state.hudHighlighted = awake && std::ranges::find(upgrades, "HUD_LANView") != upgrades.end();
+        if (step.state != _lanPursuit || alarm || step.caught || step.random != random)
+            data->lan.emplace(SessionSecurityChange::Data::LanChange{{path.begin(), path.end()}, _lanPursuit, step, alarm});
+        random = step.random;
+        if (step.beginTrace) {
+            const auto started = owner->_rule.evaluate(SecurityEvent::TraceRequest, context, previous,
+                                                       SessionRandom(random));
+            if (started.caught) throw std::runtime_error("LAN pursuit cannot catch during trace start");
+            if (!previous.tracing && started.state.tracing) data->traceTrigger = SecurityEvent::TraceRequest;
+            previous = started.state;
+            random = started.random.state();
+        }
+        if (alarm) snapshot();
     }
     if (data->lan && data->lan->step.caught) {
         auto &lan = *data->lan;
@@ -2530,6 +2531,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     if (d.outcome == SecurityCaughtOutcome::Disconnect) {
         endSecurityBypasses();
         resetLanTraversal();
+        if (d.lan && d.lan->step.caught) _lanPursuit = {};
         _state->route.swap(d.after->route);
         _state->connected = false;
         revokeAuthentication();

@@ -230,6 +230,7 @@ private:
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr);
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
+    RemoteText prepareLanViewToggle();
     void installHardwareMarket();
     void installFiles(std::uint32_t now);
     void installLogs(std::uint32_t now);
@@ -437,6 +438,7 @@ private:
     std::unique_ptr<HudNotificationsView> _notificationView;
     std::unique_ptr<LinksView> _linksView;
     RemoteTextPainter _gatewayPainter;
+    std::optional<RemoteText> _lanViewToggle;
     TextRenderer _gatewayLegacy;
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;

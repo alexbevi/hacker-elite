@@ -132,8 +132,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies that a work tick after dialling a different LAN opens the
   captured lock and wakes pursuit on the connected LAN.
   [Force after leaving the LAN](evidence/ordinary-missions.md#force-after-leaving-the-lan)
-  establishes the public-server redial behavior. Carry the captured work
-  through that dial, including the inactive alert and the next LAN reset.
+  verifies the original lock opens after a public-server redial, the
+  inactive alert reaches the HUD, and the next dial resets the monitor.
   The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
   verifies that clicking a visible LAN node clears the selected File Copier
   without starting a copy.

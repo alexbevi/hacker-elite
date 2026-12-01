@@ -23,7 +23,7 @@ struct LanInvestigationDate {
     std::uint32_t date, random;
 };
 LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &before, std::uint32_t now,
-    std::uint32_t current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
+    std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
     ScriptCancellation cancellation = {});
 LanInvestigationDate lanInvestigationDate(const ContentSet &content, std::uint32_t date, std::uint32_t random,
     ScriptCancellation cancellation = {});

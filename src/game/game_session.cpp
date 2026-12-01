@@ -207,6 +207,7 @@ void GameSession::reset() {
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
     resetLanTraversal();
+    _lanPursuit = {};
     _board.reset(); _market.reset(); _linkPolicy.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
@@ -517,6 +518,7 @@ SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const Con
     _board = std::move(opening._board);
     _accessEpoch = 0;
     resetLanTraversal();
+    _lanPursuit = {};
     _taskObservation = {};
     ++_revision;
     HE_DEBUG(1, Debug::Component::Mission, "Mission state published assigned=%zu offers=%zu",
@@ -596,6 +598,7 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     change._owner = nullptr;
     revokeAuthentication();
     resetLanTraversal();
+    if (_state->connected) _lanPursuit = {};
     _lanConnectionEpoch = connectedLan() ? _accessEpoch : 0;
     if (const auto *entry = lanEntryNode(); entry && entry->visibility < 2) {
         const auto address = _state->computerAddressAt(_state->route.back());
@@ -752,7 +755,7 @@ void GameSession::resetLanTraversal() noexcept {
     _lanPasswordPending = false;
     _lanRadioRetained = false;
     _lanPath.clear();
-    _lanPursuit = {};
+    _lanPursuit.hudHighlighted = false;
 }
 std::span<const std::uint32_t> GameSession::lanPath() const {
     const auto *entry = lanEntryNode();

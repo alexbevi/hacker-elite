@@ -49,11 +49,11 @@ class Invocation {
 } // namespace
 
 LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &before, std::uint32_t now,
-        std::uint32_t current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
+        std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
         ScriptCancellation cancellation) {
-    require(!path.empty());
+    require(current ? !path.empty() : path.empty() && before.phase == LanPursuitPhase::Dormant);
     const auto elapsed = static_cast<std::uint32_t>(now - before.armedAt);
-    const bool meeting = before.administrator == current;
+    const bool meeting = current && before.administrator == current;
     // The selected rule arms the timer. Until it expires, only a meeting can advance the pursuit.
     if ((before.phase == LanPursuitPhase::Dormant && !sensitive) ||
         (before.phase == LanPursuitPhase::Alert && elapsed < before.delay) ||

@@ -464,7 +464,7 @@ See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-s
 Install `LAN_Force` and `HUD_LANView`. Select the tool's progress strip, then
 choose a visible lock in LAN View. The strip moves to the node in 300 ms.
 The first tick publishes the scanning caption. Starting with the next tick,
-Force requires a live LAN connection. A redial to another LAN between work
+Force checks that the Player is connected. A redial completed between work
 ticks keeps the original target and progress. Closing the tool cancels
 immediately. The next visible tick after completion resets the tool for reuse.
 
@@ -479,13 +479,16 @@ succeeds(version: number) -> boolean
 
 Work must advance by at most the supplied CPU units and cannot exceed the
 positive requirement. The default clamps progress at 100 units and opens
-the lock at completion for every version. Success clears the captured target's
-primary lock state and asks the selected LAN pursuit rule to wake the dormant
-administrator on the currently connected LAN. An open lock takes the same
-work and can start a fresh alert after reconnecting. An administrator already
+the lock at completion for every version. Success clears the captured
+target's primary lock state and asks the selected LAN pursuit rule to arm
+the alert if the monitor is dormant. An open lock takes the same work
+and can start a fresh alert after reconnecting. An administrator already
 awake keeps its state and timer.
 The lock change, pursuit state and RNG publish together after presentation
-preflight. The next admitted monitor update publishes the alert cue.
+preflight. The next admitted connected update publishes the alert cue. On
+a public connection the alert can sound and highlight the installed LAN View
+button. Pursuit advances only on an active LAN. Disconnect clears the
+highlight and the next dial resets the alert.
 The existing lock save fields retain the result.
 The task and pursuit are transient. [Native mapping and focused checks](../evidence/ordinary-missions.md#lan-force).
 

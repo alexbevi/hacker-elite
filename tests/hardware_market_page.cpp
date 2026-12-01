@@ -39,9 +39,11 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
                    GameSession &session, bool custom) {
     auto &state = *session.state();
     state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    state.gateway.upgrades.push_back("HUD_LANView");
     Desktop desktop(renderer, shared, session, state, 0, Desktop::Entry::Restored);
     desktop.start(0);
-    require(bool(desktop.buttons().get("hud_analyser")), "Installed HUD upgrade was unavailable");
+    require(desktop.buttons().get("hud_analyser") && desktop.buttons().get("hud_lanview"),
+            "An installed HUD upgrade was unavailable");
     std::uint32_t now = 1000;
     const auto click = [&](std::string_view id, bool hover = false) {
         const auto button = desktop.buttons().get(id);
@@ -150,7 +152,8 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
                 state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u} &&
                 state.gateway.memory == 24 && state.gateway.modem == 1 &&
                 atSlot(14, "File_Copier") && atSlot(15, "File_Deleter") && atSlot(17, "Tutorial") &&
-                !session.tasks()->first("Gateway_Nuke") && !desktop.buttons().get("hud_analyser"),
+                !session.tasks()->first("Gateway_Nuke") && !desktop.buttons().get("hud_analyser") &&
+                !desktop.buttons().get("hud_lanview"),
             "Confirmed self destruct did not replace the gateway and restore starter files");
     for (const auto &file : oldFiles)
         require(!file || !state.gateway.files.find(file->id), "Replacement reused an old file identity");

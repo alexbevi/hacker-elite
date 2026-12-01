@@ -228,6 +228,7 @@ struct Fixture {
                 state.gateway.cpus = {100};
                 require(state.gateway.files.insert({"LAN_Force", 2, 3, 0, 0, 1, 6}).has_value(),
                         "Cannot install LAN Force v1");
+                if (mode == "lan-force-public-redial") state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
             }
             if (mode == "lan-terminal") {
                 auto &lan = *target.lanTopology;
@@ -474,13 +475,17 @@ struct Tour {
     }
     void dial(std::string_view firstControl, std::string_view target = {}) {
         f.session.state()->speed=1;
-        f.session.state()->route={"127.0.0.1",Test::companyPublic,target.empty() ? f.address : std::string(target)};
+        const auto endpoint = target.empty() ? f.address : std::string(target);
+        f.session.state()->route = {"127.0.0.1", Test::companyPublic};
+        if (endpoint != Test::companyPublic) f.session.state()->route.push_back(endpoint);
         click("worldmap_smallmap");
         click("worldmap_connect");
-        for(unsigned i=0;i<100 && !desktop.buttons().get(firstControl);++i) {
-            frame();
-        }
-        require(bool(desktop.buttons().get(firstControl)), "Dial did not show its entry screen");
+        const auto ready = [&] {
+            return f.session.state()->connected && f.session.state()->route.back() == endpoint &&
+                desktop.buttons().get(firstControl);
+        };
+        for (unsigned i = 0; i < 100 && !ready(); ++i) frame();
+        require(ready(), "Dial did not show its entry screen");
         f.session.state()->speed=0;frames(10);
     }
     void connect() { dial("highsecurity_proceed"); }
@@ -1186,7 +1191,8 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         require(game.state()->findComputer(f.address)->running, "LAN kernel failure destroyed the physical computer");
     }
     require(!game.state()->connected && !game.remoteIdentity() && !game.currentLanNode() &&
-            !t.desktop.buttons().get("hud_lanview"), "LAN disconnect retained node or page authority");
+            !t.desktop.buttons().get("lan_overlay") && t.desktop.buttons().get("hud_lanview"),
+            "LAN disconnect retained the view or removed the installed toolbar control");
     if (!restore) {
         game.save(*f.shared->sessions, *f.shared->content);
         std::cout << f.name << " staged entry, password/voice scope, menu permissions and disconnect passed\n";
@@ -1495,6 +1501,8 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
 void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
+    const bool publicServer = f.name == "lan-force-public-redial";
+    const auto endpoint = publicServer ? Test::companyPublic : secondForceLan;
     const auto lock = [&](std::string_view computer) {
         return *game.state()->findComputer(computer)->lanTopology->find(24)->lock;
     };
@@ -1514,8 +1522,8 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("worldmap_connect");
     t.frames(10);
     require(!game.state()->connected, "Could not disconnect from the first LAN");
-    t.dial("hud_lanview", secondForceLan);
-    require(game.state()->connected && game.state()->route.back() == secondForceLan &&
+    t.dial("messagescreen_maintitle", endpoint);
+    require(game.state()->connected && game.state()->route.back() == endpoint &&
             game.lanPursuit().phase == LanPursuitPhase::Dormant && work() && work()->completed == 90,
             "The second dial did not finish between Force work ticks");
 
@@ -1525,10 +1533,59 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     game.state()->worldNextUpdate = game.state()->date + 3600;
     t.frame();
     require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 100 &&
-            lock(f.address) == LanLock{false, true} && lock(secondForceLan) == LanLock{true, true},
-            "The final Force tick did not open only the originally targeted lock");
-    require(game.currentLanNode()->id == 3 && game.lanPursuit() == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
-            game.state()->randomSeed == 0x45a3c485, "Force did not arm pursuit on the second LAN");
+            lock(f.address) == LanLock{false, true}, "The final Force tick did not open the originally targeted lock");
+    const auto armed = game.lanPursuit();
+    require(armed == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
+            game.state()->randomSeed == 0x45a3c485, "Force did not arm the administrator alert");
+    if (!publicServer) {
+        require(game.currentLanNode()->id == 3 && lock(secondForceLan) == LanLock{true, true},
+                "Force changed the second LAN's node or lock");
+        return;
+    }
+    require(!game.currentLanNode() && game.lanPath().empty(), "The public dial activated LAN traversal");
+    const auto sirens = [&] {
+        return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const auto &command) {
+            const auto *sound = std::get_if<PlaySound>(&command);
+            return sound && sound->resource == "sounds/siren.wav";
+        });
+    };
+    const auto control = t.button("hud_lanview");
+    require(!SDL_HasRectIntersection(&control->bounds, &t.button("hud_analyser")->bounds),
+            "The LAN View and Connection Analysis controls overlap");
+    t.click("hud_lanview");
+    t.click("messagescreen_maintitle");
+    require(!t.desktop.buttons().get("lan_overlay") && sirens() == 0,
+            "The public-server alert opened a map or sounded before the monitor update");
+    t.frame();
+    const auto brightness = [&] {
+        unsigned sum = 0;
+        t.pixelCount(control->bounds, [&](SDL_Color color) { sum += color.r + color.g + color.b; return false; });
+        return sum;
+    };
+    const auto beforeHighlight = brightness();
+    for (auto &event : game.state()->worldSchedule->events) {
+        event.date += 86400;
+        if (event.kind == WorldEventKind::LoanInterest) game.state()->loanInterestNext = event.date;
+    }
+    game.state()->worldNextUpdate = game.state()->date - 1;
+    t.frame(true, 9000);
+    auto announced = armed;
+    announced.hudHighlighted = true;
+    require(game.lanPursuit() == announced && !game.security()->progress.tracing,
+            "The inactive monitor did not publish its highlight or advanced pursuit");
+    require(sirens() == 1, "The inactive monitor did not queue a single siren");
+    require(brightness() != beforeHighlight, "The LAN View control did not render its highlight");
+    game.state()->worldNextUpdate = game.state()->date - 1;
+    t.frame();
+    require(game.lanPursuit() == announced && sirens() == 0, "The inactive monitor repeated its announcement");
+
+    t.click("worldmap_connect");
+    t.frames(10);
+    require(!game.state()->connected && game.lanPursuit() == armed && t.button("hud_lanview") == control,
+            "Disconnect did not clear the highlight while retaining the alert and toolbar control");
+    t.dial("messagescreen_maintitle");
+    require(game.lanPursuit() == LanPursuit{} && game.currentLanNode()->id == 3 &&
+            lock(f.address) == LanLock{false, true}, "Redial did not reset the monitor or preserve the opened lock");
 }
 
 void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -2135,7 +2192,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(game.stageLanPath(full), "Cannot restore the staged LAN path");
     t.frame(true, 1);
     require(!game.state()->connected && !game.remotePrincipal() && !game.currentLanNode() &&
-            !t.desktop.buttons().get("hud_lanview"), "LAN catch did not publish disconnection and retire the view");
+            !t.desktop.buttons().get("lan_overlay") && t.desktop.buttons().get("hud_lanview") &&
+            game.lanPursuit() == LanPursuit{}, "LAN catch did not retire the view and reset pursuit");
     if (dueAttempt) {
         const auto &missions = investigator().missions;
         require(missions.size() == 1 && missions.front().id == formerId,
@@ -4968,7 +5026,7 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-force")) {
             const bool resuming = mode == "lan-force-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-force" : std::string(mode), resuming);
-            if (mode == "lan-force-redial") lanForceRedialJourney(f, *renderer);
+            if (mode.ends_with("-redial")) lanForceRedialJourney(f, *renderer);
             else lanForceJourney(f, *renderer, resuming);
             return 0;
         }

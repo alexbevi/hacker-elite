@@ -114,7 +114,7 @@ private:
             return node.visibility == 2 || node.scan.has_value();
         });
     }
-    std::optional<std::uint32_t> currentProbeNode() const {
+    std::optional<std::uint32_t> currentLanNodeId() const {
         const auto *node = _session.currentLanNode();
         return node ? std::optional(node->id) : std::nullopt;
     }
@@ -261,8 +261,8 @@ private:
         return cues;
     }
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
-               std::optional<std::uint64_t> access) {
-        // Force keeps its captured lock while pursuit follows the live LAN.
+               std::uint64_t access) {
+        // The captured lock and the Player's current connection have separate lifetimes.
         const auto *lan = topologyAt(_targetComputer);
         const auto *node = lan ? lan->find(_node) : nullptr;
         require(node && node->kind == LanNodeKind::Lock && node->lock);
@@ -281,15 +281,14 @@ private:
             const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
             next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
             if (succeeded && pursuit.phase == LanPursuitPhase::Dormant) {
-                require(_session._taskDispatchClock && _session.currentLanNode());
+                require(_session._taskDispatchClock);
                 const auto now = (*_session._taskDispatchClock)();
-                require(current() && _session.lanConnectionEpoch() == access && _session.currentLanNode());
-                wake = advanceLanPursuit(_content, pursuit, now, _session.currentLanNode()->id, true,
-                                         _session.lanPath(), random, _cancel);
+                require(current() && _session._accessEpoch == access);
+                wake = advanceLanPursuit(_content, pursuit, now, currentLanNodeId(), true, _session.lanPath(), random, _cancel);
             }
         }
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, {});
-        require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
+        require(presentation && current() && view->active() && _view.lock() == view && _session._accessEpoch == access);
         auto *targetLan = topologyAt(_targetComputer);
         auto *targetLock = targetLan ? targetLan->find(_node) : nullptr;
         require(targetLock && targetLock->kind == LanNodeKind::Lock && targetLock->lock == lock &&
@@ -314,7 +313,7 @@ private:
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
             : !pending && (working() || (_spoof && !_targetComputer.empty())) &&
-                (!access || (!_force && world.computerAddressAt(world.route.back()) != _targetComputer));
+                (_force ? !world.connected : !access || world.computerAddressAt(world.route.back()) != _targetComputer);
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
@@ -327,12 +326,12 @@ private:
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         if (_force && !pending) {
-            force(view, _state, units, access);
+            force(view, _state, units, _session._accessEpoch);
             return;
         }
         auto *target = scan && !start ? topologyAt(_scanEndpoint) : topology();
         std::string scanEndpoint;
-        const auto currentNode = _probe ? currentProbeNode() : std::nullopt;
+        const auto currentNode = _probe ? currentLanNodeId() : std::nullopt;
         const auto spoof = _session._lanSpoof;
         auto next = _state;
         bool scanCompleting = _scanCompleting;
@@ -391,7 +390,7 @@ private:
         if (before) {
             target = scan ? topologyAt(_scanEndpoint) : topology();
             require(target && *target == *before &&
-                    (!_probe || (currentProbeNode() == currentNode && _session._lanSpoof == spoof)));
+                    (!_probe || (currentLanNodeId() == currentNode && _session._lanSpoof == spoof)));
         }
         if (after) {
             for (std::size_t i = 0; i < target->nodes.size(); ++i)

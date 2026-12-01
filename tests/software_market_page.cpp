@@ -234,6 +234,19 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         (retail.empty() ? activeBlue == 230 && scanningBlue == 110 : activeBlue != scanningBlue),
                     "Analyser did not reveal the current security systems in target order");
             session.state()->account.balance = 100000;
+            if (test == "analysis") {
+                require(!desktop.buttons().get("hud_lanview") && button("SWsale 11")->caption.starts_with("HUD_LANView"),
+                        "The market did not offer the unowned LAN View upgrade");
+                click("SWsale 11");
+                click("swsales_accept");
+                const auto lanView = button("hud_lanview");
+                require(session.state()->account.balance == 50000 && session.state()->gateway.files == files &&
+                            !SDL_HasRectIntersection(&lanView->bounds, &icon->bounds),
+                        "LAN View purchase did not publish a separate toolbar control");
+                click("hud_lanview");
+                require(!desktop.buttons().get("lan_overlay"), "LAN View opened a map at the market");
+                session.state()->account.balance = 100000;
+            }
             const auto buy = [&](std::string_view offer, int version) {
                 auto order = session.prepareSoftwarePurchase(offer, version, *shared->content);
                 require(order.outcome() == SoftwarePurchaseOutcome::Purchased, "Bypass sale did not admit an owned HUD");
@@ -364,6 +377,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             Desktop reopened(*renderer, *shared, replay, *replay.state(), now, Desktop::Entry::Restored);
             require(reopened.buttons().get("hud_analyser") && !reopened.buttons().get("analysis_close"),
                     "Restored ownership did not restore the toolbar affordance");
+            require(reopened.buttons().get("hud_lanview") && !reopened.buttons().get("lan_overlay"),
+                    "Restored LAN View ownership did not restore the toolbar control");
             require(!desktop.takeError(), "Connection Analysis reported an unexpected controller error");
             continue;
         }

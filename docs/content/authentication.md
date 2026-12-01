@@ -1019,9 +1019,9 @@ admission. Successful entry publishes the paired connection log and gives
 the Player no principal, file access or Console access. Disconnect retires
 the router page. [Native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
 
-With a captured topology and the `HUD_LANView` upgrade,
-the connected router page offers LAN View. Opening the view selects the active
-node through ordinary path staging. If Back retracted it, opening the view can
+The Desktop keeps the installed `HUD_LANView` control across connections.
+It opens the map for a connected LAN with a captured topology and selects the
+active node through ordinary path staging. If Back retracted it, opening the view can
 restore its hop when the current path tail has a fully discovered link to it
 and its lock and subnet conditions allow entry. The active node and remote
 page stay in place. The first router in slot order is the ordinary dialling
@@ -1171,11 +1171,13 @@ successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
 the next deadline. The following update catches the Player and prepares the
 [trace-user investigation](missions.md#lan-catch-investigation) and disconnect
-together. A retired physical connection discards the pursuit. The first admitted
-monitor update after the wake highlights an installed LAN View button and plays
+together. A LAN catch resets pursuit. A disconnect clears the path and
+highlight, and the next dial resets the monitor. The first admitted connected
+update after the wake highlights an installed LAN View button and plays
 the alert cue. Once the button is highlighted, later ticks keep it highlighted
-without another cue. While open, LAN View marks the administrator's
-visible node and shows a caption for alert, active pursuit or arrival at the
+without another cue. This announcement also runs on a public connection after
+[LAN Force](tasks.md#lan-force) wakes the inactive monitor. While open, LAN View
+marks the administrator's visible node and shows a caption for alert, active pursuit or arrival at the
 Player's node. A discovered wire highlights as part of the staged route
 when its endpoints first appear in adjacent positions. LAN View uses the
 administrator color when the later endpoint is at or before the

@@ -842,8 +842,10 @@ void lanRouterJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pa
             else require(!t.desktop.buttons().get("hud_lanview"), "LAN view opened without captured topology and the HUD upgrade");
             t.home();
             require(!state.connected && !t.desktop.buttons().get("messagescreen_subtitle") &&
-                    !t.desktop.buttons().get("hud_lanview") && !t.desktop.buttons().get("lansystem 7"),
+                    !t.desktop.buttons().get("lansystem 7"),
                     "Disconnect retained the router presentation");
+            require(bool(t.desktop.buttons().get("hud_lanview")) == (scenario == "lan-hubs" || scenario == "lan-anchors"),
+                    "Disconnect changed the installed LAN View toolbar control");
         }
         if (!restore && !rejected) f.session.save(*f.shared->sessions, *f.shared->content);
     }

@@ -56,6 +56,9 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             sys.exit(0)
         if '--lan-force' in sys.argv:
+            with (root / 'graphics/theme.txt').open('a') as theme:
+                theme.write('ButtonNormalA 0.15 0.2 0.25\nButtonNormalB 0.15 0.2 0.25\n'
+                            'ButtonHighlightedA 0.5 0.6 0.7\nButtonHighlightedB 0.5 0.6 0.7\n')
             replacement(root, base, 'lan-force-denied', [('tasks.lan-force', 'lan-force-v1', """
                 return {required=function() return 25 end,
                     advance=function(required, completed, units) return math.min(required, completed + units) end,
@@ -65,7 +68,8 @@ if __name__ == '__main__':
                 return {advance=function() error("fixture wake failure") end,
                     investigation_date=function(date) return date + 1 end}
             """)])
-            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error', 'lan-force-redial'):
+            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
+                         'lan-force-redial', 'lan-force-public-redial'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

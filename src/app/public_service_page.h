@@ -36,6 +36,7 @@ public:
     void start() noexcept;
     PublicServiceKind kind() const;
     bool currentLan() const;
+    void toggleLanView();
     void parkLan(bool keepViewOpen = false);
     void resumeLan();
     void resumeLanAfterAuthentication();
