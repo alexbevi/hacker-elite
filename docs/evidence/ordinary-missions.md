@@ -5231,8 +5231,22 @@ reference executable.
 holding the CPU clock at 90 work units across the change. Both LANs have a
 lock with the same node ID. The final tick opens the original lock, keeps its
 auxiliary flag and arms pursuit on the second LAN with the expected RNG state.
-Standalone still requires a live LAN for the work tick. Redials to
-non-LAN destinations remain open.
+Standalone currently requires a live LAN for the work tick.
+
+##### Force after leaving the LAN
+
+In a second windowed macOS 1.6.9 run, the debugger followed the same
+sequence and dialled a public server before the last work unit. Force
+opened the original lock and armed the global alert with the monitor
+inactive. The connected Player update at `0x10013ec30` can call the
+monitor at `0x1000e9a10` on a public connection. The monitor processes
+the HUD highlight and siren before checking whether a LAN is active.
+Calling that update with a staged LAN View control highlighted it and left
+the pursuit phase at Alert. Disconnect at `0x10003cab0` cleared the
+highlight and left the phase armed. The next LAN dial at `0x10003d1a0`
+called BeginAttack at `0x1000e8840`, which returned the phase to Dormant.
+The new lock state, inactive alert and monitor reset are still open in
+standalone.
 
 #### Level-one guarded LAN layouts
 
