@@ -128,6 +128,9 @@ and [financial missions](evidence/financial-missions.md).
   The [redial between dispatches check](evidence/ordinary-missions.md#redial-between-lan-tool-dispatches)
   verifies that Probe resumes on the same physical LAN through its modem
   while Scan retires on the address change.
+  The [Force redial check](evidence/ordinary-missions.md#force-across-a-dial-to-another-lan)
+  verifies that a work tick after dialling a different LAN opens the
+  captured lock and wakes pursuit on the connected LAN.
   The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
   verifies that clicking a visible LAN node clears the selected File Copier
   without starting a copy.

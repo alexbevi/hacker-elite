@@ -262,7 +262,8 @@ private:
     }
     void force(const std::shared_ptr<LanDiscoveryPresentation> &view, LanDiscoveryState next, std::int32_t units,
                std::optional<std::uint64_t> access) {
-        const auto *lan = topology();
+        // Force keeps its captured lock while pursuit follows the live LAN.
+        const auto *lan = topologyAt(_targetComputer);
         const auto *node = lan ? lan->find(_node) : nullptr;
         require(node && node->kind == LanNodeKind::Lock && node->lock);
         const auto lock = *node->lock;
@@ -289,12 +290,12 @@ private:
         }
         const auto presentation = view->prepare(next, LanDiscoveryCue::None, {});
         require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
-        auto *currentLan = topology();
-        auto *currentLock = currentLan ? currentLan->find(_node) : nullptr;
-        require(currentLock && currentLock->kind == LanNodeKind::Lock && currentLock->lock == lock &&
+        auto *targetLan = topologyAt(_targetComputer);
+        auto *targetLock = targetLan ? targetLan->find(_node) : nullptr;
+        require(targetLock && targetLock->kind == LanNodeKind::Lock && targetLock->lock == lock &&
                 _session._lanPursuit == pursuit && _session._state->randomSeed == random);
         if (next.phase == LanDiscoveryPhase::Finished) {
-            currentLock->lock->enabled = false;
+            targetLock->lock->enabled = false;
             _session._lanPursuit = wake.state;
             _session._state->randomSeed = wake.random;
         }
@@ -313,7 +314,7 @@ private:
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
             : !pending && (working() || (_spoof && !_targetComputer.empty())) &&
-                (!access || world.computerAddressAt(world.route.back()) != _targetComputer);
+                (!access || (!_force && world.computerAddressAt(world.route.back()) != _targetComputer));
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;

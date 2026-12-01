@@ -305,6 +305,9 @@ maps node targeting and incident-link work to saved endpoint visibility.
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
 [LAN Force](docs/evidence/ordinary-missions.md#lan-force)
 maps lock targeting, CPU work and the administrator wake-up on completion.
+After a [dial to another LAN](docs/evidence/ordinary-missions.md#force-across-a-dial-to-another-lan),
+the lock stays bound to the original computer and the wake-up applies to the
+live monitor.
 [Level-one guarded LAN layouts](docs/evidence/ordinary-missions.md#level-one-guarded-lan-layouts)
 maps the first three level-one choices and their guard associations.
 [Level-one terminal dial-up note](docs/evidence/ordinary-missions.md#level-one-terminal-dial-up-note)

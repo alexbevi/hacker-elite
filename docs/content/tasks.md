@@ -464,9 +464,9 @@ See the [native spoof and subnet mapping](../evidence/ordinary-missions.md#lan-s
 Install `LAN_Force` and `HUD_LANView`. Select the tool's progress strip, then
 choose a visible lock in LAN View. The strip moves to the node in 300 ms.
 The first tick publishes the scanning caption. Starting with the next tick,
-Force checks the same LAN as Probe before advancing work. Closing the tool
-cancels immediately. The next visible tick after completion resets the tool
-for reuse.
+Force requires a live LAN connection. A redial to another LAN between work
+ticks keeps the original target and progress. Closing the tool cancels
+immediately. The next visible tick after completion resets the tool for reuse.
 
 The selected `org.hackerelite.base:tasks.lan-force` requires `lan-force-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports:
@@ -479,10 +479,11 @@ succeeds(version: number) -> boolean
 
 Work must advance by at most the supplied CPU units and cannot exceed the
 positive requirement. The default clamps progress at 100 units and opens
-the lock at completion for every version. Success clears only the target's
-primary lock state and asks the selected LAN pursuit rule to wake a dormant
-administrator. An open lock takes the same work and can start a fresh alert
-after reconnecting. An administrator already awake keeps its state and timer.
+the lock at completion for every version. Success clears the captured target's
+primary lock state and asks the selected LAN pursuit rule to wake the dormant
+administrator on the currently connected LAN. An open lock takes the same
+work and can start a fresh alert after reconnecting. An administrator already
+awake keeps its state and timer.
 The lock change, pursuit state and RNG publish together after presentation
 preflight. The next admitted monitor update publishes the alert cue.
 The existing lock save fields retain the result.

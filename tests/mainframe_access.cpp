@@ -23,6 +23,7 @@ using namespace HackerElite;
 namespace fs = std::filesystem;
 constexpr auto phone = "10.20.30.42";
 constexpr auto modemNumber = "01234-567890";
+constexpr auto secondForceLan = "77.8.9.14";
 std::string stage;
 void require(bool ok, std::string why) { if (!ok) throw std::runtime_error(stage + ": " + why); }
 template<class F> void rejects(F operation) {
@@ -387,6 +388,14 @@ struct Fixture {
                          FileData{"Uplink_Agent_Data 10.dat", 1, 5, 7, 0, 1, 0},
                          FileData{"Uplink_Agent_Data 8.dat", 1, 5, 7, 0, 1, 0}})
                     require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
+            }
+            if (mode == "lan-force-redial") {
+                auto second = *state.findComputer(address);
+                auto host = *state.findHost(address);
+                second.address = host.address = secondForceLan;
+                second.name = "Annex LAN";
+                state.companyWorld->computers.push_back(std::move(second));
+                state.hosts.push_back(std::move(host));
             }
             return state;
         };
@@ -1482,6 +1491,44 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "LAN status nodes, saved File Server traversal and pursuit passed\n";
+}
+
+void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    const auto lock = [&](std::string_view computer) {
+        return *game.state()->findComputer(computer)->lanTopology->find(24)->lock;
+    };
+    std::optional<std::uint32_t> heldCpuTime;
+    Tour t(f, renderer, [&] { return heldCpuTime.value_or(f.now); });
+    t.dial("hud_lanview");
+    t.click("hud_lanview");
+    const auto tool = t.launch("LAN_Force", 6);
+    t.click("lansystem 24");
+    game.state()->speed = 1;
+    t.frames(10);
+    const auto work = [&] { return game.lanDiscovery(tool); };
+    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 90 &&
+            lock(f.address) == LanLock{true, true}, "Force did not reach partial work on the first LAN");
+
+    heldCpuTime = f.now;
+    t.click("worldmap_connect");
+    t.frames(10);
+    require(!game.state()->connected, "Could not disconnect from the first LAN");
+    t.dial("hud_lanview", secondForceLan);
+    require(game.state()->connected && game.state()->route.back() == secondForceLan &&
+            game.lanPursuit().phase == LanPursuitPhase::Dormant && work() && work()->completed == 90,
+            "The second dial did not finish between Force work ticks");
+
+    heldCpuTime.reset();
+    game.state()->speed = 1;
+    game.state()->randomSeed = 42;
+    game.state()->worldNextUpdate = game.state()->date + 3600;
+    t.frame();
+    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 100 &&
+            lock(f.address) == LanLock{false, true} && lock(secondForceLan) == LanLock{true, true},
+            "The final Force tick did not open only the originally targeted lock");
+    require(game.currentLanNode()->id == 3 && game.lanPursuit() == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
+            game.state()->randomSeed == 0x45a3c485, "Force did not arm pursuit on the second LAN");
 }
 
 void lanForceJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
@@ -4921,7 +4968,8 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-force")) {
             const bool resuming = mode == "lan-force-restore";
             Fixture f(argv[3], argv[1], argv[2], argv[4], resuming ? "lan-force" : std::string(mode), resuming);
-            lanForceJourney(f, *renderer, resuming);
+            if (mode == "lan-force-redial") lanForceRedialJourney(f, *renderer);
+            else lanForceJourney(f, *renderer, resuming);
             return 0;
         }
         if (mode.starts_with("lan-status-nodes")) {

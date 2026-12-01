@@ -65,7 +65,7 @@ if __name__ == '__main__':
                 return {advance=function() error("fixture wake failure") end,
                     investigation_date=function(date) return date + 1 end}
             """)])
-            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error'):
+            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error', 'lan-force-redial'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

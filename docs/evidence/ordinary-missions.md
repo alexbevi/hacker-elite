@@ -5209,6 +5209,31 @@ still took a full 100 units before starting a fresh alert. The auxiliary
 lock field retained its saved value. The standalone restore fixture
 checks the same open-lock operation through LAN View and task dispatch.
 
+##### Force across a dial to another LAN
+
+Linux `LanForce::Tick` at `0x080c8250` resolves the lock in the computer
+captured by SetTarget. During work it checks the captured lock slot and
+`Person::IsConnected`. The macOS tick at `0x100081690` reads the captured
+computer too and checks the connection at `0x10013c370`. Completion clears the captured primary lock
+and calls the global wake routine at `0x08119480` on Linux or
+`0x1000e9990` on macOS. Ghidra revisions `1792877132011:0c9fe5fc:4`
+and `1792887617858:aebc3458:3`.
+
+A windowed macOS 1.6.9 run reopened a private profile with two generated
+LANs. The debugger started Force on a closed lock, supplied 99 work units,
+then invoked Disconnect (`0x10003cab0`) and dialled the second LAN
+(`0x10003d1a0`) before the next work tick. One more unit opened the first
+lock and armed pursuit on the second LAN. The second lock stayed closed.
+The debug copy was ad hoc signed and had the same `__text` bytes as the
+reference executable.
+
+`lan-force-contract` exercises both dials through the standalone desktop,
+holding the CPU clock at 90 work units across the change. Both LANs have a
+lock with the same node ID. The final tick opens the original lock, keeps its
+auxiliary flag and arms pursuit on the second LAN with the expected RNG state.
+Standalone still requires a live LAN for the work tick. Redials to
+non-LAN destinations remain open.
+
 #### Level-one guarded LAN layouts
 
 Read-only inspection of the pinned Linux x86 program at saved revision

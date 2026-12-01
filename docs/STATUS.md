@@ -93,7 +93,9 @@ and [test-selection policy](TESTING.md).
   gateway with an empty progress bar. [LAN Probe](content/tasks.md#lan-probe)
   identifies nodes and reveals partial and full links through the live LAN View.
   Probe, Force and Spoof keep their targets when a redial reaches the same LAN
-  between CPU dispatches.
+  between CPU dispatches. [Force](content/tasks.md#lan-force) also finishes
+  work on its original lock after dialling a different LAN and wakes pursuit
+  on the connected LAN.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.
