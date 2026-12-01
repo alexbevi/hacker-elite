@@ -82,7 +82,8 @@ struct SessionLogTarget::Data {
     SessionState before;
     LogBankReference reference;
     LogSelection selection;
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
+    std::optional<std::uint32_t> retainedLanOwner;
     TaskHandle selected;
     LogTargetOutcome outcome=LogTargetOutcome::NoTarget;
     std::unique_ptr<LogToolTargetCommit> task;
@@ -101,21 +102,32 @@ const SessionState *SessionLogTarget::stateAfter() const {
     if (!_data) throw std::logic_error("Consumed log target preparation");
     return _data->trace ? &_data->trace->state() : nullptr;
 }
-SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection) {
+bool GameSession::canTargetRetainedLanLogRow(std::uint32_t owner) {
+    return retainsLanPage(owner) && (lanMainServerPage() || lanLogServerPage()) && !remotePrincipal();
+}
+SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection,
+                                                     std::optional<std::uint32_t> retainedLanOwner) {
     if (!_state || !_state->bootComplete || !_state->connected || _state->route.size()<2 || !security() ||
-        !_tasks || !_tasks->active() || !remotePrincipal())
+        !_tasks || !_tasks->active())
+        throw std::logic_error("Log targeting requires current remote authority");
+    const auto *principal = remotePrincipal();
+    if (retainedLanOwner ? !std::holds_alternative<ComputerLogReference>(reference) ||
+        !canTargetRetainedLanLogRow(*retainedLanOwner) : !principal)
         throw std::logic_error("Log targeting requires current remote authority");
     if (logTargetAddress(reference) != _state->computerAddressAt(_state->route.back())) throw std::logic_error("Log target belongs to another computer");
     if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
-        const auto snapshot=remoteComputerLogs();
-        if (!snapshot || snapshot->address!=computer->address) throw std::logic_error("Computer log read authority is unavailable");
+        if (!retainedLanOwner) {
+            const auto snapshot=remoteComputerLogs();
+            if (!snapshot || snapshot->address!=computer->address) throw std::logic_error("Computer log read authority is unavailable");
+        }
     } else {
         const auto snapshot=remoteBankStatement();
         if (!snapshot || snapshot->reference!=std::get<FinancialAccountReference>(reference))
             throw std::logic_error("Statement target does not match its authenticated account");
     }
     auto d=std::make_unique<SessionLogTarget::Data>(SessionLogTarget::Data{this,_tasks,_security,_revision,_accessEpoch,
-        _security->_epoch,*_state,reference,selection,*remotePrincipal(),_tasks->selected(),LogTargetOutcome::NoTarget,{},{},{}});
+        _security->_epoch,*_state,reference,selection,principal ? std::optional(*principal) : std::nullopt,
+        retainedLanOwner,_tasks->selected(),LogTargetOutcome::NoTarget,{},{},{}});
     d->provider=_security->_content->behavior("org.hackerelite.base:world.security").provider;
     const auto *computer=securityComputer();
     if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
@@ -151,9 +163,11 @@ void GameSession::commitLogTarget(SessionLogTarget &target) {
     if (!target._data) throw std::logic_error("Consumed log target preparation");
     const auto &d=*target._data;
     const auto *principal=remotePrincipal();
+    const bool authorized = d.retainedLanOwner ? canTargetRetainedLanLogRow(*d.retainedLanOwner) :
+        principal && d.principal && *principal == *d.principal;
     if (d.session!=this || !_state || _revision!=d.revision || _accessEpoch!=d.access || _tasks!=d.tasks ||
         !_tasks->active() || _tasks->selected()!=d.selected || (d.selected && !_tasks->record(d.selected)) ||
-        _security!=d.security || !security() || _security->_epoch!=d.epoch || !principal || *principal!=d.principal ||
+        _security!=d.security || !security() || _security->_epoch!=d.epoch || !authorized ||
         !_state->sameWorld(d.before)) {
         HE_DEBUG(1,Debug::Component::Tracing,"Log targeting rejected slot=%d reason=stale-preparation provider=%s",
             d.selection.slot,d.provider.c_str());

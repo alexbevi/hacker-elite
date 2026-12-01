@@ -319,6 +319,9 @@ struct Fixture {
             for (const auto &file:std::array{FileData{"Voice_Analyser",2,5,0,0,2,10},
                 FileData{"Password_Breaker",2,2,0,0,1,4}, FileData{std::string(phone)+" sample",1,1,0,0,1,0}})
                 require(state.gateway.files.insert(file).has_value(),"Cannot install tools/sample");
+            if (mode == "lan-console-retained")
+                require(state.gateway.files.insert({"Log_Deleter", 2, 1, 0, 0, 1, 3}).has_value(),
+                        "Cannot install the retained Logs targeting fixture");
             if (research) {
                 auto &network = *std::ranges::find(state.companyWorld->computers, address, &SessionComputer::address);
                 network.name = std::string(research->sourceCompany) + " Local Area Network";
@@ -1119,6 +1122,38 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
         require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
                     !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles),
                 "The file row restored the revoked grant or changed traversal");
+        require(file != nullptr, "The retained Files fixture has no file in its first row");
+        const auto source = file->data;
+        if (const auto analyser = game.tasks()->first("Voice_Analyser")) {
+            game.tasks()->deselect();
+            t.click("analyser_close " + std::to_string(analyser.instance));
+            t.frame();
+            require(!game.voiceAnalyser(analyser), "Voice Analyser still covers gateway memory");
+        }
+        const auto copier = t.launch("File_Copier", 1);
+        t.click(row->id());
+        require(!game.tasks()->selected(), "The retained file row did not consume the File Copier selection");
+        for (int i = 0; i < 400 && game.fileCopier(copier)->phase != FileCopierPhase::Destination; ++i) t.frame();
+        require(game.fileCopier(copier)->phase == FileCopierPhase::Destination,
+                "The retained file row did not supply the File Copier source");
+        const auto slot = state.gateway.files.findPlacement(source);
+        require(slot && *slot < 48, "No visible memory slot for the retained file");
+        t.click("hud_memory");
+        t.frames(6);
+        game.tasks()->select(copier);
+        const auto memoryRow = t.button("memory_block " + std::to_string(*slot));
+        const auto column = memoryRow->bounds.w - 5;
+        const auto receiver = t.desktop.buttons().findAt({memoryRow->bounds.x + column, memoryRow->bounds.y + 1});
+        require(receiver == memoryRow, "Retained File Copier destination is covered by " +
+                (receiver ? receiver->id() : std::string("no widget")));
+        t.click(memoryRow->id(), 1, column);
+        const auto *copied = state.gateway.files.atMemory(*slot);
+        require(copied && copied->data == source, "Retained File Copier did not store the selected file in gateway memory");
+        require(fileBank.find(*first.file) && fileBank.find(*first.file)->data == source && !game.remoteIdentity(),
+                "Retained File Copier changed its source or Guest scope");
+        t.click("memory_title");
+        t.frames(6);
+        t.click("filecopier_close " + std::to_string(copier.instance));
         t.click("fileserverscreen_click 3 " + f.address);
         verifyGuestLanMainMenu(t, pageLess);
         require(!t.desktop.buttons().contains(row) && game.lanConnectionEpoch() == physical,
@@ -1292,6 +1327,27 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     t.click(t.menu(1));
     const auto logRow = t.button("logscreen_log 0");
     hop(18);
+    const auto deleter = t.launch("Log_Deleter", 3);
+    const auto &logs = *game.state()->findComputer(f.address)->logs;
+    const auto slot = logs.entries().size() - 1;
+    const auto original = logs.entries()[slot].original;
+    require(original && logs.entries()[slot].visible == original, "Retained Logs fixture lacks a visible entry");
+    require(game.tasks()->selected() == deleter, "Log Deleter was not selected on the retained page");
+    t.click(logRow->id());
+    const auto *work = game.logDeleter(deleter);
+    require(work && work->slot == static_cast<int>(slot) && !game.tasks()->selected(),
+            "The retained Logs row did not target the physical log slot");
+    for (int i = 0; i < 400 && game.logDeleter(deleter)->slot != -1; ++i) t.frame();
+    require(logs.entries()[slot].visible && logs.entries()[slot].visible->type == -1 &&
+                logs.entries()[slot].original == original && !game.remoteIdentity(),
+            "The retained Log Deleter changed the original or lost Guest scope");
+    SDL_Event drop{};
+    drop.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    drop.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    drop.button.button = SDL_BUTTON_RIGHT;
+    t.desktop.event(drop, ++f.now);
+    t.click("logdeleter_close " + std::to_string(deleter.instance));
+    require(!game.logDeleter(deleter), "Closing the retained Log Deleter did not retire its window");
     t.click("logscreen_close");
     verifyGuestLanMainMenu(t, 18);
     require(game.lanConnectionEpoch() == physical && !t.desktop.buttons().contains(logRow),
@@ -1652,7 +1708,8 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         const auto beforeRow = entries();
         t.click(row->id());
         t.frame();
-        require(t.desktop.buttons().contains(row) && entries() == beforeRow, "A retained log row used revoked access");
+        require(t.desktop.buttons().contains(row) && entries() == beforeRow && !game.remoteIdentity(),
+                "A retained log row without a selected tool changed the bank or grant");
         t.click("logscreen_close");
         require(t.desktop.buttons().contains(row) && !t.desktop.buttons().get("menuscreen_subtitle"),
                 "The retained dedicated log server followed an absent next page");

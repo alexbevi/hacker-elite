@@ -194,8 +194,8 @@ and [financial missions](evidence/financial-missions.md).
   as Guest. Standalone records paired access logs from a retained Files row
   when the Firewall is inactive. A queued `exit` opens the Guest menu
   and a queued `delete` clears USR with Proxy and Firewall inactive.
-  Implement service entry from the retained menu, then compare File Copier
-  and Logs row targeting.
+  Retained Files and Logs now target their existing tools on the physical
+  LAN at Guest security. Implement service entry from the retained menu.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

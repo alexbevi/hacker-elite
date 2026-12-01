@@ -605,7 +605,8 @@ public:
     const LogModifierState *logModifier(TaskHandle handle) const;
     void attachLogModifier(TaskHandle handle, std::shared_ptr<LogModifierPresentation> view);
     bool commitLogModification(TaskHandle handle, LogModificationDraft draft);
-    SessionLogTarget prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection);
+    SessionLogTarget prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection,
+                                            std::optional<std::uint32_t> retainedLanOwner = {});
     void commitLogTarget(SessionLogTarget &target);
     // Borrowed until the next task operation/update or session replacement.
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
@@ -864,7 +865,8 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
-    bool canLogRetainedLanFileRow(std::uint32_t owner);
+    bool canTargetRetainedLanFileRow(std::uint32_t owner);
+    bool canTargetRetainedLanLogRow(std::uint32_t owner);
     void prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                std::optional<std::string_view> address);
     std::unique_ptr<FileTaskTargetCommit> prepareFileCopierTarget(TaskHandle handle,

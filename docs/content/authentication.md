@@ -1230,10 +1230,10 @@ A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
 receiver from the current staged path. A retained page lasts until another
-page opens or the connection ends. File-tool targets still require an
-active Files grant. World and file changes continue to publish independently
-of the retained view. The next admitted world tick can start administrator
-pursuit.
+page opens or the connection ends. Retained Files and computer Logs rows
+can target their tools subject to the physical Firewall or Proxy. World
+and file changes continue to publish. The next admitted world tick can
+start administrator pursuit.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 

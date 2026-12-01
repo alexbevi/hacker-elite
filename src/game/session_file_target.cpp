@@ -82,13 +82,13 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
     // instead of retaining native untyped pointers.
     data.outcome = FileTargetOutcome::Ignored;
 }
-bool GameSession::canLogRetainedLanFileRow(std::uint32_t owner) {
+bool GameSession::canTargetRetainedLanFileRow(std::uint32_t owner) {
     return retainsLanPage(owner) && lanMainServerPage() && !remotePrincipal();
 }
 SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelection> selection,
                                                       std::optional<std::uint32_t> retainedLanOwner) {
     if (!_state || !_state->bootComplete || !security() || !_tasks || !_tasks->active() ||
-        !(retainedLanOwner ? canLogRetainedLanFileRow(*retainedLanOwner) : permitsRemote(RemoteOperation::ListFiles)))
+        !(retainedLanOwner ? canTargetRetainedLanFileRow(*retainedLanOwner) : permitsRemote(RemoteOperation::ListFiles)))
         throw std::logic_error("File targeting requires current authorized remote access");
     const auto *host = _state->findHost(_state->computerAddressAt(_state->route.back()));
     const auto *principal = remotePrincipal();
@@ -126,7 +126,7 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelecti
         if (before != after) data->remote->logs.emplace(_state->date, before, after);
     }
     SessionFileTarget result(std::move(data));
-    if (!retainedLanOwner) prepareFileTaskTarget(result, *selection, host->address);
+    prepareFileTaskTarget(result, *selection, host->address);
     return result;
 }
 SessionFileTarget GameSession::prepareGatewayFileTarget(FileSelection selection) {
@@ -153,7 +153,7 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
     if (current && d.remote) {
         const auto &remote = *d.remote;
         const auto *principal = remotePrincipal();
-        const bool authorized = remote.retainedLanOwner ? canLogRetainedLanFileRow(*remote.retainedLanOwner) :
+        const bool authorized = remote.retainedLanOwner ? canTargetRetainedLanFileRow(*remote.retainedLanOwner) :
             principal && remote.principal && *principal == *remote.principal;
         const auto *host =
             _state->connected && !_state->route.empty() ? _state->findHost(_state->computerAddressAt(_state->route.back())) : nullptr;

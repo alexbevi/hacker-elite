@@ -4400,14 +4400,12 @@ the node with entry −1 restored Guest at level 10 and preserved the page
 ID and widget registrations. The existing row reached its draw callback
 again during the next 12 app frames. This run also used a 1024 × 796 window.
 
-Standalone retains the prepared Files or computer Logs rows on the same
-physical LAN connection. Later world publication leaves the retained rows
-alone. The
-`lan-main-server-contract` and `lan-log-server-contract` journeys enter the
-page-less node from the authenticated views. They check an unrelated due
-event, pixels from the retained view and removal on entering a hub. The Files
-journey checks paired row access logs. The Logs journey checks inert row input
-and repeats the transition after reopening the save.
+Standalone retains Files and computer Logs on the same physical LAN
+connection. The `lan-main-server-contract` and `lan-log-server-contract`
+journeys enter the page-less node from authenticated views. They check an
+unrelated due event, pixels from the retained view, and removal on entering a
+hub. The Files journey checks paired row access logs. The dedicated Logs
+journey repeats the transition after reopening the save.
 
 The Linux no-entry branch in `ConnectClick` (`0x08076590`) also preserves
 an active Console because it skips the page dispatcher. Its
@@ -4632,6 +4630,12 @@ row object after 12 app frames and invoked its registered callback
 registered three rows with null click callbacks. Revision
 `1792887617858:aebc3458:3`.
 
+A repeat sampled the two physical log banks immediately before and after
+each retained menu callback. Opening Files and Console added one entry to
+each bank. Opening Logs left both banks unchanged.
+A menu created at Valid/2 registered only the Files callback. The hop
+preserved that callback and the disabled Logs and Console rows.
+
 The probe also opened Files as Valid before entering node 15. After the
 hop, the first row kept its callback (`0x100057da0`). With the Firewall
 inactive, invoking that row at Guest/10 appended one entry to each of
@@ -4662,8 +4666,24 @@ Standalone runs retained Console callbacks through the existing
 `org.hackerelite.base:world.console` behavior on the physical LAN. The
 Console queue and its UI deadlines belong to `ConsolePage`. A queued
 Exit rebuilds the main menu at Guest security. Selecting a retained menu
-row to open a service still needs implementation. File Copier and Logs
-row targeting still need runtime comparison.
+row to open a service still needs implementation.
+
+###### Targeting tools from retained Files and Logs
+
+Two more windowed macOS runs opened the registered Files or Logs page as
+Valid and selected a native tool before entering node 15. The Files row
+callback (`0x100057da0`) sent the physical Files bank and memory slot 0
+to File Copier and added a paired access log. The Logs row callback
+(`0x100062780`) sent the physical log bank and slot 8 to Log Deleter.
+The Files fixture had no active Firewall and the Logs fixture disabled
+the Proxy. Both callbacks used the task dispatcher (`0x10008eae0`), cleared
+the selected task and kept the registered page and Guest/10. Revision
+`1792887617858:aebc3458:3`.
+
+Standalone runs the existing tool preparations from these retained
+controllers, with Firewall and Proxy admission and the original bank
+scope. The LAN journey copies the same file data to the gateway and
+checks Log Deleter's change to the visible entry and its original copy.
 
 #### LAN modem dial-up
 

@@ -181,7 +181,9 @@ A caller with an older writer can target files without this event.
 and stages the writer before the tool target. The task change and log pair
 publish after view preflight and the live date, bank and permission checks.
 Writer or tool failure discards the prepared pair. The existing paired-bank
-save fields retain the entry. [Native row access](../evidence/file-servers.md#file-row-access)
+save fields retain the entry. The retained LAN Files page keeps the same
+Firewall check, paired logging and task targeting at Guest security.
+[Native row access](../evidence/file-servers.md#file-row-access)
 
 GameSession includes all bank edits in the connection/authentication/security
 candidate and complete-world guard. Refused destinations get no connect records;
@@ -205,8 +207,10 @@ runtime identity or saved field is added by this C++ read boundary.
 Desktop's existing test/academic/social/criminal Logs entries open LogScreenPage
 after permission and presentation preflight. Close/Escape returns to the same
 authenticated menu. The view captures session revision, registration, route,
-access epoch and principal; retired connections/grants cannot act through its
-controls. Failed entry preserves the previous page and world. Native company
+access epoch and principal. A retained LAN Logs page can still target its
+physical computer bank when a page-less hop resets the grant to Guest.
+The Proxy gate and tool checks still apply. Failed entry preserves the
+previous page and world. Native company
 administration reaches the same controller and returns to its submenu.
 InterNIC's [password-only administration](authentication.md#public-company-bank-and-internic-entry)
 also opens this controller with its native Log Screen subtitle and returns to

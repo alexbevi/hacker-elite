@@ -400,6 +400,7 @@ if __name__ == '__main__':
             assert saved and {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)
         if '--lan' in sys.argv:
+            (root / 'graphics/software/log.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
             # Exercise the authentication gates independently of the real-time pursuit.
             quiet = ('world.lan-pursuit', 'lan-pursuit-v1',
                      'return {advance=function() return "none" end, investigation_date=function() error("No catch") end}')

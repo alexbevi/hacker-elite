@@ -52,6 +52,7 @@ struct LogScreenPage::State {
     RemotePrincipal principal;
     std::uint64_t revision, access;
     std::optional<std::uint64_t> lanConnection;
+    std::optional<std::uint32_t> lanOwner;
     bool lanLogServer;
     std::uint32_t now;
     bool started = false, failed = false, returning = false, preparing = false;
@@ -75,6 +76,8 @@ struct LogScreenPage::State {
             address = snapshot->reference.bank; title = std::move(snapshot->company);
             account = snapshot->reference; initialLogs = std::move(snapshot->logs);
         } else {
+            const auto *owner = lanLogServer ? game.lanLogServerPage() : game.lanMainServerPage();
+            if (owner) lanOwner = owner->id;
             auto snapshot = game.remoteComputerLogs(pending);
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
@@ -116,19 +119,19 @@ struct LogScreenPage::State {
         return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
-        const auto *node = session->currentLanNode();
-        return !account && session->remoteAccessEpoch() != access &&
+        return lanOwner && session->remoteAccessEpoch() != access &&
                lanConnection && session->lanConnectionEpoch() == lanConnection &&
-               node && node->kind == LanNodeKind::FileServer && attached();
+               session->retainsLanPage(*lanOwner) && !session->remotePrincipal() && attached();
     }
-    bool interactive() const { return started && !failed && current() && !messages->visible(); }
+    bool interactive() const { return started && !failed && !messages->visible() && (current() || retainedOnLan()); }
     void failure(const std::exception &why) { if (!failed) error = why.what(); failed = true; }
     void pick(int row) {
         if (!interactive()) return;
         try {
             const LogBankReference reference=account ? LogBankReference(*account) : LogBankReference(ComputerLogReference{address});
             const auto &bounds=rows[row]->bounds;
-            auto pending=session->prepareRemoteLogTarget(reference,{page->base-row,LogTargetPosition{bounds.x,bounds.y}});
+            auto pending=session->prepareRemoteLogTarget(reference,{page->base-row,LogTargetPosition{bounds.x,bounds.y}},
+                                                        current() ? std::nullopt : lanOwner);
             if (pending.outcome()==LogTargetOutcome::ProxyDenied || pending.outcome()==LogTargetOutcome::UnsupportedBank)
                 controls.showError(catalog("denied.title"),catalog(pending.outcome()==LogTargetOutcome::ProxyDenied ? "denied.body" : "unsupported.body"),now);
             const auto publish=[&] { session->commitLogTarget(pending); };
@@ -149,6 +152,7 @@ struct LogScreenPage::State {
         });
     }
     LogData read() const {
+        if (retainedOnLan()) return preview(*session->state());
         if (account) {
             auto snapshot = session->remoteBankStatement();
             if (!snapshot || snapshot->reference != *account)
@@ -367,7 +371,7 @@ bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
     if (!s.interactive()) return false;
     if (event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_ESCAPE &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
-        if (!s.lanLogServer) s.returning = true;
+        if (s.current() && !s.lanLogServer) s.returning = true;
         return true;
     }
     if (s.scroll) s.scroll->event(*s.renderer,event);
@@ -375,7 +379,7 @@ bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
 }
 void LogScreenPage::update(std::uint32_t now) {
     auto &s=*_state; s.now=now;
-    if (!s.started || s.failed || !s.current()) return;
+    if (!s.started || s.failed || (!s.current() && !s.retainedOnLan())) return;
     try {
         auto data=s.read();
         if (data!=s.page->logs) s.rebuild(std::move(data));
@@ -383,8 +387,7 @@ void LogScreenPage::update(std::uint32_t now) {
 }
 void LogScreenPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s=*_state;
-    if (s.retainedOnLan()) return publish();
-    if (!s.current() || s.failed || !preview.connected || preview.route!=s.route)
+    if ((!s.current() && !s.retainedOnLan()) || s.failed || !preview.connected || preview.route!=s.route)
         throw std::logic_error("World publication has stale Logs");
     auto data=s.preview(preview);
     if (data!=s.page->logs) s.rebuild(std::move(data),{},publish); else publish();

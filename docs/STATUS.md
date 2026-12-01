@@ -112,9 +112,10 @@ and [test-selection policy](TESTING.md).
   their granted security levels. The menu completes its opening animation
   after a hop revokes the grant. Close on retained Files or Logs and Exit
   from a retained Console return to the main menu with its service rows
-  disabled. Retained Files rows record paired access logs subject to the
-  physical Firewall. A retained Console keeps input and runs queued commands
-  on the physical LAN. World updates continue.
+  disabled. Retained Files rows record paired access logs. Retained Files
+  and Logs hand selected tools the physical LAN banks subject to the
+  Firewall and Proxy checks. A retained Console keeps input and runs queued
+  commands on the physical LAN. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.
