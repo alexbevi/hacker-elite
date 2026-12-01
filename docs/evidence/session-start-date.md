@@ -2870,13 +2870,22 @@ Both saves had one Player message and empty non-Player inboxes before
 and after the tick. The capture therefore covers an idle recipient
 sweep. The enclosing UI frame was bypassed.
 
-The paired standalone records kept their saved cursors, two game
-seconds beyond the saved date. After boot completion, evaluating the
-world at the saved date and at cursor equality preserved the complete
-world. Evaluation at cursor plus one admitted the first update. The
-standalone [save contract](../content/sessions.md#saves-and-compatibility)
-keeps this cadence across reopen. The `session-security-contract` fixture
-checks the same saved gate and its strict boundary.
+The stock macOS app frame at `0x100002970` uses the positive-speed test
+`0x100010f80` before dispatching the game update. World::Update
+`0x10014be20` calls the clock at `0x1000f4df0`, which can return without
+advancing the date. World::Update still compares that date against its
+cursor. The first unpaused frame can therefore admit a sweep at the saved
+date. The earlier runtime probe advanced one game second. This same-date
+case follows from the frame and update control flow at revision
+`1792887617858:aebc3458:3`.
+
+The standalone [save contract](../content/sessions.md#saves-and-compatibility)
+keeps the recorded cursor in storage and starts a fresh live cursor when
+Login publishes a restored profile. The `login-restore-contract` fixture
+checks a paused profile and the first unpaused frame at the saved date.
+`session-security-contract` checks the recorded cursor and equality boundary
+for direct checkpoint resumes. Quickload and direct checkpoint resumes use
+the recorded cursor. Standalone retains its saved RNG.
 
 ###### File and log effects of the first resumed update
 

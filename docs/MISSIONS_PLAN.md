@@ -290,8 +290,8 @@ and [financial missions](evidence/financial-missions.md).
   mapping comes from static inspection. Standalone keeps its saved RNG.
   The [first full update after reopen](evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
   measures the retail clock gate, ambient draw prefix and idle recipient
-  sweep. Standalone retains its saved gate, which delays admission on both
-  paired records. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
+  sweep. Login restore starts with a fresh update cursor. The first
+  unpaused sweep can run at the saved date. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)
   matches seven paired log appends and three file-bank outcomes on

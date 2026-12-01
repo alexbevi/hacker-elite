@@ -714,6 +714,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         stage = "publish session";
         const auto publicationStarted = SDL_GetTicks();
         const auto result = _session.publish(*_opening, *_shared->content);
+        if (result.origin == SessionOrigin::Restored) _session.state()->worldNextUpdate = 0;
         HE_DEBUG(2, Debug::Component::SaveLoad, "Login session published elapsed-ms=%llu",
                  static_cast<unsigned long long>(SDL_GetTicks() - publicationStarted));
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);

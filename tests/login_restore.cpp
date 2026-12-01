@@ -485,6 +485,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto expected = saved;
         expected.connected = false;
         expected.route = {"127.0.0.1"};
+        expected.worldNextUpdate = 0;
         const auto files = snapshot(root / "active");
         fs::rename(mask, parked);
         for (unsigned restart = 0; restart < 2; ++restart) {
@@ -502,6 +503,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(frontend.desktop()->messages().visible() &&
                         frontend.desktop()->buttons().get("msgbox_title")->caption == "Message",
                     "Paused restore did not show the shared pause modal");
+            if (!restart) {
+                desktopClick(frontend, "msgbox_close", 999);
+                frontend.update(999);
+                require(frontend.session()->speed == 1 && frontend.session()->date == saved.date &&
+                            frontend.session()->worldNextUpdate == saved.date + 2 &&
+                            frontend.session()->worldSchedule == expected.worldSchedule &&
+                            snapshot(root / "active") == files,
+                        "The first unpaused frame did not run a sweep at the saved date");
+                frontend.update(1000);
+                require(frontend.session()->worldNextUpdate == saved.date + 2,
+                        "A repeat frame advanced the world sweep cursor early");
+                continue;
+            }
             frontend.update(20000);
             require(frontend.desktop()->messages().text() == "Uplink is paused\nClick Close to continue",
                     "Restored pause modal did not reveal the standard text");
@@ -516,30 +530,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Restored acknowledgement did not open Links directly");
             draw(frontend);
             require(snapshot(root / "active") == files, "Read-only desktop restore rewrote session files");
-            if (restart) {
-                desktopClick(frontend, "hud_speed 3", 20002);
-                frontend.update(20003);
-                require(frontend.session()->speed == 3 && frontend.session()->date == saved.date + 3903,
-                        "Restored clock resumed with catch-up or multiple updates");
-                desktopClick(frontend, "hud_mainmenu", 20004);
-                require(frontend.login() && !frontend.desktop() && !frontend.session(),
-                        "Restored Desktop could not log off");
-                expected.speed = 3;
-                expected.date += 3903;
-                expected.worldNextUpdate = WorldSecurity(*shared->content).idle(expected.date, expected.worldNextUpdate);
-                expected.generation++;
-                auto loggedOff = shared->sessions->load(profile, *shared->content);
-                require(loggedOff && encodeSessionRecord(loggedOff->state, *shared->content) ==
-                                         encodeSessionRecord(expected, *shared->content),
-                        "Restored logoff lost supported state");
-                const auto after = snapshot(root / "active");
-                proceed(frontend, "Booted", 20005);
-                require(frontend.desktop() && !frontend.desktop()->messages().visible() &&
-                            encodeSessionRecord(*frontend.session(), *shared->content) ==
-                                encodeSessionRecord(expected, *shared->content) &&
-                            snapshot(root / "active") == after,
-                        "Logoff followed by Proceed replayed boot or changed files");
-            }
+            desktopClick(frontend, "hud_speed 3", 20002);
+            frontend.update(20003);
+            require(frontend.session()->speed == 3 && frontend.session()->date == saved.date + 3903 &&
+                        frontend.session()->worldNextUpdate == frontend.session()->date + 2,
+                    "Restored clock or first world sweep did not advance once");
+            expected = *frontend.session();
+            desktopClick(frontend, "hud_mainmenu", 20004);
+            require(frontend.login() && !frontend.desktop() && !frontend.session(),
+                    "Restored Desktop could not log off");
+            expected.generation++;
+            auto loggedOff = shared->sessions->load(profile, *shared->content);
+            require(loggedOff && encodeSessionRecord(loggedOff->state, *shared->content) ==
+                                     encodeSessionRecord(expected, *shared->content),
+                    "Restored logoff lost supported state");
+            const auto after = snapshot(root / "active");
+            expected.worldNextUpdate = 0;
+            proceed(frontend, "Booted", 20005);
+            require(frontend.desktop() && !frontend.desktop()->messages().visible() &&
+                        encodeSessionRecord(*frontend.session(), *shared->content) ==
+                            encodeSessionRecord(expected, *shared->content) &&
+                        snapshot(root / "active") == after,
+                    "Logoff followed by Proceed replayed boot or changed files");
         }
         fs::rename(parked, mask);
         removeAgent("Booted");

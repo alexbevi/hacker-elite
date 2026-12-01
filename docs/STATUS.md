@@ -308,6 +308,8 @@ and [test-selection policy](TESTING.md).
   date and RNG of the last frame. Later sweeps can charge the registered Player's
   loan before the first save. Boot records the paired public-server disconnect
   whether the world was prepared in the menus or at the connected checkpoint.
+  Restoring a profile from Login starts a fresh world-update cadence. The first
+  unpaused sweep can run at the saved date. Quickload keeps its saved cursor.
   Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
