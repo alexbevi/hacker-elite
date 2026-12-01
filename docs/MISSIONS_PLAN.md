@@ -171,8 +171,8 @@ and [financial missions](evidence/financial-missions.md).
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files, computer Logs, Console or LAN authentication view
-  visible after revoking its authority. Standalone currently cancels pending
-  Console commands. Scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
+  visible after revoking its grant. Console keeps its input and queued
+  commands. Scheduled world updates continue. A [retained radio page](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
   keeps its tuner and completes a pending signal from the current staged path.
   A [retained bridge dialog](content/authentication.md#lan-isolation-bridge)
   keeps both controls visible and checks the active node before changing locks.
@@ -192,10 +192,10 @@ and [financial missions](evidence/financial-missions.md).
   log server has no return page. The [windowed retail comparison](evidence/ordinary-missions.md#selecting-a-retained-main-server-menu-row)
   verifies that older registered rows still open Files, Logs and Console
   as Guest. Standalone records paired access logs from a retained Files row
-  when the Firewall is inactive. Retail keeps its Console queue across
-  the hop. A queued `exit` opens the Guest menu and a queued `delete`
-  clears USR with Proxy and Firewall inactive. Implement the retained
-  navigation and Console queue, then compare File Copier and Logs row targeting.
+  when the Firewall is inactive. A queued `exit` opens the Guest menu
+  and a queued `delete` clears USR with Proxy and Firewall inactive.
+  Implement service entry from the retained menu, then compare File Copier
+  and Logs row targeting.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

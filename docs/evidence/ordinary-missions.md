@@ -4413,11 +4413,12 @@ The Linux no-entry branch in `ConnectClick` (`0x08076590`) also preserves
 an active Console because it skips the page dispatcher. Its
 `ConsoleScreenInterface::Update` (`0x08093100`) owns the delayed command
 queue. These paths were read at revision `1792877132011:0c9fe5fc:3`.
-Standalone retains the visible Console on the same LAN connection and
-cancels input and queued effects when the grant is revoked. The
+Standalone retains the Console on the same LAN connection. The
 `lan-main-server-contract` case leaves an authorized Console during a
-delayed delete, checks that pixels and output remain visible, verifies the
-bank stays unchanged and then enters a hub.
+delayed delete, checks its visible output, and verifies that the command
+clears the physical Files bank while the active node and Guest state stay
+in place. It posts Exit on the retained Console, advances through a second
+page-less hop, and checks that the command opens the disabled Guest menu.
 
 ##### File Copier on the staged kind-7 page
 
@@ -4644,6 +4645,11 @@ before the next app frame. The Console controller and its pending queue
 survived the hop. Subsequent frames ran the command and returned to the
 Guest menu with node 15 still active.
 
+A second windowed check submitted `exit` only after Connect reset the
+player to Guest/10. The same Post widget and callback queued the command.
+Normal app frames ran it and registered a fresh menu with all three
+service callbacks disabled.
+
 Another windowed run queued `delete` in USR before the same hop. The
 fixture disabled the Proxy and used the LAN's inactive Firewall. The
 Console controller and queue survived Connect with all ten file entries
@@ -4652,9 +4658,12 @@ Update (`0x1000512d0`) directly, waiting for each native deadline.
 Delete All (`0x10004de30`) cleared the physical Files bank from ten
 entries to zero. The Console stayed open at Guest/10 on node 15.
 
-Standalone still requires the original grant for those three menu
-actions and cancels pending Console work when it revokes the grant.
-File Copier and Logs row targeting still need runtime comparison.
+Standalone runs retained Console callbacks through the existing
+`org.hackerelite.base:world.console` behavior on the physical LAN. The
+Console queue and its UI deadlines belong to `ConsolePage`. A queued
+Exit rebuilds the main menu at Guest security. Selecting a retained menu
+row to open a service still needs implementation. File Copier and Logs
+row targeting still need runtime comparison.
 
 #### LAN modem dial-up
 

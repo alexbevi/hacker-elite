@@ -1214,8 +1214,8 @@ the previous page stay open. The connection stays in place and any previous
 node's grant is revoked. Files, [computer Logs](logs.md#remote-computer-logs)
 and [Console](security.md#selected-console-operations) keep drawing their
 prepared rows. A retained main-server Files row still checks the physical
-LAN's Firewall and records paired access entries. Console input and delayed
-commands retire with the grant.
+LAN's Firewall and records paired access entries. The retained Console
+accepts input and completes its queued commands on that physical LAN.
 LAN authentication menus, masked password prompts, cypher grids and voice
 prompts keep drawing their last prepared state. Main-server, log-server,
 terminal and authentication-server welcomes retain their OK controls.

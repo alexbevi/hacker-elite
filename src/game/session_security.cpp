@@ -1513,8 +1513,11 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
     if (!currentSecurity(change)) throw std::runtime_error("Gateway replacement became stale");
     return change;
 }
-SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation) {
-    if ((cancellation && cancellation->load()) || !security() || !permitsRemote(RemoteOperation::OpenConsole) ||
+SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation,
+                                                  std::optional<std::uint32_t> retainedLanOwner) {
+    if ((cancellation && cancellation->load()) || !security() ||
+        !(retainedLanOwner ? request.action != ConsoleAction::Enter && retainsLanPage(*retainedLanOwner) &&
+            lanMainServerPage() && !remotePrincipal() : permitsRemote(RemoteOperation::OpenConsole)) ||
         !_authentication->checkActive() || !_security->_console.checkActive() ||
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)

@@ -528,7 +528,8 @@ public:
     // Preflight its Finance view before committing this private candidate.
     SessionSecurityChange prepareCurrentAccount(const FinancialAccountReference &account);
     void commitSecurity(SessionSecurityChange &change);
-    SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation = {});
+    SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation = {},
+                                        std::optional<std::uint32_t> retainedLanOwner = {});
     void commitConsole(SessionConsoleChange &change);
     // Preflight the terminal screen first. Success publishes the saved candidate
     // and retires the revision; destroy borrowed UI before resetting this session.

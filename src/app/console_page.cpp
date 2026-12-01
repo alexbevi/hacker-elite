@@ -64,17 +64,21 @@ struct ConsolePage::State {
     RemotePrincipal principal;
     std::uint64_t revision, access;
     std::optional<std::uint64_t> lanConnection;
+    std::optional<std::uint32_t> lanOwner;
     std::uint32_t now;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game, std::uint32_t time)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), reveal(s.data),
-          revision(game.revision()), access(game.remoteAccessEpoch()),
-          lanConnection(game.lanMainServerPage() ? game.lanConnectionEpoch() : std::nullopt), now(time) {
+          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         if (!game.usesGameplay(*s.content) || !game.permitsRemote(RemoteOperation::OpenConsole) || !game.remotePrincipal())
             throw std::logic_error("Console requires its current remote authority");
         route = game.state()->route; registration = game.state()->profile.registration; principal = *game.remotePrincipal();
+        if (const auto *owner = game.lanMainServerPage()) {
+            lanOwner = owner->id;
+            lanConnection = game.lanConnectionEpoch();
+        }
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
         const auto id = std::string(prefix)+std::string(key);
@@ -98,11 +102,17 @@ struct ConsolePage::State {
         return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
-        const auto *node = session->currentLanNode();
-        return lanConnection && session->lanConnectionEpoch() == lanConnection &&
-            node && node->kind == LanNodeKind::FileServer && attached();
+        return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+            session->remoteAccessEpoch() != access && session->retainsLanPage(*lanOwner) &&
+            !session->remotePrincipal() && attached();
     }
-    bool interactive() const { return started && !failed && !request && !disconnection && current() && !messages->visible(); }
+    bool interactive() const {
+        return started && !failed && !request && !disconnection && !messages->visible() &&
+            (current() || retainedOnLan());
+    }
+    SessionConsoleChange prepare(ConsoleRequest command) {
+        return session->prepareConsole(std::move(command), {}, current() ? std::nullopt : lanOwner);
+    }
     void failure(const std::exception &why) {
         if (!failed) error = why.what();
         failed = true; queue.clear(); reveal.cancel(); deadline.reset();
@@ -197,7 +207,7 @@ struct ConsolePage::State {
         prepend(std::move(next));
     }
     void deleteAll() {
-        auto change=session->prepareConsole({ConsoleAction::Delete,directory,systemFilesDeleted});
+        auto change=prepare({ConsoleAction::Delete,directory,systemFilesDeleted});
         std::vector<Command> next;
         const auto outcome=change.outcome();
         if (outcome==ConsoleOutcome::Proxy) next.push_back(message("proxy"));
@@ -227,7 +237,7 @@ struct ConsolePage::State {
         prepend(std::move(next),&change);
     }
     void shutdown() {
-        auto change=session->prepareConsole({ConsoleAction::Shutdown,directory,systemFilesDeleted});
+        auto change=prepare({ConsoleAction::Shutdown,directory,systemFilesDeleted});
         if (change.outcome()==ConsoleOutcome::Proxy) {
             controls.showError(catalog("error.title"),catalog("proxy"),now);
             session->commitConsole(change); return;
@@ -276,7 +286,7 @@ struct ConsolePage::State {
         case Kind::ChangeDirectory: changeDirectory(command.value); break;
         case Kind::Delete: deleteAll(); break;
         case Kind::EraseUser: case Kind::EraseLogs: {
-            auto change=session->prepareConsole({ConsoleAction::Erase,command.kind==Kind::EraseUser ? ConsoleDirectory::User : ConsoleDirectory::Logs});
+            auto change=prepare({ConsoleAction::Erase,command.kind==Kind::EraseUser ? ConsoleDirectory::User : ConsoleDirectory::Logs});
             prepend(change.outcome()==ConsoleOutcome::Declined ? std::vector{message("declined")} : std::vector<Command>{},&change);
             break;
         }
@@ -286,7 +296,7 @@ struct ConsolePage::State {
         case Kind::Disconnect: request=ConsoleNavigation::Disconnect; break;
         case Kind::Run: run(command.value); break;
         case Kind::Execute: {
-            auto change = session->prepareConsole({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
+            auto change = prepare({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
             if (change.outcome() == ConsoleOutcome::Applied) session->commitConsole(change);
             else if (change.outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(change));
             else if (change.outcome() == ConsoleOutcome::TracerInstalled)
@@ -346,7 +356,7 @@ bool ConsolePage::event(const SDL_Event &event,std::uint32_t now) {
 void ConsolePage::update(std::uint32_t now) {
     auto &s=*_state; s.now=now;
     if (!s.interactive()) {
-        if (s.started && !s.current()) { s.queue.clear(); s.reveal.cancel(); s.deadline.reset(); }
+        if (s.started && !s.current() && !s.retainedOnLan()) { s.queue.clear(); s.reveal.cancel(); s.deadline.reset(); }
         return;
     }
     try {

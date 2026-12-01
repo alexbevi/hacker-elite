@@ -957,7 +957,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
         } else if (const auto *node = _session->lanMainServerPage();
-                   node && _session->retainsLanPage(node->id) && (source == "file-server" || source == "logs")) {
+                   node && _session->retainsLanPage(node->id) &&
+                   (source == "file-server" || source == "logs" || source == "console")) {
             const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer, false);
             _nextRemoteAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
         }

@@ -1664,9 +1664,11 @@ still queues the missing-kernel output and delayed disconnect while leaving the
 physical computer running. The live main-server node and captured layout select
 this behavior.
 
-GameSession requires current OpenConsole permission, a captured file/log bank
-and an ordinary type-2, captured type-4 mainframe, initialized TestMachine or
-active captured LAN main-server target. Entry uses
+GameSession requires a captured file/log bank and an ordinary type-2,
+captured type-4 mainframe, initialized TestMachine or captured LAN main-server
+target. Opening Console requires current OpenConsole permission. Commands
+from an existing LAN main-server Console can also use its retained page
+scope while the connection is Guest on a node without an entry page. Entry uses
 the selected access-log writer's console event. Effects stage a complete private
 candidate and retain connection/security/access scope. Commit checks the world,
 authority and cancellation again, preserves live FileBank addresses, and publishes
@@ -1684,11 +1686,14 @@ The C++ queue executes at most one command per update. Positive delays reinsert
 the same command at the front with zero delay and resume strictly after the UI
 millisecond deadline. A text command shifts 21 rows and pauses processing for a
 200 ms UTF-8-safe caption reveal. These presentation waits continue independently
-of game speed. Closing/replacing the page or losing its captured route, principal,
-access epoch, registration or session revision cancels the owned queue.
+of game speed. Closing or replacing the page, changing the captured route
+or registration, or retiring the session cancels the queue. Ordinary pages
+also retire their queue when the captured grant ends.
 Entering a saved [LAN node without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
-on the same physical connection leaves the previous Console visible with
-its last displayed output. The change revokes its input and queued commands.
+on the same physical connection keeps the registered main-server Console,
+its input, current directory, caption reveal and queued commands. The
+physical LAN still owns the Files and Logs banks. Exit opens a fresh Guest
+menu with its service rows disabled.
 SYS finalization changes only the view flag. USR/LOG finalizers and shutdown invoke
 the selected game rule. A custom declined erase prints an authored decline line.
 

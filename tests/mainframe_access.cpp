@@ -1226,7 +1226,6 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
         t.frame(true, 250);
     require(row->caption == "Deleting all files in USR..." && before == files,
             "The Console did not reach a pending file deletion");
-    const auto openingRow = row->caption;
     const auto physical = game.lanConnectionEpoch();
     const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
     const auto consoleText = [&](SDL_Color color) {
@@ -1244,17 +1243,26 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
                 t.desktop.buttons().contains(title), "Page-less entry changed the physical route or kept Console authority");
     require(t.pixelCount(row->bounds, consoleText) == ink, "Page-less entry blanked the Console");
 
+    rejects([&] { (void)game.prepareConsole({ConsoleAction::Erase, ConsoleDirectory::User}); });
+    rejects([&] { (void)game.prepareConsole({ConsoleAction::Enter}, {}, 15); });
+    for (int i = 0; i < 80 && !before.formatted(); ++i) t.frame(true, 1001);
+    require(before.entries().empty() && before.formatted() && game.currentLanNode()->id == 19 &&
+                game.lanConnectionEpoch() == physical && !game.remoteIdentity(),
+            "Queued deletion did not finish on the physical LAN as Guest");
+
     t.click("console_typehere");
     SDL_Event text{};
     text.type = SDL_EVENT_TEXT_INPUT;
     text.text.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
-    text.text.text = "disconnect";
+    text.text.text = "exit";
     t.desktop.event(text, ++f.now);
-    t.pressReturn();
+    require(field->caption == "usr:>exit", "Retained Console lost its text input after the hop");
     t.click("console_post");
-    for (int i = 0; i < 12; ++i) t.frame(true, 1001);
-    require(field->caption == "usr:>" && row->caption == openingRow && files == before && game.state()->connected,
-            "The retained Console accepted input or continued its pending deletion");
+    hop(18);
+    for (int i = 0; i < 16 && t.desktop.buttons().contains(title); ++i) t.frame(true, 1001);
+    verifyGuestLanMainMenu(t, 18);
+    require(game.lanConnectionEpoch() == physical && !t.desktop.buttons().contains(title),
+            "Queued Exit did not retire the Console on its original LAN connection");
 
     const auto enterHub = [&] {
         t.click("hud_lanview");
@@ -1262,8 +1270,8 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
         t.click("lan_connect");
     };
     enterHub();
-    require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical &&
-                !t.desktop.buttons().contains(title), "Entering a hub did not retire the retained Console");
+    require(game.currentLanNode()->id == 7 && game.lanConnectionEpoch() == physical,
+            "Entering a hub after Console Exit changed the connection");
 
     const auto authenticate = [&] {
         t.click("hud_lanview");
