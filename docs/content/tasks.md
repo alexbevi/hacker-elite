@@ -442,15 +442,18 @@ visible node with known difficulty. The strip moves under the target in
 300 ms. The first tick publishes the scanning caption before checking the
 connection or consuming work. After success or failure, selecting another node
 moves the strip and preserves the result. Launch a fresh Spoof task for a new
-attempt. Spoof checks the same LAN as Probe. Redial clears the old spoofed
-identity even when the strip keeps its result.
+attempt. Spoof checks that the Player is connected and its captured node
+still exists. A redial completed between work ticks keeps the captured
+target and progress. A new dial clears the old spoofed identity and the
+strip keeps its finished result.
 
 The selected `org.hackerelite.base:tasks.lan-spoof` requires `lan-spoof-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports
 `required() -> integer` and `succeeds(version: number, difficulty: integer) -> boolean`.
 The default uses 70 work units and succeeds when the installed version is at
-least the target difficulty. Success sets the current connection's spoofed
-node ID. Failure and closing the tool preserve the last successful ID. Reset
+least the captured target's difficulty. Success sets the monitor's spoofed
+node ID from that target. The connected LAN uses that ID for its own subnet
+checks. Failure and closing the tool preserve the last successful ID. Reset
 and disconnect clear it. A matching ID allows a new route step and the probe's
 link stage at a restricted node. Replacing that ID preserves already staged
 hops. After Back removes a hop, staging it again uses the current identity.

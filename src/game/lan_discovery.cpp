@@ -309,11 +309,15 @@ private:
         const bool pending = _state.phase == LanDiscoveryPhase::Targeted;
         const auto &world = *_session._state;
         const auto access = _session.lanConnectionEpoch();
+        const auto connection = _session.remoteAccessEpoch();
+        const auto *spoofLan = _spoof && !_targetComputer.empty() ? topologyAt(_targetComputer) : nullptr;
+        const auto *spoofNode = spoofLan ? spoofLan->find(_node) : nullptr;
         // Startup publishes the caption before a targeted tool checks its connection.
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
             : !pending && (working() || (_spoof && !_targetComputer.empty())) &&
-                (_force ? !world.connected : !access || world.computerAddressAt(world.route.back()) != _targetComputer);
+                (!world.connected || (_spoof && !spoofNode) ||
+                 (_probe && (!access || world.computerAddressAt(world.route.back()) != _targetComputer)));
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
@@ -326,7 +330,7 @@ private:
         _busy = true;
         struct Leave { bool &busy; ~Leave() { busy = false; } } leave{_busy};
         if (_force && !pending) {
-            force(view, _state, units, _session._accessEpoch);
+            force(view, _state, units, connection);
             return;
         }
         auto *target = scan && !start ? topologyAt(_scanEndpoint) : topology();
@@ -336,6 +340,7 @@ private:
         auto next = _state;
         bool scanCompleting = _scanCompleting;
         std::optional<LanDiscoveryState> finalSystemWork;
+        std::optional<std::int32_t> spoofDifficulty;
         std::optional<LanTopology> before, after;
         unsigned cues = 0;
         if (start) {
@@ -347,12 +352,12 @@ private:
         } else if (pending) {
             next.phase = LanDiscoveryPhase::Scanning;
         } else if (_spoof) {
-            const auto *node = target ? target->find(_node) : nullptr;
-            require(node && node->scan);
+            require(spoofNode && spoofNode->scan);
+            spoofDifficulty = spoofNode->scan->difficulty;
             next.completed += std::min(units, next.required - next.completed);
             if (next.completed == next.required) {
                 const auto rule = _content.activate(_behavior, {}, _cancel);
-                const std::array<ScriptValue, 2> args{double(_version), std::int64_t(node->scan->difficulty)};
+                const std::array<ScriptValue, 2> args{double(_version), std::int64_t(*spoofDifficulty)};
                 const auto succeeded = std::get<bool>(rule->invoke("succeeds", args, _cancel));
                 next.phase = succeeded ? LanDiscoveryPhase::Finished : LanDiscoveryPhase::Failed;
             }
@@ -386,7 +391,13 @@ private:
         }
         const auto presentation = view->prepare(next, cues ? LanDiscoveryCue::Discovery : LanDiscoveryCue::None,
                                                  {}, finalSystemWork);
-        require(presentation && current() && view->active() && _view.lock() == view && _session.lanConnectionEpoch() == access);
+        require(presentation && current() && view->active() && _view.lock() == view &&
+                (_spoof ? _session.remoteAccessEpoch() == connection : _session.lanConnectionEpoch() == access));
+        if (spoofDifficulty) {
+            const auto *capturedLan = topologyAt(_targetComputer);
+            const auto *node = capturedLan ? capturedLan->find(_node) : nullptr;
+            require(node && node->scan && node->scan->difficulty == *spoofDifficulty);
+        }
         if (before) {
             target = scan ? topologyAt(_scanEndpoint) : topology();
             require(target && *target == *before &&

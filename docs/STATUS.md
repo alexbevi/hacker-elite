@@ -97,6 +97,8 @@ and [test-selection policy](TESTING.md).
   work on its original lock after dialling another destination. A public
   connection can announce the alert on the installed LAN View control while
   the monitor has no active path.
+  [Spoof](content/tasks.md#lan-spoof) completes on its captured node after
+  a redial. The connected LAN checks the resulting ID against its own subnets.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.

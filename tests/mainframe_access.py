@@ -322,7 +322,7 @@ if __name__ == '__main__':
                 ('tasks.lan-spoof', 'lan-spoof-v1',
                  'return {required=function() return 113 end, succeeds=function() return false end}'),
             ])
-            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused'):
+            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

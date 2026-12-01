@@ -303,6 +303,8 @@ maps CPU work and captured thresholds to node visibility.
 maps node targeting and incident-link work to saved endpoint visibility.
 [LAN Spoof and subnet access](docs/evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
+[Spoof across redials](docs/evidence/ordinary-missions.md#spoof-across-redials)
+maps the captured difficulty and the raw slot used by the connected LAN.
 [LAN Force](docs/evidence/ordinary-missions.md#lan-force)
 maps lock targeting, CPU work and the administrator wake-up on completion.
 After [redial](docs/evidence/ordinary-missions.md#force-after-leaving-the-lan),

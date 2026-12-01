@@ -3519,9 +3519,9 @@ the new dialled location to its computer and chooses its router or modem.
 These Linux reads used revision `1792877132011:0c9fe5fc:3`. The distinction
 from Scan follows from static control flow.
 
-Standalone keeps the target when the next dispatch sees the same physical
-LAN. A different LAN retires the task before it can combine the saved target
-with the current LAN's guards. `lan-generated-entry-contract` holds the
+Standalone Probe keeps the target when the next dispatch sees the same
+physical LAN. A different LAN still retires Probe before it can combine the
+saved target with the current LAN's guards. `lan-generated-entry-contract` holds the
 CPU clock while disconnecting from the router and dialling its modem.
 Scan retires on the first resumed tick. The task list shifts and Probe
 proceeds to link discovery on the next tick.
@@ -5092,6 +5092,33 @@ identity and enforces the captured references. Body 73 stores the lists.
 seven choices. `lan-subnet-contract` checks the subnet preview, an unmatched
 spoof, preserved results after retargeting, matched traversal and probing
 with a fresh task, reset and a replacement that refuses the spoof.
+
+##### Spoof across redials
+
+Linux `LanSpoof::Tick` at `0x080cc980` and macOS at `0x100084330`
+read the target slot and difficulty on the computer stored by SetTarget.
+They test Player connection status during work and after the result.
+The success setters at `0x08119270` and `0x1000e8cd0` write the raw
+slot to the monitor. The new LAN uses that slot in its own subnet
+predicate. Ghidra revisions `1792877132011:0c9fe5fc:4` and
+`1792887617858:aebc3458:3`.
+
+Two windowed macOS 1.6.9 runs used a private opening profile. The debugger
+staged different difficulties at a slot shared by two LANs, exposed a
+guarded node and its wire on the second LAN, and supplied 69 of 70 work units
+on the first LAN. A disconnect and second LAN dial before the last unit
+left the guard closed to traversal. The final unit succeeded on the first
+LAN's difficulty, and the second LAN's subnet predicate at `0x1000e9020`
+accepted the returned slot. With a public-server dial instead, the work
+finished and published the slot while the monitor was inactive. The next
+LAN dial cleared the slot and a later tick kept the finished result.
+A tick while disconnected removed the strip in both runs.
+
+`lan-subnet-contract` stages the two redials through the standalone
+Desktop. Its final work tick uses the original difficulty, opens a
+staged route on the second LAN when the guard accepts the ID, and keeps
+the result without reapplying the spoof after the next dial. The
+disconnected tick retires the tool.
 
 ##### Staged hops after a change of spoof identity
 

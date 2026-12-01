@@ -23,7 +23,7 @@ using namespace HackerElite;
 namespace fs = std::filesystem;
 constexpr auto phone = "10.20.30.42";
 constexpr auto modemNumber = "01234-567890";
-constexpr auto secondForceLan = "77.8.9.14";
+constexpr auto secondTestLan = "77.8.9.14";
 std::string stage;
 void require(bool ok, std::string why) { if (!ok) throw std::runtime_error(stage + ": " + why); }
 template<class F> void rejects(F operation) {
@@ -230,6 +230,14 @@ struct Fixture {
                         "Cannot install LAN Force v1");
                 if (mode == "lan-force-public-redial") state.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
             }
+            if (mode.starts_with("lan-spoof-")) {
+                auto &lan = *target.lanTopology;
+                lan.find(7)->scan = LanDiscoveryParameters{0, 1};
+                lan.find(15)->validSubnets = {7};
+                state.gateway.cpus = {100};
+                require(state.gateway.files.insert({"LAN_Spoof", 2, 3, 0, 0, 1, 6}).has_value(),
+                        "Cannot install LAN Spoof v1");
+            }
             if (mode == "lan-terminal") {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Terminal, 80, 100, 2, {},
@@ -390,11 +398,12 @@ struct Fixture {
                          FileData{"Uplink_Agent_Data 8.dat", 1, 5, 7, 0, 1, 0}})
                     require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
             }
-            if (mode == "lan-force-redial") {
+            if (mode == "lan-force-redial" || mode.starts_with("lan-spoof-")) {
                 auto second = *state.findComputer(address);
                 auto host = *state.findHost(address);
-                second.address = host.address = secondForceLan;
+                second.address = host.address = secondTestLan;
                 second.name = "Annex LAN";
+                if (mode.starts_with("lan-spoof-")) second.lanTopology->find(7)->scan->difficulty = 8;
                 state.companyWorld->computers.push_back(std::move(second));
                 state.hosts.push_back(std::move(host));
             }
@@ -1502,7 +1511,7 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const bool publicServer = f.name == "lan-force-public-redial";
-    const auto endpoint = publicServer ? Test::companyPublic : secondForceLan;
+    const auto endpoint = publicServer ? Test::companyPublic : secondTestLan;
     const auto lock = [&](std::string_view computer) {
         return *game.state()->findComputer(computer)->lanTopology->find(24)->lock;
     };
@@ -1538,7 +1547,7 @@ void lanForceRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     require(armed == LanPursuit{LanPursuitPhase::Alert, {}, f.now, 8000} &&
             game.state()->randomSeed == 0x45a3c485, "Force did not arm the administrator alert");
     if (!publicServer) {
-        require(game.currentLanNode()->id == 3 && lock(secondForceLan) == LanLock{true, true},
+        require(game.currentLanNode()->id == 3 && lock(secondTestLan) == LanLock{true, true},
                 "Force changed the second LAN's node or lock");
         return;
     }
@@ -4670,6 +4679,64 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
+void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    const bool publicServer = f.name == "lan-spoof-public-redial";
+    std::optional<std::uint32_t> heldCpuTime;
+    Tour t(f, renderer, [&] { return heldCpuTime.value_or(f.now); });
+    t.dial("messagescreen_maintitle");
+    t.click("hud_lanview");
+    const auto tool = t.launch("LAN_Spoof", 6);
+    const auto work = [&] { return game.lanDiscovery(tool); };
+    t.click("lansystem 7");
+    game.state()->speed = 1;
+    t.frames(7);
+    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60,
+            "Spoof did not reach partial work on the first LAN");
+
+    const auto disconnect = [&] {
+        t.click("worldmap_connect");
+        t.frames(10);
+        require(!game.state()->connected, "Could not disconnect before the next dial");
+    };
+    const auto redial = [&](std::string_view endpoint) {
+        heldCpuTime = f.now;
+        disconnect();
+        t.dial("messagescreen_maintitle", endpoint);
+        heldCpuTime.reset();
+    };
+    const auto inspectGuard = [&](std::uint32_t expectedTail) {
+        t.click("hud_lanview");
+        t.click("lansystem 7");
+        t.click("lansystem 15");
+        require(game.lanPath().back() == expectedTail, "The guard used the wrong spoof identity");
+    };
+    redial(publicServer ? Test::companyPublic : secondTestLan);
+    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60,
+            "The redial did not hold Spoof between work ticks");
+    if (publicServer) require(game.lanPath().empty(), "The public-server dial opened a LAN");
+    else {
+        inspectGuard(7);
+        t.click("lan_title");
+    }
+    game.state()->speed = 1;
+    t.frame();
+    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 70,
+            "Spoof did not finish with the captured target's difficulty");
+    if (!publicServer) {
+        inspectGuard(15);
+        t.click("lan_title");
+    }
+    redial(secondTestLan);
+    game.state()->speed = 1;
+    t.frame();
+    require(work() && work()->phase == LanDiscoveryPhase::Finished && work()->completed == 70,
+            "The finished Spoof strip did not survive redial");
+    inspectGuard(7);
+    disconnect();
+    require(!work(), "Spoof retained its finished strip on a disconnected work tick");
+}
+
 void generatedSubnetJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
@@ -5100,6 +5167,11 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-generated-subnet")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             generatedSubnetJourney(f, *renderer);
+            return 0;
+        }
+        if (mode.starts_with("lan-spoof-")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            lanSpoofRedialJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-generated-modem")) {

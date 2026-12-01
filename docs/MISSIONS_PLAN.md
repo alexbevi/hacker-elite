@@ -134,6 +134,9 @@ and [financial missions](evidence/financial-missions.md).
   [Force after leaving the LAN](evidence/ordinary-missions.md#force-after-leaving-the-lan)
   verifies the original lock opens after a public-server redial, the
   inactive alert reaches the HUD, and the next dial resets the monitor.
+  [Spoof across redials](evidence/ordinary-missions.md#spoof-across-redials)
+  verifies the captured difficulty, admission on the second LAN and
+  the finished strip after a public-server dial.
   The [tool targeting check](evidence/ordinary-missions.md#lan-node-tool-selection)
   verifies that clicking a visible LAN node clears the selected File Copier
   without starting a copy.
