@@ -4644,11 +4644,17 @@ before the next app frame. The Console controller and its pending queue
 survived the hop. Subsequent frames ran the command and returned to the
 Guest menu with node 15 still active.
 
+Another windowed run queued `delete` in USR before the same hop. The
+fixture disabled the Proxy and used the LAN's inactive Firewall. The
+Console controller and queue survived Connect with all ten file entries
+intact. The probe invoked caption completion (`0x10004d130`) and Console
+Update (`0x1000512d0`) directly, waiting for each native deadline.
+Delete All (`0x10004de30`) cleared the physical Files bank from ten
+entries to zero. The Console stayed open at Guest/10 on node 15.
+
 Standalone still requires the original grant for those three menu
 actions and cancels pending Console work when it revokes the grant.
-The probes establish Files row access logging and queued `exit`. File
-Copier and Logs row targeting and a queued deletion still need runtime
-comparison.
+File Copier and Logs row targeting still need runtime comparison.
 
 #### LAN modem dial-up
 
