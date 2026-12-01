@@ -13,7 +13,8 @@ struct SessionFileTarget::Data {
         std::shared_ptr<SessionSecurity> security;
         std::uint64_t epoch, access;
         std::vector<std::string> route;
-        RemotePrincipal principal;
+        std::optional<RemotePrincipal> principal;
+        std::optional<std::uint32_t> retainedLanOwner;
         std::optional<LogUpdate> logs = {};
     };
     GameSession *session;
@@ -81,17 +82,23 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
     // instead of retaining native untyped pointers.
     data.outcome = FileTargetOutcome::Ignored;
 }
-SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelection> selection) {
+bool GameSession::canLogRetainedLanFileRow(std::uint32_t owner) {
+    return retainsLanPage(owner) && lanMainServerPage() && !remotePrincipal();
+}
+SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelection> selection,
+                                                      std::optional<std::uint32_t> retainedLanOwner) {
     if (!_state || !_state->bootComplete || !security() || !_tasks || !_tasks->active() ||
-        !permitsRemote(RemoteOperation::ListFiles))
+        !(retainedLanOwner ? canLogRetainedLanFileRow(*retainedLanOwner) : permitsRemote(RemoteOperation::ListFiles)))
         throw std::logic_error("File targeting requires current authorized remote access");
     const auto *host = _state->findHost(_state->computerAddressAt(_state->route.back()));
     const auto *principal = remotePrincipal();
-    if (!host || !host->files || !principal) throw std::logic_error("Remote file bank is unavailable");
+    if (!host || !host->files || (!retainedLanOwner && !principal))
+        throw std::logic_error("Remote file bank is unavailable");
     host->files->validate();
     auto data = std::make_unique<SessionFileTarget::Data>(SessionFileTarget::Data{
         this, _tasks, _revision, _state->profile.registration, *host->files, _tasks->selected(),
-        SessionFileTarget::Data::Remote{_security, _security->_epoch, _accessEpoch, _state->route, *principal}});
+        SessionFileTarget::Data::Remote{_security, _security->_epoch, _accessEpoch, _state->route,
+            principal ? std::optional(*principal) : std::nullopt, retainedLanOwner}});
     const auto computer = _security->_computers.find(host->address);
     if (computer == _security->_computers.end() || !computer->second)
         throw std::logic_error("Selected security rule does not describe the file target");
@@ -119,7 +126,7 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelecti
         if (before != after) data->remote->logs.emplace(_state->date, before, after);
     }
     SessionFileTarget result(std::move(data));
-    prepareFileTaskTarget(result, *selection, host->address);
+    if (!retainedLanOwner) prepareFileTaskTarget(result, *selection, host->address);
     return result;
 }
 SessionFileTarget GameSession::prepareGatewayFileTarget(FileSelection selection) {
@@ -146,11 +153,13 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
     if (current && d.remote) {
         const auto &remote = *d.remote;
         const auto *principal = remotePrincipal();
+        const bool authorized = remote.retainedLanOwner ? canLogRetainedLanFileRow(*remote.retainedLanOwner) :
+            principal && remote.principal && *principal == *remote.principal;
         const auto *host =
             _state->connected && !_state->route.empty() ? _state->findHost(_state->computerAddressAt(_state->route.back())) : nullptr;
         current = _accessEpoch == remote.access && _security == remote.security && security() &&
-                  _security->_epoch == remote.epoch && _state->route == remote.route && principal &&
-                  *principal == remote.principal && host && host->files && *host->files == d.bank;
+                  _security->_epoch == remote.epoch && _state->route == remote.route && authorized &&
+                  host && host->files && *host->files == d.bank;
         if (current && remote.logs) {
             if (_state->companyWorld) {
                 auto &computers = _state->companyWorld->computers;

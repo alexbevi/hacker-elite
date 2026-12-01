@@ -625,7 +625,8 @@ public:
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target);
     // For a preflighted page opened from an authenticated menu.
     void recordFileServerEntry();
-    SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection);
+    SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection,
+                                              std::optional<std::uint32_t> retainedLanOwner = {});
     SessionFileTarget prepareGatewayFileTarget(FileSelection selection);
     void commitFileTarget(SessionFileTarget &target);
     // Shared game-rule evaluation, independent of any account page.
@@ -862,6 +863,7 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
+    bool canLogRetainedLanFileRow(std::uint32_t owner);
     void prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                std::optional<std::string_view> address);
     std::unique_ptr<FileTaskTargetCommit> prepareFileCopierTarget(TaskHandle handle,

@@ -11,6 +11,7 @@
 #include "game/session_creation.h"
 #include "game/session_mail.h"
 #include "profiles/onboarding_identity.h"
+#include "ui/file_server_rows.h"
 #include <cstdlib>
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -1106,9 +1107,18 @@ void lanJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool r
                         std::to_string(state.date) + " with cursor " + std::to_string(state.worldNextUpdate));
         require(header > 0 && t.whiteInk(bounds) == header, "A page-less File Server blanked the retained Files view");
         const auto beforeRow = logs->entries().size();
+        const auto &fileBank = *state.findHost(f.address)->files;
+        const auto first = fileServerRows(fileBank).front();
+        const auto *file = first.file ? fileBank.find(*first.file) : nullptr;
+        const auto detail = file ? "Accessed file " + file->data.title : "Accessed memory file index 0";
+        const AccessLog rowEntry{state.date, route[route.size() - 2], "PLAYER", 1, 0, {detail}};
         t.click(row->id());
-        require(t.desktop.buttons().contains(row) && logs->entries().size() == beforeRow,
-                "A retained file row used revoked access");
+        require(t.desktop.buttons().contains(row) && logs->entries().size() == beforeRow + 1 &&
+                    logs->entries().back().visible == rowEntry && logs->entries().back().original == rowEntry,
+                "The retained Files row did not append the paired access log on its physical LAN");
+        require(game.currentLanNode()->id == pageLess && game.lanConnectionEpoch() == physical &&
+                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles),
+                "The file row restored the revoked grant or changed traversal");
         t.click("fileserverscreen_click 3 " + f.address);
         verifyGuestLanMainMenu(t, pageLess);
         require(!t.desktop.buttons().contains(row) && game.lanConnectionEpoch() == physical,

@@ -1213,7 +1213,9 @@ and selects Connect, the File Server becomes the active node. LAN View and
 the previous page stay open. The connection stays in place and any previous
 node's grant is revoked. Files, [computer Logs](logs.md#remote-computer-logs)
 and [Console](security.md#selected-console-operations) keep drawing their
-prepared rows. Console input and delayed commands retire with the grant.
+prepared rows. A retained main-server Files row still checks the physical
+LAN's Firewall and records paired access entries. Console input and delayed
+commands retire with the grant.
 LAN authentication menus, masked password prompts, cypher grids and voice
 prompts keep drawing their last prepared state. Main-server, log-server,
 terminal and authentication-server welcomes retain their OK controls.
@@ -1228,10 +1230,10 @@ A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the
 receiver from the current staged path. A retained page lasts until another
-page opens or the connection ends. Protected input, challenge results and
-tool targets still require the original authority. World and file changes
-continue to publish independently of the retained view. The next admitted
-world tick can start administrator pursuit.
+page opens or the connection ends. File-tool targets still require an
+active Files grant. World and file changes continue to publish independently
+of the retained view. The next admitted world tick can start administrator
+pursuit.
 
 [Native node dispatch and pursuit](../evidence/ordinary-missions.md#administrator-wake-with-no-entry-page)
 

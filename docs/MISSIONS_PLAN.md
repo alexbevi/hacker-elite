@@ -191,10 +191,11 @@ and [financial missions](evidence/financial-missions.md).
   rebuilds the Guest menu with all three services dimmed. The dedicated LAN
   log server has no return page. The [windowed retail comparison](evidence/ordinary-missions.md#selecting-a-retained-main-server-menu-row)
   verifies that older registered rows still open Files, Logs and Console
-  as Guest. A retained Files row writes paired access logs when the
-  Firewall is inactive. A queued Console `exit` survives the hop and opens
-  the Guest menu. Implement these behaviors and compare File Copier
-  targeting, Logs row targeting and a queued Console deletion after the hop.
+  as Guest. Standalone records paired access logs from a retained Files row
+  when the Firewall is inactive. A queued Console `exit` survives the hop
+  in retail and opens the Guest menu. Implement the retained navigation and
+  Console return, then compare File Copier targeting, Logs row targeting
+  and a queued Console deletion after the hop.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

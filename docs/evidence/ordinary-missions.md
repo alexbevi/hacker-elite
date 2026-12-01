@@ -4401,12 +4401,13 @@ ID and widget registrations. The existing row reached its draw callback
 again during the next 12 app frames. This run also used a 1024 × 796 window.
 
 Standalone retains the prepared Files or computer Logs rows on the same
-physical LAN connection. Their input callbacks require the original scoped
-grant. Later world publication leaves the retained rows alone. The
+physical LAN connection. Later world publication leaves the retained rows
+alone. The
 `lan-main-server-contract` and `lan-log-server-contract` journeys enter the
 page-less node from the authenticated views. They check an unrelated due
-event, pixels from the retained view, inert row input and removal on entering
-a hub. The Logs journey repeats the transition after reopening the save.
+event, pixels from the retained view and removal on entering a hub. The Files
+journey checks paired row access logs. The Logs journey checks inert row input
+and repeats the transition after reopening the save.
 
 The Linux no-entry branch in `ConnectClick` (`0x08076590`) also preserves
 an active Console because it skips the page dispatcher. Its
@@ -4633,7 +4634,9 @@ registered three rows with null click callbacks. Revision
 The probe also opened Files as Valid before entering node 15. After the
 hop, the first row kept its callback (`0x100057da0`). With the Firewall
 inactive, invoking that row at Guest/10 appended one entry to each of
-the physical LAN's two log banks. Files stayed open.
+the physical LAN's two log banks. Files stayed open. Standalone checks the
+physical Firewall and records the row through the active access-log behavior
+while the registered Files page still belongs to that LAN main server.
 
 The same windowed setup opened Console while Valid and queued `exit`
 through its Post callback (`0x10004cb00`). Connect switched to node 15

@@ -58,6 +58,7 @@ struct FileServerPage::State {
     AgentRegistration registration;
     std::uint64_t revision, access, generation = 0;
     std::optional<std::uint64_t> lanConnection;
+    std::optional<std::uint32_t> lanOwner;
     std::uint32_t now;
     std::optional<std::string> error;
     bool started = false, failed = false, returning = false, preparing = false;
@@ -85,6 +86,8 @@ struct FileServerPage::State {
             *selected != RemoteComputerKind::LanMainServer))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
+        if (const auto *owner = game.lanMainServerPage(); kind == RemoteComputerKind::LanMainServer && owner)
+            lanOwner = owner->id;
         if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::FileServer ||
             kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::PlotPersonal)
             company = state->findComputer(state->route.back())->company;
@@ -140,12 +143,13 @@ struct FileServerPage::State {
         return active && *active == principal && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
-        const auto *node = session->currentLanNode();
-        return kind == RemoteComputerKind::LanMainServer && session->remoteAccessEpoch() != access && lanConnection &&
-               session->lanConnectionEpoch() == lanConnection && node && node->kind == LanNodeKind::FileServer &&
+        return lanOwner && session->remoteAccessEpoch() != access && lanConnection &&
+               session->lanConnectionEpoch() == lanConnection && session->retainsLanPage(*lanOwner) &&
                attached();
     }
-    bool interactive() const { return started && !failed && current() && !messages->visible(); }
+    bool interactive(bool retainedRow = false) const {
+        return started && !failed && !messages->visible() && (current() || (retainedRow && retainedOnLan()));
+    }
     void failure(const std::exception &why) {
         if (!failed) error = why.what();
         failed = true;
@@ -227,13 +231,14 @@ struct FileServerPage::State {
         } restore{renderer, clipped, clip, r, g, b, a, blend};
         render(value, rowControls, bar, view);
     }
-    void action(const std::shared_ptr<Button> &control, Button::Callback callback) {
+    void action(const std::shared_ptr<Button> &control, Button::Callback callback, bool retainedRow = false) {
         control->on(PointerAction::Up, std::move(callback));
-        control->on(PointerAction::Down, [weak = self](Button &button) {
-            if (auto s = weak.lock(); s && s->interactive()) s->buttons->press(s->buttons->get(button.id()));
+        control->on(PointerAction::Down, [weak = self, retainedRow](Button &button) {
+            if (auto s = weak.lock(); s && s->interactive(retainedRow)) s->buttons->press(s->buttons->get(button.id()));
         });
-        control->on(PointerAction::Move, [weak = self](Button &button) {
-            if (auto s = weak.lock(); s && s->interactive()) s->buttons->hover(s->buttons->get(button.id()), s->now);
+        control->on(PointerAction::Move, [weak = self, retainedRow](Button &button) {
+            if (auto s = weak.lock(); s && s->interactive(retainedRow))
+                s->buttons->hover(s->buttons->get(button.id()), s->now);
         });
     }
     std::unique_ptr<Page> prepare(FileBank bank, int offset) {
@@ -297,7 +302,7 @@ struct FileServerPage::State {
             }
             action(control, [weak = self, i, token](Button &) {
                 if (auto s = weak.lock()) s->click(i, token);
-            });
+            }, true);
             added.push_back(std::move(control));
         }
         std::unique_ptr<ScrollBar> nextScroll;
@@ -334,7 +339,7 @@ struct FileServerPage::State {
         generation = token;
     }
     void click(int index, std::uint64_t token) {
-        if (!interactive() || token != generation) return;
+        if (!interactive(true) || token != generation) return;
         try {
             const bool changed = bank() != page->bank;
             std::optional<FileSelection> selection;
@@ -345,7 +350,7 @@ struct FileServerPage::State {
                     FileSelection{row.target.file, row.target.memoryStart, FileTargetPosition{bounds.x, bounds.y, bounds.h},
                                   page->offset + index};
             }
-            auto pending = session->prepareRemoteFileTarget(selection);
+            auto pending = session->prepareRemoteFileTarget(selection, current() ? std::nullopt : lanOwner);
             if (pending.outcome() == FileTargetOutcome::FirewallDenied)
                 controls.showError(catalog("denied.title"), catalog("denied.body"), now);
             else if (changed) rebuild(page->offset);
