@@ -195,7 +195,8 @@ and [financial missions](evidence/financial-missions.md).
   when the Firewall is inactive. A queued `exit` opens the Guest menu
   and a queued `delete` clears USR with Proxy and Firewall inactive.
   Retained Files and Logs now target their existing tools on the physical
-  LAN at Guest security. Implement service entry from the retained menu.
+  LAN at Guest security. Retained menu rows open their registered services
+  with the original row mask and write the native Files and Console entry logs.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
   than Files. The assigned-page path needs an unstaged capture to establish

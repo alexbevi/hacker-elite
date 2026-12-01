@@ -10,7 +10,8 @@ class ConsolePage {
 public:
     // Shared services, renderer and session outlive this embedded page.
     ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                MessageBox &messages, GameSession &session, std::uint32_t now);
+                MessageBox &messages, GameSession &session, std::uint32_t now,
+                const RetainedLanMenuChoice *choice = nullptr);
     ~ConsolePage();
     ConsolePage(const ConsolePage &) = delete;
     ConsolePage &operator=(const ConsolePage &) = delete;

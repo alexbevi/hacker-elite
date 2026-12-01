@@ -390,6 +390,7 @@
     "remote.console.directory.log": "log               directory",
     "remote.console.directory.rec": "rec               directory",
     "remote.console.directory.sys": "sys               directory",
+    "remote.console.guest-name": "Guest",
     "remote.console.user": {"format": "icu-mf1", "text": "User ''{name}'' logged on", "arguments": {"name": "string"}},
     "remote.console.file": {"format": "icu-mf1", "text": "{name}    {size,number,::precision-integer group-off}Gq", "arguments": {"name": "string", "size": "integer"}},
     "remote.console.delete.directory": {"format": "icu-mf1", "text": "Deleting all files in {directory}...", "arguments": {"directory": "string"}},

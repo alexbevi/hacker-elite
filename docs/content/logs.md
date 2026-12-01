@@ -207,10 +207,10 @@ runtime identity or saved field is added by this C++ read boundary.
 Desktop's existing test/academic/social/criminal Logs entries open LogScreenPage
 after permission and presentation preflight. Close/Escape returns to the same
 authenticated menu. The view captures session revision, registration, route,
-access epoch and principal. A retained LAN Logs page can still target its
-physical computer bank when a page-less hop resets the grant to Guest.
-The Proxy gate and tool checks still apply. Failed entry preserves the
-previous page and world. Native company
+access epoch and principal. An enabled retained LAN menu row can open Logs
+as Guest without writing an entry. A retained LAN Logs page can still target
+its physical computer bank at Guest security. The Proxy gate and tool checks
+still apply. Failed entry preserves the previous page and world. Native company
 administration reaches the same controller and returns to its submenu.
 InterNIC's [password-only administration](authentication.md#public-company-bank-and-internic-entry)
 also opens this controller with its native Log Screen subtitle and returns to
@@ -226,8 +226,8 @@ reset to newest. Existing scrollbar controls retain an active thumb grab.
 Row refresh and compound world publication preflight text before changing the
 view. Entering a [File Server without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
 on the same LAN keeps the prepared computer Logs rows visible after access is
-revoked. Those rows no longer refresh or accept input. Scheduled changes still
-publish to SessionState.
+revoked. Scheduled changes still publish to SessionState and refresh the retained
+view.
 
 remote.logs.* owns headings, tooltips, title/subtitle and action templates;
 calendar.short owns dates. Type -1 renders a deleted marker. Types 2..5 describe

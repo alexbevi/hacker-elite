@@ -56,6 +56,7 @@ class RemoteComputerPage {
     void invalidCredentials(std::uint32_t now);
     std::optional<AgentRegistration> takeCredentials();
     std::optional<RemoteOperation> takeRequest();
+    std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     bool takeUserIdRequest();
     bool takeMainMenuRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;

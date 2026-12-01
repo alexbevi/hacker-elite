@@ -4634,7 +4634,9 @@ A repeat sampled the two physical log banks immediately before and after
 each retained menu callback. Opening Files and Console added one entry to
 each bank. Opening Logs left both banks unchanged.
 A menu created at Valid/2 registered only the Files callback. The hop
-preserved that callback and the disabled Logs and Console rows.
+preserved that callback and the disabled Logs and Console rows. The Console
+constructor's page setup (`0x100050c50`) queues the active interface name
+through `0x10004d150`. The Guest reset (`0x10006c3a0`) supplies `Guest`.
 
 The probe also opened Files as Valid before entering node 15. After the
 hop, the first row kept its callback (`0x100057da0`). With the Firewall
@@ -4665,8 +4667,11 @@ entries to zero. The Console stayed open at Guest/10 on node 15.
 Standalone runs retained Console callbacks through the existing
 `org.hackerelite.base:world.console` behavior on the physical LAN. The
 Console queue and its UI deadlines belong to `ConsolePage`. A queued
-Exit rebuilds the main menu at Guest security. Selecting a retained menu
-row to open a service still needs implementation.
+Exit rebuilds the main menu at Guest security. Desktop opens each enabled
+retained menu row against its owning node and current LAN connection, using
+the original permission mask and the current Guest identity. The LAN
+main-server journey checks all three entries, paired log writes for Files
+and Console, the Guest Console caption and the disabled replacement menu.
 
 ###### Targeting tools from retained Files and Logs
 

@@ -1008,9 +1008,22 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
         throw;
     }
 }
-std::optional<RemoteComputerLogs> GameSession::remoteComputerLogs(const SessionAuthentication *pending) {
+RetainedLanMenuChoice::RetainedLanMenuChoice(const GameSession &session, RemoteOperation operation,
+                                            std::uint32_t owner, std::uint64_t connection)
+    : _session(&session), _operation(operation), _owner(owner), _connection(connection),
+      _revision(session.revision()), _access(session.remoteAccessEpoch()) {}
+
+bool GameSession::permitsRetainedLanEntry(const RetainedLanMenuChoice &choice, RemoteOperation operation) {
+    return choice._session == this && choice._operation == operation && choice._revision == _revision &&
+        choice._access == _accessEpoch && lanConnectionEpoch() == choice._connection &&
+        retainsLanPage(choice._owner) && lanMainServerPage() && !remoteIdentity();
+}
+
+std::optional<RemoteComputerLogs> GameSession::remoteComputerLogs(const SessionAuthentication *pending,
+                                                                 const RetainedLanMenuChoice *choice) {
     if (!_state || !_state->connected || _state->route.size() < 2) return {};
-    if (pending ? !permitsRemote(*pending, RemoteOperation::ReadLogs) : !permitsRemote(RemoteOperation::ReadLogs)) return {};
+    if (choice ? pending || !permitsRetainedLanEntry(*choice, RemoteOperation::ReadLogs) :
+        pending ? !permitsRemote(*pending, RemoteOperation::ReadLogs) : !permitsRemote(RemoteOperation::ReadLogs)) return {};
     const auto &snapshot = pending && pending->_security ? pending->_security->state() : *_state;
     const auto *computer = snapshot.computerAt(snapshot.route.back());
     if (!computer || !computer->logs) return {};

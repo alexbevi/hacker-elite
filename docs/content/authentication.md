@@ -1109,8 +1109,9 @@ without moving the active node. The selected authentication provider receives
 grants Files at level 3 or lower, Logs and Console at level 1 or lower. Those
 pages return to the main menu. LAN View stays attached to the physical
 connection through all these screens. A later node change clears the principal.
-If the hop leaves Files or Logs in place, Close still opens the main menu.
-Its three service rows are dimmed and disabled. Disconnect
+The retained menu keeps the callbacks registered when it opened. Enabled rows
+can open their services at Guest security. Closing Files or Logs or exiting
+Console then opens a fresh main menu with all three services disabled. Disconnect
 retires the graph and current node. Discovery tasks use the physical connection
 epoch.
 
@@ -1226,6 +1227,11 @@ can still open and complete its checks. The [main server](#captured-lan-main-ser
 can complete its password and voice checks and grant scoped service access.
 If the hop takes place while the main-server menu is opening, its registered
 rows and icons finish sliding into place after the grant is revoked.
+`RemoteComputerPage` checks the original permission mask before handing Desktop
+a retained menu choice scoped to one service, the original node, and the live
+session and access epochs. The chosen controller stays on the physical LAN
+with Guest authority. File Server and Console entry write their usual paired
+access logs. Logs opens the physical bank without writing an entry.
 A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
 Hiding LAN View exposes its controls, and a successful reply enters the

@@ -110,12 +110,13 @@ and [test-selection policy](TESTING.md).
   require the active controller and its grant. The retained main-server
   welcome and password/voice checks can open Files, Logs and Console at
   their granted security levels. The menu completes its opening animation
-  after a hop revokes the grant. Close on retained Files or Logs and Exit
-  from a retained Console return to the main menu with its service rows
-  disabled. Retained Files rows record paired access logs. Retained Files
-  and Logs hand selected tools the physical LAN banks subject to the
-  Firewall and Proxy checks. A retained Console keeps input and runs queued
-  commands on the physical LAN. World updates continue.
+  after a hop revokes the grant. Its enabled rows can still open Files,
+  Logs and Console as Guest. Files and Console add paired entry logs. Close
+  on retained Files or Logs and Exit from a retained Console return to the
+  main menu with its service rows disabled. Retained Files rows record paired
+  access logs. Retained Files and Logs hand tools the physical LAN banks
+  subject to the Firewall and Proxy checks. A retained Console keeps input and
+  runs queued commands on the physical LAN. World updates continue.
   Main and log server welcomes reveal over two seconds. OK or Return can
   open their authentication gates while the text is still appearing.
   Missing-kernel shutdown disconnects while leaving the LAN running.

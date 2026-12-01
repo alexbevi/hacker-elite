@@ -61,20 +61,26 @@ struct ConsolePage::State {
     std::optional<std::string> error;
     std::vector<std::string> route;
     AgentRegistration registration;
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
     std::uint64_t revision, access;
     std::optional<std::uint64_t> lanConnection;
     std::optional<std::uint32_t> lanOwner;
     std::uint32_t now;
 
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game, std::uint32_t time)
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+          std::uint32_t time, const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), reveal(s.data),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
-        if (!game.usesGameplay(*s.content) || !game.permitsRemote(RemoteOperation::OpenConsole) || !game.remotePrincipal())
+        const bool permitted = choice ? game.permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
+            game.permitsRemote(RemoteOperation::OpenConsole);
+        const auto *identity = game.remotePrincipal();
+        if (!game.usesGameplay(*s.content) || !permitted || (!identity && !choice))
             throw std::logic_error("Console requires its current remote authority");
-        route = game.state()->route; registration = game.state()->profile.registration; principal = *game.remotePrincipal();
+        if (identity) principal = *identity;
+        route = game.state()->route;
+        registration = game.state()->profile.registration;
         if (const auto *owner = game.lanMainServerPage()) {
             lanOwner = owner->id;
             lanConnection = game.lanConnectionEpoch();
@@ -99,12 +105,11 @@ struct ConsolePage::State {
     }
     bool current() const {
         const auto *identity = session->remotePrincipal();
-        return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
+        return identity && principal == *identity && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
         return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
-            session->remoteAccessEpoch() != access && session->retainsLanPage(*lanOwner) &&
-            !session->remotePrincipal() && attached();
+            session->retainsLanPage(*lanOwner) && !session->remoteIdentity() && attached();
     }
     bool interactive() const {
         return started && !failed && !request && !disconnection && !messages->visible() &&
@@ -328,8 +333,8 @@ struct ConsolePage::State {
     }
 };
 ConsolePage::ConsolePage(SDL_Renderer &renderer,const CatalogLoginData &shared,ButtonManager &buttons,
-                         MessageBox &messages,GameSession &session,std::uint32_t now)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now)) {
+                         MessageBox &messages,GameSession &session,std::uint32_t now,const RetainedLanMenuChoice *choice)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,choice)) {
     auto &s=*_state; s.self=_state;
     ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
     s.title=s.controls.add("console_title",{20,30,405,15}); s.title->caption=s.text("title");
@@ -344,7 +349,8 @@ ConsolePage::ConsolePage(SDL_Renderer &renderer,const CatalogLoginData &shared,B
     s.input=std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer),renderer,shared.data,shared.assets->fonts,
         buttons,messages,shared.content->catalogs(),shared.assets->theme,shared.locale,!shared.localized&&shared.locale=="en",
         InputConfiguration{{{"console_typehere",InputFieldStyle::Text}},"console_post"});
-    s.queue.push_back(s.message("started")); s.queue.push_back(s.message("user",0,{{"name",s.principal.name}}));
+    s.queue.push_back(s.message("started"));
+    s.queue.push_back(s.message("user", 0, {{"name", s.principal ? s.principal->name : s.text("guest-name")}}));
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 ConsolePage::~ConsolePage() = default;

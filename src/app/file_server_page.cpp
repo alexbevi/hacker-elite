@@ -54,7 +54,7 @@ struct FileServerPage::State {
     std::shared_ptr<Button> close;
     std::unique_ptr<Page> page;
     std::vector<std::string> route;
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
     AgentRegistration registration;
     std::uint64_t revision, access, generation = 0;
     std::optional<std::uint64_t> lanConnection;
@@ -65,7 +65,7 @@ struct FileServerPage::State {
     RemoteComputerKind kind;
     std::string company;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, const SessionAuthentication *pending)
+          std::uint32_t time, const SessionAuthentication *pending, const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), glyphs(r, s.assets->fonts.cascade(FontRole::Small)),
@@ -76,9 +76,10 @@ struct FileServerPage::State {
           revision(game.revision()), access(game.remoteAccessEpoch()), lanConnection(game.lanConnectionEpoch()),
           now(time), kind(RemoteComputerKind::TestMachine) {
         const auto *state = game.state();
+        const bool permitted = choice ? !pending && game.permitsRetainedLanEntry(*choice, RemoteOperation::ListFiles) :
+            pending ? game.permitsRemote(*pending, RemoteOperation::ListFiles) : game.permitsRemote(RemoteOperation::ListFiles);
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
-            state->route.size() < 2 ||
-            !(pending ? game.permitsRemote(*pending, RemoteOperation::ListFiles) : game.permitsRemote(RemoteOperation::ListFiles)))
+            state->route.size() < 2 || !permitted)
             throw std::logic_error("File server requires current remote access");
         const auto selected = connectedRemoteComputerKind(game, *state);
         if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal &&
@@ -92,8 +93,8 @@ struct FileServerPage::State {
             kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::PlotPersonal)
             company = state->findComputer(state->route.back())->company;
         const auto *active = pending ? &pending->principal() : game.remotePrincipal();
-        if (!active) throw std::logic_error("File-server access was cancelled");
-        principal = *active;
+        if (active) principal = *active;
+        else if (!choice) throw std::logic_error("File-server access was cancelled");
         if (pending) ++access;
         route = state->route;
         registration = state->profile.registration;
@@ -140,12 +141,11 @@ struct FileServerPage::State {
     }
     bool current() const {
         const auto *active = session->remotePrincipal();
-        return active && *active == principal && session->remoteAccessEpoch() == access && attached();
+        return active && principal == *active && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
-        return lanOwner && session->remoteAccessEpoch() != access && lanConnection &&
-               session->lanConnectionEpoch() == lanConnection && session->retainsLanPage(*lanOwner) &&
-               attached();
+        return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+               session->retainsLanPage(*lanOwner) && !session->remoteIdentity() && attached();
     }
     bool interactive(bool retainedRow = false) const {
         return started && !failed && !messages->visible() && (current() || (retainedRow && retainedOnLan()));
@@ -366,8 +366,9 @@ struct FileServerPage::State {
     }
 };
 FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                               MessageBox &messages, GameSession &session, std::uint32_t now, const SessionAuthentication *pending)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, pending)) {
+                               MessageBox &messages, GameSession &session, std::uint32_t now, const SessionAuthentication *pending,
+                               const RetainedLanMenuChoice *choice)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, pending, choice)) {
     auto &s = *_state;
     s.self = _state;
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});

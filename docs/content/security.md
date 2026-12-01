@@ -1666,9 +1666,10 @@ this behavior.
 
 GameSession requires a captured file/log bank and an ordinary type-2,
 captured type-4 mainframe, initialized TestMachine or captured LAN main-server
-target. Opening Console requires current OpenConsole permission. Commands
-from an existing LAN main-server Console can also use its retained page
-scope while the connection is Guest on a node without an entry page. Entry uses
+target. Opening Console requires current OpenConsole permission or an enabled
+callback from a main-server menu retained at Guest security. Commands from a
+retained Console use their owning main-server page while the physical LAN
+connection stays at Guest on a node without an entry page. Entry uses
 the selected access-log writer's console event. Effects stage a complete private
 candidate and retain connection/security/access scope. Commit checks the world,
 authority and cancellation again, preserves live FileBank addresses, and publishes

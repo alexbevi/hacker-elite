@@ -292,6 +292,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextRegistration.reset();
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
+            owner._nextRetainedLanChoice.reset();
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
             owner._nextPersonalMailCancel.reset();
@@ -776,7 +777,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                                 destination() == "stock-market" ? "remote.stock-market." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
             const bool marketLogs = *_remoteOperation == RemoteOperation::ReadLogs && destination() == "stock-market";
-            const bool permitted = _session->permitsRemote(*_remoteOperation) &&
+            _nextRetainedLanChoice = _computer->retainedChoice(*_remoteOperation);
+            const bool permitted = (_nextRetainedLanChoice || _session->permitsRemote(*_remoteOperation)) &&
                 (!marketLogs || (_computer->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
             if (permitted && *_remoteOperation == RemoteOperation::BrowseStocks && destination() == "stock-market")
                 _effect = Effect::StockQuotes;
@@ -812,7 +814,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
                        destination() == "internal-services" && !_computer->isAdministration()) {
                 _effect = Effect::AdministrationCypher;
-            } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs && _session->remoteComputerLogs())
+            } else if (permitted && *_remoteOperation == RemoteOperation::ReadLogs &&
+                     _session->remoteComputerLogs(nullptr, _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr))
                 _effect = Effect::Logs;
             else if (permitted && *_remoteOperation == RemoteOperation::OpenConsole &&
                      (destination()=="test-machine" || destination()=="company-internal" || destination()=="mainframe" || _session->lanMainServerPage()))
@@ -1889,11 +1892,12 @@ void Desktop::installFiles(std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
+    const auto *choice = _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr;
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-        _nextAuthentication ? &*_nextAuthentication : nullptr);
+        _nextAuthentication ? &*_nextAuthentication : nullptr, choice);
     next->draw();
     if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
-    else _session->recordFileServerEntry();
+    else _session->recordFileServerEntry(choice);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
@@ -1919,7 +1923,8 @@ void Desktop::installLogs(std::uint32_t now) {
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-        LogScreenSource::Computer, _nextAuthentication ? &*_nextAuthentication : nullptr);
+        LogScreenSource::Computer, _nextAuthentication ? &*_nextAuthentication : nullptr,
+        _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr);
     next->draw();
     if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) {
@@ -1933,7 +1938,8 @@ void Desktop::installLogs(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installConsole(std::uint32_t now) {
-    auto change=_session->prepareConsole({ConsoleAction::Enter});
+    const auto *choice = _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr;
+    auto change = _session->prepareConsoleEntry(choice);
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -1941,7 +1947,7 @@ void Desktop::installConsole(std::uint32_t now) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<ConsolePage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+    auto next=std::make_unique<ConsolePage>(*_renderer,*_shared,_buttons,_messages,*_session,now,choice);
     next->draw();
     _session->commitConsole(change);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }

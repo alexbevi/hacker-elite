@@ -140,7 +140,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     RemoteComputerKind kind;
     bool welcome, administration, campaignVersions, security;
     std::size_t versionReportEntries;
-    std::optional<std::uint64_t> accessEpoch;
+    std::optional<std::uint64_t> accessEpoch, lanConnection;
+    std::optional<std::uint32_t> lanOwner;
     std::string company;
     std::optional<RemoteMenuAccess> access;
     std::vector<RemoteText> text;
@@ -184,6 +185,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
             std::ranges::any_of(access->permitted, [](bool permitted) { return permitted; })))
             throw std::logic_error("An unauthenticated LAN menu cannot enable services");
+        if (const auto *owner = game.lanMainServerPage(); owner && kind == RemoteComputerKind::LanMainServer &&
+            access && access->principal) {
+            lanOwner = owner->id;
+            lanConnection = game.lanConnectionEpoch();
+        }
         if (campaignVersions && (!versionReportEntries || !access || !access->permitted.back()))
             throw std::logic_error("Version report requires its unlocked authenticated service");
         if (kind == RemoteComputerKind::FileServer && access)
@@ -222,6 +228,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         const auto *principal = session->remotePrincipal();
         return access->principal ? principal && *principal == *access->principal : !principal;
     }
+    bool retainedLanMenu() const {
+        return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+            session->retainsLanPage(*lanOwner) && !session->remoteIdentity() && presenting();
+    }
+    bool canSelectMenu() const { return live() || retainedLanMenu(); }
     bool canUpdatePresentation() const {
         return kind == RemoteComputerKind::LanMainServer ? presenting() : live();
     }
@@ -327,10 +338,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     void action(const std::shared_ptr<Button> &button, Button::Callback callback) {
         button->on(PointerAction::Up, std::move(callback));
         button->on(PointerAction::Down, [weak = self](Button &b) {
-            if (const auto s = weak.lock(); s && s->live()) s->buttons->press(s->buttons->get(b.id()));
+            if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->press(s->buttons->get(b.id()));
         });
         button->on(PointerAction::Move, [weak = self](Button &b) {
-            if (const auto s = weak.lock(); s && s->live()) s->buttons->hover(s->buttons->get(b.id()), s->now);
+            if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->hover(s->buttons->get(b.id()), s->now);
         });
     }
     void texture(unsigned index, const char *path, float alpha = 1.f) {
@@ -582,7 +593,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             if (permitted)
                 for (const auto &button : {icon, row})
                     action(button, [weak = self, operation = exit ? std::nullopt : std::optional(requests[i])](Button &) {
-                        if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible()) {
+                        if (const auto s = weak.lock(); s && s->canSelectMenu() && !s->controls.messages().visible()) {
                             if (operation) s->request = *operation;
                             else s->mainMenuRequest = true;
                         }
@@ -696,7 +707,15 @@ std::optional<AgentRegistration> RemoteComputerPage::takeCredentials() {
 }
 std::optional<RemoteOperation> RemoteComputerPage::takeRequest() {
     auto value = std::exchange(_state->request, {});
-    return _state->live() ? value : std::nullopt;
+    return _state->canSelectMenu() ? value : std::nullopt;
+}
+std::optional<RetainedLanMenuChoice> RemoteComputerPage::retainedChoice(RemoteOperation operation) const {
+    const auto &s = *_state;
+    if (!s.retainedLanMenu()) return {};
+    const auto operations = s.operations();
+    const auto found = std::ranges::find(operations, operation);
+    if (found == operations.end() || !s.access->permitted[found - operations.begin()]) return {};
+    return RetainedLanMenuChoice(*s.session, operation, *s.lanOwner, *s.lanConnection);
 }
 bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }
 bool RemoteComputerPage::takeMainMenuRequest() { return std::exchange(_state->mainMenuRequest, false) && _state->live(); }

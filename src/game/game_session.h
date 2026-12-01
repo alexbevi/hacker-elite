@@ -46,7 +46,21 @@
 
 namespace HackerElite {
 class GatewayDefinitions;
+class GameSession;
+class RemoteComputerPage;
 struct CompanyWorldSource;
+class RetainedLanMenuChoice {
+    friend class GameSession;
+    friend class RemoteComputerPage;
+
+    RetainedLanMenuChoice(const GameSession &session, RemoteOperation operation, std::uint32_t owner,
+                          std::uint64_t connection);
+
+    const GameSession *_session;
+    RemoteOperation _operation;
+    std::uint32_t _owner;
+    std::uint64_t _connection, _revision, _access;
+};
 // Owned read snapshot, not an access grant. Requery under the current remote scope.
 struct RemoteBankAccount {
     FinancialAccountReference reference;
@@ -530,6 +544,7 @@ public:
     void commitSecurity(SessionSecurityChange &change);
     SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation = {},
                                         std::optional<std::uint32_t> retainedLanOwner = {});
+    SessionConsoleChange prepareConsoleEntry(const RetainedLanMenuChoice *choice);
     void commitConsole(SessionConsoleChange &change);
     // Preflight the terminal screen first. Success publishes the saved candidate
     // and retires the revision; destroy borrowed UI before resetting this session.
@@ -626,7 +641,7 @@ public:
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target, std::string_view name);
     bool targetPasswordBreaker(TaskHandle handle, const PasswordTarget &target);
     // For a preflighted page opened from an authenticated menu.
-    void recordFileServerEntry();
+    void recordFileServerEntry(const RetainedLanMenuChoice *choice = nullptr);
     SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection,
                                               std::optional<std::uint32_t> retainedLanOwner = {});
     SessionFileTarget prepareGatewayFileTarget(FileSelection selection);
@@ -706,7 +721,9 @@ public:
     SessionHostRecords prepareHostRecordCommit(const HostRecordView &view, const ContentSet &content,
                                                ScriptCancellation cancellation = {});
     void commitHostRecords(SessionHostRecords &change, const ContentSet &content);
-    std::optional<RemoteComputerLogs> remoteComputerLogs(const SessionAuthentication *pending = nullptr);
+    std::optional<RemoteComputerLogs> remoteComputerLogs(const SessionAuthentication *pending = nullptr,
+                                                        const RetainedLanMenuChoice *choice = nullptr);
+    bool permitsRetainedLanEntry(const RetainedLanMenuChoice &choice, RemoteOperation operation);
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     std::optional<std::uint64_t> lanConnectionEpoch() const noexcept;
     const LanNode *lanEntryNode() const noexcept;
@@ -867,6 +884,8 @@ private:
     TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
     bool canTargetRetainedLanFileRow(std::uint32_t owner);
     bool canTargetRetainedLanLogRow(std::uint32_t owner);
+    SessionConsoleChange prepareConsole(ConsoleRequest request, ScriptCancellation cancellation,
+        std::optional<std::uint32_t> retainedLanOwner, const RetainedLanMenuChoice *choice);
     void prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                std::optional<std::string_view> address);
     std::unique_ptr<FileTaskTargetCommit> prepareFileCopierTarget(TaskHandle handle,

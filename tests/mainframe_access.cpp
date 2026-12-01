@@ -1366,6 +1366,48 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
             "The retained menu did not finish drawing its registered row and icon");
     require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
                 !game.permitsRemote(RemoteOperation::ListFiles), "The completed animation restored the revoked Files grant");
+
+    constexpr std::array services{
+        "fileserverscreen_maintitle", "logscreen_maintitle", "console_title"};
+    constexpr std::array details{"Accessed fileserver", "", "Accessed console"};
+    for (unsigned row = 0; row < services.size(); ++row) {
+        if (row != 0) {
+            enterHub();
+            authenticate();
+            t.frames(10);
+            hop(18);
+        }
+        const auto beforeEntry = game.state()->findComputer(f.address)->logs->entries();
+        t.click(t.menu(row));
+        t.frames(10);
+        const auto service = t.button(services[row]);
+        const auto &after = game.state()->findComputer(f.address)->logs->entries();
+        require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
+                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles) &&
+                    !game.permitsRemote(RemoteOperation::ReadLogs) && !game.permitsRemote(RemoteOperation::OpenConsole),
+                "A retained menu row moved the LAN connection or restored its old grant");
+        require(after.size() == beforeEntry.size() + (row == 1 ? 0 : 1) &&
+                    std::equal(beforeEntry.begin(), beforeEntry.end(), after.begin()),
+                "A retained service changed the existing log bank or added the wrong number of entries");
+        if (row != 1) {
+            const auto &entry = after.back();
+            require(entry.visible && entry.visible == entry.original && entry.visible->type == 1 &&
+                        entry.visible->source == game.state()->route[game.state()->route.size() - 2] &&
+                        entry.visible->data[0] == details[row],
+                    "A retained service did not add its paired access log");
+        }
+        if (row == 0) {
+            t.click("fileserverscreen_click 3 " + f.address);
+        } else if (row == 1) {
+            t.click("logscreen_close");
+        } else {
+            require(t.button("console_text 20")->caption == "User 'Guest' logged on",
+                    "Console did not report the active Guest name");
+            t.command("exit", 10);
+        }
+        verifyGuestLanMainMenu(t, 18);
+        require(!t.desktop.buttons().contains(service), "Returning from a retained service kept its controls");
+    }
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {

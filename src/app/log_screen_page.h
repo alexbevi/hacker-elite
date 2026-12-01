@@ -12,7 +12,8 @@ class LogScreenPage {
     LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                   MessageBox &messages, GameSession &session, std::uint32_t now,
                   LogScreenSource source = LogScreenSource::Computer,
-                  const SessionAuthentication *pending = nullptr);
+                  const SessionAuthentication *pending = nullptr,
+                  const RetainedLanMenuChoice *choice = nullptr);
     ~LogScreenPage();
     LogScreenPage(const LogScreenPage &) = delete;
     LogScreenPage &operator=(const LogScreenPage &) = delete;

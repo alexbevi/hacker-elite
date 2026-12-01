@@ -1515,8 +1515,17 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
 }
 SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation,
                                                   std::optional<std::uint32_t> retainedLanOwner) {
+    return prepareConsole(std::move(request), std::move(cancellation), retainedLanOwner, nullptr);
+}
+SessionConsoleChange GameSession::prepareConsoleEntry(const RetainedLanMenuChoice *choice) {
+    return prepareConsole({ConsoleAction::Enter}, {}, {}, choice);
+}
+SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptCancellation cancellation,
+                                                 std::optional<std::uint32_t> retainedLanOwner,
+                                                 const RetainedLanMenuChoice *choice) {
     if ((cancellation && cancellation->load()) || !security() ||
-        !(retainedLanOwner ? request.action != ConsoleAction::Enter && retainsLanPage(*retainedLanOwner) &&
+        !(choice ? request.action == ConsoleAction::Enter && permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
+            retainedLanOwner ? request.action != ConsoleAction::Enter && retainsLanPage(*retainedLanOwner) &&
             lanMainServerPage() && !remotePrincipal() : permitsRemote(RemoteOperation::OpenConsole)) ||
         !_authentication->checkActive() || !_security->_console.checkActive() ||
         !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||

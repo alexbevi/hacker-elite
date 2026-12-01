@@ -49,7 +49,7 @@ struct LogScreenPage::State {
     std::optional<LogData> initialLogs;
     std::vector<std::string> route;
     AgentRegistration registration;
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
     std::uint64_t revision, access;
     std::optional<std::uint64_t> lanConnection;
     std::optional<std::uint32_t> lanOwner;
@@ -59,7 +59,8 @@ struct LogScreenPage::State {
     std::optional<std::string> error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, LogScreenSource source, const SessionAuthentication *pending)
+          std::uint32_t time, LogScreenSource source, const SessionAuthentication *pending,
+          const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
@@ -71,6 +72,7 @@ struct LogScreenPage::State {
           now(time) {
         if (!game.usesGameplay(*s.content)) throw std::logic_error("Logs require the active content selection");
         if (source == LogScreenSource::BankStatement) {
+            if (choice) throw std::logic_error("A retained LAN menu cannot open a bank statement");
             auto snapshot = game.remoteBankStatement();
             if (!snapshot) throw std::logic_error("Statement requires an authenticated account");
             address = snapshot->reference.bank; title = std::move(snapshot->company);
@@ -78,7 +80,7 @@ struct LogScreenPage::State {
         } else {
             const auto *owner = lanLogServer ? game.lanLogServerPage() : game.lanMainServerPage();
             if (owner) lanOwner = owner->id;
-            auto snapshot = game.remoteComputerLogs(pending);
+            auto snapshot = game.remoteComputerLogs(pending, choice);
             if (!snapshot) throw std::logic_error("Logs require an authenticated computer bank");
             address = std::move(snapshot->address); title = std::move(snapshot->title);
             const auto kind = connectedRemoteComputerKind(game, *game.state());
@@ -89,8 +91,8 @@ struct LogScreenPage::State {
             initialLogs = std::move(snapshot->logs);
         }
         const auto *active = pending ? &pending->principal() : game.remotePrincipal();
-        if (!active) throw std::logic_error("Logs require a current authenticated principal");
-        principal = *active;
+        if (active) principal = *active;
+        else if (!choice) throw std::logic_error("Logs require a current authenticated principal");
         route = game.state()->route; registration = game.state()->profile.registration;
     }
     ~State() { for (const auto &row : rows) buttons->remove(row); }
@@ -116,12 +118,11 @@ struct LogScreenPage::State {
     }
     bool current() const {
         const auto *identity = session->remotePrincipal();
-        return identity && *identity == principal && session->remoteAccessEpoch() == access && attached();
+        return identity && principal == *identity && session->remoteAccessEpoch() == access && attached();
     }
     bool retainedOnLan() const {
-        return lanOwner && session->remoteAccessEpoch() != access &&
-               lanConnection && session->lanConnectionEpoch() == lanConnection &&
-               session->retainsLanPage(*lanOwner) && !session->remotePrincipal() && attached();
+        return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
+               session->retainsLanPage(*lanOwner) && !session->remoteIdentity() && attached();
     }
     bool interactive() const { return started && !failed && !messages->visible() && (current() || retainedOnLan()); }
     void failure(const std::exception &why) { if (!failed) error = why.what(); failed = true; }
@@ -308,8 +309,8 @@ struct LogScreenPage::State {
 };
 LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                            MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source,
-                           const SessionAuthentication *pending)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source,pending)) {
+                           const SessionAuthentication *pending, const RetainedLanMenuChoice *choice)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,source,pending,choice)) {
     auto &s=*_state; s.self=_state;
     ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
     const auto &snapshot=*session.state();
