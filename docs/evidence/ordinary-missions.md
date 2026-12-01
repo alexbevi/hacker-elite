@@ -3716,6 +3716,16 @@ truncates the extended normal `(30, 10)` draw to a game-second offset and
 schedules the named attempt. It clears pursuit, disconnects and resets the
 player connection. This path skips ordinary advance and assignment effects.
 
+The Linux x86 disassembly at revision `1792877132011:0c9fe5fc:3` confirms
+the timer's binary32 store at `0x081194af` before truncation at
+`0x081194ca`. The catch path truncates directly at `0x0811974f`.
+With portable seed 1294143, an independent rational calculation with
+binary32 running-sum stores gives approximately 10.999999969 for the
+timer and 31.999999938 for the catch offset. Their native conversions
+produce 11,000 milliseconds and 31 game seconds. The pursuit check pins
+both values, the shared state after twelve draws, and the timer boundary
+at one millisecond before and exactly at equality.
+
 Read-only reinspection at revision `1792877132011:57ded7a6:8` confirms the
 three phases of `Player::Update` `0x08165760`. `SecurityMonitor::Update`
 `0x0811ec50` can call `Connection::BeginTrace` before `LanMonitor::Update`.

@@ -1891,6 +1891,24 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(first.state.delay == 8000 && first.random == 0x45a3c485 && date.date == 126 &&
                 date.random == 0x45a3c485, "LAN native timer truncation or RNG width differs");
 
+        constexpr std::uint32_t roundingSeed = 1294143;
+        const auto rounded = advanceLanPursuit(*f.shared->content, {}, 42, 15, true, path, roundingSeed);
+        const auto investigation = lanInvestigationDate(*f.shared->content, 100, roundingSeed);
+        require(rounded.state.delay == 11000 && rounded.random == 0x1e12c537,
+                "The LAN timer must round to binary32 before truncating");
+        require(investigation.date == 131 && investigation.random == 0x1e12c537,
+                "The LAN investigation must truncate the extended result");
+        const auto beforeDeadline = advanceLanPursuit(*f.shared->content, rounded.state, 11041,
+                                                      15, true, path, rounded.random);
+        require(beforeDeadline.state == rounded.state && beforeDeadline.random == rounded.random &&
+                    !beforeDeadline.beginTrace,
+                "The LAN timer advanced one millisecond before its rounded deadline");
+        const auto atDeadline = advanceLanPursuit(*f.shared->content, rounded.state, 11042,
+                                                  15, true, path, rounded.random);
+        require(atDeadline.state.phase == LanPursuitPhase::Following && atDeadline.state.administrator == path.front() &&
+                    atDeadline.beginTrace,
+                "The LAN timer did not start pursuit at exact equality");
+
         const std::array<std::uint32_t, 6> radioPath{3, 7, 14, 7, 14, 15};
         const LanPursuit atReceiver{LanPursuitPhase::Following, 14, 42, 8000};
         const auto next = advanceLanPursuit(*f.shared->content, atReceiver, 8042, 15, true, radioPath, 42);
