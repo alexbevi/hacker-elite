@@ -380,7 +380,7 @@ and [financial missions](evidence/financial-missions.md).
   The [reopened mission board comparison](evidence/session-start-date.md#seed-7-mission-board-and-npc-assignment-after-reopening)
   matches all 32 ordered offers and the pending NPC assignment.
   The [standalone opening check](evidence/session-start-date.md#standalone-inquiry-on-the-first-menu-sweep)
-  reaches the inquiry before registration on portable seed 31 and reopens
+  reaches the inquiry before registration on portable seed 203 and reopens
   its first save with both roles and the follow-up deadline.
   On the same six draw streams, the [Social Security replay](evidence/session-start-date.md#social-security-record-order-across-builds)
   accounts for the changed record fields and checks that both mission filters
@@ -454,7 +454,9 @@ and [financial missions](evidence/financial-missions.md).
   counts dispatches and handoffs across the full warm-up. The
   [matched uptake replay](evidence/session-start-date.md#matching-the-retail-npc-uptake-decisions)
   matches all 31 retail Agent and offer decisions with their captured pools,
-  boards, variance draws and deadlines. The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
+  boards, variance draws and deadlines. The bundled rule uses the native Linux
+  conversion for [investigator slots and attempt delays](evidence/access-log-tracing.md#checked-uptake-and-assignment-order).
+  The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
   The [grant and queue replay](evidence/session-start-date.md#matching-retail-npc-grants-and-queue-carryover)
   runs all 31 dispatches and 26 attempts on one session state with

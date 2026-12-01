@@ -23,6 +23,10 @@ namespace {
 using namespace HackerElite;
 namespace fs=std::filesystem;
 void require(bool value,const char *why) {if(!value)throw std::runtime_error(why);}
+std::uint32_t priorityDelay(SessionRandom &random) {
+    const auto sample = static_cast<std::uint32_t>(random.draw(0, INT32_MAX));
+    return (1 + (sample >> 30)) * 3600;
+}
 struct Options {
     std::int32_t payment=101,status=0,action=9;
     bool factory=false,empty=false,oldHead=false,custom=false,journey=false,noAccounts=false,generated=false;
@@ -135,7 +139,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         else if(options.status==1&&!options.noAccounts)advance=options.payment/2;
         else if(options.status==2&&!options.noAccounts)advance=options.payment;
     }
-    const auto attemptDate=options.empty?0u:options.custom?f.notified+17:f.notified+std::uint32_t(random.draw(1,2))*3600;
+    const auto attemptDate=options.empty?0u:options.custom?f.notified+17:f.notified+priorityDelay(random);
     const auto expectedSeed=random.state();
     auto pending=f.game.prepareWorldUpdate();const auto expected=pending.state();
     require(pending.dispatchesWorld()&&hash(state,content)==original,"Uptake preparation changed the accepted world");
@@ -250,7 +254,7 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
             SessionRandom expected(beforeDispatch.randomSeed);
             for (unsigned dispatch = 0; dispatch < dispatches; ++dispatch) {
                 expected.draw(0, 0);
-                if (!attemptDate) attemptDate = due + std::uint32_t(expected.draw(1, 2)) * 3600;
+                if (!attemptDate) attemptDate = due + priorityDelay(expected);
             }
             auto change = f.game.prepareWorldUpdate();
             require(change.state().randomSeed == expected.state(), "Paired NPC dispatch consumed the wrong draws");

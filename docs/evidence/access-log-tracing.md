@@ -915,8 +915,18 @@ BankAccount::ChangeBalance (`0x08107ff0`) for a real account. The bank adds with
 32-bit arithmetic and appends a type-1, suspicion-zero log at the current game
 date with source unknown, raw owner and the supplied description in data1. Its
 Player-only overdraft/fine branch does not run for NPC advances. Native NPC
-advances draw no RNG; a selected custom assignment can, so dispatch must resume
+advances draw no RNG. A selected custom assignment can draw, so dispatch resumes
 its RNG after that child and before the delay draw.
+
+In Linux revision `1792877132011:0c9fe5fc:3`, GetRandomAgent
+(`0x08156aa0`) calls RandomNumber (`0x08143e80`) with the eligible
+array's size. GiveMissionToNPC (`0x0816bcf0`) passes bounds 2 and 4 for
+the priority and aged attempt delays. The x87 routine returns the
+truncated product of the raw draw, the positive bound and 2⁻³¹.
+The default provider applies that conversion to one sample from the
+portable session stream per call. The dispatch vectors check the index,
+deadline and final RNG state. The uptake journey checks named attempts
+and successors across reload.
 
 GiveLink (`0x08100cf0`) prepends only a newly owned link, but always reveals its
 shared location. GiveCode (`0x08101540`) leaves exact duplicates unchanged and

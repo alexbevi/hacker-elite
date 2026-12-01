@@ -6804,7 +6804,7 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
     const SessionStorage storage(home);
     constexpr std::uint32_t menuStart = 100;
-    auto opening = prepareUnregisteredOpening(storage, content, defcon, SessionRandom(31), reader, menuStart);
+    auto opening = prepareUnregisteredOpening(storage, content, defcon, SessionRandom(203), reader, menuStart);
     const auto cutover = opening.state()->date;
     const auto inquiry = campaignEvent(*opening.state(), {1, 2});
     require(inquiry.date <= cutover && opening.state()->unregisteredOpening() && opening.state()->plotAgents.empty(),

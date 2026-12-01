@@ -15,6 +15,9 @@ local function normal(mean, variation)
     if compare(value, high) > 0 then value = high end
     return value
 end
+local function bounded_index(count)
+    return (host.random(0, 0x7fffffff) * count) >> 31
+end
 local function choose_agent()
     local count, root = host.person_count(), nil
     if count == 0 then error("Investigator selection requires captured people") end
@@ -46,7 +49,7 @@ local function choose_agent()
     end
     visit(root)
     if #eligible == 0 then return -1 end
-    return eligible[host.random(1, #eligible)]
+    return eligible[bounded_index(#eligible) + 1]
 end
 local function choose_mission(now, notified, investigator, rating)
     local eligible = {}
@@ -56,7 +59,7 @@ local function choose_mission(now, notified, investigator, rating)
             (kind ~= 6 or host.offer_hacker(i) ~= investigator) then
             if host.offer_priority(i) then
                 host.assign(i)
-                host.attempt(notified + host.random(1, 2) * 3600)
+                host.attempt(notified + (bounded_index(2) + 1) * 3600)
                 return nil
             end
             if host.offer_date(i) + 7 * 86400 < now then
@@ -72,7 +75,7 @@ local function choose_mission(now, notified, investigator, rating)
     if #eligible > 0 then
         local at = math.max(0, truncate(normal(#eligible >> 2, #eligible >> 1)))
         host.assign(eligible[at + 1].index)
-        host.attempt(notified + host.random(1, 4) * 3600)
+        host.attempt(notified + (bounded_index(4) + 1) * 3600)
     end
     return nil
 end

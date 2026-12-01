@@ -1024,10 +1024,11 @@ rating fails. Untargetable actors need no rating query. Status is
 optional signed int32; reading an unknown status fails rather than inventing zero.
 The default sorts immutable indices by raw-name comparison, then reconstructs
 the native creation-order tree using those numeric ranks. This retains native
-preorder without exhausting host-call limits at 513 actors. It retains targetable people with
-rating greater than zero and status zero, and draws one uniform index, including
-a singleton draw. It does not require an Agent subclass or handle. Unknown status
-on an otherwise eligible person fails explicitly. No eligible person returns -1,
+preorder without exhausting host-call limits at 513 actors. It retains targetable
+people with rating greater than zero and status zero. It selects an index by
+scaling one 31-bit sample to the eligible count, including a singleton draw.
+An eligible person can have any subclass and the handle is optional. Unknown
+status on an otherwise eligible person fails explicitly. No eligible person returns -1,
 which requests agent generation; it is not successful dispatch. An empty native
 cohort is unsupported. Custom providers may select another captured index or -1.
 
@@ -1064,10 +1065,12 @@ plus one or two hours. Otherwise
 jobs whose date plus seven days is strictly before now are sorted by increasing
 difficulty, retaining ties. Selection truncates native normal(N>>2,N>>1) toward
 zero and clamps negative indices to zero. It assigns the selected mission, then
-draws a one-to-four-hour delay
-from notification_date. Even N=1 consumes the twelve normal draws. Overdue attempt
-dates are retained rather than changed to frame time. The native cadence returns
-the initial date or prior notification date plus 480 minutes.
+draws a one-to-four-hour delay from notification_date. Both delay branches
+scale one 31-bit sample to the hour count after assignment. The conversion
+divides the product of sample and bound by 2³¹, truncating toward zero. Even N=1
+consumes the twelve normal draws. Overdue attempts keep their generated dates.
+The native cadence returns the initial date or prior notification date plus
+480 minutes.
 
 Each export uses a fresh ContentSet activation; no Lua locals survive between
 calls. Module-load, wrong-context, duplicate assignment, invalid result/date,

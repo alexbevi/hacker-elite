@@ -5290,9 +5290,9 @@ does not check rendered mission text or credentials.
 
 ###### Standalone inquiry on the first menu sweep
 
-With the synthetic startup resources and portable seed 31, the bundled
+With the synthetic startup resources and portable seed 203, the bundled
 opening schedules the inquiry for 25 March at 02:00 and finishes warm-up
-at 04:45:01. At the first menu update, the world clock reaches 04:45:02
+at 02:09:01. At the first menu update, the world clock reaches 02:09:02
 and the inquiry runs while the Player is still unregistered. The test uses
 the default providers and the original generated deadlines and draws.
 

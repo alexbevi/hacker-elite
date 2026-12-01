@@ -51,17 +51,20 @@ def preorder(people):
 def expected(case, coverage):
     seed = case["seed"]
 
-    def draw(low, high):
+    def raw_draw():
         nonlocal seed
         seed ^= seed >> 13
         seed ^= (seed << 21) & 0xffffffff
         seed ^= seed >> 11
-        return low + ((seed * 0xdeadbf03) & 0xffffffff) % (high - low + 1)
+        return (seed * 0xdeadbf03) & 0x7fffffff
+
+    def native_index(bound):
+        return int(F(raw_draw() * bound, 2**31))
 
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
-            last = total + F(draw(0, 0x7fffffff), 2**31)
+            last = total + F(raw_draw(), 2**31)
             total = binary32(last)
         return max(mean - variation, min(mean + variation, mean + F(variation, 3) * (last - 6)))
 
@@ -75,7 +78,7 @@ def expected(case, coverage):
                 return {"error": "agent"}
             if value["status"] == 0:
                 eligible.append(i)
-    chosen = eligible[draw(0, len(eligible) - 1)] if eligible else -1
+    chosen = eligible[native_index(len(eligible))] if eligible else -1
     result = {"person": chosen, "selected_seed": seed, "mission": 0, "attempt": 0, "seed": seed}
     if chosen == -1:
         coverage.add("needs-agent")
@@ -88,7 +91,7 @@ def expected(case, coverage):
             continue
         if value["priority"]:
             coverage.add("priority")
-            mission, hours = value, draw(1, 2)
+            mission, hours = value, native_index(2) + 1
             break
         if value["date"] + 604800 < case["now"]:
             older.append(value)
@@ -99,7 +102,7 @@ def expected(case, coverage):
             return result
         raw = int(normal(len(older) // 4, len(older) // 2))
         coverage.add("negative-index" if raw < 0 else "positive-index" if raw > 0 else "zero-index")
-        mission, hours = older[max(0, raw)], draw(1, 4)
+        mission, hours = older[max(0, raw)], native_index(4) + 1
     date = case["notified"] + hours * 3600
     if date > 0xffffffff:
         return {"error": "mission"}
@@ -116,6 +119,10 @@ def vectors():
     people = [person("Middle", 9), person("Zulu", 14), person("Alpha", 7), person("Bravo", 0),
               person("Hidden", 20, False, None), person("Inactive", 14, status=1), person("Negative", 9, status=-1)]
     add(people, [])
+    # Samples one below the first native slot boundary, at draws 1, 2 and 14.
+    add([person("Actor"), person("Other")], [], seeds=[0xe8925665])
+    add([person("Actor")], [offer(1, priority=True)], seeds=[0x192f8ef1])
+    add([person("Actor")], [offer(1)], seeds=[0x6a2e5d6f])
     for size in [1, 2, 3, 4, 5, 8, 15, 31, 64, 127, 256]:
         add(people, [offer(i + 1, difficulty=(size - i) % 13, minimum=i % 17) for i in range(size)])
     for boundary in [-1, 0, 1]:

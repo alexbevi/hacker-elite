@@ -567,7 +567,9 @@ and [test-selection policy](TESTING.md).
   disconnects now publish the native ordered lost-login list, with default/custom
   reset, reveal, rendered-pixel and rollback checks. Checked uptake now
   composes selected investigator creation, advances/grants, named attempts and
-  recurring timing. [Paired dispatches](evidence/session-start-date.md#paired-npc-handoffs-across-reload)
+  recurring timing. Investigator selection and attempt delays scale the
+  saved stream's 31-bit samples with the native Linux conversion.
+  [Paired dispatches](evidence/session-start-date.md#paired-npc-handoffs-across-reload)
   retain independent deadlines and consume an eligible offer once across reload.
   New uptake skips people with nonpositive ranks. Named
   attempts can run after their investigator's status changes. NPC ALL-file
