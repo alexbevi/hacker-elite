@@ -3526,6 +3526,31 @@ CPU clock while disconnecting from the router and dialling its modem.
 Scan retires on the first resumed tick. The task list shifts and Probe
 proceeds to link discovery on the next tick.
 
+##### Probe across a dial to another destination
+
+Linux `LanProbe::Tick` at `0x080c9910` and macOS at `0x1000824b0`
+read the target system and incident wires on the captured computer.
+In the link stage they update the progress strip before checking access
+through `0x08119ad0` or `0x1000e9020`. That predicate resolves the target
+slot on the currently monitored LAN and rejects it when the monitor is
+inactive. Ghidra revisions `1792877132011:0c9fe5fc:4` and
+`1792887617858:aebc3458:3`.
+
+Two windowed macOS 1.6.9 runs staged visibility and one threshold on
+generated LANs in a private profile. Probe reached 69 system units before
+disconnect and redial. One more unit identified the captured system and
+started link work. On the second LAN, the matching slot was visible but
+unidentified at 50 link units. The original wire and its far node stayed
+hidden. Identifying the matching slot on the second LAN admitted access.
+At 51 units, the original wire became fully discovered and its far node
+became visible. The second LAN's wire held its staged visibility.
+With a public-server redial, the captured system still became identified.
+The link stage reached 100 and kept the original wire and far node hidden.
+
+Standalone still retires Probe on a dial to a different computer. The
+selected rule needs the live monitor's admission while its discovery
+operations continue to address the captured topology.
+
 ##### Probe across a subnet reset
 
 Linux `LanInterface::CancelClick` (`0x08076400`) calls
