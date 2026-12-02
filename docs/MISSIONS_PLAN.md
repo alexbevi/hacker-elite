@@ -129,8 +129,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies that Probe resumes on the same physical LAN through its modem
   while Scan retires on the address change.
   [Probe after a different dial](evidence/ordinary-missions.md#probe-across-a-dial-to-another-destination)
-  establishes the remaining target and link behavior. Keep work on the
-  captured topology and use the live monitor for link admission.
+  verifies work on the captured topology, link admission on the live LAN
+  and completion with no link discoveries on a public connection.
   The [Force redial check](evidence/ordinary-missions.md#force-across-a-dial-to-another-lan)
   verifies that a work tick after dialling a different LAN opens the
   captured lock and wakes pursuit on the connected LAN.

@@ -63,7 +63,7 @@
     "proxy-disable-v1",
     "firewall-disable-v1",
     "lan-scan-v1",
-    "lan-probe-v1",
+    "lan-probe-v2",
     "lan-spoof-v1",
     "lan-force-v1",
     "lan-pursuit-v1",

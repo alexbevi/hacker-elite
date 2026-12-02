@@ -99,6 +99,9 @@ and [test-selection policy](TESTING.md).
   the monitor has no active path.
   [Spoof](content/tasks.md#lan-spoof) completes on its captured node after
   a redial. The connected LAN checks the resulting ID against its own subnets.
+  Probe also keeps its captured topology after a redial. The active monitor
+  supplies link admission, and a public connection finishes with the
+  captured wires undiscovered.
   Authored link anchors persist and draw at the discovered endpoints after reopening.
   [Captured LAN main servers](content/authentication.md#captured-lan-main-server)
   use a staged path, password/voice checks and scoped Files, Logs and Console.

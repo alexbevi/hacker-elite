@@ -41,10 +41,12 @@ public:
         }
         auto advanceArguments = std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number};
         if (_probe) {
+            _probeUsesMonitor = selected.requirements.contains("lan-probe-v2");
             advanceArguments.insert(advanceArguments.begin(), ScriptKind::String);
             advanceArguments.insert(advanceArguments.end(), 2, ScriptKind::Integer);
         }
-        require(selected.requirements.contains(_force ? "lan-force-v1" : _probe ? "lan-probe-v1" : "lan-scan-v1") &&
+        require((_probeUsesMonitor || selected.requirements.contains(_force ? "lan-force-v1" :
+                    _probe ? "lan-probe-v1" : "lan-scan-v1")) &&
                 matches("advance", std::move(advanceArguments), ScriptKind::Integer));
         if (_force) require(matches("succeeds", {ScriptKind::Number}, ScriptKind::Boolean));
     }
@@ -118,18 +120,16 @@ private:
         const auto *node = _session.currentLanNode();
         return node ? std::optional(node->id) : std::nullopt;
     }
-    bool probeCanReach(const LanTopology &lan, std::optional<std::uint32_t> current) const {
-        const auto *node = lan.find(_node);
-        require(node);
-        if ((node->visibility < 2 && _node != _session.lanEntryNode()->id) ||
-            lan.isLocked(*node) || !_session.lanSubnetAllowed(*node)) return false;
-        return current == _node || std::ranges::any_of(lan.links, [this](const LanLink &link) {
+    bool probeCanReach(const LanTopology *monitor, std::optional<std::uint32_t> current) const {
+        const auto *node = monitor ? monitor->find(_node) : nullptr;
+        if (!node || node->visibility < 2 || monitor->isLocked(*node) || !_session.lanSubnetAllowed(*node)) return false;
+        return current == _node || std::ranges::any_of(monitor->links, [this](const LanLink &link) {
             return (link.from == _node && (link.visibility & 1)) ||
                    (link.to == _node && (link.visibility & 2));
         });
     }
-    bool probeLinksAvailable(const LanTopology &lan, std::optional<std::uint32_t> current) const {
-        return !probeCanReach(lan, current) || std::ranges::all_of(lan.links, [this](const LanLink &link) {
+    bool probeLinksAvailable(const LanTopology &captured, bool accessible) const {
+        return !accessible || std::ranges::all_of(captured.links, [this](const LanLink &link) {
             return !incident(link, _node) || link.visibility == 3 || link.probe.has_value();
         });
     }
@@ -153,13 +153,12 @@ private:
         return static_cast<std::int32_t>(value);
     }
     unsigned advance(LanTopology &candidate, LanDiscoveryState &next, std::int32_t units,
-                     std::optional<std::uint32_t> currentNode) const {
-        const auto entry = _probe ? std::optional{_session.lanEntryNode()->id} : std::nullopt;
+                     std::optional<std::uint32_t> currentNode, bool accessible) const {
+        const auto entry = _probe && !_probeUsesMonitor ? std::optional{_session.lanEntryNode()->id} : std::nullopt;
         const auto &nodes = candidate.nodes;
         auto result = std::vector<std::optional<std::uint32_t>>(nodes.size());
         auto linkResult = std::vector<std::optional<std::uint32_t>>(_probe ? candidate.links.size() : 0);
         const bool probingLinks = next.phase == LanDiscoveryPhase::ScanningLinks;
-        const bool mayDiscoverLinks = probingLinks && probeCanReach(candidate, currentNode);
         bool running = false;
         unsigned cues = 0;
         const auto index = [&](const ScriptValue &value, std::size_t limit) {
@@ -216,7 +215,12 @@ private:
         if (_probe) {
             args.insert(args.begin(), std::string(probeStage(next.phase)));
             args.emplace_back(ordinal(_node));
-            args.emplace_back(currentNode ? ordinal(*currentNode) : -1);
+            args.emplace_back(currentNode && candidate.find(*currentNode) ? ordinal(*currentNode) : -1);
+            if (_probeUsesMonitor)
+                hosts.push_back({"target_accessible", {}, ScriptKind::Boolean, [&](std::span<const ScriptValue>) -> ScriptValue {
+                    require(running && probingLinks);
+                    return accessible;
+                }});
             hosts.push_back({"link_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
                 require(running && probingLinks);
                 return std::int64_t(candidate.links.size());
@@ -241,7 +245,7 @@ private:
                 const auto &link = candidate.links[i];
                 const auto value = std::get<std::int64_t>(fields[1]);
                 const auto end = link.from == _node ? 1 : 2;
-                require(mayDiscoverLinks && incident(link, _node) && link.probe && link.visibility < 3 && !linkResult[i] &&
+                require(accessible && incident(link, _node) && link.probe && link.visibility < 3 && !linkResult[i] &&
                         (value == 3 || value == std::max<std::int64_t>(end, link.visibility)));
                 linkResult[i] = static_cast<std::uint32_t>(value);
                 ++cues;
@@ -310,14 +314,14 @@ private:
         const auto &world = *_session._state;
         const auto access = _session.lanConnectionEpoch();
         const auto connection = _session.remoteAccessEpoch();
-        const auto *spoofLan = _spoof && !_targetComputer.empty() ? topologyAt(_targetComputer) : nullptr;
-        const auto *spoofNode = spoofLan ? spoofLan->find(_node) : nullptr;
+        auto *captured = (_probe || _spoof) && !_targetComputer.empty() ? topologyAt(_targetComputer) : nullptr;
+        const auto *capturedNode = captured ? captured->find(_node) : nullptr;
         // Startup publishes the caption before a targeted tool checks its connection.
         const bool leftTarget = scan
             ? working() && _state.completed > 0 && (!world.connected || world.route.back() != _scanEndpoint)
             : !pending && (working() || (_spoof && !_targetComputer.empty())) &&
-                (!world.connected || (_spoof && !spoofNode) ||
-                 (_probe && (!access || world.computerAddressAt(world.route.back()) != _targetComputer)));
+                (!world.connected || ((_probe || _spoof) && !capturedNode) ||
+                 (_probe && !_probeUsesMonitor && (!access || world.computerAddressAt(world.route.back()) != _targetComputer)));
         if (!start && leftTarget) {
             require(_session._tasks->remove(_handle, TaskRetirement::ConnectionChanged));
             return;
@@ -333,9 +337,11 @@ private:
             force(view, _state, units, connection);
             return;
         }
-        auto *target = scan && !start ? topologyAt(_scanEndpoint) : topology();
+        auto *target = _probe ? captured : scan && !start ? topologyAt(_scanEndpoint) : topology();
         std::string scanEndpoint;
         const auto currentNode = _probe ? currentLanNodeId() : std::nullopt;
+        const auto *monitor = _probe ? topology() : nullptr;
+        const bool accessible = _probe && probeCanReach(monitor, currentNode);
         const auto spoof = _session._lanSpoof;
         auto next = _state;
         bool scanCompleting = _scanCompleting;
@@ -352,8 +358,8 @@ private:
         } else if (pending) {
             next.phase = LanDiscoveryPhase::Scanning;
         } else if (_spoof) {
-            require(spoofNode && spoofNode->scan);
-            spoofDifficulty = spoofNode->scan->difficulty;
+            require(capturedNode && capturedNode->scan);
+            spoofDifficulty = capturedNode->scan->difficulty;
             next.completed += std::min(units, next.required - next.completed);
             if (next.completed == next.required) {
                 const auto rule = _content.activate(_behavior, {}, _cancel);
@@ -371,14 +377,14 @@ private:
         } else {
             require(target && (_probe ? target->find(_node) != nullptr : canScan(*target)));
             before = *target;
-            if (next.phase == LanDiscoveryPhase::ScanningLinks && !probeLinksAvailable(*before, currentNode)) {
+            if (next.phase == LanDiscoveryPhase::ScanningLinks && !probeLinksAvailable(*before, accessible)) {
                 next = {LanDiscoveryPhase::Unavailable, 0, 0};
             } else {
                 after = *before;
-                cues = advance(*after, next, units, currentNode);
-                if (_probe && next.phase == LanDiscoveryPhase::Scanning &&
-                    (_node == _session.lanEntryNode()->id || after->find(_node)->visibility == 2)) {
-                    if (probeLinksAvailable(*after, currentNode)) {
+                cues = advance(*after, next, units, currentNode, accessible);
+                if (_probe && next.phase == LanDiscoveryPhase::Scanning && after->find(_node)->visibility == 2) {
+                    const auto *updatedMonitor = monitor == target ? &*after : monitor;
+                    if (probeLinksAvailable(*after, probeCanReach(updatedMonitor, currentNode))) {
                         finalSystemWork = next;
                         next = {LanDiscoveryPhase::ScanningLinks, required(LanDiscoveryPhase::ScanningLinks), 0};
                     } else {
@@ -392,16 +398,17 @@ private:
         const auto presentation = view->prepare(next, cues ? LanDiscoveryCue::Discovery : LanDiscoveryCue::None,
                                                  {}, finalSystemWork);
         require(presentation && current() && view->active() && _view.lock() == view &&
-                (_spoof ? _session.remoteAccessEpoch() == connection : _session.lanConnectionEpoch() == access));
+                (_spoof || _probeUsesMonitor ? _session.remoteAccessEpoch() == connection : _session.lanConnectionEpoch() == access));
         if (spoofDifficulty) {
             const auto *capturedLan = topologyAt(_targetComputer);
             const auto *node = capturedLan ? capturedLan->find(_node) : nullptr;
             require(node && node->scan && node->scan->difficulty == *spoofDifficulty);
         }
         if (before) {
-            target = scan ? topologyAt(_scanEndpoint) : topology();
+            target = topologyAt(scan ? _scanEndpoint : _targetComputer);
             require(target && *target == *before &&
-                    (!_probe || (currentLanNodeId() == currentNode && _session._lanSpoof == spoof)));
+                    (!_probe || (currentLanNodeId() == currentNode && _session._lanSpoof == spoof &&
+                                 probeCanReach(topology(), currentNode) == accessible)));
         }
         if (after) {
             for (std::size_t i = 0; i < target->nodes.size(); ++i)
@@ -427,6 +434,7 @@ private:
     std::string_view _behavior;
     std::uint32_t _node = 0;
     bool _probe, _spoof, _force;
+    bool _probeUsesMonitor = false;
     TaskHandle _handle;
     LanDiscoveryState _state;
     bool _scanCompleting = false;

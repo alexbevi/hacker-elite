@@ -322,7 +322,35 @@ if __name__ == '__main__':
                 ('tasks.lan-spoof', 'lan-spoof-v1',
                  'return {required=function() return 113 end, succeeds=function() return false end}'),
             ])
-            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial'):
+            replacement(root, base, 'lan-probe-redial-legacy', [('tasks.lan-probe', 'lan-probe-v1', """
+                return {
+                    required=function(stage) return stage == "system" and 70 or 100 end,
+                    advance=function(_, required, completed, units)
+                        return math.min(completed + units, required)
+                    end
+                }
+            """)])
+            replacement(root, base, 'lan-probe-redial-custom', [('tasks.lan-probe', 'lan-probe-v2', """
+                local function advance(stage, required, completed, units, _, target)
+                    local work = math.min(completed + units, required)
+                    if stage == "system" then
+                        if work == required then host.reveal(target, 2) end
+                    elseif host.target_accessible() and work == required then
+                        for index = 0, host.link_count() - 1 do
+                            local from = host.link_value(index, "from")
+                            local to = host.link_value(index, "to")
+                            if from == target and host.link_value(index, "visibility") == 0 then
+                                host.reveal_link(index, 3)
+                                if host.node_value(to, "visibility") == 0 then host.reveal(to, 1) end
+                            end
+                        end
+                    end
+                    return work
+                end
+                return {required=function(stage) return stage == "system" and 70 or 80 end, advance=advance}
+            """)])
+            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
+                         'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom'):
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

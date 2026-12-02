@@ -301,6 +301,8 @@ maps choice 6, its dial-up location and the bridge reset to the modem password.
 maps CPU work and captured thresholds to node visibility.
 [LAN Probe discovery](docs/evidence/ordinary-missions.md#lan-probe-discovery)
 maps node targeting and incident-link work to saved endpoint visibility.
+[Probe after a redial](docs/evidence/ordinary-missions.md#probe-across-a-dial-to-another-destination)
+maps the active monitor's access result to discovery on the captured LAN.
 [LAN Spoof and subnet access](docs/evidence/ordinary-missions.md#lan-spoof-and-subnet-access)
 maps choice 5, transient impersonation and subnet checks for traversal and probing.
 [Spoof across redials](docs/evidence/ordinary-missions.md#spoof-across-redials)

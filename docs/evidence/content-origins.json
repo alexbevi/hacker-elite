@@ -20,7 +20,7 @@
       "catalogs": {
         "lan-probe.ui.*": {"source": "Authored probe targeting and progress captions."}
       },
-      "mapping": "Selected tasks.lan-probe stages node and link visibility. Shared LAN discovery publishes against the active connection. Save body 67 preserves captured probe parameters."
+      "mapping": "Selected tasks.lan-probe stages node and link visibility on the captured topology. The current LAN monitor supplies link admission. Save body 67 preserves captured probe parameters."
     },
     "lan-scan": {
       "evidence": "docs/evidence/ordinary-missions.md#lan-scan-discovery",

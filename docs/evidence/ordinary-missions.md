@@ -3520,8 +3520,7 @@ These Linux reads used revision `1792877132011:0c9fe5fc:3`. The distinction
 from Scan follows from static control flow.
 
 Standalone Probe keeps the target when the next dispatch sees the same
-physical LAN. A different LAN still retires Probe before it can combine the
-saved target with the current LAN's guards. `lan-generated-entry-contract` holds the
+physical LAN. `lan-generated-entry-contract` holds the
 CPU clock while disconnecting from the router and dialling its modem.
 Scan retires on the first resumed tick. The task list shifts and Probe
 proceeds to link discovery on the next tick.
@@ -3547,9 +3546,11 @@ became visible. The second LAN's wire held its staged visibility.
 With a public-server redial, the captured system still became identified.
 The link stage reached 100 and kept the original wire and far node hidden.
 
-Standalone still retires Probe on a dial to a different computer. The
-selected rule needs the live monitor's admission while its discovery
-operations continue to address the captured topology.
+The bundled `tasks.lan-probe` selects live admission through the v2
+host and continues discovery on the captured topology. `lan-subnet-contract`
+holds the CPU clock across each dial and verifies both outcomes through
+the Desktop. Its v2 replacement delays link publication to its chosen
+work limit. A v1 replacement retains the same-LAN scope.
 
 ##### Probe across a subnet reset
 

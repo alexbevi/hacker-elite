@@ -238,6 +238,15 @@ struct Fixture {
                 require(state.gateway.files.insert({"LAN_Spoof", 2, 3, 0, 0, 1, 6}).has_value(),
                         "Cannot install LAN Spoof v1");
             }
+            if (mode.starts_with("lan-probe-redial")) {
+                auto &lan = *target.lanTopology;
+                lan.find(7)->visibility = 1;
+                lan.find(15)->visibility = 0;
+                lan.links.back() = {7, 15, 0, LanDiscoveryParameters{512, 1}};
+                state.gateway.cpus = {100};
+                require(state.gateway.files.insert({"LAN_Probe", 2, 3, 0, 0, 1, 6}).has_value(),
+                        "Cannot install LAN Probe v1");
+            }
             if (mode == "lan-terminal") {
                 auto &lan = *target.lanTopology;
                 lan.nodes.push_back({24, LanNodeKind::Terminal, 80, 100, 2, {},
@@ -398,12 +407,13 @@ struct Fixture {
                          FileData{"Uplink_Agent_Data 8.dat", 1, 5, 7, 0, 1, 0}})
                     require(state.gateway.files.insert(file).has_value(), "Cannot install agent directory fixture");
             }
-            if (mode == "lan-force-redial" || mode.starts_with("lan-spoof-")) {
+            if (mode == "lan-force-redial" || mode.starts_with("lan-spoof-") || mode.starts_with("lan-probe-redial")) {
                 auto second = *state.findComputer(address);
                 auto host = *state.findHost(address);
                 second.address = host.address = secondTestLan;
                 second.name = "Annex LAN";
                 if (mode.starts_with("lan-spoof-")) second.lanTopology->find(7)->scan->difficulty = 8;
+                if (mode.starts_with("lan-probe-redial")) second.lanTopology->links.back().visibility = 1;
                 state.companyWorld->computers.push_back(std::move(second));
                 state.hosts.push_back(std::move(host));
             }
@@ -4679,6 +4689,70 @@ void generatedModemJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     game.save(*f.shared->sessions, *f.shared->content);
 }
 
+void lanProbeRedialJourney(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    const auto lan = [&](std::string_view address) -> LanTopology & {
+        auto &computers = game.state()->companyWorld->computers;
+        return *std::ranges::find(computers, address, &SessionComputer::address)->lanTopology;
+    };
+    const bool publicServer = f.name == "lan-probe-redial-public";
+    const bool legacy = f.name == "lan-probe-redial-legacy";
+    const bool custom = f.name == "lan-probe-redial-custom";
+    std::optional<std::uint32_t> heldCpuTime;
+    Tour t(f, renderer, [&] { return heldCpuTime.value_or(f.now); });
+    t.dial("messagescreen_maintitle");
+    t.click("hud_lanview");
+    const auto tool = t.launch("LAN_Probe", 6);
+    const auto work = [&] { return game.lanDiscovery(tool); };
+    t.click("lansystem 7");
+    game.state()->speed = 1;
+    t.frames(7);
+    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60 &&
+            lan(f.address).find(7)->visibility == 1, "Probe did not reach partial identification on its target LAN");
+
+    heldCpuTime = f.now;
+    t.click("worldmap_connect");
+    t.frames(10);
+    require(!game.state()->connected, "Could not disconnect before the next dial");
+    t.dial("messagescreen_maintitle", publicServer ? Test::companyPublic : secondTestLan);
+    require(work() && work()->phase == LanDiscoveryPhase::Scanning && work()->completed == 60,
+            "The redial did not hold Probe between work ticks");
+    heldCpuTime.reset();
+    game.state()->speed = 1;
+    t.frame();
+    if (legacy) {
+        require(!work() && lan(f.address).find(7)->visibility == 1,
+                "A v1 Probe provider did not keep its same-LAN scope");
+        return;
+    }
+    require(work() && work()->phase == LanDiscoveryPhase::ScanningLinks && work()->completed == 0 &&
+            lan(f.address).find(7)->visibility == 2 && lan(secondTestLan).find(7)->visibility == 1,
+            "Probe did not identify only the captured node after redial");
+    t.frames(5);
+    require(work()->completed == 50 && lan(f.address).links.back().visibility == 0 &&
+            lan(f.address).find(15)->visibility == 0, "Probe revealed a wire before the live monitor admitted the slot");
+
+    if (publicServer) {
+        t.frames(5);
+        require(work()->phase == LanDiscoveryPhase::Finished && lan(f.address).links.back().visibility == 0 &&
+                lan(f.address).find(15)->visibility == 0, "Probe revealed a wire with the monitor inactive");
+    } else {
+        lan(secondTestLan).find(7)->visibility = 2;
+        t.frame();
+        if (custom) {
+            require(work()->completed == 60 && lan(f.address).links.back().visibility == 0,
+                    "The replacement Probe revealed the wire before its selected work limit");
+            t.frames(2);
+            require(work()->phase == LanDiscoveryPhase::Finished && work()->completed == 80,
+                    "The replacement Probe did not use its own link work requirement");
+        }
+        require(lan(f.address).links.back().visibility == 3 &&
+                lan(f.address).find(15)->visibility == 1, "Live access did not reveal the captured wire and neighbor");
+        require(lan(secondTestLan).links.back().visibility == 1 && lan(secondTestLan).find(15)->visibility == 0,
+                "Probe wrote discoveries to the newly connected LAN");
+    }
+}
+
 void lanSpoofRedialJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const bool publicServer = f.name == "lan-spoof-public-redial";
@@ -5172,6 +5246,11 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-spoof-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             lanSpoofRedialJourney(f, *renderer);
+            return 0;
+        }
+        if (mode.starts_with("lan-probe-redial")) {
+            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
+            lanProbeRedialJourney(f, *renderer);
             return 0;
         }
         if (mode.starts_with("lan-generated-modem")) {

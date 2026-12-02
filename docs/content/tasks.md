@@ -370,9 +370,12 @@ identification without advancing the bar. An already identified target moves
 to the link stage on the first identification tick. The strip shows that
 tick's system work until the first link work tick. Startup publishes the
 caption even after a disconnect. The connection check begins on the
-following tick and retires work if the Player is disconnected or at another
-LAN. A router-to-modem redial completed before that check keeps the target
-and progress on the same LAN. Subsequent work uses the new entry and live guards.
+following tick and retires work if the Player is disconnected or the
+captured node is missing. A redial completed between CPU ticks keeps work
+on the captured LAN. Identification reveals the captured node. Link work
+uses access to the matching slot on the connected LAN and reveals wires on
+the captured LAN. On a public connection, the link stage can finish with
+every captured wire untouched.
 Reset in LAN View keeps the current connection and Probe work and clears the
 spoof. In the link stage the next tick checks the new access state before
 revealing any wire. The next visible tick after completion resets the probe
@@ -388,19 +391,23 @@ clears a pending Force target.
 If Probe or Force receives a target before its completion resets, the strip
 moves with the old result and the reset discards the new target.
 
-The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v1`,
+The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v2`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports
 `required(stage) -> integer` and
 `advance(stage, required, completed, units, version, target, current) -> integer`.
 Stages are `system` and `links`. The final two arguments are zero-based node
-ordinals. A missing current node uses `-1`. The work arguments use the same
+ordinals on the captured LAN. The current slot is mapped to an ordinal
+when it exists there and uses `-1` otherwise. The work arguments use the same
 bounds as LAN Scan. `node_value(index, "visibility")` reads node visibility.
 `node_value(index, "locked")` reports 1 for an enabled LAN lock or a main
 server with an [enabled guard lock](authentication.md#main-server-guard-locks).
 It returns 0 otherwise.
 `node_value(index, "subnet_allowed")` reports 1 for an unrestricted node or a
-matching live spoof. The system stage can identify a restricted node.
-During `links`, `link_count()` and `link_value(index, field)` expose links in
+matching live spoof, evaluated against the captured node. The system stage
+can identify a restricted node. During `links`, `target_accessible() -> boolean`
+reports the connected LAN monitor's decision for the captured target slot.
+It returns false when the monitor is inactive or the slot is absent.
+`link_count()` and `link_value(index, field)` expose captured links in
 captured order. Fields are `from` and `to` as node ordinals, `visibility`,
 `threshold`, and `difficulty`. The default finishes the link stage with the
 links untouched if the target is locked, outside the current subnet, or lacks
@@ -409,7 +416,9 @@ passes the endpoint check. A radio hop can put the Player at a restricted
 receiver. Probe link work there still needs a matching spoof. Reachable
 targets require captured parameters for their unresolved incident links.
 The task rechecks reachability during link work and reports unavailable
-when it needs missing parameters.
+when it needs missing parameters. `lan-probe-v1` replacement providers
+keep the same-LAN lifetime and their original exports and hosts. The added
+v2 binding advances `scriptRuntimeContract` to `org.hackerelite.lua-5.5.1.v488`.
 [Radio receiver and Probe evidence](../evidence/ordinary-missions.md#probing-from-a-subnet-restricted-radio-receiver)
 
 `reveal` identifies only the targeted node during `system`. During `links`,
@@ -419,7 +428,7 @@ link visible at level 1. During link work, visibility queries include an earlier
 node reveal from the same dispatch, so parallel links can expose the same
 neighbor once. The host validates reachability, scope and monotonic observations.
 Progress, discoveries, and presentation publish together for each dispatch
-against the same current node and spoof selection.
+against the same captured topology and live admission.
 Saves retain observations and parameters. The task and its unfinished work
 are transient.
 
