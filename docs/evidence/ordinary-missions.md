@@ -6219,6 +6219,13 @@ on an inclusive comparison after clamping the cutoff to at least 33. This
 branch also draws for a clean computer. The disinfection call runs the plot
 notification before clearing the positive version.
 
+Linux `NumberGenerator::RandomNumber(int)` at `0x08143e80` converts the
+31-bit `rand()` result with a binary32 constant of 2⁻³¹, multiplies by
+the bound, and truncates toward zero in x87. `RunFaith` calls it with 100
+at `0x0814e0cc`. Act 5 scene 5 calls it with the raw tracked list length.
+The bundled program and scene apply that range calculation to the portable
+session stream. Linux x86 revision `1792877132011:0c9fe5fc:4`.
+
 <a id="remote-faith-results"></a>
 The Linux x86 continuation in `ConsoleScreenInterface::RunCommand_RUN`
 at `0x08090990` reads the target's version at `+0xb8` after
@@ -7468,12 +7475,22 @@ draw results to the bundled scene and Faith exports. It matched the
 three transitions and successor dates. The forced seeds and stopped
 flag isolate these branches in the private retail checkpoint.
 
-`console-page-contract` replays the three transitions through the standalone
-world scheduler with portable seed 62207. Both fixture targets stay stopped
-to isolate the scene's draws from computer activity. Each tick stays queued
-at deadline equality, then runs one second later. The saves retain the
-ordered infection list, the consumed RNG state, the three-minute successor
-and the independent defeat deadline through every reopen.
+A second windowed probe checked range scaling in macOS revision
+`1792887617858:aebc3458:3`. It seeded LibSystem's generator and dispatched
+the native scene from a private checkpoint with the same infection and Faith
+versions. The first draw at seed 35 was 588245. Scaling selected the first
+site even though the value was odd. The second draw was 1296699127 and the
+scaled roll of 60 cleared that site. At seed 324 the first site stayed
+infected on a scaled roll of 61.
+
+`console-page-contract` replays three transitions through the standalone
+world scheduler with portable seed 40578. The first site draw scales to
+index zero and the next draw scales to 61. The second tick selects the
+same site with a roll of 60. Both fixture targets stay stopped to isolate
+the scene's draws from computer activity. Each tick stays queued at deadline
+equality, then runs one second later. The saves retain the ordered infection
+list, the consumed RNG state, the three-minute successor and the independent
+defeat deadline through every reopen.
 
 <a id="revelation-aftermath"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`

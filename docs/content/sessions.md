@@ -1053,12 +1053,13 @@ uses the existing save schema.
 
 Act 5 scene 5 makes one direct Revelation launch at a mask-6 target during
 CounterAttack. An already infected target consumes the selection. During
-GrandTour it draws one position from the tracked infection list and runs
-Faith at the campaign version. The position can name a stopped computer or
-a clean campaign notice. An empty list consumes no draws. Both branches queue
-one repeat after `max(1, truncate(3 - (active version - opposing version)))`
-minutes. The
-unaligned branch ends the tick without queuing a repeat. An armed
+GrandTour it multiplies a fraction from the 31-bit session stream by the
+tracked list length, truncates to a zero-based position, and runs Faith
+at the campaign version. The position can name a stopped computer or a
+clean campaign notice. An empty list consumes no draws. Both branches
+queue one repeat after
+`max(1, truncate(3 - (active version - opposing version)))` minutes.
+The unaligned branch ends the tick without queuing a repeat. An armed
 `skip-outbreak-tick` campaign key is cleared and the tick ends before any
 draw. The [Act 5 deadline](#revelation-deadline-and-counterattack-recovery)
 arms that key.

@@ -143,7 +143,7 @@ clear the version and preserve the last infection date through reload.
 use saved destruction news. An infected restart clears the deletion flag without
 producing a report.
 [ARC's recurring Faith dispatch](docs/evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
-uses the tracked list and keeps the independent defeat deadline.
+scales the site and probability draws and keeps the independent defeat deadline.
 [Revelation Tracker](docs/evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
 reads the saved address count for its heading and the live infection version
 for each row. The Act 2 inquiry closure can leave a clean address in that list.

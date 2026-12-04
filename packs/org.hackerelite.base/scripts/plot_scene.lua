@@ -554,7 +554,10 @@ local function continue_outbreak(date)
         minutes = outbreak_interval(revelation, faith)
     else
         local infected = host.tracked_infection_count()
-        if infected > 0 then host.run_tracked_faith(host.random(1, infected), faith) end
+        if infected > 0 then
+            local target = (host.random(0, 0x7fffffff) * infected) >> 31
+            host.run_tracked_faith(target + 1, faith)
+        end
         minutes = outbreak_interval(faith, revelation)
     end
     host.schedule_scene(date + 60 * math.max(minutes, 1), 5, 5)

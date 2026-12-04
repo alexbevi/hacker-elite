@@ -37,7 +37,8 @@ local function execute(date, address, title, version, trace)
         return nil
     end
     local cutoff = math.max(33, math.floor((1 - (infection - version) * 0.5) * 100))
-    if host.random(0, 99) <= cutoff and infection > 0 then host.disinfect() end
+    local roll = (host.random(0, 0x7fffffff) * 100) >> 31
+    if roll <= cutoff and infection > 0 then host.disinfect() end
     return nil
 end
 

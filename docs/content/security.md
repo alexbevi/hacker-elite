@@ -1746,9 +1746,11 @@ schedule is known and have these hosts scoped to the executing computer.
 
 The default handles `faith` using the stored executable version. A captured
 positive infection at or below that version clears without a draw. Otherwise
-the rule draws from 0 through 99 and accepts values at or below
-`max(33, trunc((1 - (infection - executable) * 0.5) * 100))`. A known clean
-computer consumes that draw. Unknown version history skips the operation.
+the rule scales one 31-bit session draw into 0 through 99 and accepts
+values at or below `max(33, trunc((1 - (infection - executable) * 0.5) * 100))`.
+It multiplies the raw value by 100 and takes the integer part after division
+by 2³¹. A known clean computer consumes that draw. Unknown version history
+skips the operation.
 
 After a remote `faith` command finishes, Console reads the resulting
 computer version. A known clean computer gets the two success lines.

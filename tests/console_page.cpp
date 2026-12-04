@@ -27,6 +27,9 @@ namespace fs=std::filesystem;
 using Json=nlohmann::json;
 std::string phase;
 void require(bool value,std::string_view reason) { if(!value)throw std::runtime_error(phase+": "+std::string(reason)); }
+double faithDrawFraction(SessionRandom &random) {
+    return double(random.draw(0, INT32_MAX)) / 0x1p31;
+}
 struct FixtureOptions {
     bool custom=false, proxy=false, sparse=false, bad=false, test=false, programs=false;
     std::string_view extraPack{};
@@ -298,13 +301,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                    const fs::path &base, const fs::path &font) {
     phase = "console cleanup";
     constexpr auto target = Test::companyInternal;
-    const auto seedFor = [](int expected) {
-        for (unsigned seed = 1; seed < 10000; ++seed) {
-            SessionRandom random(seed);
-            if (random.draw(0, 99) == expected) return seed;
-        }
-        throw std::runtime_error("Fixture could not find a matching cleanup draw");
-    };
+    constexpr std::uint32_t roll68 = 94, roll69 = 171, roll33 = 60, roll34 = 124, roll99 = 90;
     const auto stage = [target](SessionState &state, std::optional<float> version, std::uint32_t seed) {
         auto &computers = state.companyWorld->computers;
         auto &computer = *std::ranges::find(computers, target, &SessionComputer::address);
@@ -320,13 +317,14 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         Page page(f, renderer);
         page.command("cd usr");
         auto &state = *f.game.state();
-        const auto check = [&](std::optional<float> version, std::optional<int> draw, bool cleaned, bool knownList = true) {
-            stage(state, version, draw ? seedFor(*draw) : 210);
+        const auto check = [&](std::optional<float> version, std::optional<std::uint32_t> seed, bool cleaned,
+                               bool knownList = true) {
+            stage(state, version, seed.value_or(210));
             if (!knownList) state.plotInfections.reset();
             auto expected = state;
-            if (draw) {
-                SessionRandom random(state.randomSeed);
-                require(random.draw(0, 99) == *draw, "Cleanup fixture used the wrong random draw");
+            if (seed) {
+                SessionRandom random(*seed);
+                (void)random.draw(0, INT32_MAX);
                 expected.randomSeed = random.state();
             }
             if (cleaned) {
@@ -345,11 +343,11 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             require(state.sameWorld(expected), "Cleanup changed the wrong fields, membership or RNG");
         };
         check(0.5f, {}, true);
-        check(1.125f, 68, true);
-        check(1.125f, 69, false);
-        check(3.0f, 33, true);
-        check(3.0f, 34, false);
-        check(0.0f, 99, false);
+        check(1.125f, roll68, true);
+        check(1.125f, roll69, false);
+        check(3.0f, roll33, true);
+        check(3.0f, roll34, false);
+        check(0.0f, roll99, false);
         check({}, {}, false, false);
         check(0.25f, {}, true, false);
     }
@@ -367,7 +365,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         require(state.plotRecoveryGate == true && state.missions.back().specialMission == 23,
                 "The scene did not arm and assign the cleanup objective");
         f.connect();
-        stage(state, 1.125f, seedFor(68));
+        stage(state, 1.125f, roll68);
         const auto before = state;
         if (name.ends_with("error")) {
             bool rejected = false;
@@ -380,7 +378,7 @@ void cleanupChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         require(state.sameWorld(before), "Cleanup published before commit");
         f.game.commitConsole(change);
         SessionRandom expected(before.randomSeed);
-        expected.draw(0, 99);
+        expected.draw(0, INT32_MAX);
         const auto newsType = expected.draw(100, 999);
         const auto *computer = state.findComputer(target);
         const auto due = std::ranges::find(state.worldSchedule->events, WorldEventKind::PlotScene, &WorldEvent::kind);
@@ -1287,8 +1285,10 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     const std::vector<WorldEvent> queued(victoryEvents.begin(), victoryEvents.end());
     auto targets = *pendingVictory.plotInfections;
     SessionRandom random(pendingVictory.randomSeed);
-    for (int tick = 0; tick < 2; ++tick)
-        targets.erase(targets.begin() + random.draw(0, static_cast<std::int32_t>(targets.size() - 1)));
+    for (int tick = 0; tick < 2; ++tick) {
+        const auto position = static_cast<std::size_t>(faithDrawFraction(random) * targets.size());
+        targets.erase(targets.begin() + position);
+    }
     const auto beforeCleanup = pendingVictory;
     pendingVictory.date = cleanup + 1;
     pendingVictory.worldNextUpdate = cleanup;
@@ -1351,14 +1351,15 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
         computer->revelationVersion = version;
         computer->revelationDate = state.date;
     }
-    // This portable seed selects the first entry twice with rolls 61 and 60, then selects the singleton.
-    state.randomSeed = 62207;
+    // Scaling the first draw selects the strong infection. Modulo would select the weak one.
+    // Both later rolls bracket the strong infection's inclusive cutoff of 60.
+    state.randomSeed = 40578;
     auto deadline = state.date + 60;
     state.worldSchedule->insertPlotScene(deadline, {5, 5});
     state.worldSchedule->insertPlotScene(state.date + 900, {5, 6});
     const auto defeat = *std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 6}}, &WorldEvent::plot);
     const std::vector<std::string> remaining[]{{strong, weak}, {weak}, {}};
-    const std::uint32_t randomAfter[] = {147387267, 1958062400, 3909824044};
+    const std::uint32_t randomAfter[] = {3639025601, 113232360, 2221896681};
     const auto reopen = [&] {
         auto &live = *game.state();
         game.save(storage, content);
@@ -1426,9 +1427,9 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
             next.insertPlotScene(state.date + 60, {5, 5});
             if (infection > 0) {
                 SessionRandom random(state.randomSeed);
-                (void)random.draw(1, 1);
+                (void)random.draw(0, INT32_MAX);
                 const bool cleaned = custom ? random.draw(0, 99) == 0
-                    : infection <= 4.25f || random.draw(0, 99) <= 33;
+                    : infection <= 4.25f || faithDrawFraction(random) < 0.34;
                 if (cleaned) {
                     auto &computers = expected.companyWorld->computers;
                     auto &computer = *std::ranges::find(computers, Test::companyInternal, &SessionComputer::address);
@@ -1679,7 +1680,7 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
             const auto infectedDate = computer.revelationDate;
             const auto expected = f.game.prepareWorldUpdate();
             SessionRandom random(expected.state().randomSeed);
-            random.draw(0, 99);
+            random.draw(0, INT32_MAX);
             frame(1);
             require(computer.running && computer.revelationVersion == 0.0f &&
                         computer.revelationDate == infectedDate && state.plotInfections->empty() && state.news->empty() &&

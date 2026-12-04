@@ -13,7 +13,9 @@ and [financial missions](evidence/financial-missions.md).
   follows the selected roles and scene 3 deadline through a retail reload.
   The [infected-home check](evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
   follows the clean replacement and its retained tracker row through reload
-  and Faith dispatch.
+  and Faith dispatch. The [Faith draw check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
+  covers scaled site selection, the inclusive cleanup cutoff and reloaded
+  outbreak deadlines.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
   follows both queued replies across the invitation and a standalone reopen.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
