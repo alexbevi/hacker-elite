@@ -250,9 +250,53 @@ void checkpoint(const fs::path &home, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Cannot create profile");
 }
+void verifyOpeningGovernmentLan(const SessionComputer &computer, std::istream &expected) {
+    std::string mainPassword;
+    std::size_t count = 0;
+    require(bool(expected >> mainPassword >> count) &&
+                computer.passwordChallenge == SessionPasswordChallenge{mainPassword, 500} &&
+                computer.lanTopology && computer.lanTopology->nodes.size() == count,
+            "Government LAN did not match the native main server challenge or node count");
+    const auto &topology = *computer.lanTopology;
+    constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
+        {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
+        {"router", LanNodeKind::Router}, {"main-server", LanNodeKind::MainServer}
+    };
+    for (const auto &node : topology.nodes) {
+        std::string kindName, password;
+        WorldPoint point{};
+        std::uint32_t visibility = 0, threshold = 0;
+        std::size_t subnets = 0;
+        require(bool(expected >> kindName >> point.x >> point.y >> visibility >> threshold >> password >> subnets),
+                "Missing native Government LAN node");
+        const auto kind = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == kindName; });
+        require(kind != std::end(kinds) && node.kind == kind->second &&
+                    node.x == point.x && node.y == point.y && node.visibility == visibility &&
+                    node.scan && node.scan->threshold == threshold && node.validSubnets.size() == subnets,
+                "Government LAN generated a different node");
+        require(password == "-" ? !node.passwordChallenge
+                                : node.passwordChallenge == SessionPasswordChallenge{password, 75},
+                "Government LAN generated a different terminal challenge");
+        for (const auto subnet : node.validSubnets) {
+            std::uint32_t reference = 0;
+            require(bool(expected >> reference) && subnet == reference, "Government LAN generated a different subnet");
+        }
+    }
+
+    require(bool(expected >> count) && topology.links.size() == count, "Government LAN generated a different wire count");
+    for (const auto &wire : topology.links) {
+        LanLink link{};
+        auto &probe = link.probe.emplace();
+        auto &anchors = link.anchors.emplace();
+        require(bool(expected >> link.from >> link.to >> link.visibility >> probe.threshold >> probe.difficulty >>
+                     anchors.from.x >> anchors.from.y >> anchors.to.x >> anchors.to.y) && link == wire,
+                "Government LAN generated a different wire");
+    }
+}
+
 void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &fixture) {
     std::ifstream expected(fixture);
-    for (const int type : {2, 4}) {
+    for (const int type : {2, 4, 0x40}) {
         std::string address, adminWord;
         WorldPoint point{};
         std::size_t capacity = 0;
@@ -263,7 +307,7 @@ void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &f
         const auto *host = state.findHost(address);
         require(machine && host && host->location == point && machine->security.type == type &&
                     machine->company == "Government" && host->files,
-                "Government did not construct the recovered Internal Services or Central Mainframe");
+                "Government did not construct the recovered computer");
         const auto &bank = *host->files;
         require(bank.memory().size() == capacity && machine->loginDifficulty == difficulty &&
                     machine->accounts() == std::vector{SessionComputerAccount{"admin", adminWord, 1}},
@@ -286,7 +330,24 @@ void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &f
             require(bool(expected >> file.title >> file.type >> file.size >> file.encrypted >> file.compressed) &&
                         entry && entry->data == file, "Government opening drew a different file");
         }
+        if (type == 0x40) verifyOpeningGovernmentLan(*machine, expected);
     }
+
+    const auto &companies = state.companyWorld->companies;
+    const auto government = std::ranges::find(companies, "Government", &SessionCompany::name);
+    unsigned month = 0;
+    require(bool(expected >> month) && government != companies.end() && government->stock &&
+                government->stock->month == month, "Government opening used a different stock month");
+    for (const auto price : government->stock->prices) {
+        std::int32_t quote = 0;
+        require(bool(expected >> quote) && price == quote, "Government opening drew a different stock quote");
+    }
+    std::string criminalAddress;
+    WorldPoint criminalPoint{};
+    require(bool(expected >> criminalAddress >> criminalPoint.x >> criminalPoint.y),
+            "Missing Criminal Database placement in Government fixture");
+    const auto *criminal = state.findHost(criminalAddress);
+    require(criminal && criminal->location == criminalPoint, "Government opening changed the Criminal Database placement");
     require(bool(expected >> std::ws) && expected.eof(), "Unread native Government fixture records");
 }
 

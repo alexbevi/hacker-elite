@@ -314,11 +314,11 @@ and cursor draws between sites.
 
 A read-only Ghidra replay of the pinned Linux x86 binary starts at
 `Game::NewGame` `0x0805b6f0` and follows `GenerateSpecifics` `0x081625e0`
-through localhost, Public Access, Internal Services and the Central
-Mainframe. The probe supplies portable raw values at libc `rand` and
-substitutes allocation, app setup, scheduling, container access and
-UI construction. It uses the native map sampling and collision branches
-in `0x08155fd0`. As in the [calendar replay](#linux-warm-up-calendar-replay),
+through Government's construction and the Criminal Database location.
+The probe supplies portable raw values at libc `rand` and substitutes
+allocation, app setup, scheduling, container access, mailbox publication
+and UI construction. It uses the native map sampling and collision
+branches in `0x08155fd0`. As in the [calendar replay](#linux-warm-up-calendar-replay),
 it compensates for the emulator's integer conversion at `FISTP`. For
 normal draws, the correction uses the observed binary32 intermediate
 sum stores and rejects results near an integer boundary.
@@ -350,13 +350,34 @@ populated slots and 50 vacant slots to the native lookup.
 | Seed 34872, all land | `697.867.527.892` at (197, 80) | 240 | 504 |
 | Seed 34872, water at (475, 126) | `891.128.58.822` at (117, 50) | 228 | 371 |
 
+The LAN wrapper at `0x08155110` selects level zero for Government's
+size of five. `LanGenerator::GenerateLAN` `0x0812d5c0` places the LAN
+before `GenerateLANCluster` `0x0812d2f0` builds and rotates the graph.
+The replay executes the native node constructors and the merge at
+`0x08125c80`, including the second threshold draw for each wire.
+In the mixed case, choice 5 yields seven nodes and six wires. The
+guarded terminal retains subnet references 1, 2 and 3 after the merge.
+
+| Input | LAN location | Layout choice | Quarter-turns | Draws through merge | Draws through LAN contents |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Seed 12345, all land | `820.276.626.883` at (495, 188) | 1 | 3 | 503 | 686 |
+| Seed 34872, all land | `587.636.566.237` at (366, 130) | 4 | 0 | 531 | 739 |
+| Seed 34872, water at (475, 126) | `670.153.226.813` at (146, 272) | 5 | 0 | 403 | 580 |
+
+After the LAN, `GenerateCompany` calls `Company::Grow(0)` at
+`0x0815a937`. The February quote and eleven historical quotes
+consume 23 draws. The Criminal Database constructor `0x0815e470`
+then places its fixed address `785.234.87.124` at (568, 91),
+(383, 281), or (117, 38) on draws 711, 764, or 605 respectively.
+The replay stops at that location's insertion.
+
 The [financial opening check](../../tests/financial_opening.cpp)
-compares the mixed case's two file banks, admin accounts and ordered
-background logs before the standalone warm-up. It verifies the
-locations and login difficulties against the [captured vector](../../tests/fixtures/opening_government_services.txt).
-The normal session path also checks the mask and placement after warm-up,
-then saves and reopens. The native replay ends on entry to
-`WorldGenerator::GenerateLAN` at `0x08155110`.
+matches the mixed case's three file banks, admin accounts and ordered
+logs before warm-up. It also compares the LAN nodes, wire anchors,
+discovery thresholds, subnet references, initial stock history and
+Criminal Database location against the [captured vector](../../tests/fixtures/opening_government_services.txt).
+The normal session path checks the winning mask and the first two
+Government locations after warm-up, then saves and reopens.
 
 #### Generated world addresses
 

@@ -306,11 +306,10 @@ and [financial missions](evidence/financial-missions.md).
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. A [Linux opening replay](evidence/session-start-date.md#linux-opening-through-government-services)
-  verifies the winning mask, the localhost and water retries, and
-  Government's Public Access, Internal Services and Central Mainframe
-  locations on the same supplied draws. The standalone opening check
-  also matches both native file banks, log source order and admin accounts
-  before warm-up.
+  matches the winning mask, localhost and water retries, and Government's
+  four locations on the same supplied draws. The standalone opening check
+  matches the three file banks, credentials, LAN graph and stock history,
+  and reaches the same Criminal Database location before warm-up.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
