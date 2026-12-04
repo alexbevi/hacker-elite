@@ -168,7 +168,7 @@ def reference(seed, initial, current, extra=False):
                         if amount > 0:
                             account[4].append([cursor, bank[0], owner, 6, 0, [f'{receiver[0]} {target[0]}', str(amount), owner]])
                             target[4].append([cursor, bank[0], owner, 7, 0, [f'{bank[0]} {number}', str(amount), owner]])
-                cursor += draw(14) * 86400 + draw(24) * 3600 + draw(60) * 60
+                cursor += random.scaled(14) * 86400 + random.scaled(24) * 3600 + random.scaled(60) * 60
     for computer in computers:
         if computer[5] == 8: computer[-1] = records.get(computer[0], [])
     return {'after': random.state, 'banks': banks, 'people': people, 'computers': computers, 'companies': companies}

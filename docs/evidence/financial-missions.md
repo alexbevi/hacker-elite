@@ -464,9 +464,15 @@ Only a positive amount creates logs. No account balance changes occur here.
 The paired seeded logs have types 6/7, current history-cursor date, the originating
 bank IP, the person's name, suspicious=0, counterpart bank/account in data1 and
 the decimal amount in data2. Both data3 fields contain the initiating person's
-name. After every iteration, including skipped ones, advance the cursor by
-R(14) days, R(24) hours and R(60) minutes in that order. An all-zero step is
-possible; native adds no minimum step or retry limit.
+name. After every iteration, including skipped ones,
+RecordGenerator::GenerateRecord_Financial `0x08152980` calls
+NumberGenerator::RandomNumber `0x08143e80` with bounds 14, 24 and 60 in order.
+The calls feed Date::AdvanceDay `0x08121130`, AdvanceHour `0x08121210` and
+AdvanceMinute `0x081212d0` on the 30-day calendar. An all-zero step can leave
+the cursor unchanged. The default `org.hackerelite.base:records.financial` rule
+scales one draw for each bound and passes the three increments to
+`advance_date`. The [financial vectors](../../tests/financial_world.py)
+compare the complete dated logs and resulting RNG state.
 
 LogBank::AddLog `0x0811b7b0` appends the visible AccessLog and copies it into the
 same index of a separate original-log array. AccessLog::SetProperties

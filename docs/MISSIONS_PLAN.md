@@ -253,6 +253,8 @@ and [financial missions](evidence/financial-missions.md).
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)
   scales the draws for financial histories, generated offers, fines and Jury.
+  [Financial history intervals](evidence/financial-missions.md#ordinary-financial-generation)
+  scale the day, hour and minute draws after each transfer attempt.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

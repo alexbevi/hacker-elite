@@ -496,8 +496,9 @@ account/history work through financial_record. Missing PlayerBank yields prepare
 empty without resources or RNG. If no eligible bank or unused name is available, initialization fails.
 
 For initial=true the default seeds history from 24 February 2010 to strictly before
-24 March. Otherwise it starts at the saved world date, so legacy preparation does
-not backdate history. History writes logs without transferring money. This separate
+24 March. Otherwise it starts at the saved world date. After each attempt, the
+default advances the cursor with [scaled day, hour and minute draws](../evidence/financial-missions.md#ordinary-financial-generation).
+History records the amounts in logs and leaves balances unchanged. This separate
 phase uses fresh naming pools with exact existing-company exclusion and declared
 bank order. It runs after people already exist. [Native evidence and deliberate adaptations](../evidence/financial-missions.md#selected-financial-preparation)
 define the supported subset. Provider errors, invalid output, limits and cancellation

@@ -225,9 +225,10 @@ and [test-selection policy](TESTING.md).
   select account and history banks in computer-name tree preorder during full
   opening and later person or agent creation. [Scaled bank and account selection](evidence/financial-missions.md#financial-account-selection)
   also covers generated financial offers, account changes, fines and Jury.
-  An empty eligible bank pool can
-  create a bank and its first account on the same candidate. New Agents save
-  the codes for their own bank accounts.
+  [Financial history intervals](evidence/financial-missions.md#ordinary-financial-generation)
+  scale the day, hour and minute draws after each transfer attempt.
+  An empty eligible bank pool can create a bank and its first account on the
+  same candidate. New Agents save the codes for their own bank accounts.
   [Housekeeping](content/missions.md#type-8-housekeeping) retains multiple
   pending expiry events across reload. Each ages offers, news and paired
   logs and schedules its own successor.

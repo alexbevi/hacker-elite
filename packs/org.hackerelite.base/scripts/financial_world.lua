@@ -250,7 +250,9 @@ local function generate(registered_name, id, initial)
                     end
                 end
             end
-            local days, hours, minutes = host.random(0, 13), host.random(0, 23), host.random(0, 59)
+            local days = scaled_draw(14)
+            local hours = scaled_draw(24)
+            local minutes = scaled_draw(60)
             date = host.advance_date(date, days, hours, minutes)
         end
     end

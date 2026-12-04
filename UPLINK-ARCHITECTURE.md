@@ -94,6 +94,8 @@ scale password slot selection, mutation count, byte offsets and letters.
 scale the initial cursor and signed increments during allocation.
 [Bank and account selection](docs/evidence/financial-missions.md#financial-account-selection)
 scales slot draws through the default financial record, mission, fine and Jury providers.
+[Financial history](docs/evidence/financial-missions.md#ordinary-financial-generation)
+uses scaled day, hour and minute increments through the account history loop.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.
