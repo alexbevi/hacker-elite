@@ -23,6 +23,7 @@
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
 #include "game/mission_generation.h"
+#include "game/npc_connection.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/file_copier_task.h"
 #include "resources/detail.h"
@@ -5583,6 +5584,88 @@ void connectGeneratedCampaignConsole(GameSession &game, const ContentSet &conten
     game.commitHighSecurity(finish);
 }
 
+void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+    for (int step = 0; step < 8 && game.state()->plotPhase != PlotScene{4, 8}; ++step) {
+        const auto &events = game.state()->worldSchedule->events;
+        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plot.has_value(); });
+        require(next != events.end(), "The earned Jury route lost its saved deadline");
+        const auto due = *next;
+        sweepCampaign(game, std::max(game.state()->date, due.date + 1));
+        require(std::ranges::find(game.state()->worldSchedule->events, due) == game.state()->worldSchedule->events.end(),
+                "An earned Jury deadline stayed queued after dispatch");
+    }
+
+    const auto &issued = *game.state();
+    const auto assignment = std::ranges::find(issued.missions, std::optional{7u}, &SessionMission::specialMission);
+    require(issued.plotPhase == PlotScene{4, 8} && issued.progress->completedObjectives.contains(6) &&
+                assignment != issued.missions.end() && assignment->contact == "internal@ARC.net" &&
+                assignment->payment == 20000 && assignment->links.size() == 2,
+            "The paid Darwin route did not issue Jury and its grants");
+    const auto mission = *assignment;
+    const auto bank = mission.links[0], home = mission.links[1];
+    const auto &name = issued.plotPersonNames.at("jury-target");
+    const auto person = std::ranges::find(issued.population->people, name, &SessionPerson::name);
+    require(person != issued.population->people.end() && person->localHost == home,
+            "The earned Jury assignment did not retain its selected person and home");
+
+    const CompanyWorldSource source{[&] { return loadSessionMask(reader, issued.profile.gateway.defcon); },
+        [reader](std::string_view key) { return reader.read(key); }};
+    auto connected = prepareNpcConnection(content, issued, person->id, bank, source);
+    const auto &route = connected.observation.route;
+    require(route.size() >= 3 && route.front() == home && route.back() == bank,
+            "The Jury NPC did not connect from the assigned home");
+    const auto &logs = connected.state.findComputer(bank)->logs->entries();
+    const auto evidence = std::ranges::find_if(logs, [&](const auto &pair) {
+        return pair.visible && pair.original && pair.visible->owner == name && pair.visible->source == route[route.size() - 2] &&
+               pair.visible->type == 2 && pair.visible->date == issued.date &&
+               pair.visible->suspicious != 0 && pair.original->suspicious != 0;
+    });
+    require(evidence != logs.end(), "The NPC bank connection did not leave paired suspicious evidence");
+    const auto slot = static_cast<std::size_t>(evidence - logs.begin());
+    const auto profile = issued.profile;
+    const auto storage = saveCampaignBranch(content, std::move(connected.state), "earned-jury");
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    game.publish(opening, content);
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "Jury's trace evidence or award changed on reopen");
+        game.publish(saved, content);
+    };
+
+    const SessionDraft claim{mission.contact, "Bank evidence", formatSessionText(content, "en", mission.description), {}};
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not queue the earned Jury claim");
+    game.commitMailSend(queued);
+    reopen();
+
+    const auto before = *game.state();
+    const auto infiltration = campaignEvent(before, {4, 3});
+    sweepCampaign(game, before.date + 1);
+    const auto &paid = *game.state();
+    const auto &cleared = paid.findComputer(bank)->logs->entries().at(slot);
+    require(paid.account.balance == before.account.balance + 20000 && paid.progress->completedObjectives.contains(7) &&
+                paid.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 &&
+                paid.campaignProgramVersion("faith") == std::max(0.2f, *before.campaignProgramVersion("faith") - 1.0f) &&
+                std::ranges::find(paid.missions, mission.id, &SessionMission::id) == paid.missions.end() &&
+                cleared.visible && cleared.original && cleared.visible->suspicious == 0 && cleared.original->suspicious == 0 &&
+                campaignEvent(paid, {4, 3}) == infiltration,
+            "The earned Jury claim did not pay for the traced NPC connection");
+    const auto bulletin = campaignEvent(paid, {4, 11});
+    reopen();
+    sweepCampaign(game, bulletin.date);
+    require(campaignEvent(*game.state(), {4, 11}) == bulletin, "The Jury bulletin ran at its exact deadline");
+    sweepCampaign(game, bulletin.date + 1);
+    const auto &reported = *game.state();
+    const auto *headline = std::get_if<SessionText>(&reported.news->front().headline);
+    require(reported.plotPhase == PlotScene{4, 11} && headline &&
+                headline->key == "org.hackerelite.base:plot.jury.news-headline" &&
+                campaignEvent(reported, {4, 3}) == infiltration,
+            "The saved Jury bulletin did not run or retain Infiltration");
+    reopen();
+}
+
 void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &reader, const SessionState &issued) {
     const auto storage = saveCampaignBranch(content, issued, "earned-darwin");
     auto opening = prepareSession(storage, content, issued.profile, {}, {}, nullptr, reader);
@@ -5654,6 +5737,7 @@ void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &read
                 headline->key == "org.hackerelite.base:plot.darwin.news-headline" && campaignEvent(reported, {4, 2}) == leader,
             "Darwin did not publish its saved bulletin or retain the Leader deadline");
     reopen();
+    verifyEarnedJury(game, content, reader);
 }
 
 void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {

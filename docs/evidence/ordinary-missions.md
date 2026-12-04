@@ -7414,6 +7414,26 @@ a valid in-game author to the fixture records for the next breach
 check. The scheduler then dispatched the saved type-0 bulletin at
 `0x100121240`.
 
+##### Generated ARC Jury continuation
+
+Read-only Ghidra checks on the pinned Linux x86 program confirmed the
+route and settlement boundaries. `Agent::EstablishConnection` at
+`0x080ffab0` connects through the chosen relays and disconnects before
+resetting the route. The Jury checker at `0x0814ed30` drives
+`LogBank::TraceLog` at `0x0811bd70` on a suspicious bank connection
+and clears the matching visible and original suspicion when the trace
+ends at the saved person's home.
+
+The generated ARC test follows the paid Darwin save through the
+scheduled Jury grant. The fixture invokes the shipped connection rule
+for the assigned person, generating the bank entry and relay evidence
+that the claim later traces. The
+test saves and reopens the queued claim, then processes it through the
+normal recipient update. It verifies the 20,000-credit award, objective
+7, the paired suspicion clearing and the reduction in Faith. Another
+reopen retains the bulletin, which runs after its deadline and keeps
+Infiltration queued. The fixture advances directly to saved plot deadlines.
+
 #### Paired Jury assignments
 
 Linux `/Linux/uplink.bin.x86` revision `1792877132011:57ded7a6:28`

@@ -1073,7 +1073,9 @@ issues objective 7 to ARC or reduces Faith for the other factions.
 arrest, settles the objective and queues the scene 11 bulletin.
 The [windowed retail Jury check](evidence/ordinary-missions.md#macos-jury-issue-and-settlement)
 verifies both settlement routes, the first matching log pair and the
-saved bulletin.
+saved bulletin. The [generated ARC Jury continuation](evidence/ordinary-missions.md#generated-arc-jury-continuation)
+uses an NPC connection to produce the evidence on the paid Darwin route
+and follows the award and bulletin through reopening.
 The separate [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
 issues the Revelation research assignment and saves the faction deadlines.
 The [LAN journey](evidence/ordinary-missions.md#arc-infiltration-assignment)
