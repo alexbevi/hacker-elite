@@ -86,7 +86,7 @@ def fixtures(root, base):
     cases += [dict(cancelled=True), dict(category='x'*64)]
     write_json(root / 'queries.json', cases)
     random = Random(12345)
-    category = list(PARAGRAPHS)[random.draw(0, 3)]
+    category = list(PARAGRAPHS)[random.scaled(4)]
     native = reference([computer(accounts=[[1, 'admin']])], random.state, target=0)
     native['category'] = category
     write_json(root / 'native_reset.json', native)

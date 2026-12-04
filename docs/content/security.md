@@ -1013,7 +1013,7 @@ file bank's pending flag; an unmodeled bank supplies no pending deletion.
 The command requires a writable captured pending bank and can run once per
 computer. It activates the selected news child and appends a typed observation.
 It is unavailable to disconnect/change_codes contexts. Default check runs all
-ordered logs first, draws one category with R(4) for a pending flag, prepares
+ordered logs first, draws one category with scaled R(4) for a pending flag, prepares
 news and requires credential reset after that draw. It does not infer deletion
 from an empty bank. Inserted Data does not consume the pending flag.
 
@@ -1146,7 +1146,7 @@ target the headline or details and cannot repeat. Formatted UTF-8 bounds are
 Input names use the existing 63-byte computer/company bounds. Inclusive signed-32
 random bounds and the returned RNG state follow the session mechanism.
 
-Default Lua consumes five draws over 0..2 in headline, introduction, method,
+Default Lua consumes five scaled draws over 0..2 in headline, introduction, method,
 impact, response order. It selects type 6 for the captured all-files-deleted flag,
 type 5 otherwise, independently of current file count. Catalogs own all wording,
 including native spelling and paragraph separators. A replacement can change the

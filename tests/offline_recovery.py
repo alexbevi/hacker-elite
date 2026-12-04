@@ -188,7 +188,7 @@ def expected(case):
     # Independent native stream sections, not the production catalog.
     native = json.loads((Path(__file__).parent / 'fixtures/computer-destruction-news.json').read_text())
     random = Random(case.get('seed', 12345))
-    choices = [random.draw(0, 2) for _ in range(5)]
+    choices = [random.scaled(3) for _ in range(5)]
     args = dict(company=case.get('company', 'Fixture Company'), computer=case.get('computer', 'Fixture Computer'))
     sections = [native[key][choice].format(**args) for key, choice in zip(
         ['intro', 'method', 'impact', 'response'], choices[1:], strict=True)]

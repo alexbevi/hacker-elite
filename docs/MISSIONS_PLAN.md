@@ -738,7 +738,8 @@ scales acceptance, subtype and discarded date draws. Remove User and framing
 share the scaled draw from the eligible person pool. [Breach and file investigation admission](evidence/access-log-tracing.md#investigation-admission)
 scale the NPC chance draw. Repeated breach news scales all three variant draws.
 [Contact negotiations](content/mission-contact.md#contact-eligibility-and-negotiation)
-scale the conditional draw and retain the inclusive threshold.
+scale the conditional draw and retain the inclusive threshold. The security sweep scales the [deletion category](content/security.md#all-deletion-news-candidates)
+and the [five offline damage report choices](content/security.md#selected-offline-recovery).
 [Employer and fallback-owner draws](content/missions.md#employer-and-fallback-owner-draws)
 use the company-name index for ordinary and starter attempts.
 The [paid protected-source journey](evidence/all-file-theft.md#paid-desktop-continuation)

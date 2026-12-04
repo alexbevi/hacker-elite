@@ -95,7 +95,7 @@ local function check(i)
     else host.logs_unavailable(i) end
     if host.files_deleted(i) then
         local categories = {"SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE"}
-        host.deleted(i, categories[host.random(1, 4)])
+        host.deleted(i, categories[scaled_draw(#categories) + 1])
         detected = true
     end
     local disabled = false

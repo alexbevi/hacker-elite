@@ -174,8 +174,8 @@ checks preserve counters, evidence, prior news and flag acknowledgment together.
 
 The bank flag is a pending destruction observation. Completion must not infer
 news from a currently empty bank. Native breach processing promotes or handles
-each log first, then chooses SCIENTIFIC/CORPORATE/CUSTOMER/SOFTWARE with R(4),
-calls AllFilesDeleted and clears the flag before ChangeSecurityCodes. This
+each log first, then chooses SCIENTIFIC/CORPORATE/CUSTOMER/SOFTWARE with scaled
+R(4) at `0x0810b188`, calls AllFilesDeleted and clears the flag before ChangeSecurityCodes. This
 ordering places the category draw after any log-triggered investigation draws
 and before reset draws. The non-running-computer branch uses ComputerDestroyed
 instead and remains a separate recovery/implementation scope.
