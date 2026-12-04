@@ -301,6 +301,7 @@ and [financial missions](evidence/financial-missions.md).
   TraceTransfer amount and new Internal Services boundary checks.
   [Company naming](content/financial-world.md#opening-company-name-pools) scales
   both name draws through the shared ordinary and bank pools.
+  [Company officers](evidence/ordinary-missions.md#plot-company-opening) use scaled draws from the eligible person pool.
   The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. With the macOS name, password and stock

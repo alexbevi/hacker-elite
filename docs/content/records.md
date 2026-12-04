@@ -170,9 +170,9 @@ come from the company. Status comes from the existing NPC/mailbox facts.
 | `random(low, high: integer) -> integer` | One staged session RNG draw over inclusive signed-32 bounds. |
 
 The default reconstructs company and complete-person tree preorder from captured
-creation order. It retains targetable status-zero actors, draws once from the
-eligible list or uses create_person directly when none qualify. A factory changes
-the cohort for the next selection. Untargetable actors still participate in the
+creation order. It retains targetable status-zero actors, makes one scaled draw
+from the eligible list or uses create_person directly when none qualify. A
+factory changes the cohort for the next selection. Untargetable actors still participate in the
 tree shape but do not require known status. The Lua implementation sorts raw
 keys and reconstructs the same insertion tree using creation indices, avoiding
 quadratic host comparisons within the bounded VM budget.

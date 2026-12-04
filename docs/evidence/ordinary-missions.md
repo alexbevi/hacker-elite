@@ -68,10 +68,11 @@ Linux x86 program at revision `1792877132011:57ded7a6:3`.
 | Darwin Research Associates | `0x08150750` | Register type 4, size 20, growth 10, alignment 0. Create and mark the four computers untargetable in the same order, then generate three untargetable access terminals. Select boss and administrator after the terminals. Both remain eligible for later targeting. Create the mailbox and call `Grow(0)`. The initializer adds no cypher page. |
 
 `GetRandomPerson` `0x08156ed0` builds its ordered cohort from the person
-tree on every call, retains targetable people with status zero, and creates
-a person if the cohort is empty. ARC and Arunmor retire their selected boss
-before the next cohort is built. Darwin makes both selections from the same
-eligibility conditions.
+tree on every call, retains targetable people with status zero and scales the
+pool draw at `0x08157041`. An empty cohort creates a person. Ordinary
+administrator replacement uses the same selector at `0x0815716b` and
+`0x0815725f`. ARC and Arunmor retire their selected boss before building the
+next cohort. Darwin uses the same eligibility conditions for both selections.
 
 The [selected plot-company initializer](../content/world.md#plot-company-startup)
 runs after the mounted LANs. It maps the mainframe page-7 registration to a

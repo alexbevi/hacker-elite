@@ -34,7 +34,8 @@ local function person()
         end
     end
     if #eligible == 0 then return host.create_person() end
-    return eligible[host.random(1, #eligible)]
+    local slot = (host.random(0, 0x7fffffff) * #eligible) >> 31
+    return eligible[slot + 1]
 end
 return {initialize=function()
     local companies = preorder(host.company_count(), host.company_compare)

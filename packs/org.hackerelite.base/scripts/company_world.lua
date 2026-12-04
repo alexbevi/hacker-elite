@@ -148,7 +148,7 @@ local function plot_officer()
         end
     end
     if #eligible == 0 then return host.create_person() end
-    return host.person_name(eligible[host.random(1, #eligible)])
+    return host.person_name(eligible[scaled_draw(#eligible) + 1])
 end
 
 local function plot_company(company, kind, size, alignment, terminals, cypher)

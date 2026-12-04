@@ -45,7 +45,7 @@ def reference(seed, mailbox, ada, other_status, director=False):
         state ^= state >> 13
         state ^= (state << 21) & 0xffffffff
         state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return ((state * 0xDEADBF03) & 0x7fffffff) * count // (1 << 31)
     result = dict(KNOWN)
     directors = dict(DIRECTORS)
     if director: directors[COMPANIES[0]] = "Retained director"
