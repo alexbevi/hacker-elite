@@ -99,6 +99,20 @@ dispatching. Revision `1792877132011:57ded7a6:28` confirms that its Act 1
 scene 1 arm calls `Run_Act1Scene1`. The handler writes only Revelation
 and inserts a scene 2 deadline on every call. `PlotGenerator::Initialise`
 `0x081514f0` calls it directly, bypassing the phase write in `Run_Scene`.
+
+<a id="scaled-inquiry-draws"></a>
+In Linux x86 revision `1792877132011:0c9fe5fc:4`, `Run_Act1Scene1`
+`0x0814d4c0` calls `NumberGenerator::RandomNumber(12)` at `0x08143e80`.
+New Game and the scene dispatcher both reach this call. The supported
+inquiry callbacks for scenes 2–5, 7 and 8 and the Act 2 scene 1 closure
+all use the same scaler when drawing a successor hour. Scene 4 at
+`0x0814c7c0` also calls `GetRandomLocation` at `0x08154e50` three times
+before it draws the hour. That helper scales by the count of locations in
+address-tree order. The bundled opening and inquiry rules use the
+[Linux conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+on the portable stream. Startup checks verify the opening hour, parallel
+scene deadlines, log sources and the successor dates across reopening.
+
 `Run_Act1Scene2` `0x0814cd40` creates Uplink news and selects the first two
 status-zero agents in descending [raw Uplink score](gateway-seizure.md#terminal-calculation)
 at `+0x210`. `BTree<Person*>::RecursiveConvertToDArray` `0x080ac8b0` visits the

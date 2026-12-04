@@ -2534,9 +2534,11 @@ In Linux revision `1792877132011:57ded7a6:8`, `Run_Act1Scene1`
 draw below 12. macOS revision `1792887617858:2b0e7620:3` uses the same
 calculation in `0x10011be30`. The seed-123456 macOS trace records raw
 `2013951776` at draw 55,915, returning to `0x10011be8d`. The bounded
-wrapper yields hour 11. Standalone consumes draw 53,354 immediately before
-its first warm-up tick. The captured portable state `3532499386` reduces
-to hour 10. The deadlines are 25 March at 11:00 and 10:00 respectively.
+wrapper yields hour 11. In the earlier standalone run, draw 53,354
+immediately before warm-up reached state `3532499386`. The modulo mapping
+assigned hour 10. Applying the [scaled inquiry draw](ordinary-missions.md#scaled-inquiry-draws)
+to its raw value `670876462` gives hour 3. The recorded dates below use
+the original runs.
 
 Both native New Game loops set speed 1 before warm-up. At that speed the
 date update (Linux `0x08121e00`, macOS `0x1000f4df0`) adds at most one

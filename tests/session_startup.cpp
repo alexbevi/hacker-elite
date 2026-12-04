@@ -5539,6 +5539,10 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
     require(closed.state()->sameWorld(world), "ARC's visit-only recruitment or the next scene changed on reopen");
 }
 
+std::uint32_t scaledInquiryDraw(SessionRandom &random, std::size_t bound) {
+    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, FileId copiedManifest) {
     auto &world = *game.state();
@@ -5625,7 +5629,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         }
         const auto gatewayBank = candidate.gateway.files;
         SessionRandom random(candidate.randomSeed);
-        const auto date = candidate.date + 7 * 86400 + 3600 * random.draw(0, 11);
+        const auto date = candidate.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
         const auto sequence = candidate.worldSchedule->nextSequence;
         const auto schedule = dispatch(candidate);
         checkHome(candidate);
@@ -5707,7 +5711,7 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
         const auto news = candidate.news;
         const auto mail = candidate.personalMail;
         SessionRandom random(candidate.randomSeed);
-        const auto date = candidate.date + 3 * 86400 + 3600 * random.draw(0, 11);
+        const auto date = candidate.date + 3 * 86400 + 3600 * scaledInquiryDraw(random, 12);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
@@ -5869,7 +5873,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     auto schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     SessionRandom random(late.randomSeed);
-    const auto reportDate = late.date + 3600 * (2 + random.draw(0, 11));
+    const auto reportDate = late.date + 3600 * (2 + scaledInquiryDraw(random, 12));
     (void)runPlotScene(content, late, schedule, {1, 7}, {});
     late.worldSchedule = std::move(schedule);
     const auto report = campaignEvent(late, {1, 8});
@@ -5880,7 +5884,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
 
     late = decodeSessionRecord(encodeSessionRecord(late, content), world.profile, content);
     late.date = report.date + 1;
-    const auto closureDate = late.date + 3 * 86400 + 3600 * random.draw(0, 11);
+    const auto closureDate = late.date + 3 * 86400 + 3600 * scaledInquiryDraw(random, 12);
     schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     (void)schedule.detachDue(late.date);
@@ -5894,7 +5898,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     late.date = closureDate + 1;
     late.setCampaignProgramVersion("revelation", 2.0f);
     std::ranges::find(late.hosts, home, &SessionHost::address)->recentHacks = {7, 3, 4};
-    const auto renewed = late.date + 7 * 86400 + 3600 * random.draw(0, 11);
+    const auto renewed = late.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
     schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     (void)schedule.detachDue(late.date);
@@ -5960,7 +5964,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     };
     const auto sequence = world.worldSchedule->nextSequence;
     SessionRandom random(world.randomSeed);
-    const auto successor = world.date + 3600 * (2 + random.draw(0, 11));
+    const auto successor = world.date + 3600 * (2 + scaledInquiryDraw(random, 12));
     auto cancelled = world;
     cancelled.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
     cancelled.plotAgents.erase("opening-lead");
@@ -6023,7 +6027,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     ++repeated.date;
     const auto repeatSequence = repeated.worldSchedule->nextSequence;
     SessionRandom repeatRandom(repeated.randomSeed);
-    const auto repeatDeadline = repeated.date + 3600 * (2 + repeatRandom.draw(0, 11));
+    const auto repeatDeadline = repeated.date + 3600 * (2 + scaledInquiryDraw(repeatRandom, 12));
     repeated.worldSchedule = runWarning(repeated);
     checkWarning(repeated);
     require(repeated.messages.size() == world.messages.size() + 1 && repeated.personalMail == world.personalMail &&
@@ -6326,11 +6330,11 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         for (std::size_t i = 0; i < details.size(); ++i) {
             const auto &entry = entries[bank.entries().size() + i];
             checkLog(entry, i);
-            const auto location = random.draw(1, static_cast<std::int32_t>(locations.size())) - 1;
+            const auto location = scaledInquiryDraw(random, locations.size());
             require(entry.visible->source == world.hosts[locations[location]].address,
                     "The scene did not use the expected location draw");
         }
-        const auto date = world.date + 7 * 86400 + 3600 * random.draw(0, 11);
+        const auto date = world.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 5}}, &WorldEvent::plot);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                     next != schedule.events.end() && next->date == date && next->sequence == sequence,
@@ -6410,7 +6414,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     (void)schedule.detachDue(direct.date);
     const auto sequence = schedule.nextSequence;
     SessionRandom random(before.randomSeed);
-    const auto deadline = midnight + 3600 * random.draw(0, 11);
+    const auto deadline = midnight + 3600 * scaledInquiryDraw(random, 12);
     (void)runPlotScene(content, direct, schedule, opening, {});
     const auto successor = std::ranges::find(schedule.events, sequence, &WorldEvent::sequence);
     require(successor != schedule.events.end() && successor->plot == PlotScene{1, 2} &&
@@ -6616,7 +6620,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                         std::get<SessionText>(*story.details).arguments == MessageArguments{{"alias", alias}},
                     "The inquiry follow-up used the wrong runner-up alias");
             SessionRandom random(resumed.randomSeed);
-            const auto date = candidate.date + 2 * 86400 + 3600 * random.draw(0, 11);
+            const auto date = candidate.date + 2 * 86400 + 3600 * scaledInquiryDraw(random, 12);
             const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plot);
             require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                         next != schedule.events.end() && next->date == date && next->sequence == previousSequence,
@@ -7304,13 +7308,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         plotInput.plotInfectionAttempts.reset();
         std::erase_if(plotInput.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); });
         plotInput.randomSeed = 90817;
-        SessionRandom expectedDraw(plotInput.randomSeed);
-        const auto expectedDate = plotStart + 3600 * expectedDraw.draw(0, 11);
+        const auto expectedDate = plotStart + 3600;
         const auto plotOnly = prepareOpeningPlot(*shared->content, plotInput);
         require(plotOnly.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{expectedDate, plotInput.worldSchedule->nextSequence, 1, 2}} &&
                     plotOnly.worldSchedule->events == plotInput.worldSchedule->events &&
-                    plotOnly.randomSeed == expectedDraw.state(),
-                "Opening scene did not consume exactly its hour draw before warm-up");
+                    plotOnly.randomSeed == 1498041062u,
+                "Opening scene did not consume exactly its scaled hour draw before warm-up");
         const auto customStart = ContentSet::load({base, root / "boot-fixtures/custom-opening-deadlines"}, &shared->data);
         const auto deadline = GameDate::fromFields({2010, 3, 26, 7, 0, 0})->seconds();
         const auto sequence = plotInput.worldSchedule->nextSequence;

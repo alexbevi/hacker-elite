@@ -11,6 +11,8 @@ and [financial missions](evidence/financial-missions.md).
   checks all 39 retail dispatcher IDs and both Directory notifications.
   The [macOS inquiry handoff](evidence/ordinary-missions.md#macos-inquiry-handoff)
   follows the selected roles and scene 3 deadline through a retail reload.
+  The [inquiry draw check](evidence/ordinary-missions.md#scaled-inquiry-draws)
+  covers the opening and successor hours and the three log sources.
   The [infected-home check](evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
   follows the clean replacement and its retained tracker row through reload
   and Faith dispatch. The [Faith draw check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)

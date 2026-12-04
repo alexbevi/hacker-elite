@@ -115,9 +115,10 @@ expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named
 [program version registry](#campaign-program-versions). The default stores the Revelation version as
 binary32 `0.2f` and writes the opening alignment to its pack-owned state.
 A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
-for 25 March 2010 at an hour
-drawn from 0 through 11. The hour draw advances the same portable
-RNG used by the subsequent warm-up.
+for 25 March 2010 at an hour from 0 through 11. The opening and inquiry
+callbacks through Act 2 scene 1 scale 31-bit portable draws for their
+successor hours. The opening hour advances the same RNG used by warm-up.
+[Native inquiry draws](../evidence/ordinary-missions.md#scaled-inquiry-draws).
 New Game applies this opening directly and queues scene 2. An explicit
 scene 1 deadline uses the [campaign scene queue](#campaign-scene-queue).
 
@@ -498,8 +499,8 @@ An absent computer or log bank returns an empty string.
 In Act 1 scene 4 the default rule advances the phase and checks both roles
 before publishing the original bulletin. A missing target then produces a
 notice without discarding the bulletin or drawing RNG. The successful scene
-draws three location indices and appends three deletion entries with original
-file names and the native log metadata. It draws one final hour and
+scales three draws by the location count and appends three deletion entries
+with original file names and the native log metadata. It draws one final hour and
 schedules scene 5 for seven days plus that hour. Runtime v403 adds the two
 hosts. The startup check covers both missing-input branches, draw order,
 paired originals and reopening before dispatch and after publication.

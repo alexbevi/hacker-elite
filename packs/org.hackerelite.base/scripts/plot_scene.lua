@@ -16,6 +16,10 @@ local warning_recipient = "all-agents@Uplink.net"
 local inquiry_file = "r7-manifest.dat"
 local warning_cancelled_key = "inquiry-warning-cancelled"
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function inquiry_warning_cancelled()
     return host.campaign_state_get(warning_cancelled_key, 0) == 1 or
         host.personal_mail_cancelled(warning_row, warning_recipient)
@@ -45,7 +49,7 @@ local function open_inquiry(date)
         host.remember_agent("opening-lead", lead)
         if host.agent_home_available(lead) then
             host.protect_agent_home(lead, inquiry_password, 50, 0)
-            host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 1, 3)
+            host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(12), 1, 3)
             return
         end
     end
@@ -58,7 +62,7 @@ local function continue_inquiry(date)
         inquiry_unavailable()
         return
     end
-    host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 1, 4)
+    host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 1, 4)
 end
 
 local function record_inquiry_logs(date)
@@ -75,10 +79,10 @@ local function record_inquiry_logs(date)
     end
     local locations = host.location_count()
     for _, detail in ipairs({"deleted-engine", "deleted-samples", "deleted-notes"}) do
-        local source = host.location_address(host.random(1, locations))
+        local source = host.location_address(scaled_draw(locations) + 1)
         host.append_scene_log(mainframe, source, " ", inquiry .. detail)
     end
-    host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 1, 5)
+    host.schedule_scene(date + 7 * 86400 + 3600 * scaled_draw(12), 1, 5)
 end
 
 local function record_inquiry_loss(date)
@@ -105,7 +109,7 @@ local function record_inquiry_loss(date)
     host.queue_repeatable_personal_mail(home, warning_row, warning_recipient, inquiry .. "alert-subject", inquiry .. "alert-body")
     host.set_agent_status(lead, 2)
     host.agent_news(0, inquiry .. "loss-headline", inquiry .. "loss-details", "opening-lead")
-    host.schedule_scene(date + 5 * 86400 + 3600 * host.random(0, 11), 1, 7)
+    host.schedule_scene(date + 5 * 86400 + 3600 * scaled_draw(12), 1, 7)
 end
 
 local function deliver_inquiry_warning(date)
@@ -134,7 +138,7 @@ local function deliver_inquiry_warning(date)
             return
         end
     end
-    host.schedule_scene(date + 3600 * (2 + host.random(0, 11)), 1, 8)
+    host.schedule_scene(date + 3600 * (2 + scaled_draw(12)), 1, 8)
 end
 
 local function report_inquiry_warning(date)
@@ -142,7 +146,7 @@ local function report_inquiry_warning(date)
     if not inquiry_warning_cancelled() then
         host.news(0, inquiry .. "warning-headline", inquiry .. "warning-details")
     end
-    host.schedule_scene(date + 3 * 86400 + 3600 * host.random(0, 11), 2, 1)
+    host.schedule_scene(date + 3 * 86400 + 3600 * scaled_draw(12), 2, 1)
 end
 
 local function close_inquiry(date)
@@ -179,7 +183,7 @@ local function close_inquiry(date)
         host.campaign_player_notice("internal@ARC.net", inquiry .. "arc-sender",
             inquiry .. "arc-" .. branch .. "-subject", inquiry .. "arc-" .. branch .. "-body", subject_agent)
     end
-    host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 11), 2, 2)
+    host.schedule_scene(date + 7 * 86400 + 3600 * scaled_draw(12), 2, 2)
 end
 
 local arc, unaligned, arunmor = -1, 0, 1
@@ -635,7 +639,7 @@ local function run(date, act, scene)
     if act == 1 and scene == 1 then
         host.set_campaign_phase(1, 1)
         host.set_campaign_program_version("revelation", 0.2)
-        host.schedule_scene(host.date(2010, 3, 25, host.random(0, 11)), 1, 2)
+        host.schedule_scene(host.date(2010, 3, 25, scaled_draw(12)), 1, 2)
         return nil
     end
     if act == 1 and scene == 2 then

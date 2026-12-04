@@ -94,6 +94,8 @@ runs supported updates and starter gates before the first save.
 map the ordinary dispatch table, running-computer activity and the person inbox.
 [Activity draws](docs/evidence/session-start-date.md#scaled-computer-activity-draws)
 map the computer sweep's file and log gates, file metadata and log source.
+[Inquiry draws](docs/evidence/ordinary-missions.md#scaled-inquiry-draws)
+map the opening, successor hours and scene 4 log sources to the same scaler.
 [Player registration and delivery](docs/evidence/session-start-date.md#registration-delivery)
 map the bank allocator, Player record order, welcome timestamp and test assignment
 to Script33.
