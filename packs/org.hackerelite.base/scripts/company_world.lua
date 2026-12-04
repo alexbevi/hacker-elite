@@ -223,22 +223,23 @@ local function background_files(address, company, variation)
     host.bank(address, truncate(normal(100.0, 40.0)))
     local count = truncate(normal(10.0, 5.0))
     for _ = 1, count do
-        local kind = host.random(1, 2)
+        local kind = scaled_draw(2) + 1
         local bytes = truncate(normal(6.0, variation))
-        local encryption, compression = host.random(0, 1), host.random(0, 1)
-        local suffix = host.random(0, 99998)
+        local encryption = scaled_draw(2)
+        local compression = scaled_draw(2)
+        local suffix = scaled_draw(99999)
         local title = #company < 3 and company or string.sub(company, 1, 3) ..
             (kind == 1 and "-data-" or "-prog-") .. suffix
-        if compression ~= 0 then compression = host.random(0, 4) end
-        if encryption ~= 0 then encryption = host.random(0, 4) end
+        if compression ~= 0 then compression = scaled_draw(5) end
+        if encryption ~= 0 then encryption = scaled_draw(5) end
         host.file(address, title, kind, bytes, encryption, compression, 1.0, 0)
     end
 end
 
 local function background_logs(address)
-    local logs = host.random(0, 9)
+    local logs = scaled_draw(10)
     for _ = 1, logs do
-        local source = host.location_index_address(host.random(1, host.location_count()))
+        local source = host.location_index_address(scaled_draw(host.location_count()) + 1)
         host.log(address, host.world_date(), source, " ", 1, 0,
             "org.hackerelite.base:access-log.file-access")
     end

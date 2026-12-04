@@ -3938,6 +3938,28 @@ log access, selected permission denial, failed page preparation and
 fresh-process restore. The default layout factory's routes retain their
 existing nodes.
 
+#### Scaled constructor file and log draws
+
+In the pinned GOG Linux x86 program, `WorldGenerator::GenerateInternalServicesMachine`
+`0x08159230`, `WorldGenerator::GenerateCentralMainframe` `0x081587f0`,
+`LanGenerator::GenerateLAN` `0x0812d5c0` and `LanGenerator::LoadLAN`
+`0x0812da90` draw file type with bound 2 before drawing its normal size.
+They then draw the encryption and compression flags, each with bound 2.
+`NameGenerator::GenerateDataName` `0x0813fae0` draws the suffix with
+bound 99,999. A set compression flag draws its level with bound 5.
+A set encryption flag draws its level with the same bound after
+compression. All of these precede file insertion.
+
+Each constructor draws its log count with bound 10. For every log,
+`WorldGenerator::GetRandomLocation` `0x08154e50` draws a slot in the
+complete address index. All these bounded calls use
+`NumberGenerator::RandomNumber` `0x08143e80`. The default
+`org.hackerelite.base` company-world factories scale one portable
+31-bit draw per call. The constructor vectors cover file data, paired
+logs, the later administrator password and final RNG state. The
+read-only Ghidra queries used revision `1792877132011:0c9fe5fc:4`.
+The queried instruction ranges match the pinned executable byte for byte.
+
 #### Constructor log source order
 
 Read-only checks of the pinned Linux x86 program at revision

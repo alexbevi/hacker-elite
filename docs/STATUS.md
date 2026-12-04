@@ -225,6 +225,8 @@ and [test-selection policy](TESTING.md).
   so later preparation skips those draws. [Public bank factory](content/world.md#selected-public-bank-creation)
   The same opening seeds the ordinary and bank companies' Internal Services
   files and paired logs before their administrator passwords. [Internal Services creation](content/world.md#selected-internal-services-creation)
+  [Constructor file and log draws](evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
+  use the native scale for file metadata and log source slots.
   The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
   person's creation. [Financial records](content/financial-world.md#selected-per-person-financial-records)

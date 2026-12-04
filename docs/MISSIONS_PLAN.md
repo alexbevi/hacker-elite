@@ -259,6 +259,8 @@ and [financial missions](evidence/financial-missions.md).
   draw order.
   [Generated credentials](evidence/password-administration.md#scaled-credential-draws)
   use scaled slot selection and mutation draws through opening and resets.
+  [Generated files and logs](evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
+  scale the constructor draws through file insertion and background log selection.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)

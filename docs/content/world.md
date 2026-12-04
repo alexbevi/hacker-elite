@@ -804,8 +804,10 @@ The default Internal Services, central-mainframe, generated LAN and mounted LAN
 rules draw background log sources from `location_index_address`. C++ reconstructs
 the tree from candidate host insertion order using raw addresses. The full cohort
 includes locations without computers, unlisted dial-up locations and the new
-computer's location. Lua chooses the log count and draws each source. The new
-index query is recorded in runtime contract v375.
+computer's location. The default Lua rule scales the log count and source-slot
+draws. The same [constructor conversion](../evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
+applies to file types, suffixes, encryption and compression. Runtime v375
+records the index query.
 [Native constructor calls and traversal](../evidence/ordinary-missions.md#constructor-log-source-order)
 
 ### Selected public-bank creation

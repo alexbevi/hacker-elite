@@ -388,6 +388,8 @@ trace the previous page's OK and Return callbacks on the owning computer.
 maps authored modem placement and dial-up locations in node order.
 [Constructor log source order](docs/evidence/ordinary-missions.md#constructor-log-source-order)
 maps the location tree traversal used during computer creation.
+[Constructor file and log draws](docs/evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
+maps the bounded draws used by the Internal Services, mainframe and LAN factories.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
 [LAN discovery draws](docs/evidence/ordinary-missions.md#scaled-lan-discovery-thresholds)

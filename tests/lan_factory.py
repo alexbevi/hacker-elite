@@ -88,7 +88,6 @@ LEVEL_ONE_ALLOWED_SUBNETS = {(0, 2): [4, 5, 6], (2, 5): [3], (5, 2): [1]}
 
 def expected(case, before):
     random = ConstructorRandom(before["random_state"])
-    draw = random.draw
     level = min(case.get("size", 3) // 10, 4)
 
     def discovery_threshold():
@@ -419,14 +418,14 @@ def expected(case, before):
     capacity = int(random.normal(100, 40))
     used, files = 0, []
     for _ in range(int(random.normal(10, 5))):
-        kind = draw(1, 2)
+        kind = random.scaled(2) + 1
         size = int(random.normal(6, 4))
-        encryption, compression = draw(0, 1), draw(0, 1)
-        title = f"Fix-{'data' if kind == 1 else 'prog'}-{draw(0, 99998)}"
+        encryption, compression = random.scaled(2), random.scaled(2)
+        title = f"Fix-{'data' if kind == 1 else 'prog'}-{random.scaled(99999)}"
         if compression:
-            compression = draw(0, 4)
+            compression = random.scaled(5)
         if encryption:
-            encryption = draw(0, 4)
+            encryption = random.scaled(5)
         if used + size <= capacity:
             files.append(dict(title=title, type=kind, size=size, encrypted=encryption,
                               compressed=compression, version=1.0, software_type=0))
@@ -434,7 +433,7 @@ def expected(case, before):
     locations = [*before["hosts"], {"address": address}]
     locations.extend(aliases)
     address_index = [host["address"] for host in preorder(locations, "address")]
-    sources = [address_index[draw(0, len(address_index) - 1)] for _ in range(draw(0, 9))]
+    sources = [address_index[random.scaled(len(address_index))] for _ in range(random.scaled(10))]
     admin = complex_password()
     return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
                 rotation=rotation, output=output, level=level, main_password=main_password, capacity=capacity, files=files,

@@ -7,7 +7,7 @@ from fixtures.name_index import preorder
 
 def expected(case, before):
     random = ConstructorRandom(case.get('seed', 1))
-    draw, normal = random.draw, random.normal
+    normal = random.normal
     occupied = [(h['x'], h['y']) for h in before['hosts']]
     for _ in range(33):
         while True:
@@ -27,15 +27,15 @@ def expected(case, before):
     memory, files = [-1] * capacity, []
     company = case.get('company', 'Fixture Company').encode()
     for _ in range(count):
-        kind = draw(1, 2)
+        kind = random.scaled(2) + 1
         length = int(normal(6, 4))
-        encryption, compression = draw(0, 1), draw(0, 1)
-        suffix = draw(0, 99998)
+        encryption, compression = random.scaled(2), random.scaled(2)
+        suffix = random.scaled(99999)
         title = company if len(company) < 3 else company[:3] + ('-data-' if kind == 1 else '-prog-').encode() + str(suffix).encode()
         if compression:
-            compression = draw(0, 4)
+            compression = random.scaled(5)
         if encryption:
-            encryption = draw(0, 4)
+            encryption = random.scaled(5)
         start = next((i for i in range(capacity) if i + length <= capacity and all(v < 0 for v in memory[i:i + length])), None)
         if start is not None:
             index = len(files)
@@ -44,7 +44,7 @@ def expected(case, before):
                               compressed=compression, version=1.0, software=0))
     locations = [*before['hosts'], {'address': address}]
     sources = [host['address'] for host in preorder(locations, 'address')]
-    logs = [sources[draw(0, len(sources) - 1)] for _ in range(draw(0, 9))]
+    logs = [sources[random.scaled(len(sources))] for _ in range(random.scaled(10))]
     passwords = case.get('words', ['violet', 'orange', 'cyan'] if case.get('provider') == 'words' else ['alpha', 'beta', 'gamma'])
     assert len(random.password_word(passwords)) <= 8
     password = list(random.password_word(passwords).encode())
