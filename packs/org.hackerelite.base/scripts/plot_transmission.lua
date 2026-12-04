@@ -2,6 +2,10 @@
 local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
     ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
 
+local function draw_slot(count)
+    return ((host.random(0, 0x7fffffff) * count) >> 31) + 1
+end
+
 local function fallback()
     local companies = {}
     local eligible = false
@@ -12,7 +16,7 @@ local function fallback()
     end
     if not eligible then error("Transmission needs an eligible company") end
     local company
-    repeat company = companies[host.random(1, #companies)] until company
+    repeat company = companies[draw_slot(#companies)] until company
     return host.internal_services(company)
 end
 
@@ -28,7 +32,7 @@ local function target_for(mask)
         end
     end
     if #targets == 0 then return fallback() end
-    return targets[host.random(1, #targets)]
+    return targets[draw_slot(#targets)]
 end
 
 local function attempt(target, trace)

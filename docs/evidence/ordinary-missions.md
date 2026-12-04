@@ -6095,6 +6095,31 @@ redraw when the launch skips an already infected computer. If the pool
 is empty, `GenerateComputer` at `0x0815a050` creates Internal Services for
 the selected company because mask 6 includes bit 2.
 
+<a id="scaled-revelation-target-draws"></a>
+Linux x86 revision `1792877132011:0c9fe5fc:4` calls
+`NumberGenerator::RandomNumber(int)` at `0x08143e80` with the filtered
+computer count. Fallback `GetRandomCompany` at `0x08154c80` calls the same
+function with the full company index count for each draw. The Linux index
+converters at `0x08162840` and `0x08162910` visit the current entry before
+the left and right subtrees. The bundled `world.plot-transmission` rule
+scales 31-bit portable draws at both selections.
+
+A windowed macOS 1.6.9 probe, Ghidra revision `1792887617858:aebc3458:3`,
+left two eligible computers in the native selector's name order.
+It dispatched Act 5 scene 5 through the debugger. Seed 1 supplied
+16807, which selected the first site. Repeating seed 1 kept its positive
+infection and left the second site clean. Seed 65000 supplied 1092455000,
+which selected the second site. The two raw draws have opposite parity
+from their scaled pool positions. The macOS selector at `0x10013a140`
+uses the name order from the in-order converter `0x10013b110` and calls
+`0x10011ac10` with the eligible count. Its company fallback at
+`0x10012f130` uses the same scaler on the company index.
+
+The startup check pins a scaled mask-6 draw and the destinations of two
+shutdowns in one sweep. The offline recovery check stages two fallback
+companies and verifies the rejected draw, the chosen company's computer
+and the next singleton selection after the birth.
+
 The [selected scene hosts](../content/sessions.md#campaign-scene-infection-launches)
 separate the counting decision from the checked application of an infection.
 Scenes can draw a target through the same selected provider as spread and
@@ -8470,9 +8495,9 @@ ran in total. Both stop states, empty file banks, the receiver's dated
 1.5 version and the single attempt increment survived reopening. The
 pending event list stayed in order.
 
-The standalone `campaign-startup-contract` stages the same boundary
-with portable seed 25. Its second source reaches the clean receiver
-only if the first source is already excluded. It checks the exact RNG
+The standalone startup checks stage the same boundary with portable seed 8.
+The second source reaches the clean receiver only after the first source
+is excluded. The check verifies the exact RNG
 state, formatted files, cleared logs, one tracked target, the pending
 queue and the saved result through the live world command.
 
@@ -8521,7 +8546,7 @@ The stopped machine saved matching visible and original rows at slot
 zero with the newborn address. Reload preserved both rows, both births
 and the pending schedule. Ghidra revision `1792887617858:aebc3458:3`.
 
-The standalone `session-startup-contract` uses a fixed portable seed
+The standalone `session-startup-contract` uses portable seed 199
 to take the log branch. It checks the source drawn from the expanded
 location index, the paired log on the stopped machine, the RNG state
 and the saved copy.

@@ -425,10 +425,12 @@ whose bypass flag is clear. Runtime v445 supplies the live systems for the
 connected computer and the saved systems for other targets. The analogous
 company count, index, name and type queries support
 `internal_services(company)`, which stages a
-new computer through the selected factory and returns its slot. `random`
-uses the shared session stream. The second target lookup sees the first
-birth's name index entry. An older ineligible computer with that name
-can force a second birth. The source computer's final ambient log can
+new computer through the selected factory and returns its slot. The base
+rule multiplies a 31-bit session fraction by the eligible computer count
+and truncates it to select a slot. For a birth, each attempt uses the same
+calculation over the full company index and retries ineligible companies.
+The second target lookup sees the first birth's name index entry. An older
+ineligible computer with that name can force a second birth. The source computer's final ambient log can
 use a newborn address in the same sweep. The newborn runs its own
 ambient update on the next sweep.
 [Log source after fallback](../evidence/ordinary-missions.md#new-location-in-a-shutdown-log)

@@ -258,13 +258,11 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     mainframe.running = true;
     mainframe.revelationVersion = 0.0f;
     mixed.hosts[1].targetable = true;
-    mixed.randomSeed = 1;
-    SessionRandom maskDraws(1);
-    maskDraws.draw(1, 1);
-    require(maskDraws.draw(1, 2) == 2, "Fixture must choose the mainframe from the mask-6 pool");
+    // The second raw draw is even and in the upper half of the native range.
+    mixed.randomSeed = 3;
     runPlotTransmission(content, mixed, 1.25f, {}, nullptr);
     require(*mixed.plotInfections == std::vector<std::string>{active, empty, offline} &&
-                mixed.randomSeed == maskDraws.state(),
+                mixed.randomSeed == 3759935234u,
             "The mask-6 draw omitted the mainframe or reordered the two transfers");
 }
 void isolateComputerActivity(SessionState &state) {
@@ -450,7 +448,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
-    if (existingName) fixture.randomSeed = 4400;
+    if (existingName) fixture.randomSeed = 199;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;
@@ -996,6 +994,10 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             if (targets.size() == 3) break;
         }
     require(targets.size() == 3, "The launch fixture lacks three clean seeding targets");
+    const auto &launchComputers = world.companyWorld->computers;
+    const auto launchOrder = namePreorder(launchComputers.size(), [&](auto i) -> std::string_view {
+        return launchComputers[i].name;
+    });
     for (const auto [version, capacity] : {std::pair{1.0f, 0}, std::pair{2.5f, 0},
                                            std::pair{3.0f, 2}, std::pair{3.0f, 3}, std::pair{3.0f, 6}}) {
         auto candidate = world;
@@ -1022,7 +1024,19 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         SessionRandom draws(world.randomSeed);
         std::string login = "tempaaaa";
         for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + draws.draw(0, 25));
-        for (int i = 0; i < 3; ++i) (void)draws.draw(0, immediate ? 2 - i : 0);
+        std::vector<std::string> pool;
+        for (auto position : launchOrder)
+            if (const auto &address = launchComputers[position].address;
+                std::ranges::find(eligible, address) != eligible.end())
+                pool.push_back(address);
+        auto expectedInfections = world.plotInfections.value_or(std::vector<std::string>{});
+        for (int i = 0; i < 3; ++i) {
+            const auto position = static_cast<std::size_t>(double(draws.draw(0, INT32_MAX)) / 0x1p31 * pool.size());
+            const auto &address = pool[position];
+            if (std::ranges::find(expectedInfections, address) == expectedInfections.end())
+                expectedInfections.push_back(address);
+            if (immediate) pool.erase(pool.begin() + position);
+        }
         const auto &mission = assignment(candidate, 4);
         const auto &programs = *candidate.findHost(server)->files;
         const auto *account = candidate.findComputer(server)->records.first("Name", login);
@@ -1054,7 +1068,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             return true;
         });
         const auto delay = immediate ? 240u : 120u;
-        require(candidate.plotInfections && candidate.plotInfections->size() == world.plotInfections.value_or(std::vector<std::string>{}).size() + eligible.size() &&
+        require(candidate.plotInfections == expectedInfections &&
                     stories == (immediate ? 3 : 0) && candidate.plotInfectionAttempts == 1 &&
                     candidate.randomSeed == draws.state() && deadlines(queue, world.date + delay, sequence, 5) &&
                     deadlines(queue, world.date + 600, sequence + 1, 6) && queue.nextSequence == sequence + 2,
@@ -4559,7 +4573,7 @@ void verifyTwoTimedShutdowns(const ContentSet &content, const Resources::Reader 
     }
     fixture.plotInfections = std::vector{first, second};
     fixture.plotInfectionAttempts = 0;
-    fixture.randomSeed = 25;
+    fixture.randomSeed = 8;
     const auto storage = saveCampaignBranch(content, std::move(fixture), "two-timed-shutdowns");
     auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
     GameSession game;
@@ -4578,7 +4592,7 @@ void verifyTwoTimedShutdowns(const ContentSet &content, const Resources::Reader 
     ++world.date;
     world.worldNextUpdate = world.date - 1;
     // This seed misses the clean slot with pool size three and selects it with size two.
-    world.randomSeed = 25;
+    world.randomSeed = 8;
     auto sweep = game.prepareLiveWorldUpdate();
     require(world.findComputer(first)->running && world.findComputer(second)->running,
             "Preparing timed shutdowns changed the live computer bank");
@@ -4592,7 +4606,7 @@ void verifyTwoTimedShutdowns(const ContentSet &content, const Resources::Reader 
     const auto *receiver = world.findComputer(destination);
     require(receiver->running && receiver->revelationVersion == 1.5f && receiver->revelationDate == world.date &&
                 world.plotInfections == std::vector{destination} && world.plotInfectionAttempts == 1 &&
-                world.randomSeed == 1038858396u && world.worldSchedule == queue,
+                world.randomSeed == 152077264u && world.worldSchedule == queue,
             "The second shutdown did not exclude the stopped source or changed the ambient draw order");
     game.save(storage, content);
     const auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
@@ -7144,10 +7158,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         }) == 1,
                     "Gateway onboarding skipped interest on the registered Player's loan");
         }
+        verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
         if (scope == StartupScope::Campaign) {
             verifyTimedTransmissionWithBypass(*shared->content, shared->resources->reader(), state);
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
-            verifyTwoTimedShutdowns(*shared->content, shared->resources->reader(), state);
             verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
             verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);

@@ -343,9 +343,19 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         const auto content = ContentSet::load({base, root / name}, &data);
         Fixture fixture(content, root / (std::string(name) + "-profile"), root,
                         {.peer=true, .offline=true, .revelationVersion=0.0f});
+        auto checkpoint = *fixture.session.state();
+        auto &companies = checkpoint.companyWorld->companies;
+        companies.front().type = 0;
+        companies.push_back({"Second Company", {}, {}, 2, 3, -2, 4});
+        const SessionStorage storage(fixture.home);
+        storage.save(checkpoint, content);
+        auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader(root));
+        fixture.session.publish(opening, content);
         auto &state = *fixture.session.state();
         state.setCampaignProgramVersion("revelation", 1.25f);
         state.plotInfectionAttempts = 4;
+        // The first scaled draw rejects the root company. The second chooses the other company.
+        state.randomSeed = 7;
         resetCalendar(state, state.date + 1000);
         state.worldSchedule->insertPlotScene(state.date - 1, {7, 2});
         state.worldNextUpdate = state.date - 1;
@@ -365,8 +375,9 @@ void runSceneLaunch(const fs::path &dataPath, const fs::path &base, const fs::pa
         require(target && target->running && target->security.type == 2 &&
                     target->revelationVersion == 1.25f && target->revelationDate == reopened.date &&
                     reopened.plotInfections == std::vector<std::string>{"77.8.9.10"} &&
-                    reopened.plotInfectionAttempts == 4,
-                "Scene target selection lost the new infection or counted a repeated positive target");
+                    reopened.plotInfectionAttempts == 4 && target->company == "Second Company" &&
+                    reopened.randomSeed == 210668167u,
+                "Scene target selection lost the birth, rejection draw or repeated positive target");
         const auto *host = reopened.findHost(target->address);
         const auto *file = host && host->files ? host->files->at(0) : nullptr;
         require(file && file->data.title == "fixture",

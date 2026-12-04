@@ -15,7 +15,9 @@ and [financial missions](evidence/financial-missions.md).
   follows the clean replacement and its retained tracker row through reload
   and Faith dispatch. The [Faith draw check](evidence/ordinary-missions.md#macos-arc-outbreak-with-tracked-infections)
   covers scaled site selection, the inclusive cleanup cutoff and reloaded
-  outbreak deadlines.
+  outbreak deadlines. The [Revelation targeting check](evidence/ordinary-missions.md#scaled-revelation-target-draws)
+  covers the scaled computer draw and fallback company rejection shared
+  by CounterAttack and timed spread.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
   follows both queued replies across the invitation and a standalone reopen.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
