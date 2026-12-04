@@ -157,6 +157,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                                 Json::array({{{"Name", "Unknown Person"}, {"Convictions", "None"}}})}) {
         auto invalid = world(content, records);
         invalid.uplinkRating = 3;
+        invalid.randomSeed = 1;
         invalid.population->people.clear();
         const auto before = invalid;
         rejects([&] { prepareInitialMissionOffers(content, invalid); });

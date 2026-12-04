@@ -205,7 +205,11 @@ recovered here. Do not implement a success-only arrest button.
 MissionGenerator::Generate_ChangeData_CriminalRecord at 0x08136de0 uses minimum
 difficulty 5, normal parameters 5/2, payment mean difficulty*1500 and variation
 0.3 of that mean, acceptance min(difficulty+R(2),10), visibility min(difficulty,10).
-The shared family dispatcher at 0x0813a850 chooses criminal with family 2.
+The shared family dispatcher at `0x0813a850` chooses criminal with family 2.
+The pinned Linux x86 calls for acceptance, subtype and backdating are
+`0x08136e9e`, `0x081370c4`, `0x0813722f` and `0x08137249`. Each uses
+`NumberGenerator::RandomNumber` `0x08143e80`. The default Lua provider scales
+those draws and the matching-record index.
 
 Disassembly at 0x08136e0b..0x08136e2d selects x87 truncation for difficulty.
 The payment normal is stored to binary32 at 0x08136e98 before acceptance R(2).

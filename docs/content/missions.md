@@ -1432,6 +1432,11 @@ fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
 
+The default scales one draw over the three record families, academic, Social
+Security and criminal. The selected branch then scales its acceptance, subtype,
+record index and backdating draws, including the academic subject and
+qualification choices.
+
 For social-security offers, an unknown/absent role returns no offer before
 family-specific draws.
 With a canonical role, difficulty is max(4,trunc(normal(4,2))); payment uses a

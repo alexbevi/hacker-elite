@@ -56,7 +56,7 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or draw(0,2) != 1 or not case.get('role',True) or not case.get('known',True):
+        if kind != 4 or scaled(3) != 1 or not case.get('role',True) or not case.get('known',True):
             continue
         raw_difficulty = int(normal(4,2))
         difficulty = max(4,raw_difficulty)

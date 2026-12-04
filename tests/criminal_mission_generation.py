@@ -36,6 +36,9 @@ def expected(case, date):
         seed ^= seed >> 11
         return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high-low+1)
 
+    def scaled(bound):
+        return (draw(0, 0x7fffffff) * bound) >> 31
+
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -65,24 +68,24 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or draw(0, 2) != 2 or not case.get('role', True) or not case.get('known', True):
+        if kind != 4 or scaled(3) != 2 or not case.get('role', True) or not case.get('known', True):
             continue
         raw = int(normal(5, 2))
         difficulty = max(5, raw)
         mean, variation = (7500, F(2250)) if raw < 5 else (difficulty*1500, binary32(F(difficulty*1500)*F(0.3)))
         payment = int(binary32(normal(mean, variation)))
-        acceptance = min(10, difficulty+draw(0, 1))
+        acceptance = min(10, difficulty+scaled(2))
         payment = int(F(payment, 100))*100
-        subtype = draw(0, 2)
+        subtype = scaled(3)
         matches = [r for r in case['records'] if 'Convictions' in r and
                    ((subtype < 2 and r['Convictions'] == 'None') or
                     (subtype == 2 and r['Convictions'] != 'None'))]
         if not matches:
             continue
-        person = matches[draw(0, len(matches)-1)]['Name']
+        person = matches[scaled(len(matches))]['Name']
         if person == 'Agent':
             continue
-        created = date-draw(0, 95)*3600-draw(0, 59)*60
+        created = date-scaled(96)*3600-scaled(60)*60
         if case['live']:
             created = date
         conviction = ['Robbery', 'High tech fraud', 'None'][subtype]

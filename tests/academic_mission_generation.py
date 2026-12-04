@@ -32,6 +32,9 @@ def expected(case, date):
         state ^= state >> 11
         return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
+    def scaled(bound):
+        return (draw(0, 0x7fffffff) * bound) >> 31
+
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -61,14 +64,14 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or draw(0,2) != 0 or not case.get('role',True):
+        if kind != 4 or scaled(3) != 0 or not case.get('role',True):
             continue
         difficulty = max(3,int(normal(3,2)))
         payment = int(binary32(normal(difficulty*1000, binary32(F(difficulty*1000)*F(0.3)))))
-        acceptance = min(10,difficulty+draw(0,1))
+        acceptance = min(10,difficulty+scaled(2))
         payment = int(F(payment,100))*100
-        subtype = draw(0,3)
-        qualification = QUALIFICATIONS[draw(0,4)] if subtype == 3 else None
+        subtype = scaled(4)
+        qualification = QUALIFICATIONS[scaled(5)] if subtype == 3 else None
         field = 'Other' if subtype == 3 else 'University'
         matches = []
         for record in case['records']:
@@ -81,13 +84,13 @@ def expected(case, date):
                 matches.append(record)
         if not matches:
             continue
-        person = matches[draw(0,len(matches)-1)]['Name']
+        person = matches[scaled(len(matches))]['Name']
         if person == 'Agent':
             continue
         first, second = [('','1'),('1','1'),('3','3'),(qualification,qualification)][subtype]
         if subtype == 0:
-            first = SUBJECTS[draw(0,9)]
-        created = date-draw(0,95)*3600-draw(0,59)*60
+            first = SUBJECTS[scaled(10)]
+        created = date-scaled(96)*3600-scaled(60)*60
         if case['live']:
             created = date
         request = [f'Provide this person with the following University Degree:\nUNIVERSITY DEGREE :\n   SUBJECT : {first}\n   CLASS   : 1\n',

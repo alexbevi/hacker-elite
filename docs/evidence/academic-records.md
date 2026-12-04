@@ -1089,6 +1089,13 @@ for its formula, as in the existing generation rules.
 
 ### Subtypes and target selection
 
+The shared record-family call at `0x0813a861` uses `NumberGenerator::RandomNumber`
+with bound 3. Academic acceptance and subtype use the same routine at
+`0x08138fce` and `0x081391f4`. The degree and qualification draws call it at
+`0x0813a068` and `0x08139729`. Backdating calls it at `0x08139425` and
+`0x0813943f`. The default rule scales its portable draws at those sites
+and in the matching-record pool.
+
 GetRecords uses case-sensitive exact field keys and values. `!` means unequal,
 `+` means contains and `-` means does not contain. Conditions are ANDed; a
 missing field fails even an inequality. The literal digit checks below match

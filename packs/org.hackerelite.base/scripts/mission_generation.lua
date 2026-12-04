@@ -122,14 +122,14 @@ local function academic(date, employer, initial)
     local difficulty = math.max(3, truncate(normal(3.0, 2.0)))
     local mean = difficulty * 1000
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local subtype = host.random(0, 3)
+    local subtype = scaled_draw(4)
     local qualification
     if subtype == 3 then
         local qualifications = {"Diploma in Computing", "IEEE Accreditation", "Certified systems engineer",
             "Btec in IT", "Registered Uplink Agent"}
-        qualification = qualifications[host.random(1, #qualifications)]
+        qualification = qualifications[scaled_draw(#qualifications) + 1]
     end
     local field = subtype == 3 and "Other" or "University"
     local matches = {}
@@ -145,7 +145,7 @@ local function academic(date, employer, initial)
         end
     end
     if #matches == 0 then return end
-    local index = matches[host.random(1, #matches)]
+    local index = matches[scaled_draw(#matches) + 1]
     local person = host.record_value(target, index, "Name")
     if person == host.player_name() then return end
     if not host.person_known(person) then error("Academic mission person is unknown") end
@@ -154,14 +154,14 @@ local function academic(date, employer, initial)
         local subjects = {"Computing", "Physics", "Electrical Engineering", "Mechanical Engineering",
             "Software Engineering", "Systems Engineering", "Management", "Artificial Intelligence",
             "Philosophy", "Media studies"}
-        first, second = subjects[host.random(1, #subjects)], "1"
+        first, second = subjects[scaled_draw(#subjects) + 1], "1"
     elseif subtype == 1 then first, second = "1", "1"
     elseif subtype == 2 then first, second = "3", "3"
     else first, second = qualification, qualification end
     local variants = {"degree", "improve", "downgrade", "qualification"}
     local prefix = "org.hackerelite.base:missions.academic."
     local variant = variants[subtype + 1]
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, field, first, second, difficulty, payment,
         math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
@@ -234,9 +234,9 @@ local function criminal(date, employer, initial)
     local difficulty = math.max(5, truncate(normal(5.0, 2.0)))
     local mean = difficulty * 1500
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local subtype = host.random(0, 2)
+    local subtype = scaled_draw(3)
     local matches = {}
     for index = 1, host.record_count(target) do
         if host.record_has(target, index, "Convictions") then
@@ -247,13 +247,13 @@ local function criminal(date, employer, initial)
         end
     end
     if #matches == 0 then return end
-    local person = host.record_value(target, matches[host.random(1, #matches)], "Name")
+    local person = host.record_value(target, matches[scaled_draw(#matches) + 1], "Name")
     if person == host.player_name() then return end
     if not host.person_known(person) then error("Criminal mission person is unknown") end
     local conviction = ({"Robbery", "High tech fraud", "None"})[subtype + 1]
     local variant = ({"rival", "hacker", "clear"})[subtype + 1]
     local prefix = "org.hackerelite.base:missions.criminal."
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, "Convictions", conviction, conviction,
         difficulty, payment, math.min(10, difficulty), acceptance, created,
@@ -668,7 +668,7 @@ local function attempts(date, rank, count, initial, connected)
             local count = host.person_count()
             if count > 0 then frame_user(date, employer, pick_person(count), choose_framing_site) end
         elseif kind == 4 then
-            local family = host.random(0, 2)
+            local family = scaled_draw(3)
             if family == 0 then academic(date, employer, initial)
             elseif family == 1 then social_security(date, employer, initial)
             elseif family == 2 then criminal(date, employer, initial) end

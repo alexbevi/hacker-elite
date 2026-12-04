@@ -28,13 +28,15 @@ CRIMINAL_DETAILS = {'format': 'icu-mf1', 'text':
 def criminal_live_rule(source, namespace, conviction):
     source = source.replace('        local kind = mission_type(rank)',
         '        local kind = mission_type(rank); if not initial and rank >= 5 then kind = 4 end')
-    source = source.replace('            local family = host.random(0, 2)',
-        '            local family = host.random(0, 2); if not initial then family = 2 end')
+    source = source.replace('            local family = scaled_draw(3)',
+        '            local family = scaled_draw(3); if not initial then family = 2 end')
     start = source.index('local function criminal(')
     end = source.index('\nlocal function ', start+1)
     rule = source[start:end]
-    rule = rule.replace('    local subtype = host.random(0, 2)',
-        '    local subtype = host.random(0, 2); if not initial then subtype = 0 end')
+    rule = rule.replace('    local acceptance = math.min(10, difficulty + scaled_draw(2))',
+                        '    local acceptance = 2; scaled_draw(2)')
+    rule = rule.replace('    local subtype = scaled_draw(3)',
+        '    local subtype = scaled_draw(3); if not initial then subtype = 0 end')
     line = '    local conviction = ({"Robbery", "High tech fraud", "None"})[subtype + 1]'
     assert line in rule
     rule = rule.replace(line, line+f'\n    if not initial then conviction = "{conviction}" end')
@@ -50,8 +52,8 @@ def criminal_live_rule(source, namespace, conviction):
 def social_live_rule(source, namespace, status):
     source = source.replace('        local kind = mission_type(rank)',
         '        local kind = mission_type(rank); if not initial and rank >= 4 then kind = 4 end')
-    source = source.replace('            local family = host.random(0, 2)',
-        '            local family = host.random(0, 2); if not initial then family = 1 end')
+    source = source.replace('            local family = scaled_draw(3)',
+        '            local family = scaled_draw(3); if not initial then family = 1 end')
     start = source.index('local function social_security(')
     end = source.index('\nlocal function ', start+1)
     rule = source[start:end]
@@ -238,12 +240,15 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             if academic:
                 original = original.replace('        local kind = mission_type(rank)',
                     '        local kind = mission_type(rank); if not initial and rank >= 3 then kind = 4 end')
-                original = original.replace('            local family = host.random(0, 2)',
-                    '            local family = host.random(0, 2); if not initial then family = 0 end')
-                original = original.replace('    local subtype = host.random(0, 3)',
-                    '    local subtype = host.random(0, 3); if not initial then subtype = 3 end')
-                original = original.replace('        qualification = qualifications[host.random(1, #qualifications)]',
-                    '        qualification = qualifications[host.random(1, #qualifications)]\n'
+                original = original.replace('            local family = scaled_draw(3)',
+                    '            local family = scaled_draw(3); if not initial then family = 0 end')
+                original = original.replace(
+                    '    local acceptance = math.min(10, difficulty + scaled_draw(2))\n'
+                    '    payment = 777\n    local subtype = scaled_draw(4)',
+                    '    local acceptance = 2; scaled_draw(2)\n'
+                    '    payment = 777\n    local subtype = scaled_draw(4); if not initial then subtype = 3 end')
+                original = original.replace('        qualification = qualifications[scaled_draw(#qualifications) + 1]',
+                    '        qualification = qualifications[scaled_draw(#qualifications) + 1]\n'
                     '        if not initial then qualification = "Lua qualification é" end')
             if social:
                 original = social_live_rule(original, 'org.example.paid-missions', 'Lua status é')
