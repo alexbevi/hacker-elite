@@ -95,6 +95,8 @@ family. Subsequent attempts include companies and people added by a birth.
 
 Difficulty, payment, acceptance, target selection and date draws follow the
 [native order](../evidence/ordinary-missions.md#remove-user-generation-and-completion).
+The acceptance increment and backdate offsets use scaled bounds. Live offers
+consume the backdate draws and use the current game date.
 The default uses the captured employer mailbox and authored English offer text.
 It supplies negotiation payment and money and security answers. Automatic and
 Contact admission preserve the raw name, terms and payment status through the

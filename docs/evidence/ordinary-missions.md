@@ -3106,8 +3106,8 @@ branch the payment mean and deviation are binary32 15200 and 4560. Otherwise
 the mean is difficulty × 1900, with a separate binary32 conversion for each
 argument and a binary64 0.3 multiplier for the deviation at
 `0x08132cdd..0x08132cfe`. The payment result stores to binary32 at `0x0813280e`.
-The `RandomNumber(3)` rank increment precedes the person draw. Truncate
-payment toward zero, then round to a hundred by signed division and
+The scaled `RandomNumber(3)` call at `0x08132814` precedes the person draw.
+Truncate payment toward zero, then round to a hundred by signed division and
 multiplication. Maximum Contact payment truncates the extended product with
 binary64 1.1 at `0x08132b43..0x08132b72`. Both rating thresholds cap at 10.
 
@@ -3119,8 +3119,9 @@ before visiting its left child and then its right child.
 The type-10 caller rejects the Player pointer without rerolling or consuming
 the date draws. Otherwise it captures the target's raw name within 63 bytes
 as its sole completion field. It supplies no location link or code. Contact
-is `internal@<employer>.net`. Draw R(96) hours then R(60) minutes for the offer
-date. Live creation consumes both draws and uses the current date.
+is `internal@<employer>.net`. The backdate uses scaled R(96) hours at `0x08132a97`
+then R(60) minutes at `0x08132ab1`. Live creation consumes both draws and uses the
+current date.
 
 `IsMissionComplete_RemoveUser` `0x08130550` scans Uplink's ordered news for
 type 2 with data1 equal to that raw name. Any match counts, with no date,

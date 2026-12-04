@@ -25,7 +25,7 @@ def verify(mode, observed, seed):
     mean = binary32(F(difficulty * 1900))
     deviation = binary32(extended(F(difficulty * 1900) * F(0.3)))
     payment = int(F(int(binary32(random.normal(mean, deviation))), 100)) * 100
-    acceptance = min(10, difficulty + random.draw(0, 2))
+    acceptance = min(10, difficulty + random.scaled(3))
     offer = after['mission_board']['offers'][0]
     mission = offer['mission']
     pool = [row['name'] for row in preorder(observed['actors']) if row['eligible']]
@@ -39,8 +39,8 @@ def verify(mode, observed, seed):
         assert not pool and mission['data'] == after['population']['people'][-1]['name']
 
     if mode != 'user-birth':
-        random.draw(0, 95)
-        random.draw(0, 59)
+        random.scaled(96)
+        random.scaled(60)
         assert after['random_state'] == random.state
     assert mission['type'] == 10 and mission['id'] == before['mission_board']['next_mission_id']
     assert mission['difficulty'] == difficulty and mission['payment'] == payment
