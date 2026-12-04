@@ -177,7 +177,7 @@ local function finish_tracer(date, body)
         host.publish_notice(host.notice(0, arunmor, tracer .. "employer", tracer .. "confirmed", tracer .. "confirmed-details"))
         advance_faith("tracer-resolved", 1.0)
         host.complete_repeatable_special(1, assignment_has_arc_contact(1), tracer .. "receipt")
-        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 4)
+        host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 4, 4)
     end
     return true
 end
@@ -192,7 +192,7 @@ local function finish_leader(date, body)
         host.complete_repeatable_special(2, assignment_has_arc_contact(2), leader .. "receipt")
         host.notice(0, arunmor, leader .. "employer", leader .. "confirmed", leader .. "confirmed-details")
         advance_faith("leader-resolved", 1.0)
-        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 5)
+        host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 4, 5)
     end
     return true
 end
@@ -216,7 +216,7 @@ local function finish_infiltration(date, body)
     local gain = host.ext_truncate(host.ext_mul(host.ext_div(integer(units), integer(90)), integer(3)))
     advance_faith("infiltration-resolved", gain)
     host.complete_repeatable_special(3, assignment_has_arc_contact(3), infiltration .. "receipt")
-    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 6)
+    host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 4, 6)
     return true
 end
 
@@ -238,7 +238,7 @@ local function finish_darwin(date, body)
     local revelation = host.campaign_program_version("revelation")
     if revelation >= 0 then host.set_campaign_program_version("revelation", revelation + units // 45) end
     host.complete_repeatable_special(6, assignment_has_arc_contact(6), darwin .. "receipt")
-    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 10)
+    host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 4, 10)
     return true
 end
 
@@ -290,7 +290,7 @@ local function finish_jury(date, body)
     if faith >= 0 then host.set_campaign_program_version("faith", math.max(faith - 1.0, 0.2)) end
     host.campaign_state_set("jury-resolved", 1)
     host.complete_repeatable_special(7, assignment_has_arc_contact(7), jury .. "receipt")
-    host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 4, 11)
+    host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 4, 11)
     return true
 end
 
@@ -321,7 +321,7 @@ local function finish_shiny_hammer(date, body)
     host.publish_notice(host.notice(0, arc, hammer .. "employer", hammer .. "report", hammer .. outcome))
     host.campaign_state_set("shiny-hammer-resolved", 1)
     host.complete_repeatable_special(8, assignment_has_arc_contact(8), hammer .. "receipt")
-    host.schedule_scene(date + 3600 * (2 + host.random(0, 2)), 4, 12)
+    host.schedule_scene(date + 3600 * (2 + scaled_draw(3)), 4, 12)
     return true
 end
 

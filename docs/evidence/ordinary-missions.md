@@ -6707,6 +6707,15 @@ consumes one message and preserves the rest of the world, including the
 remaining queue. The third message claims the last objective alone and
 produces its missing-site notice. The fixture uses synthetic company state.
 
+#### Act 4 reply deadline draws
+
+The Linux completion routines use scaled `RandomNumber(6)` for the bulletin
+offset after Tracer at `0x08150251`, Leader at `0x08150048`, Infiltration at
+`0x0814fe1f`, Darwin at `0x0814f76b` and Jury at `0x0814f0c6`. Each adds two
+hours to the result. ShinyHammer adds two hours to scaled `RandomNumber(3)`
+at `0x0814ec21`. The existing reply state guards decide whether a callback
+reaches the draw.
+
 <a id="tracer-outcomes"></a>
 
 In Linux revision `1792877132011:57ded7a6:15`, the Act 4 branch in

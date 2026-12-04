@@ -1336,6 +1336,10 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
 
 constexpr float shinyHammerSpoofVersion = 3.0f;
 
+std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
+    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
+}
+
 void prepareShinyHammerLan(SessionState &world, std::string_view address) {
     auto &site = *std::ranges::find(world.companyWorld->computers, address, &SessionComputer::address);
     require(site.lanTopology.has_value(), "Arunmor has no LAN topology");
@@ -1583,7 +1587,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
         site(candidate).running = running;
         if (deleted) bank(candidate).format();
         SessionRandom random(world.randomSeed);
-        const auto deadline = world.date + 3600 * (2 + random.draw(0, 2));
+        const auto deadline = world.date + 3600 * (2 + scaledCampaignDraw(random, 3));
         require(runPlotReply(content, candidate, claim.to, claim).handled &&
                     candidate.account.balance == world.account.balance + mission.payment &&
                     candidate.campaignProgramVersion("faith") == expected &&
@@ -1852,7 +1856,7 @@ void verifyInfiltrationAtExpiry(const ContentSet &content, const Resources::Read
     require(expectedQueue.detachDue(before.date) == std::vector{expiry},
             "The fixture needs only the offer expiry to be due");
     SessionRandom random(prepareComputerActivity(content, before, before.randomSeed).randomSeed());
-    expectedQueue.insertPlotScene(before.date + 3600 * (2 + random.draw(0, 5)), {4, 6});
+    expectedQueue.insertPlotScene(before.date + 3600 * (2 + scaledCampaignDraw(random, 6)), {4, 6});
     if (!accepted)
         expectedQueue.insertPlotScene(before.date + 3600 * random.draw(0, 5), {4, 6});
 
@@ -1901,7 +1905,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
         verifyInfiltrationAtExpiry(content, reader, boardClaim, mission, claim, accepted);
     const auto deliveryBeforeClaim = bank(boardClaim);
     SessionRandom boardRandom(world.randomSeed);
-    const auto boardBulletin = world.date + 3600 * (2 + boardRandom.draw(0, 5));
+    const auto boardBulletin = world.date + 3600 * (2 + scaledCampaignDraw(boardRandom, 6));
     require(runPlotReply(content, boardClaim, claim.to, claim).handled &&
                 boardClaim.missionBoard == world.missionBoard && boardClaim.missions == world.missions &&
                 boardClaim.account == world.account && boardClaim.progress == world.progress &&
@@ -1983,7 +1987,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
     const auto before = world;
     auto direct = before;
     SessionRandom random(world.randomSeed);
-    const auto expected = world.date + 3600 * (2 + random.draw(0, 5));
+    const auto expected = world.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 6}).date == expected &&
                 campaignEvent(direct, {4, 6}).sequence == before.worldSchedule->nextSequence,
@@ -2275,7 +2279,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     const auto before = world;
     auto direct = before;
     SessionRandom random(world.randomSeed);
-    const auto expected = world.date + 3600 * (2 + random.draw(0, 5));
+    const auto expected = world.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     const auto checked = runPlotReply(content, direct, claim.to, claim);
     require(checked.handled && checked.effects.computerLogsChanged && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 11}).date == expected &&
@@ -2324,10 +2328,6 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 11}; }),
             "The saved jury bulletin did not publish once");
     verifyInfiltrationIssue(game, content, storage, reader);
-}
-
-std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
-    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
 }
 
 void verifyJuryScene(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -2555,7 +2555,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
 
     auto boardClaim = world;
     SessionRandom boardRandom(world.randomSeed);
-    const auto boardBulletin = world.date + 3600 * (2 + boardRandom.draw(0, 5));
+    const auto boardBulletin = world.date + 3600 * (2 + scaledCampaignDraw(boardRandom, 6));
     require(runPlotReply(content, boardClaim, claim.to, claim).handled &&
                 boardClaim.missionBoard == world.missionBoard && boardClaim.missions == world.missions &&
                 boardClaim.account == world.account && boardClaim.progress == world.progress &&
@@ -2601,7 +2601,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     auto direct = before;
     direct.progress->completedObjectives.insert(2);
     SessionRandom random(before.randomSeed);
-    const auto expectedDeadline = before.date + 3600 * (2 + random.draw(0, 5));
+    const auto expectedDeadline = before.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 5}).date == expectedDeadline &&
                 campaignEvent(direct, {4, 5}).sequence == before.worldSchedule->nextSequence &&
@@ -2893,7 +2893,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
     const auto before = resumed;
     auto direct = before;
     SessionRandom random(before.randomSeed);
-    const auto expectedDeadline = before.date + 3600 * (2 + random.draw(0, 5));
+    const auto expectedDeadline = before.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 10}).date == expectedDeadline &&
                 campaignEvent(direct, {4, 10}).sequence == before.worldSchedule->nextSequence,
@@ -3334,7 +3334,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     const auto before = resumed;
     auto direct = before;
     SessionRandom random(before.randomSeed);
-    const auto deadline = before.date + 3600 * (2 + random.draw(0, 5));
+    const auto deadline = before.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     require(runPlotReply(content, direct, claim.to, claim).handled && direct.randomSeed == random.state() &&
                 campaignEvent(direct, {4, 4}).date == deadline &&
                 campaignEvent(direct, {4, 4}).sequence == before.worldSchedule->nextSequence,

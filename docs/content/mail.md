@@ -942,7 +942,9 @@ default mail rule leaves type-0 objective settlement to the campaign reply.
 The six bundled [Act 4 replies](../evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded)
 check their saved resolution flags before evaluating evidence. A successful
 reply pays the first active assignment even if the objective's completion bit
-is already set.
+is already set. A reply that schedules a bulletin draws its offset from
+the scaled range. Five replies use two hours plus R(6). ShinyHammer uses
+two hours plus R(3).
 
 #### Lua-owned campaign mail routing
 

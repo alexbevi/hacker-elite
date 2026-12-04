@@ -631,7 +631,8 @@ void namedCampaignDelivery(const ContentSet &content, SessionState input) {
 
         SessionRandom random(world.randomSeed);
         auto queue = *world.worldSchedule;
-        queue.insertPlotScene(world.date + 3600 * (2 + random.draw(0, 5)), {4, test.bulletin});
+        const auto hours = (std::uint64_t(random.draw(0, INT32_MAX)) * 6) >> 31;
+        queue.insertPlotScene(world.date + 3600 * (2 + hours), {4, test.bulletin});
         auto paid = mail.prepare(world);
         const auto &after = paid.state;
         require(after.account.balance == world.account.balance + test.payment && after.missions == input.missions &&
@@ -699,7 +700,8 @@ void leaderReplyAfterReload(const ContentSet &content, SessionState input) {
     site(input).revelationVersion = 3.0f;
     input = reopen(input);
     SessionRandom random(input.randomSeed);
-    const auto deadline = input.date + 3600 * (2 + random.draw(0, 5));
+    const auto hours = (std::uint64_t(random.draw(0, INT32_MAX)) * 6) >> 31;
+    const auto deadline = input.date + 3600 * (2 + hours);
     auto queue = *input.worldSchedule;
     queue.insertPlotScene(deadline, {4, 5});
     const auto paid = mail.prepare(input);
