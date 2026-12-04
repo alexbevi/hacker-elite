@@ -512,7 +512,7 @@ local function launch_revelation(date)
     for _, objective in ipairs({1, 2, 3, 6, 7, 8}) do host.expire_special(objective) end
     local alignment = faction()
     if alignment ~= arc and alignment ~= arunmor then
-        host.schedule_scene(date + 3600 * host.random(0, 1), 5, 4)
+        host.schedule_scene(date + 3600 * scaled_draw(2), 5, 4)
         return
     end
 
@@ -772,7 +772,7 @@ local function run(date, act, scene)
     if act == 5 and scene == 1 then
         host.set_campaign_phase(5, 1)
         host.news(0, launch .. "warning-headline", launch .. "warning-details")
-        host.schedule_scene(date + 3600 * host.random(0, 5), 5, 2)
+        host.schedule_scene(date + 3600 * scaled_draw(6), 5, 2)
         return nil
     end
     if act == 5 and scene == 2 then
@@ -783,7 +783,7 @@ local function run(date, act, scene)
         host.set_campaign_phase(5, scene)
         local outcome = scene == 3 and "contained" or "outbreak"
         host.news(0, launch .. outcome .. "-headline", launch .. outcome .. "-details")
-        host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 6, 1)
+        host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 6, 1)
         return nil
     end
     if act == 5 and scene == 5 then
@@ -804,7 +804,7 @@ local function run(date, act, scene)
         local article = "org.hackerelite.base:plot.revelation-investigation." .. report.article
         host.news(0, article .. "-headline", article .. "-details")
         if report.days then
-            host.schedule_scene(date + report.days * 86400 + 3600 * host.random(0, 11), 6, scene + 1)
+            host.schedule_scene(date + report.days * 86400 + 3600 * scaled_draw(12), 6, scene + 1)
         end
         return nil
     end

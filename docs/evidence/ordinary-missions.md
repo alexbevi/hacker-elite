@@ -7556,8 +7556,8 @@ uses the file bank on the generated Arunmor LAN.
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene1`
 `0x08145e90` constructs a default type-0 article about speculation
 over Revelation and publishes it through `CompanyUplink::CreateNews`
-`0x08103730`. It then copies the current world date, adds one
-`RandomNumber(6)` hour draw and inserts `(5, 2)` into the event
+`0x08103730`. It then copies the current world date, adds scaled
+`RandomNumber(6)` hours at `0x08145f30` and inserts `(5, 2)` into the event
 scheduler. It reads no faction or program version.
 
 The [default scene](../content/sessions.md#revelation-launch-warning)
@@ -7764,11 +7764,13 @@ In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene3`
 `0x081495d0` publishes the containment story and `Run_Act5Scene4`
 `0x08149440` publishes the widespread-damage story. Each constructs a
 type-0 article and calls `CompanyUplink::CreateNews` `0x08103730` before
-adding two days and `RandomNumber(12)` hours to the current date.
+adding two days and scaled `RandomNumber(12)` hours to the current date. The
+calls are at `0x08149680` and `0x081494f0`, respectively.
 Both queue `(6, 1)`. The dispatcher sets the corresponding phase.
 These scene bodies do not read or change infections, factions or rewards.
 
-The unaligned branch of `Run_Act5Scene2` `0x0814d700` schedules scene 4.
+The unaligned branch of `Run_Act5Scene2` `0x0814d700` schedules scene 4 after
+scaled `RandomNumber(2)` hours at `0x0814d7b2`.
 The native containment deadline comes from `Disinfected` `0x0814e8a0`
 after it removes the last infection with the endgame gate set and the
 Player allied with Arunmor. If objective 4 was still incomplete, that
@@ -7793,8 +7795,8 @@ convictions and sentences, and the network's survival after the outbreak. The la
 also reports ARC's closure and Faith's commercial release.
 
 The scene 1 and scene 2 bodies publish before advancing the current date
-by seven and four days respectively. Each draws `RandomNumber(12)` once
-for the added hours and queues the following scene. Scene 3 ends after
+by seven and four days respectively. Each draws scaled `RandomNumber(12)` once
+for the added hours at `0x08149360` and `0x081491d0` and queues the following scene. Scene 3 ends after
 publication. The dispatcher records each phase. The bodies run for all
 factions and leave infections, awards and ending state alone.
 

@@ -790,7 +790,7 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
             SessionNewsText{SessionText{producer, article + "-details", {}}}});
         SessionRandom random(saved.randomSeed);
         if (waitDays > 0)
-            expected.worldSchedule->insertPlotScene(saved.date + waitDays * 86400 + 3600 * random.draw(0, 11), successor);
+            expected.worldSchedule->insertPlotScene(saved.date + waitDays * 86400 + 3600 * scaledCampaignDraw(random, 12), successor);
         expected.randomSeed = random.state();
 
         (void)runPlotScene(content, saved, due, report, {});
@@ -926,7 +926,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     }
     const auto [neutralQueue, neutralEffects] = run(neutral);
     SessionRandom neutralRandom(world.randomSeed);
-    const auto neutralDeadline = world.date + 3600 * neutralRandom.draw(0, 1);
+    const auto neutralDeadline = world.date + 3600 * scaledCampaignDraw(neutralRandom, 2);
     const auto sequence = world.worldSchedule->nextSequence;
     require(neutralEffects.expiredSpecialAssignments == expired && neutral.missions == world.missions &&
                 neutral.missionBoard->offers == world.missionBoard->offers && neutral.messages == world.messages &&
@@ -1302,7 +1302,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
             "The Act 5 warning ran at its equal-date tick");
     ++world.date;
     world.worldNextUpdate = deadline.date;
-    for (const auto [faction, seed, hours] : {std::tuple{0, 2u, 0}, std::tuple{1, 3u, 5}}) {
+    for (const auto [faction, seed, hours] : {std::tuple{0, 11u, 0}, std::tuple{1, 1u, 5}}) {
         auto candidate = world;
         candidate.randomSeed = seed;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
@@ -1314,7 +1314,7 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
         (void)runPlotScene(content, candidate, schedule, {5, 1}, {});
         checkWarning(candidate);
         SessionRandom random(seed);
-        require(random.draw(0, 5) == hours && candidate.randomSeed == random.state() &&
+        require(scaledCampaignDraw(random, 6) == static_cast<std::uint32_t>(hours) && candidate.randomSeed == random.state() &&
                     std::ranges::count_if(schedule.events, isLaunch) == 1 &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return isLaunch(event) && event.date == candidate.date + 3600 * hours && event.sequence == sequence;

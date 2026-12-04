@@ -32,6 +32,8 @@ and [financial missions](evidence/financial-missions.md).
   scale offer expiry and successor timers through both board and direct issuance.
   [Act 4 follow-ups](evidence/ordinary-missions.md#act-4-follow-up-draws) scale later
   bulletin and successor deadlines, the Jury target and the ShinyHammer file fields.
+  The [launch warning](evidence/ordinary-missions.md#revelation-launch-warning),
+  unaligned outcome and investigation reports use scaled successor deadlines.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

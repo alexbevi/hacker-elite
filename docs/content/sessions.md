@@ -971,8 +971,8 @@ type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 ### Revelation launch warning
 
 Act 5 scene 1 advances the campaign phase and publishes one type-0
-article about a possible Revelation launch. It draws an hour offset of
-0 to 5 and saves Act 5 scene 2 as a separate deadline. All factions
+article about a possible Revelation launch. It draws scaled R(6) hours and
+saves Act 5 scene 2 as a separate deadline. All factions
 follow the same path. Scene 2 starts the [faction-specific launch](#revelation-launch).
 
 [Native warning and deadline](../evidence/ordinary-missions.md#revelation-launch-warning)
@@ -983,7 +983,7 @@ Act 5 scene 2 retires the first active assignment for each of objectives
 1, 2, 3, 6, 7 and 8 in that order. Another assignment for the same objective
 remains until a later launch or other outcome removes it. Board offers,
 ratings and balance are preserved. Unaligned players keep their speed and
-queue scene 4 after a draw of zero or one hour.
+queue scene 4 after scaled R(2) hours.
 [Repeated ARC retirement](../evidence/ordinary-missions.md#act-5-retirement-of-repeated-arc-assignments)
 covers the saved assignments across two launches.
 
@@ -1085,7 +1085,7 @@ failed callback rejects the candidate.
 Act 5 scene 3 advances the phase and publishes the containment report.
 Scene 4 publishes the widespread-damage report and advances to its own
 phase. Both add a single type-0 article and queue Act 6 scene 1 two days
-later plus a draw of 0 to 11 hours. These scenes leave awards and
+later plus scaled R(12) hours. These scenes leave awards and
 infection state to the rules that scheduled them.
 
 The unaligned launch schedules scene 4. The
@@ -1155,9 +1155,9 @@ when its insertion publishes. The terminal scene opens the
 
 Act 6 publishes the Andromeda leader's statement, the federal verdict and a
 retrospective in that order. Each scene sets the campaign phase and adds a
-dated type-0 article. Scene 1 queues scene 2 after seven days and a draw of
-0 to 11 hours. Scene 2 queues scene 3 after four days and a separate draw
-from the same range. Scene 3 adds only its article and phase. The reports
+dated type-0 article. Scene 1 queues scene 2 after seven days plus scaled
+R(12) hours. Scene 2 queues scene 3 after four days plus a separate scaled
+R(12) draw. Scene 3 adds only its article and phase. The reports
 use the same schedule for all factions.
 
 [Native investigation reports](../evidence/ordinary-missions.md#revelation-investigation-reports)
