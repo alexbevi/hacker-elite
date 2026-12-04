@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Captured mainframe entry, private route, child returns and menu publication."""
+import argparse
 import copy
 import json
 from pathlib import Path
@@ -13,6 +14,22 @@ from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
+
+
+def selected_force_cases(arguments):
+    cases = ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
+             'lan-force-redial', 'lan-force-public-redial')
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False,
+                                     usage='%(prog)s BINARY DATA BASE --lan-force [--case CASE]')
+    parser.add_argument('--case', choices=cases)
+    selection, group = parser.parse_known_args(arguments)
+    if selection.case is None:
+        return cases
+    if group != ['--lan-force']:
+        parser.error('--case requires the --lan-force group')
+    if selection.case == 'lan-force-restore':
+        return ('lan-force', 'lan-force-restore')
+    return (selection.case,)
 
 
 def replacement(root, base, name, sources):
@@ -36,6 +53,7 @@ def replacement(root, base, name, sources):
 
 if __name__ == '__main__':
     binary, data, base = [Path(value).resolve() for value in sys.argv[1:4]]
+    force_cases = selected_force_cases(sys.argv[4:])
     with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
         root = Path(directory)
         prepare(root, base)
@@ -68,8 +86,7 @@ if __name__ == '__main__':
                 return {advance=function() error("fixture wake failure") end,
                     investigation_date=function(date) return date + 1 end}
             """)])
-            for mode in ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
-                         'lan-force-redial', 'lan-force-public-redial'):
+            for mode in force_cases:
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
