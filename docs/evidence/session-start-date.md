@@ -57,8 +57,11 @@ establishes this opening order:
    with `RandomNumber(254) + 1`, advancing the shared RNG four times.
    `Game::Save` `0x0805acd0` writes the four bytes, `Game::Load`
    `0x0805af20` restores them, and `Game::GetWinningCode` `0x0805a680`
-   reads the mask when revealing a winning code. Full standalone creation
-   retains the four portable draws in the same byte order before initialization.
+   reads the mask when revealing a winning code. The Linux loop passes 254
+   at `0x0805b773` and shifts the scaled result plus one by 0, 8, 16 and 24
+   bits at `0x0805b787`. Standalone scales each portable 31-bit sample
+   before packing the byte. The opening check uses seed 12,345 to verify
+   mask `0x3882485c` and the portable RNG state after exactly four draws.
    [Winning-code storage](../content/sessions.md#campaign-victory) uses those
    saved bytes when a victory records a code.
    New Game then creates the world at midnight on 24 February 2010, loads
@@ -5126,9 +5129,12 @@ measure the standalone opening after the scaled selection changes. The
 [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
 describes the platform adapters needed for a same-stream comparison.
 
-The first mapped 1..254 result is 24 in standalone and 1 in retail for
-seed 7, and 38 and 246 for seed 123456. The first differing bound is
-at draw 7 for both seeds. For seed 7, macOS retries the coordinate pair
+The original modulo-based standalone baseline mapped the first 1..254
+result to 24 versus 1 in retail for seed 7, and 38 versus 246 for seed
+123456. Standalone now applies the pinned Linux conversion to its portable
+sample. The generators still start from different raw values. In that
+baseline the first differing bound was at draw 7 for both seeds. For seed 7,
+macOS retries the coordinate pair
 at `0x10012e53a` while standalone starts its four address draws. For seed
 123456, standalone retries and macOS starts its address at `0x100137e52`.
 The coordinate and address routines are

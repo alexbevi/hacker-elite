@@ -268,8 +268,9 @@ and [financial missions](evidence/financial-missions.md).
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
   scheduler's second pass. The [recovered opening stream](evidence/session-start-date.md#starting-the-current-opening-on-the-recovered-retail-stream)
-  identifies the four starting draws and carries the current standalone
-  build through first save and reopen. The resulting world still differs
+  identifies the four starting draws and carries the standalone build
+  through first save and reopen. New sessions apply the [native mask scaling](content/sessions.md#session-starting-date-and-world-warm-up)
+  to those four portable samples. The resulting world still differs
   from retail. The [adapted construction replay](evidence/session-start-date.md#carrying-the-recovered-stream-through-construction)
   matches 299 saved locations through the initial board and plot-company
   setup. The [windowed registration replay](evidence/session-start-date.md#windowed-replay-through-the-first-registration-save)

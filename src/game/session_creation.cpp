@@ -386,8 +386,11 @@ NewSessionCandidate createOpeningSession(const ContentSet &content, const Onboar
     if (!usesWorldWarmup(content))
         return createSession(content, profile, mask, random, std::move(cancellation), SessionCreationFacts::PendingWorld);
     std::uint32_t winningCodeMask = 0;
-    for (unsigned shift = 0; shift < 32; shift += 8)
-        winningCodeMask |= static_cast<std::uint32_t>(random.draw(1, 254)) << shift;
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+        const auto sample = static_cast<std::uint64_t>(random.draw(0, std::numeric_limits<std::int32_t>::max()));
+        const auto byte = static_cast<std::uint32_t>((sample * 254) >> 31) + 1;
+        winningCodeMask |= byte << shift;
+    }
     const auto opening = openingWorldFacts(content, cancellation);
     auto candidate = createSessionCandidate(content, profile, mask, random, std::move(cancellation),
                                             SessionCreationFacts::PendingWorld, opening.date);

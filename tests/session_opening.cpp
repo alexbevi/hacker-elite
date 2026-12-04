@@ -40,8 +40,9 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     const SessionStorage storage(liveRoot);
     const Image mask{594,315,std::vector<std::uint8_t>(594*315*4,255)};
     const auto warmUp = createOpeningSession(content, profile, mask, SessionRandom(12345), {});
-    require(warmUp.state.winningCodeMask == 0x21a220afu,
-            "Full opening changed the four pre-world draws or their mask order");
+    require(warmUp.state.winningCodeMask == 0x3882485cu,
+            "Full opening did not scale the pre-world draws in mask byte order");
+    require(warmUp.state.randomSeed == 1137195572, "Full opening did not consume exactly four mask draws");
     unsigned calls = 0;
     const auto makeNew = [&](ScriptCancellation cancellation) {
         ++calls; return createSession(content, profile, mask, SessionRandom(12345), std::move(cancellation));

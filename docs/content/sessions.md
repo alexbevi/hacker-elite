@@ -20,10 +20,11 @@ declare `session-world-warm-up-v1` and `starter-missions-v1` respectively.
 Earlier replacements keep the date-only path. The opening does not fall back
 to another provider if an opted-in rule fails.
 
-Full new-game creation captures four portable RNG draws in 1..254 before
-the initializer. The first draw occupies the least significant byte of the
-winning-code mask. Body 129 retains this mask. Date-only creation and
-reopening keep their existing RNG paths.
+Full new-game creation consumes four 31-bit samples before the initializer.
+Each sample is multiplied by 254, divided by 2³¹ and truncated, then
+increased by one. The first result occupies the least significant byte of
+the winning-code mask. Reopening restores the mask from Body 129. Date-only
+creation omits the mask draws.
 
 During phased world creation, the [selected access-log writer](logs.md#selected-access-log-writes)
 records the opening route from localhost to the Uplink public server after
