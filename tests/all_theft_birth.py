@@ -20,6 +20,8 @@ def fixtures(root,base,case):
     initial='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert source.count(initial)==1
     source=source.replace(initial,'initialize=function() return nil end')
+    if case.get('legacy'):
+        source = source.replace("host.system_running", "host.system_enabled")
     if case.get('two'):
         source=source.replace('return attempts(date, rank, 1, false, connected)','return attempts(date, rank, 2, false, connected)')
     if case.get('late'):
@@ -38,7 +40,7 @@ def fixtures(root,base,case):
             manifest['replacements']['org.hackerelite.base:'+target]=key
             (folder/declaration['script']).write_text(text)
         write_json(folder/'manifest.json',manifest)
-    pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v17' if case.get('deletion') else 'mission-generation-v16',source)])
+    pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v24',source)])
     if case.get('factory'):
         original=(base/'scripts/company_world.lua').read_text()
         marker='    host.account(address, "admin", password_word(passwords), 1)\n    return address'
@@ -51,7 +53,7 @@ def fixtures(root,base,case):
             original.replace(marker,marker.replace('    return address','    error("birth-private-marker")\n    return address')))
         pack(root/'factory',[('world.internal-services','internal-services-v1',body)])
     rules=[]
-    for target,feature in [('missions.generate','mission-generation-v17' if case.get('deletion') else 'mission-generation-v16'),('world.internal-services','internal-services-v1'),('missions.all-deletion-generation','all-deletion-generation-v1') if case.get('deletion') else ('missions.all-theft-generation','all-theft-generation-v1')]:
+    for target,feature in [('missions.generate','mission-generation-v24'),('world.internal-services','internal-services-v1'),('missions.all-deletion-generation','all-deletion-generation-v1') if case.get('deletion') else ('missions.all-theft-generation','all-theft-generation-v1')]:
         exports=model['behaviors'][target]['exports']
         rules.append((target,feature,'local function fail() error("birth-private-marker") end\nreturn {'+
             ','.join(spec['function']+'=fail' for spec in exports.values())+'}'))

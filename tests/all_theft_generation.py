@@ -18,11 +18,17 @@ def expected(case, date, random=None):
     kind = case.get("kind", 2)
     difficulty = max(5, int(normal(5, 2))) + {4:1,64:2}.get(kind, 0)
     deletion = case.get("deletion", False)
+
+    def bounded(bound):
+        if deletion:
+            return draw(0, bound - 1)
+        return int(F(draw(0, 2**31 - 1) * bound, 2**31))
+
     mean = difficulty*(1400 if deletion else 1500)
     payment = int(binary32(normal(mean, binary32(F(mean)*F(0.3)))))
     payment = int(F(payment, 100))*100
     payment = case.get("payment",payment)
-    accept = min(10, difficulty+draw(0,1))
+    accept = min(10, difficulty+bounded(2))
     if not deletion:
         reuse=case.get("reuse") or case.get("provider")=="child-custom"
         if reuse:
@@ -35,10 +41,14 @@ def expected(case, date, random=None):
             parts=[draw(0,999) for _ in range(4)]
             delivery=".".join(map(str,reversed(parts)))
         words = ["alpha", "bravo", "charlie"] * 1250 if case.get("long_words") else ["alpha", "beta", "gamma"]
-        password = random.password_word(words)
-        letters=[draw(0,25) for _ in range(4)]
+        word_slots = 100 * ((len(words) + 99) // 100)
+        slot = bounded(word_slots)
+        while slot >= len(words):
+            slot = bounded(word_slots)
+        password = words[slot]
+        letters=[bounded(26) for _ in range(4)]
         username="temp"+"".join(chr(97+n) for n in reversed(letters))
-    variant=draw(0,3)
+    variant=bounded(4)
     count=int(normal(10,5));encrypted=int(normal(difficulty,difficulty))
     if not deletion:encrypted=min(7,encrypted)
     count,encrypted=case.get("count",count),case.get("encrypted",encrypted)
@@ -67,14 +77,14 @@ def expected(case, date, random=None):
     if not case.get("connected"):
         files=[file for file in files if file]
         for _ in files:
-            left,right=draw(0,len(files)-1),draw(0,len(files)-1)
+            left,right=bounded(len(files)),bounded(len(files))
             files[left],files[right]=files[right],files[left]
         start=0
         for file in files:file["start"]=start;start+=file["size"]
     for file in files:
         if file:
             for key,value in dict(type=1,compressed=0,version=1.0,software=0).items():file.setdefault(key,value)
-    created=date-draw(0,95)*3600-draw(0,59)*60
+    created=date-bounded(96)*3600-bounded(60)*60
     if not case.get("initial"):created=date
     result = dict(seed=random.state,payment=payment,difficulty=difficulty,minimum=min(10,difficulty),accept=accept,
         category=["SCIENTIFIC","CORPORATE","CUSTOMER","SOFTWARE"][variant],files=files,capacity=capacity,

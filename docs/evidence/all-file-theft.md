@@ -357,6 +357,15 @@ It retains native category texts, LAN hint for type 64, total rounded to tens in
 the storage hint, payment*double(1.1) negotiation limit, source-first links and
 the delivery code. The Contact money reason is "There will be a lot of data to copy".
 
+<a id="scaled-all-theft-draws"></a>
+
+Read-only Linux revision `1792877132011:0c9fe5fc:4` confirms that each
+bounded draw above reaches `RandomNumber(int)` at `0x08143e80`, including the
+draws inside GeneratePassword and RandomizeDataPlacement. The default ALL theft
+provider applies the [Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to portable 31-bit draws and passes the resulting RNG state through child
+creation and save. The delivery-server factory has its own draw contract.
+
 The selected [generation contract](../content/missions.md#all-theft-generation-candidates)
 now composes this whole caller as a private world candidate. Lua owns these rules;
 C++ scopes captured reads, child activation/RNG composition, account and file-bank

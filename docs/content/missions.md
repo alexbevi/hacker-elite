@@ -248,9 +248,11 @@ reason. Private error payloads are redacted; typed script failures survive. No
 default provider runs after a custom error.
 
 The default preserves native difficulty/type increments, binary32 payment store,
-acceptance draw and delivery factory before password/account/file draws. It retries
-vacant slots in the wordlist's 100-slot blocks before drawing the reversed
-temp-name letters. It uses the four native categories, truncated file-count,
+acceptance draw and delivery factory before password/account/file draws. It scales
+the portable 31-bit draw to each direct bound, including the bounds used in
+password selection, login, category, shuffle and backdating. It retries vacant
+slots in the wordlist's 100-slot blocks before drawing the reversed temp-name
+letters. It uses the four native categories, truncated file-count,
 encryption and size normals, repeated size-only victim growth, first-free insertion
 and connected-target shuffle suppression. Delivery grows to the generated total
 only when necessary. Both date draws occur for initial and live work; live offers

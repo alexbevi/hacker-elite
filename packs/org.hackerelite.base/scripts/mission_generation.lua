@@ -676,7 +676,7 @@ local function scaled_draw(bound)
     return (host.random(0, 0x7fffffff) * bound) >> 31
 end
 
-local function temporary_password(draw_slot)
+local function temporary_password()
     local bytes, words, start = host.resource("data/wordlist.txt"), {}, nil
     for i = 1, #bytes + 1 do
         local b = string.byte(bytes, i)
@@ -688,7 +688,7 @@ local function temporary_password(draw_slot)
     if #words == 0 then error("Empty trace password pool") end
     local capacity = 100 * ((#words + 99) // 100)
     local slot
-    repeat slot = draw_slot(capacity) until slot <= #words
+    repeat slot = scaled_draw(capacity) + 1 until slot <= #words
     return words[slot]
 end
 local function trace_hacker(date, target, hacker)
@@ -704,7 +704,7 @@ local function trace_hacker(date, target, hacker)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local username, password, code
     if host.computer_integer(target, "type") == 2 then
-        password = temporary_password(function(capacity) return scaled_draw(capacity) + 1 end)
+        password = temporary_password()
         local a, b, c, d = scaled_draw(26), scaled_draw(26), scaled_draw(26), scaled_draw(26)
         username = "temp" .. string.char(97 + d, 97 + c, 97 + b, 97 + a)
         code = host.trace_account(target, username, password, 3)
@@ -843,14 +843,14 @@ local function all_theft(date, initial, connected)
     local mean = difficulty * 1500
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     local delivery = host.file_server()
-    local password = temporary_password(function(capacity) return host.random(1, capacity) end)
-    local d, c, b, a = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
+    local password = temporary_password()
+    local d, c, b, a = scaled_draw(26), scaled_draw(26), scaled_draw(26), scaled_draw(26)
     local username = "temp" .. string.char(97 + a, 97 + b, 97 + c, 97 + d)
     local code = host.account(username, password, 3)
     local categories, suffixes = {"SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE"}, {"rsrch", "corp", "custmr", "softw"}
-    local category = host.random(1, 4)
+    local category = scaled_draw(4) + 1
     local count = truncate(normal(10.0, 5.0))
     local encrypted = math.min(7, truncate(normal(difficulty, difficulty)))
     local total = 0
@@ -864,11 +864,11 @@ local function all_theft(date, initial, connected)
     if connected ~= host.source_text("address") then
         host.file_pack()
         local live = host.file_count()
-        for _ = 1, live do host.file_swap(host.random(0, live - 1), host.random(0, live - 1)) end
+        for _ = 1, live do host.file_swap(scaled_draw(live), scaled_draw(live)) end
         host.file_pack()
     end
     if host.delivery_capacity() < total then host.delivery_resize(total) end
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local prefix = "org.hackerelite.base:missions.theft.all."
     local variant = ({"scientific", "corporate", "customer", "software"})[category]

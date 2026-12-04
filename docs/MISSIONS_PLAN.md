@@ -431,7 +431,9 @@ and [financial missions](evidence/financial-missions.md).
   counts family and subtype selections and resulting offers for both runs.
   The [ALL-file theft replay](evidence/session-start-date.md#matching-scheduled-all-file-theft-offers)
   matches all three retail offers, their source files and delivery-server
-  births.
+  births. The default [ALL theft constructor](evidence/all-file-theft.md#scaled-all-theft-draws)
+  uses the Linux bounded conversion for its direct draws in opening and live
+  generation.
   The [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches all five retail offers and the contents and placement of their files.
   The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)

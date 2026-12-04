@@ -2,6 +2,7 @@
 """Native empty-pool ordering over the independent constructor and theft models."""
 import copy
 from fixtures.internal_services import ConstructorRandom, expected as constructor
+from fixtures.name_index import preorder
 from all_theft_generation import expected as theft
 
 EXCLUDED={'Player','Government','Uplink','Sample Company','ARC','Arunmor','Darwin Research Associates'}
@@ -10,10 +11,11 @@ EXCLUDED={'Player','Government','Uplink','Sample Company','ARC','Arunmor','Darwi
 def selection(seed, companies):
     random=ConstructorRandom(seed)
     kind=random.draw(0,2**31-1)*100//2**31
+    index_order = [companies.index(company) for company in preorder(companies)]
     def company():
         rejected=0
         while True:
-            index=random.draw(0,len(companies)-1)
+            index=index_order[random.draw(0,len(index_order)-1)]
             if companies[index]['name'] not in EXCLUDED and companies[index]['type']!=0:
                 return index,rejected
             rejected+=1

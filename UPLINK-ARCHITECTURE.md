@@ -70,6 +70,8 @@ GiveMission's append-before-ChangeBalance order, including nested overdraft fine
 [Firewall Disable](docs/evidence/firewall-disable.md) maps its separate 40/80 work
 budgets, type-2 selection and disable-phase trace requests to a selected Lua rule.
 Its C++ lifecycle now uses the shared security-disabling task and controls.
+The [ALL-file theft constructor](docs/evidence/all-file-theft.md#scaled-all-theft-draws)
+scales its bounded draws for offer, account and file generation.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.
