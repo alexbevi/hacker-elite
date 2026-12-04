@@ -1043,6 +1043,9 @@ scene 10 bulletin. The [Darwin delivery check](evidence/ordinary-missions.md#dar
 downloads, decrypts and uploads five issued fragments before claiming payment.
 The [windowed retail Darwin check](evidence/ordinary-missions.md#macos-darwin-issue-and-settlement)
 verifies the grant, counted fragments, one-time payment and saved bulletin.
+The [generated ARC delivery](evidence/ordinary-missions.md#generated-arc-delivery)
+follows the earned Maiden Flight route through issuance, the queued 50 Gq
+claim and the saved bulletin while keeping the Leader deadline.
 The [offline delivery comparison](evidence/ordinary-missions.md#darwin-delivery-order-and-the-45-gq-boundary)
 checks duplicate record order, a zero-size retry and the version boundary
 on queued claims across reload.

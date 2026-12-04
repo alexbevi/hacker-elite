@@ -7079,6 +7079,24 @@ or deadline. Reload kept the award and the scene 10 deadline, which
 dispatched one type-0 bulletin through `0x1001211b0`. The standalone
 main-server check above covers the player-operated transfer and decryption.
 
+##### Generated ARC delivery
+
+Read-only Ghidra checks on the pinned Linux x86 and macOS programs
+confirmed the issue and payment paths. Linux scene 7 at `0x0814a820`
+calls the factory at `0x08147130`. The Linux and macOS payment checkers
+at `0x0814f3c0` and `0x100123bf0` count readable fragments in the
+delivery bank before settling objective 6.
+
+The generated ARC run branches at its saved Darwin assignment after
+settling Maiden Flight on the same campaign. It places five readable
+copies of the issued fragments on the ARC File Server and reopens with
+the claim queued. The next live update confirms 50 Gq, pays 15,000
+credits, retires the assignment and raises Revelation by 1.0. A further
+reopen keeps the award, the delivery bank and both deadlines. The
+bulletin runs after its deadline and leaves Leader queued. This check
+advances directly to the saved plot dates with ordinary deadlines
+parked. The LAN journey checks transfer and decryption separately.
+
 ##### Darwin delivery order and the 45 Gq boundary
 
 The Linux x86 delivery checker at `0x0814f3c0` reads the file array

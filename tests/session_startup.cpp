@@ -5583,6 +5583,79 @@ void connectGeneratedCampaignConsole(GameSession &game, const ContentSet &conten
     game.commitHighSecurity(finish);
 }
 
+void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &reader, const SessionState &issued) {
+    const auto storage = saveCampaignBranch(content, issued, "earned-darwin");
+    auto opening = prepareSession(storage, content, issued.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, issued.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "The earned Darwin delivery changed on reopen");
+        game.publish(saved, content);
+    };
+
+    auto &world = *game.state();
+    const auto assignment = std::ranges::find(world.missions, std::optional{6u}, &SessionMission::specialMission);
+    require(world.sameWorld(issued) && assignment != world.missions.end() && assignment->contact == "internal@ARC.net" &&
+                assignment->payment == 15000 && assignment->links.size() == 2 && assignment->codes.size() == 1 &&
+                assignment->codes.front().address == assignment->links[1],
+            "The ARC campaign did not issue the Darwin assignment and grants");
+    const auto mission = *assignment;
+    const auto &source = *world.findHost(mission.links.front())->files;
+    auto &destination = *std::ranges::find(world.hosts, mission.links.back(), &SessionHost::address)->files;
+    // The LAN journey covers File Copier and Decrypter. Use the issued fragments to stage its readable delivery.
+    for (int part = 0; part < 5; ++part) {
+        const FileData encrypted{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+        const auto file = std::ranges::find_if(source.entries(), [&](const auto &row) { return row && row->data == encrypted; });
+        require(file != source.entries().end(), "The generated Darwin LAN lacks its issued fragment");
+        auto readable = (*file)->data;
+        readable.encrypted = 0;
+        require(destination.insert(std::move(readable)).has_value(), "The ARC File Server could not fit the Darwin delivery");
+    }
+
+    const SessionDraft claim{mission.contact, "Research delivery", formatSessionText(content, "en", mission.description), {}};
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not queue the earned Darwin claim");
+    game.commitMailSend(queued);
+    const auto submission = world.mail->pending.back().id;
+    reopen();
+
+    const auto before = *game.state();
+    const auto leader = campaignEvent(before, {4, 2});
+    sweepCampaign(game, before.date + 1);
+    const auto &settled = *game.state();
+    const auto receipt = std::ranges::find_if(settled.messages, [&](const auto &message) {
+        return message.id >= before.mail->nextMessageId && message.sender == mission.contact &&
+               message.subject.key == "org.hackerelite.base:plot.darwin.confirmed" &&
+               message.body.arguments == MessageArguments{{"player", settled.profile.registration.name}, {"units", std::int64_t(50)}};
+    });
+    require(settled.account.balance == before.account.balance + 15000 && settled.progress->completedObjectives.contains(6) &&
+                settled.campaignProgramVersion("revelation") == *before.campaignProgramVersion("revelation") + 1.0f &&
+                settled.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 && receipt != settled.messages.end() &&
+                std::ranges::find(settled.missions, mission.id, &SessionMission::id) == settled.missions.end() &&
+                std::ranges::none_of(settled.mail->pending, [&](const auto &row) { return row.id == submission; }) &&
+                settled.findHost(mission.links.back())->files == before.findHost(mission.links.back())->files &&
+                campaignEvent(settled, {4, 2}) == leader,
+            "The earned Darwin delivery did not pay, retire the assignment and advance Revelation");
+
+    const auto report = campaignEvent(settled, {4, 10});
+    const auto delay = report.date - settled.date;
+    require(delay >= 2 * 3600 && delay <= 7 * 3600 && delay % 3600 == 0, "Darwin queued the wrong bulletin deadline");
+    reopen();
+    sweepCampaign(game, report.date);
+    require(campaignEvent(*game.state(), {4, 10}) == report, "Darwin's report ran at its equal-date tick");
+    sweepCampaign(game, report.date + 1);
+    const auto &reported = *game.state();
+    const auto *headline = std::get_if<SessionText>(&reported.news->front().headline);
+    require(reported.plotPhase == PlotScene{4, 10} && reported.news->front().type == 0 &&
+                reported.news->front().date == reported.date && headline &&
+                headline->key == "org.hackerelite.base:plot.darwin.news-headline" && campaignEvent(reported, {4, 2}) == leader,
+            "Darwin did not publish its saved bulletin or retain the Leader deadline");
+    reopen();
+}
+
 void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
     const auto storage = saveCampaignBranch(content, accepted, "earned-grand-tour");
     auto opening = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
@@ -5591,6 +5664,7 @@ void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &r
     require(game.state()->progress->completedObjectives.contains(5) &&
                 game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == -1,
             "GrandTour did not start from the earned Maiden Flight settlement");
+    bool reachedDarwin = false;
     for (int step = 0; step < 32 && game.state()->plotPhase != PlotScene{5, 1}; ++step) {
         const auto &events = game.state()->worldSchedule->events;
         const auto event = std::ranges::find_if(events, [](const auto &row) { return row.plot.has_value(); });
@@ -5599,8 +5673,13 @@ void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &r
         sweepCampaign(game, std::max(game.state()->date, due.date + 1));
         const auto &later = game.state()->worldSchedule->events;
         require(std::ranges::find(later, due) == later.end(), "The earned ARC route did not consume its saved deadline");
+        if (due.plot == PlotScene{4, 7}) {
+            verifyEarnedDarwin(content, reader, *game.state());
+            reachedDarwin = true;
+        }
     }
-    require(game.state()->plotPhase == PlotScene{5, 1}, "The earned ARC route did not reach the launch warning");
+    require(reachedDarwin && game.state()->plotPhase == PlotScene{5, 1},
+            "The earned ARC route did not reach Darwin and the launch warning");
     const auto launch = campaignEvent(*game.state(), {5, 2});
     const auto gatewayBefore = game.state()->gateway.files;
     sweepCampaign(game, launch.date);
