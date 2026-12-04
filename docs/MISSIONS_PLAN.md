@@ -270,8 +270,10 @@ and [financial missions](evidence/financial-missions.md).
   matches 299 saved locations through the initial board and plot-company
   setup. The [windowed registration replay](evidence/session-start-date.md#windowed-replay-through-the-first-registration-save)
   matches all 31 warm-up sweeps, the live registration sweep and the saved
-  queue on the macOS first-time path. The HUD-enabled opening still needs
-  a continuous check across the map draws. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
+  queue on the macOS first-time path. The [HUD-enabled replay on the recovered seed](evidence/session-start-date.md#recovered-seed-with-the-hud-enabled)
+  also matches 32 warm-up sweeps, nine live sweeps and the first-save cursor
+  across registration and both map spans using private macOS adapters.
+  The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   now scales the map-coordinate draws in the fixed service, record, device

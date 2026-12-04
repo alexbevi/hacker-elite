@@ -5300,6 +5300,61 @@ gateway, published its first save and reopened it. It retained the
 entire standalone world at draw 88,936. The native capture was saved
 during gateway selection.
 
+###### Recovered seed with the HUD enabled
+
+A windowed macOS 1.6.9 capture enabled the HUD before the startup
+menu scheduled timers. The probe rejected fullscreen flags before
+creating a window and verified SDL flags `0x2` at 1024 × 768. Its
+instruction-section hash matched the pinned retail binary. All 96,554
+recorded raw draws, at stream positions 243–96,796, matched the recovered
+libc stream. This run used the same private seed as the first-time replay.
+
+The HUD setup used three label-placement draws at `0x1000440b6` before
+warm-up. New Game returned at 17:59:01 on 24 March 2010 after draw 87,951.
+The first live sweep ran at that date. The next eight ran three game
+seconds apart. Registration followed sweep 7.
+
+| Retail sweep | First draw | Last draw |
+| ---: | ---: | ---: |
+| 1 | 87,952 | 88,801 |
+| 2 | 89,039 | 89,884 |
+| 3 | 89,885 | 90,610 |
+| 4 | 90,611 | 91,322 |
+| 5 | 91,323 | 92,191 |
+| 6 | 92,192 | 93,084 |
+| 7 | 93,085 | 93,801 |
+| 8 | 95,227 | 95,939 |
+| 9 | 95,940 | 96,796 |
+
+The gap after sweep 1 used 237 map draws for three initial placements, 80
+label proposals, 80 position proposals and 74 uniform samples. The
+registration account draw at `0x1000d891c` used position 93,802 with bound
+999,999. The gap immediately after registration used 1,424 map draws for
+six label creations, six initial placements, 480 label proposals, 480
+position proposals and 452 uniform samples. Their call sites match the
+[map update evidence](#map-layout-draws-between-opening-sweeps). The
+native first save consumed no further draws.
+
+The initial standalone replay matched all 32 warm-up admissions but
+returned at draw 87,807. An earlier pair of differences had canceled out
+at the sweep boundaries. On one NPC route, retail drew a cleanup source
+at position 84,512 through `0x100139ad5` before the deletion consequence
+gate at `0x1000f7188`. The standalone replay skipped that draw. Its
+Linux-order password reset then consumed an extra draw. On the final
+warm-up sweep the reset again moved the replay one draw past the native
+dispatch entry, with no preceding cleanup difference to offset it.
+
+Applying the [macOS NPC relay and location order](#carrying-routes-and-paired-logs-through-the-first-save)
+and [single-word complex password generation](password-administration.md#company-and-lan-password-draws)
+together matched all 32 warm-up and nine live sweep admissions and all
+41 scheduled mission-generation starts. The adapter consumed the captured
+map calls in order at their verified starting cursors. Registration
+produced standalone account 1,648,470 with a balance and loan of 3,000
+each. The standalone save reopened with the same world and 11 queued
+events at draw 96,796, with zero further draws. The native comparison
+covers the sweep and RNG boundaries. The account fields and queue at HUD
+reopen were checked on the standalone side.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
