@@ -57,7 +57,8 @@ local function random_location()
         if node.right then stack[#stack+1]=node.right end
         if node.left then stack[#stack+1]=node.left end
     end
-    return locations[host.random(1,#locations)]
+    local index = (host.random(0, 0x7fffffff) * #locations) >> 31
+    return locations[index + 1]
 end
 local function replacement(s, version)
     local date=host.date(s.slot)

@@ -475,7 +475,9 @@ root/left/right traversal of the location tree. ConvertIndexToDArray and its
 recursive helper at 0x08162a60/0x081629e0 establish that traversal. The standalone
 default reconstructs it from retained host insertion order using byte comparison,
 with sorted keys and insertion indices preserving the same tree at the world
-host limit. It uses the existing session RNG. Unknown native
+host limit. LogDeleter::Tick calls the location selector at `0x080cec8d`.
+The selector scales the location bound at `0x08154e8f`. The default applies
+that conversion to the existing session RNG. Unknown native
 versions warn and remain in removal; the standalone default explicitly rejects
 unsupported versions at admission instead of reproducing that stalled task.
 

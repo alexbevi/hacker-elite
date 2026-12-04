@@ -23,7 +23,7 @@ def random_draw(seed, count):
     seed ^= seed >> 13
     seed ^= (seed << 21) & 0xffffffff
     seed ^= seed >> 11
-    return seed, ((seed*0xDEADBF03)&0xffffffff) % count
+    return seed, ((seed * 0xDEADBF03) & 0x7fffffff) * count // (1 << 31)
 
 
 def preorder(addresses):
