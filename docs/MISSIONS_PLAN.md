@@ -263,7 +263,10 @@ and [financial missions](evidence/financial-missions.md).
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
-  scheduler's second pass. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
+  scheduler's second pass. The [recovered opening stream](evidence/session-start-date.md#starting-the-current-opening-on-the-recovered-retail-stream)
+  identifies the four starting draws and carries the current standalone
+  build through first save and reopen. The resulting world still differs
+  from retail. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   now scales the map-coordinate draws in the fixed service, record, device

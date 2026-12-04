@@ -5164,6 +5164,37 @@ therefore extends to the work done by the scheduled callbacks.
 The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
 checks the opening with the macOS draws and inputs.
 
+###### Starting the current opening on the recovered retail stream
+
+The [recovered LAN stream](#replaying-lan-layouts-on-the-saved-retail-stream)
+also matches the four winning-code draws in the retained checkpoint.
+In macOS 1.6.9, New Game at `0x100010b00` assembles them at
+`Game+0x60`. The writer at `0x1000114f0` saves that value as the last
+four bytes of the decoded payload. Those bytes match the bound-254
+results plus one at stream positions 243 through 246. This was the only
+match before the first generated LAN's final wire sequence.
+
+A standalone probe began at position 243 and sent subsequent samples
+through the current pack. Only the session random source was replaced.
+The four opening bytes matched retail. The probe registered after
+seven menu sweeps, selected a gateway after nine, then reopened its
+first save.
+
+| Standalone checkpoint | Last raw draw position |
+| --- | ---: |
+| Warm-up return | 88,056 |
+| Before registration | 92,304 |
+| After registration | 92,305 |
+| First save and reopen | 93,370 |
+
+The first standalone save held 42 LANs with 483 nodes and 451 wires.
+The retained retail checkpoint held 42 LANs with 561 nodes and 535 wires.
+The standalone reopen reproduced its saved world without taking another
+draw. The retail checkpoint was written just after registration. The
+standalone run continued through gateway selection. The shared starting
+stream now has a verified position. The continuous comparison still
+needs to align variant-specific construction and scheduler events.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
