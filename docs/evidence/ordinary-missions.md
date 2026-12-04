@@ -9241,6 +9241,19 @@ or another tick. Scene 3 remained queued three hours after settlement.
 This probe checked native campaign state with debugger-driven disinfection.
 The standalone Console fixture above covers the player-operated route.
 
+The generated-first-save campaign check continues the earned Arunmor route
+from the [Act 5 warning](#macos-infiltration-issue-and-settlement). It advances
+through the saved outbreak and raid deadlines and reopens with recovery armed.
+The saved delivery grant opens the File Server and File Copier downloads its
+Faith 2.0. The test uses fixture credentials and bypass equipment to reach
+each infected Internal Services computer or mainframe. Console retries Faith
+when it fails against Revelation 3.0. The clock stays fixed during the
+cleanup commands. The last infection earns the 50,000-credit award and
+queues containment. The earned mask `0x3882485c` produces
+`ARUAJBIMOHBBKAPCEAM`, also returned by Ghidra emulation of the pinned Linux
+code generator at `0x0805a680`. The save reopens with its playable victory
+and retains the award and code through containment and all three Act 6 reports.
+
 ##### CounterAttack with a missing delivery server
 
 Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and

@@ -30,7 +30,9 @@ and [financial missions](evidence/financial-missions.md).
   [direct Arunmor route](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
   follows the accepted counteroffer through the saved Act 3 reports,
   the three direct Act 4 assignments and their paid replies, and the
-  queued Revelation launch.
+  queued Revelation launch. The [earned CounterAttack continuation](evidence/ordinary-missions.md#macos-counterattack-handoff-and-recovery)
+  follows that same save through the raid, Console cleanup, the playable
+  victory and all three Act 6 reports.
   The [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
   scale the six completion offsets. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
   scale offer expiry and successor timers through both board and direct issuance.

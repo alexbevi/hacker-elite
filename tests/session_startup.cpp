@@ -3195,7 +3195,9 @@ public:
         const auto *installed = world.findHost(target)->files->atMemory(*remoteSlot);
         require(installed && installed->data == local.data && world.gateway.files.find(local.id),
                 "The upload lost the program or removed the gateway copy");
-        return installed->id;
+        const auto id = installed->id;
+        waitFor(FileCopierPhase::Source);
+        return id;
     }
 
 private:
@@ -3220,42 +3222,55 @@ private:
     std::uint32_t _now = 0;
 };
 
-void connectCampaignConsole(GameSession &game, const ContentSet &content, const std::string &target,
-                            std::string_view relayName) {
-    auto &world = *game.state();
-    const auto &computers = world.companyWorld->computers;
-    const auto relay = std::ranges::find(computers, relayName, &SessionComputer::name);
-    require(relay != computers.end(), "The fixture lacks the campaign target's public relay");
-    auto route = game.prepareConnection({"127.0.0.1", relay->address, target}, true, content);
-    require(route.connected(), "The campaign target was unreachable");
-    game.commitConnection(route);
-    const auto accounts = world.findComputer(target)->accounts();
+void authenticateCampaignAdmin(GameSession &game, const SessionComputer &computer) {
+    const auto accounts = computer.accounts();
     const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
     require(admin != accounts.end(), "The campaign target lacks its administrator");
     auto login = game.prepareAuthentication(admin->name, admin->password);
     require(login.has_value(), "The fixture credentials could not open the campaign Console");
     game.commitAuthentication(*login);
+}
 
-    // Supply the equipment for the guarded upload without changing the target's security settings.
+std::optional<TaskHandle> bypassCampaignFirewall(GameSession &game, const ContentSet &content, const std::string &target) {
+    auto &world = *game.state();
     const auto &systems = world.findComputer(target)->security.systems;
     const auto firewall = std::ranges::find(systems, 2, &SecuritySystemState::type);
-    require(firewall != systems.end() && firewall->enabled, "The campaign target lacks an enabled firewall");
-    world.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
-    require(world.gateway.files.insert({"Firewall_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
-            "The gateway could not fit Firewall Bypass");
+    if (firewall == systems.end() || !firewall->enabled) return {};
+
+    // Supply the equipment for the guarded upload without changing the target's security settings.
+    if (std::ranges::find(world.gateway.upgrades, "HUD_ConnectionAnalysis") == world.gateway.upgrades.end())
+        world.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
+    const FileData software{"Firewall_Bypass", 2, 1, 0, 0, 5.0f, 5};
+    if (std::ranges::none_of(world.gateway.files.entries(), [&](const auto &file) { return file && file->data == software; }))
+        require(world.gateway.files.insert(software).has_value(), "The gateway could not fit Firewall Bypass");
     const auto bypass = game.runInstalledSoftware("Firewall_Bypass", 5, content, "en");
     require(bypass.has_value(), "Could not launch Firewall Bypass for the campaign transfer");
     game.tasks()->select(*bypass);
     require(game.targetSecurityBypass(*bypass, target, static_cast<std::size_t>(firewall - systems.begin())) &&
                 game.securityBypass(*bypass)->effective,
             "Firewall Bypass could not open the campaign file bank");
+    return bypass;
+}
+
+void connectCampaignConsole(GameSession &game, const ContentSet &content, const std::string &target,
+                            std::string_view relayName) {
+    const auto &world = *game.state();
+    const auto &computers = world.companyWorld->computers;
+    const auto relay = std::ranges::find(computers, relayName, &SessionComputer::name);
+    require(relay != computers.end(), "The fixture lacks the campaign target's public relay");
+    auto route = game.prepareConnection({"127.0.0.1", relay->address, target}, true, content);
+    require(route.connected(), "The campaign target was unreachable");
+    game.commitConnection(route);
+    authenticateCampaignAdmin(game, *world.findComputer(target));
+    require(bypassCampaignFirewall(game, content, target).has_value(), "The campaign target lacks an enabled Firewall");
 }
 
 void connectCampaignDelivery(GameSession &game, const ContentSet &content, const SessionMission &mission) {
-    auto dial = game.prepareConnection({"127.0.0.1", mission.links[1]}, true, content);
+    const auto &grant = mission.codes.front();
+    auto dial = game.prepareConnection({"127.0.0.1", grant.address}, true, content);
     require(dial.connected(), "The campaign delivery server was unreachable");
     game.commitConnection(dial);
-    const auto access = parseAccessCode(mission.codes.front().value);
+    const auto access = parseAccessCode(grant.value);
     require(access.has_value(), "The campaign issued an unreadable access code");
     auto login = game.prepareAuthentication(access->key, access->code);
     require(login.has_value(), "The campaign delivery grant did not authenticate");
@@ -5405,7 +5420,166 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
     reopen();
 }
 
-void verifyEarnedArunmorAct4(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
+void sweepCampaign(GameSession &game, std::uint32_t date) {
+    game.state()->date = date;
+    game.state()->worldNextUpdate = date - 1;
+    auto update = game.prepareWorldUpdate();
+    game.commitSecurity(update);
+}
+
+void dispatchEarnedArunmorScene(GameSession &game, PlotScene scene) {
+    const auto due = campaignEvent(*game.state(), scene);
+    sweepCampaign(game, due.date);
+    require(campaignEvent(*game.state(), scene) == due, "An earned Arunmor scene ran on the equal-date tick");
+    sweepCampaign(game, due.date + 1);
+    require(game.state()->plotPhase == scene &&
+                std::ranges::find(game.state()->worldSchedule->events, due) == game.state()->worldSchedule->events.end() &&
+                game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1,
+            "The earned Arunmor route lost a scene or changed faction");
+}
+
+void connectRecoveryConsole(GameSession &game, const ContentSet &content, const std::string &address) {
+    const auto &world = *game.state();
+    const auto *computer = world.findComputer(address);
+    require(computer && computer->running, "The recovery target is unavailable");
+    const auto &companies = world.companyWorld->companies;
+    const auto owner = std::ranges::find(companies, computer->company, &SessionCompany::name);
+    require(owner != companies.end() && !owner->publicHost.empty(), "The recovery target lacks a public relay");
+    const auto administrator = owner->administrator;
+    const bool mainframe = computer->security.type == 4;
+    std::vector<std::string> path{"127.0.0.1", owner->publicHost, address};
+    auto route = mainframe ? game.prepareMainframeConnection(std::move(path), content)
+                           : game.prepareConnection(std::move(path), true, content);
+    require(route.connected(), "CounterAttack could not reach the infected site");
+    game.commitConnection(route);
+    const auto &connected = *game.state()->findComputer(address);
+    if (!mainframe) {
+        authenticateCampaignAdmin(game, connected);
+        return;
+    }
+
+    const auto accounts = connected.accounts();
+    const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
+    require(admin != accounts.end() && administrator, "The infected mainframe lacks its authentication facts");
+    auto passwordPage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Password);
+    auto password = game.prepareAuthentication(admin->name, admin->password, passwordPage);
+    require(password.has_value(), "The infected mainframe rejected its fixture password");
+    auto passwordReturn = game.prepareHighSecurityReturn(passwordPage, std::move(*password));
+    game.commitHighSecurity(passwordReturn);
+    auto voicePage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Voice);
+    auto voice = game.prepareVoiceAuthentication(*administrator, voicePage);
+    require(voice.has_value(), "The infected mainframe rejected its fixture voice");
+    auto voiceReturn = game.prepareHighSecurityReturn(voicePage, std::move(*voice));
+    game.commitHighSecurity(voiceReturn);
+    auto finish = game.prepareHighSecurityFinish(passwordPage);
+    game.commitHighSecurity(finish);
+}
+
+void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                                const SessionStorage &storage) {
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "The earned CounterAttack route changed on reopen");
+        game.publish(saved, content);
+    };
+    const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
+    dispatch({5, 2});
+    const auto &launched = *game.state();
+    const auto assignment = std::ranges::find(launched.missions, std::optional{4u}, &SessionMission::specialMission);
+    require(assignment != launched.missions.end() && assignment->contact == "internal@Arunmor.net" &&
+                assignment->difficulty == 20 && assignment->payment == 50000 && assignment->links.size() == 1 &&
+                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links.front() &&
+                launched.plotInfections && launched.plotInfections->size() == 3 && launched.plotRecoveryGate == false,
+            "The earned CounterAttack launch lost its assignment or initial infections");
+    const auto mission = *assignment;
+    const auto raid = campaignEvent(launched, {5, 6});
+    require(raid.date == launched.date + 600, "The earned CounterAttack raid lost its ten-minute deadline");
+    while (campaignEvent(*game.state(), {5, 5}).date < raid.date)
+        dispatch({5, 5});
+    dispatch({5, 6});
+    reopen();
+
+    const auto &raided = *game.state();
+    require(raided.plotRecoveryGate == true && raided.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+                raided.plotInfections && !raided.plotInfections->empty() && !raided.plotVictory &&
+                std::ranges::any_of(raided.messages, [](const auto &message) {
+                    return message.subject.key == "org.hackerelite.base:plot.revelation-deadline.raid";
+                }),
+            "The earned raid did not preserve the outbreak and arm recovery");
+    const auto targets = *raided.plotInfections;
+    const auto balance = raided.account.balance;
+    const auto scores = std::pair{raided.mail->uplinkScore, raided.mail->neuromancerScore};
+    const auto &delivery = mission.links.front();
+    const auto &bank = *raided.findHost(delivery)->files;
+    const FileData tracker{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10};
+    const FileData faith{"Faith", 2, 3, 0, 0, *raided.campaignProgramVersion("faith"), 10};
+    require(bank.atMemory(0) && bank.atMemory(0)->data == tracker && bank.atMemory(3) && bank.atMemory(3)->data == faith,
+            "The earned CounterAttack delivery lost its programs or Faith version");
+    connectCampaignDelivery(game, content, mission);
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    const auto localSlot = copier->download(delivery, 3);
+
+    constexpr ConsoleRequest runFaith{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
+    for (const auto &target : targets) {
+        connectRecoveryConsole(game, content, target);
+        const auto bypass = bypassCampaignFirewall(game, content, target);
+        copier->upload(target, localSlot);
+        for (int attempt = 0; attempt < 32 && *game.state()->findComputer(target)->revelationVersion > 0.0f; ++attempt) {
+            auto run = game.prepareConsole(runFaith);
+            require(run.outcome() == ConsoleOutcome::FaithSucceeded || run.outcome() == ConsoleOutcome::FaithFailed,
+                    "Console did not report a Faith result during CounterAttack");
+            game.commitConsole(run);
+        }
+        require(game.state()->findComputer(target)->revelationVersion == 0.0f,
+                "The issued Faith never cleared the recovery target");
+        if (!game.state()->plotInfections->empty())
+            require(!game.state()->plotVictory && game.state()->account.balance == balance,
+                    "CounterAttack paid with active infections remaining");
+        if (bypass) require(game.tasks()->remove(*bypass), "The recovery Firewall Bypass could not retire");
+        auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(disconnect);
+    }
+
+    const auto &recovered = *game.state();
+    require(recovered.plotInfections->empty() && !recovered.obituary && recovered.plotVictory &&
+                recovered.plotVictory->code == "ARUAJBIMOHBBKAPCEAM" &&
+                recovered.account.balance == balance + mission.payment &&
+                recovered.mail->uplinkScore == scores.first + 20 && recovered.mail->neuromancerScore == scores.second + 20 &&
+                recovered.progress->completedObjectives.contains(4) &&
+                std::ranges::find(recovered.missions, mission.id, &SessionMission::id) == recovered.missions.end() &&
+                campaignEvent(recovered, {5, 3}).date == recovered.date + 3 * 3600,
+            "The last Faith cleanup lost the earned CounterAttack award, code or containment deadline");
+    const auto victory = recovered.plotVictory;
+    reopen();
+
+    dispatch({5, 5});
+    require(game.state()->plotInfections->empty() &&
+                game.state()->campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0,
+            "The remaining outbreak did not stop after the earned recovery");
+    for (const auto scene : {PlotScene{5, 3}, PlotScene{6, 1}, PlotScene{6, 2}, PlotScene{6, 3}})
+        dispatch(scene);
+    const auto &aftermath = *game.state();
+    for (const auto headline : {"org.hackerelite.base:plot.revelation-launch.contained-headline",
+                               "org.hackerelite.base:plot.revelation-investigation.statement-headline",
+                               "org.hackerelite.base:plot.revelation-investigation.verdict-headline",
+                               "org.hackerelite.base:plot.revelation-investigation.retrospective-headline"}) {
+        require(std::ranges::any_of(*aftermath.news, [headline](const auto &story) {
+                    const auto *title = std::get_if<SessionText>(&story.headline);
+                    return story.type == 0 && title && title->key == headline;
+                }), "The earned CounterAttack aftermath lost a report");
+    }
+    require(aftermath.plotVictory == victory && aftermath.account.balance == balance + mission.payment &&
+                std::ranges::none_of(aftermath.worldSchedule->events, [](const auto &event) {
+                    return event.plot && (event.plot->act == 5 || event.plot->act == 6);
+                }),
+            "The earned aftermath changed the victory or retained a campaign deadline");
+    reopen();
+}
+
+void verifyEarnedArunmorCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
     const auto storage = saveCampaignBranch(content, accepted, "arunmor-act4");
     auto opening = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
     GameSession game;
@@ -5417,25 +5591,11 @@ void verifyEarnedArunmorAct4(const ContentSet &content, const Resources::Reader 
         require(saved.state()->sameWorld(before), "The earned Arunmor route changed on reopen");
         game.publish(saved, content);
     };
-    const auto advance = [&](std::uint32_t date) {
-        game.state()->date = date;
-        game.state()->worldNextUpdate = date - 1;
-        auto update = game.prepareWorldUpdate();
-        game.commitSecurity(update);
-    };
     const auto pending = [&](PlotScene scene) {
         return std::ranges::find(game.state()->worldSchedule->events, std::optional{scene}, &WorldEvent::plot) !=
                game.state()->worldSchedule->events.end();
     };
-    const auto dispatch = [&](PlotScene scene) {
-        const auto due = campaignEvent(*game.state(), scene);
-        advance(due.date);
-        require(campaignEvent(*game.state(), scene) == due, "An earned Arunmor scene ran on the equal-date tick");
-        advance(due.date + 1);
-        require(game.state()->plotPhase == scene && !pending(scene) &&
-                    game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1,
-                "The earned Arunmor route lost a scene or changed faction");
-    };
+    const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
     const auto assignment = [&](std::uint32_t objective, std::int32_t payment, PlotScene expiry) {
         const auto &world = *game.state();
         const auto mission = std::ranges::find(world.missions, std::optional{objective}, &SessionMission::specialMission);
@@ -5460,7 +5620,7 @@ void verifyEarnedArunmorAct4(const ContentSet &content, const Resources::Reader 
 
         const auto before = *game.state();
         const auto now = before.date + 1;
-        advance(now);
+        sweepCampaign(game, now);
         const auto &settled = *game.state();
         require(settled.account.balance == before.account.balance + mission.payment &&
                     settled.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
@@ -5545,6 +5705,7 @@ void verifyEarnedArunmorAct4(const ContentSet &content, const Resources::Reader 
             }) && campaignEvent(*game.state(), {5, 2}).date >= game.state()->date,
             "The paid Arunmor route did not reach the Revelation launch warning");
     reopen();
+    verifyEarnedArunmorRecovery(game, content, reader, storage);
 }
 
 void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
@@ -5656,7 +5817,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 campaignEvent(world, {2, 2}) == arunmorLaunch,
             "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
     verifyArunmorAcceptance(game, content, program);
-    verifyEarnedArunmorAct4(content, reader, *game.state());
+    verifyEarnedArunmorCampaign(content, reader, *game.state());
 }
 
 const FileData inquiryManifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
