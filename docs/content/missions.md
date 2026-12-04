@@ -1368,7 +1368,11 @@ Theft uses a binary32 size store and can draw encryption. ALL jobs use the
 [selected theft](#live-all-theft-generation) and
 [selected deletion](#live-all-deletion-generation) factories. The
 [numeric evidence](../evidence/ordinary-missions.md#ms3-initial-supported-offers)
-records the single-file constructor's conversions and placement order.
+records the single-file constructor's conversions and placement order. The
+default scales its 31-bit draws to the acceptance, filename suffix, insertion,
+shuffle, description and backdate bounds. Empty file arrays skip the insertion
+draw. Connected targets skip the shuffle. Live offers consume both backdate
+draws and keep the current date.
 
 For type 4, Lua consumes the native three-way family draw: academic at 0, social
 at 1 and criminal at 2. An unknown/absent role returns no offer without retry,

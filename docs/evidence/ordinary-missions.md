@@ -1949,6 +1949,20 @@ StealSingleFile `0813cfb0` and its disassembly establish this order:
    binary64 1.1. MS7a2 now supplies the durable terms through selected fact
    preparation; Contact negotiation remains pending.
 
+<a id="scaled-single-file-draws"></a>
+
+In the pinned Linux program, `Generate_StealSingleFile` at `0x0813cfb0`
+and `Generate_DestroySingleFile` at `0x0813c520` both call
+`NumberGenerator::RandomNumber(int)` at `0x08143e80` for acceptance,
+description, hour and minute. `GenerateDataName` at `0x0813fae0`,
+`InsertData` at `0x08112a50` and `RandomizeDataPlacement` at `0x08112720`
+call the same scaler for the filename suffix, insertion index and shuffle.
+The default applies the
+[Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to the portable stream. An empty file array skips the insertion draw.
+A connected target skips only the shuffle, and live offers consume both
+date draws before using the current date.
+
 Default `missions.generate` is game policy, including naming, 17-rank weights,
 20 attempts, eligibility, numeric choices, file growth/insertion/shuffle choices,
 templates and newest-first/stable-equal-date insertion. C++ owns bounded copied
@@ -8587,7 +8601,7 @@ The stopped machine saved matching visible and original rows at slot
 zero with the newborn address. Reload preserved both rows, both births
 and the pending schedule. Ghidra revision `1792887617858:aebc3458:3`.
 
-The standalone `session-startup-contract` uses portable seed 22349
+The standalone `session-startup-contract` uses portable seed 33421
 to take the scaled log branch. It checks the source drawn from the expanded
 location index, the paired log on the stopped machine, the RNG state
 and the saved copy.

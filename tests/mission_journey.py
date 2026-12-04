@@ -145,6 +145,14 @@ def prepare_financial(root, base):
     write_json(root/'financial-catalog-after-save/manifest.json', catalog)
 
 
+def beginner_acceptance(source):
+    source = source.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
+                            '    local acceptance = 2; host.random(0, 1)')
+    native = '    local acceptance = math.min(10, difficulty + scaled_draw(2))\n    local size_value'
+    assert source.count(native) == 1
+    return source.replace(native, '    local acceptance = 2; scaled_draw(2)\n    local size_value')
+
+
 def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False, criminal=False, financial=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
@@ -219,13 +227,12 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             original = original.replace('elseif family == 1 and kind == 1 then',
                                         'elseif family == 1 and kind == 1 and false then')
             original = original.replace('initial and date or date + 720 * 60', 'initial and date or date + 1800')
-            original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
-                                        '    local acceptance = 2; host.random(0, 1)')
+            original = beginner_acceptance(original)
             rounding = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
             assert rounding in original
             original = original.replace(rounding, '    payment = 777')
-            original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
-                                        '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
+            original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. scaled_draw(99999)',
+                                        '    size = 4\n    local title = "Lua-owned-brief-" .. scaled_draw(99999)')
             assert 'payment = 777' in original and 'size = 4' in original
             if academic:
                 original = original.replace('        local kind = mission_type(rank)',
@@ -320,8 +327,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         write_json(root/'changed-social/manifest.json', changed)
         source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
         source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
-        source = source.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
-            '    local acceptance = 2; host.random(0, 1)')
+        source = beginner_acceptance(source)
         source = source.replace('    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100',
             '    payment = 888')
         source = social_live_rule(source, changed['id'], 'Reselected status é')
@@ -358,8 +364,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         write_json(root/'changed-criminal/manifest.json', changed)
         source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
         source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
-        source = source.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
-            '    local acceptance = 2; host.random(0, 1)')
+        source = beginner_acceptance(source)
         source = source.replace('    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100',
             '    payment = 888')
         source = criminal_live_rule(source, changed['id'], 'Reselected conviction é')

@@ -73,7 +73,8 @@ Its C++ lifecycle now uses the shared security-disabling task and controls.
 The [ALL-file theft](docs/evidence/all-file-theft.md#scaled-all-theft-draws)
 and [ALL-file deletion](docs/evidence/file-deleter.md#scaled-all-deletion-draws)
 constructors scale their bounded offer and file draws, including the delivery
-account in theft.
+account in theft. The [single-file constructors](docs/evidence/ordinary-missions.md#scaled-single-file-draws)
+scale suffix, insertion and shuffle draws alongside the offer draws.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

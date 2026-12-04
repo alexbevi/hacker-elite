@@ -46,6 +46,10 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
     from all_theft_generation import expected as all_theft
     random = Random(seed)
     draw, normal = random.draw, random.normal
+
+    def bounded(bound):
+        return draw(0, (1 << 31) - 1) * bound // (1 << 31)
+
     occupied = list(occupied)
     deliveries = {}
     banks = [{'address': address, 'capacity': 0, 'files': []}
@@ -107,16 +111,16 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         mean = difficulty * (800 if kind == 2 else 900)
         payment = int(binary32(normal(mean, binary32(F(mean) * F(0.3)))))
         payment = int(F(payment, 100)) * 100
-        acceptance = min(10, difficulty + draw(0, 1))
+        acceptance = min(10, difficulty + bounded(2))
         size_value = normal(difficulty, binary32(F(difficulty, 3)))
         size = int(size_value) + 1 if kind == 2 else int(binary32(size_value) + 1)
-        title = ['Fix', 'Ano'][target - 1] + '-data-' + str(draw(0, 99998))
+        title = ['Fix', 'Ano'][target - 1] + '-data-' + str(bounded(99999))
         encrypted = 0 if kind == 2 or difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
         bank = banks[target - 1]
         files = bank['files']
         if bank['capacity'] - sum(file['size'] for file in files if file) < size:
             bank['capacity'] += size + 2
-        index = 0 if not files else draw(0, len(files) - 1)
+        index = 0 if not files else bounded(len(files))
         new_file = {'id': max([file['id'] for file in files if file] + [0]) + 1, 'title': title, 'size': size,
                     'encrypted': encrypted, 'start': 0}
         if files:
@@ -128,15 +132,15 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         if bank["address"] != connected:
             files[:] = [file for file in files if file]
             for _ in range(len(files)):
-                left, right = draw(0, len(files) - 1), draw(0, len(files) - 1)
+                left, right = bounded(len(files)), bounded(len(files))
                 files[left], files[right] = files[right], files[left]
         if bank['address'] != connected:
             start = 0
             for file in files:
                 file['start'] = start
                 start += file['size']
-        description = (deletion_descriptions if kind == 2 else theft_descriptions)[draw(0, 2)]
-        created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+        description = (deletion_descriptions if kind == 2 else theft_descriptions)[bounded(3)]
+        created = date - bounded(96) * 3600 - bounded(60) * 60
         if live:
             created = date
         offers.append({'id': next_id, 'type': kind, 'target': bank['address'], 'title': title,

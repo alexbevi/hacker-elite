@@ -450,7 +450,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
-    if (existingName) fixture.randomSeed = 22349;
+    if (existingName) fixture.randomSeed = 33421;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;

@@ -48,6 +48,10 @@ local function mission_type(rank)
     return 0
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function single_file(kind, date, employer, target, initial, connected, viewing_rank)
     local owner = host.computer_text(target, "company")
     if host.company_name(employer) == owner or not host.computer_flag(target, "bank") then return end
@@ -56,7 +60,7 @@ local function single_file(kind, date, employer, target, initial, connected, vie
     local variation = stored(mul(integer(mean), number(0.3)))
     local payment = truncate(number(stored(normal(mean, variation))))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     local size_value = normal(difficulty, stored(div(integer(difficulty), integer(3))))
     local size
     -- Theft rounds size through binary32; deletion truncates the extended result.
@@ -65,26 +69,26 @@ local function single_file(kind, date, employer, target, initial, connected, vie
     else
         size = truncate(add(number(stored(size_value)), integer(1)))
     end
-    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)
+    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. scaled_draw(99999)
     local encrypted = (kind == 2 or difficulty == 2) and 0 or
         math.min(7, truncate(normal(difficulty, difficulty // 2)))
     if not host.bank_fits(target, size) then
         host.bank_resize(target, host.bank_capacity(target) + size + 2)
     end
     local count = host.bank_count(target)
-    local insertion = count == 0 and 0 or host.random(0, count - 1)
+    local insertion = count == 0 and 0 or scaled_draw(count)
     local swaps = {}
     local shuffle = connected ~= host.computer_text(target, "address")
     if shuffle then
         local live = host.bank_live_count(target) + 1
         for _ = 1, live do
-            swaps[#swaps + 1] = {host.random(0, live - 1), host.random(0, live - 1)}
+            swaps[#swaps + 1] = {scaled_draw(live), scaled_draw(live)}
         end
     end
     local prefix = "org.hackerelite.base:missions." .. (kind == 2 and "deletion." or "theft.")
     local descriptions = kind == 2 and {"mainframe", "sabotage", "key-files"} or {"rival", "remote", "research"}
-    local description = descriptions[host.random(0, 2) + 1]
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local description = descriptions[scaled_draw(3) + 1]
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local details = prefix .. "details"
     if kind == 1 and encrypted > 0 then
@@ -672,10 +676,6 @@ local function attempts(date, rank, count, initial, connected)
     end
     return nil
 end
-local function scaled_draw(bound)
-    return (host.random(0, 0x7fffffff) * bound) >> 31
-end
-
 local function temporary_password()
     local bytes, words, start = host.resource("data/wordlist.txt"), {}, nil
     for i = 1, #bytes + 1 do

@@ -449,7 +449,9 @@ and [financial missions](evidence/financial-missions.md).
   carries both transfers and the March membership charges through all 80
   opening accounts. The first save retained all 728 matched receipt pairs.
   The [single-file offer replay](evidence/session-start-date.md#matching-scheduled-single-file-offers)
-  matches the four theft and four deletion offers and their file banks.
+  matches the four theft and four deletion offers and their file banks. The
+  [single-file constructors](evidence/ordinary-missions.md#scaled-single-file-draws)
+  apply the Linux bounded conversion to offer and file draws in the default pack.
   All 31 scheduled offers now have matched replays. The
   [initial offer replay](evidence/session-start-date.md#matching-initial-offer-dates-and-single-file-offers)
   checks the native dates and order of all 19 initial offers and matches

@@ -631,7 +631,9 @@ Disassembly resolves the numeric stores:
 - Data title generation follows those normal draws. Data::SetDetails creates
   type 1, computed size, encryption/compression zero, version 1 and category zero.
   There is no encryption draw. Placement/growth, InsertData and conditional
-  RandomizeDataPlacement follow before the description draw.
+  RandomizeDataPlacement follow before the description draw. The
+  [single-file draw check](ordinary-missions.md#scaled-single-file-draws)
+  confirms the Linux scaler and both connected and live branches.
 
 The three native descriptions are Find and destroy crucial data on a mainframe;
 Break into a rival computer system and sabotage files; and Hack into a computer

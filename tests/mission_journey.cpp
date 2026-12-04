@@ -4805,8 +4805,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
-            // Covers the paid basic and encrypted objectives after social preparation.
-            return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
+            // The default encrypted journey needs two Beginner jobs and an encrypted Novice job.
+            const auto seed = encrypted && !custom ? 14u : 11u;
+            return createSession(*shared->content, profile, source.mask(), SessionRandom(seed), token);
         }, {}, &source,runtimeResources);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -4991,7 +4992,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"contact",encryptedJob.mission.contact},{"size",decrypted.size},{"source_encrypted",encryptedData.encrypted},
             {"reward",reward},{"balance",balance-toolCost+reward},{"score",custom?15:9},{"rank",custom?4:3},
             {"rank_name",custom?"Confident":"Novice"},{"neuro_rank",5},{"neuro_score",custom?0:5},{"neuro_name","Neutral"},
-            {"logs",custom?5:6},{"messages",8},{"reply_id",response->id}};
+            {"logs",custom?5:6},{"messages",8},{"reply_id",response->id},
+            {"computers",openingComputers},{"companies",openingCompanies}};
         verify(*session.state(),expected);
         std::cout<<scenario<<" encrypted retry/decrypt/paid result passed reward="<<reward<<std::endl;
     }
