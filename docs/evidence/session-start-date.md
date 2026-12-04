@@ -479,11 +479,35 @@ On the startup fixture's prefix and suffix lists, the first ordinary
 company consumes 40 draws for its two names and three normal values.
 The retained name is Prefix60 Research with type 2, size 19, growth 9
 and alignment 10. Its Public Access address, `252.361.705.602` at
-(4, 169), is inserted at draw 1,672, where the native replay stops.
+(4, 169), is inserted at draw 1,672.
 The [late fixed-site fixture](../../tests/fixtures/opening_late_fixed_sites.txt)
 checks the placements, initial stock and account records, bank seed and
 first ordinary company. The macOS opening check compares both connection
 records in the ready world and verifies the public-server logs on reopen.
+
+###### Linux opening through the ordinary companies
+
+The same Linux x86 GOG image and seed 34872 supply a continuous
+`GenerateRandomWorld` (`0x0815abb0`) replay with the synthetic map, company
+prefixes and suffixes, and password words used for the fixed sites.
+`GenerateCompany` at `0x0815aab0` draws a separate name for the length
+check and retains the second result, then draws size, growth and
+alignment. Its service constructors register Public Access, Internal
+Services, Central Mainframe and LAN locations, plus access terminals
+when the LAN generates one. LAN builders can register dial-up endpoints.
+`Company::Grow(0)` initializes the stock history after service construction.
+
+The 30th company's stock initialization completes at draw 25,547 with
+portable RNG state 1,777,246,145. The replay stops at the first bank
+company constructor. The
+[ordinary company fixture](../../tests/fixtures/opening_ordinary_companies.txt)
+records the retained company order, attributes, 134 ordered service
+locations and 12 stock quotes per company. It also records the eight
+dial-up locations and their owning LAN and modem node. The
+`financial-opening-contract` compares these outputs before warm-up.
+Ordinary company file contents, individual background log sources, full
+LAN graphs and the standalone cursor at the bank handoff are outside
+this comparison.
 
 #### Generated world addresses
 

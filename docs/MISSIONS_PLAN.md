@@ -316,7 +316,12 @@ and [financial missions](evidence/financial-missions.md).
   continues through its service locations, composite LAN and stock history.
   The [fixed-world and Player replay](evidence/session-start-date.md#linux-opening-through-the-player-connection)
   checks the remaining fixed sites, Uplink's pending bank cursor, the first
-  connection logs and the first ordinary company's placement.
+  connection logs and the first ordinary company's placement. The
+  [ordinary company replay](evidence/session-start-date.md#linux-opening-through-the-ordinary-companies)
+  continues through all 30 companies before warm-up and checks company
+  attributes, service and dial-up locations, modem links and initial stocks.
+  The continuous Linux comparison still needs the bank and population
+  constructors through the first warm-up sweep.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

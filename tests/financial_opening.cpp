@@ -554,6 +554,66 @@ void verifyOpeningLateFixedSites(const SessionState &before, const SessionState 
     require(bool(expected >> std::ws) && expected.eof(), "Unread native fixed site records");
 }
 
+void verifyOpeningOrdinaryCompanies(const SessionState &state, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    const auto &computers = state.companyWorld->computers;
+    unsigned companyCount = 0;
+    for (const auto &company : state.companyWorld->companies) {
+        if (company.type != 2 || company.name == "Protovision" || company.publicHost.empty())
+            continue;
+
+        stage = "opening company " + company.name;
+        ++companyCount;
+        std::string name;
+        int size = 0, growth = 0, alignment = 0, month = 0;
+        unsigned services = 0, modems = 0;
+        require(bool(expected >> std::quoted(name) >> size >> growth >> alignment >> services >> modems >> month),
+                "Missing native ordinary company");
+        require(company.name == name && company.size == size && company.growth == growth &&
+                    company.alignment == alignment && company.stock && company.stock->month == month,
+                "Opening generated different ordinary company attributes");
+        for (const auto price : company.stock->prices) {
+            int quote = 0;
+            require(bool(expected >> quote) && price == quote, "Opening generated a different stock quote");
+        }
+
+        unsigned serviceCount = 0;
+        for (const auto &computer : computers) {
+            if (computer.company != company.name)
+                continue;
+            std::string address;
+            WorldPoint point{};
+            require(serviceCount < services && bool(expected >> address >> point.x >> point.y),
+                    "Unexpected ordinary company service");
+            const auto *host = state.findHost(address);
+            require(computer.address == address && host && host->location == point &&
+                        (serviceCount != 0 || company.publicHost == address),
+                    "Opening generated a different ordinary company service location");
+            ++serviceCount;
+        }
+        require(serviceCount == services, "Opening omitted an ordinary company service");
+
+        const auto modemCount = std::ranges::count_if(state.hosts, [&](const auto &host) {
+            if (!host.lanDialUp)
+                return false;
+            const auto *lan = state.findComputer(host.lanDialUp->computer);
+            return lan && lan->company == company.name;
+        });
+        require(modemCount == modems, "Opening generated a different ordinary company modem count");
+        for (unsigned i = 0; i < modems; ++i) {
+            std::string address, lan;
+            WorldPoint point{};
+            std::uint32_t node = 0;
+            require(bool(expected >> address >> point.x >> point.y >> lan >> node), "Missing native ordinary company modem");
+            const auto *host = state.findHost(address);
+            require(host && host->location == point && host->lanDialUp == LanDialUp{lan, node},
+                    "Opening generated a different ordinary company modem location or link");
+        }
+    }
+    require(companyCount == 30 && bool(expected >> std::ws) && expected.eof(),
+            "Opening generated a different ordinary company count");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
                                    const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
@@ -568,6 +628,9 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     const auto prepared = prepareOpeningWorld(content, construction.state, openingSource, WorldOpeningMode::Warmup);
     verifyOpeningGovernmentRecords(prepared.state, root / "opening_government_services.txt");
     verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
+    const auto previousStage = stage;
+    verifyOpeningOrdinaryCompanies(prepared.state, root / "opening_ordinary_companies.txt");
+    stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
