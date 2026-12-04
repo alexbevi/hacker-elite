@@ -399,10 +399,10 @@ local function remove_computer(date, employer, target, initial)
         variation = stored(mul(integer(difficulty * 1600), number(0.3)))
     end
     local payment = stored(normal(mean, variation))
-    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local acceptance = math.min(10, difficulty + scaled_draw(3))
     payment = truncate(number(payment))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local prefix = "org.hackerelite.base:missions.remove-computer."
     local id = host.remove_computer_offer(employer, target, difficulty, payment,

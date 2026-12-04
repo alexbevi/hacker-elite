@@ -41,9 +41,9 @@ def offer(random, date, target, identity, initial):
         deviation = binary32(extended(F(difficulty * 1600) * F(0.3)))
     raw_payment = random.normal(mean, deviation)
     stored_payment = binary32(raw_payment)
-    acceptance = min(10, difficulty + random.draw(0, 2))
+    acceptance = min(10, difficulty + random.scaled(3))
     payment = int(F(int(stored_payment), 100)) * 100
-    created = date - random.draw(0, 95)*3600 - random.draw(0, 59)*60
+    created = date - random.scaled(96) * 3600 - random.scaled(60) * 60
     return captions(dict(id=identity, target=target['address'], location=target['name'], difficulty=difficulty,
                 payment=payment, minimum=min(10,difficulty), accept=acceptance, date=created if initial else date,
                 maximum=int(extended(F(payment)*F(1.1))), owner=target['company'],

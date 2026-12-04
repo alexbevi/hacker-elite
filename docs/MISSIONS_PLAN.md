@@ -726,6 +726,8 @@ covers both dispatch orders when a Firewall comes back online.
 preserves empty mask-8 bank births and the type-7 destination draw.
 [Computer target draws](evidence/ordinary-missions.md#same-name-mainframe-fallback)
 use the computer-name index for ALL-file and remove-computer offers.
+[Remove Computer rank and dating](content/missions.md#remove-computer-generation)
+use scaled draws for acceptance and backdating.
 [Employer and fallback-owner draws](content/missions.md#employer-and-fallback-owner-draws)
 use the company-name index for ordinary and starter attempts.
 The [paid protected-source journey](evidence/all-file-theft.md#paid-desktop-continuation)

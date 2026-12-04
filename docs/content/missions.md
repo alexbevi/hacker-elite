@@ -140,11 +140,11 @@ A new host appends to the canonical cohort. LAN type 0x40 is outside this mask.
 [Native name lookup](../evidence/ordinary-missions.md#same-name-mainframe-fallback).
 
 The default preserves direct x87 difficulty truncation, lower bound 6, separate
-binary32 mean/deviation arguments, the binary32 payment-result store, rank draw,
-signed hundred-credit rounding, direct x87 1.1 maximum-payment conversion and
-backdate draws. Initial offers use the backdate; live offers still consume the
-draws and retain the current game date. [Native arithmetic and birth order](../evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth)
-own the exact stores and addresses.
+binary32 mean/deviation arguments, the binary32 payment-result store, signed
+hundred-credit rounding and direct x87 conversion of the 1.1 maximum payment.
+The automatic rank and backdate draws use scaled bounds. Initial offers use the
+backdated timestamp. Live offers consume the same draws and use the current game
+date. [Native arithmetic and birth order](../evidence/ordinary-missions.md#remove-computer-offer-arithmetic-and-target-birth).
 
 GameSession publishes a due birth, authority, offer, RNG and successor together
 through its existing checked generation transaction. Preparation changes no live

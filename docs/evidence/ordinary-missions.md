@@ -3229,8 +3229,9 @@ Generate_RemoveComputer's disassembly resolves the decompiler's ROUND notation:
    the deviation by binary64 0.3 and stores each argument as binary32. The 0.3
    constant at `0x081b8988` has bytes `333333333333d33f`.
 3. The payment normal result is stored as binary32 at `0x08132f09`, before
-   RandomNumber(3). The automatic rank is difficulty plus that draw, capped at
-   10; the minimum rank separately caps difficulty at 10.
+   the scaled RandomNumber(3) call at `0x08132f0f`. The automatic rank is
+   difficulty plus that draw, capped at 10. The minimum rank separately caps
+   difficulty at 10.
 4. Reload the binary32 payment and truncate it to signed-32 at
    `0x08132fcf..0x08133001`. Signed division by 100 truncates toward zero, then
    multiplication by 100 supplies the displayed and stored payment.
@@ -3239,9 +3240,10 @@ Generate_RemoveComputer's disassembly resolves the decompiler's ROUND notation:
    is no binary32 product store. The constant at `0x081b29c8` has bytes
    `9a9999999999f13f`. The first SetPayment argument remains the rounded payment.
 
-After the payment/rank draws, the generator always consumes RandomNumber(96)
-hours then RandomNumber(60) minutes for backdating. SetCreateDate uses that date
-only when Game::IsRunning is false; recurring generation still consumes the draws.
+After the payment/rank draws, the generator always calls scaled RandomNumber(96)
+at `0x081331be` for hours and scaled RandomNumber(60) at `0x081331db` for minutes.
+SetCreateDate uses the backdated timestamp when Game::IsRunning is false.
+Recurring generation still consumes both draws.
 
 GetRandomComputer(4) scans the native global computer-name index, retaining
 matching TYPE bits, targetable/running flags and non-Government ownership. It
