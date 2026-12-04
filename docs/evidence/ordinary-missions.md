@@ -8692,6 +8692,21 @@ and the `ARC` win prefix. The retail probe used debugger-driven infection
 and timing. The standalone Console fixture above covers the player-operated
 route.
 
+The generated-first-save campaign check branches after the earned Maiden
+Flight payment and Act 3 program submission. It follows the saved Act 4
+and launch deadlines. The saved versions are Faith 5.0 and Revelation 1.0.
+The initial interval is negative, so the first outbreak runs on the
+Linux-style second pass and queues its successor one minute later.
+The test takes the newly issued Revelation from gateway memory and uses
+fixture credentials and Firewall Bypass to upload
+and run it through Console at distinct targets with room for the file.
+The clock stays fixed during the launches. The twentieth tracked infection
+queues victory ten seconds later, ahead of the original defeat deadline.
+The checked terminal save pays the 50,000-credit award, withdraws the
+assignment and reopens with objective 9 complete. Read-only emulation of
+the pinned Linux code generator at `0x0805a680` returns the same
+`ARCAJBIMOHBBKAECBAM` code for the generated mask `0x3882485c`.
+
 ##### Tied victories with two GrandTour assignments
 
 Linux `Run_Act5Scene7` at `0x08150370` and macOS at `0x100122670` call

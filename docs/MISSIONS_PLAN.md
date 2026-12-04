@@ -42,6 +42,9 @@ and [financial missions](evidence/financial-missions.md).
   unaligned outcome and investigation reports use scaled successor deadlines.
   [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
   scales temporary login letters and the Directory company draw.
+  The [earned GrandTour check](evidence/ordinary-missions.md#macos-grandtour-victory)
+  follows the paid Maiden Flight branch through the issued Revelation,
+  the twentieth Console infection and the saved ARC victory.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

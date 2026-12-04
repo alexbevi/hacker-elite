@@ -1265,6 +1265,8 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
     verifyArcDefeatFromLaunch(game, content, storage, firstDefeat, laterDefeat);
 }
 
+void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted);
+
 void verifyActFiveOpening(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -5322,6 +5324,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
             "A positive target without an assignment failed to advance the story or received a reward");
     game.publish(saved, content);
     verifyArunmorSubmission(game, content, storage, reader, issuedId);
+    verifyEarnedGrandTour(content, reader, *game.state());
 }
 
 void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, const SessionDraft &reply) {
@@ -5438,19 +5441,19 @@ void dispatchEarnedArunmorScene(GameSession &game, PlotScene scene) {
             "The earned Arunmor route lost a scene or changed faction");
 }
 
-void connectRecoveryConsole(GameSession &game, const ContentSet &content, const std::string &address) {
+void connectGeneratedCampaignConsole(GameSession &game, const ContentSet &content, const std::string &address) {
     const auto &world = *game.state();
     const auto *computer = world.findComputer(address);
-    require(computer && computer->running, "The recovery target is unavailable");
+    require(computer && computer->running, "The campaign target is unavailable");
     const auto &companies = world.companyWorld->companies;
     const auto owner = std::ranges::find(companies, computer->company, &SessionCompany::name);
-    require(owner != companies.end() && !owner->publicHost.empty(), "The recovery target lacks a public relay");
+    require(owner != companies.end() && !owner->publicHost.empty(), "The campaign target lacks a public relay");
     const auto administrator = owner->administrator;
     const bool mainframe = computer->security.type == 4;
     std::vector<std::string> path{"127.0.0.1", owner->publicHost, address};
     auto route = mainframe ? game.prepareMainframeConnection(std::move(path), content)
                            : game.prepareConnection(std::move(path), true, content);
-    require(route.connected(), "CounterAttack could not reach the infected site");
+    require(route.connected(), "The campaign route could not reach its target");
     game.commitConnection(route);
     const auto &connected = *game.state()->findComputer(address);
     if (!mainframe) {
@@ -5460,19 +5463,140 @@ void connectRecoveryConsole(GameSession &game, const ContentSet &content, const 
 
     const auto accounts = connected.accounts();
     const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
-    require(admin != accounts.end() && administrator, "The infected mainframe lacks its authentication facts");
+    require(admin != accounts.end() && administrator, "The campaign mainframe lacks its authentication facts");
     auto passwordPage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Password);
     auto password = game.prepareAuthentication(admin->name, admin->password, passwordPage);
-    require(password.has_value(), "The infected mainframe rejected its fixture password");
+    require(password.has_value(), "The campaign mainframe rejected its fixture password");
     auto passwordReturn = game.prepareHighSecurityReturn(passwordPage, std::move(*password));
     game.commitHighSecurity(passwordReturn);
     auto voicePage = std::make_shared<ChallengePage>(game, SecurityChallengeKind::Voice);
     auto voice = game.prepareVoiceAuthentication(*administrator, voicePage);
-    require(voice.has_value(), "The infected mainframe rejected its fixture voice");
+    require(voice.has_value(), "The campaign mainframe rejected its fixture voice");
     auto voiceReturn = game.prepareHighSecurityReturn(voicePage, std::move(*voice));
     game.commitHighSecurity(voiceReturn);
     auto finish = game.prepareHighSecurityFinish(passwordPage);
     game.commitHighSecurity(finish);
+}
+
+void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
+    const auto storage = saveCampaignBranch(content, accepted, "earned-grand-tour");
+    auto opening = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    require(game.state()->progress->completedObjectives.contains(5) &&
+                game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == -1,
+            "GrandTour did not start from the earned Maiden Flight settlement");
+    for (int step = 0; step < 32 && game.state()->plotPhase != PlotScene{5, 1}; ++step) {
+        const auto &events = game.state()->worldSchedule->events;
+        const auto event = std::ranges::find_if(events, [](const auto &row) { return row.plot.has_value(); });
+        require(event != events.end(), "The earned ARC route lost its next scene before the warning");
+        const auto due = *event;
+        sweepCampaign(game, std::max(game.state()->date, due.date + 1));
+        const auto &later = game.state()->worldSchedule->events;
+        require(std::ranges::find(later, due) == later.end(), "The earned ARC route did not consume its saved deadline");
+    }
+    require(game.state()->plotPhase == PlotScene{5, 1}, "The earned ARC route did not reach the launch warning");
+    const auto launch = campaignEvent(*game.state(), {5, 2});
+    const auto gatewayBefore = game.state()->gateway.files;
+    sweepCampaign(game, launch.date);
+    require(campaignEvent(*game.state(), {5, 2}) == launch, "The earned ARC launch ran at equality");
+    sweepCampaign(game, launch.date + 1);
+
+    const auto &world = *game.state();
+    const auto assignment = std::ranges::find(world.missions, std::optional{9u}, &SessionMission::specialMission);
+    require(world.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                assignment != world.missions.end() && assignment->contact == "internal@ARC.net" &&
+                assignment->payment == 50000 && assignment->difficulty == 20,
+            "The earned ARC launch did not issue GrandTour");
+    const auto mission = *assignment;
+    const auto defeat = campaignEvent(world, {5, 6});
+    const auto outbreak = campaignEvent(world, {5, 5});
+    require(world.campaignProgramVersion("faith") == 5.0f && world.campaignProgramVersion("revelation") == 1.0f &&
+                world.plotPhase == PlotScene{5, 5} && outbreak.date == world.date + 60 &&
+                defeat.date == world.date + 900,
+            "The overdue first outbreak did not run on the second launch pass");
+    const FileData payload{"Revelation", 2, 3, 0, 0, *world.campaignProgramVersion("revelation"), 10};
+    const auto &files = world.gateway.files;
+    const auto issued = std::ranges::find_if(files.entries(), [&](const auto &entry) {
+        return entry && entry->data == payload && !gatewayBefore.find(entry->id);
+    });
+    require(issued != files.entries().end(), "GrandTour's issued Revelation did not enter gateway memory");
+    const auto localSlot = files.memoryIndex(static_cast<std::int32_t>(issued - files.entries().begin()));
+    require(localSlot >= 0, "GrandTour's issued Revelation lost its gateway slot");
+
+    std::vector<std::string> targets;
+    for (const auto &computer : world.companyWorld->computers) {
+        const auto *host = world.findHost(computer.address);
+        if ((computer.security.type == 2 || computer.security.type == 4) && computer.running &&
+            computer.revelationVersion == 0.0f && host && host->targetable.value_or(false) &&
+            host->files && host->files->findPlacement(payload) &&
+            std::ranges::any_of(computer.security.systems, [](const auto &system) {
+                return system.type == 2 && system.enabled;
+            }))
+            targets.push_back(computer.address);
+    }
+    const auto infections = [&] {
+        return game.state()->plotInfections ? game.state()->plotInfections->size() : std::size_t{0};
+    };
+    require(infections() < 20 && infections() + targets.size() >= 20 && !revelationReleased(content, world),
+            "The earned ARC launch needs enough clean targets to reach the release threshold");
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    constexpr ConsoleRequest runRevelation{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User,
+                                           .program = "revelation"};
+    for (const auto &address : targets) {
+        const auto tracked = infections();
+        connectGeneratedCampaignConsole(game, content, address);
+        const auto bypass = bypassCampaignFirewall(game, content, address);
+        require(bypass.has_value(), "GrandTour's test target lost its Firewall");
+        copier->upload(address, localSlot);
+        auto run = game.prepareConsole(runRevelation);
+        require(run.outcome() == ConsoleOutcome::Disconnected, "GrandTour's issued Revelation did not run from Console");
+        game.commitConsole(run);
+        const auto &infected = *game.state();
+        require(!infected.connected && infections() == tracked + 1 &&
+                    infected.plotInfections->back() == address &&
+                    infected.findComputer(address)->revelationVersion == payload.version && !infected.plotVictory,
+                "GrandTour's live Console run did not track a new infection");
+        if (game.tasks()->record(*bypass)) game.tasks()->remove(*bypass);
+        if (infections() == 20) break;
+        require(!revelationReleased(content, infected), "GrandTour released Revelation before the twentieth infection");
+    }
+
+    const auto &released = *game.state();
+    const auto victory = campaignEvent(released, {5, 7});
+    require(infections() == 20 && revelationReleased(content, released) && victory.date == released.date + 10 &&
+                victory.date < outbreak.date && victory.date < defeat.date && campaignEvent(released, {5, 6}) == defeat &&
+                campaignEvent(released, {5, 5}) == outbreak,
+            "The twentieth infection did not save the ten-second victory ahead of the original deadlines");
+    const auto balance = released.account.balance;
+    const auto scores = std::pair{released.mail->uplinkScore, released.mail->neuromancerScore};
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(released), "GrandTour lost its earned twentieth infection or victory deadline on reopen");
+    game.publish(reopened, content);
+
+    sweepCampaign(game, victory.date);
+    require(!game.state()->obituary && campaignEvent(*game.state(), {5, 7}) == victory,
+            "The earned GrandTour victory ran at its equal-date tick");
+    auto &ending = *game.state();
+    ending.date = victory.date + 1;
+    ending.worldNextUpdate = victory.date;
+    const auto before = ending;
+    auto terminal = game.prepareWorldUpdate();
+    require(ending.sameWorld(before), "The earned GrandTour victory published before the checked save");
+    (void)game.completeTerminal(terminal, storage, content);
+    require(ending.plotPhase == PlotScene{5, 7} && ending.obituary && ending.speed == 0 &&
+                ending.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                ending.plotVictory && ending.plotVictory->code == "ARCAJBIMOHBBKAECBAM" &&
+                ending.progress->completedObjectives.contains(5) && ending.progress->completedObjectives.contains(9) &&
+                ending.account.balance == balance + mission.payment &&
+                ending.mail->uplinkScore == scores.first + 20 && ending.mail->neuromancerScore == scores.second - 20 &&
+                std::ranges::find(ending.missions, mission.id, &SessionMission::id) == ending.missions.end() &&
+                campaignEvent(ending, {5, 6}) == defeat,
+            "The earned GrandTour ending lost its award, code or preserved defeat deadline");
+    auto saved = storage.load(ending.profile, content);
+    require(saved && saved->state.sameWorld(ending), "The earned GrandTour ending changed on reopen");
 }
 
 void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
@@ -5524,7 +5648,7 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
 
     constexpr ConsoleRequest runFaith{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
     for (const auto &target : targets) {
-        connectRecoveryConsole(game, content, target);
+        connectGeneratedCampaignConsole(game, content, target);
         const auto bypass = bypassCampaignFirewall(game, content, target);
         copier->upload(target, localSlot);
         for (int attempt = 0; attempt < 32 && *game.state()->findComputer(target)->revelationVersion > 0.0f; ++attempt) {
