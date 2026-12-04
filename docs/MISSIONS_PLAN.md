@@ -299,6 +299,9 @@ and [financial missions](evidence/financial-missions.md).
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
   checks every callback date and draw cursor with synthetic world and starter
   inputs, including equality at the final deadline.
+  The [Linux starting queue replay](evidence/session-start-date.md#linux-starting-queue-replay)
+  matches all ten initial entries and checks strict dispatch and type-2
+  recurrence across both native scheduler passes.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   now scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. The ordered opening check preserves the mask retries,

@@ -236,6 +236,37 @@ deadline and exits without a further world update. The
 overshoot against the bundled calendar. The replay covers the warm-up
 loop after construction with the synthetic callback inputs above.
 
+#### Linux starting queue replay
+
+Ghidra emulated the pinned Linux x86 scheduler constructor, starting
+notifications at `0x0816b5a0`, and the inquiry seed in
+`Run_Act1Scene1` at `0x0814d4c0`. A standalone probe ran the
+bundled initial scheduling and plot rules on a staged copy of a
+generated world dated 24 February 2010. Both used raw draw 1,144,701,458
+for the inquiry's bound-12 hour. Both retained phase (0, 0), Revelation
+0.2, and the same ten insertion positions and run dates. The seven
+24 February callbacks sorted as 1, 2, 3, 4, 6, 8 and 9. Types 5 and 7
+followed at 01:01:01 on 1 March, and the inquiry was last at 06:00:00
+on 25 March. The inquiry consumed the only draw in both queue setups.
+
+The native scheduler at `0x08169ce0` dispatched nothing at the current
+head's exact date. One second later it ran the due batch in order. A
+synthetic callback queued an overdue successor in each of the two passes.
+The first successor joined the second pass, and the second stayed queued
+for the next sweep. The monthly pair and inquiry also waited past
+equality. The standalone `session-clock-contract` covers that same
+two-pass limit and saved carryover with a selected scene provider.
+
+A second native run let the actual type-2 handler at `0x0816cf80`
+run against a mission factory that returned no offer. The handler
+advanced the 24 February midnight event to noon. The noon event waited
+at equality. At 05:10:01 on 25 February, the two scheduler passes ran
+the overdue noon and midnight events and left 25 February noon queued.
+The bundled mission deadline rule produced all three successors from
+the same event dates. The probe substitutes the other notification
+bodies and the inquiry callback, so this comparison covers their
+scheduling and the type-2 recurrence with a null offer.
+
 #### Placement mask filtering
 
 Linux revision `1792877132011:57ded7a6:8` confirms that
