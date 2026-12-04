@@ -4555,8 +4555,18 @@ appended matching file-access entries to the physical LAN's two log
 banks. The Files page stayed open. The registered Close callback at
 `0x100057c10` opened page 15, the return ID saved in the borrowed Files
 page. The active LAN node was still 14 after the transition.
-A different captured kind-7 node would need its own entry page,
-permission checks and return destination established.
+Decoding the retained macOS 1.6.9 checkpoint identifies slot 15 as a
+menu (type 0x21). Five copies of that menu list Files at slot 12, Logs
+at 13 and Console at 14. All 42 Files pages in the save have this
+four-page sequence at their own slot numbers. The menu options require levels 3, 1 and 1
+respectively, which leaves all three disabled for Guest at level 10.
+
+The offline check used the sparse screen writer at `0x10000e560`, the
+Generic writer at `0x1000dd300`, the menu writer at `0x1000debf0`, and
+the option writer at `0x1000ded90`. The Close callback at
+`0x100057c10` dispatches the saved return slot on the owning computer.
+The save identifies the borrowed return menu. An unstaged kind-7
+assignment and any other entry or return configuration remain open.
 
 A second windowed macOS 1.6.9 probe opened the borrowed Files page, set a
 test principal at level 1 and connected to a staged kind-7 node whose entry

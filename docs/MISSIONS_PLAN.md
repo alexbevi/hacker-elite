@@ -254,8 +254,10 @@ and [financial missions](evidence/financial-missions.md).
   with the original row mask and write the native Files and Console entry logs.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
-  than Files. The assigned-page path needs an unstaged capture to establish
-  the entry, permissions and return for its owning pages.
+  than Files. The [borrowed Files page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
+  closes to its main-server menu, whose three services are disabled at
+  Guest level. An unstaged capture is still needed to identify the entry
+  and return pages on a stock kind-7 node.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
