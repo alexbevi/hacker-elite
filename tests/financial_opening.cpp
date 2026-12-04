@@ -253,15 +253,15 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                                    const CompanyWorldSource &source, const fs::path &home) {
     checkpoint(home, profile);
     const SessionStorage storage(home);
-    // After the four opening draws, (283, 74) is within one pixel of native localhost.
+    // After the four opening draws, (285, 73) is within one pixel of native localhost.
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
-        return createOpeningSession(content, profile, mask(), SessionRandom(50470), std::move(stop));
+        return createOpeningSession(content, profile, mask(), SessionRandom(34872), std::move(stop));
     }, {}, &source);
     const auto &state = *opening.state();
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");
     const auto *publicHost = state.findHost(government->publicHost);
-    require(publicHost && publicHost->location == WorldPoint{49, 282} && publicHost->address == "833.349.12.307",
+    require(publicHost && publicHost->location == WorldPoint{475, 126} && publicHost->address == "727.769.526.339",
             "Government placement did not retry the native localhost reservation");
     require(state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
             "Opening did not publish the selected gateway location");

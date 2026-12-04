@@ -217,6 +217,35 @@ comparison of both orders with the same filter found zero red-channel
 differences for the original and DEFCON masks from the Humble Linux x86
 and macOS 1.6.9 datasets. All four source rasters were 256×256.
 
+#### Scaled world placement
+
+In the pinned Linux x86 program, `WorldGenerator::GenerateValidMapPos` at
+`0x08155fd0` calls `NumberGenerator::RandomNumber(int)` at `0x08143e80`
+with 593 for x and 314 for y. It repeats both draws while the red mask
+channel is zero. It rejects land within one pixel on both axes of an
+existing location, up to 32 occupied land samples. If all 32 are occupied,
+the 33rd land sample is accepted. Water samples do not count toward that
+limit.
+
+InterNIC (`0x0815cb20`), the Uplink public server (`0x08161640`), and the
+academic, Social Security and criminal databases (`0x0815cf60`,
+`0x0815dbe0`, `0x0815e470`) call this routine directly. The stock market,
+special sites, Uplink Internal Services, Test Machine and credits use the
+same routine at birth. `GeneratePersonalComputer` at `0x081565f0` and
+`GeneratePublicBankServer` at `0x08157500` call it through
+`GenerateLocation` at `0x081564c0`. `GenerateVoicePhoneSystem` at
+`0x08156190` calls it directly.
+
+The default Lua providers `world.initialized-computers`, `world.population`,
+`world.criminal` and `world.financial` now scale coordinate draws the same
+way as the [company factory](ordinary-missions.md#scaled-company-placement-and-modem-digits).
+They use the saved portable RNG and check locations captured on the current
+candidate. The ordered-service fixture derives its coordinates from the
+portable samples, rejects the first water point and checks the credential
+and cursor draws between sites. The opening gateway fixture uses seed
+34872 to sample `(285, 73)` beside the reserved localhost, then verifies
+the accepted retry and the gateway's selected city after save.
+
 ### Recorded macOS opening draws
 
 Local captures recorded calls to `rand()` from the macOS 1.6.9 game

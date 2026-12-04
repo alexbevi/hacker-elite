@@ -193,6 +193,8 @@ and [test-selection policy](TESTING.md).
   then generate Government's Internal Services, mainframe and LAN with their
   own contents before the record databases. The [ordered warm-up](content/sessions.md#session-starting-date-and-world-warm-up)
   uses the native localhost reservation and saves the chosen gateway city.
+  The default factories use [scaled coordinate draws](evidence/session-start-date.md#scaled-world-placement)
+  for company, fixed-service, record, personal and financial locations.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

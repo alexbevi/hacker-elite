@@ -45,7 +45,10 @@ end
 local function location()
     local x, y
     for _ = 1, 33 do
-        repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
+        repeat
+            x = (host.random(0, 0x7fffffff) * 593) >> 31
+            y = (host.random(0, 0x7fffffff) * 314) >> 31
+        until host.land(x, y)
         if not host.occupied(x, y, 1) then break end
     end
     local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)

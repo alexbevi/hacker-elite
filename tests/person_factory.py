@@ -43,7 +43,7 @@ def reference(seed, agent, indexed=False, fallback=False):
 
     def position():
         for _ in range(33):
-            x, y = draw(593), draw(314)
+            x, y = random.scaled(593), random.scaled(314)
             if all(abs(x - a) > 1 or abs(y - b) > 1 for a, b in occupied): break
         return x, y
 

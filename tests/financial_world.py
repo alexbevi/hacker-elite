@@ -56,7 +56,7 @@ def reference(seed, initial, current, extra=False):
 
     def location():
         for _ in range(33):
-            x, y = draw(593), draw(314)
+            x, y = random.scaled(593), random.scaled(314)
             if not any(abs(x - host['x']) <= 1 and abs(y - host['y']) <= 1 for host in hosts): break
         d, c, b, av = [draw(1000) for _ in range(4)]
         address = f'{av}.{b}.{c}.{d}'
@@ -98,8 +98,7 @@ def reference(seed, initial, current, extra=False):
                           [[1, {'Name': 'admin', 'Password': frame['password'], 'Security': '1'}]]])
         lan = expected_lan(dict(size=size, words=WORDS), dict(random_state=random.state, hosts=hosts))
         hosts.append({key: lan[key] for key in ('address', 'x', 'y')})
-        if lan['alias']:
-            hosts.append(lan['alias'])
+        hosts.extend(lan['aliases'])
         random.state = lan['seed']
         computers.append([lan['address'], company + ' Local Area Network', company, lan['x'], lan['y'],
                           64, 5, 9, 0, [[1, 5, True, False], [4, 5, True, False]], lan['capacity'],

@@ -240,10 +240,9 @@ also available, with invocation-local handles and their existing limits. land
 reads the mask's red channel; occupied checks the inclusive square margin around
 the candidate's host coordinates. Coordinates are x 0..593/y 0..314, margin
 0..594. These observations do not choose placement attempts or consume RNG.
-The default company factories scale the coordinate draws to bounds 593 and
-314, retry water samples and accept the 33rd land sample even if its
-neighborhood remains occupied.
-[Native placement](../evidence/ordinary-missions.md#scaled-company-placement-and-modem-digits)
+The default world providers scale coordinate draws to bounds 593 and 314,
+retry water samples and accept the 33rd land sample even if its neighborhood
+remains occupied. [Native placement](../evidence/session-start-date.md#scaled-world-placement)
 records the draw and validation order.
 
 computer adds a distinct new host plus canonical computer facts. name_id and
@@ -539,8 +538,10 @@ With `fixed-site-opening-v1`, the services phase also receives
 `fixed_land(x, y) -> boolean`, `fixed_occupied(x, y) -> boolean` and
 `fixed_location(x, y, address, text_key, name, owner, listed) -> nil`.
 Coordinates use the checked world mask. Occupancy tests the one-pixel margin
-against locations already on the candidate. A fixed location owns its display
-recipes and must receive a matching computer in the same invocation.
+against locations already on the candidate. Fixed services use the same
+scaled draws and retry limits as generated company and device locations.
+A fixed location owns its display recipes and must receive a matching
+computer in the same invocation.
 `initialize_stock(company) -> nil` initializes a company declared in this
 phase once at the current game date. The password writer also accepts newly
 declared fixed sites. Runtime v321 adds these bindings.

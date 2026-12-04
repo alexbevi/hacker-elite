@@ -22,12 +22,12 @@ def reference(seed, collide=False, short=False):
     def draw(count):
         return random.draw(0, count - 1)
 
-    first = draw(593), draw(314)
+    first = random.scaled(593), random.scaled(314)
     occupied = first if collide else (2, 2)
     x, y = first
     for attempt in range(33):
         if attempt:
-            x, y = draw(593), draw(314)
+            x, y = random.scaled(593), random.scaled(314)
         if abs(x - occupied[0]) > 1 or abs(y - occupied[1]) > 1:
             break
 

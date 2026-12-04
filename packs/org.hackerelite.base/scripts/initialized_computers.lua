@@ -55,8 +55,8 @@ local function fixed_position()
     local x, y
     for _ = 1, 33 do
         repeat
-            x = host.random(0, 592)
-            y = host.random(0, 313)
+            x = (host.random(0, 0x7fffffff) * 593) >> 31
+            y = (host.random(0, 0x7fffffff) * 314) >> 31
         until host.fixed_land(x, y)
         if not host.fixed_occupied(x, y) then break end
     end

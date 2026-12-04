@@ -240,6 +240,10 @@ and [financial missions](evidence/financial-missions.md).
   world construction and the warm-up callbacks, accounting for the GOG Linux
   scheduler's second pass. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
+  [World placement](evidence/session-start-date.md#scaled-world-placement)
+  now scales the map-coordinate draws in the fixed service, record, device
+  and bank constructors. The ordered opening check preserves the mask retries,
+  the localhost reservation and the interleaved service credentials.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

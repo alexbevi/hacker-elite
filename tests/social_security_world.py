@@ -17,15 +17,14 @@ PEOPLE = [('Zed Human', 0), ('Ada Human', 21), ('Zoë Human', 150)]
 
 def reference(seed, collide=False):
     random = ConstructorRandom(seed)
-    draw = random.draw
     words = ['alpha', 'bravo', 'charlie']
 
-    first = draw(0, 592), draw(0, 313)
+    first = random.scaled(593), random.scaled(314)
     occupied = first if collide else (2, 2)
     x, y = first
     for attempt in range(33):
         if attempt:
-            x, y = draw(0, 592), draw(0, 313)
+            x, y = random.scaled(593), random.scaled(314)
         if abs(x - occupied[0]) > 1 or abs(y - occupied[1]) > 1:
             break
     records = []
