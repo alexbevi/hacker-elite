@@ -1345,6 +1345,9 @@ notifications have a first-save check for equal-date order. Selected callbacks
 can queue [parallel campaign deadlines](content/sessions.md#campaign-scene-queue).
 Recover the remaining campaign notification and plot outcomes. Check the
 remaining native no-offer branches as their constructors and callbacks are added.
+The [matched file declines](evidence/ordinary-missions.md#matched-file-declines-and-the-trace-action-boundary)
+check all four same-owner branches, the low-security retry at trace action 8
+and admission at 7.
 The [empty ALL-file target check](evidence/ordinary-missions.md#all-file-target-birth-on-a-same-owner-decline)
 retains the new computer and RNG when its owner causes a decline. Preserve the
 tested same-owner starter redraw and both gates on the final iteration.

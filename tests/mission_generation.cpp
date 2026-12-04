@@ -635,6 +635,46 @@ void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &in
     }
 }
 
+void nativeFileDeclines(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
+    struct Sample {
+        std::uint32_t seed;
+        std::uint32_t finalSeed;
+        bool highTraceTarget = false;
+    };
+    constexpr std::array samples{
+        Sample{5, 1372557852u}, Sample{6, 2238538583u}, Sample{9, 3273282547u}, Sample{23, 3690967098u},
+        Sample{35, 705069596u, true},
+    };
+    constexpr auto anotherInternal = "10.20.30.43";
+    MissionGeneration generation(content);
+    for (const auto &sample : samples) {
+        auto input = initial;
+        input.randomSeed = sample.seed;
+        if (sample.highTraceTarget) {
+            auto target = std::ranges::find(input.companyWorld->computers, anotherInternal, &SessionComputer::address);
+            require(target != input.companyWorld->computers.end(), "The native decline fixture lacks its first target");
+            target->security.action = 8;
+        }
+        auto expected = input;
+        expected.randomSeed = sample.finalSeed;
+        require(generation.generate(input, false, &source).sameWorld(expected),
+                "A native same-owner decline consumed extra draws or changed world facts");
+    }
+
+    auto input = initial;
+    input.randomSeed = 35;
+    auto target = std::ranges::find(input.companyWorld->computers, anotherInternal, &SessionComputer::address);
+    require(target != input.companyWorld->computers.end(), "The native cutoff fixture lacks its target");
+    target->security.action = 7;
+    const auto result = generation.generate(input, false, &source);
+    const auto offer = std::ranges::find_if(result.missionBoard->offers, [&](const auto &row) {
+        return row.mission.id == input.missionBoard->nextMissionId;
+    });
+    require(offer != result.missionBoard->offers.end() && offer->mission.type == 1 &&
+                offer->mission.target == anotherInternal && offer->mission.data != "ALL",
+            "Trace action 7 did not admit the originally selected single-file target");
+}
+
 void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
                  const std::string &name,const std::string &phase,bool deletion=false) {
     IcuData data(dataFile);
@@ -865,6 +905,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     generationAtSecurityReset(content, initial, root);
     emptyAllFilePoolSameOwner(content, initial, source);
+    nativeFileDeclines(content, initial, source);
     indexedCompanies(content, initial, source);
     {
         auto input = initial;

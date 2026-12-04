@@ -1873,6 +1873,38 @@ Internal Services birth on the RNG state immediately after the type,
 employer, ALL and owner draws. The new computer and RNG survive a record
 round trip with no new offer or delivery server.
 
+### Matched file declines and the trace-action boundary
+
+A Ghidra replay of the pinned Linux x86 program ran the rank-1
+dispatcher at `0x0813ef70`, the employer and computer selectors, and
+the theft and deletion branches at `0x0813ed20` and `0x0813dad0`.
+It used the two-company standalone test fixture's names, types and
+index order. The probe supplies the world lookups and portable RNG
+samples. It applies the native truncation result after Ghidra's
+emulated x87 conversion.
+
+| Portable seed | File branch | Draws | Final RNG state |
+| ---: | --- | ---: | ---: |
+| 5 | ALL deletion | 4 | 1372557852 |
+| 6 | Single-file deletion | 4 | 2238538583 |
+| 9 | Single-file theft | 4 | 3273282547 |
+| 23 | ALL theft | 4 | 3690967098 |
+| 35 | Single-file theft with a trace-action retry | 5 | 705069596 |
+
+Each call returned null at the same-owner check. Seed 35 first selects
+Another Internal. With trace action 8, the low-security selector retries
+and picks the employer's own Internal Services. With trace action 7,
+it passes Another Internal to the single-file theft constructor after
+four draws. The native probe stops at that constructor entry.
+`mission-generation-contract` checks the five RNG endpoints and
+unchanged world facts on decline, then checks that action 7 publishes
+the single-file theft offer at the originally selected target.
+
+Separate calls to the native explicit-kind dispatcher at `0x0813ef50`
+returned null for types 0, 6 and 9 after one employer draw each. These
+calls bypass the rank-weighted selector. Type 6 reaches the null
+factory at `0x0812f060`. The other two take the switch's empty branch.
+
 <a id="scaled-ordinary-mission-selection"></a>
 
 In the pinned Linux program, `WorldGenerator::GetRandomCompany` at
