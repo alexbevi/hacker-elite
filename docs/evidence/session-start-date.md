@@ -3907,10 +3907,9 @@ respectively. The [generated LAN provider](../content/world.md#selected-lan-crea
 uses that rule for these links in new worlds. The existing save fields
 and LAN View retain and display the offsets. The factory check exercises
 all four rotations, checks the unchanged discovery draws and verifies
-valid and invalid offsets from replacement providers. The two
-[level-one radio branches](ordinary-missions.md#default-radio-layouts)
-also use captured interior anchors. Other interior anchors and relative
-node positions remain open.
+valid and invalid offsets from replacement providers. All six
+[level-one sections](ordinary-missions.md#level-one-node-positions-and-anchors)
+also use captured interior anchors and local node coordinates.
 
 ###### Separating generated LAN placement from rotation
 
@@ -3952,8 +3951,9 @@ draws the final quarter-turn with bound 4 before merging the graph.
 
 The default LAN generator scales portable 31-bit draws for those choices.
 The factory check covers all tiers and turns, both terminal selectors,
-and saved geometry and guarded links. Relative positions and interior
-anchors still need comparison within the selected layouts.
+and saved geometry and guarded links. The level-one comparisons now
+cover each layout's node positions and interior anchors. Other tiers
+and the placement of sections in their containing graph remain open.
 
 ###### LAN viewport scaling and overlap
 

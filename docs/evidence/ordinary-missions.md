@@ -5689,7 +5689,8 @@ link threshold in the existing order. Rotate `0x08125b10` applies
 (1 − y, x) to both anchors and stores each result as binary32.
 Nested sections apply their own turns before the whole graph turns.
 The provider uses the existing `lan_anchored_link` host and saved
-offsets. Other interior anchors and relative node placement remain open.
+offsets.
+[Level-one node positions and anchors](#level-one-node-positions-and-anchors)
 The [opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
 checks both radio sections nested inside a level-two LAN.
 
@@ -5700,6 +5701,35 @@ The choice-4 journey enters the transmitter while the terminal lock
 remains active. Both journeys open their locks with scoped password and
 cypher access, read the terminal clues and follow the wireless paths to
 the main-server gate.
+
+#### Level-one node positions and anchors
+
+Linux x86 `LanGenerator::GenerateLAN_Level1Cluster` `0x081289c0`
+constructs all six layouts using the origin and dimensions supplied by
+its caller. The main grid advances by the integer quotient of each
+dimension divided by four. The pivot uses half the full dimension.
+For a 275-unit section at (10, 100) this puts the middle column at
+x=146 and the pivot at x=147. Fixed offsets from the grid position
+the three-terminal branches, radio lock and right and bottom edges.
+`LanCluster::AddLanSystem` `0x081264d0` stores the supplied x/y fields.
+
+The top-level caller `0x0812d2f0` supplies (10, 100, 275, 275),
+adds the router at the entrance minus (70, 100) and adds the main
+server at the exit plus (70, 120) before rotation. The level-two and
+upper-tier callers `0x0812cad0`, `0x0812b320` and `0x0812bcf0`
+supply both 275- and 300-unit sections. The 300-unit sections occur
+in the middle of upper choice 1, in all three parts of upper choice 2
+and in both level-one parts of upper choice 3.
+
+The default `org.hackerelite.base:world.lan` uses those local
+coordinates and the ordered binary32 anchor pairs from every
+`LanCluster::AddLanLink` call in the level-one constructor. It passes
+them through the existing `lan_node` and `lan_anchored_link` hosts.
+Section translations and pivots inside the composite generators still
+need comparison. `lan-factory-contract` checks all six choices at
+both sizes, complete top-level positions at all four quarter-turns,
+nested anchors, saved geometry and RNG. `lan-generated-entry-contract`
+checks live guarded routes through the generated sections.
 
 #### Default level-two layouts
 

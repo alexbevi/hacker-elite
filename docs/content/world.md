@@ -1046,9 +1046,10 @@ Runtime v473 exposes `lan_anchored_link` to generated LAN providers declaring
 number type and range from 0.0 to 1.0 inclusive. They are stored as
 binary32 offsets relative to the endpoint node rectangles. The default anchors
 the router entrance and the level-zero and level-one main-server exit at
-opposing edge midpoints. Both [level-one radio layouts](../evidence/ordinary-missions.md#default-radio-layouts)
-retain their ordered links and interior anchors. The provider turns those
-anchors with their section and the whole graph. The existing save fields
+opposing edge midpoints. All six [level-one layouts](../evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
+use the native local coordinates for their 275- or 300-unit section and
+the ordered interior anchors. The provider turns those anchors with their
+section and the whole graph. The existing save fields
 and LAN View apply the offsets to full lines and one-sided discovery markers.
 [Native rotation and merge](../evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
 

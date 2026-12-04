@@ -311,7 +311,6 @@ local function lan_computer(company)
     local address, x, y = location()
     local choice = scaled_draw(({7, 6, 4, 4, 4})[level + 1])
     local upper_chain = level >= 3 and choice == 0
-    local wide_sections = level >= 3 and choice ~= 3
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -457,44 +456,52 @@ local function lan_computer(company)
         return input, output or lock
     end
 
-    local function level_one(choice)
+    local function level_one(choice, span)
+        local left, top = 10, 100
+        span = span or 275
+        local quarter = span // 4
+        local x1, x2, x3 = left + quarter, left + 2 * quarter, left + 3 * quarter
+        local y1, y2, y3 = top + quarter, top + 2 * quarter, top + 3 * quarter
+        local right, bottom = left + span, top + span
         if choice == 0 then
-            local input = node("hub", 146, 100, 1)
-            local hub = node("hub", 10, 236, 1)
-            local auth = node("authentication", 146, 315, 2, regular_password())
-            local lock = node("lock", 265, 315, 2)
+            local input = node("hub", x2, top, 1)
+            local hub = node("hub", left, y2, 1)
+            local auth = node("authentication", x2, bottom - 60, 2, regular_password())
+            local lock = node("lock", right - 20, bottom - 60, 2)
             local terminals = {}
-            for _, ny in ipairs({166, 216, 266}) do
-                terminals[#terminals + 1] = node("terminal", 146, ny, 1, easy_password())
+            for _, ny in ipairs({y2 - 70, y2 - 20, y2 + 30}) do
+                terminals[#terminals + 1] = node("terminal", x2, ny, 1, easy_password())
             end
             auth_gate(auth, lock, terminals)
-            link(input, hub)
-            link(hub, auth)
-            link(input, lock)
-            link(lock, auth)
-            for _, terminal in ipairs(terminals) do link(hub, terminal) end
+            link(input, hub, {0.0, 0.5, 0.5, 0.0})
+            link(hub, auth, {0.5, 1.0, 0.0, 0.5})
+            link(input, lock, {1.0, 0.5, 0.5, 0.0})
+            link(lock, auth, {0.0, 0.5, 1.0, 0.5})
+            for index, terminal in ipairs(terminals) do
+                link(hub, terminal, {1.0, index * 0.25, 0.0, 0.5})
+            end
             return input, lock
         elseif choice == 1 then
-            local input = node("hub", 146, 100, 1)
-            local first = node("lock", 10, 236, 1)
-            local auth = node("authentication", 146, 236, 2, regular_password())
-            local second = node("lock", 265, 335, 1)
-            local bridge = node("isolation-bridge", 146, 335, 2)
+            local input = node("hub", x2, top, 1)
+            local first = node("lock", left, y2, 1)
+            local auth = node("authentication", x2, y2, 2, regular_password())
+            local second = node("lock", right - 20, bottom - 40, 1)
+            local bridge = node("isolation-bridge", x2, bottom - 40, 2)
             auth_gate(auth, first)
             isolation_bridge(bridge, first, second)
-            link(input, first)
-            link(input, auth)
-            link(first, bridge)
-            link(input, second)
-            link(second, bridge)
+            link(input, first, {0x1.99999ap-3, 1.0, 0.5, 0.0})
+            link(input, auth, {0.5, 1.0, 0.5, 0.0})
+            link(first, bridge, {0.5, 1.0, 0.0, 0.5})
+            link(input, second, {1.0, 0.5, 0.5, 0.0})
+            link(second, bridge, {0.0, 0.5, 1.0, 0.5})
             return input, second
         elseif choice == 3 then
-            local input = node("hub", 20, 100, 1)
-            local terminal = node("terminal", 108, 100, 1, easy_password())
-            local auth = node("authentication", 108, 188, 2, regular_password())
-            local lock = node("lock", 35, 255, 2)
-            local transmitter = node("radio-transmitter", 190, 310, 2)
-            local receiver = node("radio-receiver", 395, 205, 3)
+            local input = node("hub", x1, top, 1)
+            local terminal = node("terminal", left, top, 1, easy_password())
+            local auth = node("authentication", left, y2, 2, regular_password())
+            local lock = node("lock", x1 + 20, y2, 2)
+            local transmitter = node("radio-transmitter", x1, y3, 2)
+            local receiver = node("radio-receiver", x3, y1, 3)
             set_receiver_frequency(receiver)
             nodes[terminal + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
@@ -504,16 +511,16 @@ local function lan_computer(company)
             link(lock, transmitter, {0.5, 1.0, 0.5, 0.0})
             return input, receiver
         elseif choice == 4 then
-            local input = node("hub", 32, 102, 1)
-            local transmitter = node("radio-transmitter", 360, 138, 1)
-            local auth = node("authentication", 85, 205, 2, regular_password())
-            local lock = node("lock", 194, 225, 2)
-            local hub = node("hub", 160, 320, 3)
+            local input = node("hub", left, top, 1)
+            local transmitter = node("radio-transmitter", x3, top, 1)
+            local auth = node("authentication", left, y2 + 40, 2, regular_password())
+            local lock = node("lock", x2, y2 + 40, 2)
+            local hub = node("hub", x2, y1, 3)
             local terminals = {}
-            for _, position in ipairs({{34, 397}, {210, 432}, {330, 389}}) do
-                terminals[#terminals + 1] = node("terminal", position[1], position[2], 3, complex_password(words))
+            for _, ny in ipairs({y2 - 80, y2 - 40, y2}) do
+                terminals[#terminals + 1] = node("terminal", x1, ny, 3, complex_password(words))
             end
-            local receiver = node("radio-receiver", upper_chain and 475 or 493, 230, 3)
+            local receiver = node("radio-receiver", x2, bottom - 40, 3)
             set_receiver_frequency(receiver)
             local note = terminals[scaled_draw(#terminals) + 1]
             nodes[note + 1].terminal_radios = {receiver}
@@ -528,39 +535,38 @@ local function lan_computer(company)
             end
             return input, receiver
         elseif choice == 5 then
-            local input = node("hub", 10, 100, 1)
-            local subnet = node("terminal", 10, 304, 1, easy_password())
-            local auth = node("authentication", 146, 100, 2, regular_password())
-            local lock = node("lock", wide_sections and 66 or 146, wide_sections and 261 or 236, 2)
-            local terminal = node("terminal", 146, 304, 2, regular_password())
-            local modem = dial_up_modem(214, 100, 3)
+            local input = node("hub", left, top, 1)
+            local subnet = node("terminal", left, y3, 1, easy_password())
+            local auth = node("authentication", x2, top, 2, regular_password())
+            local lock = node("lock", x2, y2, 2)
+            local terminal = node("terminal", x2, y3, 2, regular_password())
+            local modem = dial_up_modem(x3, top, 3)
             nodes[terminal + 1].terminal_dial_up = modem
             auth_gate(auth, lock, {subnet})
-            link(input, subnet)
-            link(input, auth)
-            link(input, lock)
-            link(lock, terminal)
+            link(input, subnet, {0.25, 1.0, 0.5, 0.0})
+            link(input, auth, {1.0, 0.5, 0.0, 0.5})
+            link(input, lock, {0.5, 1.0, 0.5, 0.0})
+            link(lock, terminal, {0.5, 1.0, 0.5, 0.0})
             return input, modem
         end
 
-        local input = node("hub", 10, 168, 1)
-        local first_auth = node("authentication", 78, 168, 1, easy_password())
-        -- Keep the lock exposed when the map scales down a large composite.
-        local first_lock = node("lock", wide_sections and 230 or 146, wide_sections and 95 or 168, 1)
-        local subnet = node("terminal", 214, 168, 1, easy_password())
-        local terminal = node("terminal", 146, 100, 1, easy_password())
-        local second_auth = node("authentication", 146, 236, 2, regular_password())
-        local second_lock = node("lock", 146, 304, 2)
-        local exit_terminal = node("terminal", 78, 304, 2, regular_password())
+        local input = node("hub", left, y1, 1)
+        local first_auth = node("authentication", x1, y1, 1, easy_password())
+        local first_lock = node("lock", x2, y1, 1)
+        local subnet = node("terminal", x3, y1, 1, easy_password())
+        local terminal = node("terminal", x2, top, 1, easy_password())
+        local second_auth = node("authentication", x2, y2, 2, regular_password())
+        local second_lock = node("lock", x2, y3, 2)
+        local exit_terminal = node("terminal", x1, y3, 2, regular_password())
         auth_gate(first_auth, first_lock)
         auth_gate(second_auth, second_lock, {subnet})
-        link(input, first_auth)
-        link(first_auth, first_lock)
-        link(first_lock, subnet)
-        link(first_lock, terminal)
-        link(first_lock, second_auth)
-        link(second_auth, second_lock)
-        link(second_lock, exit_terminal)
+        link(input, first_auth, {1.0, 0.5, 0.0, 0.5})
+        link(first_auth, first_lock, {1.0, 0.5, 0.0, 0.5})
+        link(first_lock, subnet, {1.0, 0.5, 0.0, 0.5})
+        link(first_lock, terminal, {0.5, 0.0, 0.5, 1.0})
+        link(first_lock, second_auth, {0.5, 1.0, 0.5, 0.0})
+        link(second_auth, second_lock, {0.5, 1.0, 0.5, 0.0})
+        link(second_lock, exit_terminal, {0.0, 0.5, 1.0, 0.5})
         return input, second_lock
     end
 
@@ -592,9 +598,9 @@ local function lan_computer(company)
         rotate_anchors(first_link, turns)
     end
 
-    local function place_section(generate, choices, x, y, turns)
+    local function place_section(generate, choices, x, y, turns, span)
         local first_node, first_link = #nodes + 1, #links + 1
-        local entrance, output = generate(scaled_draw(choices))
+        local entrance, output = generate(scaled_draw(choices), span)
         position_section(first_node, first_link, x, y, turns or 0)
         return entrance, output
     end
@@ -604,9 +610,9 @@ local function lan_computer(company)
         for _ = first_link, #links do discovery_threshold() end
     end
 
-    local function merge_section(generate, choices, x, y, turns)
+    local function merge_section(generate, choices, x, y, turns, span)
         local first_link = #links + 1
-        local entrance, output = place_section(generate, choices, x, y, turns)
+        local entrance, output = place_section(generate, choices, x, y, turns, span)
         merge_links(first_link)
         return entrance, output
     end
@@ -659,7 +665,7 @@ local function lan_computer(company)
         for i, origin in ipairs({{90, 240, 1}, {1120, 475, 3}, {560, 710, 0}}) do
             local first_node, first_link = #nodes + 1, #links + 1
             local receiver = node("radio-receiver", -155, 150, 1)
-            local input, output = level_one(scaled_draw(6))
+            local input, output = level_one(scaled_draw(6), 300)
             local exit = nodes[output + 1]
             local control = node("authentication", exit.x + 120, exit.y + 95, 1, easy_password())
             link(receiver, input)
@@ -715,7 +721,7 @@ local function lan_computer(company)
             local terminal = node("terminal", finish.x - 70, finish.y + 110, 3, complex_password(words))
             link(left_exit, terminal)
 
-            local middle, middle_exit = place_section(level_one, 6, 310, 645)
+            local middle, middle_exit = place_section(level_one, 6, 310, 645, 0, 300)
             local modem = dial_up_modem(510, 430, 3)
             local lock = node("lock", 510, 540, 3)
             link(modem, lock)
@@ -738,8 +744,8 @@ local function lan_computer(company)
             return level_high_radio()
         else
             local input, first_exit = place_section(level_zero, 7, 35, 140)
-            local second, second_exit = place_section(level_one, 6, 365, 160)
-            local third, third_exit = merge_section(level_one, 6, 100, 660, 3)
+            local second, second_exit = place_section(level_one, 6, 365, 160, 0, 300)
+            local third, third_exit = merge_section(level_one, 6, 100, 660, 3, 300)
             local main = main_server(560, 680, 3)
             link(first_exit, second)
             link(second_exit, third)

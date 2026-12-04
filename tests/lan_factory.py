@@ -39,20 +39,35 @@ LEVEL_ONE_LAYOUTS = {
          (146, 100, "terminal"), (146, 236, "authentication"), (146, 304, "lock"), (78, 304, "terminal")],
         [(0, 1), (1, 2), (2, 3), (2, 4), (2, 5), (5, 6), (6, 7)], 6),
     # Original radio puzzles in default choices 3 and 4.
-    3: ([(20, 100, "hub"), (108, 100, "terminal"), (108, 188, "authentication"), (35, 255, "lock"),
-         (190, 310, "radio-transmitter"), (395, 205, "radio-receiver")],
+    3: ([(78, 100, "hub"), (10, 100, "terminal"), (10, 236, "authentication"), (98, 236, "lock"),
+         (78, 304, "radio-transmitter"), (214, 168, "radio-receiver")],
         [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
-    4: ([(32, 102, "hub"), (360, 138, "radio-transmitter"), (85, 205, "authentication"),
-         (194, 225, "lock"), (160, 320, "hub"), (34, 397, "terminal"),
-         (210, 432, "terminal"), (330, 389, "terminal"), (493, 230, "radio-receiver")],
+    4: ([(10, 100, "hub"), (214, 100, "radio-transmitter"), (10, 276, "authentication"),
+         (146, 276, "lock"), (146, 168, "hub"), (78, 156, "terminal"),
+         (78, 196, "terminal"), (78, 236, "terminal"), (146, 335, "radio-receiver")],
         [(0, 2), (2, 3), (0, 1), (1, 3), (3, 4), (4, 5), (4, 6), (4, 7)], 8),
     5: ([(10, 100, "hub"), (10, 304, "terminal"), (146, 100, "authentication"), (146, 236, "lock"),
          (146, 304, "terminal"), (214, 100, "modem")], [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
 }
-RADIO_ANCHORS = {
+# A 300-unit level-one section at the same origin, before any outer placement.
+LEVEL_ONE_WIDE_POSITIONS = {
+    0: [(160, 100), (10, 250), (160, 340), (290, 340), (160, 180), (160, 230), (160, 280)],
+    1: [(160, 100), (10, 250), (160, 250), (290, 360), (160, 360)],
+    2: [(10, 175), (85, 175), (160, 175), (235, 175), (160, 100), (160, 250), (160, 325), (85, 325)],
+    3: [(85, 100), (10, 100), (10, 250), (105, 250), (85, 325), (235, 175)],
+    4: [(10, 100), (235, 100), (10, 290), (160, 290), (160, 175), (85, 170), (85, 210), (85, 250), (160, 360)],
+    5: [(10, 100), (10, 325), (160, 100), (160, 250), (160, 325), (235, 100)],
+}
+LEVEL_ONE_ANCHORS = {
+    0: [(0, 0.5, 0.5, 0), (0.5, 1, 0, 0.5), (1, 0.5, 0.5, 0), (0, 0.5, 1, 0.5),
+        (1, 0.25, 0, 0.5), (1, 0.5, 0, 0.5), (1, 0.75, 0, 0.5)],
+    1: [(0.2, 1, 0.5, 0), (0.5, 1, 0.5, 0), (0.5, 1, 0, 0.5), (1, 0.5, 0.5, 0), (0, 0.5, 1, 0.5)],
+    2: [(1, 0.5, 0, 0.5), (1, 0.5, 0, 0.5), (1, 0.5, 0, 0.5), (0.5, 0, 0.5, 1),
+        (0.5, 1, 0.5, 0), (0.5, 1, 0.5, 0), (0, 0.5, 1, 0.5)],
     3: [(0, 0.5, 1, 0.5), (0.3, 1, 0.5, 0), (0.7, 1, 0.5, 0), (0.5, 1, 0.5, 0)],
     4: [(0.5, 1, 0.5, 0), (1, 0.5, 0, 0.5), (1, 0.5, 0, 0.5), (0.5, 1, 1, 0.5),
         (0.5, 0, 0.5, 1), (0, 0.25, 1, 0.5), (0, 0.5, 1, 0.5), (0, 0.75, 1, 0.5)],
+    5: [(0.25, 1, 0.5, 0), (1, 0.5, 0, 0.5), (0.5, 1, 0.5, 0), (0.5, 1, 0.5, 0)],
 }
 LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 3: {2: 3}, 4: {2: 3}, 5: {2: 3}}
 LEVEL_ONE_DIFFICULTIES = {
@@ -82,7 +97,6 @@ def expected(case, before):
     address = ".".join(map(str, reversed([random.scaled(1000) for _ in range(4)])))
     choice = random.scaled((7, 6, 4, 4, 4)[level])
     upper_chain = level >= 3 and choice == 0
-    wide_sections = level >= 3 and choice != 3
     easy = ["god", "admin", "password", "love", "secure"]
     words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
@@ -100,6 +114,7 @@ def expected(case, before):
         return complex_password()
     nodes, aliases = [], []
     wire_anchors = {}
+    level_one_spans = set()
     main_password = None
     reserved_channels = set()
     radio_retries = 0
@@ -135,16 +150,16 @@ def expected(case, before):
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
         node.update(x=origin[0] + 110 + rx, y=origin[1] + 100 + ry)
 
-    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0):
+    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0, span=275):
+        if level == 1:
+            level_one_spans.add((choice, span))
         first = len(nodes)
         local_nodes = []
         for index, (nx, ny, kind) in enumerate(layout):
-            if wide_sections and level == 1:
-                nx, ny = {(2, 2): (230, 95), (5, 3): (66, 261)}.get((choice, index), (nx, ny))
+            if level == 1 and span == 300:
+                nx, ny = LEVEL_ONE_WIDE_POSITIONS[choice][index]
             if upper_chain and level == 0 and choice == 0 and index:
                 nx = 10 + 81 * (index - 1)
-            if upper_chain and (level, choice, index) == (1, 4, 8):
-                nx = 475
             node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
             open_lock = (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
             difficulty = (LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
@@ -192,8 +207,8 @@ def expected(case, before):
                 auth["locks"] = [None if id is None else first + id for id in auth["locks"]]
         nodes.extend(local_nodes)
         section_edges = [(first + a, first + b) for a, b in edges]
-        if level == 1 and choice in RADIO_ANCHORS:
-            for edge, anchors in zip(section_edges, RADIO_ANCHORS[choice], strict=True):
+        if level == 1:
+            for edge, anchors in zip(section_edges, LEVEL_ONE_ANCHORS[choice], strict=True):
                 wire_anchors[edge] = rotated_anchors(anchors, turns)
         return first, first + output, section_edges
 
@@ -207,10 +222,10 @@ def expected(case, before):
         discovery_threshold()
         edges.append((start, finish))
 
-    def draw_section(level, origin, turns=0):
+    def draw_section(level, origin, turns=0, span=275):
         choice = random.scaled(7 if level == 0 else 6)
         layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
-        return section(level, choice, *layouts[choice], origin=origin, turns=turns)
+        return section(level, choice, *layouts[choice], origin=origin, turns=turns, span=span)
 
     if (level, choice) == (2, 0):
         left, left_exit, edges = draw_section(0, (40, 270))
@@ -281,7 +296,7 @@ def expected(case, before):
         note = junction("terminal", end["x"] - 70, end["y"] + 110, 3,
                         terminal_password=dict(password=password(3), difficulty=75))
         add_edge(edges, left_exit, note)
-        middle, middle_exit, middle_edges = draw_section(1, (310, 645))
+        middle, middle_exit, middle_edges = draw_section(1, (310, 645), span=300)
         edges.extend(middle_edges)
         modem = junction("modem", 510, 430, 3, modem_password=modem_password(len(nodes), 3))
         nodes[note]["terminal_dial_up"] = modem
@@ -306,7 +321,7 @@ def expected(case, before):
         receivers, controls, edges = [], [], []
         for origin, turns in (((90, 240), 1), ((1120, 475), 3), ((560, 710), 0)):
             receiver = junction("radio-receiver", -155, 150, 1)
-            start, end, branch = draw_section(1, (0, 100))
+            start, end, branch = draw_section(1, (0, 100), span=300)
             tail = nodes[end]
             control = junction("authentication", tail["x"] + 120, tail["y"] + 95, 1,
                                authentication=dict(password=password(1), difficulty=150, cypher_difficulty=180,
@@ -341,8 +356,8 @@ def expected(case, before):
             add_edge(edges, start, end)
     elif level >= 3:
         entrance, first_exit, edges = draw_section(0, (35, 140))
-        second, second_exit, second_edges = draw_section(1, (365, 160))
-        third, third_exit, third_edges = draw_section(1, (100, 660), turns=3)
+        second, second_exit, second_edges = draw_section(1, (365, 160), span=300)
+        third, third_exit, third_edges = draw_section(1, (100, 660), turns=3, span=300)
         for _ in third_edges:
             discovery_threshold()
         edges.extend(second_edges)
@@ -404,7 +419,8 @@ def expected(case, before):
     admin = complex_password()
     return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
                 rotation=rotation, output=output, level=level, main_password=main_password, capacity=capacity, files=files,
-                sources=sources, aliases=aliases, admin=admin, radio_retries=radio_retries)
+                sources=sources, aliases=aliases, admin=admin, radio_retries=radio_retries,
+                level_one_spans=level_one_spans)
 
 
 def verify(case, item):
@@ -561,6 +577,8 @@ if __name__ == "__main__":
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
         generated = [vector for vector in modeled if vector and vector["address"]]
         assert any(v["radio_retries"] for v in generated), "No generated LAN retried a whole GHz channel"
+        observed_spans = set().union(*(v["level_one_spans"] for v in generated))
+        assert observed_spans == {(choice, span) for choice in LEVEL_ONE_LAYOUTS for span in (275, 300)}
         observed_rotations = {(v["level"], v["choice"], v["rotation"]) for v in generated}
         expected_rotations = {
             (level, choice, rotation)
