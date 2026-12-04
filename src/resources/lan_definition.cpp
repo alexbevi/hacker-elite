@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "resources/lan_definition.h"
+#include "debug/log.h"
 
 #include <algorithm>
 #include <charconv>
@@ -117,15 +118,13 @@ private:
     std::size_t _line = 0;
 };
 
-std::string_view nodeKind(LanFile &file) {
+std::string_view nodeKind(std::string_view token) {
     constexpr std::array<std::string_view, 13> tags{
         "ROUTER", "HUB", "TERMINAL", "MAINSERVER", "AUTHENTICATION", "LOCK", "ISOLATIONBRIDGE",
         "SESSIONKEYSERVER", "RADIOTRANSMITTER", "RADIORECEIVER", "FAXPRINTER", "MODEM", "LOGSERVER"
     };
-    const auto token = file.token();
     const auto match = std::ranges::find_if(tags, [token](auto tag) { return token.find(tag) != token.npos; });
-    if (match == tags.end()) file.fail("unrecognized LAN node type");
-    return *match;
+    return match == tags.end() ? std::string_view{} : *match;
 }
 
 } // namespace
@@ -144,7 +143,14 @@ LanDefinition decodeLanDefinition(std::span<const std::uint8_t> bytes, std::stri
 
     file.section([&] {
         const auto label = file.integer();
-        const auto kind = nodeKind(file);
+        const auto token = file.token();
+        if (token.empty()) file.fail("missing LAN node type");
+        const auto kind = nodeKind(token);
+        if (kind.empty()) {
+            HE_DEBUG(1, Debug::Component::Resources, "Skipping unsupported LAN node source=%s label=%d type=%s",
+                     std::string(source).c_str(), label, std::string(token).c_str());
+            return;
+        }
         LanDefinitionNode node{label, file.integer(), file.integer(), file.integer(), kind,
             {file.integer(), file.integer(), file.integer()}, {}};
         if (kind == "MODEM") node.phone = file.remainder();

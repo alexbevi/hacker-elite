@@ -224,7 +224,9 @@ and [financial missions](evidence/financial-missions.md).
   1.54 and 1.55, and Windows demos 1.54 and 1.55.
   Humble Windows duplicates the GOG LAN inputs. The Bonus Disk's sole
   profile predates explorable LANs. The inspected retail factories create
-  no kind-7 node. The save loaders read its kind and
+  no kind-7 node. The [authored parser check](evidence/ordinary-missions.md#unsupported-authored-node-rows)
+  verifies that an unsupported File Server row leaves the other nodes and
+  link slots usable through reopen. The save loaders read the kind and
   page assignments from the supplied record. [Kind 7 without
   an entry page](content/authentication.md#saved-lan-file-server-without-an-entry-page)
   keeps the prior Files, computer Logs, Console or LAN authentication view

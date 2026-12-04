@@ -105,7 +105,9 @@ class DatasetProbe(unittest.TestCase):
 
         source = (Path(__file__).with_name("fixtures") / "lan-definition.txt").read_bytes()
         note = b"Caf\xe9 check:  room 42  "
-        primary = source.replace(b"[NOTE]", note).replace(b"\n", b"\r\n")
+        primary = source.replace(b"[NOTE]", note)
+        primary = primary.replace(b"301 TERMINAL", b"100 FILESERVER 16 90 1 -1 -1 -1\n301 TERMINAL")
+        primary = primary.replace(b"\n", b"\r\n")
         (self.root / "data.dat").write_bytes(archive([("DATA\\LANs\\alpha.txt", source)]))
         (self.root / "patch.dat").write_bytes(archive([
             ("data/lans/other.txt", source.replace(b"111.300.4.7", b"222.444.6.8").rstrip(b".\n")),
@@ -139,7 +141,7 @@ class DatasetProbe(unittest.TestCase):
         source = (Path(__file__).with_name("fixtures") / "lan-definition.txt").read_bytes()
         path = self.root / "fixture.dat"
         for data, problem in [
-            (source.replace(b"42 ROUTER", b"42 FILESERVER"), "unrecognized LAN node type"),
+            (source.replace(b"42 ROUTER 13 97 1 -1 -1 -1", b"42"), "missing LAN node type"),
             (source.replace(b"XPOS +197", b"XPOS +2147483648"), "expected a signed decimal integer"),
             (source.replace(b"0.125", b"nan"), "expected a finite link offset"),
             (source.replace(b"0.125", b"0.125x"), "expected a finite link offset"),

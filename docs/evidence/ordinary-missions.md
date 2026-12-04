@@ -4455,6 +4455,25 @@ kind 7, with its supplied page IDs. The staged checks below establish
 what the assigned page does. Entry and permissions for an unstaged
 captured record remain conditional on its own topology and pages.
 
+##### Unsupported authored node rows
+
+The pinned Linux x86, macOS x86-64 and Windows x86 authored loaders warn
+when the type token matches none of the node factories. The Linux branch
+at `0x0812eff2` returns to the row loop at `0x0812e333`. macOS jumps from
+its warning branch at `0x1000fa161` to `0x1000f9e02`. Windows warns at
+`0x00457169` and jumps to `0x00456e7c`. All three branches bypass node
+creation and assignment writes, then read the next row. An authored
+File Server tag therefore adds no node or slot. Later link and assignment
+indices still refer to the nodes actually created.
+
+The standalone resource decoder skips the unsupported row and keeps
+the ordered supported nodes. The resource probe inserts a File Server
+row between two supported ones and checks the same nodes, link endpoints
+and annotations. The authored startup fixture mounts a definition with
+that row before its terminal and verifies the saved graph and restored
+router and modem access. The [loaded-node dispatch](#macos-file-server-dispatch-on-a-staged-kind-7-node)
+uses the entry and note pages supplied by the save record.
+
 ##### macOS fresh-world inventory
 
 Six windowed retail 1.6.9 sessions at revision `1792887617858:2b0e7620:3`
