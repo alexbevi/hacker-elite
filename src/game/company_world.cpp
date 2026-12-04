@@ -1688,8 +1688,7 @@ bool playableLanDefinition(LanDefinition &definition, const SessionState &state,
         !validUtf8(definition.address) || definition.name.size() > 63 || definition.company.size() > 63 ||
         definition.nodes.size() > LanTopology::maxNodes || definition.links.size() > LanTopology::maxLinks ||
         state.findHost(definition.address) ||
-        std::ranges::find(state.companyWorld->companies, definition.company, &SessionCompany::name) != state.companyWorld->companies.end() ||
-        std::ranges::find(state.companyWorld->computers, definition.name, &SessionComputer::name) != state.companyWorld->computers.end())
+        std::ranges::find(state.companyWorld->companies, definition.company, &SessionCompany::name) != state.companyWorld->companies.end())
         return false;
     const auto validSlot = [&](std::int32_t slot) {
         return slot >= 0 && std::size_t(slot) < definition.nodes.size();

@@ -7508,9 +7508,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         reopened.load(root, ResourceVariant::MacOS);
         require(reopened.reader().list("data/lans/", ".txt").empty(), "Reopened mount retained the removed LAN definition");
         const auto precisionFile = authoredFile.parent_path() / "precision.txt";
+        constexpr std::string_view precisionAddress = "111.402.77.10";
+        const auto &dispatchLan = *state.findComputer(authoredAddress);
         {
             std::ofstream definition(precisionFile);
-            definition << "NAME Precision Router\nCOMPANY Precision Laboratory\nIP 111.402.77.10\nXPOS 22\nYPOS 19\n"
+            definition << "NAME " << dispatchLan.name << "\nCOMPANY Precision Laboratory\nIP " << precisionAddress
+                       << "\nXPOS 22\nYPOS 19\n"
                           "0 ROUTER 7 30 1 -1 -1 -1\n.\n.\n.\n.\n";
             require(bool(definition), "Could not write the precision LAN fixture");
         }
@@ -7523,6 +7526,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         // The first normal draw is 24.999999469..., which a binary32 store rounds to 25.
         precisionWorld.randomSeed = 445740;
         const auto imported = prepareAuthoredLans(*shared->content, precisionWorld, precisionSource, precision.reader());
+        const auto *firstLan = imported.findComputer(authoredAddress);
+        const auto *secondLan = imported.findComputer(precisionAddress);
+        require(firstLan && *firstLan == dispatchLan && secondLan && secondLan->name == dispatchLan.name &&
+                    secondLan->company == "Precision Laboratory" && secondLan->lanTopology,
+                "A shared name prevented authored LANs from keeping separate addresses");
+        auto restored = decodeSessionRecord(encodeSessionRecord(imported, *shared->content), imported.profile, *shared->content);
+        selectPlotSceneDispatch(*shared->content, *restored.worldSchedule);
+        require(restored.sameWorld(imported), "Same-name authored LANs changed on restore");
         const auto &companies = imported.companyWorld->companies;
         const auto company = std::ranges::find(companies, "Precision Laboratory", &SessionCompany::name);
         require(company != companies.end() && company->size == 24 && company->growth == 11 && company->alignment == -20,

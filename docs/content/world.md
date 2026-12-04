@@ -961,10 +961,11 @@ returns its frequency in tenths of a GHz or `-1` if either component is out
 of range. The default consumes no frequency draw. It retains an untunable
 receiver's node, links and note and leaves its frequency absent from the save.
 
-The opening skips malformed or unsupported members and occupied addresses,
-company names or computer names. A subnet row for a declared node must name an
-allowed slot in the same definition. If that slot is missing, the opening skips
-the member before creating its company. It skips invalid link rows within an
+The opening skips malformed or unsupported members, occupied addresses and
+duplicate company names. Computers can share a name. Each LAN keeps its
+declared address, network and owning company through save and reopen.
+A subnet row for a declared node must name an allowed slot in the same definition.
+If that slot is missing, the opening skips the member before creating its company. It skips invalid link rows within an
 otherwise usable member. Every valid link keeps its slot, anchors and difficulty,
 including parallel links and links from a node to itself. The default provider draws one
 threshold per row during cluster creation, then one per row during merge. The

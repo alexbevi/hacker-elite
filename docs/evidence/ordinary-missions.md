@@ -3997,10 +3997,16 @@ existing location skips the file. A new location passes `VerifyVLocation`
 before the company or LAN is created. Its child checks at `0x0816fd90` and
 `0x0816f640` limit the address to 23 bytes and the map position to
 X 0–593, Y 0–314. The authored position consumes no placement draw.
+The lookup at `0x0812ddc1` uses the address. `World::CreateComputer` at
+`0x08170b00` inserts the computer into the name tree and associates it with
+that address. The equal-name branch at `0x08172ac4` inserts a new tree node.
 `GenerateCompany` `0x0815a770` creates the ordinary facilities, mailbox and
 stock history first. The loader then selects the boss and administrator and
 creates the separate, untargetable type-0x40 computer at the declared address.
 It uses trace speed 5, trace action 9, a level-5 proxy and a level-5 monitor.
+
+The startup fixture imports a second LAN with the existing computer's name
+and a distinct address and company. Both remain separate through reopen.
 
 The loader draws company size, growth and alignment with normal parameters
 `(20, 20)`, `(10, 20)` and `(0, 50)`. The `FISTP` conversions at
