@@ -229,7 +229,8 @@ and [test-selection policy](TESTING.md).
   use the native scale for file metadata and log source slots.
   The [record sequence](content/records.md#new-session-record-opening)
   prepares social, criminal, academic and financial records during each
-  person's creation. [Financial records](content/financial-world.md#selected-per-person-financial-records)
+  person's creation. [Social Security fields](evidence/session-start-date.md#social-security-birth-dates)
+  use scaled draws in Linux order. [Financial records](content/financial-world.md#selected-per-person-financial-records)
   select account and history banks in computer-name tree preorder during full
   opening and later person or agent creation. [Scaled bank and account selection](evidence/financial-missions.md#financial-account-selection)
   also covers generated financial offers, account changes, fines and Jury.

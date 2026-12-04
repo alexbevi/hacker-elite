@@ -261,6 +261,8 @@ and [financial missions](evidence/financial-missions.md).
   use scaled slot selection and mutation draws through opening and resets.
   [Generated files and logs](evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
   scale the constructor draws through file insertion and background log selection.
+  [Social Security records](evidence/session-start-date.md#social-security-birth-dates)
+  scale the five field draws in Linux order. macOS draws the day first.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)

@@ -707,10 +707,12 @@ even for a fixed range. random31, extended math, resource, bank and UI hosts are
 not exposed. Common host.debug retains its usual contract. Default limits are
 1 MiB heap, 100,000 instructions and 128 host calls.
 
-The default Lua provider emits the five recovered fields. It draws month, day,
-social number, marital status and personal status in that order, keeps the fixed
-2010-minus-age birth year and raw legacy status spellings, and permits nine-digit
-social numbers. registered emits the fixed registration values without RNG.
+The default Lua provider emits the five recovered fields. It scales one portable
+31-bit draw each for month, day, social number, marital status and personal status,
+in Linux order. It uses the fixed 2010-minus-age birth year and raw legacy status
+spellings, and permits nine-digit social numbers. The registered export emits the
+fixed registration values without RNG.
+[Native bounds and order](../evidence/session-start-date.md#social-security-birth-dates)
 Replacement scripts may change values, pools, date rules and draw consumption.
 All of these choices live in Lua, independently of catalog-owned screen text.
 

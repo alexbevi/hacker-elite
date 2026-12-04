@@ -9,30 +9,23 @@ import tempfile
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from mission_generation import Random
 
 
 def expected(seed, age):
-    state = seed
-
-    def draw(count):
-        nonlocal state
-        state ^= state >> 13
-        state ^= (state << 21) & 0xffffffff
-        state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
-
-    month, day = draw(12) + 1, draw(28) + 1
-    social = draw(99999999) + 10000000
-    marriage = ['Single', 'Married', 'Seperated', 'Divorced', 'Widowed'][draw(5)]
-    status = ['Employed', 'Un-Employed', 'Student', 'Self-Employed', 'Deceased'][draw(5)]
-    return {'seed': seed, 'age': age, 'after': state, 'fields': {
+    random = Random(seed)
+    month, day = random.scaled(12) + 1, random.scaled(28) + 1
+    social = random.scaled(99999999) + 10000000
+    marriage = ['Single', 'Married', 'Seperated', 'Divorced', 'Widowed'][random.scaled(5)]
+    status = ['Employed', 'Un-Employed', 'Student', 'Self-Employed', 'Deceased'][random.scaled(5)]
+    return {'seed': seed, 'age': age, 'after': random.state, 'fields': {
         'Name': "Zoë O'Connor", 'D.O.B': f'{day} - {month} - {2010 - age}',
         'Social Security': str(social), 'Marital Status': marriage, 'Personal Status': status}}
 
 
 def vectors():
     result = [expected(seed, [0, 1, 21, 79, 150][seed % 5]) for seed in range(1, 129)]
-    result += [expected(seed, age) for seed in [0xffffffff, 0x80000000, 12345] for age in [0, 150]]
+    result += [expected(seed, age) for seed in [136, 0xffffffff, 0x80000000, 12345] for age in [0, 150]]
     fields = [row['fields'] for row in result]
     assert len({(f['Marital Status'], f['Personal Status']) for f in fields}) == 25
     assert {len(f['Social Security']) for f in fields} == {8, 9}

@@ -983,16 +983,21 @@ continues from the generated receipt histories.
 
 ##### Social Security birth dates
 
-Linux `GenerateRecord_SocialSecurity` at `0x08153260` draws month then day.
-The macOS routine at `0x10012b350` draws day then month. Both generate the
-identifier, marital status and personal status from the next three draws.
-Each inserts the record before the first lexically greater identifier
-through Linux `0x0811c820` or macOS `0x1000eca50`. The reads used Linux
-revision `1792877132011:57ded7a6:28` and macOS revision
-`1792887617858:2b0e7620:3`. The [base record
-rule](../content/records.md#selected-social-security-record-generation)
-uses the Linux call order. The [six-seed comparison](#social-security-record-order-across-builds)
-checks the resulting mission selection order.
+Linux `RecordGenerator::GenerateRecord_SocialSecurity` at `0x08153260`
+draws month then day with bounds 12 and 28. The macOS routine at
+`0x10012b350` draws day then month. Both then draw the identifier offset
+with bound 99,999,999 and both statuses with bound 5 each. Linux calls
+`NumberGenerator::RandomNumber` `0x08143e80` for all five draws and adds
+10,000,000 to the identifier offset. Each inserts the record before the
+first lexically greater identifier through Linux `0x0811c820` or macOS
+`0x1000eca50`. The reads used Linux revision `1792877132011:57ded7a6:28`
+and macOS revision `1792887617858:2b0e7620:3`. The Linux follow-up at
+`1792877132011:0c9fe5fc:4` confirms the bounds and matches the record and
+RNG instruction ranges against the pinned executable. The [base record rule](../content/records.md#selected-social-security-record-generation)
+scales the portable draws in Linux order. The field vectors check every
+month, both day endpoints, both identifier lengths and all status pairs.
+The [six-seed comparison](#social-security-record-order-across-builds)
+checks the resulting mission selection order across builds.
 
 #### Comparing plot-company officers and stock
 
