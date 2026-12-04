@@ -16,17 +16,24 @@ from public_service_entry import prepare
 from tiff_probe import tiff
 
 
-def selected_force_cases(arguments):
-    cases = ('lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
-             'lan-force-redial', 'lan-force-public-redial')
+def selected_lan_cases(arguments):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False,
-                                     usage='%(prog)s BINARY DATA BASE --lan-force [--case CASE]')
-    parser.add_argument('--case', choices=cases)
-    selection, group = parser.parse_known_args(arguments)
+                                     usage='%(prog)s BINARY DATA BASE (--lan-force | --lan-subnet) [--case CASE]')
+    groups = parser.add_mutually_exclusive_group()
+    groups.add_argument('--lan-force', dest='cases', action='store_const', const=(
+        'lan-force', 'lan-force-restore', 'lan-force-denied', 'lan-force-error',
+        'lan-force-redial', 'lan-force-public-redial'))
+    groups.add_argument('--lan-subnet', dest='cases', action='store_const', const=(
+        'lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
+        'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom'))
+    parser.add_argument('--case')
+    selection, remaining = parser.parse_known_args(arguments)
     if selection.case is None:
-        return cases
-    if group != ['--lan-force']:
-        parser.error('--case requires the --lan-force group')
+        return selection.cases
+    if not selection.cases or remaining:
+        parser.error('--case requires a single --lan-force or --lan-subnet group')
+    if selection.case not in selection.cases:
+        parser.error(f'unknown case {selection.case!r}. Choose from {", ".join(selection.cases)}')
     if selection.case == 'lan-force-restore':
         return ('lan-force', 'lan-force-restore')
     return (selection.case,)
@@ -53,7 +60,7 @@ def replacement(root, base, name, sources):
 
 if __name__ == '__main__':
     binary, data, base = [Path(value).resolve() for value in sys.argv[1:4]]
-    force_cases = selected_force_cases(sys.argv[4:])
+    lan_cases = selected_lan_cases(sys.argv[4:])
     with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
         root = Path(directory)
         prepare(root, base)
@@ -86,7 +93,7 @@ if __name__ == '__main__':
                 return {advance=function() error("fixture wake failure") end,
                     investigation_date=function(date) return date + 1 end}
             """)])
-            for mode in force_cases:
+            for mode in lan_cases:
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
@@ -366,8 +373,7 @@ if __name__ == '__main__':
                 end
                 return {required=function(stage) return stage == "system" and 70 or 80 end, advance=advance}
             """)])
-            for mode in ('lan-generated-subnet', 'lan-generated-subnet-refused', 'lan-spoof-lan-redial', 'lan-spoof-public-redial',
-                         'lan-probe-redial', 'lan-probe-redial-public', 'lan-probe-redial-legacy', 'lan-probe-redial-custom'):
+            for mode in lan_cases:
                 result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), mode],
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr

@@ -371,12 +371,16 @@ with pixels. These are standalone macOS checks, not native execution parity.
 
 ## Controller assertion ownership
 
-For LAN Force, append `--case lan-force-public-redial` (or another Force case)
-to the driver command from `python3 tools/check.py --list --json lan-force-contract`.
-Run it with `SDL_VIDEO_DRIVER=dummy`, `SDL_RENDER_DRIVER=software` and
-`SDL_AUDIO_DRIVER=dummy`. Selecting `lan-force-restore` first runs `lan-force`
-to save the profile, then reopens it in a fresh process. Run
-`python3 tools/check.py lan-force-contract` for all six cases.
+For LAN subnet or Force, get the driver command with
+`python3 tools/check.py --list --json lan-subnet-contract` or the corresponding
+`lan-force-contract` lookup. Append `--case lan-probe-redial-custom` for the
+custom subnet Probe case, or `--case lan-force-public-redial` for the Force
+redial case. Run the command with `SDL_VIDEO_DRIVER=dummy`,
+`SDL_RENDER_DRIVER=software` and `SDL_AUDIO_DRIVER=dummy`. Each subnet case can
+run on its own. Selecting `lan-force-restore` first runs `lan-force` to save
+the profile, then reopens it in a fresh process. Run
+`python3 tools/check.py lan-subnet-contract` for all eight subnet cases or
+`python3 tools/check.py lan-force-contract` for all six Force cases.
 
 Application startup checks use the real Frontend or the asset-free smoke window.
 `default-launch-contract` checks normal discovery, both retail resource layouts,
