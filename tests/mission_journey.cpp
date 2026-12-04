@@ -367,12 +367,7 @@ struct Tour {
         const auto player = session.state()->gateway.files;
         auto retained = bank;
         require(retained.erase(id), "Cannot prepare expected deletion bank");
-        std::string source;
-        for (unsigned i = 0; i < 15; ++i)
-            if (const auto row = desktop.buttons().get("fileserverscreen_file " + std::to_string(i));
-                row && row->caption.starts_with(data.title + "    ")) source = row->id();
-        require(!source.empty(), "Generated deletion file is absent from visible File Server rows");
-        click(source);
+        click(fileRow(data.title));
         require(session.fileDeleter(task) && session.fileDeleter(task)->required == data.size * (custom ? 3 : 9),
                 "Paid deletion task ignored selected work cost");
         until([&] { return !bank.find(id); }, "Paid mission deletion did not finish");
@@ -770,7 +765,7 @@ void verify(const SessionState &state, const Json &expected) {
                 const auto *host = state.findHost(computer.address);
                 return computer.layout == ComputerLayout::FileServer && host && host->files && !computer.accounts().empty();
             });
-    require(retainedComputers && state.companyWorld->companies.size() == 120 && state.population &&
+    require(retainedComputers && state.companyWorld->companies.size() == expected.value("companies", std::size_t(120)) && state.population &&
                 state.financial && state.financial->banks.size() == 8 && state.financial->people.size() == 80 &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
@@ -4879,6 +4874,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::cout << scenario << " fresh-process paid state and UI passed\n";
         return;
     }
+    const auto &openingWorld = *session.state()->companyWorld;
+    const auto openingComputers = openingWorld.computers.size();
+    const auto openingCompanies = openingWorld.companies.size();
     const auto &offers = session.state()->missionBoard->offers;
     const auto chosen = std::ranges::find_if(offers, [&](const auto &o) {
         return o.mission.type == (deletion ? 2u : 1u) && o.mission.difficulty == 2 && o.minimumRating <= 2 && o.acceptRating == 2;
@@ -4912,7 +4910,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Json expected{{"type",deletion?2:1},{"neuro_score",deletion?(custom?37:5):0},
         {"neuro_rank",deletion&&custom?6:5},{"neuro_name",deletion&&custom?"Aggressive":"Neutral"},{"id",job.mission.id},{"target",job.mission.target},{"title",job.mission.data},
         {"contact",job.mission.contact},{"size",objective.size},{"reward",reward},{"balance",1500+reward},{"score",custom?8:4},
-        {"rank",custom?3:2},{"rank_name",custom?"Novice":"Beginner"},{"messages",custom?(deletion?6:5):4}};
+        {"rank",custom?3:2},{"rank_name",custom?"Novice":"Beginner"},{"messages",custom?(deletion?6:5):4},
+        {"computers",openingComputers},{"companies",openingCompanies}};
     verify(*session.state(), expected);
     require(session.state()->missionBoard->offers == remaining, "Completing one job changed unrelated available offers");
     if (encrypted) {

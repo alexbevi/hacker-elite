@@ -20,8 +20,6 @@ def expected(case, date, random=None):
     deletion = case.get("deletion", False)
 
     def bounded(bound):
-        if deletion:
-            return draw(0, bound - 1)
         return int(F(draw(0, 2**31 - 1) * bound, 2**31))
 
     mean = difficulty*(1400 if deletion else 1500)

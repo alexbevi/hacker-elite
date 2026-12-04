@@ -900,9 +900,9 @@ local function all_deletion(date, initial, connected)
     local mean = difficulty * 1400
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     local categories, suffixes = {"SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE"}, {"rsrch", "corp", "custmr", "softw"}
-    local category = host.random(1, 4)
+    local category = scaled_draw(4) + 1
     local count = truncate(normal(10.0, 5.0))
     local encrypted = truncate(normal(difficulty, difficulty))
     for index = 0, count - 1 do
@@ -914,10 +914,10 @@ local function all_deletion(date, initial, connected)
     if connected ~= host.source_text("address") then
         host.file_pack()
         local live = host.file_count()
-        for _ = 1, live do host.file_swap(host.random(0, live - 1), host.random(0, live - 1)) end
+        for _ = 1, live do host.file_swap(scaled_draw(live), scaled_draw(live)) end
         host.file_pack()
     end
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local prefix = "org.hackerelite.base:missions.delete.all."
     local variant = ({"scientific", "corporate", "customer", "software"})[category]

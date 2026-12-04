@@ -436,6 +436,9 @@ and [financial missions](evidence/financial-missions.md).
   generation.
   The [ALL-file deletion replay](evidence/session-start-date.md#matching-scheduled-all-file-deletion-offers)
   matches all five retail offers and the contents and placement of their files.
+  The default [ALL deletion constructor](evidence/file-deleter.md#scaled-all-deletion-draws)
+  applies the Linux bounded conversion to acceptance, category, shuffle and
+  backdate draws.
   The [record offer replay](evidence/session-start-date.md#matching-scheduled-record-change-offers)
   matches all 11 scheduled offers in the original capture. Four seeds cover
   all nine academic, social security and criminal subtypes across 29

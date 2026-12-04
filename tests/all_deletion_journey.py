@@ -59,9 +59,10 @@ if __name__ == '__main__':
             run(command, 'probe', root)
             before = json.loads((root / (scenario + '-before.json')).read_text())
             rank = before['ratings']['uplink']
+            max_files = 20 if mainframe else 15
             for seed in range(1, 20000):
                 value = model(seed, before, birth, deletion=True)
-                if value and value['accept'] <= rank and 5 <= len(value['files']) <= 15:
+                if value and value['accept'] <= rank and 5 <= len(value['files']) <= max_files:
                     break
             else:
                 raise AssertionError('No bounded native ALL deletion vector')

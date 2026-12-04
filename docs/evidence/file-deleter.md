@@ -150,6 +150,17 @@ apply backdating. The mission retains raw ALL, its category, source link,
 employer/contact, minimum/accept ranks and native Contact answers. Source and
 mission publication must share one checked candidate and RNG cursor.
 
+<a id="scaled-all-deletion-draws"></a>
+
+In the pinned Linux program, `Generate_DestroyAllFiles` calls
+`NumberGenerator::RandomNumber(int)` at `0x08143e80` for acceptance, category,
+hour and minute from `0x0813b8e3`, `0x0813bc25`, `0x0813bff6` and
+`0x0813c013`. Its conditional call at `0x0813c26f` enters
+`DataBank::RandomizeDataPlacement` at `0x08112720`, which calls that scaler
+twice per live file. The default pack applies the
+[Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to portable 31-bit draws and retains their order and both date draws on live generation.
+
 ConsequenceGenerator::ComputerHacked 0x081228b0 calls AddToRecentHacks(1)
 before its news and action checks, including when the trace-action value is below
 eight. CheckForSecurityBreaches performs those calls before AllFilesDeleted.

@@ -78,6 +78,7 @@ if __name__ == '__main__':
                  for seed in [1, 2, 4, 7, 10, 42, 12345, 0xffffffff]
                  for kind in [2, 4, 64] for connected, initial in [(False, True), (True, False)]]
         cases += [dict(seed=seed, sparse=True, connected=connected) for seed in [1, 42] for connected in [False, True]]
+        cases += [dict(seed=5, initial=True)]  # Customer category under the native scaler.
         cases += [dict(seed=42, existing=True, initial=initial) for initial in [True, False]]
         # Missing resource providers are allowed: deletion must not touch them.
         cases += [dict(seed=42, missing_mask=True, throw_source=True)]

@@ -312,12 +312,14 @@ cancellation and script failures discard the candidate without fallback.
 
 Lua owns native difficulty and type increments, payment mean difficulty*1400,
 binary32 payment storage and truncation, acceptance draw, category, file-count,
-uncapped encryption and per-file sizes. It preserves source growth and connected
-shuffle suppression. Both backdate draws occur for initial/live work; live uses
-the current date. It supplies native description/full details, public terms with
-the optional LAN line, maximum negotiation payment and stable-equal/newest-first
-insertion. English IDs use missions.delete.all.*. Custom providers can change
-these rules and raw categories within the same one-offer/source scope.
+uncapped encryption and per-file sizes. The default scales portable 31-bit
+draws to the acceptance, category, file shuffle and backdate bounds. It
+preserves source growth and connected shuffle suppression. Both backdate
+draws occur for initial and live work, and live offers use the current date.
+It supplies native description and full details, public terms with the optional
+LAN line, maximum negotiation payment and stable-equal/newest-first insertion.
+English IDs use missions.delete.all.*. Custom providers can change these rules
+and raw categories within the same one-offer/source scope.
 Runtime v253 adds this activation/host contract; the base version remains 0.1.0.
 [Native evidence](../evidence/file-deleter.md#all-generation-and-destruction-news)
 and [independent default/custom vectors](../../tests/all_deletion_generation.py)

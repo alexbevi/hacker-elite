@@ -89,9 +89,6 @@ def prepare_financial(root, base):
     folder = root/'custom'
     custom = json.loads((folder/'manifest.json').read_text())
     (folder/'scripts/generation.lua').write_text(financial_live_rule((folder/'scripts/generation.lua').read_text()))
-    generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
-    custom['requires'].remove('mission-generation-v15')
-    custom['requires'].append(generation_feature)
     query = copy.deepcopy(model['behaviors']['missions.financial-query'])
     query['script'] = 'scripts/financial-query.lua'
     custom['behaviors']['missions.financial-query'] = query
@@ -159,6 +156,7 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False,
     folder = root / 'custom'
     (folder / 'scripts').mkdir(parents=True)
     manifest = json.loads((base / 'manifest.json').read_text())
+    generation_feature, = (feature for feature in manifest['requires'] if feature.startswith('mission-generation-v'))
     behaviors = {}
     targets = [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'),
                ('tasks.file-deleter', 'deleter.lua'), ('tasks.decrypter', 'decrypter.lua')]
@@ -250,9 +248,11 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             original = original.replace('  local difficulty = host.mission(index, "difficulty")',
                                         '  local difficulty = host.mission(index, "difficulty")\n'
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
-            original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
+            assert original.count('kind == 2 and 5 or') == 1
+            original = original.replace('kind == 2 and 5 or', 'kind == 2 and 37 or')
             if academic or social or criminal:
-                original = original.replace('neuro_score - 5 +', 'neuro_score + 37 +')
+                assert original.count('kind == 4 and -5 or') == 1
+                original = original.replace('kind == 4 and -5 or', 'kind == 4 and 37 or')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
         elif target == 'world.criminal':
             original = original.replace('"785.234.87.124"', '"77.8.9.12"').replace(
@@ -273,7 +273,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v15', 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', generation_feature, 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
