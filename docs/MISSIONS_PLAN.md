@@ -225,7 +225,9 @@ and [financial missions](evidence/financial-missions.md).
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
-  scheduler's second pass. The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
+  scheduler's second pass. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
+  covers scaled hour, minute and starter-gate draws on the portable stream.
+  The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
   matches all 72 recorded choice-3 graph requests and the next 386
@@ -401,8 +403,8 @@ and [financial missions](evidence/financial-missions.md).
   The [reopened mission board comparison](evidence/session-start-date.md#seed-7-mission-board-and-npc-assignment-after-reopening)
   matches all 32 ordered offers and the pending NPC assignment.
   The [standalone opening check](evidence/session-start-date.md#standalone-inquiry-on-the-first-menu-sweep)
-  reaches the inquiry before registration on portable seed 203 and reopens
-  its first save with both roles and the follow-up deadline.
+  places the inquiry deadline at warm-up exit. It runs before registration
+  and reopens the first save with both roles and the follow-up deadline.
   On the same six draw streams, the [Social Security replay](evidence/session-start-date.md#social-security-record-order-across-builds)
   accounts for the changed record fields and checks that both mission filters
   retain the order of the eligible people.

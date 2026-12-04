@@ -44,18 +44,19 @@ def custom(root, source):
 def starting_date(seed):
     state = seed or 1
 
-    def draw(minimum, maximum):
+    def draw(bound):
         nonlocal state
         state ^= state >> 13
         state = (state ^ (state << 21)) & 0xFFFFFFFF
         state ^= state >> 11
-        return minimum + ((state * 0xDEADBF03) & 0xFFFFFFFF) % (maximum - minimum + 1)
+        fraction = ((state * 0xDEADBF03) & 0x7FFFFFFF) / 2**31
+        return int(fraction * bound)
 
     date = ((2010 - 1970) * 360 + 30 + 23) * 86400
     target = date + 30 * 86400
     steps = 0
     while date < target:
-        hours, minutes = draw(-6, 5), draw(0, 59)
+        hours, minutes = draw(12) - 6, draw(60)
         date += 86400 + hours * 3600 + minutes * 60
         steps += 1
     return date, state, steps

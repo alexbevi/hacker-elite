@@ -23,12 +23,22 @@ native executable run was performed.
 | Date::SetDate / Before | `0x08121490` / `0x08120f30` | SetDate stores second/minute/hour/day/month/year and normalizes through AdvanceSecond(0). Before compares those fields lexically with strict less-than, so equality ends warmup. |
 | NumberGenerator::RandomNumber | `0x08143e80` | Calls libc rand, scales through floating point and clamps the result below the supplied positive upper bound. It is not the source engine's integer generator. |
 
-Source GameSession::create generates its supported hosts/account first, then
-advances from 24 February until at least 24 March with daily + hour + minute
-increments. It omits world simulation, mission generation and their RNG draws.
-M9a2 preserves that supported subset, with hours-before-minutes order explicit
-in Lua as in native control flow. There is no claim of native RNG sequence,
-distribution, exact timestamp or complete-world parity.
+<a id="scaled-opening-calendar"></a>
+In Linux x86 revision `1792877132011:0c9fe5fc:4`, `Game::NewGame` at
+`0x0805b6f0` calls the same bounded scaler for the hour, minute, theft gate
+and deletion gate, in that order. A zero gate can generate a starter and
+advance the stream before the next gate. Both gates run before `Date::Before`
+checks the March target. At `0x08143e80`, the x87 instructions multiply the
+raw integer by `2^-31` and the bound, then truncate towards zero. The
+bundled `session.start-date` rule uses that conversion on the portable RNG
+for the same four draws, and for the two calendar draws on the date-only
+path. It uses the existing portable RNG and stores its state in the same
+session field.
+
+The date probe checks final time and RNG across six seeds. The warm-up
+contract checks interleaving with child draws and runs both starter gates
+on the last iteration. The creation probe checks the resulting date,
+initial mail timestamp and RNG state on the date-only path.
 
 In the pinned Linux x86 build at revision `1792877132011:57ded7a6:3`,
 `Init_Game` `0x080fe1d0` seeds the process RNG with `srand(time(NULL))`
@@ -5290,11 +5300,11 @@ does not check rendered mission text or credentials.
 
 ###### Standalone inquiry on the first menu sweep
 
-With the synthetic startup resources and portable seed 203, the bundled
-opening schedules the inquiry for 25 March at 02:00 and finishes warm-up
-at 02:09:01. At the first menu update, the world clock reaches 02:09:02
-and the inquiry runs while the Player is still unregistered. The test uses
-the default providers and the original generated deadlines and draws.
+A synthetic opening provider schedules the inquiry for midnight on 24 March.
+It consumes the usual deadline draw and leaves the bundled calendar and
+inquiry callback selected. The deadline is pending when warm-up ends. The
+first menu update advances the clock by one second and runs the inquiry
+while the Player is still unregistered.
 
 `campaign-startup-contract` verifies both Agent roles, the lead's home
 challenge, the dated bulletin and the scene 3 deadline. It registers the

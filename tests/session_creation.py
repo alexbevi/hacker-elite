@@ -166,12 +166,18 @@ def mask(path, points=POINTS):
 def expected(seed, points, home):
     state = seed or 1
 
-    def draw(lo, hi):
+    def raw():
         nonlocal state
         state ^= state >> 13
         state = (state ^ (state << 21)) & 0xFFFFFFFF
         state ^= state >> 11
-        return lo + ((state * 0xDEADBF03) & 0xFFFFFFFF) % (hi - lo + 1)
+        return (state * 0xDEADBF03) & 0xFFFFFFFF
+
+    def draw(lo, hi):
+        return lo + raw() % (hi - lo + 1)
+
+    def scaled_draw(bound):
+        return int((raw() & 0x7FFFFFFF) / 2**31 * bound)
 
     hosts = [("127.0.0.1", home)]
 
@@ -196,7 +202,7 @@ def expected(seed, points, home):
     date = ((2010 - 1970) * 360 + 30 + 23) * 86400
     target = date + 30 * 86400
     while date < target:
-        hours, minutes = draw(-6, 5), draw(0, 59)
+        hours, minutes = scaled_draw(12) - 6, scaled_draw(60)
         date += 86400 + hours * 3600 + minutes * 60
     return hosts, bank, account, date, state
 

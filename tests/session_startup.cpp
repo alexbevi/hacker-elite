@@ -7082,7 +7082,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scope == StartupScope::Campaign) {
             constexpr std::uint32_t startedAt = 100;
             const auto reader = shared->resources->reader();
-            verifyInquiryBeforeRegistration(root / "pre-registration-inquiry", *shared->content, reader, shared->defconMap);
+            const auto inquiryContent = ContentSet::load({base, root / "boot-fixtures/inquiry-at-cutover"}, &shared->data);
+            verifyInquiryBeforeRegistration(root / "pre-registration-inquiry", inquiryContent, reader, shared->defconMap);
             for (const auto elapsed : {1000u, 1001u}) {
                 auto opening = prepareUnregisteredOpening(*shared->sessions, *shared->content,
                     shared->defconMap, SessionRandom(12345), reader, startedAt);

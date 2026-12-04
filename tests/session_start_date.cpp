@@ -70,7 +70,7 @@ int main(int argc, char *argv[]) {
                 "Opening world did not start on 24 February with an unregistered Player");
         SessionState candidate;
         candidate.date = opening.date.seconds();
-        candidate.randomSeed = 60;
+        candidate.randomSeed = 32;
         unsigned updates = 0, thefts = 0, deletions = 0;
         std::vector<std::pair<std::uint32_t, bool>> lastStarters;
         const auto consume = [&] {
@@ -93,8 +93,8 @@ int main(int argc, char *argv[]) {
                 consume();
             } else ++thefts;
         }, {});
-        require(updates == 31 && thefts == 10 && deletions == 7 &&
-                    candidate.date == opening.date.seconds() + 2688961 && candidate.randomSeed == 1876629097,
+        require(updates == 30 && thefts == 7 && deletions == 4 &&
+                    candidate.date == opening.date.seconds() + 2640061 && candidate.randomSeed == 1774288231u,
                 "World and starter draws did not interleave with the calendar");
         require(lastStarters == std::vector{std::pair{candidate.date, false}, std::pair{candidate.date, true}},
                 "The final iteration skipped or reordered starter gates");

@@ -82,6 +82,8 @@ maps the shared Linux draw order and the separate x86 and x86-64 numeric paths.
 carry that comparison through warm-up and registration and check file-bank rounding boundaries.
 [Native world warm-up](docs/evidence/session-start-date.md#native-world-warm-up)
 maps world and queue construction, the startup mission draws and calendar exit.
+The [calendar conversion](docs/evidence/session-start-date.md#scaled-opening-calendar)
+maps hour, minute and starter gates to the same bounded scaler.
 [Scheduler dispatch](docs/evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes)
 records the pinned GOG Linux pass limit and the queue behavior in earlier builds.
 [Windows opening](docs/evidence/session-start-date.md#windows-opening-rng-and-scheduler)

@@ -9,9 +9,13 @@ local function opening()
   return opening_date()
 end
 
+local function scaled_draw(bound)
+  return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function advance(date)
-  local hours = host.random(-6, 5)
-  local minutes = host.random(0, 59)
+  local hours = scaled_draw(12) - 6
+  local minutes = scaled_draw(60)
   return date + 86400 + hours * 3600 + minutes * 60
 end
 
@@ -30,8 +34,8 @@ local function warm_up(date)
   date = date + 1
   repeat
     date = advance(host.world_update(date))
-    if host.random(0, 4) == 0 then host.starter(date, false) end
-    if host.random(0, 4) == 0 then host.starter(date, true) end
+    if scaled_draw(5) == 0 then host.starter(date, false) end
+    if scaled_draw(5) == 0 then host.starter(date, true) end
   until date >= target
   return date
 end

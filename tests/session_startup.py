@@ -57,6 +57,22 @@ def fixtures(root, base):
     (date_pack / "scripts/flow.lua").write_text(
         "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
     )
+    inquiry_pack = root / "boot-fixtures/inquiry-at-cutover"
+    manifest = gameplay_pack(inquiry_pack)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("plot-opening-v1")
+    declaration = copy.deepcopy(model["behaviors"]["world.plot-opening"])
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"inquiry": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:world.plot-opening": "inquiry"}
+    write_json(inquiry_pack / "manifest.json", manifest)
+    (inquiry_pack / "scripts/flow.lua").write_text("""return {initialize=function()
+    host.revelation_version(0.2)
+    -- Keep the deadline draw and set the event at the calendar's exit boundary.
+    host.random(0, 11)
+    host.schedule_scene_two(host.date(2010, 3, 24, 0))
+    return nil
+end}""")
     custom_start = root / "boot-fixtures/custom-opening-deadlines"
     manifest = gameplay_pack(custom_start)
     manifest["id"] = "org.example.opening-deadlines"

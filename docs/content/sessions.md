@@ -7,7 +7,8 @@
 `org.hackerelite.base:session.start-date` is a stateless rule requiring
 `session-start-date-v1`. `choose() -> integer` supplies the date-only path for
 tools and older replacements. The default adds one day, then draws hours
-in -6..5 and minutes in 0..59 until it reaches 24 March 2010.
+in -6..5 and minutes in 0..59 until it reaches 24 March 2010. The default
+scales a 31-bit portable draw by the size of each range before truncating.
 
 The default also declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
@@ -48,7 +49,8 @@ zero. Its first warm-up sweep begins one second later, matching the
 [captured retail opening](../evidence/session-start-date.md#recorded-macos-opening-draws)
 and making the midnight events due. Each iteration requests a world update,
 advances a day with the hour/minute draws, then draws a separate one-in-five
-gate for theft and deletion. Both gates run on the last iteration.
+gate for theft and deletion using the same scaled conversion. Both gates
+run on the last iteration. [Calendar evidence](../evidence/session-start-date.md#scaled-opening-calendar).
 After the first sweep, the default warm-up uses the calendar draws to
 advance time. Retail can also add an elapsed second before a later
 sweep. That second can change where scheduled offers sort relative to
