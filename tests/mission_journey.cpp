@@ -2728,8 +2728,6 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         events.erase(generation);
         initial.worldSchedule->insert(WorldEventKind::MissionGeneration, initial.date + 1);
         std::ranges::find(initial.npcWorld->people, PersonId(7), &SessionNpcPerson::person)->status = 0;
-        // This rank-10 draw selects type 10 and the second eligible actor, the incident's culprit.
-        initial.randomSeed = 1;
         shared->sessions->save(initial, content);
     } else require(shared->onboarding->load("Agent", profile).succeeded(), "Missing Remove User checkpoint profile");
     auto opening = prepareSession(*shared->sessions, content, profile, {}, {}, nullptr, shared->resources->reader());
@@ -2785,13 +2783,15 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     const auto payment = custom ? 777 : 14600;
     const auto period = custom ? 21600u : 43200u;
     if (play) {
+        // Set the offer vector after restore has initialized missing event phases.
+        state.randomSeed = 144;
         const auto event = due(WorldEventKind::MissionGeneration);
         require(next(WorldEventKind::MissionGeneration).date == event.date + period, "Remove User successor used a different period");
         require(state.missionBoard->offers.size() == 1, "Scheduled generation lost the Remove User offer");
         const auto offer = state.missionBoard->offers.front();
         require(offer.mission.type == 10 && offer.mission.data == culprit && offer.mission.payment == payment &&
                     offer.mission.difficulty == 8 && offer.mission.links.empty() && offer.mission.codes.empty() &&
-                    state.randomSeed == 862389932,
+                    state.randomSeed == 969478851,
                 "First Remove User offer differs from the selected target, terms or RNG vector");
         if (custom) {
             const auto balance = state.account.balance;

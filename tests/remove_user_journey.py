@@ -25,7 +25,9 @@ def fixtures(root, base):
     assert family.count(rounding) == 1 and generation.count('date + 720 * 60') == 1
     custom = generation[:first] + family.replace(rounding, '    payment = 777') + generation[last:]
     custom = custom.replace('date + 720 * 60', 'date + 360 * 60')
-    pack(root, base, 'remove-user-custom', [('missions.generate', 'mission-generation-v20', custom)])
+    manifest = json.loads((base / 'manifest.json').read_text())
+    feature, = (item for item in manifest['requires'] if item.startswith('mission-generation-v'))
+    pack(root, base, 'remove-user-custom', [('missions.generate', feature, custom)])
 
 
 def run(binary, data, base, root, scenario, mode, *, private_text='remove-user-journey-private-key'):
