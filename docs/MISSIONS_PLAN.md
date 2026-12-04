@@ -121,8 +121,10 @@ and [financial missions](evidence/financial-missions.md).
   use the original section placements, joining wires and pivots. The
   [current factory comparison](evidence/session-start-date.md#comparing-the-current-factory-against-a-retail-save)
   matches every coordinate, anchor and guard in 42 saved retail LANs at
-  matching layout selections. The continuous opening replay still needs
-  to compare layout selection and thresholds on a common draw stream.
+  matching layout selections. A [recovered shared stream](evidence/session-start-date.md#replaying-lan-layouts-on-the-saved-retail-stream)
+  reproduces all 42 layout selections, node and wire thresholds and receiver
+  frequencies. The continuous opening still needs to verify how the whole
+  world reaches those draw positions.
   The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved

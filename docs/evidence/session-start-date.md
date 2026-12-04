@@ -3952,10 +3952,47 @@ four final turns against the native constructor evidence. The
 [generated entry journeys](ordinary-missions.md#default-level-three-and-four-layouts)
 exercise the modem, radio and guarded paths through LAN View.
 
-This comparison matches the same layouts across different random
-streams. The probe compared discovery difficulty and visibility.
-Threshold values, frequencies and the order in which whole openings
-select the layouts still need the continuous RNG comparison.
+This comparison matches the same layouts across different random streams.
+The [recovered stream replay](#replaying-lan-layouts-on-the-saved-retail-stream)
+checks the layout choices, thresholds and frequencies for this save.
+
+###### Replaying LAN layouts on the saved retail stream
+
+The private `LanProbe` capture above retained the launch and save times,
+the generated computer addresses and the final link thresholds. The
+macOS 1.6.9 executable's `__TEXT,__text` hash matched the
+[recorded opening binary](#recorded-macos-opening-draws).
+An offline search of 34 wall-clock seeds around the checkpoint found
+one libc seed, `1796059374`, that reproduced all 535 thresholds in the
+42 ordered link arrays. Each array matched at a unique position. The four address
+draws before each array also matched the saved address at a unique
+position. The macOS location routine at `0x100137e20` uses four
+bound-1000 draws in written component order.
+
+The replay supplied the current bundled LAN generator with that stream,
+the mounted macOS land mask and its wordlist. It started each graph at
+the accepted coordinate pair before the four address draws and tried
+each supported tier. No layout choice, exit, turn or discovery value
+was supplied. The replay used the macOS [single-word password
+draw](password-administration.md#company-and-lan-password-draws).
+It found one matching tier per graph and began every final merge at
+the reconstructed cursor.
+
+| Matched records | Count |
+| --- | ---: |
+| Complete generated graphs | 42 |
+| Node slots, kinds, positions, visibility, difficulty and thresholds | 561 |
+| Wire slots, endpoints, anchors, visibility, difficulty and thresholds | 535 |
+| Receiver frequencies | 15 |
+
+The result was identical with the Linux integer-scaled and macOS
+binary32 bounded conversions. Keeping the Linux password draw order
+matched 25 graphs. Supplying the macOS password order and permitting
+every map point matched 35. The seven mismatches in the latter replay
+each had a modem. Using the mounted land mask reproduced their modem
+placement draw counts. The replay stops at the last wire of each LAN.
+The continuous opening comparison still needs to trace the draws from
+world construction through the scheduler and first save.
 
 ###### Separating generated LAN placement from rotation
 
@@ -4006,9 +4043,9 @@ The [level-two layouts](ordinary-missions.md#default-level-two-layouts)
 and [upper-tier layouts](ordinary-missions.md#default-level-three-and-four-layouts)
 also cover section placement, joining anchors and final pivots. The
 [current factory comparison](#comparing-the-current-factory-against-a-retail-save)
-checks 42 retail graphs at matching layout selections. The continuous
-opening comparison still needs to verify selection and thresholds on
-a common draw stream.
+checks 42 retail graphs at matching layout selections. The
+[recovered stream replay](#replaying-lan-layouts-on-the-saved-retail-stream)
+checks those choices and thresholds from the same raw draws.
 
 ###### LAN viewport scaling and overlap
 
