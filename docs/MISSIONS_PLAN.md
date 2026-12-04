@@ -272,7 +272,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all 31 warm-up sweeps, the live registration sweep and the saved
   queue on the macOS first-time path. The [HUD-enabled replay on the recovered seed](evidence/session-start-date.md#recovered-seed-with-the-hud-enabled)
   also matches 32 warm-up sweeps, nine live sweeps and the first-save cursor
-  across registration and both map spans using private macOS adapters.
+  across registration and both map spans using private macOS adapters. Its
+  [native save readback](evidence/session-start-date.md#recovered-hud-save-queue)
+  matches the registration account and all 11 pending events, including the
+  Agent selected after applying macOS plot-officer and investigator order.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   [World placement](evidence/session-start-date.md#scaled-world-placement)

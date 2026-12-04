@@ -2731,7 +2731,10 @@ at `0x00506b60` calls the scheduler at `0x00500ff0` after the object
 updates. The pass at `0x00500ea0` detaches the strict due prefix and compares
 the final queue length with its length after detachment. A change permits
 one more pass. Insertion at `0x005010e0` keeps equal dates in arrival
-order. This is the same scheduler contract as Linux x86.
+order. In the pinned Linux x86 listing, `0x08169cba` subtracts the detached
+count from the original queue length. `0x08169cc0` reports whether that
+remainder differs from the live count after dispatch. The update tests
+that result at `0x08169cf9` and caps dispatch at two passes at `0x08169d00`.
 `NumberGenerator::RandomNumber` at `0x004df890` uses two `CVTSI2SS`,
 two `MULSS` and one `CVTTSS2SI`, with scale `2^-31` at `0x00522f08`.
 Its bounded arithmetic matches macOS on equal raw inputs.
@@ -5351,9 +5354,42 @@ together matched all 32 warm-up and nine live sweep admissions and all
 map calls in order at their verified starting cursors. Registration
 produced standalone account 1,648,470 with a balance and loan of 3,000
 each. The standalone save reopened with the same world and 11 queued
-events at draw 96,796, with zero further draws. The native comparison
-covers the sweep and RNG boundaries. The account fields and queue at HUD
-reopen were checked on the standalone side.
+events at draw 96,796, with zero further draws.
+
+<a id="recovered-hud-save-queue"></a>
+A windowed readback reopened a private copy of the retained HUD save with
+the native loader at `0x100002020`. The raw serializer at `0x1000114f0`
+recorded the state at 17:59:25 on 24 March before another world update.
+The saved account number, balance and loan matched the replay. Using the
+[pending event layout](#comparing-saved-pending-event-payloads), all 11
+event kinds, dates and positions matched, including the act and scene
+of the inquiry. The first NPC attempt named Benjamin Hawkins in retail
+and Aston Knight in the initial standalone replay.
+
+A second readback inspected the eligible list assembled by the macOS
+investigator selector at `0x10013a630`. It supplied the raw value
+304,822,917 from the last live dispatch at draw 96,465 using the recovered
+stream. The verified macOS in-order [investigator traversal](#matching-the-retail-npc-uptake-decisions)
+selected index 4 from 29 Agents. Using the same order in the scratch
+replay exposed a difference in eligibility. The standalone roster
+contained the other 28 Agents in that order, but Dan Thomson was
+untargetable despite having rank 4 and status zero. With bound 28 the
+same raw value selected index 3.
+
+The Linux-order plot-company selection had removed Dan Thomson from
+eligibility in that replay. The macOS plot officer selector at
+`0x10012eb50` enumerates the person tree in order through
+`0x10013b190`. The ARC and Arunmor constructors at
+`0x10011b2a0` and `0x10011b8f0` retire their selected officers.
+Using the [macOS plot-officer order](#comparing-plot-company-officers-and-stock)
+in the scratch pack kept Dan Thomson eligible. All 29 Agent names then
+matched the captured list in order, including Benjamin Hawkins at index 4.
+The replay matched all 11 pending entries including the NPC's name and
+the two inquiry fields. It retained the same 41 sweep entries and
+first-save cursor, and the standalone reopen consumed no draws. The
+readbacks used private 1024 × 768 windows and the pinned native
+instructions. The two actor traversal adapters were used only in the
+same-stream comparison.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 
