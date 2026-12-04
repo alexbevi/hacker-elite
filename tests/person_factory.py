@@ -80,9 +80,9 @@ def reference(seed, agent, indexed=False, fallback=False):
         previous = draw(999999)
         random.password_word(words)  # Discarded word.
         random.password_word(words)
-        for _ in range(draw(5)):
-            draw(8)
-            draw(26)
+        for _ in range(random.scaled(5)):
+            random.scaled(8)
+            random.scaled(26)
     else:
         bank = banks[draw(len(banks))]
         previous = 6 if bank == '10.20.30.41' else 21

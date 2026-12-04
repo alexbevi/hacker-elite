@@ -8647,7 +8647,7 @@ The stopped machine saved matching visible and original rows at slot
 zero with the newborn address. Reload preserved both rows, both births
 and the pending schedule. Ghidra revision `1792887617858:aebc3458:3`.
 
-The standalone `session-startup-contract` uses portable seed 43034
+The standalone `session-startup-contract` uses portable seed 21223
 to take the scaled log branch. It checks the source drawn from the expanded
 location index, the paired log on the stopped machine, the RNG state
 and the saved copy.

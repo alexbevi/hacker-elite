@@ -19,10 +19,14 @@ local function tokens(path, remove_last)
     return result
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function password_word(words)
     local capacity = ((#words + 99) // 100) * 100
     local slot
-    repeat slot = host.random(1, capacity) until slot <= #words
+    repeat slot = scaled_draw(capacity) + 1 until slot <= #words
     return words[slot]
 end
 
@@ -39,10 +43,6 @@ local function normal(mean, variation)
     if compare(value, low) < 0 then value = low end
     if compare(value, high) > 0 then value = high end
     return value
-end
-
-local function scaled_draw(bound)
-    return (host.random(0, 0x7fffffff) * bound) >> 31
 end
 
 local function map_position(pending)
@@ -269,9 +269,9 @@ local function complex_password(passwords)
     if #password_word(passwords) > 8 then error("Discarded password exceeds native capacity") end
     local word, buffer = password_word(passwords), {}
     for i = 1, 8 do buffer[i] = string.byte(word, i) or 0 end
-    for _ = 1, host.random(0, 4) do
-        local index = host.random(1, 8)
-        buffer[index] = 97 + host.random(0, 25)
+    for _ = 1, scaled_draw(5) do
+        local index = scaled_draw(8) + 1
+        buffer[index] = 97 + scaled_draw(26)
     end
     local password = {}
     for i = 1, 8 do
@@ -323,7 +323,7 @@ local function lan_computer(company)
     local passwords = {"god", "admin", "password", "love", "secure"}
     local words = tokens("data/wordlist.txt", false)
     local function easy_password()
-        return passwords[host.random(1, #passwords)]
+        return passwords[scaled_draw(#passwords) + 1]
     end
     local function regular_password()
         return password_word(words)
@@ -843,7 +843,7 @@ local function authored_lan(company, address, name, x, y)
 
     local easy = {"god", "admin", "password", "love", "secure"}
     local function password(strength)
-        if strength == 1 then return easy[host.random(1, #easy)] end
+        if strength == 1 then return easy[scaled_draw(#easy) + 1] end
         if strength == 2 then return password_word(words) end
         return complex_password(words)
     end

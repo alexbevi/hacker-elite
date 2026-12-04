@@ -23,10 +23,14 @@ local function resource_tokens(path, remove_last)
     return result
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function password_word(words)
     local capacity = ((#words + 99) // 100) * 100
     local slot
-    repeat slot = host.random(1, capacity) until slot <= #words
+    repeat slot = scaled_draw(capacity) + 1 until slot <= #words
     return words[slot]
 end
 
@@ -43,10 +47,6 @@ local function normal(mean, variation)
     if compare(value, low) < 0 then value = low end
     if compare(value, high) > 0 then value = high end
     return value
-end
-
-local function scaled_draw(bound)
-    return (host.random(0, 0x7fffffff) * bound) >> 31
 end
 
 local function position()

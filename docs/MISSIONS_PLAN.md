@@ -247,6 +247,8 @@ and [financial missions](evidence/financial-missions.md).
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
+  [Generated credentials](evidence/password-administration.md#scaled-credential-draws)
+  use scaled slot selection and mutation draws through opening and resets.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

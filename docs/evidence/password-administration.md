@@ -37,6 +37,24 @@ copies another truncated to eight bytes, then draws R(5) and that many
 R(8)/R(26) index/letter pairs. Writes beyond an earlier NUL remain invisible.
 The standalone rule rejects a discarded word longer than eight bytes.
 
+### Scaled credential draws
+
+In the pinned Linux program, `GeneratePassword` at `0x0813fd80` and
+`GenerateComplexPassword` at `0x0813fe10` call
+`NumberGenerator::RandomNumber(int)` at `0x08143e80` for each slot,
+mutation count, byte offset and letter. `GenerateEasyPassword` at
+`0x0813fa60` makes one bound-5 draw. The game uses the same word selector
+in Agent Directory script 71 at `0x0805df90` and the complex generator
+in `Computer::ChangeSecurityCodes` at `0x0810ac40`.
+
+The default company, population, financial, initialized-computer,
+criminal, security reset and Agent Directory providers apply the
+[Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+on the portable stream. They retry vacant slots before accepting a word.
+Complex credentials keep the separate discarded-word check and
+the eight-byte buffer. Existing credentials are restored from the save
+until the applicable reset or other game rule writes a new one.
+
 ### Fixed-service challenge draw order
 
 On the pinned Linux x86 program at revision `1792877132011:57ded7a6:3`,

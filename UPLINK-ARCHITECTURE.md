@@ -88,6 +88,8 @@ uses the same coordinate conversion for fixed services, record databases,
 personal devices and financial computers.
 [Generated identifiers](docs/evidence/session-start-date.md#generated-world-addresses)
 scale the dotted address fields and voice-phone digits in native draw order.
+[Generated credentials](docs/evidence/password-administration.md#scaled-credential-draws)
+scale password slot selection, mutation count, byte offsets and letters.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

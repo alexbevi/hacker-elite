@@ -17,15 +17,15 @@ def reference(kinds, seed, words=WORDS):
     pool = words.split()
     capacity = ((len(pool) + 99) // 100) * 100
 
-    def draw(low, high):
+    def scaled(bound):
         nonlocal state
         state ^= state >> 13
         state ^= (state << 21) & 0xffffffff
         state ^= state >> 11
-        return low + ((state * 0xDEADBF03) & 0xffffffff) % (high-low+1)
+        return ((state * 0xDEADBF03) & 0x7fffffff) * bound // (1 << 31)
     def password_word():
         while True:
-            slot = draw(0, capacity - 1)
+            slot = scaled(capacity)
             if slot < len(pool):
                 return pool[slot]
 
@@ -37,9 +37,9 @@ def reference(kinds, seed, words=WORDS):
             assert len(password_word()) <= 8
             value = list(password_word()[:8])
             value += [0]*(8-len(value))
-            for _ in range(draw(0,4)):
-                index = draw(0,7)
-                value[index] = 97+draw(0,25)
+            for _ in range(scaled(5)):
+                index = scaled(8)
+                value[index] = 97 + scaled(26)
             value = bytes(value).split(b'\0',1)[0]
         passwords.append(value.decode('ascii'))
     return {'seed':seed,'passwords':passwords,'after':state}

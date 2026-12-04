@@ -589,11 +589,12 @@ Protovision's fixed location, builds its owning company and ordinary services,
 then installs the untargetable type-0 site computer. The company's mailbox uses
 its public server, and actor preparation places it after Government and before
 OCP. Date-only preparation keeps the single fixed site and raw affiliation.
-Each fixed location is drawn at its own
-constructor. Fixed-service password draws sample the wordlist in 100-slot
-blocks and retry unused slots. For the bank, the position precedes the reversed
-four address draws, cursor and administrative password. Legacy preparation retains its
-captured locations and bootstrap links. The market birth declares the
+Each fixed location is drawn at its own constructor. Fixed-service passwords
+use [scaled draws](../evidence/password-administration.md#scaled-credential-draws)
+over the allocated wordlist blocks and retry unused slots. For the bank,
+the position precedes the four reversed address draws, cursor and
+administrative password. Legacy preparation retains its captured locations
+and bootstrap links. The market birth declares the
 `stock-market` role. On restore, selected `world.stock-market.recover()` can
 recognize an existing site through the read-only `existing_site(address, name,
 company)` host. An empty result leaves the role absent. Recovery tags the

@@ -15,20 +15,24 @@ local function words()
     passwords = result
     return result
 end
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function password_word()
     local pool = words()
     local capacity = ((#pool + 99) // 100) * 100
     local slot
-    repeat slot = host.random(1, capacity) until slot <= #pool
+    repeat slot = scaled_draw(capacity) + 1 until slot <= #pool
     return pool[slot]
 end
 local function password()
     if #password_word() > 8 then error("Discarded password exceeds native capacity") end
     local value, buffer = password_word(), {}
     for i = 1, 8 do buffer[i] = string.byte(value, i) or 0 end
-    for _ = 1, host.random(0, 4) do
-        local index = host.random(1, 8)
-        buffer[index] = 97 + host.random(0, 25)
+    for _ = 1, scaled_draw(5) do
+        local index = scaled_draw(8) + 1
+        buffer[index] = 97 + scaled_draw(26)
     end
     local result = {}
     for i = 1, 8 do

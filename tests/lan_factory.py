@@ -82,13 +82,13 @@ def expected(case, before):
     def complex_password():
         assert len(random.password_word(words)) <= 8
         password = bytearray(random.password_word(words).ljust(8, b"\0"))
-        for _ in range(draw(0, 4)):
-            index = draw(0, 7)
-            password[index] = 97 + draw(0, 25)
+        for _ in range(random.scaled(5)):
+            index = random.scaled(8)
+            password[index] = 97 + random.scaled(26)
         return bytes(password).split(b"\0", 1)[0].decode()
     def password(strength):
         if strength == 1:
-            return easy[draw(0, 4)]
+            return easy[random.scaled(5)]
         if strength == 2:
             return random.password_word(words).decode()
         return complex_password()
@@ -516,7 +516,9 @@ if __name__ == "__main__":
                 cases.append(dict(seed=seed, size=company_size))
         cases.extend(dict(seed=seed, size=size) for size, seed in
                      [(30, 8), (30, 13), (30, 21), (40, 8), (40, 13), (40, 21)])
-        cases.append(dict(seed=5590, size=40, save=True))
+        cases.extend(dict(seed=seed, size=size) for size in (30, 40) for seed in (16, 46))
+        cases.append(dict(seed=107, size=40))
+        cases.append(dict(seed=2897, size=40, save=True))
         cases.append(dict(seed=19116, size=30))
         cases.append(dict(size=2**31 - 1))
         cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up", "custom-anchors"])

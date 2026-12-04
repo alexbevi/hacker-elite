@@ -971,8 +971,9 @@ skips this credential/system-reset path. Unknown or positive Revelation history
 still rejects instead of inventing recovery or omitting plot effects.
 
 Default complex passwords use data/wordlist.txt with ASCII whitespace parsing
-and retain its final token. They consume the checked discarded word, copied word,
-0..4 mutation count, then index/letter draw pairs over an eight-byte buffer.
+and retain its final token. They draw the checked discarded word, copied word,
+0..4 mutation count, then index and letter pairs over an eight-byte buffer.
+Each uses the [Linux bounded conversion](../evidence/password-administration.md#scaled-credential-draws).
 An overlong discarded word or NUL-containing pool rejects; the copied word can
 truncate to eight bytes. Final values still require valid UTF-8. The first
 deadline is the supplied date; later deadlines add 480 minutes from that date.

@@ -630,7 +630,7 @@ local function account_password()
     if #words == 0 then error("Empty delivery password pool") end
     local capacity = 100 * ((#words + 99) // 100)
     local slot
-    repeat slot = host.random(1, capacity) until slot <= #words
+    repeat slot = scaled_draw(capacity) + 1 until slot <= #words
     return words[slot]
 end
 

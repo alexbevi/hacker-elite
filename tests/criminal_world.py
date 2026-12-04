@@ -19,9 +19,6 @@ def reference(seed, collide=False, short=False):
     random = ConstructorRandom(seed)
     pool = [b'a', b'bravo', b'charlie'] if short else [b'alpha', b'bravo', b'charlie']
 
-    def draw(count):
-        return random.draw(0, count - 1)
-
     first = random.scaled(593), random.scaled(314)
     occupied = first if collide else (2, 2)
     x, y = first
@@ -37,9 +34,9 @@ def reference(seed, collide=False, short=False):
         assert len(random.password_word(pool)) <= 8
         word = random.password_word(pool)
         buffer = bytearray(word[:8].ljust(8, b'\0'))
-        for _ in range(draw(5)):
-            index = draw(8)
-            buffer[index] = ord('a') + draw(26)
+        for _ in range(random.scaled(5)):
+            index = random.scaled(8)
+            buffer[index] = ord('a') + random.scaled(26)
         return buffer.split(b'\0', 1)[0].decode()
 
     records = [{'id': i + 1, 'fields': {'Name': name, 'Password': password(i < 2), 'Security': str(level)}}

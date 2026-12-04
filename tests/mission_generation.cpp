@@ -444,7 +444,7 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
     constexpr auto target = "10.20.30.43";
     auto fixture = initial;
     fixture.generation = 0;
-    fixture.randomSeed = 109;
+    fixture.randomSeed = 314;
     fixture.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
     require(fixture.gateway.files.insert({"Proxy_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
             "Cannot stock the gateway with Proxy Bypass");
@@ -514,7 +514,7 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
         const auto &files = state.findHost(target)->files->entries();
         if (resetFirst) {
             // The post-reset draw hits the protected computer once, then the employer's own server.
-            require(offers.empty() && files.empty() && state.randomSeed == 1261424470u,
+            require(offers.empty() && files.empty() && state.randomSeed == 540124068u,
                     "Generation ignored the earlier reset or drew past a same-owner decline");
         } else {
             require(offers.size() == 1 && offers.front().mission.type == 2 &&

@@ -18,8 +18,12 @@ def fixtures(root, base):
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.initialized-opening'
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].extend(['company-administrators-v2', 'company-admin-replacement-v1'])
+    manifest['requires'].extend(['company-administrators-v2', 'company-admin-replacement-v1', 'mission-generation-v15'])
     manifest['behaviors'], manifest['replacements'] = {}, {}
+    # The initialized-computer fixture supplies credentials without an ordinary mission world.
+    generation = (base / 'scripts/mission_generation.lua').read_text()
+    opening = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
+    assert generation.count(opening) == 1
     for name, target, source in [
         ('administrators', 'world.company-administrators', """return {initialize=function()
 for i=0,host.company_count()-1 do
@@ -30,6 +34,7 @@ for i=0,host.company_count()-1 do
 end
 return nil end}"""),
         ('repair', 'world.company-admin-replacement', 'return {replace=function()return nil end,repair=function()return nil end}'),
+        ('generation', 'missions.generate', generation.replace(opening, 'initialize=function() return nil end')),
     ]:
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/' + name + '.lua'

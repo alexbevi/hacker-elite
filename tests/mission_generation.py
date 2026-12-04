@@ -31,7 +31,7 @@ class Random:
     def password_word(self, words):
         capacity = 100 * ((len(words) + 99) // 100)
         while True:
-            slot = self.draw(0, capacity - 1)
+            slot = self.scaled(capacity)
             if slot < len(words):
                 return words[slot]
 

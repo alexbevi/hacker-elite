@@ -49,9 +49,9 @@ def expected(case, before):
     assert len(random.password_word(passwords)) <= 8
     password = list(random.password_word(passwords).encode())
     password += [0] * (8 - len(password))
-    for _ in range(draw(0, 4)):
-        slot = draw(0, 7)
-        password[slot] = 97 + draw(0, 25)
+    for _ in range(random.scaled(5)):
+        slot = random.scaled(8)
+        password[slot] = 97 + random.scaled(26)
     password = bytes(password).split(b'\0', 1)[0].decode()
     return dict(address=address, x=x, y=y, speed=speed, difficulty=difficulty, systems=systems,
                 capacity=capacity, files=files, memory=memory, logs=logs, password=password, seed=random.state)

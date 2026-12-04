@@ -25,7 +25,6 @@ def computer(index=0, **values):
 
 def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
     random = ConstructorRandom(seed)
-    draw = random.draw
     passwords, enabled, lost = [], [], []
     pool = words.split()
 
@@ -36,9 +35,9 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS, target=None):
             raise ValueError('discarded')
         value = list(random.password_word(pool)[:8])
         value += [0] * (8-len(value))
-        for _ in range(draw(0, 4)):
-            index = draw(0, 7)
-            value[index] = 97 + draw(0, 25)
+        for _ in range(random.scaled(5)):
+            index = random.scaled(8)
+            value[index] = 97 + random.scaled(26)
         if 0 in value:
             value = value[:value.index(0)]
         return bytes(value).decode('ascii')

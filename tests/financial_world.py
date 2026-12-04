@@ -68,8 +68,9 @@ def reference(seed, initial, current, extra=False):
     def complex_password():
         password()
         password()
-        for _ in range(draw(5)):
-            draw(8); draw(26)
+        for _ in range(random.scaled(5)):
+            random.scaled(8)
+            random.scaled(26)
 
     banks = [[current['bank'], None, [[current['number'], 'current']]]]
     for _ in range(7):
