@@ -18,8 +18,8 @@ def verify(mode, observed, seed):
     before, after = observed['before'], observed['after']
     random = ConstructorRandom(seed)
     assert random.draw(0, 2**31 - 1) * 100 // 2**31 >= 70
-    companies = before['company_world']['companies']
-    while companies[random.draw(0, len(companies) - 1)]['name'] != 'Fixture Company':
+    companies = preorder(before['company_world']['companies'])
+    while companies[random.scaled(len(companies))]['name'] != 'Fixture Company':
         pass
     difficulty = max(8, int(random.normal(8, 2)))
     mean = binary32(F(difficulty * 1900))
