@@ -89,7 +89,8 @@ and [financial missions](evidence/financial-missions.md).
   follows two saved launch deadlines to one fresh assignment on an existing
   offline File Server. The [Directory follow-up check](evidence/ordinary-missions.md#directory-follow-up-with-one-eligible-agent)
   verifies that the notification creates and retires four Agents after
-  taking the last eligible Agent from the saved population.
+  taking the last eligible Agent from the saved population. The retired
+  Agent's queued shutdown still runs when both events become due.
   The [queued Leader check](evidence/ordinary-missions.md#queued-leader-claims-for-an-offline-target)
   follows a silent claim and a successful offline proof through reload, then
   checks that the last queued claim leaves the award and deadline intact.

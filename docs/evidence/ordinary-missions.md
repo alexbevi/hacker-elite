@@ -8225,9 +8225,22 @@ one dated type-0 bulletin. It preserved the unrelated deadlines, Player
 balance and assignments, campaign phase and completion bits. The five
 status changes, four births, bulletin and remaining queue survived reload.
 
-The campaign startup check uses a generated standalone world and a
-reopened scene `(13, 1)` to verify the same Agent creation and retirement
-sequence, deadline boundary, news, unrelated deadlines and save round trip.
+The pinned Linux `Person::SetStatus` at `0x08164a20` writes the status
+and calls administrator replacement for nonzero values. A due
+`AttemptMissionEvent::Run` at `0x08168240` resolves the saved name and
+enters `Agent::AttemptMission` at `0x08100b10`. Dispatch uses the
+current queue head. The remove-computer case calls `0x080fffd0` before
+the queue removes that head. The macOS setter at `0x10013c2d0` and
+named dispatch at `0x100140900` keep the same separation. Its attempt
+handler at `0x1000d0cc0` reads the current mission list.
+
+The campaign startup check saves scene `(13, 1)` ahead of a shutdown
+attempt for the last eligible Agent at the same deadline. Reopening and
+advancing the world past equality retires that Agent and four newborns,
+publishes the Directory bulletin and executes the retired Agent's head.
+The target goes offline. The Agent keeps status 2, the remaining
+assignments and unrelated deadlines survive, and the saved world reopens
+with both events consumed.
 
 ##### Directory reissue after abandonment
 
