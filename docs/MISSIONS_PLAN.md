@@ -740,6 +740,8 @@ scale the NPC chance draw. Repeated breach news scales all three variant draws.
 [Contact negotiations](content/mission-contact.md#contact-eligibility-and-negotiation)
 scale the conditional draw and retain the inclusive threshold. The security sweep scales the [deletion category](content/security.md#all-deletion-news-candidates)
 and the [five offline damage report choices](content/security.md#selected-offline-recovery).
+[Arrest news](evidence/caught-legal-events.md#arrest-news-and-rng) scales the headline
+and the optional court paragraph after administrator replacement.
 [Employer and fallback-owner draws](content/missions.md#employer-and-fallback-owner-draws)
 use the company-name index for ordinary and starter attempts.
 The [paid protected-source journey](evidence/all-file-theft.md#paid-desktop-continuation)

@@ -40,7 +40,7 @@ def reference(test):
         state ^= state >> 13
         state ^= (state << 21) & 0xffffffff
         state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return ((state * 0xDEADBF03) & 0x7fffffff) * count // (1 << 31)
     actor = test.get('actor', 'agent')
     person = {'player': 'PLAYER', 'mailbox': 'internal@Fixture Company.net'}.get(actor, 'Saved owner é')
     kind = test.get('event', 'arrest')
@@ -103,7 +103,7 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
         'double-status': native.replace('host.status(1)', 'host.status(1);host.status(2)'),
         'double-news': native.replace('host.arrest_news()', 'host.arrest_news();host.arrest_news()'),
         'bad-status': native.replace('host.status(1)', 'host.status(2147483648)'),
-        'bad-random': native.replace('host.random(0, 2)', 'host.random(2,1)'),
+        'bad-random': native.replace('scaled_draw(3)', 'host.random(2,1)'),
         'bad-catalog': native.replace('prefix .. "headline."', '"org.example.legal:missing."'),
         'wrong-phase': native.replace('local rank = host.uplink()', 'host.status(1);local rank = host.uplink()'),
         'duplicate-argument': native.replace('host.text("details", "person", host.actor_name())', 'host.text("details", "person", host.actor_name());host.text("details", "person", "duplicate")'),

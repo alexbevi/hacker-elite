@@ -269,8 +269,8 @@ String arguments are NUL-free UTF-8 up to 32768 bytes; integers are signed int64
 The existing catalog authority and saved headline/details byte bounds apply.
 
 The default uses exactly-zero rank for innocence, other signed ranks below 3 for
-amateur, 3..10 for experienced and above 10 for leader. Every branch draws R(3)
-for the headline; only innocence then draws R(2) for the court paragraph. It
+amateur, 3..10 for experienced and above 10 for leader. Every branch uses scaled
+R(3) for the headline. Only innocence then uses scaled R(2) for the court paragraph. It
 captures type 2, raw person name and the address or one ASCII space. English
 news.arrest.headline.* / details.* entries retain the recovered wording,
 paragraph order and spacing. Administrator replacement consumes RNG before news.

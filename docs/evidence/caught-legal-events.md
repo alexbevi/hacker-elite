@@ -91,10 +91,11 @@ signed comparisons: exactly zero selects the innocence branch, other ranks below
 nonzero rank follows amateur, not innocence. This is a rank test, not a subclass
 or targetable-person test. Nonzero branches read the alias at Agent+0x260.
 
-Every branch first draws RandomNumber(3) for one of three headlines. Only rank
-zero draws RandomNumber(2) afterward for the final paragraph. Administrator
-replacement may consume RNG before either draw. Preserve that sequence within
-the same private world/RNG candidate; do not independently seed news generation.
+Every branch first calls scaled RandomNumber(3) for one of three headlines. The
+calls are at `0x08140b63`, `0x08140bff`, `0x08140c9b` and `0x08140d37`. Only rank
+zero calls scaled RandomNumber(2) at `0x08140cfa` afterward for the final paragraph.
+Administrator replacement can consume RNG before either draw. The same private
+world candidate carries the RNG through all three operations.
 
 | Rank branch | Headline choices in draw order 0, 1, 2 | Detail arguments |
 | --- | --- | --- |

@@ -19,14 +19,17 @@ local headlines = {
     experienced = {"experienced", "underground", "ranked"},
     leader = {"ringleader", "demigod", "leader"}
 }
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
 local function arrest()
     local rank = host.uplink()
     local group = rank == 0 and "innocent" or rank < 3 and "amateur" or rank < 11 and "experienced" or "leader"
-    local headline = headlines[group][host.random(0, 2) + 1]
+    local headline = headlines[group][scaled_draw(3) + 1]
     local details = group
     if rank == 0 then
         local endings = {"trial", "campaign"}
-        details = details .. "." .. endings[host.random(0, 1) + 1]
+        details = details .. "." .. endings[scaled_draw(2) + 1]
     end
     local address = " "
     if host.address_known() then address = host.address() end
