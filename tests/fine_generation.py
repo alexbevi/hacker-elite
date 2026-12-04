@@ -48,7 +48,8 @@ def expected(case, before, variant="default"):
     if bank is None or not bank["accounts"] or case.get("long_payer"):
         return None
     account = bank["accounts"][-1 if variant=="selection" else scaled(len(bank["accounts"]))]["number"]
-    draw(0,95); draw(0,59)
+    scaled(96)
+    scaled(60)
     payer = before["population"]["people"][0]["name"] if case.get("npc") else "Agent"
     amount = case.get("amount",500) + (17 if variant=="custom" else 0)
     due = case.get("due",before["date"]+604800) + (60 if variant=="custom" else 0)
@@ -168,7 +169,7 @@ if __name__=="__main__":
             source.replace('amount, due, payer, "internal@"','2147483648, due, payer, "internal@"'),
             source.replace('amount, due, payer, "internal@"','amount, 4294967296, payer, "internal@"'),
             source.replace(account_draw,'local account = accounts+1'),
-            source.replace('host.random(0, 95); host.random(0, 59)','error("private-fine-error")'),
+            source.replace('scaled_draw(96)\n    scaled_draw(60)','error("private-fine-error")'),
             'host.computer_count(); '+source,
             source.replace(emission,emission+'\n'+emission),
             source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),

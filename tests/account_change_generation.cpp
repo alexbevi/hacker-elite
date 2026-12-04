@@ -151,10 +151,10 @@ void playerOwnedTransferEndpoints(const ContentSet &content, const SessionState 
     state.uplinkRating = 1;
     state.validate(content);
 
-    const auto accountSlot = [](SessionRandom &rng) {
-        return 1 + ((std::uint64_t(rng.draw(0, INT32_MAX)) * 3) >> 31);
+    const auto scaled = [](SessionRandom &rng, unsigned bound) {
+        return (std::uint64_t(rng.draw(0, INT32_MAX)) * bound) >> 31;
     };
-    for (const auto seed : {388u, 15u}) {
+    for (const auto seed : {773u, 41u}) {
         state.randomSeed = seed;
         SessionRandom rng(seed);
         const auto percent = (std::uint64_t(rng.draw(0, INT32_MAX)) * 100) >> 31;
@@ -162,13 +162,13 @@ void playerOwnedTransferEndpoints(const ContentSet &content, const SessionState 
         rng.draw(1, 1); // Employer.
         rng.draw(1, 1); // Source bank.
         for (int i = 0; i < 24; ++i) rng.draw(0, INT32_MAX);
-        rng.draw(0, 1); // Acceptance.
-        const auto source = accountSlot(rng);
-        require(rng.draw(0, 2) == 2, "Transfer ownership fixture drew a numeric query");
+        scaled(rng, 2); // Acceptance.
+        const auto source = 1 + scaled(rng, 3);
+        require(scaled(rng, 3) == 2, "Transfer ownership fixture drew a numeric query");
         rng.draw(1, 1); // Receiver bank.
-        const auto destination = accountSlot(rng);
-        require((seed == 388 && source == 1 && destination != 1) ||
-                (seed == 15 && source != 1 && destination == 1),
+        const auto destination = 1 + scaled(rng, 3);
+        require((seed == 773 && source == 1 && destination != 1) ||
+                (seed == 41 && source != 1 && destination == 1),
                 "Transfer ownership fixture did not select the intended Player endpoint");
 
         auto expected = state;

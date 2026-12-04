@@ -255,6 +255,9 @@ and [financial missions](evidence/financial-missions.md).
   scales the draws for financial histories, generated offers, fines and Jury.
   [Financial history intervals](evidence/financial-missions.md#ordinary-financial-generation)
   scale the day, hour and minute draws after each transfer attempt.
+  [Financial offer generation](evidence/financial-missions.md#type-3-offer-generation)
+  scales acceptance, subtype and backdate draws. [Account-change offers](evidence/account-change-missions.md#generation-and-arithmetic)
+  use the same conversion for acceptance and backdating.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

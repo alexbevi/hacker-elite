@@ -96,6 +96,8 @@ scale the initial cursor and signed increments during allocation.
 scales slot draws through the default financial record, mission, fine and Jury providers.
 [Financial history](docs/evidence/financial-missions.md#ordinary-financial-generation)
 uses scaled day, hour and minute increments through the account history loop.
+[Financial offers](docs/evidence/financial-missions.md#type-3-offer-generation)
+scale acceptance, subtype and backdate draws.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

@@ -225,6 +225,8 @@ and [test-selection policy](TESTING.md).
   select account and history banks in computer-name tree preorder during full
   opening and later person or agent creation. [Scaled bank and account selection](evidence/financial-missions.md#financial-account-selection)
   also covers generated financial offers, account changes, fines and Jury.
+  [Financial offer terms](evidence/financial-missions.md#type-3-offer-generation)
+  use scaled draws for acceptance, inquiry subtype and backdating.
   [Financial history intervals](evidence/financial-missions.md#ordinary-financial-generation)
   scale the day, hour and minute draws after each transfer attempt.
   An empty eligible bank pool can create a bank and its first account on the

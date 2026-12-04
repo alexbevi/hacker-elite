@@ -185,9 +185,10 @@ new hosts. The runtime contract identifies these bindings; base remains 0.1.0.
 The [save contract](sessions.md#saves-and-compatibility) owns the current body version.
 
 Lua owns the native rank weights, independent bank/account draws, owner-name
-rejection, Normal arithmetic, payment/amount rounding, acceptance, backdate draws,
-Contact terms and stable newest-first insertion. It permits the same source and
-destination account. If a selected canonical bank has no accounts, the default
+rejection, Normal arithmetic, payment/amount rounding, Contact terms and stable
+newest-first insertion. The default scales the acceptance and backdate draws.
+Initial offers retain their generated dates and live offers use current world
+time. The rule permits the same source and destination account. If a selected canonical bank has no accounts, the default
 keeps the terms draws and consumes an account draw on each populated side.
 It then declines that attempt and allows the scheduled batch to continue.
 Unknown canonical banks leave the attempt unsupported. Each decline keeps the
@@ -1803,8 +1804,10 @@ the receiver's owner with no later identity lookup. Receiver names equal to the
 player handle do not imply Player-account membership.
 
 Every surviving subtype consumes R(96)/R(60) for backdating, including live attempts
-that replace the result with current time. Initial offers retain it; insertion
-remains newest-first/stable-equal. The two trace catalog IDs join the seven existing
+that replace the result with current time. Initial offers retain the backdate.
+Offers sort newest-first and retain their relative order at equal dates. The default
+scales one 31-bit draw per acceptance, subtype and backdate bound. The two trace
+catalog IDs join the seven existing
 missions.financial.* IDs. Briefs expose the source owner/account, without revealing
 the captured receiver or creating a credential/code grant. No due date is added.
 

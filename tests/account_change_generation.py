@@ -70,7 +70,7 @@ def expected(case, date, coverage):
         raw_payment = normal(mean, variation)
         payment = int(F(int(binary32(raw_payment)), 100)) * 100
         if payment != int(F(int(raw_payment), 100)) * 100: coverage.add('payment-store')
-        acceptance = min(10, difficulty + draw(0, 2))
+        acceptance = min(10, difficulty + random.scaled(3))
         source_account, destination_account = [
             bank[2][random.scaled(len(bank[2]))] if bank[2] else None for bank in (source, destination)]
         if source_account is None or destination_account is None:
@@ -94,7 +94,7 @@ def expected(case, date, coverage):
         if amount > balance:
             amount = int(F(balance) * F(0.9))
             coverage.add('replacement')
-        created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+        created = date - random.scaled(96) * 3600 - random.scaled(60) * 60
         if case['live']: created = date
         if source[0] == destination[0] and number == to: coverage.add('same-account')
         if source[0] != destination[0]: coverage.add('cross-bank')

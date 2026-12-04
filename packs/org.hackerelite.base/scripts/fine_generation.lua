@@ -39,7 +39,8 @@ return {generate=function(amount, due, payer)
     if accounts == 0 then error("Fine bank has no accounts") end
     local account = scaled_draw(accounts) + 1
     if payer == "PLAYER" then payer = host.player_name() end
-    host.random(0, 95); host.random(0, 59)
+    scaled_draw(96)
+    scaled_draw(60)
     host.fine(bank, account, amount, due, payer, "internal@" .. host.company_name() .. ".net", 0, -1, 0,
         "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.fine.description",
         "org.hackerelite.base:missions.fine.details")

@@ -547,6 +547,11 @@ delayed-event and terminal-session outcomes are implemented.
 After a successful subtype branch, consume R(96) hours and R(60) minutes for
 backdating, even when live play discards that date. Initial offers retain it.
 Live offers receive current time in CompanyUplink::CreateMission `0x08103920`.
+The GOG Linux x86 factory at `0x0813a8b0` calls NumberGenerator::RandomNumber
+`0x08143e80` for the acceptance, subtype and backdate draws. The default
+`org.hackerelite.base:missions.generate` rule scales one 31-bit draw per call.
+The [independent vectors](../../tests/financial_mission_generation.py)
+compare the resulting ranks, objectives, dates, ordering and RNG.
 The generator sets type 3, employer/contact/terms, description and public/private
 briefs, Contact target/reason text and the source bank link. It sets no due date
 or account/password code grant. Publication and offer-date insertion use the

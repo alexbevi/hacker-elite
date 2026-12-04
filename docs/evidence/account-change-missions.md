@@ -68,9 +68,15 @@ Native generation performs these operations in order:
    zero to a multiple of 100; maximum Contact payment truncates payment times
    binary64 1.1.
 7. Consume R(96) hours and R(60) minutes for a backdated creation value even
-   during live generation. Apply that date only while the game is not running.
-   Give only the source-bank link; the target answer identifies the source
-   computer. Create the ordinary type-7 board job.
+   during live generation. Initial offers use the generated date and live
+   offers use current world time. Create the ordinary type-7 board job with
+   the source-bank link and the source computer as the target answer.
+
+MissionGenerator::Generate_ChangeAccount `0x081335f0` in GOG Linux x86 uses
+NumberGenerator::RandomNumber `0x08143e80` for acceptance and both backdate
+draws. The default `org.hackerelite.base:missions.generate` rule scales one
+31-bit draw per call. The [independent vectors](../../tests/account_change_generation.py)
+compare the resulting ranks, dated offers and RNG.
 
 The financial account order and normal/RNG implementation retain their existing
 [native contracts](financial-missions.md#canonical-bank-and-account-facts).

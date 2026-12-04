@@ -393,8 +393,9 @@ The default reconstructs the name tree from the saved computer sequence, then
 filters type bit 8, targetable, running and non-Government ownership. Account
 selection uses FinancialBank's existing decimal-key preorder, including the
 current-account alias. Both singleton selections draw. It maps raw PLAYER to the
-registered handle, retains other names, and consumes the final R(96)/R(60) draws
-without inventing an assigned creation date. It emits payment 0/status -1,
+registered handle, retains other names, and consumes the scaled R(96)/R(60)
+draws confirmed in Generate_PayFine `0x08135b10`. The assignment retains its
+due date. The rule emits payment 0/status -1,
 difficulty 0 and empty grants. Empty eligible pools and selected empty/unknown
 banks fail the whole private query. No fallback account or bank is fabricated.
 

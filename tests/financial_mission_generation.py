@@ -88,7 +88,7 @@ def expected(case, date, initial_financial, coverage=None):
             difficulty = int(normal(5, 2))
             payment = int(normal(6000, 1800)) if difficulty < 5 else int(normal(difficulty * 1200, binary32(F(difficulty * 1200) * F(0.3))))
             difficulty = max(5, difficulty)
-            acceptance = min(10, difficulty + draw(0, 1))
+            acceptance = min(10, difficulty + scaled(2))
             payment = int(F(payment, 100)) * 100
             if not accounts:
                 coverage.add("empty-source")
@@ -97,7 +97,7 @@ def expected(case, date, initial_financial, coverage=None):
             if owner == "Agent":
                 coverage.add("source-player-name")
                 continue
-            subtype = draw(0, 2)
+            subtype = scaled(3)
             receiver = None
             if subtype == 2:
                 destination, _, destination_accounts = banks[scaled(len(banks))]
@@ -130,7 +130,7 @@ def expected(case, date, initial_financial, coverage=None):
                                "suspicious": 0, "data": [f"{opposite} {opposite_number}", str(amount), opposite_owner]}
                         account_value["logs"].append({"visible": log, "original": copy.deepcopy(log)})
                 else: coverage.add("refused")
-            created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+            created = date - scaled(96) * 3600 - scaled(60) * 60
             if case["live"]:
                 created = date
             public = (f"Payment for this job is {payment} credits.\nThis job has been assigned an Uplink difficulty of {difficulty}.\n"

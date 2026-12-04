@@ -286,14 +286,14 @@ local function financial(date, employer, target, initial, draw_bank)
         local mean = difficulty * 1200
         payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
     end
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local count = host.financial_count(target)
     if count == 0 then return end
     local account = host.financial_number(target, scaled_draw(count) + 1)
     local person = host.financial_owner(target, account)
     if person == host.player_name() then return end
-    local subtype = host.random(0, 2)
+    local subtype = scaled_draw(3)
     local receiver
     if subtype == 2 then
         local destination = draw_bank()
@@ -314,7 +314,7 @@ local function financial(date, employer, target, initial, draw_bank)
     local mode = subtype == 0 and "Balance" or "Loan"
     local variant = subtype == 0 and "balance" or subtype == 1 and "loan" or "trace"
     local prefix = "org.hackerelite.base:missions.financial."
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local create = subtype == 2 and host.financial_trace_offer or host.financial_offer
     local id = create(employer, target, account, receiver or mode, difficulty, payment,
@@ -346,7 +346,7 @@ local function account_change(date, employer, source, destination, initial)
         variation = stored(mul(integer(difficulty * 1700), number(0.3)))
     end
     local payment = stored(normal(mean, variation))
-    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local acceptance = math.min(10, difficulty + scaled_draw(3))
     local source_count, destination_count = host.financial_count(source), host.financial_count(destination)
     -- Both selectors run before the native null checks. Empty banks draw no index.
     local from = source_count > 0 and host.financial_number(source, scaled_draw(source_count) + 1)
@@ -362,7 +362,7 @@ local function account_change(date, employer, source, destination, initial)
     if amount > balance then amount = truncate(mul(integer(balance), number(0.9))) end
     payment = truncate(number(payment))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local prefix = "org.hackerelite.base:missions.account-change."
     local id = host.account_change_offer(employer, source, from, destination, to, amount,
