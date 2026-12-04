@@ -27,7 +27,10 @@ and [financial missions](evidence/financial-missions.md).
   before the second mailbox reads the new phase. A launch due on that sweep
   sees the chosen faction and skips the infection. The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
   covers the first Act 3 deadline and its successors through Act 4. The
-  [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
+  [direct Tracer check](evidence/ordinary-missions.md#macos-tracer-direct-issue-and-settlement)
+  follows the accepted Arunmor counteroffer through the saved Act 3
+  reports, Console installation and a paid Tracer reply after reopening.
+  The [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
   scale the six completion offsets. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
   scale offer expiry and successor timers through both board and direct issuance.
   [Act 4 follow-ups](evidence/ordinary-missions.md#act-4-follow-up-draws) scale later

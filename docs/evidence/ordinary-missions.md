@@ -6858,6 +6858,15 @@ bulletin through `0x1000d4fd0`. The retail probe staged the faction and
 called the address setter and reply handler through the debugger. The
 standalone check above exercises the file transfer and Console installation.
 
+The generated-first-save campaign test follows the accepted counteroffer
+through its saved Act 3 deadlines to direct Tracer issuance. It checks
+the absence of a board offer and expiry, reopens with the File Server
+grant, and installs the issued program through File Copier and Console.
+Reopening with the claim queued preserves the ARC run address. The reply
+pays objective 1, advances Faith by 1.0, and schedules the scene 4 report
+without moving scene 7. The test advances the clock to saved deadlines and
+supplies the target's fixture credentials and bypass equipment.
+
 #### macOS Tracer expiry and Leader handoff
 
 A windowed macOS 1.6.9 probe loaded the

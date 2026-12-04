@@ -5402,6 +5402,88 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
     reopen();
 }
 
+void verifyEarnedArunmorTracer(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
+    const auto storage = saveCampaignBranch(content, accepted, "arunmor-counteroffer-tracer");
+    auto opening = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "The earned Arunmor route changed on reopen");
+        game.publish(saved, content);
+    };
+    const auto advance = [&](std::uint32_t date) {
+        game.state()->date = date;
+        game.state()->worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+    const auto pending = [&](PlotScene scene) {
+        return std::ranges::find(game.state()->worldSchedule->events, std::optional{scene}, &WorldEvent::plot) !=
+               game.state()->worldSchedule->events.end();
+    };
+
+    constexpr PlotScene tracer{4, 1};
+    for (const auto scene : {PlotScene{3, 1}, PlotScene{3, 2}, PlotScene{3, 3}, PlotScene{3, 4}, tracer}) {
+        const auto due = campaignEvent(*game.state(), scene);
+        advance(due.date);
+        require(campaignEvent(*game.state(), scene) == due, "An earned Arunmor scene ran on the equal-date tick");
+        advance(due.date + 1);
+        require(game.state()->plotPhase == scene && !pending(scene) &&
+                    game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1,
+                "The earned Arunmor route lost a scene or changed faction");
+    }
+
+    constexpr auto tracerObjective = std::optional<std::uint32_t>{1};
+    const auto &issued = *game.state();
+    const auto assignment = std::ranges::find(issued.missions, tracerObjective, &SessionMission::specialMission);
+    require(assignment != issued.missions.end() && assignment->contact == "internal@Arunmor.net" &&
+                assignment->difficulty == 10 && assignment->payment == 10000 && assignment->contactTerms &&
+                assignment->contactTerms->maximumPayment == 11000 && assignment->links.size() == 2 &&
+                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links[1] &&
+                std::ranges::none_of(issued.missionBoard->offers, [&](const auto &offer) {
+                    return offer.mission.specialMission == tracerObjective;
+                }) && !pending({4, 13}),
+            "The earned Arunmor faction did not issue Tracer directly");
+    const auto mission = *assignment;
+    const auto followUp = campaignEvent(issued, {4, 7});
+    require(!pending({2, 2}) && issued.hasCampaignVersionReport() &&
+                issued.campaignProgramVersion("faith") == accepted.campaignProgramVersion("faith") &&
+                std::ranges::find(issued.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission) ==
+                    issued.missions.end(),
+            "The earlier launch or Maiden Flight remained active after the Arunmor reports");
+
+    reopen();
+    installIssuedTracer(game, content, reader, mission);
+    const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "The earned Tracer reply was not queued");
+    game.commitMailSend(queued);
+    const auto submission = game.state()->mail->pending.back().id;
+    reopen();
+
+    const auto before = *game.state();
+    const auto now = before.date + 1;
+    advance(now);
+    const auto &settled = *game.state();
+    require(settled.plotTracerAddress == mission.links.front(),
+            "Reopening the queued Tracer reply lost the installed address");
+    require(settled.account.balance == before.account.balance + mission.payment &&
+                settled.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
+                settled.progress->completedObjectives.contains(0) && settled.progress->completedObjectives.contains(1) &&
+                settled.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 &&
+                std::ranges::find(settled.missions, tracerObjective, &SessionMission::specialMission) == settled.missions.end() &&
+                std::ranges::none_of(settled.mail->pending, [&](const auto &row) { return row.id == submission; }),
+            "The earned Tracer claim did not publish the award and retire its assignment");
+    const auto delay = campaignEvent(settled, {4, 4}).date - now;
+    require(delay >= 2 * 3600 && delay <= 7 * 3600 && delay % 3600 == 0 &&
+                campaignEvent(settled, {4, 7}) == followUp,
+            "The earned Tracer claim lost its expected follow-up deadlines");
+    reopen();
+}
+
 void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
@@ -5511,6 +5593,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 campaignEvent(world, {2, 2}) == arunmorLaunch,
             "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
     verifyArunmorAcceptance(game, content, program);
+    verifyEarnedArunmorTracer(content, reader, *game.state());
 }
 
 const FileData inquiryManifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};
