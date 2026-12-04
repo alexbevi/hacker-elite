@@ -202,8 +202,8 @@ never increments it. AllFilesStolen performs no random draw. SetData writes type
 and source address and replaces its null second argument with `" "`. News starts
 with Date's year-1000 sentinel. CreateNews stamps world time for that sentinel and
 uses PutDataAtStart, without sorting existing dates. The caller then reaches
-Generate_TraceHacker for Player or after the NPC R(100)<30 draw. News therefore
-survives a failed NPC chance, while a missing source fails before that draw.
+Generate_TraceHacker for Player or after the scaled NPC R(100) draw is below 30.
+News survives a failed NPC chance. A missing source fails before that draw.
 The first attached trace link is resolved later and may differ from the news
 source in the captured mission target.
 

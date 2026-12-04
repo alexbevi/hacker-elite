@@ -653,8 +653,8 @@ this admission comparison is numeric, unlike CaughtHacking's action-bit effects.
 Actor lookup occurs only after that numeric gate. `World::GetPerson` `0x08170870`
 checks the Player handle and the person-name tree. A null result branches to
 the `hacker` assertion at `0x08122b03`, before the Player/NPC split or RNG.
-Player incidents consume no chance draw. Other people consume RandomNumber(100)
-and proceed only at values 0 through 29. Stock background logs have suspicion 0
+Player incidents consume no chance draw. Other people use scaled RandomNumber(100)
+at `0x0812294d` and proceed at values 0 through 29. Stock background logs have suspicion 0
 and never reach this lookup through an ordinary sweep.
 
 For saved compatibility, default `missions.generate` returns `declined` for a
@@ -673,7 +673,8 @@ twelve-hour deduplication window or a check against already assigned missions.
 Completed file missions provide another admission path. The steal/destroy
 consequence functions at 0x081226f0/0x081225f0 require the second completion field
 ALL; read_memory at 0x081b7f24 confirms bytes 41 4c 4c 00. Player completion
-generates a trace mission directly; other people use the same 0..29 chance.
+generates a trace mission directly. Other people use the same scaled 0..29 chance
+at `0x08122661` for deletion and `0x081227c5` for theft.
 These callers do not apply ComputerHacked's traceAction gate or pending-board
 duplicate scan. Generate_TraceHacker(Mission*,Person*) resolves the completed
 mission's first link and delegates to the computer/person overload. Steal's
@@ -759,7 +760,8 @@ International Academic Database, Global Criminal Database. Other computers emit
 news only for TYPE 8. Thus a matching named database takes precedence over bank
 type. Each category has fixed variants for signed counts 0/1, 2 and 3. Counts
 outside 0..3, including a negative wrapped counter, take the repeated-hack branch
-and consume three RandomNumber(3) draws. Social uses draw one for headline/third
+and consume three scaled RandomNumber(3) draws at `0x08142840`, `0x08142870` and
+`0x081428a0`. Social uses draw one for headline/third
 paragraph, draw two for the second paragraph, and draw three for first/fourth.
 Academic and criminal use draw one for headline/fourth, draw two for second,
 and draw three for first/third. Bank uses draw one for headline/second, draw two

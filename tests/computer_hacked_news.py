@@ -30,11 +30,11 @@ GROUPS = {
 }
 
 
-def draw(seed, high):
+def scaled(seed, bound):
     seed ^= seed >> 13
     seed ^= (seed << 21) & 0xffffffff
     seed ^= seed >> 11
-    return seed, ((seed * 0xDEADBF03) & 0xffffffff) % (high + 1)
+    return seed, ((seed * 0xDEADBF03) & 0x7fffffff) * bound // (1 << 31)
 
 
 def run(binary, data, base, root, logging=False):
@@ -60,12 +60,12 @@ def expected(case, value, coverage):
     choices = []
     if count == 4:
         for i in range(3):
-            seed, choice = draw(seed, 2)
+            seed, choice = scaled(seed, 3)
             coverage.add((i, choice))
             choices.append(choice)
     outcome = 1
     if case.get("action", 0) >= 8:
-        seed, chance = draw(seed, 99)
+        seed, chance = scaled(seed, 100)
         assert chance > 29, "Fixture must stop before mission factory"
         outcome = 2
     assert value["seed"] == seed and value["outcome"] == outcome, (case, value)
@@ -109,7 +109,7 @@ if __name__ == "__main__":
         root = Path(directory)
         cases = [{"name": name, "type": 8 if name == "A Bank" else 0, "recent": recent, "seed": seed}
                  for name in GROUPS for recent in [-1, 0, 1, 2, 3, -2, 2147483647]
-                 for seed in ([12345] if recent in [-1, 0, 1, 2] else range(1, 7))]
+                 for seed in ([12345] if recent in [-1, 0, 1, 2] else [1, 2, 3, 4, 5, 6, 9])]
         cases += [{"name": "Ordinary", "type": 2, "recent": 3, "seed": 12345},
                   {"name": "Global Criminal Database", "type": 8, "recent": 0, "seed": 12345},
                   {"name": "A Bank", "type": 8, "recent": 3, "seed": 3, "action": 9, "hacker": "NPC Owner"}]

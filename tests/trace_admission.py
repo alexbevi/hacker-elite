@@ -54,7 +54,7 @@ def expected(case, before, coverage):
     if hacker not in ["PLAYER", "NPC Owner", "Agent"]:
         return {"error": True}
     if hacker != "PLAYER":
-        chance = draw(0, 99)
+        chance = scaled_draw(100)
         coverage.add(f"chance-{chance}")
         if chance > 29:
             result.update(outcome=2, seed=random.state)
@@ -151,7 +151,7 @@ if __name__ == "__main__":
                  for kind in [0, 2, 8, 16] for action in [7, 8, 9, 16] for hacker in ["PLAYER", "NPC Owner"]]
         for seed in [26, 322]:
             cases.append({"seed": seed, "type": 2, "action": 9})
-        for seed in [31, 110]:
+        for seed in [9, 86]:
             for duplicate in [False, True]:
                 cases.append({"seed": seed, "type": 2, "action": 9, "hacker": "NPC Owner", "duplicate": duplicate})
         cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempazxe"})
@@ -163,10 +163,10 @@ if __name__ == "__main__":
             for action in [0, 8]:
                 cases.append({"seed": 3, "type": 2, "action": action, "hacker": hacker, "long_actor": hacker.startswith("x")})
         cases += [{"seed": seed, "type": kind, "action": 0, "hacker": hacker, "completed": True, "duplicate": duplicate}
-                  for seed in [1, 31, 110, 12345] for kind in [0, 2]
+                  for seed in [1, 9, 86, 12345] for kind in [0, 2]
                   for hacker in ["PLAYER", "NPC Owner"] for duplicate in [False, True]]
         cases += [{"seed": seed, "type": 2, "action": 0, "hacker": "NPC Owner", "completed": True, "missing_link": True}
-                  for seed in [31,110]]
+                  for seed in [9,86]]
         coverage = set()
         write_json(root / "cases.json", cases)
         values, quiet = run(binary, data, base, root)

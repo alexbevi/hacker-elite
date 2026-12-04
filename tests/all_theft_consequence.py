@@ -53,7 +53,7 @@ def draw(seed):
     seed^=seed>>13
     seed^=(seed<<21)&0xffffffff
     seed^=seed>>11
-    return seed,((seed*0xDEADBF03)&0xffffffff)%100
+    return seed,((seed*0xDEADBF03)&0x7fffffff)*100//(1 << 31)
 
 
 def fixtures(root,base):

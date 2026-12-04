@@ -995,8 +995,8 @@ bounded text. Final world validation checks authorized IDs, formatting and text 
 The news entry is prepended without sorting or changing existing entries.
 
 Lua selects exact native social/academic/criminal names before the TYPE-8 bank
-fallback. Counts 0/1, 2 and 3 select fixed variants; other signed values consume
-three RandomNumber(3) draws in order before the eligibility/chance checks. Catalog
+fallback. Counts 0/1, 2 and 3 select fixed variants. Other signed values consume three
+scaled RandomNumber(3) draws before the eligibility and admission checks. Catalog
 IDs missions.hacked.* retain native paragraph spacing and wording. The default
 emits no news for other computers. Replacement rules can omit news, choose other
 authorized text or change the draws. Unknown/full history and malformed output
@@ -1054,7 +1054,8 @@ selected mail predicate completes a type-2 ALL job. Its captured mission is an
 read-only input to the C++ mechanism. completed_target() lazily resolves the
 first attached location to its owning computer's one-based index. This can
 differ from the completion target used by the news predicate. The default
-always proceeds for PLAYER; NPC completion consumes R(100) and proceeds for 0..29.
+always proceeds for PLAYER. NPC completion consumes scaled R(100) and proceeds
+for 0..29.
 The adapter resolves an explicit population PersonId for NPC callers.
 
 The default calls the existing trace factory without ComputerHacked's numeric
@@ -1127,8 +1128,8 @@ second/third paragraphs, including both separators. Numeric text uses a raw stri
 argument to preserve native digits without locale grouping.
 
 After news declaration, Player always enters the existing trace factory; NPC
-completion consumes R(100) and proceeds for 0..29. A declined chance still returns
-the news candidate. The investigation resolves the first attached link only if
+completion consumes scaled R(100) and proceeds for 0..29. A chance refusal
+still returns the news candidate. The investigation resolves the first attached link only if
 it proceeds; this can differ from the source used by news. No breach-action,
 deduplication or counter mutation is added. The prepared news is prepended with
 old order intact only after the command succeeds. It publishes with any offer,

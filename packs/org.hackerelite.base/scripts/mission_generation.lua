@@ -746,7 +746,7 @@ local function hacked_news(target)
     local count = recent >= 0 and recent <= 1 and 1 or recent == 2 and 2 or recent == 3 and 3 or "again"
     local choices = {}
     if count == "again" then
-        for i = 1, 3 do choices[i] = tostring(host.random(0, 2)) end
+        for i = 1, 3 do choices[i] = tostring(scaled_draw(3)) end
     end
     local variant = count == "again" and count or ({"first", "second", "third"})[count]
     local prefix = "org.hackerelite.base:missions.hacked." .. group .. "." .. variant
@@ -771,7 +771,7 @@ local function computer_hacked(date, target, hacker)
     hacked_news(target)
     if host.computer_integer(target, "trace-action") < 8 then return "trace-action" end
     if not host.hack_actor_known() then error("Investigation actor is unavailable") end
-    if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
+    if hacker ~= "PLAYER" and scaled_draw(100) > 29 then return "chance" end
     local address = host.computer_text(target, "address")
     for i = 1, host.offer_count() do
         if host.offer_type(i) == 6 and host.offer_hacker(i) == hacker and host.offer_first_link(i) == address then
@@ -949,7 +949,7 @@ return {
     end,
     file_completed=function(date, hacker)
         if host.completed_kind() == 1 then stolen_news() end
-        if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
+        if hacker ~= "PLAYER" and scaled_draw(100) > 29 then return "chance" end
         trace_hacker(date, host.completed_target(), hacker)
         return "created"
     end,
