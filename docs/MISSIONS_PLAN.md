@@ -251,6 +251,8 @@ and [financial missions](evidence/financial-missions.md).
   use scaled slot selection and mutation draws through opening and resets.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
+  [Bank and account selection](evidence/financial-missions.md#financial-account-selection)
+  scales the draws for financial histories, generated offers, fines and Jury.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

@@ -193,8 +193,8 @@ native failure path.
 
 GetRandomAccount converts the selected bank's account tree to an array and draws
 over it when nonempty. An empty bank returns null, which the fine generator
-asserts. The [financial recovery](financial-missions.md) owns the existing tree
-and account insertion/order mappings; storage order alone is not their proof.
+asserts. The default uses the [scaled selector](financial-missions.md#financial-account-selection)
+for both bank and account positions in the captured pools.
 
 ## Confirmation and original receipts
 

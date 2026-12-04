@@ -102,6 +102,30 @@ prefixes and that all seven retain the suffix after the prefix refill.
 
 #### Financial account selection
 
+The GOG Linux x86 program `uplink.bin.x86` (SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`)
+uses NumberGenerator::RandomNumber(bound) `0x08143e80` for each bank,
+fallback company and account slot. The default Lua rules map one 31-bit
+draw to the slot with `(raw * bound) >> 31`. Selecting from a singleton
+still consumes a draw. Selecting an account from an empty bank consumes
+none. An ineligible company drawn during fallback consumes a draw before
+the next attempt.
+
+GenerateRecord_Financial `0x08152980` selects a bank at account birth
+and selects a bank and account for each history transfer attempt.
+Generate_FindData_FinancialRecord `0x0813a8b0` selects the source account
+before the subtype and selects a destination bank and account for a
+transfer trace. Generate_ChangeAccount `0x081335f0` selects both accounts
+before the null and Player owner checks. Generate_PayFine `0x08135b10`
+selects a bank and then an account. The standalone fine provider requires
+a captured eligible bank with accounts. Save It for the Jury calls the
+same bank selector after resolving the person's home.
+[Jury assignment](ordinary-missions.md#arc-jury-assignment)
+
+In `org.hackerelite.base`, the callers are `records.financial`,
+`missions.generate`, `missions.fine` and `world.plot-scene`. They apply
+the scaled slot before calling the existing account or computer hosts.
+
 Random account selection has a different order from login records.
 BankComputer::GetRandomAccount `0x08109090` converts its account tree to an array,
 returns null without a draw when empty, otherwise draws R(size), including a

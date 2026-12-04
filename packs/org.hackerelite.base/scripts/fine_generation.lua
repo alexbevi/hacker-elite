@@ -1,4 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 return {generate=function(amount, due, payer)
     local count, root = host.computer_count()
     if count == 0 then error("No captured computers") end
@@ -30,10 +34,10 @@ return {generate=function(amount, due, payer)
     end
     visit(root)
     if #eligible == 0 then error("No eligible fine bank") end
-    local bank = eligible[host.random(1, #eligible)]
+    local bank = eligible[scaled_draw(#eligible) + 1]
     local accounts = host.account_count(bank)
     if accounts == 0 then error("Fine bank has no accounts") end
-    local account = host.random(1, accounts)
+    local account = scaled_draw(accounts) + 1
     if payer == "PLAYER" then payer = host.player_name() end
     host.random(0, 95); host.random(0, 59)
     host.fine(bank, account, amount, due, payer, "internal@" .. host.company_name() .. ".net", 0, -1, 0,

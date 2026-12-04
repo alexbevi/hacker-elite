@@ -450,7 +450,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
-    if (existingName) fixture.randomSeed = 21223;
+    if (existingName) fixture.randomSeed = 22286;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;
@@ -2326,6 +2326,10 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     verifyInfiltrationIssue(game, content, storage, reader);
 }
 
+std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
+    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
+}
+
 void verifyJuryScene(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                      const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -2415,7 +2419,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     require(!people.empty() && !banks.empty(), "The jury fixture lacks an eligible population or bank index");
     SessionRandom random(world.randomSeed);
     const auto person = people[random.draw(0, static_cast<int>(people.size()) - 1)];
-    const auto &bank = banks[random.draw(0, static_cast<int>(banks.size()) - 1)];
+    const auto &bank = banks[scaledCampaignDraw(random, banks.size())];
     const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
     auto direct = world;
     const auto schedule = run(direct);
@@ -2430,7 +2434,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     ++paired.date;
     const auto repeatSequence = paired.worldSchedule->nextSequence;
     const auto repeatPerson = people[random.draw(0, static_cast<int>(people.size()) - 1)];
-    const auto &repeatBank = banks[random.draw(0, static_cast<int>(banks.size()) - 1)];
+    const auto &repeatBank = banks[scaledCampaignDraw(random, banks.size())];
     const auto repeatDeadline = paired.date + 4 * 86400 + 3600 * random.draw(0, 11);
     paired.worldSchedule = run(paired);
     const auto secondAssignment = checkAssignment(paired, repeatPerson, repeatBank, firstAssignment.id);
@@ -3718,10 +3722,6 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
                 world.worldSchedule == purchased.worldSchedule,
             "The second submission received a reply or changed the new phase's offer");
     reopen();
-}
-
-std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
-    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
 }
 
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,

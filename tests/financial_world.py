@@ -137,7 +137,7 @@ def reference(seed, initial, current, extra=False):
     people = []
     cohort = [(7, 'Saved owner é'), (9, 'Other owner')] + ([(10, 'New owner é')] if extra else [])
     for person, owner in cohort:
-        bank = banks[1 + draw(7)]
+        bank = banks[1 + random.scaled(7)]
         credit = int(normal(10, 10))
         factor = f32(normal(1000, 500))
         loan = 0 if credit >= 10 else max(0, quotient(int(e(normal(10 - credit, 5) * 1000)), 100) * 100)
@@ -158,9 +158,9 @@ def reference(seed, initial, current, extra=False):
         if balance > 0:
             cursor = date(2, 24) if initial else date(4, 1)
             while cursor < date(3, 24):
-                receiver = banks[1 + draw(7)]
+                receiver = banks[1 + random.scaled(7)]
                 if receiver[2]:
-                    target = receiver[2][draw(len(receiver[2]))]
+                    target = receiver[2][random.scaled(len(receiver[2]))]
                     if receiver[0] != bank[0] or target[0] != number:
                         mean = f32(e(balance * F(float.fromhex('0x1.333334p-2'))))
                         variation = f32(e(balance * F(float.fromhex('0x1.99999ap-3'))))

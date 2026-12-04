@@ -446,7 +446,9 @@ database roles cannot become banks. Bank vector order follows declarations;
 financial_number visits native decimal-key account preorder, independently of
 sorted login records. financial_previous rejects an unknown cursor. text keys
 are company/name, flag keys are running/targetable and value keys are balance/loan.
-These expose facts; Lua chooses eligible banks and draws.
+These expose facts for Lua to filter. The default provider uses
+[scaled draws](../evidence/financial-missions.md#financial-account-selection)
+for the eligible bank and account positions.
 
 The optional [company creation hosts](world.md#selected-company-generation)
 also work during `world.financial` initialization. They scope mainframe and LAN

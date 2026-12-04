@@ -290,7 +290,7 @@ local function financial(date, employer, target, initial, draw_bank)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local count = host.financial_count(target)
     if count == 0 then return end
-    local account = host.financial_number(target, host.random(1, count))
+    local account = host.financial_number(target, scaled_draw(count) + 1)
     local person = host.financial_owner(target, account)
     if person == host.player_name() then return end
     local subtype = host.random(0, 2)
@@ -300,7 +300,7 @@ local function financial(date, employer, target, initial, draw_bank)
         if not destination or not host.financial_bank(destination) then return end
         local destination_count = host.financial_count(destination)
         if destination_count == 0 then return end
-        local destination_account = host.financial_number(destination, host.random(1, destination_count))
+        local destination_account = host.financial_number(destination, scaled_draw(destination_count) + 1)
         if destination == target and destination_account == account then return end
         if host.financial_player_account(destination, destination_account) or
             host.financial_player_account(target, account) then return end
@@ -349,8 +349,8 @@ local function account_change(date, employer, source, destination, initial)
     local acceptance = math.min(10, difficulty + host.random(0, 2))
     local source_count, destination_count = host.financial_count(source), host.financial_count(destination)
     -- Both selectors run before the native null checks. Empty banks draw no index.
-    local from = source_count > 0 and host.financial_number(source, host.random(1, source_count))
-    local to = destination_count > 0 and host.financial_number(destination, host.random(1, destination_count))
+    local from = source_count > 0 and host.financial_number(source, scaled_draw(source_count) + 1)
+    local to = destination_count > 0 and host.financial_number(destination, scaled_draw(destination_count) + 1)
     if not from or not to then return end
     local owner = host.financial_owner(source, from)
     if owner == host.player_name() or host.financial_owner(destination, to) == host.player_name() then return end

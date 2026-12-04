@@ -385,7 +385,7 @@ local function jury_bank()
             banks[#banks + 1] = target
         end
     end
-    if #banks > 0 then return host.scene_computer_text(banks[host.random(1, #banks)], "address") end
+    if #banks > 0 then return host.scene_computer_text(banks[scaled_draw(#banks) + 1], "address") end
 
     local companies, eligible = {}, false
     for position = 1, host.company_count() do
@@ -396,7 +396,7 @@ local function jury_bank()
     end
     if not eligible then return "" end
     local company
-    repeat company = companies[host.random(1, #companies)] until company
+    repeat company = companies[scaled_draw(#companies) + 1] until company
     return host.create_scene_public_bank(company)
 end
 

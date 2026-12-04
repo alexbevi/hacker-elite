@@ -7042,7 +7042,9 @@ name from `NameGenerator::GeneratePersonalComputerName` `0x0813f660`.
 
 Only after resolving that home does the factory call `GetRandomComputer(8)`
 `0x0815a0d0`. It looks up each name-index entry and retains the type-mask
-match when running, targetable and outside Government. An empty pool calls
+match when running, targetable and outside Government. The bank and
+fallback company slot use the [scaled selector](financial-missions.md#financial-account-selection).
+An empty pool calls
 `GetRandomCompany` `0x08154c80` and `GenerateComputer` `0x0815a050`,
 which dispatches mask 8 to the public bank constructor. The company draw
 uses the full name index and rejects Player, Government, Uplink, Sample

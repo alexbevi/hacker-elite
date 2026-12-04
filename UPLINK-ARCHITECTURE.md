@@ -92,6 +92,8 @@ scale the dotted address fields and voice-phone digits in native draw order.
 scale password slot selection, mutation count, byte offsets and letters.
 [Bank account-number draws](docs/evidence/financial-missions.md#scaled-account-number-draws)
 scale the initial cursor and signed increments during allocation.
+[Bank and account selection](docs/evidence/financial-missions.md#financial-account-selection)
+scales slot draws through the default financial record, mission, fine and Jury providers.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

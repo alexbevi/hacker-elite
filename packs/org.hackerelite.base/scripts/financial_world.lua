@@ -193,7 +193,7 @@ local function generate(registered_name, id, initial)
     end
     local owners
     local function random_bank()
-        if #banks > 0 then return banks[host.random(1, #banks)] end
+        if #banks > 0 then return banks[scaled_draw(#banks) + 1] end
         if not host.public_bank then error("No supported financial bank") end
         if not owners then
             local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
@@ -209,7 +209,7 @@ local function generate(registered_name, id, initial)
             if not eligible then error("No eligible company for a financial bank") end
         end
         local owner
-        repeat owner = owners[host.random(1, #owners)] until owner
+        repeat owner = owners[scaled_draw(#owners) + 1] until owner
         local address = host.public_bank(owner)
         refresh_banks()
         return address
@@ -237,7 +237,7 @@ local function generate(registered_name, id, initial)
             local receiver = random_bank()
             local count = host.financial_accounts(receiver)
             if count > 0 then
-                local target = host.financial_number(receiver, host.random(0, count - 1))
+                local target = host.financial_number(receiver, scaled_draw(count))
                 if host.financial_owner(receiver, target) ~= registered_name and
                     (receiver ~= bank or target ~= account) then
                     local amount = quotient(truncate(normal(mean, variation)), 50) * 50

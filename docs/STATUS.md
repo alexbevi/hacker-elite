@@ -223,7 +223,9 @@ and [test-selection policy](TESTING.md).
   prepares social, criminal, academic and financial records during each
   person's creation. [Financial records](content/financial-world.md#selected-per-person-financial-records)
   select account and history banks in computer-name tree preorder during full
-  opening and later person or agent creation. An empty eligible bank pool can
+  opening and later person or agent creation. [Scaled bank and account selection](evidence/financial-missions.md#financial-account-selection)
+  also covers generated financial offers, account changes, fines and Jury.
+  An empty eligible bank pool can
   create a bank and its first account on the same candidate. New Agents save
   the codes for their own bank accounts.
   [Housekeeping](content/missions.md#type-8-housekeeping) retains multiple

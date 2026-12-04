@@ -73,7 +73,7 @@ def reference(seed, agent, indexed=False, fallback=False):
     banks = ['10.20.30.41', 'bank-Middle', 'bank-Alpha', 'bank-Zulu'] if indexed else ['10.20.30.41']
     if fallback:
         # The person company occupies the other position in the company-name tree.
-        while draw(2) != 0:
+        while random.scaled(2) != 0:
             pass
         position()
         bank = '.'.join(reversed([str(random.scaled(1000)) for _ in range(4)]))
@@ -84,7 +84,7 @@ def reference(seed, agent, indexed=False, fallback=False):
             random.scaled(8)
             random.scaled(26)
     else:
-        bank = banks[draw(len(banks))]
+        bank = banks[random.scaled(len(banks))]
         previous = 6 if bank == '10.20.30.41' else 21
     credit, factor = int(normal(10, 10)), f32(normal(1000, 500))
     loan = 0

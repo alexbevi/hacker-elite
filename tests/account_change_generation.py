@@ -72,7 +72,7 @@ def expected(case, date, coverage):
         if payment != int(F(int(raw_payment), 100)) * 100: coverage.add('payment-store')
         acceptance = min(10, difficulty + draw(0, 2))
         source_account, destination_account = [
-            bank[2][draw(1, len(bank[2])) - 1] if bank[2] else None for bank in (source, destination)]
+            bank[2][random.scaled(len(bank[2]))] if bank[2] else None for bank in (source, destination)]
         if source_account is None or destination_account is None:
             coverage.add('both-empty' if source_account is destination_account else
                          'empty-source' if source_account is None else 'empty-destination')

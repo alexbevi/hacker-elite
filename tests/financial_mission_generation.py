@@ -93,7 +93,7 @@ def expected(case, date, initial_financial, coverage=None):
             if not accounts:
                 coverage.add("empty-source")
                 continue
-            account, owner = accounts[draw(1, len(accounts)) - 1]
+            account, owner = accounts[scaled(len(accounts))]
             if owner == "Agent":
                 coverage.add("source-player-name")
                 continue
@@ -104,7 +104,7 @@ def expected(case, date, initial_financial, coverage=None):
                 if not destination_accounts:
                     coverage.add("empty-receiver")
                     continue
-                destination_account, receiver = destination_accounts[draw(1, len(destination_accounts)) - 1]
+                destination_account, receiver = destination_accounts[scaled(len(destination_accounts))]
                 if (destination, destination_account) == (address, account):
                     coverage.add("same-reference")
                     continue
@@ -267,7 +267,7 @@ if __name__ == "__main__":
         cases.extend({"seed": 72, "rank": 3, "live": live, "empty_extra_bank": True}
                      for live in [False, True])
         cases.extend({"seed": seed, "rank": 3, "live": live, "solvent": True, "extra_bank": True,
-                      "alias_player": alias} for seed in [1, 3, 6, 12345, 24680, 0xffffffff]
+                      "alias_player": alias} for seed in [1, 3, 6, 13, 12345, 24680, 0xffffffff]
                      for live in [False, True] for alias in [False, True])
         cases.extend({"seed": 34, "rank": 3, "live": live, "two_banks": True, "solvent": True}
                      for live in [False, True])

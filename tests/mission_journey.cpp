@@ -1329,8 +1329,12 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         require(academicContinuation(continuation, content) ==
                     expected.at(reselected ? "reselected_continuation_hashes" : "continuation_hashes"),
                 "Financial restart changed complete world/RNG/queue at controlled generation boundaries");
+        require(state.account.balance == expected.at("saved_balance"),
+                "Financial restart changed the saved player balance");
+        auto restoredViews = expected;
+        restoredViews["balance"] = expected.at("saved_balance");
         t.clearOldMail(expected.at("reply_id").get<std::uint32_t>());
-        t.views(expected, "financial-restart-");
+        t.views(restoredViews, "financial-restart-");
         for (const auto &job : expected.at("jobs")) {
             if (traceOnly) continue;
             SessionMission mission;
@@ -1487,6 +1491,7 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
     }
     expected["assigned_id"] = live.mission.id; expected["assigned_account"] = live.mission.financialQuery->account;
     expected["assigned_payment"] = live.mission.payment;
+    expected["saved_balance"] = state.account.balance;
     t.desktop.storeState(); session.save(*t.shared.sessions, content);
     expected["jobs"] = jobs; expected["record_sha256"] = recordHash(state, content);
     require(nextContent, "Financial journey lacks its reselected providers");

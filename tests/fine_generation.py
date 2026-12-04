@@ -22,6 +22,10 @@ def expected(case, before, variant="default"):
         seed ^= (seed << 21) & 0xffffffff
         seed ^= seed >> 11
         return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high-low+1)
+
+    def scaled(bound):
+        return draw(0, 0x7fffffff) * bound // (1 << 31)
+
     computers = before["company_world"]["computers"]
     # Independent recursive insertion tree, keyed by raw UTF-8 bytes.
     def tree(indices):
@@ -39,11 +43,11 @@ def expected(case, before, variant="default"):
         return None
     if not eligible:
         return None
-    target = computers[eligible[-1] if variant=="selection" else eligible[draw(0,len(eligible)-1)]]
+    target = computers[eligible[-1] if variant=="selection" else eligible[scaled(len(eligible))]]
     bank = next((bank for bank in before["financial"]["banks"] if bank["host"] == target["address"]),None)
     if bank is None or not bank["accounts"] or case.get("long_payer"):
         return None
-    account = bank["accounts"][-1 if variant=="selection" else draw(0,len(bank["accounts"])-1)]["number"]
+    account = bank["accounts"][-1 if variant=="selection" else scaled(len(bank["accounts"]))]["number"]
     draw(0,95); draw(0,59)
     payer = before["population"]["people"][0]["name"] if case.get("npc") else "Agent"
     amount = case.get("amount",500) + (17 if variant=="custom" else 0)
@@ -140,7 +144,9 @@ if __name__=="__main__":
         verify(chosen,invoke(binary,data,base,root,chosen,custom),variant="custom")
         terms=pack("fine-terms",source.replace('.. ".net", 0, -1, 0,','.. ".net", 11, 2, 13,'))
         verify(chosen,invoke(binary,data,base,root,chosen,terms),variant="terms")
-        selection=pack("fine-selection",source.replace('eligible[host.random(1, #eligible)]','eligible[#eligible]').replace('local account = host.random(1, accounts)','local account = accounts'))
+        account_draw = 'local account = scaled_draw(accounts) + 1'
+        selection = pack("fine-selection", source.replace('eligible[scaled_draw(#eligible) + 1]', 'eligible[#eligible]')
+                         .replace(account_draw, 'local account = accounts'))
         verify(chosen,invoke(binary,data,base,root,chosen,selection),variant="selection")
         text_pack=pack("fine-text",source.replace('org.hackerelite.base:missions.fine.description','org.example.fine-text:description'))
         declaration=json.loads((text_pack/"manifest.json").read_text());declaration["requires"].append("messageformat-v1")
@@ -161,7 +167,7 @@ if __name__=="__main__":
             'return {generate=function() end}',
             source.replace('amount, due, payer, "internal@"','2147483648, due, payer, "internal@"'),
             source.replace('amount, due, payer, "internal@"','amount, 4294967296, payer, "internal@"'),
-            source.replace('local account = host.random(1, accounts)','local account = accounts+1'),
+            source.replace(account_draw,'local account = accounts+1'),
             source.replace('host.random(0, 95); host.random(0, 59)','error("private-fine-error")'),
             'host.computer_count(); '+source,
             source.replace(emission,emission+'\n'+emission),
