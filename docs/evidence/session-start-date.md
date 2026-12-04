@@ -436,8 +436,54 @@ checks the locations and LAN contents, ordered nodes and wires, modem
 link, radio clue, bridge and authentication controls, and initial stock
 history in the standalone opening. Stock backfill finishes at draw
 1,517 in the native replay. `GenerateOCP` at `0x0815b950` then
-places `265.125.767.1` at (530, 221) on draw 1,519. The replay stops
-at that location's insertion.
+places `265.125.767.1` at (530, 221) on draw 1,519.
+
+###### Linux opening through the Player connection
+
+The mixed-terrain replay continues from OCP through the rest of
+`GenerateSpecifics`. It executes the stock updates for OCP
+(`0x0815b950`), Steve Jackson Games (`0x0815b650`) and Introversion
+(`0x0815ae30`), followed by the Uplink company at `0x081622c0`.
+The mailbox calls give those three companies their own notice sites
+and give Uplink its Internal Services address. Introversion is unlisted
+and draws its password after stock initialization.
+
+| Fixed site | Native address and position | Draws through setup |
+| --- | --- | ---: |
+| OCP | `265.125.767.1` at (530, 221) | 1,542 |
+| Steve Jackson Games | `849.23.459.24` at (499, 247) | 1,567 |
+| Introversion | `128.128.128.128` at (31, 115) | 1,595 |
+| Uplink Public Access | `234.773.0.666` at (117, 273) | 1,597 |
+| Uplink Internal Services | `128.185.0.8` at (140, 223) | 1,610 |
+| Uplink Test Machine | `128.185.0.4` at (584, 209) | 1,612 |
+| Uplink Credits | `128.185.0.2` at (222, 81) | 1,614 |
+| Player bank | `265.858.261.200` at (536, 40) | 1,626 |
+
+`BankComputer::BankComputer` at `0x081096f0` draws the initial
+account cursor of 567,532 on draw 1,621. The bank administration
+password follows. The fixture checks the empty pending bank and
+the separate password and cypher challenges. The normal standalone
+session supplies the bank and Internal Services cypher facts before
+publishing the ready session.
+
+The replay supplies scratch actor and route storage and substitutes
+catalog publication, gateway provisioning and screen construction.
+`GeneratePlayer` at `0x08155e70` resets the route to localhost, adds
+Uplink Public Access and calls `Connection::Connect` at `0x08120520`.
+The native call records type 4 at localhost with source `LOCAL` and
+the destination in its first data field. Uplink gets type 2 with source
+`127.0.0.1`. Both records belong to `PLAYER`. The cursor stays at
+1,626 through the connection and into `GenerateRandomWorld`.
+
+On the startup fixture's prefix and suffix lists, the first ordinary
+company consumes 40 draws for its two names and three normal values.
+The retained name is Prefix60 Research with type 2, size 19, growth 9
+and alignment 10. Its Public Access address, `252.361.705.602` at
+(4, 169), is inserted at draw 1,672, where the native replay stops.
+The [late fixed-site fixture](../../tests/fixtures/opening_late_fixed_sites.txt)
+checks the placements, initial stock and account records, bank seed and
+first ordinary company. The macOS opening check compares both connection
+records in the ready world and verifies the public-server logs on reopen.
 
 #### Generated world addresses
 

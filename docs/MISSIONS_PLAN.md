@@ -313,8 +313,10 @@ and [financial missions](evidence/financial-missions.md).
   The [fixed record host replay](evidence/session-start-date.md#linux-opening-through-the-fixed-record-hosts)
   matches the three databases, InterNIC and the stock market. The
   [Protovision replay](evidence/session-start-date.md#linux-opening-through-protovision)
-  continues through its service locations, composite LAN and stock history,
-  and checks the next OCP location on the same draw stream.
+  continues through its service locations, composite LAN and stock history.
+  The [fixed-world and Player replay](evidence/session-start-date.md#linux-opening-through-the-player-connection)
+  checks the remaining fixed sites, Uplink's pending bank cursor, the first
+  connection logs and the first ordinary company's placement.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

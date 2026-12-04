@@ -14,6 +14,7 @@
 #include <array>
 #include <charconv>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 
 namespace {
@@ -300,42 +301,50 @@ void verifyOpeningNativeLan(const SessionComputer &computer, std::istream &expec
     }
 }
 
+void verifyOpeningSiteSecurity(const SessionComputer &computer, const SessionComputer &ready,
+                               std::istream &expected) {
+    std::string password;
+    std::int32_t login = 0, cypher = -1, challengeDifficulty = -1;
+    require(bool(expected >> login >> cypher >> password >> challengeDifficulty), "Missing native login settings");
+    std::optional<SessionPasswordChallenge> challenge;
+    if (password != "-") challenge = SessionPasswordChallenge{password, challengeDifficulty};
+    require(computer.loginDifficulty == login && ready.cypherDifficulty.value_or(-1) == cypher &&
+                computer.passwordChallenge == challenge, "Opening generated different login settings");
+
+    std::size_t systemCount = 0;
+    require(bool(expected >> systemCount) && computer.security.systems.size() == systemCount,
+            "Opening generated a different security system count");
+    for (const auto &system : computer.security.systems) {
+        SecuritySystemState native{};
+        require(bool(expected >> native.type >> native.level) && native == system,
+                "Opening generated a different security system");
+    }
+    const auto accounts = computer.accounts();
+    std::size_t accountCount = 0;
+    require(bool(expected >> accountCount) && accounts.size() == accountCount,
+            "Opening generated a different account count");
+    for (const auto &account : accounts) {
+        SessionComputerAccount native;
+        require(bool(expected >> native.name >> native.password >> native.security) && native == account,
+                "Opening generated a different account");
+    }
+}
+
 void verifyOpeningRecordHosts(const SessionState &state, std::istream &expected) {
     std::size_t count = 0;
     require(bool(expected >> count), "Missing native record host count");
     for (std::size_t i = 0; i < count; ++i) {
-        std::string address, password;
+        std::string address;
         WorldPoint point{};
-        std::int32_t login = 0, cypher = -1, challengeDifficulty = -1;
-        require(bool(expected >> address >> point.x >> point.y >> login >> cypher >> password >> challengeDifficulty),
-                "Missing native record host");
+        require(bool(expected >> address >> point.x >> point.y), "Missing native record host");
         const auto *computer = state.findComputer(address);
         const auto *host = state.findHost(address);
         require(computer && computer->company == "Government" && computer->security.type == 0 &&
                     host && host->location == point && host->targetable == false,
                 "Opening did not place the recovered Government site");
-        std::optional<SessionPasswordChallenge> challenge;
-        if (password != "-") challenge = SessionPasswordChallenge{password, challengeDifficulty};
-        require(computer->loginDifficulty == login && computer->cypherDifficulty.value_or(-1) == cypher &&
-                    computer->passwordChallenge == challenge, "Opening generated different Government login settings");
-
-        std::size_t systemCount = 0;
-        require(bool(expected >> systemCount) && computer->security.systems.size() == systemCount,
-                "Opening generated a different Government security system count");
-        for (const auto &system : computer->security.systems) {
-            SecuritySystemState native{};
-            require(bool(expected >> native.type >> native.level) && native == system,
-                    "Opening generated a different Government security system");
-        }
-        const auto accounts = computer->accounts();
-        std::size_t accountCount = 0;
-        require(bool(expected >> accountCount) && accounts.size() == accountCount,
-                "Opening generated a different Government account count");
-        for (const auto &account : accounts) {
-            SessionComputerAccount native;
-            require(bool(expected >> native.name >> native.password >> native.security) && native == account,
-                    "Opening generated a different Government account");
-            if (state.socialSecurity && state.socialSecurity->host == address) {
+        verifyOpeningSiteSecurity(*computer, *computer, expected);
+        if (state.socialSecurity && state.socialSecurity->host == address) {
+            for (const auto &account : computer->accounts()) {
                 const auto *record = computer->records.first("Name", account.name);
                 const auto *number = record ? record->field("Social Security") : nullptr;
                 require(number && *number == "-1", "Opening lost the Social Security sentinel for a login record");
@@ -483,6 +492,68 @@ void verifyOpeningProtovision(const SessionState &state, const fs::path &fixture
     require(bool(expected >> std::ws) && expected.eof(), "Unread native Protovision fixture records");
 }
 
+void verifyOpeningLateFixedSites(const SessionState &before, const SessionState &ready, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    std::size_t count = 0;
+    require(bool(expected >> count), "Missing native fixed site count");
+    for (std::size_t i = 0; i < count; ++i) {
+        std::string roleName, company, address;
+        WorldPoint point{};
+        int type = 0;
+        bool listed = false;
+        require(bool(expected >> roleName >> std::quoted(company) >> type >> address >> point.x >> point.y >> listed),
+                "Missing native fixed site");
+        const auto role = initializedComputerRole(roleName);
+        const auto *computer = before.findComputer(address);
+        const auto *host = before.findHost(address);
+        const auto *initialized = ready.findComputer(address);
+        require(role && before.initializedWorld && before.initializedWorld->role(address) == role &&
+                    computer && computer->company == company && computer->security.type == type && initialized &&
+                    host && host->location == point && host->listed == listed && host->targetable == false,
+                "Opening generated a different late fixed site");
+        verifyOpeningSiteSecurity(*computer, *initialized, expected);
+    }
+
+    const auto &companies = before.companyWorld->companies;
+    for (int i = 0; i < 3; ++i) {
+        std::string name, address;
+        int size = 0, growth = 0, alignment = 0;
+        require(bool(expected >> std::quoted(name) >> address >> size >> growth >> alignment),
+                "Missing native fixed company");
+        const auto company = std::ranges::find(companies, name, &SessionCompany::name);
+        const auto mailbox = ready.actorFacts(MailboxActor{name});
+        require(company != companies.end() && company->type == 2 && company->size == size &&
+                    company->growth == growth && company->alignment == alignment &&
+                    mailbox && mailbox->localHost == address,
+                "Opening generated a different fixed company or mailbox home");
+        verifyOpeningStock(*company, expected);
+    }
+
+    std::string internalAddress, bankAddress;
+    std::int32_t cursor = 0;
+    require(bool(expected >> internalAddress >> bankAddress >> cursor), "Missing native Uplink bank seed");
+    const auto mailbox = ready.actorFacts(MailboxActor{"Uplink"});
+    const auto *bank = before.findFinancialBank(bankAddress);
+    require(mailbox && mailbox->localHost == internalAddress && before.account.bank == bankAddress &&
+                before.pendingPlayerBank && before.pendingPlayerBank->seed == cursor &&
+                bank && bank->previousNumber() == cursor && bank->entries().empty(),
+            "Opening generated a different Uplink mailbox or pending bank cursor");
+
+    std::string name, address;
+    WorldPoint point{};
+    int size = 0, type = 0, growth = 0, alignment = 0;
+    require(bool(expected >> std::quoted(name) >> size >> type >> growth >> alignment >> address >> point.x >> point.y),
+            "Missing native first ordinary company");
+    const auto first = std::ranges::find_if(companies, [](const auto &company) {
+        return company.type == 2 && company.name != "Protovision" && !company.publicHost.empty();
+    });
+    const auto *host = before.findHost(address);
+    require(first != companies.end() && first->name == name && first->size == size && first->type == type &&
+                first->growth == growth && first->alignment == alignment && first->publicHost == address &&
+                host && host->location == point, "Opening reached a different first ordinary company");
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native fixed site records");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
                                    const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
@@ -502,6 +573,7 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
     }, {}, &openingSource);
     const auto &state = *opening.state();
+    verifyOpeningLateFixedSites(prepared.state, state, root / "opening_late_fixed_sites.txt");
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");
     const auto *publicHost = state.findHost(government->publicHost);
@@ -523,7 +595,12 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                 }), "Opening did not finish warm-up with generated delivery servers");
     const auto &publicServer = state.initializedWorld->roles.at(InitializedComputerRole::UplinkPublic);
     const auto &logs = state.findComputer(publicServer)->logs->entries();
-    const AccessLog connect{GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds(), "127.0.0.1", "PLAYER", 2, 0};
+    const auto openingDate = GameDate::fromFields({2010, 2, 24, 0, 0, 0})->seconds();
+    const AccessLog localRoute{openingDate, "LOCAL", "PLAYER", 4, 0, {publicServer}};
+    const auto &gatewayLogs = state.findComputer("127.0.0.1")->logs->entries();
+    require(!gatewayLogs.empty() && gatewayLogs.front() == AccessLogPair{localRoute, localRoute},
+            "The first save lost the opening route entry at localhost");
+    const AccessLog connect{openingDate, "127.0.0.1", "PLAYER", 2, 0};
     const AccessLog disconnect{state.date, "127.0.0.1", "PLAYER", 3, 0};
     require(!logs.empty() && logs.front() == AccessLogPair{connect, connect},
             "The connected checkpoint did not record the opening connection");
