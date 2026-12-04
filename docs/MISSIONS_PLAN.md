@@ -43,8 +43,9 @@ and [financial missions](evidence/financial-missions.md).
   [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
   scales temporary login letters and the Directory company draw.
   The [earned GrandTour check](evidence/ordinary-missions.md#macos-grandtour-victory)
-  follows the paid Maiden Flight branch through the issued Revelation,
-  the twentieth Console infection and the saved ARC victory.
+  follows paid Maiden Flight through the Revelation 1.0 release and saved ARC victory.
+  The [paid ShinyHammer branch](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)
+  also reaches the saved victory using the issued Revelation 2.0.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)
@@ -1103,8 +1104,9 @@ after reload. The [security deadline comparison](evidence/ordinary-missions.md#s
 checks that the pending claim pays before the due sweep clears the flag,
 while a claim handled after the sweep retries.
 The [earned ShinyHammer continuation](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)
-uses Console after the paid Jury route and follows the saved award and
-first outbreak deadline into GrandTour.
+uses Console after paid Jury and follows the saved ShinyHammer award into
+GrandTour, then carries the upgraded payload through the twentieth infection
+and the saved ARC ending.
 [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
 The [unaligned retail sequence](evidence/ordinary-missions.md#macos-unaligned-act-4-handoff)

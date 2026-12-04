@@ -8488,8 +8488,26 @@ of the ARC branch of `Run_Act5Scene2` at `0x0814d700` with those
 versions passed Revelation 2.0 to `Data::SetDetails` and queued the
 first outbreak at plus two minutes and defeat at plus 15 minutes. The
 probe intercepted mail and assignment publication while executing
-native date arithmetic and scheduler insertion. The standalone fixture
-reopens with the issued executable, assignment and both deadlines.
+native date arithmetic and scheduler insertion.
+
+The fixture reopens with the issued executable and uploads it to clean
+targets through File Copier. It supplies the target credentials and uses
+Firewall Bypass before running the payload in Console. The Linux
+`RunRevelation` wrapper at `0x0814e470` disconnects the player from the
+primary address for either version. `InfectWithRevelation` at `0x08109d00`
+skips shutdown, file formatting and log clearing above version 1.0.
+The test checks disconnection, continued target operation and file
+preservation on the 2.0 branch, and shutdown and formatting on the
+separate 1.0 branch.
+
+The paid ARC branch saves the twentieth distinct infection and the
+ten-second victory deadline ahead of both original deadlines. After
+reopen, the exact-deadline tick leaves the event pending. The next
+tick settles GrandTour for 50,000 credits and freezes the session.
+Both branches save `ARCAJBIMOHBBKAECBAM`, which matches a read-only Ghidra
+replay of Linux `Game::GetWinningCode` at `0x0805a680` with the generated
+profile's mask `0x3882485c`. See [GrandTour victory](#grand-tour-victory)
+for the native settlement and code calculation.
 
 ##### ShinyHammer at the security sweep
 
