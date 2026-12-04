@@ -294,6 +294,57 @@ void verifyOpeningGovernmentLan(const SessionComputer &computer, std::istream &e
     }
 }
 
+void verifyOpeningRecordHosts(const SessionState &state, std::istream &expected) {
+    std::size_t count = 0;
+    require(bool(expected >> count), "Missing native record host count");
+    for (std::size_t i = 0; i < count; ++i) {
+        std::string address, password;
+        WorldPoint point{};
+        std::int32_t login = 0, cypher = -1, challengeDifficulty = -1;
+        require(bool(expected >> address >> point.x >> point.y >> login >> cypher >> password >> challengeDifficulty),
+                "Missing native record host");
+        const auto *computer = state.findComputer(address);
+        const auto *host = state.findHost(address);
+        require(computer && computer->company == "Government" && computer->security.type == 0 &&
+                    host && host->location == point && host->targetable == false,
+                "Opening did not place the recovered Government site");
+        std::optional<SessionPasswordChallenge> challenge;
+        if (password != "-") challenge = SessionPasswordChallenge{password, challengeDifficulty};
+        require(computer->loginDifficulty == login && computer->cypherDifficulty.value_or(-1) == cypher &&
+                    computer->passwordChallenge == challenge, "Opening generated different Government login settings");
+
+        std::size_t systemCount = 0;
+        require(bool(expected >> systemCount) && computer->security.systems.size() == systemCount,
+                "Opening generated a different Government security system count");
+        for (const auto &system : computer->security.systems) {
+            SecuritySystemState native{};
+            require(bool(expected >> native.type >> native.level) && native == system,
+                    "Opening generated a different Government security system");
+        }
+        const auto accounts = computer->accounts();
+        std::size_t accountCount = 0;
+        require(bool(expected >> accountCount) && accounts.size() == accountCount,
+                "Opening generated a different Government account count");
+        for (const auto &account : accounts) {
+            SessionComputerAccount native;
+            require(bool(expected >> native.name >> native.password >> native.security) && native == account,
+                    "Opening generated a different Government account");
+            if (state.socialSecurity && state.socialSecurity->host == address) {
+                const auto *record = computer->records.first("Name", account.name);
+                const auto *number = record ? record->field("Social Security") : nullptr;
+                require(number && *number == "-1", "Opening lost the Social Security sentinel for a login record");
+            }
+        }
+    }
+
+    std::string address;
+    WorldPoint point{};
+    require(bool(expected >> address >> point.x >> point.y), "Missing native Protovision placement");
+    const auto *host = state.findHost(address);
+    require(state.initializedWorld && state.initializedWorld->role(address) == InitializedComputerRole::Protovision &&
+                host && host->location == point, "Opening reached a different Protovision placement after the record sites");
+}
+
 void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &fixture) {
     std::ifstream expected(fixture);
     for (const int type : {2, 4, 0x40}) {
@@ -342,12 +393,7 @@ void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &f
         std::int32_t quote = 0;
         require(bool(expected >> quote) && price == quote, "Government opening drew a different stock quote");
     }
-    std::string criminalAddress;
-    WorldPoint criminalPoint{};
-    require(bool(expected >> criminalAddress >> criminalPoint.x >> criminalPoint.y),
-            "Missing Criminal Database placement in Government fixture");
-    const auto *criminal = state.findHost(criminalAddress);
-    require(criminal && criminal->location == criminalPoint, "Government opening changed the Criminal Database placement");
+    verifyOpeningRecordHosts(state, expected);
     require(bool(expected >> std::ws) && expected.eof(), "Unread native Government fixture records");
 }
 

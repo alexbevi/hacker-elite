@@ -379,6 +379,33 @@ Criminal Database location against the [captured vector](../../tests/fixtures/op
 The normal session path checks the winning mask and the first two
 Government locations after warm-up, then saves and reopens.
 
+###### Linux opening through the fixed record hosts
+
+The same native replay continues through the Criminal, Social Security
+and Academic database constructors at `0x0815e470`, `0x0815dbe0` and
+`0x0815cf60`, then through InterNIC at `0x0815cb20` and the stock market
+at `0x0815c020`. It records the account fields passed to
+`Record::AddField` and the InterNIC password supplied to
+`PasswordScreen::SetPassword`. UI calls, including the stock market
+screen's text formatting, use stand-ins. The native constructors
+still place the hosts and run both password generators on the same
+supplied draw stream. See [record database password draws](password-administration.md#record-database-password-draws).
+
+| Input | After Criminal | After Social Security | After Academic | After InterNIC | After stock market | Protovision location |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Seed 12345, all land | 726 | 731 | 736 | 739 | 742 | (173, 140) at draw 744 |
+| Seed 34872, all land | 783 | 788 | 793 | 796 | 799 | (219, 200) at draw 801 |
+| Seed 34872, water at (475, 126) | 624 | 629 | 634 | 637 | 640 | (258, 125) at draw 642 |
+
+The [opening fixture](../../tests/fixtures/opening_government_services.txt)
+matches the mixed case's five locations, login settings, security
+systems and account order before warm-up. It also checks the
+`Social Security = -1` field on the Social Security login records, the
+separate InterNIC password challenge and the stock market's level-10 guest.
+The placement at `0x0815bc91` in `GenerateProtoVision` checks that the
+next location still uses the recorded stream. This replay stops
+before Protovision creates its company and services.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
