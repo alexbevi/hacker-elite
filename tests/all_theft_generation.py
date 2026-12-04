@@ -34,7 +34,7 @@ def expected(case, date, random=None):
         else:
             occupied = case.get("occupied", [(12,13)])
             for _ in range(33):
-                x,y = draw(0,592),draw(0,313)
+                x,y = random.scaled(593),random.scaled(314)
                 if not any(abs(x-a)<=1 and abs(y-b)<=1 for a,b in occupied):break
             parts=[draw(0,999) for _ in range(4)]
             delivery=".".join(map(str,reversed(parts)))

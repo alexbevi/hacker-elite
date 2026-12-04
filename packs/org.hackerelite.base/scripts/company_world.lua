@@ -41,10 +41,14 @@ local function normal(mean, variation)
     return value
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function map_position(pending)
     local x, y
     for _ = 1, 33 do
-        repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
+        repeat x, y = scaled_draw(593), scaled_draw(314) until host.land(x, y)
         local occupied = host.occupied(x, y, 1)
         for _, position in ipairs(pending or {}) do
             if math.abs(x - position[1]) <= 1 and math.abs(y - position[2]) <= 1 then
@@ -61,6 +65,13 @@ local function location()
     local x, y = map_position()
     local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
+end
+
+local function dial_up_number()
+    local digits = {}
+    -- The first draw supplies the rightmost digit.
+    for i = 10, 1, -1 do digits[i] = tostring(scaled_draw(10)) end
+    return "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
 end
 
 local function access_terminal(company)
@@ -288,12 +299,8 @@ local function public_bank(company)
     return address
 end
 
-local function scaled_lan_draw(bound)
-    return (host.random(0, 0x7fffffff) * bound) >> 31
-end
-
 local function discovery_threshold()
-    return scaled_lan_draw(1024)
+    return scaled_draw(1024)
 end
 
 local function lan_computer(company)
@@ -302,7 +309,7 @@ local function lan_computer(company)
     if level < 0 then error("Company size has no native LAN level") end
 
     local address, x, y = location()
-    local choice = scaled_lan_draw(({7, 6, 4, 4, 4})[level + 1])
+    local choice = scaled_draw(({7, 6, 4, 4, 4})[level + 1])
     local upper_chain = level >= 3 and choice == 0
     local wide_sections = level >= 3 and choice ~= 3
 
@@ -363,19 +370,16 @@ local function lan_computer(company)
     local function set_receiver_frequency(receiver)
         local ghz
         repeat
-            ghz = 140 + scaled_lan_draw(40)
+            ghz = 140 + scaled_draw(40)
         until not radio_channels[ghz]
         radio_channels[ghz] = true
-        nodes[receiver + 1].receiver_frequency = ghz * 10 + scaled_lan_draw(10)
+        nodes[receiver + 1].receiver_frequency = ghz * 10 + scaled_draw(10)
     end
     local dial_up_positions = {}
     local function dial_up_modem(nx, ny, difficulty)
         local dial_x, dial_y = map_position(dial_up_positions)
         dial_up_positions[#dial_up_positions + 1] = {dial_x, dial_y}
-        local digits = {}
-        -- Native builds the number from right to left.
-        for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
-        local number = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+        local number = dial_up_number()
         local password = difficulty == 2 and regular_password() or complex_password(words)
         local modem = node("modem", nx, ny, difficulty, password)
         nodes[modem + 1].dial_up = {number = number, x = dial_x, y = dial_y}
@@ -394,7 +398,7 @@ local function lan_computer(company)
                 terminals[i + 1] = node("terminal", 10 + spacing * i, 200, 1, easy_password())
             end
             for _, terminal in ipairs(terminals) do link(input, terminal) end
-            output = terminals[scaled_lan_draw(#terminals) + 1]
+            output = terminals[scaled_draw(#terminals) + 1]
         elseif choice == 1 then
             lock = node("lock", 50, 200, 2)
             local auth = node("authentication", 150, 200, 2, regular_password())
@@ -511,7 +515,7 @@ local function lan_computer(company)
             end
             local receiver = node("radio-receiver", upper_chain and 475 or 493, 230, 3)
             set_receiver_frequency(receiver)
-            local note = terminals[scaled_lan_draw(#terminals) + 1]
+            local note = terminals[scaled_draw(#terminals) + 1]
             nodes[note + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
             link(input, auth)
@@ -574,7 +578,7 @@ local function lan_computer(company)
 
     local function place_section(generate, choices, x, y, turns)
         local start = #nodes + 1
-        local entrance, output = generate(scaled_lan_draw(choices))
+        local entrance, output = generate(scaled_draw(choices))
         position_section(start, x, y, turns)
         return entrance, output
     end
@@ -639,7 +643,7 @@ local function lan_computer(company)
         for i, origin in ipairs({{90, 240, 1}, {1120, 475, 3}, {560, 710, 0}}) do
             local first_node, first_link = #nodes + 1, #links + 1
             local receiver = node("radio-receiver", -155, 150, 1)
-            local input, output = level_one(scaled_lan_draw(6))
+            local input, output = level_one(scaled_draw(6))
             local exit = nodes[output + 1]
             local control = node("authentication", exit.x + 120, exit.y + 95, 1, easy_password())
             link(receiver, input)
@@ -739,7 +743,7 @@ local function lan_computer(company)
         local main = main_server(output_node.x + 70, output_node.y + 120, 1)
         link(output, main)
     end
-    local turns = scaled_lan_draw(4)
+    local turns = scaled_draw(4)
     local pivot = ({{110, 200}, {147, 237}, {160, 220}, {180, 320}, {180, 320}})[level + 1]
     local pivot_x, pivot_y = pivot[1], pivot[2]
 
@@ -859,9 +863,7 @@ local function authored_lan(company, address, name, x, y)
             px, py = map_position()
             dial = host.authored_node_text(id, "phone")
             if #dial < 3 or dial:sub(1, 1) ~= "0" then
-                local digits = {}
-                for i = 10, 1, -1 do digits[i] = tostring(host.random(0, 9)) end
-                dial = "0" .. table.concat(digits, "", 1, 4) .. "-" .. table.concat(digits, "", 5)
+                dial = dial_up_number()
             end
         end
         if kind == "terminal" or kind == "modem" or kind == "log-server" then

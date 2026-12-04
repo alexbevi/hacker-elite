@@ -5177,6 +5177,18 @@ draws the modem node threshold. The standalone inherits the physical host's
 display identity. The modem counts among saved locations for background log
 source draws.
 
+<a id="scaled-company-placement-and-modem-digits"></a>
+
+In the pinned Linux program, both `GenerateModem` at `0x08127150` and
+`GenerateValidMapPos` at `0x08155fd0` use `RandomNumber(int)` at
+`0x08143e80`. The default company factories apply the
+[Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to the 593 and 314 coordinate bounds. Generated modem numbers use the same
+conversion for each of the ten bound-10 draws. An authored modem with a
+valid number still draws its coordinates and consumes no digits. Placement
+visits land samples before applying the occupancy margin and retains
+earlier aliases in the candidate's location pool.
+
 The selected `world.lan` factory emits the location and the graph together.
 `lan-factory-contract` checks all four choice-6 rotations, the location and
 number draws, paired logs and saved inspection. It exercises a custom modem
@@ -8171,7 +8183,9 @@ deletion flag and left it running. The report, consumed mail, award state
 and schedule survived a second reload. The probe staged the campaign and
 advanced the clock through the debugger. The standalone
 `campaign-startup-contract` exercises both orders with the deletion
-flag earned through Console and a saved security deadline.
+flag earned through Console and a saved security deadline. On a guarded
+hop it runs LAN Spoof against an allowed subnet identity before continuing
+to the main server's password and voice challenges.
 
 #### Paired ShinyHammer assignments
 
@@ -8633,7 +8647,7 @@ The stopped machine saved matching visible and original rows at slot
 zero with the newborn address. Reload preserved both rows, both births
 and the pending schedule. Ghidra revision `1792887617858:aebc3458:3`.
 
-The standalone `session-startup-contract` uses portable seed 20100
+The standalone `session-startup-contract` uses portable seed 43034
 to take the scaled log branch. It checks the source drawn from the expanded
 location index, the paired log on the stopped machine, the RNG state
 and the saved copy.

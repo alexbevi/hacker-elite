@@ -81,6 +81,8 @@ scales company, computer and file-family draws in scheduled and starter generati
 uses the same conversion for layouts, terminal choices and rotation.
 [Generated LAN radio](docs/evidence/ordinary-missions.md#scaled-lan-radio-channels)
 shares whole-channel reservations across sections and scales both frequency draws.
+[Company placement and modem numbering](docs/evidence/ordinary-missions.md#scaled-company-placement-and-modem-digits)
+scale coordinates and generated phone digits before candidate publication.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

@@ -74,7 +74,7 @@ def empty_bank_recurrence():
 def bank_birth(random, before):
     occupied = [(host['x'], host['y']) for host in before['hosts']]
     for _ in range(33):
-        x, y = random.draw(0, 592), random.draw(0, 313)
+        x, y = random.scaled(593), random.scaled(314)
         if not any(abs(x - a) <= 1 and abs(y - b) <= 1 for a, b in occupied):
             break
     address = '.'.join(str(value) for value in reversed([random.draw(0, 999) for _ in range(4)]))

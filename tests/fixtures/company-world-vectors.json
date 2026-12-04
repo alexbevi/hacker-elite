@@ -1,17 +1,17 @@
 {
-  "method": "Independent rational arithmetic with binary32 stores, the recovered 12-draw normal/round-to-zero contract, synthetic pools Prefix0..63 and Research/Systems, all-land mask and no coordinate collisions. Password draws retry vacant slots in a 100-slot word pool. The standalone RNG supplies the draws.",
+  "method": "Independent rational arithmetic with binary32 stores, the recovered 12-draw normal/round-to-zero contract, synthetic pools Prefix0..63 and Research/Systems, all-land mask and no coordinate collisions. Coordinates scale a raw 31-bit draw to each axis bound. Password draws retry vacant slots in a 100-slot word pool. The standalone RNG supplies the draws.",
   "seed": 12345,
   "after_two": 836449188,
   "companies": [
     {
       "name": "Prefix3 Research", "size": 32, "growth": -4, "alignment": -20,
-      "public": {"address": "608.628.385.647", "x": 410, "y": 113, "speed": -1},
-      "internal": {"address": "338.64.545.502", "x": 104, "y": 139, "speed": 14, "difficulty": 46, "capacity": 60, "password_index": 2}
+      "public": {"address": "608.628.385.647", "x": 159, "y": 177, "speed": -1},
+      "internal": {"address": "338.64.545.502", "x": 14, "y": 148, "speed": 14, "difficulty": 46, "capacity": 60, "password_index": 2}
     },
     {
       "name": "Prefix61 Research", "size": 17, "growth": 9, "alignment": -2,
-      "public": {"address": "92.681.162.988", "x": 263, "y": 178, "speed": -1},
-      "internal": {"address": "70.757.693.18", "x": 298, "y": 89, "speed": 15, "difficulty": 47, "capacity": 101, "password_index": 1}
+      "public": {"address": "92.681.162.988", "x": 298, "y": 157, "speed": -1},
+      "internal": {"address": "70.757.693.18", "x": 159, "y": 167, "speed": 15, "difficulty": 47, "capacity": 101, "password_index": 1}
     }
   ]
 }

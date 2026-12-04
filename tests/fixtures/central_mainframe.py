@@ -11,7 +11,7 @@ def expected(case, before):
     occupied = [(h['x'], h['y']) for h in before['hosts']]
     for _ in range(33):
         while True:
-            x, y = draw(0, 592), draw(0, 313)
+            x, y = random.scaled(593), random.scaled(314)
             if not case.get('alternating') or (x % 2 == 0 and y % 3 == 0):
                 break
         if not any(abs(x - a) <= 1 and abs(y - b) <= 1 for a, b in occupied):

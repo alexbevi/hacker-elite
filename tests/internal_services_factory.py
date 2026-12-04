@@ -114,7 +114,7 @@ if __name__=='__main__':
         # Binary32 normal arithmetic gives 96 and 10, respectively.
         cases.extend([dict(seed=11042), dict(seed=876486)])
         cases += [dict(seed=7,alternating=True),dict(company='Government'),dict(company='A'),dict(company='AB'),dict(company='éA'),dict(company='€x'),dict(company='A'*37)]
-        random=ConstructorRandom(12345);occupied=[[random.draw(0,592),random.draw(0,313)] for _ in range(33)]
+        random=ConstructorRandom(12345);occupied=[[random.scaled(593),random.scaled(314)] for _ in range(33)]
         cases.append(dict(seed=12345,occupied=occupied))
         cases += [dict(reject=True,**{flag:True}) for flag in ['duplicate','full','cancelled','cancel_mask','missing_mask','bad_mask','throw_mask','water','missing_words','empty_words','unknown_company']]
         cases += [dict(reject=True,company=name) for name in ['A'*38,'é€']]

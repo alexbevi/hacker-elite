@@ -66,7 +66,7 @@ def expected(case, before):
 
     def placement(occupied):
         for _ in range(33):
-            x, y = draw(0, 592), draw(0, 313)
+            x, y = random.scaled(593), random.scaled(314)
             if not any(abs(x - px) <= 1 and abs(y - py) <= 1 for px, py in occupied):
                 break
         return x, y
@@ -109,7 +109,7 @@ def expected(case, before):
     def modem_password(id, difficulty):
         positions = [*occupied, (x, y), *((alias["x"], alias["y"]) for alias in aliases)]
         mx, my = placement(positions)
-        digits = "".join(str(draw(0, 9)) for _ in range(10))[::-1]
+        digits = "".join(str(random.scaled(10)) for _ in range(10))[::-1]
         aliases.append(dict(address=f"0{digits[:4]}-{digits[4:]}", x=mx, y=my,
                             lan_dial_up=dict(computer=address, node=id)))
         return dict(password=password(difficulty), difficulty=200)

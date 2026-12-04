@@ -132,7 +132,11 @@ and [financial missions](evidence/financial-missions.md).
   verifies all 31 saved frequencies and matches reach when tuning depends on
   reaching the terminals that reveal them. New LANs
   [scale both frequency draws](evidence/ordinary-missions.md#scaled-lan-radio-channels)
-  and retry duplicate whole channels across nested sections. The [modem redial check](evidence/ordinary-missions.md#scan-work-across-a-modem-redial)
+  and retry duplicate whole channels across nested sections. The
+  [placement and dial-up draws](evidence/ordinary-missions.md#scaled-company-placement-and-modem-digits)
+  use the Linux conversion for company map coordinates and generated modem
+  digits.
+  The [modem redial check](evidence/ordinary-missions.md#scan-work-across-a-modem-redial)
   verifies that changing the endpoint retires active scan work on the same
   physical LAN and keeps completed discoveries. The zero-work regression
   checks that the first CPU tick uses the captured LAN after disconnect,

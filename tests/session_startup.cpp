@@ -450,7 +450,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
-    if (existingName) fixture.randomSeed = 20100;
+    if (existingName) fixture.randomSeed = 43034;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;
@@ -1334,6 +1334,8 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     verifyActFiveLaunch(game, content, storage, reader);
 }
 
+constexpr float shinyHammerSpoofVersion = 3.0f;
+
 void prepareShinyHammerLan(SessionState &world, std::string_view address) {
     auto &site = *std::ranges::find(world.companyWorld->computers, address, &SessionComputer::address);
     require(site.lanTopology.has_value(), "Arunmor has no LAN topology");
@@ -1344,6 +1346,12 @@ void prepareShinyHammerLan(SessionState &world, std::string_view address) {
         if (node.lock) node.lock->enabled = false;
     }
     for (auto &link : lan.links) link.visibility = 3;
+    if (std::ranges::any_of(lan.nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
+        if (std::ranges::find(world.gateway.upgrades, "HUD_LANView") == world.gateway.upgrades.end())
+            world.gateway.upgrades.push_back("HUD_LANView");
+        require(world.gateway.files.insert({"LAN_Spoof", 2, 2, 0, 0, shinyHammerSpoofVersion, 6}).has_value(),
+                "Could not install the ShinyHammer fixture's LAN Spoof");
+    }
     for (auto &system : site.security.systems)
         if (system.type == 1 || system.type == 2) system.enabled = false;
 }
@@ -1371,7 +1379,7 @@ void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::st
             break;
         }
         const auto extend = [&](std::uint32_t next) {
-            if (!lan.find(next)->validSubnets.empty() || !visited.insert(next).second) return;
+            if (!visited.insert(next).second) return;
             auto &extended = paths.emplace_back(path);
             extended.nodes.push_back(next);
         };
@@ -1388,9 +1396,36 @@ void eraseShinyHammerFiles(GameSession &game, const ContentSet &content, std::st
     auto connection = game.prepareConnection({"127.0.0.1", route.dial}, true, content);
     require(connection.connected(), "Could not dial the Arunmor LAN");
     game.commitConnection(connection);
+    struct SpoofView final : LanDiscoveryPresentation {
+        struct Commit final : LanDiscoveryCommit { void publish() noexcept override {} };
+        bool active() const noexcept override { return true; }
+        std::unique_ptr<LanDiscoveryCommit> prepare(const LanDiscoveryState &, LanDiscoveryCue,
+                                                   std::optional<LanProbePlacement>,
+                                                   std::optional<LanDiscoveryState>) override {
+            return std::make_unique<Commit>();
+        }
+    };
+    std::uint32_t taskTime = 0;
     for (std::size_t i = 1; i < route.nodes.size(); ++i) {
         const auto path = std::span(route.nodes).first(i + 1);
         const auto &node = *world.findComputer(address)->lanTopology->find(route.nodes[i]);
+        if (!node.validSubnets.empty()) {
+            const auto spoof = game.runInstalledSoftware("LAN_Spoof", shinyHammerSpoofVersion, content, "en");
+            require(spoof.has_value(), "Could not launch LAN Spoof on the Arunmor LAN");
+            const auto view = std::make_shared<SpoofView>();
+            game.attachLanDiscovery(*spoof, view);
+            game.tasks()->select(*spoof);
+            require(game.targetLanTool(*spoof, node.validSubnets.front(), {0, 0}),
+                    "Could not target an allowed Arunmor subnet identity");
+            const auto *progress = game.lanDiscovery(*spoof);
+            for (int tick = 0; tick < 8 && progress && progress->phase != LanDiscoveryPhase::Finished; ++tick) {
+                taskTime += 1000;
+                game.tasks()->update(300, 1, [&] { return taskTime; });
+                progress = game.lanDiscovery(*spoof);
+            }
+            require(progress && progress->phase == LanDiscoveryPhase::Finished && game.tasks()->remove(*spoof),
+                    "Arunmor subnet spoof did not complete");
+        }
         if (game.currentLanNode()->kind == LanNodeKind::RadioTransmitter && node.receiverFrequency) {
             while (game.lanRadioFrequency() != *node.receiverFrequency)
                 game.adjustLanRadioFrequency(*node.receiverFrequency - game.lanRadioFrequency());

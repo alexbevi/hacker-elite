@@ -129,7 +129,7 @@ if __name__ == '__main__':
         cases += [dict(seed=seed, alternating=True) for seed in [7, 11, 24, 500]]
         cases += [dict(company=name) for name in ['Government', 'A', 'AB', 'éA', '€x', 'A' * 45]]
         random = ConstructorRandom(12345)
-        cases.append(dict(seed=12345, occupied=[[random.draw(0, 592), random.draw(0, 313)] for _ in range(33)]))
+        cases.append(dict(seed=12345, occupied=[[random.scaled(593), random.scaled(314)] for _ in range(33)]))
         cases += [dict(reject=True, **{flag: True}) for flag in ['duplicate', 'full', 'cancelled', 'cancel_mask', 'missing_mask', 'bad_mask', 'throw_mask', 'water', 'missing_words', 'empty_words', 'unknown_company']]
         cases += [dict(reject=True, company=name) for name in ['A' * 46, 'é€']]
         cases += [dict(provider=name, missing_mask=name in ['custom', 'empty']) for name in [*bodies, 'words']]

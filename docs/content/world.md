@@ -240,6 +240,11 @@ also available, with invocation-local handles and their existing limits. land
 reads the mask's red channel; occupied checks the inclusive square margin around
 the candidate's host coordinates. Coordinates are x 0..593/y 0..314, margin
 0..594. These observations do not choose placement attempts or consume RNG.
+The default company factories scale the coordinate draws to bounds 593 and
+314, retry water samples and accept the 33rd land sample even if its
+neighborhood remains occupied.
+[Native placement](../evidence/ordinary-missions.md#scaled-company-placement-and-modem-digits)
+records the draw and validation order.
 
 computer adds a distinct new host plus canonical computer facts. name_id and
 owner_id are qualified, selected-provider-authorized catalog IDs with exactly
@@ -1065,9 +1070,10 @@ One call to `lan_terminal_dial_up` attaches a modem reference to a terminal's
 post-password status message. Both nodes must belong to the generated graph.
 Each modem needs one unlisted dial-up location. Its address starts
 with 0, is unique across hosts, and resolves to its owning LAN. The location
-inherits the physical host's display identity. A complete candidate has one
-new TYPE 0x40 computer with a topology, file bank, paired-log bank and its
-associated modem locations.
+inherits the physical host's display identity. Missing numbers use ten scaled
+decimal draws in reverse order, and valid authored numbers consume no digits.
+A complete candidate has one new TYPE 0x40 computer with a topology, file
+bank, paired-log bank and its associated modem locations.
 Log servers expose the [physical LAN log bank](authentication.md#captured-lan-log-servers).
 Runtime v304 adds that node and its permission role. Runtime v305 adds the two
 [status nodes](authentication.md#captured-fax-printers-and-session-key-servers)

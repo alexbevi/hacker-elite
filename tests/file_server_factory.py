@@ -17,12 +17,17 @@ def draw(seed, maximum):
     return seed, ((seed * 0xDEADBF03) & 0xffffffff) % (maximum + 1)
 
 
+def scaled(seed, bound):
+    seed, raw = draw(seed, 0x7fffffff)
+    return seed, raw * bound // (1 << 31)
+
+
 def location(case, occupied):
     seed = case.get("seed", 1)
     for attempt in range(33):
         while True:
-            seed, x = draw(seed, 592)
-            seed, y = draw(seed, 313)
+            seed, x = scaled(seed, 593)
+            seed, y = scaled(seed, 314)
             if not case.get("alternating") or (x % 2 == 0 and y % 3 == 0):
                 break
         if not any(abs(x-a) <= 1 and abs(y-b) <= 1 for a,b in occupied):
@@ -84,7 +89,7 @@ def cases():
     for count in [32,33]:
         seed, points = 12345, []
         for _ in range(count):
-            seed,x = draw(seed,592);seed,y = draw(seed,313);points.append([x,y])
+            seed,x = scaled(seed, 593);seed,y = scaled(seed, 314);points.append([x,y])
         values.append(dict(seed=12345,occupied=points))
     values += [dict(reuse=index,missing_mask=True) for index in [0,1]]
     values += [dict(reuse=index,reuse_display=display,missing_mask=True) for index in [0,1] for display in [0,1,2]]
