@@ -655,16 +655,15 @@ invocation-local handles and unchanged numeric semantics. The default limit is
 
 Success returns AcademicRecordCandidate with owned fields and final randomSeed.
 It does not insert into a bank, mutate a session, allocate a durable ID or save.
-Population preparation must stage these fields and RNG together with the host,
-person and other records, then publish that complete candidate. Known records
-must not be regenerated on reopening. That integration is still pending. Body
-16 can persist the resulting fields once inserted;
-there is no serialized Lua heap or provider state.
+[Population preparation](#new-session-record-opening) stages these fields and
+RNG with the host, person and other records before publication. Reopening
+retains the saved fields and RNG. The save carries no Lua heap or provider state.
 
 The default generate retains the recovered ability draw, age/ability gates,
 subject selection without replacement, grade truncation/clamp, degree class,
-professional qualification, raw spacing/newlines and conditional draw order.
-registered emits the fixed native registration record without RNG. The raw
+professional qualification, raw spacing and conditional draw order. Count and
+choice draws use the native scale. A zero bound consumes a draw and returns -1.
+The registered export emits the fixed native registration record without RNG. The raw
 qualification values are game record data used by mission predicates, separate
 from catalog-owned screen labels. A custom provider may change qualification
 content, criteria and random consumption while preserving the input identity.

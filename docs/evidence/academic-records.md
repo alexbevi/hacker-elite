@@ -148,7 +148,12 @@ space, so it has seven spaces before the grade. Subjects are removed after use.
 University is None below age 21 or ability 51. Otherwise one of ten subjects is
 chosen and followed by `, Class ` and integer (100-ability)/25+1. Other is None
 below age 19 or ability 51; otherwise one of five professional qualifications is
-chosen. University selection precedes Other selection. The default Lua tables
+chosen. University selection precedes Other selection. The count, subject,
+university and Other call sites are `0x08153bb0`, `0x08153c59`, `0x08153f92`
+and `0x08153f35`. Disassembly of the pinned Linux x86 executable confirms
+that all four call `NumberGenerator::RandomNumber` at `0x08143e80`. The base
+Lua rule scales one portable 31-bit sample for each call and clamps a zero
+bound to -1 after consuming its sample. The default Lua tables
 retain the raw spelling/case/spacing shown by the native branches. These values
 are record data consumed by mission predicates, not independent UI captions.
 

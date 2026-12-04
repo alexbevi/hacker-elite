@@ -264,7 +264,8 @@ and [financial missions](evidence/financial-missions.md).
   [Social Security records](evidence/session-start-date.md#social-security-birth-dates)
   scale the five field draws in Linux order. macOS draws the day first.
   [Criminal records](evidence/criminal-records.md#records) scale the probability
-  and conditional attempt-count draws.
+  and conditional attempt-count draws. [Academic records](evidence/academic-records.md#academic-dependencies)
+  scale subject counts and selections, including the zero-bound count.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)

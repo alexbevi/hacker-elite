@@ -36,10 +36,7 @@ def expected(seed, age):
         return max(F(mean - variation), min(F(mean + variation), value))
 
     def random(count):
-        if count == 0:
-            draw(0, 0x7fffffff)
-            return -1
-        return draw(0, count - 1)
+        return min(count - 1, (draw(0, 0x7fffffff) * count) >> 31)
 
     ability = int(normal(50, 50))
     fields = {'Name': "Zoë O'Connor", 'IQ': str(ability + 50),

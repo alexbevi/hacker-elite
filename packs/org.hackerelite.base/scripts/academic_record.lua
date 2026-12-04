@@ -20,11 +20,7 @@ local function normal(mean, variation)
 end
 
 local function random(count)
-    if count == 0 then
-        host.random31()
-        return -1
-    end
-    return host.random(0, count - 1)
+    return math.min(count - 1, (host.random31() * count) >> 31)
 end
 
 local function generate(name, age)
