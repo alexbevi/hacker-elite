@@ -32,6 +32,22 @@ inline void addCompanyWorld(SessionState &state) {
         state.hosts.push_back(std::move(host));
     }
 }
+inline void prepareHighRankRecordOfferTargets(SessionState &state) {
+    if (state.uplinkRating != 10) return;
+    auto mainframe = state.companyWorld->computers[1];
+    auto mainframeHost = *state.findHost(mainframe.address);
+    mainframe.address = mainframeHost.address = "10.20.30.42";
+    mainframe.name = "Fixture Mainframe";
+    mainframe.security.type = 4;
+    mainframe.highSecurity = std::vector<SessionSecurityChallenge>{
+        {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Voice, 10}};
+    mainframe.externallyOpen = false;
+    mainframe.logs.emplace();
+    state.companyWorld->computers.push_back(std::move(mainframe));
+    state.hosts.push_back(std::move(mainframeHost));
+    // The fixture tests record-offer exclusion at this rank. Leave framing and removal without a person target.
+    state.population->people.clear();
+}
 inline void useCompanyMission(SessionState &state) {
     const auto &company = state.companyWorld->companies.at(0);
     auto &mission = state.missions.at(0);

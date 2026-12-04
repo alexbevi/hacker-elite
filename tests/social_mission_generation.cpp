@@ -74,20 +74,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto input = world(content, test.at("records"), test.value("role",true),test.value("known",true));
         input.randomSeed = test.at("seed").get<std::uint32_t>();
         input.uplinkRating = test.at("rank").get<std::uint32_t>();
-        if (input.uplinkRating == 10) {
-            auto mainframe = input.companyWorld->computers[1];
-            auto mainframeHost = *input.findHost(mainframe.address);
-            mainframe.address = mainframeHost.address = "10.20.30.42";
-            mainframe.name = "Fixture Mainframe";
-            mainframe.security.type = 4;
-            mainframe.highSecurity = std::vector<SessionSecurityChallenge>{
-                {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Voice, 10}};
-            mainframe.externallyOpen = false;
-            mainframe.logs.emplace();
-            input.companyWorld->computers.push_back(std::move(mainframe));
-            input.hosts.push_back(std::move(mainframeHost));
-            input.population->people.clear();
-        }
+        Test::prepareHighRankRecordOfferTargets(input);
         const bool live = test.at("live").get<bool>();
         const auto before = encodeSessionRecord(input,content);
         const auto generated = live ? MissionGeneration(content).generate(input) : prepareInitialMissionOffers(content,input);

@@ -33,7 +33,6 @@ SessionState world(const ContentSet &content, const Json &records, bool role = t
                                SessionRandom(12345));
     Test::addCompanyWorld(state);
     auto &computer = state.companyWorld->computers[1];
-    computer.security.type = 0;
     computer.name = "Lua Criminal Store é";
     computer.records = {};
     computer.addAccount({"admin", "code", 1});
@@ -69,6 +68,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
     Json offers = Json::array();
     for (const auto &offer : state.missionBoard->offers) {
         const auto &m = offer.mission;
+        if (state.uplinkRating == 10 && m.type == 8) continue;
         require(m.type == 4 && m.recordChange && m.contactTerms && m.contactTerms->moneyReason &&
                     m.contactTerms->targetInformation && m.contactTerms->securityInformation.has_value() &&
                     m.data.empty() && m.displayFile.empty() &&
@@ -109,6 +109,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto input = world(content, test.at("records"), test.value("role", true), test.value("known", true));
         input.randomSeed = test.at("seed").get<std::uint32_t>();
         input.uplinkRating = test.at("rank").get<std::uint32_t>();
+        Test::prepareHighRankRecordOfferTargets(input);
         const auto before = input;
         const auto generated = test.at("live").get<bool>() ? MissionGeneration(content).generate(input)
                                                            : prepareInitialMissionOffers(content, input);

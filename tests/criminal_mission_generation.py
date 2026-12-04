@@ -54,6 +54,16 @@ def expected(case, date):
         draw(1, 1)
         if kind in [1, 2]:
             draw(0, 1)
+            draw(0, 0)
+            continue
+        if kind == 8:
+            draw(0, 0)
+            for _ in range(24):
+                draw(0, 0x7fffffff)
+            draw(0, 2)
+            draw(0, 95)
+            draw(0, 59)
+            next_id += 1
             continue
         if kind != 4 or draw(0, 2) != 2 or not case.get('role', True) or not case.get('known', True):
             continue
