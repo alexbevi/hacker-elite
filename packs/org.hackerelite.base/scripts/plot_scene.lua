@@ -358,9 +358,9 @@ local function issue_darwin(date)
         host.campaign_state_set("darwin-resolved", 1)
         local revelation = host.campaign_program_version("revelation")
         if revelation >= 0 then host.set_campaign_program_version("revelation", revelation + 2.0) end
-        host.schedule_scene(date + 3600 * host.random(0, 5), 4, 10)
+        host.schedule_scene(date + 3600 * scaled_draw(6), 4, 10)
     end
-    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 2)
+    host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(12), 4, 2)
 end
 
 local function jury_person()
@@ -371,7 +371,7 @@ local function jury_person()
         end
     end
     if #people == 0 then return host.create_scene_person() end
-    return host.scene_person_id(people[host.random(1, #people)])
+    return host.scene_person_id(people[scaled_draw(#people) + 1])
 end
 
 local function jury_bank()
@@ -429,9 +429,9 @@ local function issue_jury(date)
             jury .. "assignment", jury .. "briefing", person, bank)
     else
         reduce_faith("jury-resolved")
-        host.schedule_scene(date + 3600 * host.random(0, 2), 4, 11)
+        host.schedule_scene(date + 3600 * scaled_draw(3), 4, 11)
     end
-    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 11), 4, 3)
+    host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(12), 4, 3)
 end
 
 local function issue_shiny_hammer(date)
@@ -446,8 +446,8 @@ local function issue_shiny_hammer(date)
         local company = host.campaign_computer_company(target)
         for index = 0, 9 do
             local title = company:sub(1, 4) .. "-FAITH " .. index .. ".dat"
-            local size = host.random(1, 10)
-            local encryption = host.random(0, 4)
+            local size = scaled_draw(10) + 1
+            local encryption = scaled_draw(5)
             host.deposit_mission_data(target, title, size, encryption)
         end
         local hammer = "org.hackerelite.base:plot.shiny-hammer."
@@ -455,9 +455,9 @@ local function issue_shiny_hammer(date)
             hammer .. "assignment", hammer .. "briefing")
     else
         reduce_faith("shiny-hammer-resolved")
-        host.schedule_scene(date + 3600 * host.random(0, 2), 4, 12)
+        host.schedule_scene(date + 3600 * scaled_draw(3), 4, 12)
     end
-    host.schedule_scene(date + 10 * 86400 + 3600 * host.random(0, 11), 5, 1)
+    host.schedule_scene(date + 10 * 86400 + 3600 * scaled_draw(12), 5, 1)
 end
 
 local launch = "org.hackerelite.base:plot.revelation-launch."

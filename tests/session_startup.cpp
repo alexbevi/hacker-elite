@@ -1723,8 +1723,8 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
         candidate.setCampaignProgramVersion("faith", faith);
         const auto schedule = run(candidate);
         SessionRandom random(world.randomSeed);
-        const auto bulletin = world.date + 3600 * random.draw(0, 2);
-        const auto act5 = world.date + 10 * 86400 + 3600 * random.draw(0, 11);
+        const auto bulletin = world.date + 3600 * scaledCampaignDraw(random, 3);
+        const auto act5 = world.date + 10 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         require(candidate.missions == world.missions && candidate.missionBoard == world.missionBoard && candidate.hosts == world.hosts &&
                     candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
                     candidate.campaignProgramVersion("faith") == expected && candidate.randomSeed == random.state() &&
@@ -1743,14 +1743,14 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     std::size_t extent = 7;
     const auto &rows = bank(candidate).entries();
     for (int index = 0; index < 10; ++index) {
-        const auto size = random.draw(1, 10);
-        const auto encryption = random.draw(0, 4);
+        const auto size = 1 + static_cast<int>(scaledCampaignDraw(random, 10));
+        const auto encryption = static_cast<int>(scaledCampaignDraw(random, 5));
         const FileData file{title(index), 1, size, encryption, 0, 1.0f, 0};
         require(rows.size() > std::size_t(index + 1) && rows[index + 1] && rows[index + 1]->data == file,
                 "ShinyHammer changed the Faith file order, size or encryption draw");
         extent += size;
     }
-    const auto act5 = world.date + 10 * 86400 + 3600 * random.draw(0, 11);
+    const auto act5 = world.date + 10 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     require(rows.size() == 11 && bank(candidate).memory().size() == extent && bank(candidate).find(*prior) &&
                 bank(candidate).find(*prior)->data.title == "Prior data" &&
                 candidate.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") &&
@@ -1777,13 +1777,13 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     require(pairedRows.size() == rows.size() + 10 && std::ranges::equal(rows, pairedRows | std::views::take(rows.size())),
             "The second ShinyHammer dispatch replaced existing files");
     for (int index = 0; index < 10; ++index) {
-        const auto size = random.draw(1, 10);
-        const auto encryption = random.draw(0, 4);
+        const auto size = 1 + static_cast<int>(scaledCampaignDraw(random, 10));
+        const auto encryption = static_cast<int>(scaledCampaignDraw(random, 5));
         const FileData expected{title(index), 1, size, encryption, 0, 1.0f, 0};
         const auto &file = pairedRows[rows.size() + index];
         require(file && file->data == expected, "The repeated Faith deposit changed the file draws");
     }
-    const auto repeatAct5 = paired.date + 10 * 86400 + 3600 * random.draw(0, 11);
+    const auto repeatAct5 = paired.date + 10 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     require(paired.randomSeed == random.state() && hasDeadline(*paired.worldSchedule, {5, 1}, act5, sequence) &&
                 hasDeadline(*paired.worldSchedule, {5, 1}, repeatAct5, repeatSequence),
             "Repeating ShinyHammer changed the Act 5 warning deadlines");
@@ -2393,8 +2393,8 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
         candidate.setCampaignProgramVersion("faith", faith);
         const auto schedule = run(candidate);
         SessionRandom random(world.randomSeed);
-        const auto bulletin = world.date + 3600 * random.draw(0, 2);
-        const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+        const auto bulletin = world.date + 3600 * scaledCampaignDraw(random, 3);
+        const auto next = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         require(candidate.missions == world.missions && candidate.campaignProgramVersion("faith") == expected &&
                     candidate.campaignState.get(baseCampaignOwner, "jury-resolved") == 1 &&
                     hasDeadline(schedule, 11, bulletin, sequence) && hasDeadline(schedule, 3, next, sequence + 1) &&
@@ -2418,9 +2418,9 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     }
     require(!people.empty() && !banks.empty(), "The jury fixture lacks an eligible population or bank index");
     SessionRandom random(world.randomSeed);
-    const auto person = people[random.draw(0, static_cast<int>(people.size()) - 1)];
+    const auto person = people[scaledCampaignDraw(random, people.size())];
     const auto &bank = banks[scaledCampaignDraw(random, banks.size())];
-    const auto next = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    const auto next = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     auto direct = world;
     const auto schedule = run(direct);
     const auto firstAssignment = checkAssignment(direct, person, bank);
@@ -2433,9 +2433,9 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     auto paired = decodeSessionRecord(encodeSessionRecord(direct, content), direct.profile, content);
     ++paired.date;
     const auto repeatSequence = paired.worldSchedule->nextSequence;
-    const auto repeatPerson = people[random.draw(0, static_cast<int>(people.size()) - 1)];
+    const auto repeatPerson = people[scaledCampaignDraw(random, people.size())];
     const auto &repeatBank = banks[scaledCampaignDraw(random, banks.size())];
-    const auto repeatDeadline = paired.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    const auto repeatDeadline = paired.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     paired.worldSchedule = run(paired);
     const auto secondAssignment = checkAssignment(paired, repeatPerson, repeatBank, firstAssignment.id);
     require(secondAssignment.links != firstAssignment.links && paired.missions.size() == direct.missions.size() + 1 &&
@@ -2470,7 +2470,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
         "Unavailable home";
     const auto interrupted = run(missing);
     SessionRandom failed(world.randomSeed);
-    (void)failed.draw(0, static_cast<int>(people.size()) - 1);
+    (void)scaledCampaignDraw(failed, people.size());
     require(missing.missions == world.missions && missing.randomSeed == failed.state() &&
                 missing.campaignState.get(baseCampaignOwner, "jury-target") == person &&
                 missing.plotPersonNames.at("jury-target") == world.findPerson(person)->name &&
@@ -3005,8 +3005,8 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
         alternate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         const auto alternateSchedule = run(alternate);
         SessionRandom random(world.randomSeed);
-        const auto first = world.date + 3600 * random.draw(0, 5);
-        const auto second = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+        const auto first = world.date + 3600 * scaledCampaignDraw(random, 6);
+        const auto second = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         require(alternate.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 &&
                     alternate.campaignProgramVersion("revelation") == *world.campaignProgramVersion("revelation") + 2.0f &&
                     alternate.missions == world.missions && alternate.hosts == world.hosts && alternate.randomSeed == random.state() &&
@@ -3038,7 +3038,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     SessionRandom random(factory.state.randomSeed);
     std::string login = "tempaaaa";
     for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
-    const auto nextDate = world.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    const auto nextDate = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     require(prepared.links[1] == factory.address && prepared.codes.front().value == userIdAccessCode(login, "darwin") &&
                 schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
                     return event.plot == PlotScene{4, 2} && event.sequence == sequence && event.date == nextDate;
@@ -3098,7 +3098,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto repeatSequence = pairedQueue.nextSequence;
     std::string repeatLogin = "tempaaaa";
     for (auto i = repeatLogin.size(); i-- > 4;) repeatLogin[i] = static_cast<char>('a' + random.draw(0, 25));
-    const auto repeatDate = paired.date + 4 * 86400 + 3600 * random.draw(0, 11);
+    const auto repeatDate = paired.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     (void)runPlotScene(content, paired, pairedQueue, {4, 7}, source);
     const auto repeat = checkAssignment(paired, *crowded.findHost(address)->files, prepared.id, 2);
     require(paired.missions.size() == crowded.missions.size() + 1 &&

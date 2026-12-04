@@ -791,9 +791,8 @@ A missing LAN sends two compatibility notices before any file, account or
 deadline work.
 
 The other faction paths set the base pack's `darwin-resolved` key, raise known
-Revelation by 2.0, and schedule `(4, 10)` after one draw of 0 through 5 hours.
-Both successful paths then schedule `(4, 2)` four days later plus one draw of
-0 through 11 hours. The [ARC delivery reply](mail.md#darwin-delivery-reply)
+Revelation by 2.0, and schedule `(4, 10)` after scaled R(6) hours. Both successful
+paths then schedule `(4, 2)` four days later plus scaled R(12) hours. The [ARC delivery reply](mail.md#darwin-delivery-reply)
 queues its own scene 10 deadline after settlement. Scene 10 publishes the
 Digital Life research bulletin without drawing or scheduling another event.
 Scene 2 prepares the [Arunmor assignment](#arunmors-controlled-test).
@@ -861,7 +860,7 @@ offers or assignments can share the objective and retain their own login.
 
 Act 4 scene 8 issues objective 7 to ARC allies. It selects a targetable
 person with status zero, checks their personal computer, then selects a
-running, targetable type-mask-8 computer outside Government. Both draws
+running, targetable type-mask-8 computer outside Government. Both scaled draws
 use name-index preorder. An empty eligible person pool creates an ordinary
 person. An empty bank pool draws a company from the full company name index,
 retrying excluded and type-zero companies, then creates a public bank.
@@ -878,8 +877,8 @@ dispatch appends an assignment with its own briefing, links and scene 3
 deadline. The [reply](mail.md#arcs-jury-reply) resolves the latest selection.
 
 For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
-known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 11. Both
-successful paths queue scene 3 four days later plus a draw of 0 to 11 hours.
+known Faith with a 0.2 floor, and draws scaled R(3) hours for scene 11. Both
+successful paths queue scene 3 four days later plus scaled R(12) hours.
 Scene 11 advances the phase and publishes the arrest of Arunmor's technical
 director as type-0 news. It draws no successor. The separate [scene 3 deadline](#arunmors-revelation-research-assignment) issues the next assignment.
 
@@ -949,7 +948,7 @@ starting the server. File placement still uses the existing checks.
 Act 4 scene 9 issues objective 8 directly to ARC allies. It resolves the
 existing Arunmor LAN and deposits ten Faith files, indexed 0 through 9.
 Each uses the first four bytes of the computer owner's raw name as its
-prefix. It draws 1 to 10 Gq for the size, then encryption from 0 to 4.
+prefix. It draws 1 plus scaled R(10) Gq for the size, then scaled R(5) for encryption.
 A placement miss grows the existing bank by the incoming file's size.
 The assignment pays 30,000 credits at difficulty 15. The briefing names
 the target and the requested disruption. It grants no link or access code.
@@ -959,9 +958,9 @@ A missing LAN produces two compatibility notices and ends the scene
 before any draws or deadlines.
 
 For other factions, the scene records `shiny-hammer-resolved`, subtracts
-1.0 from known Faith with a 0.2 floor, and draws 0 to 2 hours for scene 12.
+1.0 from known Faith with a 0.2 floor, and draws scaled R(3) hours for scene 12.
 Both successful paths queue Act 5 scene 1 ten days later plus a separate
-draw of 0 to 11 hours. The [ShinyHammer reply](mail.md#shinyhammer-reply)
+scaled R(12) hour draw. The [ShinyHammer reply](mail.md#shinyhammer-reply)
 can also queue scene 12. That scene advances the phase and publishes a
 type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 [Act 5 scene 1](#revelation-launch-warning) is a separate deadline.

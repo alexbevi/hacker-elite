@@ -30,6 +30,8 @@ and [financial missions](evidence/financial-missions.md).
   [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
   scale the six completion offsets. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
   scale offer expiry and successor timers through both board and direct issuance.
+  [Act 4 follow-ups](evidence/ordinary-missions.md#act-4-follow-up-draws) scale later
+  bulletin and successor deadlines, the Jury target and the ShinyHammer file fields.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

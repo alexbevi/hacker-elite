@@ -6718,6 +6718,15 @@ When the expiry removes the outstanding offer, scenes 13 through 15 draw
 scaled R(6) hours for the bulletin. Their calls are at `0x08146291`,
 `0x08146181` and `0x08146071`. The direct-assignment path has no expiry draw.
 
+#### Act 4 follow-up draws
+
+Scenes 7, 8 and 9 use scaled R(6), R(3) and R(3) for alternate-path bulletin
+hours at `0x0814a880`, `0x0814a671` and `0x0814a451`. Their next scene delays
+add scaled R(12) hours at `0x0814a92d`, `0x0814a71e` and `0x0814a4fe`.
+Jury calls the shared eligible-person selector at `0x08146c6c` before
+choosing a bank. ShinyHammer uses one plus scaled R(10) for each file size
+at `0x081469f8`, then scaled R(5) for encryption at `0x08146a0d`.
+
 #### Act 4 reply deadline draws
 
 The Linux completion routines use scaled `RandomNumber(6)` for the bulletin
