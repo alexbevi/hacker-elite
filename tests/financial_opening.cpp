@@ -250,14 +250,61 @@ void checkpoint(const fs::path &home, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Cannot create profile");
 }
+void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    for (const int type : {2, 4}) {
+        std::string address, adminWord;
+        WorldPoint point{};
+        std::size_t capacity = 0;
+        std::int32_t difficulty = 0;
+        require(bool(expected >> address >> point.x >> point.y >> capacity >> difficulty >> adminWord),
+                "Missing native Government fixture");
+        const auto *machine = state.findComputer(address);
+        const auto *host = state.findHost(address);
+        require(machine && host && host->location == point && machine->security.type == type &&
+                    machine->company == "Government" && host->files,
+                "Government did not construct the recovered Internal Services or Central Mainframe");
+        const auto &bank = *host->files;
+        require(bank.memory().size() == capacity && machine->loginDifficulty == difficulty &&
+                    machine->accounts() == std::vector{SessionComputerAccount{"admin", adminWord, 1}},
+                "Government opening did not match the native bank capacity, difficulty or admin account");
+
+        std::size_t logCount = 0;
+        require(bool(expected >> logCount) && machine->logs && machine->logs->entries().size() == logCount,
+                "Government opening did not match the native log count");
+        for (const auto &pair : machine->logs->entries()) {
+            std::string source;
+            require(bool(expected >> source) && pair.visible && pair.original == pair.visible &&
+                        pair.visible->date == state.date && pair.visible->type == 1 && pair.visible->source == source,
+                    "Government opening drew a different background log");
+        }
+        std::size_t fileCount = 0;
+        require(bool(expected >> fileCount) && bank.entries().size() == fileCount,
+                "Government opening did not match the native file count");
+        for (const auto &entry : bank.entries()) {
+            FileData file;
+            require(bool(expected >> file.title >> file.type >> file.size >> file.encrypted >> file.compressed) &&
+                        entry && entry->data == file, "Government opening drew a different file");
+        }
+    }
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native Government fixture records");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
-                                   const CompanyWorldSource &source, const fs::path &home) {
+                                   const CompanyWorldSource &source, const fs::path &home,
+                                   const fs::path &governmentFixture) {
     checkpoint(home, profile);
     const SessionStorage storage(home);
     auto openingMask = source.mask();
     // Seed 34872 samples beside localhost, then hits this water tile before finding land.
     openingMask.rgba.at((126 * openingMask.width + 475) * 4) = 0;
     const CompanyWorldSource openingSource{[&] { return openingMask; }, source.read};
+    auto construction = createOpeningSession(content, profile, openingMask, SessionRandom(34872), {});
+    construction.state.hosts.front().location = WorldPoint{284, 73};
+    verifyOpeningGovernmentRecords(
+        prepareOpeningWorld(content, construction.state, openingSource, WorldOpeningMode::Warmup).state,
+        governmentFixture);
+
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
     }, {}, &openingSource);
@@ -516,7 +563,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "opening gateway placement";
-    verifyOpeningGatewayPlacement(defaults, profile, source, root / "opening-gateway");
+    verifyOpeningGatewayPlacement(defaults, profile, source, root / "opening-gateway",
+                                  root / "opening_government_services.txt");
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
                        profile, source);

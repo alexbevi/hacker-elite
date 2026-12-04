@@ -310,17 +310,18 @@ candidate. The ordered-service fixture derives its coordinates from the
 portable samples, rejects the first water point and checks the credential
 and cursor draws between sites.
 
-##### Linux opening through Government Internal Services
+##### Linux opening through Government services
 
 A read-only Ghidra replay of the pinned Linux x86 binary starts at
 `Game::NewGame` `0x0805b6f0` and follows `GenerateSpecifics` `0x081625e0`
-through localhost and the first two Government locations. The probe
-supplies portable raw values at libc `rand`, substitutes allocation,
-app setup, scheduling, container access and UI construction, and
-stops at the Internal Services location insertion. It uses the
-native map sampling and collision branches in `0x08155fd0`. As in the
-[calendar replay](#linux-warm-up-calendar-replay), it compensates for
-the emulator's integer conversion at `FISTP`.
+through localhost, Public Access, Internal Services and the Central
+Mainframe. The probe supplies portable raw values at libc `rand` and
+substitutes allocation, app setup, scheduling, container access and
+UI construction. It uses the native map sampling and collision branches
+in `0x08155fd0`. As in the [calendar replay](#linux-warm-up-calendar-replay),
+it compensates for the emulator's integer conversion at `FISTP`. For
+normal draws, the correction uses the observed binary32 intermediate
+sum stores and rejects results near an integer boundary.
 
 The replay records localhost at `(284, 73)` from `GenerateLocalMachine`
 `0x081557a0`. The public constructor at `0x08159e60` places the server,
@@ -335,11 +336,27 @@ for its trace-speed calculation. The Internal Services constructor
 | Seed 34872, water at (475, 126) | `0xfe13d259` | `149.283.24.531` at (183, 300) | 14 | `218.840.757.377` at (189, 81) | 32 |
 
 Seed 34872 first samples `(285, 73)` and rejects it beside localhost.
-The [financial opening fixture](../../tests/financial_opening.cpp)
-uses the mixed land and water case through normal session preparation.
-It checks the mask and both recovered locations after warm-up, then
-saves and reopens the generated world. The compared native prefix stops
-before the Internal Services credential and file draws.
+Internal Services then writes bank capacity, file records, log sources and
+the admin account in that order. Central Mainframe at `0x081587f0`
+follows the same sequence with its own parameters and uses
+`GenerateComplexPassword` at `0x0813fe10`. The native replay observes
+the first word selection at `0x0813fe19` and the separate selection
+at `0x0813fe31` before mutation. The synthetic wordlist presents 3,750
+populated slots and 50 vacant slots to the native lookup.
+
+| Input | Central Mainframe location | Draws through Central Mainframe placement | Draws at LAN entry |
+| --- | --- | ---: | ---: |
+| Seed 12345, all land | `542.934.764.310` at (391, 18) | 246 | 480 |
+| Seed 34872, all land | `697.867.527.892` at (197, 80) | 240 | 504 |
+| Seed 34872, water at (475, 126) | `891.128.58.822` at (117, 50) | 228 | 371 |
+
+The [financial opening check](../../tests/financial_opening.cpp)
+compares the mixed case's two file banks, admin accounts and ordered
+background logs before the standalone warm-up. It verifies the
+locations and login difficulties against the [captured vector](../../tests/fixtures/opening_government_services.txt).
+The normal session path also checks the mask and placement after warm-up,
+then saves and reopens. The native replay ends on entry to
+`WorldGenerator::GenerateLAN` at `0x08155110`.
 
 #### Generated world addresses
 

@@ -16,8 +16,8 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     model = json.loads((base / 'manifest.json').read_text())
-    shutil.copyfile(Path(__file__).with_name('fixtures') / 'ordered_fixed_locations.txt',
-                    root / 'ordered_fixed_locations.txt')
+    for name in ('ordered_fixed_locations.txt', 'opening_government_services.txt'):
+        shutil.copyfile(Path(__file__).with_name('fixtures') / name, root / name)
     ordered = root / 'ordered'
     manifest = gameplay_pack(ordered)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
