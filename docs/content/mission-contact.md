@@ -244,10 +244,11 @@ recovered responses; optional answers keep their original producer authority.
 The default uses separate information fallbacks and native difficulty buckets.
 Security's proxy/firewall continuation appears only without an explicit security
 answer. More-money threshold is `(rank-3-acceptance)*30+90`; half upfront uses
-`(rank-7)*10+100`, all upfront `(rank-10)*10+100`. At most zero rejects without a
-draw; at least 100 succeeds without a draw; otherwise random(0,99) <= threshold
-succeeds. More-money rolls before testing maximum zero/equality and can replace
-payment with any distinct nonzero maximum. Requests consume their attempt even
+`(rank-7)*10+100` and all upfront uses `(rank-10)*10+100`. Thresholds at most
+zero reject without a draw. Thresholds at least 100 succeed without a draw.
+Other thresholds succeed when scaled R(100) is at most the threshold. The
+more-money request draws before checking whether the maximum is nonzero and
+different from current payment. Requests consume their attempt even
 when rejected; half/all upfront share a flag. Reopening resets both flags.
 Agreement bypasses automatic admission's rating gate, with signed truncating
 half/full upfront policy in Lua. Native odd half payments round down separately

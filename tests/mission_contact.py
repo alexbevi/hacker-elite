@@ -11,7 +11,7 @@ def draw(seed):
     state = seed ^ (seed >> 13)
     state ^= (state << 21) & 0xffffffff
     state ^= state >> 11
-    return state, ((state * 0xDEADBF03) & 0xffffffff) % 100
+    return state, ((state * 0xDEADBF03) & 0x7fffffff) * 100 // (1 << 31)
 
 
 def fixtures(root, base):

@@ -2113,9 +2113,10 @@ result as recurring gameplay acceptance.
 Negotiation policy uses conditional random draws. More-money threshold is
 `(rank-3-acceptRating)*30+90`; half-upfront uses `(rank-7)*10+100`, and
 all-upfront uses `(rank-10)*10+100`. Threshold at most zero rejects without a
-draw; at least 100 succeeds without a draw; the middle branch compares
-RandomNumber(100) inclusively to the threshold. More money requires a nonzero
-max payment distinct from current payment. A money request consumes its attempt
+draw. Thresholds at least 100 succeed without a draw. The middle branch compares
+scaled RandomNumber(100) inclusively to the threshold at `0x080947b2` for more
+money, `0x08094617` for half upfront and `0x08094686` for all upfront. More
+money requires a nonzero maximum payment distinct from current payment. A money request consumes its attempt
 even when rejected. Half/all upfront share one attempt flag.
 
 Agreement transfers the mission without repeating automatic-accept rank checks.

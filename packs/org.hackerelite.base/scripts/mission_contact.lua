@@ -4,7 +4,8 @@ local function reply(key) host.reply(prefix .. key) end
 local function succeeds(threshold)
     if threshold <= 0 then return false end
     if threshold >= 100 then return true end
-    return host.random(0, 99) <= threshold
+    local roll = (host.random(0, 0x7fffffff) * 100) >> 31
+    return roll <= threshold
 end
 return {
     eligible = function(rank, minimum, known, convictions, kind, hacker)
