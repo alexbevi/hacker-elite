@@ -263,6 +263,8 @@ and [financial missions](evidence/financial-missions.md).
   scale the constructor draws through file insertion and background log selection.
   [Social Security records](evidence/session-start-date.md#social-security-birth-dates)
   scale the five field draws in Linux order. macOS draws the day first.
+  [Criminal records](evidence/criminal-records.md#records) scale the probability
+  and conditional attempt-count draws.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)

@@ -31,7 +31,11 @@ GenerateRecord_Criminal looks up the canonical person and reads its Uplink ratin
 at offset 0x20c. Rating zero takes the ordinary branch. R(100) values 0..19 enter
 generation; others produce None. Attempts are R(4) + age/10. Nonzero rating takes
 the agent branch. R(100) values 0..39 enter generation; attempts are rating + R(2).
-There is no attempt-count draw when the probability gate fails.
+Both branches call `NumberGenerator::RandomNumber` `0x08143e80` for the gate
+and for the attempt count. The gate call sites are `0x08144c8` and `0x0814559`.
+The count call sites are `0x08144ee` and `0x0814809`. The pinned Linux x86
+instructions confirm that a failed gate skips the count call. The base rule
+scales one portable 31-bit draw at each of these sites.
 
 Each attempt draws RandomNormalNumber(6,6), truncates it to an integer and selects
 the table below. IDs 4..7 consume the draw without appending a conviction. There

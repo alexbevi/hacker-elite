@@ -31,6 +31,9 @@ def reference(seed, age, rating, exact=True):
         state ^= state >> 11
         return ((state * 0xDEADBF03) & 0xffffffff) % count
 
+    def scaled(bound):
+        return (draw(1 << 31) * bound) >> 31
+
     def normal():
         total = F(0) if exact else 0.0
         for _ in range(12):
@@ -43,9 +46,9 @@ def reference(seed, age, rating, exact=True):
                 total = struct.unpack('<f', struct.pack('<f', last))[0]
         return int(max(0, min(12, 2 * (last - 6) + 6)))
 
-    gate, count, ids = draw(100), None, []
+    gate, count, ids = scaled(100), None, []
     if gate < (20 if rating == 0 else 40):
-        count = draw(4) + age // 10 if rating == 0 else rating + draw(2)
+        count = scaled(4) + age // 10 if rating == 0 else rating + scaled(2)
         if count >= 1 << 31:
             count -= 1 << 32
         assert count <= 20, 'Unbounded default input belongs to the budget check'

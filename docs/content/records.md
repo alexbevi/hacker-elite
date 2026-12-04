@@ -755,8 +755,10 @@ bank, credentials, clock or UI host is exposed. Limits are 1 MiB heap, 100,000
 instructions and 2,048 host calls, plus the existing numeric-node bound.
 
 The default follows [the native record contract](../evidence/criminal-records.md#records).
-Rating zero uses the 20% ordinary branch and age/count draws; nonzero rating uses
-the 40% agent branch. Each conviction attempt consumes twelve normal draws,
+Rating zero uses the 20% ordinary gate and an age-based attempt count. Nonzero
+rating uses the 40% agent gate and a rating-based count. Both gates and their
+conditional attempt counts use scaled draws. Each conviction attempt consumes
+twelve normal draws,
 including IDs 4..7 that append nothing. Successful rows retain trailing newlines;
 no rows produce exact None. Raw lists, legacy spellings and all decisions live
 in Lua. Rating plus its extra draw wraps as native signed 32-bit before the

@@ -28,14 +28,18 @@ local function conviction_id()
     return truncate(value)
 end
 
+local function scaled_draw(bound)
+    return (host.random31() * bound) >> 31
+end
+
 local function generate(name, age, rating)
     local rows = {}
-    if host.random(0, 99) < (rating == 0 and 20 or 40) then
+    if scaled_draw(100) < (rating == 0 and 20 or 40) then
         local count, pool
         if rating == 0 then
-            count, pool = host.random(0, 3) + age // 10, ordinary
+            count, pool = scaled_draw(4) + age // 10, ordinary
         else
-            count, pool = rating + host.random(0, 1), agent
+            count, pool = rating + scaled_draw(2), agent
             -- The native integer addition wraps before its positive-count guard.
             if count >= 0x80000000 then count = count - 0x100000000 end
         end
