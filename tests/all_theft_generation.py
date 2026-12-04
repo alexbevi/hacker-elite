@@ -36,7 +36,7 @@ def expected(case, date, random=None):
             for _ in range(33):
                 x,y = random.scaled(593),random.scaled(314)
                 if not any(abs(x-a)<=1 and abs(y-b)<=1 for a,b in occupied):break
-            parts=[draw(0,999) for _ in range(4)]
+            parts=[random.scaled(1000) for _ in range(4)]
             delivery=".".join(map(str,reversed(parts)))
         words = ["alpha", "bravo", "charlie"] * 1250 if case.get("long_words") else ["alpha", "beta", "gamma"]
         word_slots = 100 * ((len(words) + 99) // 100)

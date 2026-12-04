@@ -58,7 +58,7 @@ def reference(seed, initial, current, extra=False):
         for _ in range(33):
             x, y = random.scaled(593), random.scaled(314)
             if not any(abs(x - host['x']) <= 1 and abs(y - host['y']) <= 1 for host in hosts): break
-        d, c, b, av = [draw(1000) for _ in range(4)]
+        d, c, b, av = [random.scaled(1000) for _ in range(4)]
         address = f'{av}.{b}.{c}.{d}'
         hosts.append(dict(address=address, x=x, y=y))
         return address, x, y

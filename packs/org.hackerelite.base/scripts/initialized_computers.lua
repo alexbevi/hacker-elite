@@ -51,12 +51,15 @@ local function created()
         host.date_part("second"), host.date_part("day"), months[host.date_part("month")], host.date_part("year"))
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function fixed_position()
     local x, y
     for _ = 1, 33 do
         repeat
-            x = (host.random(0, 0x7fffffff) * 593) >> 31
-            y = (host.random(0, 0x7fffffff) * 314) >> 31
+            x, y = scaled_draw(593), scaled_draw(314)
         until host.fixed_land(x, y)
         if not host.fixed_occupied(x, y) then break end
     end
@@ -80,7 +83,7 @@ local function bank_location()
     local d, c, b, a
     local address
     repeat
-        d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+        d, c, b, a = scaled_draw(1000), scaled_draw(1000), scaled_draw(1000), scaled_draw(1000)
         address = string.format("%d.%d.%d.%d", a, b, c, d)
     until not host.host_exists(address)
     host.service_location(x, y, address, "org.hackerelite.base:session.host.bank", "org.hackerelite.base:session.owner.uplink")

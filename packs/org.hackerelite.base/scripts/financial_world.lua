@@ -42,16 +42,19 @@ local function normal(mean, variation)
     if compare(value, high) > 0 then value = high end
     return value
 end
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function location()
     local x, y
     for _ = 1, 33 do
         repeat
-            x = (host.random(0, 0x7fffffff) * 593) >> 31
-            y = (host.random(0, 0x7fffffff) * 314) >> 31
+            x, y = scaled_draw(593), scaled_draw(314)
         until host.land(x, y)
         if not host.occupied(x, y, 1) then break end
     end
-    local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+    local d, c, b, a = scaled_draw(1000), scaled_draw(1000), scaled_draw(1000), scaled_draw(1000)
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
 local function signed32(value) return ((value + 0x80000000) & 0xffffffff) - 0x80000000 end

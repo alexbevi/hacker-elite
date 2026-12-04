@@ -45,12 +45,15 @@ local function normal(mean, variation)
     return value
 end
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function position()
     local x, y
     for _ = 1, 33 do
         repeat
-            x = (host.random(0, 0x7fffffff) * 593) >> 31
-            y = (host.random(0, 0x7fffffff) * 314) >> 31
+            x, y = scaled_draw(593), scaled_draw(314)
         until host.land(x, y)
         if not host.occupied(x, y, 1) then break end
     end
@@ -58,7 +61,7 @@ local function position()
 end
 local function location()
     local x, y = position()
-    local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+    local d, c, b, a = scaled_draw(1000), scaled_draw(1000), scaled_draw(1000), scaled_draw(1000)
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
 
@@ -101,7 +104,7 @@ local function creation_context(dynamic)
         computer(home, person_name .. "'s Personal Computer", person_name, hx, hy, false, false, 16, 0, 1, 0)
         local fx, fy = position()
         local digits = {}
-        for i = 1, 10 do digits[11 - i] = host.random(0, 9) end
+        for i = 10, 1, -1 do digits[i] = scaled_draw(10) end
         local phone = "(0" .. table.concat(digits, "", 1, 4) .. ")" .. table.concat(digits, "", 5, 10)
         computer(phone, person_name .. "'s Voice Phone System", person_name, fx, fy, false, false, 32, 0, 1, 0)
         return home, phone

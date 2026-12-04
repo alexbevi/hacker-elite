@@ -246,6 +246,29 @@ and cursor draws between sites. The opening gateway fixture uses seed
 34872 to sample `(285, 73)` beside the reserved localhost, then verifies
 the accepted retry and the gateway's selected city after save.
 
+#### Generated world addresses
+
+In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
+`0x081564c0` draws the coordinates first, then calls the bounded scaler four
+times with 1000. It writes unpadded decimal fields in reverse draw order.
+Its callers include `GenerateEmptyFileServer` at `0x081572e0`,
+company services, personal computers and `GeneratePublicBankServer` at
+`0x08157500`, which also creates the Player's bank.
+
+`GenerateVoicePhoneSystem` at `0x08156190` draws the coordinates and then
+scales ten draws with bound 10. The first draw becomes the rightmost digit
+in the `(0dddd)dddddd` format. Both constructors pass their new location
+to `World::CreateVLocation(VLocation*)` at `0x08170aa0`, then
+`BTree<VLocation*>::PutData` at `0x080f9a70`. An equal key descends
+the left subtree and neither constructor draws a replacement on collision.
+
+The default company, population, financial and initialized-computer
+providers apply the Linux conversion on the portable stream. Standalone
+requires distinct addresses. The ordinary candidate rejects a duplicate
+and the Player-bank constructor retries its four address draws at the
+already selected coordinates. The non-deferred bootstrap has its existing
+compatibility draw order for providers that supply fixed locations early.
+
 ### Recorded macOS opening draws
 
 Local captures recorded calls to `rand()` from the macOS 1.6.9 game

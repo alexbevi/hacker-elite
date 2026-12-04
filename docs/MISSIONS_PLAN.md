@@ -244,6 +244,9 @@ and [financial missions](evidence/financial-missions.md).
   now scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. The ordered opening check preserves the mask retries,
   the localhost reservation and the interleaved service credentials.
+  [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
+  scale the four dotted fields and the ten voice-phone digits in native
+  draw order.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

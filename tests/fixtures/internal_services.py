@@ -42,7 +42,7 @@ def expected(case, before):
                 break
         if not any(abs(x-a)<=1 and abs(y-b)<=1 for a,b in occupied):
             break
-    parts = [draw(0,999) for _ in range(4)]
+    parts = [random.scaled(1000) for _ in range(4)]
     address = '.'.join(str(n) for n in reversed(parts))
     speed = int(normal(15,F(3,2)))
     size = case.get('size',3)

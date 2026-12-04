@@ -43,8 +43,8 @@ def reference(seed):
 
     def location():
         x, y = position()
-        ip = '.'.join(str(draw(0, 999)) for _ in range(4)).split('.')
-        return '.'.join(reversed(ip)), x, y
+        fields = [str(random.scaled(1000)) for _ in range(4)]
+        return '.'.join(reversed(fields)), x, y
 
     def computer(address, x, y, name, owner, kind, speed, action, difficulty, listed, targetable):
         occupied.append((x, y))
@@ -84,7 +84,7 @@ def reference(seed):
         home, x, y = location()
         computer(home, x, y, human + "'s Personal Computer", human, 16, 0, 1, 0, False, False)
         x, y = position()
-        digits = ''.join(str(draw(0, 9)) for _ in range(10))[::-1]
+        digits = ''.join(str(random.scaled(10)) for _ in range(10))[::-1]
         phone = '(0' + digits[:4] + ')' + digits[4:]
         computer(phone, x, y, human + "'s Voice Phone System", human, 32, 0, 1, 0, False, False)
         age, photo, voice = normal(30, 10 if agent else 20), draw(0, 20), draw(1, 4)

@@ -54,11 +54,11 @@ def reference(seed, agent, indexed=False, fallback=False):
         aliases.pop(draw(len(aliases)))
         handle = aliases.pop(draw(len(aliases)))
     x, y = position()
-    home = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
+    home = '.'.join(reversed([str(random.scaled(1000)) for _ in range(4)]))
     occupied.append((x, y))
     devices.append([home, human + "'s Personal Computer", human, x, y, 16, 0, 1, 0])
     x, y = position()
-    digits = ''.join(str(draw(10)) for _ in range(10))[::-1]
+    digits = ''.join(str(random.scaled(10)) for _ in range(10))[::-1]
     phone = '(0' + digits[:4] + ')' + digits[4:]
     occupied.append((x, y))
     devices.append([phone, human + "'s Voice Phone System", human, x, y, 32, 0, 1, 0])
@@ -76,7 +76,7 @@ def reference(seed, agent, indexed=False, fallback=False):
         while draw(2) != 0:
             pass
         position()
-        bank = '.'.join(reversed([str(draw(1000)) for _ in range(4)]))
+        bank = '.'.join(reversed([str(random.scaled(1000)) for _ in range(4)]))
         previous = draw(999999)
         random.password_word(words)  # Discarded word.
         random.password_word(words)

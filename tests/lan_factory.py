@@ -73,7 +73,7 @@ def expected(case, before):
 
     occupied = [(h["x"], h["y"]) for h in before["hosts"]]
     x, y = placement(occupied)
-    address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
+    address = ".".join(map(str, reversed([random.scaled(1000) for _ in range(4)])))
     choice = random.scaled((7, 6, 4, 4, 4)[level])
     upper_chain = level >= 3 and choice == 0
     wide_sections = level >= 3 and choice != 3

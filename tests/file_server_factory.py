@@ -34,7 +34,7 @@ def location(case, occupied):
             break
     parts = []
     for _ in range(4):
-        seed, value = draw(seed, 999)
+        seed, value = scaled(seed, 1000)
         parts.append(value)
     return seed, x, y, ".".join(str(v) for v in reversed(parts))
 

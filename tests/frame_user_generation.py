@@ -77,7 +77,7 @@ def bank_birth(random, before):
         x, y = random.scaled(593), random.scaled(314)
         if not any(abs(x - a) <= 1 and abs(y - b) <= 1 for a, b in occupied):
             break
-    address = '.'.join(str(value) for value in reversed([random.draw(0, 999) for _ in range(4)]))
+    address = '.'.join(str(value) for value in reversed([random.scaled(1000) for _ in range(4)]))
     previous = random.draw(0, 999998)
     words = ['alpha', 'beta', 'gamma']
     random.password_word(words)

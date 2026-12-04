@@ -244,6 +244,11 @@ The default world providers scale coordinate draws to bounds 593 and 314,
 retry water samples and accept the 33rd land sample even if its neighborhood
 remains occupied. [Native placement](../evidence/session-start-date.md#scaled-world-placement)
 records the draw and validation order.
+For new generated locations, four scaled bound-1000 draws supply the dotted
+address fields in reverse order. The population provider draws ten scaled
+digits for each voice-phone number.
+[Native address generation](../evidence/session-start-date.md#generated-world-addresses)
+records the formatting and standalone collision handling.
 
 computer adds a distinct new host plus canonical computer facts. name_id and
 owner_id are qualified, selected-provider-authorized catalog IDs with exactly

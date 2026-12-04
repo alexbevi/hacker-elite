@@ -195,6 +195,8 @@ and [test-selection policy](TESTING.md).
   uses the native localhost reservation and saves the chosen gateway city.
   The default factories use [scaled coordinate draws](evidence/session-start-date.md#scaled-world-placement)
   for company, fixed-service, record, personal and financial locations.
+  Their [generated addresses and voice-phone numbers](evidence/session-start-date.md#generated-world-addresses)
+  use scaled fields in native draw order.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

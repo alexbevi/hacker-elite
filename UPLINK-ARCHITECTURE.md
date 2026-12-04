@@ -86,6 +86,8 @@ scale coordinates and generated phone digits before candidate publication.
 [Opening world placement](docs/evidence/session-start-date.md#scaled-world-placement)
 uses the same coordinate conversion for fixed services, record databases,
 personal devices and financial computers.
+[Generated identifiers](docs/evidence/session-start-date.md#generated-world-addresses)
+scale the dotted address fields and voice-phone digits in native draw order.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

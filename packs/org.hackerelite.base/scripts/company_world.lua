@@ -63,7 +63,7 @@ end
 
 local function location()
     local x, y = map_position()
-    local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+    local d, c, b, a = scaled_draw(1000), scaled_draw(1000), scaled_draw(1000), scaled_draw(1000)
     return string.format("%d.%d.%d.%d", a, b, c, d), x, y
 end
 

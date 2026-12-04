@@ -261,7 +261,7 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");
     const auto *publicHost = state.findHost(government->publicHost);
-    require(publicHost && publicHost->location == WorldPoint{475, 126} && publicHost->address == "727.769.526.339",
+    require(publicHost && publicHost->location == WorldPoint{475, 126} && publicHost->address == "24.531.957.309",
             "Government placement did not retry the native localhost reservation");
     require(state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
             "Opening did not publish the selected gateway location");
