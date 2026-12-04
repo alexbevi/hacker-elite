@@ -3251,20 +3251,23 @@ void connectCampaignConsole(GameSession &game, const ContentSet &content, const 
             "Firewall Bypass could not open the campaign file bank");
 }
 
+void connectCampaignDelivery(GameSession &game, const ContentSet &content, const SessionMission &mission) {
+    auto dial = game.prepareConnection({"127.0.0.1", mission.links[1]}, true, content);
+    require(dial.connected(), "The campaign delivery server was unreachable");
+    game.commitConnection(dial);
+    const auto access = parseAccessCode(mission.codes.front().value);
+    require(access.has_value(), "The campaign issued an unreadable access code");
+    auto login = game.prepareAuthentication(access->key, access->code);
+    require(login.has_value(), "The campaign delivery grant did not authenticate");
+    game.commitAuthentication(*login);
+}
+
 void installIssuedTracer(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
                          const SessionMission &mission) {
     auto &world = *game.state();
     const auto &source = mission.links[1];
     const auto &target = mission.links[0];
-    auto dial = game.prepareConnection({"127.0.0.1", source}, true, content);
-    require(dial.connected(), "The granted Tracer File Server was unreachable");
-    game.commitConnection(dial);
-    const auto access = parseAccessCode(mission.codes.front().value);
-    require(access.has_value(), "Tracer issued an unreadable access code");
-    auto login = game.prepareAuthentication(access->key, access->code);
-    require(login.has_value(), "The reopened Tracer File Server grant did not authenticate");
-    game.commitAuthentication(*login);
-
+    connectCampaignDelivery(game, content, mission);
     auto copier = std::make_shared<CampaignCopier>(game, content, reader);
     game.attachFileCopier(copier->handle(), copier);
     const auto localSlot = copier->download(source, 0);
@@ -5402,8 +5405,8 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
     reopen();
 }
 
-void verifyEarnedArunmorTracer(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
-    const auto storage = saveCampaignBranch(content, accepted, "arunmor-counteroffer-tracer");
+void verifyEarnedArunmorAct4(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
+    const auto storage = saveCampaignBranch(content, accepted, "arunmor-act4");
     auto opening = prepareSession(storage, content, accepted.profile, {}, {}, nullptr, reader);
     GameSession game;
     game.publish(opening, content);
@@ -5424,9 +5427,7 @@ void verifyEarnedArunmorTracer(const ContentSet &content, const Resources::Reade
         return std::ranges::find(game.state()->worldSchedule->events, std::optional{scene}, &WorldEvent::plot) !=
                game.state()->worldSchedule->events.end();
     };
-
-    constexpr PlotScene tracer{4, 1};
-    for (const auto scene : {PlotScene{3, 1}, PlotScene{3, 2}, PlotScene{3, 3}, PlotScene{3, 4}, tracer}) {
+    const auto dispatch = [&](PlotScene scene) {
         const auto due = campaignEvent(*game.state(), scene);
         advance(due.date);
         require(campaignEvent(*game.state(), scene) == due, "An earned Arunmor scene ran on the equal-date tick");
@@ -5434,21 +5435,52 @@ void verifyEarnedArunmorTracer(const ContentSet &content, const Resources::Reade
         require(game.state()->plotPhase == scene && !pending(scene) &&
                     game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey) == 1,
                 "The earned Arunmor route lost a scene or changed faction");
-    }
+    };
+    const auto assignment = [&](std::uint32_t objective, std::int32_t payment, PlotScene expiry) {
+        const auto &world = *game.state();
+        const auto mission = std::ranges::find(world.missions, std::optional{objective}, &SessionMission::specialMission);
+        require(mission != world.missions.end() && mission->contact == "internal@Arunmor.net" &&
+                    mission->difficulty == 10 && mission->payment == payment && mission->contactTerms &&
+                    mission->contactTerms->maximumPayment == payment * 11 / 10 && mission->links.size() == 2 &&
+                    mission->codes.size() == 1 && mission->codes.front().address == mission->links[1] &&
+                    std::ranges::none_of(world.missionBoard->offers, [&](const auto &offer) {
+                        return offer.mission.specialMission == objective;
+                    }) && !pending(expiry),
+                "The earned Arunmor faction did not issue a direct assignment");
+        return *mission;
+    };
+    const auto settle = [&](const SessionMission &mission, std::string_view resolution, PlotScene report, PlotScene successor) {
+        const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
+        const auto followUp = campaignEvent(*game.state(), successor);
+        auto queued = game.prepareMailSend(claim, "en");
+        require(queued.outcome() == MailAdmission::Queued, "The earned Arunmor reply was not queued");
+        game.commitMailSend(queued);
+        const auto submission = game.state()->mail->pending.back().id;
+        reopen();
 
-    constexpr auto tracerObjective = std::optional<std::uint32_t>{1};
+        const auto before = *game.state();
+        const auto now = before.date + 1;
+        advance(now);
+        const auto &settled = *game.state();
+        require(settled.account.balance == before.account.balance + mission.payment &&
+                    settled.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
+                    settled.progress->completedObjectives.contains(*mission.specialMission) &&
+                    settled.campaignState.get(baseCampaignOwner, resolution) == 1 &&
+                    std::ranges::find(settled.missions, mission.id, &SessionMission::id) == settled.missions.end() &&
+                    std::ranges::none_of(settled.mail->pending, [&](const auto &row) { return row.id == submission; }),
+                "The earned Arunmor reply did not publish the award and retire its assignment");
+        const auto delay = campaignEvent(settled, report).date - now;
+        require(delay >= 2 * 3600 && delay <= 7 * 3600 && delay % 3600 == 0 &&
+                    campaignEvent(settled, successor) == followUp,
+                "The earned Arunmor reply lost its expected follow-up deadlines");
+        reopen();
+        dispatch(report);
+    };
+
+    for (const auto scene : {PlotScene{3, 1}, PlotScene{3, 2}, PlotScene{3, 3}, PlotScene{3, 4}, PlotScene{4, 1}})
+        dispatch(scene);
+    const auto tracer = assignment(1, 10000, {4, 13});
     const auto &issued = *game.state();
-    const auto assignment = std::ranges::find(issued.missions, tracerObjective, &SessionMission::specialMission);
-    require(assignment != issued.missions.end() && assignment->contact == "internal@Arunmor.net" &&
-                assignment->difficulty == 10 && assignment->payment == 10000 && assignment->contactTerms &&
-                assignment->contactTerms->maximumPayment == 11000 && assignment->links.size() == 2 &&
-                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links[1] &&
-                std::ranges::none_of(issued.missionBoard->offers, [&](const auto &offer) {
-                    return offer.mission.specialMission == tracerObjective;
-                }) && !pending({4, 13}),
-            "The earned Arunmor faction did not issue Tracer directly");
-    const auto mission = *assignment;
-    const auto followUp = campaignEvent(issued, {4, 7});
     require(!pending({2, 2}) && issued.hasCampaignVersionReport() &&
                 issued.campaignProgramVersion("faith") == accepted.campaignProgramVersion("faith") &&
                 std::ranges::find(issued.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission) ==
@@ -5456,31 +5488,62 @@ void verifyEarnedArunmorTracer(const ContentSet &content, const Resources::Reade
             "The earlier launch or Maiden Flight remained active after the Arunmor reports");
 
     reopen();
-    installIssuedTracer(game, content, reader, mission);
-    const SessionDraft claim{mission.contact, "Operation report", formatSessionText(content, "en", mission.description), {}};
-    auto queued = game.prepareMailSend(claim, "en");
-    require(queued.outcome() == MailAdmission::Queued, "The earned Tracer reply was not queued");
-    game.commitMailSend(queued);
-    const auto submission = game.state()->mail->pending.back().id;
-    reopen();
+    installIssuedTracer(game, content, reader, tracer);
+    settle(tracer, "tracer-resolved", {4, 4}, {4, 7});
+    require(game.state()->plotTracerAddress == tracer.links.front(), "The earned Tracer installation changed after payment");
 
-    const auto before = *game.state();
-    const auto now = before.date + 1;
-    advance(now);
-    const auto &settled = *game.state();
-    require(settled.plotTracerAddress == mission.links.front(),
-            "Reopening the queued Tracer reply lost the installed address");
-    require(settled.account.balance == before.account.balance + mission.payment &&
-                settled.campaignProgramVersion("faith") == *before.campaignProgramVersion("faith") + 1.0f &&
-                settled.progress->completedObjectives.contains(0) && settled.progress->completedObjectives.contains(1) &&
-                settled.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 &&
-                std::ranges::find(settled.missions, tracerObjective, &SessionMission::specialMission) == settled.missions.end() &&
-                std::ranges::none_of(settled.mail->pending, [&](const auto &row) { return row.id == submission; }),
-            "The earned Tracer claim did not publish the award and retire its assignment");
-    const auto delay = campaignEvent(settled, {4, 4}).date - now;
-    require(delay >= 2 * 3600 && delay <= 7 * 3600 && delay % 3600 == 0 &&
-                campaignEvent(settled, {4, 7}) == followUp,
-            "The earned Tracer claim lost its expected follow-up deadlines");
+    const auto revelation = *game.state()->campaignProgramVersion("revelation");
+    dispatch({4, 7});
+    require(game.state()->campaignProgramVersion("revelation") == revelation + 2.0f &&
+                game.state()->campaignState.get(baseCampaignOwner, "darwin-resolved") == 1,
+            "The Arunmor route did not record the alternate Darwin outcome");
+    dispatch({4, 10});
+    dispatch({4, 2});
+
+    const auto leader = assignment(2, 30000, {4, 14});
+    const auto *controlledSite = game.state()->findComputer(leader.links[0]);
+    require(leader.links[1] == tracer.links[1] && controlledSite && controlledSite->revelationVersion == 0.0f,
+            "Leader lost Arunmor's delivery server or its known-clean target");
+    reopen();
+    connectCampaignDelivery(game, content, leader);
+    const auto &files = *game.state()->findHost(leader.links[1])->files;
+    const FileData payload{"Revelation", 2, 3, 0, 0, 1.0f, 0};
+    const auto file = std::ranges::find_if(files.entries(), [&](const auto &entry) { return entry && entry->data == payload; });
+    require(file != files.entries().end(), "Leader did not stock the issued Revelation program");
+    auto copier = std::make_shared<CampaignCopier>(game, content, reader);
+    game.attachFileCopier(copier->handle(), copier);
+    copier->download(leader.links[1], files.memoryIndex(static_cast<std::int32_t>(file - files.entries().begin())));
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    settle(leader, "leader-resolved", {4, 5}, {4, 8});
+
+    dispatch({4, 8});
+    dispatch({4, 11});
+    dispatch({4, 3});
+    const auto research = assignment(3, 30000, {4, 15});
+    require(research.links[1] == leader.links[1], "Infiltration did not reuse the earned delivery server");
+    reopen();
+    auto &world = *game.state();
+    const auto &source = *world.findHost(research.links[0])->files;
+    auto &delivery = *std::ranges::find(world.hosts, research.links[1], &SessionHost::address)->files;
+    for (int part = 0; part < 9; ++part) {
+        FileData fragment{"ARC-REVELATION " + std::to_string(part) + ".dat", 1, 10, 5};
+        require(std::ranges::any_of(source.entries(), [&](const auto &file) { return file && file->data == fragment; }),
+                "Infiltration lost an issued research fragment");
+        if (part < 3) {
+            fragment.encrypted = 0;
+            require(delivery.insert(std::move(fragment)).has_value(), "Could not stage readable copies of the issued research");
+        }
+    }
+    settle(research, "infiltration-resolved", {4, 6}, {4, 9});
+
+    dispatch({4, 9});
+    dispatch({4, 12});
+    dispatch({5, 1});
+    require(std::ranges::all_of(std::array{0u, 1u, 2u, 3u}, [&](auto objective) {
+                return game.state()->progress->completedObjectives.contains(objective);
+            }) && campaignEvent(*game.state(), {5, 2}).date >= game.state()->date,
+            "The paid Arunmor route did not reach the Revelation launch warning");
     reopen();
 }
 
@@ -5593,7 +5656,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 campaignEvent(world, {2, 2}) == arunmorLaunch,
             "The counteroffer failed to publish once or changed the assignment, credits or other deadline");
     verifyArunmorAcceptance(game, content, program);
-    verifyEarnedArunmorTracer(content, reader, *game.state());
+    verifyEarnedArunmorAct4(content, reader, *game.state());
 }
 
 const FileData inquiryManifest{"r7-manifest.dat", 1, 3, 5, 0, 0.7f, 0};

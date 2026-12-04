@@ -7529,6 +7529,19 @@ Reopening the 30 Gq settlement retained the bank, payment, and both saved
 deadlines. At the exact deadline, scene 6 stayed queued.
 `0x100120ae0` published one type-0 mainframe bulletin one second later.
 
+The generated-first-save campaign check carries the earned Arunmor
+faction through Leader and Infiltration after Tracer. It follows the
+saved scene deadlines through the alternate Darwin, Jury and ShinyHammer
+outcomes. Leader's File Server grant authenticates after reopening and
+File Copier downloads its issued Revelation 1.0. The queued reply pays
+with the naturally clean target. The test checks all nine issued research
+fragments and stages three readable copies in the delivery bank for
+Infiltration. Both claims survive reopening and pay once, increasing Faith
+and preserving their parallel deadlines. The playable save reaches the
+Act 5 warning with objectives 0–3 complete and the launch queued. The
+[LAN journey](#arc-infiltration-assignment) checks the separate access and
+decryption steps.
+
 #### Infiltration claim before board acceptance
 
 A separate macOS 1.6.9 probe set the faction to unaligned in a private
