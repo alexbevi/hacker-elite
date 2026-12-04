@@ -5195,6 +5195,76 @@ standalone run continued through gateway selection. The shared starting
 stream now has a verified position. The continuous comparison still
 needs to align variant-specific construction and scheduler events.
 
+###### Carrying the recovered stream through construction
+
+The retained macOS 1.6.9 registration save provides construction
+checkpoints on the recovered stream. The computer writer at
+`0x1000dabc0` stores the name and address. The location writer at
+`0x100149870` stores those fields and the two coordinates. The offline
+comparison found 303 computer locations whose four address draws
+matched at a unique position and whose preceding coordinate pair
+matched the saved location. It compared name, address and both
+coordinates in draw order.
+
+The current standalone opening matched the first accepted coordinates
+at raw draws 247 and 248. Its first four address components, at 249–252,
+were written in the reverse order from macOS. The pinned Linux x86
+routine at `0x081564c0` writes its fourth draw first. The macOS
+routine at `0x100137e20` writes its first draw first.
+
+A temporary pack applied the documented macOS constructor differences
+to the same opening stream. Each row adds the listed adapter to the
+preceding replay.
+
+| Temporary adapter | Consecutive saved locations matched | First unmatched address draw |
+| --- | ---: | ---: |
+| Address order, one password word and one company name | 199 | 35,067 |
+| Decimal-string bank account order, day-before-month and one Agent name and alias | 265 | 51,518 |
+| Case-insensitive board selection and 64-slot file insertion and shuffle | 299 | 73,727 |
+
+The first row matched 185 company and service locations and the first
+14 personal computers. The second matched all 80 personal computers.
+Sorting the banks by company name as well left that replay's output
+identical. The third matched both initial-board File Servers and the
+plot-company locations. Its 42 generated LANs contained the saved 561
+nodes and 535 wires. The first unmatched location was a File Server
+born during warm-up. These checks use the saved location facts.
+Mission terms, file-bank contents and record fields have separate
+comparisons.
+
+The native Player bank address starts at draw 1,947. Its constructor
+at `0x1000d8760` follows those four draws with a bound-999,999 draw,
+giving an initial cursor of 676,073. The bank writer at `0x1000d9120`
+stores the final cursor and account tree. The decoded save has one
+account, numbered 1,171,006, with a 3,000-credit balance and loan.
+The allocation at `0x1000d88f0` adds 494,933 to the initial cursor.
+Only raw draw 88,936 produced that increment between the last
+matched constructor and draw 125,000.
+
+At the native save date of 24 March 2010, 12:20:01, the scheduler
+writer at `0x100142790` stored 11 rows. The first four were overdue,
+in the order NPC attempt, notifications 3, 6 and 2. At the next
+deadline, Act 1 scene 2 came before notification 4. The rest were
+notifications 8, 1, 7, 5 and 9.
+
+Two runs of the scratch build used the final construction adapter
+and a one-pass scheduler. The second consumed three HUD draws before the
+first computer sweep. The standalone menu sequence still registered
+after sweep seven, selected a gateway after sweep nine and reopened
+its first save.
+
+| Standalone scheduler | Last draw at warm-up return | Last draw after registration | Last draw at first save |
+| --- | ---: | ---: | ---: |
+| Linux two-pass | 90,453 | 94,733 | 95,805 |
+| One pass | 87,357 | 92,491 | 93,888 |
+| One pass with three HUD draws | 87,361 | 92,764 | 94,178 |
+
+All three retained the same 299 matching construction locations.
+Every reopen retained its world and consumed zero draws. The
+remaining comparison needs to align the warm-up callback inputs and
+dates with retail before comparing the later map draws and successor
+deadlines.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05

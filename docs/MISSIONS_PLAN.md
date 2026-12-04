@@ -266,7 +266,11 @@ and [financial missions](evidence/financial-missions.md).
   scheduler's second pass. The [recovered opening stream](evidence/session-start-date.md#starting-the-current-opening-on-the-recovered-retail-stream)
   identifies the four starting draws and carries the current standalone
   build through first save and reopen. The resulting world still differs
-  from retail. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
+  from retail. The [adapted construction replay](evidence/session-start-date.md#carrying-the-recovered-stream-through-construction)
+  matches 299 saved locations through the initial board and plot-company
+  setup. The saved bank recovers the native registration draw, and the
+  pending queue supplies 11 deadline and order checks. The warm-up still
+  diverges with the macOS one-pass scheduler and HUD draws. The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   now scales the map-coordinate draws in the fixed service, record, device
