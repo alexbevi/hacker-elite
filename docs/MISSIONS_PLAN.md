@@ -102,8 +102,10 @@ and [financial missions](evidence/financial-missions.md).
   adjacency. Generated router entrances and shared main-server exits
   now keep their [rotated anchors](evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors).
   The [placement and rotation comparison](evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
-  confirms the same final turn on all 84 graphs. Relative node placements
-  and interior link offsets still differ. The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
+  confirms the same final turn on all 84 replayed graphs. New LANs now use
+  [scaled layout and turn draws](evidence/session-start-date.md#scaled-lan-layout-selection)
+  on the portable stream. Relative node placements and interior link
+  offsets still differ. The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved
   displacements and provides panning for larger graphs. The visible part of

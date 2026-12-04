@@ -1038,6 +1038,11 @@ turns both anchors with the graph. [Native rotation and merge](../evidence/sessi
 covers these links. The existing save fields and LAN View apply the offsets
 to full lines and one-sided discovery markers.
 
+The bundled provider scales 31-bit draws for the top-level and nested
+layout choices, the exit terminal, the radio clue terminal and the final
+quarter-turn. [Native layout selection](../evidence/session-start-date.md#scaled-lan-layout-selection)
+records the bounds and call order.
+
 The bundled provider scales a 31-bit portable draw to 0–1023 for each
 node or wire discovery threshold. The node keeps its threshold across
 merges. Wires consume draws when created and merged, and the final draw

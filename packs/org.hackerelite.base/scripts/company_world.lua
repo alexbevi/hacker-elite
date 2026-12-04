@@ -288,8 +288,12 @@ local function public_bank(company)
     return address
 end
 
+local function scaled_lan_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function discovery_threshold()
-    return (host.random(0, 0x7fffffff) * 1024) >> 31
+    return scaled_lan_draw(1024)
 end
 
 local function lan_computer(company)
@@ -298,7 +302,7 @@ local function lan_computer(company)
     if level < 0 then error("Company size has no native LAN level") end
 
     local address, x, y = location()
-    local choice = host.random(0, ({6, 5, 3, 3, 3})[level + 1])
+    local choice = scaled_lan_draw(({7, 6, 4, 4, 4})[level + 1])
     local upper_chain = level >= 3 and choice == 0
     local wide_sections = level >= 3 and choice ~= 3
 
@@ -390,7 +394,7 @@ local function lan_computer(company)
                 terminals[i + 1] = node("terminal", 10 + spacing * i, 200, 1, easy_password())
             end
             for _, terminal in ipairs(terminals) do link(input, terminal) end
-            output = terminals[host.random(1, #terminals)]
+            output = terminals[scaled_lan_draw(#terminals) + 1]
         elseif choice == 1 then
             lock = node("lock", 50, 200, 2)
             local auth = node("authentication", 150, 200, 2, regular_password())
@@ -507,7 +511,7 @@ local function lan_computer(company)
             end
             local receiver = node("radio-receiver", upper_chain and 475 or 493, 230, 3)
             set_receiver_frequency(receiver)
-            local note = terminals[host.random(1, #terminals)]
+            local note = terminals[scaled_lan_draw(#terminals) + 1]
             nodes[note + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
             link(input, auth)
@@ -568,9 +572,9 @@ local function lan_computer(company)
         end
     end
 
-    local function place_section(generate, max_choice, x, y, turns)
+    local function place_section(generate, choices, x, y, turns)
         local start = #nodes + 1
-        local entrance, output = generate(host.random(0, max_choice))
+        local entrance, output = generate(scaled_lan_draw(choices))
         position_section(start, x, y, turns)
         return entrance, output
     end
@@ -580,21 +584,21 @@ local function lan_computer(company)
         for _ = first_link, #links do discovery_threshold() end
     end
 
-    local function merge_section(generate, max_choice, x, y, turns)
+    local function merge_section(generate, choices, x, y, turns)
         local first_link = #links + 1
-        local entrance, output = place_section(generate, max_choice, x, y, turns)
+        local entrance, output = place_section(generate, choices, x, y, turns)
         merge_links(first_link)
         return entrance, output
     end
 
     local function level_two()
         if choice == 0 then
-            local left, left_exit = place_section(level_zero, 6, 40, 270)
+            local left, left_exit = place_section(level_zero, 7, 40, 270)
             local lock = node("lock", 300, 445, 3)
             local main = main_server(375, 530, 3)
             link(left_exit, lock)
             link(lock, main)
-            local right, right_exit = place_section(level_one, 5, 470, 210)
+            local right, right_exit = place_section(level_one, 6, 470, 210)
             local exit = nodes[right_exit + 1]
             local control = node("authentication", exit.x + 90, exit.y + 55, 3, complex_password(words))
             auth_gate(control, lock)
@@ -604,8 +608,8 @@ local function lan_computer(company)
             link(input, right)
             return input
         elseif choice == 1 then
-            local input, first_exit = place_section(level_one, 5, 40, 160)
-            local second, second_exit = merge_section(level_zero, 6, 445, 240, 3)
+            local input, first_exit = place_section(level_one, 6, 40, 160)
+            local second, second_exit = merge_section(level_zero, 7, 445, 240, 3)
             local main = main_server(710, 355, 3)
             link(first_exit, second)
             link(second_exit, main)
@@ -616,7 +620,7 @@ local function lan_computer(company)
                                    or {{15, 170}, {15, 455}, {550, 335}}
         local entrances, guards = {}, {}
         for i, origin in ipairs(origins) do
-            local entrance, output = place_section(level_zero, 6, origin[1], origin[2])
+            local entrance, output = place_section(level_zero, 7, origin[1], origin[2])
             local exit = nodes[output + 1]
             local guard = node("lock", exit.x + 42, exit.y + 44, 3)
             link(output, guard)
@@ -635,7 +639,7 @@ local function lan_computer(company)
         for i, origin in ipairs({{90, 240, 1}, {1120, 475, 3}, {560, 710, 0}}) do
             local first_node, first_link = #nodes + 1, #links + 1
             local receiver = node("radio-receiver", -155, 150, 1)
-            local input, output = level_one(host.random(0, 5))
+            local input, output = level_one(scaled_lan_draw(6))
             local exit = nodes[output + 1]
             local control = node("authentication", exit.x + 120, exit.y + 95, 1, easy_password())
             link(receiver, input)
@@ -674,10 +678,10 @@ local function lan_computer(company)
 
     local function level_high()
         if choice == 0 then
-            local input, first_exit = place_section(level_one, 5, 75, 200)
-            local second, second_exit = merge_section(level_zero, 6, 555, 255, 3)
-            local third, third_exit = place_section(level_zero, 6, 800, 240)
-            local fourth, fourth_exit = merge_section(level_one, 5, 505, 690, 3)
+            local input, first_exit = place_section(level_one, 6, 75, 200)
+            local second, second_exit = merge_section(level_zero, 7, 555, 255, 3)
+            local third, third_exit = place_section(level_zero, 7, 800, 240)
+            local fourth, fourth_exit = merge_section(level_one, 6, 505, 690, 3)
             local exit = nodes[fourth_exit + 1]
             local main = main_server(exit.x + 155, exit.y + 125, 3)
             link(first_exit, second)
@@ -686,12 +690,12 @@ local function lan_computer(company)
             link(fourth_exit, main)
             return input
         elseif choice == 1 then
-            local left, left_exit = place_section(level_one, 5, 35, 190)
+            local left, left_exit = place_section(level_one, 6, 35, 190)
             local finish = nodes[left_exit + 1]
             local terminal = node("terminal", finish.x - 70, finish.y + 110, 3, complex_password(words))
             link(left_exit, terminal)
 
-            local middle, middle_exit = place_section(level_one, 5, 310, 645)
+            local middle, middle_exit = place_section(level_one, 6, 310, 645)
             local modem = dial_up_modem(510, 430, 3)
             local lock = node("lock", 510, 540, 3)
             link(modem, lock)
@@ -700,7 +704,7 @@ local function lan_computer(company)
             local main = main_server(finish.x + 130, finish.y + 120, 3)
             link(middle_exit, main)
 
-            local right, right_exit = place_section(level_one, 5, 590, 160)
+            local right, right_exit = place_section(level_one, 6, 590, 160)
             finish = nodes[right_exit + 1]
             local control = node("authentication", finish.x + 105, finish.y + 115, 3, complex_password(words))
             link(right_exit, control)
@@ -713,9 +717,9 @@ local function lan_computer(company)
         elseif choice == 2 then
             return level_high_radio()
         else
-            local input, first_exit = place_section(level_zero, 6, 35, 140)
-            local second, second_exit = place_section(level_one, 5, 365, 160)
-            local third, third_exit = merge_section(level_one, 5, 100, 660, 3)
+            local input, first_exit = place_section(level_zero, 7, 35, 140)
+            local second, second_exit = place_section(level_one, 6, 365, 160)
+            local third, third_exit = merge_section(level_one, 6, 100, 660, 3)
             local main = main_server(560, 680, 3)
             link(first_exit, second)
             link(second_exit, third)
@@ -735,7 +739,7 @@ local function lan_computer(company)
         local main = main_server(output_node.x + 70, output_node.y + 120, 1)
         link(output, main)
     end
-    local turns = host.random(0, 3)
+    local turns = scaled_lan_draw(4)
     local pivot = ({{110, 200}, {147, 237}, {160, 220}, {180, 320}, {180, 320}})[level + 1]
     local pivot_x, pivot_y = pivot[1], pivot[2]
 

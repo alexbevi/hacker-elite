@@ -114,23 +114,28 @@ struct Fixture {
             const bool generatedLevelOne = mode == "lan-generated-level-one" || generatedTerminalNote || generatedRadio;
             if (generatedLevelTwo) state.companyWorld->companies[0].size = 20;
             else if (generatedLevelOne) state.companyWorld->companies[0].size = 10;
-            if (generated) state.randomSeed = generatedBridge ? 24 : generatedLocks ? 12 : generatedModem ? 2 :
-                generatedSubnet ? 8 : generatedTerminalNote ? 10 :
-                mode == "lan-generated-radio-guarded" ? 23 : generatedRadio ? 22 : generatedLevelOne ? 3 : 1;
+            if (generated) state.randomSeed = generatedBridge ? 20 : generatedLocks ? 13 : generatedModem ? 27 :
+                generatedSubnet ? 96 : generatedTerminalNote ? 14 :
+                mode == "lan-generated-radio-guarded" ? 24 : generatedRadio ? 172 : generatedLevelOne ? 12 : 146;
             if (generatedLevelTwo) {
-                constexpr std::array seeds{std::pair{"cross", 582u}, std::pair{"bridge", 179u},
-                    std::pair{"guards", 32u}, std::pair{"remote", 33u}};
+                constexpr std::array seeds{std::pair{"cross", 505u}, std::pair{"bridge", 2125u},
+                    std::pair{"guards", 558u}, std::pair{"remote", 12414u}};
                 const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
                 require(seed != seeds.end(), "Unknown level-two fixture");
                 state.randomSeed = seed->second;
             }
             if (generatedUpper) {
-                constexpr std::array seeds{std::pair{"chain", 812u}, std::pair{"dial-up", 1432u},
-                    std::pair{"frequencies", 5286u}, std::pair{"serial", 9333u}};
-                const auto seed = std::ranges::find_if(seeds, [&](auto entry) { return mode.ends_with(entry.first); });
+                struct LayoutSeed {
+                    std::string_view layout;
+                    std::uint32_t seed;
+                    int companySize;
+                };
+                constexpr std::array seeds{LayoutSeed{"chain", 6828, 40}, LayoutSeed{"dial-up", 360, 40},
+                    LayoutSeed{"frequencies", 5590, 40}, LayoutSeed{"serial", 19116, 30}};
+                const auto seed = std::ranges::find_if(seeds, [&](const auto &entry) { return mode.ends_with(entry.layout); });
                 require(seed != seeds.end(), "Unknown upper-tier fixture");
-                state.randomSeed = seed->second;
-                state.companyWorld->companies[0].size = seed->second % 2 ? 30 : 40;
+                state.randomSeed = seed->seed;
+                state.companyWorld->companies[0].size = seed->companySize;
             }
             auto created = generated ? prepareLanComputer(*shared->content, state, "Fixture Company", source, token) :
                 prepareCentralMainframe(*shared->content, state, "Fixture Company", source, token);

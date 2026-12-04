@@ -62,7 +62,7 @@ def expected(case, before):
     level = min(case.get("size", 3) // 10, 4)
 
     def discovery_threshold():
-        return int((draw(0, 2**31 - 1) / 2**31) * 1024)
+        return random.scaled(1024)
 
     def placement(occupied):
         for _ in range(33):
@@ -74,7 +74,7 @@ def expected(case, before):
     occupied = [(h["x"], h["y"]) for h in before["hosts"]]
     x, y = placement(occupied)
     address = ".".join(map(str, reversed([draw(0, 999) for _ in range(4)])))
-    choice = draw(0, (6, 5, 3, 3, 3)[level])
+    choice = random.scaled((7, 6, 4, 4, 4)[level])
     upper_chain = level >= 3 and choice == 0
     wide_sections = level >= 3 and choice != 3
     easy = ["god", "admin", "password", "love", "secure"]
@@ -153,12 +153,12 @@ def expected(case, before):
             local_nodes.append(node)
         if level == 1 and choice in {3, 4}:
             local_nodes[output]["receiver_frequency"] = receiver_frequency()
-            clue = 1 if choice == 3 else draw(5, 7)
+            clue = 1 if choice == 3 else 5 + random.scaled(3)
             local_nodes[clue]["terminal_radio"] = output
         for _ in edges:
             discovery_threshold()
         if output is None:
-            output = draw(1, 4)
+            output = 1 + random.scaled(4)
         for node in local_nodes:
             position(node, origin, turns)
             node["id"] += first
@@ -185,7 +185,7 @@ def expected(case, before):
         edges.append((start, finish))
 
     def draw_section(level, origin, turns=0):
-        choice = draw(0, 6 if level == 0 else 5)
+        choice = random.scaled(7 if level == 0 else 6)
         layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
         return section(level, choice, *layouts[choice], origin=origin, turns=turns)
 
@@ -341,7 +341,7 @@ def expected(case, before):
                           visibility=0, scan=dict(threshold=discovery_threshold(), difficulty=1)))
         discovery_threshold()
         merged_edges.append((output, main))
-    rotation = draw(0, 3)
+    rotation = random.scaled(4)
     pivot = ((110, 200), (147, 237), (160, 220), (180, 320), (180, 320))[level]
     for node in nodes:
         dx, dy = node["x"] - pivot[0], node["y"] - pivot[1]
@@ -511,8 +511,10 @@ if __name__ == "__main__":
             for index, seed in enumerate(upper):
                 company_size = size if index % 2 == 0 else size + (9 if size == 30 else 1)
                 cases.append(dict(seed=seed, size=company_size))
-        cases.append(dict(seed=5286, size=40, save=True))
-        cases.append(dict(seed=9333, size=30))
+        cases.extend(dict(seed=seed, size=size) for size, seed in
+                     [(30, 8), (30, 13), (30, 21), (40, 8), (40, 13), (40, 21)])
+        cases.append(dict(seed=5590, size=40, save=True))
+        cases.append(dict(seed=19116, size=30))
         cases.append(dict(size=2**31 - 1))
         cases.extend(dict(provider=name, missing_mask=True) for name in ["custom", "custom-locks", "custom-dial-up", "custom-anchors"])
         cases.append(dict(reject=True, cancelled=True))

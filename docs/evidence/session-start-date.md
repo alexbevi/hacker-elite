@@ -3881,6 +3881,22 @@ with the same ordered node kinds and displacement had different anchor
 pairs. The outer midpoint rule covers the shared boundary links. The
 interior comparison needs the layout's own attachment choices.
 
+<a id="scaled-lan-layout-selection"></a>
+
+In the pinned Linux program, `GenerateLAN_Level0Cluster` at `0x0812a3b0`
+and `GenerateLAN_Level1Cluster` at `0x081289c0` call
+`RandomNumber(int)` at `0x08143e80` with bounds 7 and 6. The level-two,
+level-three and level-four constructors at `0x0812cad0`, `0x0812b320`
+and `0x0812bcf0` each use bound 4. Composed layouts pass through the
+same lower-tier selectors. The four-terminal exit and three-terminal
+radio clue use bounds 4 and 3, and `GenerateLANCluster` at `0x0812d2f0`
+draws the final quarter-turn with bound 4 before merging the graph.
+
+The default LAN generator scales portable 31-bit draws for those choices.
+The factory check covers all tiers and turns, both terminal selectors,
+and saved geometry and guarded links. Relative positions and interior
+anchors still need comparison within the selected layouts.
+
 ###### LAN viewport scaling and overlap
 
 Linux `LanInterface::CreateLayout` (`0x080756e0`) places node

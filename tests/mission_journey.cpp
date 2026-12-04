@@ -2019,7 +2019,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
             }
             if (lan) {
                 for (auto &host : state.hosts) host.targetable = false;
-                state.randomSeed = 1;
+                state.randomSeed = 146;
                 auto created = prepareLanComputer(*shared->content, state, "Another Company", source);
                 state = std::move(created.state);
                 auto &target = *std::ranges::find(state.companyWorld->computers, created.address, &SessionComputer::address);
