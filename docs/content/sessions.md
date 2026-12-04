@@ -776,7 +776,7 @@ draws no random value and schedules no successor.
 
 Act 4 scene 7 gives ARC allies objective 6, a direct assignment with difficulty
 10 and payment of 15,000 credits. It creates or reuses the ARC File Server,
-draws four letters in reverse order for the `temp` account suffix, and adds the
+uses four scaled letter draws in reverse order for the `temp` account suffix, and adds the
 account with security 3. The Player receives the Darwin LAN and File Server
 links in that order. The code belongs to the File Server. The briefing names
 both sites and includes the issued login and password.
@@ -814,7 +814,7 @@ empty overview to issue each assignment directly to the Player.
 
 Act 4 scene 2 resolves Arunmor Internal Services and the File Server used by
 Tracer. It adds a 3 Gq Revelation 1.0 executable if the existing bank has room.
-The scene draws four letters in reverse order for the `temp` login suffix and
+The scene scales four letter draws in reverse order for the `temp` login suffix and
 records an account with security 3. It issues objective 2 with difficulty 10,
 payment of 30,000 credits and a Contact ceiling of 33,000. The two mission
 links and briefing identify the target and the File Server, with one code for
@@ -914,7 +914,7 @@ the existing [body 137 table](#federal-investigation-bulletin).
 
 Act 4 scene 3 resolves ARC's LAN and the existing Arunmor File Server in
 that order. If either is absent, it posts two compatibility notices and
-ends the scene before consuming draws. It draws four letters in reverse
+ends the scene before consuming draws. It scales four letter draws in reverse
 order for the temporary File Server login and adds the `infiltrate` account
 with security 3. It deposits the nine 10 Gq encrypted Revelation fragments
 with indices 0 through 8 into the existing ARC LAN bank. Each file grows the

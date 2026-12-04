@@ -34,6 +34,8 @@ and [financial missions](evidence/financial-missions.md).
   bulletin and successor deadlines, the Jury target and the ShinyHammer file fields.
   The [launch warning](evidence/ordinary-missions.md#revelation-launch-warning),
   unaligned outcome and investigation reports use scaled successor deadlines.
+  [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
+  scales temporary login letters and the Directory company draw.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

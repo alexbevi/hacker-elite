@@ -261,7 +261,7 @@ end
 
 local function delivery_login()
     local letters = {}
-    for i = 4, 1, -1 do letters[i] = string.char(97 + host.random(0, 25)) end
+    for i = 4, 1, -1 do letters[i] = string.char(97 + scaled_draw(26)) end
     return "temp" .. table.concat(letters)
 end
 
@@ -609,7 +609,7 @@ local function delivery_company()
     end
     if not eligible then return nil end
     local company
-    repeat company = pool[host.random(1, #pool)] until company
+    repeat company = pool[scaled_draw(#pool) + 1] until company
     return company
 end
 

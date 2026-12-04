@@ -1032,7 +1032,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         const auto [queue, effects] = run(candidate);
         SessionRandom draws(world.randomSeed);
         std::string login = "tempaaaa";
-        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + draws.draw(0, 25));
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(draws, 26));
         std::vector<std::string> pool;
         for (auto position : launchOrder)
             if (const auto &address = launchComputers[position].address;
@@ -1105,7 +1105,7 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
                 std::string nextLogin = "tempaaaa";
                 if (repeatLogin) paired.randomSeed = world.randomSeed;
                 SessionRandom nextDraws(paired.randomSeed);
-                for (auto i = nextLogin.size(); i-- > 4;) nextLogin[i] = static_cast<char>('a' + nextDraws.draw(0, 25));
+                for (auto i = nextLogin.size(); i-- > 4;) nextLogin[i] = static_cast<char>('a' + scaledCampaignDraw(nextDraws, 26));
                 for (int i = 0; i < 3; ++i) (void)nextDraws.draw(0, 0);
                 require((nextLogin == login) == repeatLogin, "The paired Arunmor fixture drew an unexpected login");
                 const auto pairedEffects = runPlotScene(content, paired, pairedQueue, {5, 2}, {});
@@ -2127,7 +2127,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
 
         SessionRandom random(world.randomSeed);
         std::string login = "tempaaaa";
-        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Infiltration lost its board ranks");
             const auto expiry = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
@@ -2716,7 +2716,7 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
         const auto schedule = run(candidate);
         SessionRandom random(world.randomSeed);
         std::string login = "tempaaaa";
-        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
         const auto offer = locateOffer(candidate);
         const auto assignment = std::ranges::find(candidate.missions, std::optional<std::uint32_t>{2}, &SessionMission::specialMission);
         require((offer != candidate.missionBoard->offers.end()) != direct && (assignment != candidate.missions.end()) == direct,
@@ -3037,7 +3037,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     require(crowded.findHost(address)->files->memory().size() == 109, "The Darwin bank did not grow by the fragment size at each miss");
     SessionRandom random(factory.state.randomSeed);
     std::string login = "tempaaaa";
-    for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+    for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
     const auto nextDate = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     require(prepared.links[1] == factory.address && prepared.codes.front().value == userIdAccessCode(login, "darwin") &&
                 schedule.pendingPlots.empty() && std::ranges::any_of(schedule.events, [&](const auto &event) {
@@ -3097,7 +3097,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     paired.date += 30;
     const auto repeatSequence = pairedQueue.nextSequence;
     std::string repeatLogin = "tempaaaa";
-    for (auto i = repeatLogin.size(); i-- > 4;) repeatLogin[i] = static_cast<char>('a' + random.draw(0, 25));
+    for (auto i = repeatLogin.size(); i-- > 4;) repeatLogin[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
     const auto repeatDate = paired.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     (void)runPlotScene(content, paired, pairedQueue, {4, 7}, source);
     const auto repeat = checkAssignment(paired, *crowded.findHost(address)->files, prepared.id, 2);
@@ -3479,7 +3479,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
         checkMission(candidate, mission, bank == Full ? &fullBank : nullptr);
         SessionRandom random(preparedServer.state.randomSeed);
         std::string login = "tempaaaa";
-        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
+        for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
         const auto *account = candidate.findComputer(mission.links[1])->records.first("Name", login);
         require(mission.links[1] == preparedServer.address &&
                     candidate.findComputer(mission.links[1])->running == (bank != Offline) &&
@@ -4887,7 +4887,7 @@ void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources
     game.state()->date = launch;
     const auto &launchInput = *game.state();
     SessionRandom expectedDraws(prepareComputerActivity(content, launchInput, launchInput.randomSeed).randomSeed());
-    for (int i = 0; i < 4; ++i) (void)expectedDraws.draw(0, 25);
+    for (int i = 0; i < 4; ++i) (void)scaledCampaignDraw(expectedDraws, 26);
     for (int i = 0; i < 4; ++i) (void)expectedDraws.draw(1, 1);
 
     (void)expectedQueue.detachDue(launch);

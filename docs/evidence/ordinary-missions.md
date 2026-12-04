@@ -6602,6 +6602,16 @@ check exercises an exact collision through reopen. The replacement scene
 checks one name with two passwords and the remembered-code replacement.
 The authentication check confirms both passwords and first-match security.
 
+#### Campaign delivery selection draws
+
+The Linux Tracer, Leader, Infiltration, Darwin and CounterAttack factories
+call scaled R(26) four times for each temporary login. Their first calls
+are at `0x08148c2c`, `0x0814866a`, `0x08147dad`, `0x081471e2` and
+`0x081479b5`. Directory calls the shared scaled company selector at
+`0x0805e074`, opens the File Server, then draws a password before the
+four scaled letters beginning at `0x0805e120`. The ending four letters
+read back in reverse draw order in all six paths.
+
 #### Offline campaign File Servers
 
 The Linux factory `0x081572e0` and macOS factory `0x100139b70` return the
