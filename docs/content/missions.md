@@ -57,9 +57,9 @@ initial and recurring attempts.
 | `public_bank(company: integer) -> integer` | Stage a new [public bank](world.md#selected-public-bank-creation) for the indexed company and return its computer index. |
 | `frame_user_offer(employer, person, crime, site, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Stage a type-5 offer. The crime takes the [saved token](sessions.md#saved-frame-user-objectives). Site is a one-based computer index for financial or destruction, or zero for hacking. Capture the local address and optional site link in that order. Return the allocated offer ID. |
 
-Lua draws the person before the difficulty and payment, then draws acceptance
-and the crime subtype. The person pool and ordinary fallback factory are shared
-with Remove User. Missing actor or NPC history defers the branch without another
+Lua draws the person before the difficulty and payment, then uses scaled draws
+for acceptance and the crime subtype. Remove User shares the person pool and
+ordinary fallback factory. Missing actor or NPC history defers the branch without another
 family draw. Financial and destruction draw from the name index with mask 8 or
 2 and use the selected public-bank or Internal Services factory when empty.
 The default filters targetable, running computers outside Government and
@@ -69,7 +69,7 @@ own the chosen site.
 
 The authored English board text shows the rounded quote. Site-specific offers
 store the amount times 1.2 and negotiate against that adjusted value. The two
-discarded date draws precede publication at the current world date. Accept and
+scaled date draws are discarded. Publication uses the current world date. Accept and
 Contact preserve the typed objective and payment terms, reveal its links and
 grant no codes. If both links point to the same address, the assignment keeps
 both entries and the shared address is revealed once. Offer, birth, RNG and
@@ -88,9 +88,9 @@ initial and recurring attempt contexts add these operations.
 | `remove_user_offer(employer, person, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Publish a private type-10 offer for the exact known person name, with the usual bounded offer fields and employer mailbox. Return its allocated offer ID. The offer has no computer target, links or codes. |
 
 The actor snapshot reconstructs name-tree preorder from saved insertion order.
-Lua filters targetable actors at status zero and draws once from the resulting
-pool. When that pool is empty, the selected factory supplies the target without
-another draw. Missing cohort history defers the branch without rerolling the
+Lua filters targetable actors at status zero and makes one scaled draw from the
+resulting pool. When that pool is empty, the selected factory supplies the target
+without another draw. Missing cohort history defers the branch without rerolling the
 family. Subsequent attempts include companies and people added by a birth.
 
 Difficulty, payment, acceptance, target selection and date draws follow the

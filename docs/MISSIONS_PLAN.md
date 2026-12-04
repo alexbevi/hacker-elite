@@ -728,7 +728,9 @@ preserves empty mask-8 bank births and the type-7 destination draw.
 use the computer-name index for ALL-file and remove-computer offers.
 [Remove Computer](content/missions.md#remove-computer-generation) and
 [Remove User](content/missions.md#remove-user-generation) use scaled draws for
-acceptance and backdating.
+acceptance and backdating. [Framing](content/missions.md#frame-user-generation)
+scales acceptance, subtype and discarded date draws. Remove User and framing
+share the scaled draw from the eligible person pool.
 [Employer and fallback-owner draws](content/missions.md#employer-and-fallback-owner-draws)
 use the company-name index for ordinary and starter attempts.
 The [paid protected-source journey](evidence/all-file-theft.md#paid-desktop-continuation)

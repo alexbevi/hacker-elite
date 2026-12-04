@@ -26,8 +26,8 @@ def terms(random):
     mean = binary32(F(difficulty * 2200))
     deviation = binary32(extended(mean * F(0.3)))
     quote = int(F(int(binary32(random.normal(mean, deviation))), 100)) * 100
-    acceptance = min(10, difficulty + random.draw(0, 2))
-    return difficulty, quote, acceptance, random.draw(0, 2)
+    acceptance = min(10, difficulty + random.scaled(3))
+    return difficulty, quote, acceptance, random.scaled(3)
 
 
 def seed(branch, actors, difficulty=None):
@@ -37,7 +37,7 @@ def seed(branch, actors, difficulty=None):
         if random.draw(0, 2**31 - 1) * 100 // 2**31 >= 30:
             continue
         company(random, companies)
-        random.draw(0, actors - 1)
+        random.scaled(actors)
         rank, _, _, crime = terms(random)
         if crime == branch and (difficulty is None or difficulty == rank):
             return candidate
@@ -61,12 +61,12 @@ def empty_bank_recurrence():
         if random.draw(0, 2**31 - 1) * 100 // 2**31 >= 30:
             continue
         company(random, companies)
-        random.draw(0, 2)  # The three eligible people are unchanged.
+        random.scaled(3)  # The three eligible people are unchanged.
         if terms(random)[-1] != 1:
             continue
         random.draw(0, 0)
-        random.draw(0, 95)
-        random.draw(0, 59)
+        random.scaled(96)
+        random.scaled(60)
         return dict(seed=candidate, after_decline=after_decline, after_offer=random.state)
     raise AssertionError('Missing empty-bank recurrence vector')
 
@@ -101,7 +101,7 @@ def verify(case, observed, initial):
         person = dict(name='ALL', local='10.20.30.40')
         assert after['population']['people'][-1]['name'] == 'ALL'
     else:
-        person = people[random.draw(0, len(people) - 1)]
+        person = people[random.scaled(len(people))]
     difficulty, quote, acceptance, branch = terms(random)
     crime = ['HACKING', 'FINANCIAL', 'DESTROYALL'][branch]
     site = ''
@@ -128,8 +128,8 @@ def verify(case, observed, initial):
                 assert bank['host'] == site and bank['previous_number'] == previous and bank['accounts'] == []
                 assert new['password_challenge'] == dict(password=password, difficulty=300)
                 assert new['cypher_difficulty'] == 300
-    random.draw(0, 95)
-    random.draw(0, 59)
+    random.scaled(96)
+    random.scaled(60)
     payment = int(extended(F(quote) * F(1.2))) if site else quote
     offer = after['mission_board']['offers'][0]
     mission = offer['mission']

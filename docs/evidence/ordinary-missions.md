@@ -2954,17 +2954,18 @@ The type-5 dispatch at `0x0813ee60` calls `Generate_FrameUser(Company*)`
 factory `0x08134e00`. The factory truncates the extended `Normal(9,2)` result
 and clamps difficulty to 9..10. Payment uses a binary32 mean of difficulty × 2200
 and a binary32 deviation computed with binary64 0.3. The low clamp uses 19800
-and 5940. The normal payment stores to binary32 at `0x08134e9b`. The rank
-increment R(3) precedes the subtype draw. Payment truncates toward zero and
-rounds to a hundred by signed division and multiplication. Acceptance caps at 10.
+and 5940. The normal payment stores to binary32 at `0x08134e9b`. The scaled rank
+increment R(3) at `0x08134ea1` precedes the subtype draw. Payment truncates toward
+zero and rounds to a hundred by signed division and multiplication. Acceptance caps at 10.
 
-The subtype draw R(3) selects `HACKING`, `FINANCIAL`, then `DESTROYALL`.
+The scaled subtype draw R(3) at `0x0813508b` selects `HACKING`, `FINANCIAL`,
+then `DESTROYALL`.
 Financial and destruction draw a computer with `GetRandomComputer` mask 8 or 2
 respectively. Those two multiply the rounded payment by binary64 1.2, truncating
 at `0x081357f7`. The public amount was written before that adjustment. Maximum
 Contact payment is the final amount times binary64 1.1, truncated at `0x081352c7`.
-The factory draws R(96) hours then R(60) minutes into a local date and destroys
-it without setting the mission date. `Mission::Mission` `0x08105ae0` constructs
+The factory draws scaled R(96) hours at `0x081351da` then R(60) minutes at
+`0x081351f7` into a local date and destroys it without setting the mission date. `Mission::Mission` `0x08105ae0` constructs
 the create date with year 1000. `CompanyUplink::CreateMission(Mission*)`
 `0x08103920` stamps the current world date for that year and inserts the offer
 before the first strictly older one. Equal-date offers keep their insertion
@@ -3112,8 +3113,9 @@ multiplication. Maximum Contact payment truncates the extended product with
 binary64 1.1 at `0x08132b43..0x08132b72`. Both rating thresholds cap at 10.
 
 `WorldGenerator::GetRandomPerson` `0x08156ed0` traverses the person-name index,
-resolves each name, and filters for targetable, status-zero people. It draws
-once from the filtered pool or calls `GeneratePerson` if the pool is empty.
+resolves each name, and filters for targetable, status-zero people. The scaled
+call at `0x08157041` draws once from the filtered pool. An empty pool calls
+`GeneratePerson` without making that draw. Framing uses the same selector.
 `BTree<Person*>::RecursiveConvertIndexToDArray` `0x08162770` emits each key
 before visiting its left child and then its right child.
 The type-10 caller rejects the Player pointer without rerolling or consuming

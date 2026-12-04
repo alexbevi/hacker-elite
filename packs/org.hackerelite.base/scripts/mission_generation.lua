@@ -428,7 +428,7 @@ local function pick_person(count)
         if host.person_targetable(i) and host.person_status(i) == 0 then people[#people + 1] = i end
     end
     if #people == 0 then return host.create_person() end
-    return host.person_name(people[host.random(1, #people)])
+    return host.person_name(people[scaled_draw(#people) + 1])
 end
 
 local function remove_user(date, employer, initial, count)
@@ -544,17 +544,17 @@ local function frame_user(date, employer, person, choose_site)
     local mean = difficulty * 2200
     local deviation = difficulty == 9 and 5940.0 or stored(mul(integer(mean), number(0.3)))
     local payment = stored(normal(stored(integer(mean)), deviation))
-    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local acceptance = math.min(10, difficulty + scaled_draw(3))
     payment = truncate(number(payment))
     local quoted = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local branch = host.random(0, 2)
+    local branch = scaled_draw(3)
     local crime = ({"HACKING", "FINANCIAL", "DESTROYALL"})[branch + 1]
     local variant = ({"hacking", "financial", "destruction"})[branch + 1]
     local site = branch == 0 and 0 or choose_site(branch == 1 and 8 or 2)
     payment = site == 0 and quoted or truncate(mul(integer(quoted), number(1.2)))
     -- The native factory discards the local backdate before publishing.
-    host.random(0, 95)
-    host.random(0, 59)
+    scaled_draw(96)
+    scaled_draw(60)
     local prefix = "org.hackerelite.base:missions.frame-user."
     local id = host.frame_user_offer(employer, person, crime, site, difficulty, payment, difficulty, acceptance, date,
         "org.hackerelite.base:world.company.name", prefix .. variant .. ".description", prefix .. "public",

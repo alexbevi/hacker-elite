@@ -31,7 +31,7 @@ def verify(mode, observed, seed):
     pool = [row['name'] for row in preorder(observed['actors']) if row['eligible']]
     if mode == 'user':
         assert len(pool) >= 2
-        assert mission['data'] == pool[random.draw(0, len(pool) - 1)]
+        assert mission['data'] == pool[random.scaled(len(pool))]
     elif mode == 'user-custom':
         assert not pool and mission['data'] == 'ALL'
         random.draw(0, 0)
