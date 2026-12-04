@@ -3912,6 +3912,46 @@ valid and invalid offsets from replacement providers. The
 and [level-one sections](ordinary-missions.md#level-one-node-positions-and-anchors)
 also use captured interior anchors and local node coordinates.
 
+###### Comparing the current factory against a retail save
+
+A macOS 1.6.9 probe reopened the private `LanProbe` checkpoint in a
+verified 1024 × 768 window. It read the sparse node and link arrays
+through the [saved graph fields](#comparing-saved-lan-graphs-and-guarded-reach).
+The windowed executable's file-backed Mach-O sections matched the
+pinned `/macOS/Uplink` executable, including `__TEXT,__text`.
+[Executable identity](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+
+The probe recovered 42 graphs with 561 nodes and 535 wires. It used
+the native node-kind sequences, directed endpoints and router
+anchors to find the corresponding layout choices, section exits and
+final quarter-turns. Portable seeds selecting those geometries
+produced 37 distinct standalone graphs through the compiled
+`internal-services-factory-contract` driver and the default pack at
+`b61ad06e`. The driver's encode and decode check succeeded for every
+generated candidate.
+
+| Compared fields | Records | Differences |
+| --- | ---: | ---: |
+| Node ID, kind, x/y, visibility, scan difficulty and subnet list | 561 | 0 |
+| Ordered wire endpoints, binary32 anchors, visibility and Probe difficulty | 535 | 0 |
+| Primary and auxiliary lock flags | 126 | 0 |
+| Authentication lock slots | 68 | 0 |
+| Main-server guards | 42 | 0 |
+| Isolation bridge lock slots | 20 | 0 |
+
+The sample covers nine level-zero graphs, nine level-one graphs,
+21 level-two graphs and three upper-tier graphs. The latter cover
+two radio layouts and one serial layout. The existing
+`lan-factory-contract` covers the other upper-tier layouts and all
+four final turns against the native constructor evidence. The
+[generated entry journeys](ordinary-missions.md#default-level-three-and-four-layouts)
+exercise the modem, radio and guarded paths through LAN View.
+
+This comparison matches the same layouts across different random
+streams. The probe compared discovery difficulty and visibility.
+Threshold values, frequencies and the order in which whole openings
+select the layouts still need the continuous RNG comparison.
+
 ###### Separating generated LAN placement from rotation
 
 The same Linux `LanCluster::Rotate` rotates integer node positions around
@@ -3959,9 +3999,11 @@ and saved geometry and guarded links. The level-zero and level-one
 comparisons cover each layout's node positions and interior anchors.
 The [level-two layouts](ordinary-missions.md#default-level-two-layouts)
 and [upper-tier layouts](ordinary-missions.md#default-level-three-and-four-layouts)
-also cover section placement, joining anchors and final pivots. A continuous
-opening replay under the current default still has to compare the resulting
-graphs and guarded access against the saved retail openings.
+also cover section placement, joining anchors and final pivots. The
+[current factory comparison](#comparing-the-current-factory-against-a-retail-save)
+checks 42 retail graphs at matching layout selections. The continuous
+opening comparison still needs to verify selection and thresholds on
+a common draw stream.
 
 ###### LAN viewport scaling and overlap
 

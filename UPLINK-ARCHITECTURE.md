@@ -402,6 +402,9 @@ maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)
 records the shared dispatch, section origins, wire anchors and pivots for the
 modem route, radio guards and serial merges.
+[Saved retail LAN comparison](docs/evidence/session-start-date.md#comparing-the-current-factory-against-a-retail-save)
+matches the compiled default's geometry and guard fields at corresponding
+layout selections.
 [Ordinary-company LAN population](docs/evidence/ordinary-missions.md#ordinary-company-lan-population)
 maps the startup call order and composition of the selected mainframe and LAN factories.
 [Ordinary-company access terminals](docs/evidence/ordinary-missions.md#ordinary-company-access-terminals)

@@ -110,8 +110,10 @@ and [financial missions](evidence/financial-missions.md).
   The [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
   and [upper-tier layouts](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
   use the original section placements, joining wires and pivots. The
-  continuous opening replay still needs to compare the current default's
-  graphs and guarded access against the recorded retail openings.
+  [current factory comparison](evidence/session-start-date.md#comparing-the-current-factory-against-a-retail-save)
+  matches every coordinate, anchor and guard in 42 saved retail LANs at
+  matching layout selections. The continuous opening replay still needs
+  to compare layout selection and thresholds on a common draw stream.
   The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved
