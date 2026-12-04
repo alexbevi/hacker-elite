@@ -104,8 +104,10 @@ and [financial missions](evidence/financial-missions.md).
   The [placement and rotation comparison](evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
   confirms the same final turn on all 84 replayed graphs. New LANs now use
   [scaled layout and turn draws](evidence/session-start-date.md#scaled-lan-layout-selection)
-  on the portable stream. Relative node placements and interior link
-  offsets still differ. The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
+  on the portable stream. Both [level-one radio layouts](evidence/ordinary-missions.md#default-radio-layouts)
+  now use the captured directed links and anchor pairs, including nested turns.
+  Relative node placement and the other interior offsets remain open.
+  The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved
   displacements and provides panning for larger graphs. The visible part of
@@ -117,18 +119,19 @@ and [financial missions](evidence/financial-missions.md).
   links without anchors use a fixed marker. After the choice-4 fix,
   the [lock and spoof comparison](evidence/session-start-date.md#router-and-modem-reach-under-lock-and-spoof-changes)
   matches wired reach from all router and modem entries across both
-  recorded openings. Shortest hop counts still differ in 152 modeled
-  cases. The [parallel-wire check](evidence/ordinary-missions.md#staged-lan-paths)
+  recorded openings. Substituting both recovered radio link patterns
+  reproduced native shortest hops in the
+  [routing model](evidence/session-start-date.md#routing-effects-of-each-radio-branch).
+  The [parallel-wire check](evidence/ordinary-missions.md#staged-lan-paths)
   verifies that traversal needs a fully discovered wire even when separate
   parallel wires expose opposite ends. The [opposite-end Probe check](evidence/ordinary-missions.md#probing-opposite-ends-of-one-wire)
   verifies that weak observations from both ends of one wire retain the
   second end and leave the direct hop unavailable.
   The [Probe discovery comparison](evidence/session-start-date.md#probe-discovery-in-the-saved-opening-lans)
-  matches node visibility and reachable sets and finds 912 cases with
-  different discovered edges. New LANs use [scaled discovery thresholds](evidence/ordinary-missions.md#scaled-lan-discovery-thresholds)
-  for Scan and Probe. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
-  preserves reachable nodes. The shortest standalone route to a main server
-  is one or two hops longer in 68 cases. The [terminal clue comparison](evidence/session-start-date.md#radio-reach-using-terminal-clues)
+  matched node visibility and reachable sets in the recorded graphs.
+  Substituting both radio link patterns also matched discovered edges and
+  shortest paths with radio jumps. New LANs use [scaled discovery thresholds](evidence/ordinary-missions.md#scaled-lan-discovery-thresholds)
+  for Scan and Probe. The [terminal clue comparison](evidence/session-start-date.md#radio-reach-using-terminal-clues)
   verifies all 31 saved frequencies and matches reach when tuning depends on
   reaching the terminals that reveal them. New LANs
   [scale both frequency draws](evidence/ordinary-missions.md#scaled-lan-radio-channels)

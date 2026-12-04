@@ -340,10 +340,10 @@ local function lan_computer(company)
                           threshold = discovery_threshold(), password = password or ""}
         return id
     end
-    local function link(from, to)
+    local function link(from, to, anchors)
         -- The temporary cluster draws a threshold again when merged into the computer.
         discovery_threshold()
-        links[#links + 1] = {from, to}
+        links[#links + 1] = {from, to, anchors}
     end
 
     local function auth_gate(id, lock, subnets)
@@ -498,10 +498,10 @@ local function lan_computer(company)
             set_receiver_frequency(receiver)
             nodes[terminal + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
-            link(input, terminal)
-            link(terminal, auth)
-            link(auth, lock)
-            link(lock, transmitter)
+            link(input, terminal, {0.0, 0.5, 1.0, 0.5})
+            link(input, auth, {0x1.333334p-2, 1.0, 0.5, 0.0})
+            link(input, lock, {0x1.666666p-1, 1.0, 0.5, 0.0})
+            link(lock, transmitter, {0.5, 1.0, 0.5, 0.0})
             return input, receiver
         elseif choice == 4 then
             local input = node("hub", 32, 102, 1)
@@ -518,12 +518,14 @@ local function lan_computer(company)
             local note = terminals[scaled_draw(#terminals) + 1]
             nodes[note + 1].terminal_radios = {receiver}
             auth_gate(auth, lock)
-            link(input, auth)
-            link(auth, lock)
-            link(auth, transmitter)
-            link(lock, hub)
-            for _, terminal in ipairs(terminals) do link(hub, terminal) end
-            link(lock, terminals[2])
+            link(input, auth, {0.5, 1.0, 0.5, 0.0})
+            link(auth, lock, {1.0, 0.5, 0.0, 0.5})
+            link(input, transmitter, {1.0, 0.5, 0.0, 0.5})
+            link(transmitter, lock, {0.5, 1.0, 1.0, 0.5})
+            link(lock, hub, {0.5, 0.0, 0.5, 1.0})
+            for index, terminal in ipairs(terminals) do
+                link(hub, terminal, {0.0, index * 0.25, 1.0, 0.5})
+            end
             return input, receiver
         elseif choice == 5 then
             local input = node("hub", 10, 100, 1)
@@ -568,18 +570,32 @@ local function lan_computer(company)
         end
     end
 
-    local function position_section(start, x, y, turns)
-        for index = start, #nodes do
-            local system = nodes[index]
-            rotate_node(system, 110, 200, turns or 0)
-            system.x, system.y = system.x + x, system.y + y - 100
+    local function rotate_anchors(first_link, turns)
+        for index = first_link, #links do
+            local anchors = links[index][3]
+            if anchors then
+                -- The native rotation stores each reflected coordinate before the next turn.
+                for _ = 1, turns do
+                    anchors[1], anchors[2] = host.ext_store_float(number(1.0 - anchors[2])), anchors[1]
+                    anchors[3], anchors[4] = host.ext_store_float(number(1.0 - anchors[4])), anchors[3]
+                end
+            end
         end
     end
 
+    local function position_section(first_node, first_link, x, y, turns)
+        for index = first_node, #nodes do
+            local system = nodes[index]
+            rotate_node(system, 110, 200, turns)
+            system.x, system.y = system.x + x, system.y + y - 100
+        end
+        rotate_anchors(first_link, turns)
+    end
+
     local function place_section(generate, choices, x, y, turns)
-        local start = #nodes + 1
+        local first_node, first_link = #nodes + 1, #links + 1
         local entrance, output = generate(scaled_draw(choices))
-        position_section(start, x, y, turns)
+        position_section(first_node, first_link, x, y, turns or 0)
         return entrance, output
     end
 
@@ -649,7 +665,7 @@ local function lan_computer(company)
             link(receiver, input)
             link(output, control)
             set_receiver_frequency(receiver)
-            position_section(first_node, origin[1], origin[2], origin[3])
+            position_section(first_node, first_link, origin[1], origin[2], origin[3])
             merge_links(first_link)
             receivers[i], controls[i] = receiver, control
         end
@@ -736,12 +752,11 @@ local function lan_computer(company)
     local input, output = generate(choice)
     local input_node = nodes[input + 1]
     local router = node("router", input_node.x - 70, input_node.y - 100, 1, nil, 2)
-    local first_boundary_link = #links + 1
-    link(router, input)
+    link(router, input, {0.5, 1.0, 0.5, 0.0})
     if output then
         local output_node = nodes[output + 1]
         local main = main_server(output_node.x + 70, output_node.y + 120, 1)
-        link(output, main)
+        link(output, main, {0.5, 1.0, 0.5, 0.0})
     end
     local turns = scaled_draw(4)
     local pivot = ({{110, 200}, {147, 237}, {160, 220}, {180, 320}, {180, 320}})[level + 1]
@@ -779,17 +794,14 @@ local function lan_computer(company)
             host.lan_main_server_guards(address, id, guards[1], guards[2], guards[3])
         end
     end
-    local from_x, from_y, to_x, to_y = 0.5, 1.0, 0.5, 0.0
-    for _ = 1, turns do
-        from_x, from_y = 1.0 - from_y, from_x
-        to_x, to_y = 1.0 - to_y, to_x
-    end
-    for index, edge in ipairs(links) do
+    rotate_anchors(1, turns)
+    for _, edge in ipairs(links) do
         local threshold = discovery_threshold()
-        if index >= first_boundary_link then
-            host.lan_anchored_link(address, edge[1], edge[2], 0, threshold, 1, from_x, from_y, to_x, to_y)
+        local from, to, anchors = edge[1], edge[2], edge[3]
+        if anchors then
+            host.lan_anchored_link(address, from, to, 0, threshold, 1, table.unpack(anchors))
         else
-            host.lan_link(address, edge[1], edge[2], 0, threshold, 1)
+            host.lan_link(address, from, to, 0, threshold, 1)
         end
     end
     background_files(address, company, 4.0)

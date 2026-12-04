@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -40,13 +41,18 @@ LEVEL_ONE_LAYOUTS = {
     # Original radio puzzles in default choices 3 and 4.
     3: ([(20, 100, "hub"), (108, 100, "terminal"), (108, 188, "authentication"), (35, 255, "lock"),
          (190, 310, "radio-transmitter"), (395, 205, "radio-receiver")],
-        [(0, 1), (1, 2), (2, 3), (3, 4)], 5),
+        [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
     4: ([(32, 102, "hub"), (360, 138, "radio-transmitter"), (85, 205, "authentication"),
          (194, 225, "lock"), (160, 320, "hub"), (34, 397, "terminal"),
          (210, 432, "terminal"), (330, 389, "terminal"), (493, 230, "radio-receiver")],
-        [(0, 2), (2, 3), (2, 1), (3, 4), (4, 5), (4, 6), (4, 7), (3, 6)], 8),
+        [(0, 2), (2, 3), (0, 1), (1, 3), (3, 4), (4, 5), (4, 6), (4, 7)], 8),
     5: ([(10, 100, "hub"), (10, 304, "terminal"), (146, 100, "authentication"), (146, 236, "lock"),
          (146, 304, "terminal"), (214, 100, "modem")], [(0, 1), (0, 2), (0, 3), (3, 4)], 5),
+}
+RADIO_ANCHORS = {
+    3: [(0, 0.5, 1, 0.5), (0.3, 1, 0.5, 0), (0.7, 1, 0.5, 0), (0.5, 1, 0.5, 0)],
+    4: [(0.5, 1, 0.5, 0), (1, 0.5, 0, 0.5), (1, 0.5, 0, 0.5), (0.5, 1, 1, 0.5),
+        (0.5, 0, 0.5, 1), (0, 0.25, 1, 0.5), (0, 0.5, 1, 0.5), (0, 0.75, 1, 0.5)],
 }
 LEVEL_ONE_AUTH_LOCKS = {0: {2: 3}, 1: {2: 1}, 2: {1: 2, 5: 6}, 3: {2: 3}, 4: {2: 3}, 5: {2: 3}}
 LEVEL_ONE_DIFFICULTIES = {
@@ -93,6 +99,7 @@ def expected(case, before):
             return random.password_word(words).decode()
         return complex_password()
     nodes, aliases = [], []
+    wire_anchors = {}
     main_password = None
     reserved_channels = set()
     radio_retries = 0
@@ -113,6 +120,15 @@ def expected(case, before):
         aliases.append(dict(address=f"0{digits[:4]}-{digits[4:]}", x=mx, y=my,
                             lan_dial_up=dict(computer=address, node=id)))
         return dict(password=password(difficulty), difficulty=200)
+
+    def single(value):
+        return struct.unpack("f", struct.pack("f", value))[0]
+
+    def rotated_anchors(anchors, turns):
+        fx, fy, tx, ty = map(single, anchors)
+        for _ in range(turns):
+            fx, fy, tx, ty = single(1 - fy), fx, single(1 - ty), tx
+        return fx, fy, tx, ty
 
     def position(node, origin, turns):
         dx, dy = node["x"] - 110, node["y"] - 200
@@ -175,7 +191,11 @@ def expected(case, before):
                 auth = node["authentication"]
                 auth["locks"] = [None if id is None else first + id for id in auth["locks"]]
         nodes.extend(local_nodes)
-        return first, first + output, [(first + a, first + b) for a, b in edges]
+        section_edges = [(first + a, first + b) for a, b in edges]
+        if level == 1 and choice in RADIO_ANCHORS:
+            for edge, anchors in zip(section_edges, RADIO_ANCHORS[choice], strict=True):
+                wire_anchors[edge] = rotated_anchors(anchors, turns)
+        return first, first + output, section_edges
 
     def junction(kind, nx, ny, strength, **facts):
         id = len(nodes)
@@ -298,6 +318,9 @@ def expected(case, before):
                 discovery_threshold()
             for node in nodes[receiver:]:
                 position(node, origin, turns)
+            for edge in branch:
+                if edge in wire_anchors:
+                    wire_anchors[edge] = rotated_anchors(wire_anchors[edge], turns)
             edges.extend(branch)
             receivers.append(receiver)
             controls.append(control)
@@ -353,9 +376,12 @@ def expected(case, before):
 
     links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=discovery_threshold(), difficulty=1))
              for a, b in merged_edges]
-    midpoints = ([0.5, 1], [0, 0.5], [0.5, 0], [1, 0.5])
-    for edge in links[len(edges):]:
-        edge["anchors"] = {"from": midpoints[rotation], "to": midpoints[(rotation + 2) % 4]}
+    for boundary in merged_edges[len(edges):]:
+        wire_anchors[boundary] = (0.5, 1, 0.5, 0)
+    for endpoints, edge in zip(merged_edges, links, strict=True):
+        if endpoints in wire_anchors:
+            offsets = rotated_anchors(wire_anchors[endpoints], rotation)
+            edge["anchors"] = {"from": list(offsets[:2]), "to": list(offsets[2:])}
     capacity = int(random.normal(100, 40))
     used, files = 0, []
     for _ in range(int(random.normal(10, 5))):

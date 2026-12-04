@@ -5670,17 +5670,26 @@ selects a terminal in construction order. Eight link thresholds follow.
 Checked in revisions `1792877132011:57ded7a6:28` and
 `1792887617858:2b0e7620:3`.
 
-In Linux choice 4, the link creation in `0x081289c0` gives the
-transmitter a wired path from the entrance side of the lock. The
-[macOS saved graphs](session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
-give it the same access. The three clue candidates remain behind the lock.
+In the GOG Linux x86 `GenerateLAN_Level1Cluster` at `0x081289c0`,
+choice 3 links the entrance hub to the clue, authentication server and
+lock in that order, then links the lock to the transmitter. The hub
+anchors for the authentication server and lock are (0.3, 1) and (0.7, 1).
+Choice 4 links the entrance hub to authentication, authentication to
+lock, the entrance hub to the transmitter, the transmitter to the lock,
+and the lock to the second hub. The last three links attach the clue
+terminals to the second hub, at (0, 0.25), (0, 0.5) and (0, 0.75) on
+the hub. The transmitter is available on the entrance side while the
+clue terminals stay behind the lock.
+[Saved graph comparison](session-start-date.md#radio-branches-behind-the-saved-lan-link-differences)
 
-`world.lan` uses the same draws with standalone routes and map positions.
-In choice 3 the clue is available before the lock that guards the
-transmitter. In choice 4 the transmitter branches from the authentication
-node on the entrance side. The clue terminals stay behind the lock, and
-only the chosen one gets a frequency note. The shared router, main-server
-and rotation steps follow. Both choices use the existing body 75 fields.
+The default `org.hackerelite.base:world.lan` provider records all
+12 ordered endpoint pairs and anchor pairs for those two choices.
+LanCluster::AddLanLink `0x08126020` and Merge `0x08125c80` each draw a
+link threshold in the existing order. Rotate `0x08125b10` applies
+(1 − y, x) to both anchors and stores each result as binary32.
+Nested sections apply their own turns before the whole graph turns.
+The provider uses the existing `lan_anchored_link` host and saved
+offsets. Other interior anchors and relative node placement remain open.
 The [opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
 checks both radio sections nested inside a level-two LAN.
 

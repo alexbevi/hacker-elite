@@ -3879,6 +3879,10 @@ from the macOS graph.
 | Choice 4 | 112 | 672 | 0 | 116 | 46 |
 | Both choices | 0 | 0 | 0 | 0 | 0 |
 
+The default now uses both recovered radio link patterns on newly
+generated graphs. Existing saves retain their stored links.
+[Generated radio branches](ordinary-missions.md#default-radio-layouts)
+
 Every variant preserved reachable node sets and Probe node visibility.
 The wired minimum to each reachable main server also agreed. Both choices
 affected route lengths and Probe edge sets. Choice 4 accounted for every
@@ -3903,8 +3907,10 @@ respectively. The [generated LAN provider](../content/world.md#selected-lan-crea
 uses that rule for these links in new worlds. The existing save fields
 and LAN View retain and display the offsets. The factory check exercises
 all four rotations, checks the unchanged discovery draws and verifies
-valid and invalid offsets from replacement providers. Interior link
-anchors, relative node positions and the two radio branches remain open.
+valid and invalid offsets from replacement providers. The two
+[level-one radio branches](ordinary-missions.md#default-radio-layouts)
+also use captured interior anchors. Other interior anchors and relative
+node positions remain open.
 
 ###### Separating generated LAN placement from rotation
 

@@ -325,6 +325,8 @@ the active-node check in the lock dialog.
 identifies the company caller, level dispatch, and level-zero prerequisites.
 [Generated entrance and exit anchors](docs/evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
 maps shared link offsets, rotation and merge to the generated LAN provider.
+[Level-one radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
+map the directed wires and anchors that rotate with generated sections.
 [Generated LAN placement](docs/evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
 compares positions relative to the entrance and records the limits of the
 shared midpoint rule.

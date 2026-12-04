@@ -3811,12 +3811,12 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         for (const unsigned start : {5u, 11u}) {
             enter({start, start + 1});
             const auto frequency = frequencyNote(start + 1, start + 5);
-            enter({start + 2});
-            openView();
+            back(start);
             node(start + 3);
-            require(game.lanPath().back() == start + 2, "Serial section admitted a closed lock");
-            t.click("lan_title");
+            require(game.lanPath().back() == start, "Serial section admitted a closed lock");
+            enter({start + 2});
             disableGeneratedLanLock(t, start + 3);
+            back(start);
             enter({start + 3, start + 4});
             transmit(start + 5, frequency);
         }
@@ -3879,10 +3879,14 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         openView();
         node(3);
         require(game.lanPath().back() == 2, "Terminal lock admitted an unauthorized extension");
+        back(0);
         enter({1});
         require(network().find(3)->lock->enabled && t.button("lan_radio_test")->bounds.w > 0,
                 "The transmitter needed the terminal lock opened");
-        back(2);
+        openView();
+        node(3);
+        require(game.lanPath().back() == 1, "The transmitter route bypassed the terminal lock");
+        back(0);
         enter({2});
         disableGeneratedLanLock(t, 3);
         const auto note = std::ranges::find_if(network().nodes, [](const LanNode &node) {
@@ -3893,18 +3897,18 @@ void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
         const auto terminal = note->id;
         enter({3, 4, terminal});
         const auto frequency = frequencyNote(terminal, 8);
-        back(2);
+        back(0);
         enter({1});
         transmit(8, frequency);
     } else {
         enter({0, 1});
         const auto frequency = frequencyNote(1, 5);
-        enter({2});
-        openView();
+        back(0);
         node(3);
-        require(game.lanPath().back() == 2, "Transmitter lock admitted an unauthorized extension");
-        t.click("lan_title");
+        require(game.lanPath().back() == 0, "Transmitter lock admitted an unauthorized extension");
+        enter({2});
         disableGeneratedLanLock(t, 3);
+        back(0);
         enter({3, 4});
         transmit(5, frequency);
     }
