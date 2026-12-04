@@ -1002,6 +1002,9 @@ bounded UserID protocol. Date references supply integer hour/minute/day/month/ye
 arguments through GameDate; Lua chooses their authorized catalog ID. Default text
 uses missions.trace.*, calendar.short and the existing rank/company catalog IDs.
 Credentials and captured names never appear in tracing diagnostics.
+The bundled type-6 factory scales 31-bit portable draws for the acceptance
+increment, temporary password slots and four login letters. Vacant password
+slots consume a draw before retrying. [Native factory draws](../evidence/access-log-tracing.md#scaled-trace-factory-draws).
 
 SessionSecurity applies staged reset prefixes before nested admission, shares the
 resulting RNG with the remaining sweep and returns all changed log banks once.

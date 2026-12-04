@@ -672,7 +672,11 @@ local function attempts(date, rank, count, initial, connected)
     end
     return nil
 end
-local function temporary_password()
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
+local function temporary_password(draw_slot)
     local bytes, words, start = host.resource("data/wordlist.txt"), {}, nil
     for i = 1, #bytes + 1 do
         local b = string.byte(bytes, i)
@@ -684,7 +688,7 @@ local function temporary_password()
     if #words == 0 then error("Empty trace password pool") end
     local capacity = 100 * ((#words + 99) // 100)
     local slot
-    repeat slot = host.random(1, capacity) until slot <= #words
+    repeat slot = draw_slot(capacity) until slot <= #words
     return words[slot]
 end
 local function trace_hacker(date, target, hacker)
@@ -696,12 +700,12 @@ local function trace_hacker(date, target, hacker)
         local mean = difficulty * 1800
         payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
     end
-    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local acceptance = math.min(10, difficulty + scaled_draw(3))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local username, password, code
     if host.computer_integer(target, "type") == 2 then
-        password = temporary_password()
-        local a, b, c, d = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
+        password = temporary_password(function(capacity) return scaled_draw(capacity) + 1 end)
+        local a, b, c, d = scaled_draw(26), scaled_draw(26), scaled_draw(26), scaled_draw(26)
         username = "temp" .. string.char(97 + d, 97 + c, 97 + b, 97 + a)
         code = host.trace_account(target, username, password, 3)
     end
@@ -841,7 +845,7 @@ local function all_theft(date, initial, connected)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local acceptance = math.min(10, difficulty + host.random(0, 1))
     local delivery = host.file_server()
-    local password = temporary_password()
+    local password = temporary_password(function(capacity) return host.random(1, capacity) end)
     local d, c, b, a = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
     local username = "temp" .. string.char(97 + a, 97 + b, 97 + c, 97 + d)
     local code = host.account(username, password, 3)

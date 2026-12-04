@@ -29,6 +29,9 @@ def expected(case, before, coverage):
     random = Random(before["seed"])
     draw = random.draw
 
+    def scaled_draw(bound):
+        return int(F(draw(0, 0x7fffffff) * bound, 2**31))
+
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -70,14 +73,19 @@ def expected(case, before, coverage):
     else:
         coverage.add(f"difficulty-{difficulty}")
         payment = int(normal(difficulty * 1800, binary32(F(difficulty * 1800) * F(0.3))))
-    acceptance = min(10, difficulty + draw(0, 2))
+    acceptance = min(10, difficulty + scaled_draw(3))
     payment = int(F(payment, 100)) * 100
     username = password = None
     if case["type"] == 2:
         if case.get("empty_words") or case.get("nul_words"):
             return {"error": True}
-        password = random.password_word(WORDS)
-        letters = [chr(97 + draw(0, 25)) for _ in range(4)]
+        capacity = 100 * ((len(WORDS) + 99) // 100)
+        slot = scaled_draw(capacity)
+        while slot >= len(WORDS):
+            coverage.add("vacant-password-slot")
+            slot = scaled_draw(capacity)
+        password = WORDS[slot]
+        letters = [chr(97 + scaled_draw(26)) for _ in range(4)]
         username = "temp" + "".join(reversed(letters))
         if username in before["account_names"] or before["record_count"] == 4096 or before["account_count"] == 256:
             return {"error": True}
@@ -146,7 +154,7 @@ if __name__ == "__main__":
         for seed in [31, 110]:
             for duplicate in [False, True]:
                 cases.append({"seed": seed, "type": 2, "action": 9, "hacker": "NPC Owner", "duplicate": duplicate})
-        cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempuevw"})
+        cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempazxe"})
         for flag in ["duplicate", "assigned", "wrap", "full_records", "full_accounts", "full_board", "empty_words", "nul_words"]:
             cases.append({"seed": 12345, "type": 2, "action": 9, flag: True})
         for flag in ["old", "other_target", "other_hacker"]:
@@ -171,5 +179,5 @@ if __name__ == "__main__":
         logged, _ = run(binary, data, base, root, True)
         assert logged == values, "Tracing diagnostics changed admission results"
         assert {"difficulty-clamp", "difficulty-7", "difficulty-8", "difficulty-9", "chance-29", "chance-30",
-                "duplicate-after-chance", "action-before-actor"} <= coverage, coverage
+                "duplicate-after-chance", "action-before-actor", "vacant-password-slot"} <= coverage, coverage
         print(f"{len(cases)} independent trace admission vectors and logging equality passed")

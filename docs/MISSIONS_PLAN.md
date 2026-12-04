@@ -639,6 +639,8 @@ and [financial missions](evidence/financial-missions.md).
   The [LAN catch with an overdue attempt](evidence/npc-trace-publication.md#a-lan-catch-with-an-attempt-already-due)
   verifies that the attempt takes the new investigation and leaves the
   former head for the later callback across reopen.
+  Its [type-6 factory](evidence/access-log-tracing.md#scaled-trace-factory-draws)
+  uses scaled draws for the acceptance rank and temporary accounts.
   The [live world update check](evidence/session-clock.md#very-fast-dispatch)
   verifies that pausing rejects a pending empty sweep and that resuming admits
   a fresh sweep. A [scheduled credential reset](content/security.md#scheduled-security-resets)

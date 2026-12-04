@@ -284,6 +284,8 @@ maps the three lock references to traversal, probe access and LAN View.
 It also maps per-server screen creation in authored LANs.
 [LAN administrator pursuit](docs/evidence/ordinary-missions.md#lan-administrator-pursuit)
 maps the elapsed-time countdown, path following and scheduled investigation.
+[Investigation factory draws](docs/evidence/access-log-tracing.md#scaled-trace-factory-draws)
+map the acceptance rating and temporary account used by the shared type-6 factory.
 [Modem dial-up entry](docs/evidence/ordinary-missions.md#lan-modem-dial-up)
 maps the alternate location, guarded internal screen and physical log bank.
 [LAN terminal entry](docs/evidence/ordinary-missions.md#lan-terminal-entry)

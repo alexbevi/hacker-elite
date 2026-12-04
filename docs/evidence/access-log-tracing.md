@@ -711,6 +711,16 @@ plus .net, rather than an independently supplied company mailbox. Mission::Missi
 0x08105ae0 initializes priority false and an empty code tree; only PLAYER trace
 targets set priority. The standalone's omitted saved codes/priority use those defaults.
 
+<a id="scaled-trace-factory-draws"></a>
+Linux x86 revision `1792877132011:0c9fe5fc:4` confirms that the acceptance
+increment and all four letters at `0x081343b0` use the bounded scaler
+`0x08143e80`. `GeneratePassword` at `0x0813fd80` also uses it for each
+slot selection, including retries from vacant slots. The bundled trace
+factory uses the [Linux conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+on the portable stream. The trace admission vectors check the rank,
+rejected slots, record fields, link code and final RNG state. The LAN
+catch uses the same factory before queuing the investigator's attempt.
+
 Computer::AddToRecentHacks 0x08109a70 uses two 32-bit ADD instructions at
 0x08109a79/0x08109a7c. The standalone retains their wrapping values, including
 negative int32 results, rather than rejecting an otherwise valid admitted world.
