@@ -62,7 +62,7 @@ def expected(case, before):
         return dict(seed=random.state, offers=offers, births=births, next=next_id)
     def choose_company():
         while True:
-            index = random.draw(0, len(companies)-1)
+            index = random.scaled(len(companies))
             if eligible[index]: return index
     for _ in range(20 if case.get('initial') else 1):
         value = random.draw(0,2**31-1)*100//2**31
@@ -72,16 +72,16 @@ def expected(case, before):
             if value < total: kind=index; break
         choose_company()
         if kind in [1,2]:
-            family = random.draw(0,1)
+            family = random.scaled(2)
             pool = computer_pool(computers, hosts, 0x46 if family == 1 else 2)
             assert pool and all(c['company'] == 'Fixture Company' for c in pool)
-            random.draw(0,len(pool)-1)
+            random.scaled(len(pool))
         elif kind == 4:
             random.draw(0,2)
         elif kind == 8:
             pool = computer_pool(computers, hosts, 4)
             if pool:
-                target = pool[random.draw(0,len(pool)-1)]
+                target = pool[random.scaled(len(pool))]
             else:
                 owner = companies[choose_company()]
                 born = mainframe(dict(seed=random.state, company=owner['name'], size=owner['size']), dict(hosts=hosts))

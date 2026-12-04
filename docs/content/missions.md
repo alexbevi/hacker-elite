@@ -1359,9 +1359,16 @@ company officials. New offers use newest-first ordering and keep
 their arrival order at equal dates. The [opening starter attempts](#opening-starter-missions)
 run after the separate initial board phase.
 
-Kinds 1 and 2 draw the single-file/ALL choice. Single-file jobs select a
-low-security type-2 target. A same-owner or missing-file-bank target yields no
-offer. Private targets use the same-company relay admission. Deletion uses
+Company and filtered computer selections scale portable 31-bit draws to
+the index size, including starter selection. Company rejection uses the full
+index and consumes each retry. A single eligible computer still consumes a
+draw. Empty pools draw the owner and invoke the selected constructor.
+[Native selection](../evidence/ordinary-missions.md#scaled-ordinary-mission-selection)
+records the shared call order.
+
+Kinds 1 and 2 scale the single-file/ALL draw to bound two. Single-file jobs
+select a low-security type-2 target. A same-owner or missing-file-bank target
+yields no offer. Private targets use the same-company relay admission. Deletion uses
 difficulty*800 payment, binary32 payment stores, and signed truncation to
 hundreds. Its size truncates the extended normal result before adding one.
 Theft uses a binary32 size store and can draw encryption. ALL jobs use the

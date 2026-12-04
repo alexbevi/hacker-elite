@@ -428,7 +428,9 @@ and [financial missions](evidence/financial-missions.md).
   comparison](evidence/session-start-date.md#comparing-the-first-warm-up-sweep)
   identifies which callbacks consume draws and checks the Linux mission cadence
   across standalone warm-up. The [generation comparison](evidence/session-start-date.md#comparing-scheduled-mission-generation-during-warm-up)
-  counts family and subtype selections and resulting offers for both runs.
+  counts family and subtype selections and resulting offers for both runs. The
+  default [ordinary dispatch](evidence/ordinary-missions.md#scaled-ordinary-mission-selection)
+  applies the Linux conversion to company, computer and file-family selections.
   The [ALL-file theft replay](evidence/session-start-date.md#matching-scheduled-all-file-theft-offers)
   matches all three retail offers, their source files and delivery-server
   births. The default [ALL theft constructor](evidence/all-file-theft.md#scaled-all-theft-draws)

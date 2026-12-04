@@ -12,7 +12,7 @@ import tempfile
 from all_theft_generation import expected as theft
 from fixtures.all_theft_birth import EXCLUDED
 from fixtures.internal_services import ConstructorRandom, expected as constructor
-from fixtures.name_index import computer_pool
+from fixtures.name_index import computer_pool, preorder
 from catalog_fixture import write_json
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
@@ -63,14 +63,14 @@ def prepare(root,base):
 
 
 def model(seed,before,birth,custom=False,deletion=False):
-    companies=before['company_world']['companies']
+    companies=preorder(before['company_world']['companies'])
     random=ConstructorRandom(seed)
     kind=random.draw(0,2**31-1)*100//2**31
     def company():
         while True:
-            index=random.draw(0,len(companies)-1)
+            index=random.scaled(len(companies))
             if companies[index]['type']!=0 and companies[index]['name'] not in EXCLUDED:return index
-    employer=company();family=random.draw(0,1)
+    employer=company();family=random.scaled(2)
     theft_weight, deletion_weight = {6: (15, 15), 7: (10, 5)}[before['ratings']['uplink']]
     selected = theft_weight <= kind < theft_weight + deletion_weight if deletion else kind < theft_weight
     if not selected or family != 1:
@@ -90,7 +90,7 @@ def model(seed,before,birth,custom=False,deletion=False):
         address = born['address']
     else:
         candidates = computer_pool(before['company_world']['computers'], before['hosts'], 0x46)
-        target=candidates[random.draw(0,len(candidates)-1)]
+        target=candidates[random.scaled(len(candidates))]
         if target['company']==companies[employer]['name']:return None
         name = target['company']
         source_kind = target['security']['type']

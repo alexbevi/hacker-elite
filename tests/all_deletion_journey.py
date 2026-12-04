@@ -60,7 +60,9 @@ if __name__ == '__main__':
             before = json.loads((root / (scenario + '-before.json')).read_text())
             rank = before['ratings']['uplink']
             max_files = 20 if mainframe else 15
-            for seed in range(1, 20000):
+            # Keep a different reset password in the custom mainframe case.
+            seeds = [1323] if mainframe and custom else range(1, 20000)
+            for seed in seeds:
                 value = model(seed, before, birth, deletion=True)
                 if value and value['accept'] <= rank and 5 <= len(value['files']) <= max_files:
                     break

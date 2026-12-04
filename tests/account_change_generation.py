@@ -58,7 +58,7 @@ def expected(case, date, coverage):
             continue
         if not 30 <= kind < 60 or not banks:
             continue
-        source, destination = banks[draw(1, len(banks)) - 1], banks[draw(1, len(banks)) - 1]
+        source, destination = banks[random.scaled(len(banks))], banks[random.scaled(len(banks))]
         if case.get('phase'):
             continue
         difficulty = int(normal(7, 2))

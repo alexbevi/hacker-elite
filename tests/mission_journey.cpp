@@ -4806,8 +4806,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             // The default encrypted journey needs two Beginner jobs and an encrypted Novice job.
-            const auto seed = encrypted && !custom ? 14u : 11u;
-            return createSession(*shared->content, profile, source.mask(), SessionRandom(seed), token);
+            return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
         }, {}, &source,runtimeResources);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -4916,6 +4915,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     verify(*session.state(), expected);
     require(session.state()->missionBoard->offers == remaining, "Completing one job changed unrelated available offers");
     if (encrypted) {
+        int expectedNeuroScore = 0;
         t.clearLocal(starter.data);t.clearLocal(job.mission.data);
         if (!custom) {
             const auto warm = std::ranges::find_if(offers, [](const auto &o) { return (o.mission.type == 1 || o.mission.type == 2) && o.acceptRating == 2; });
@@ -4926,9 +4926,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 t.copy(warmJob.mission.target,warmJob.mission.data);
             const auto balance = session.state()->account.balance;
             t.disconnect();
-            if (warmJob.mission.type == 2) t.submit(warmJob.mission.id);else t.submit(warmJob.mission.id,warmData);
+            if (warmJob.mission.type == 2) {
+                t.submit(warmJob.mission.id);
+                expectedNeuroScore = 5;
+            } else {
+                t.submit(warmJob.mission.id, warmData);
+            }
             require(session.state()->account.balance == balance + warmJob.mission.payment &&
                         session.state()->mail->uplinkScore == 6 && session.state()->uplinkRating == 3 &&
+                        session.state()->mail->neuromancerScore == expectedNeuroScore &&
                         session.state()->account.logs.size() == 4 && session.state()->messages.size() == 6,
                     "Second paid Beginner job did not earn native Novice access");
             if (warmJob.mission.type == 1) t.clearLocal(warmJob.mission.data);
@@ -4991,7 +4997,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         expected = {{"type",1},{"id",encryptedJob.mission.id},{"target",encryptedJob.mission.target},{"title",encryptedJob.mission.data},
             {"contact",encryptedJob.mission.contact},{"size",decrypted.size},{"source_encrypted",encryptedData.encrypted},
             {"reward",reward},{"balance",balance-toolCost+reward},{"score",custom?15:9},{"rank",custom?4:3},
-            {"rank_name",custom?"Confident":"Novice"},{"neuro_rank",5},{"neuro_score",custom?0:5},{"neuro_name","Neutral"},
+            {"rank_name",custom?"Confident":"Novice"},{"neuro_rank",5},{"neuro_score",expectedNeuroScore},{"neuro_name","Neutral"},
             {"logs",custom?5:6},{"messages",8},{"reply_id",response->id},
             {"computers",openingComputers},{"companies",openingCompanies}};
         verify(*session.state(),expected);

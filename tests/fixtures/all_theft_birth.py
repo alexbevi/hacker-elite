@@ -15,12 +15,12 @@ def selection(seed, companies):
     def company():
         rejected=0
         while True:
-            index=index_order[random.draw(0,len(index_order)-1)]
+            index=index_order[random.scaled(len(index_order))]
             if companies[index]['name'] not in EXCLUDED and companies[index]['type']!=0:
                 return index,rejected
             rejected+=1
     employer,first_rejected=company()
-    family=random.draw(0,1)
+    family=random.scaled(2)
     owner,last_rejected=company()
     return random,kind,family,employer,owner,first_rejected+last_rejected
 
@@ -49,9 +49,9 @@ def expected(case,before):
     if case.get('two'):
         assert owner==employer
         kind=random.draw(0,2**31-1)*100//2**31
-        employer=random.draw(0,1)
-        family=random.draw(0,1)
+        employer=random.scaled(2)
+        family=random.scaled(2)
         assert kind<80 and family==0 and employer==owner
-        random.draw(0,0)
+        random.scaled(1)
         result['seed']=random.state
     return result

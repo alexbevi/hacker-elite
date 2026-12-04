@@ -503,7 +503,7 @@ end
 
 local function draw_company(companies)
     local company
-    repeat company = companies[host.random(1, #companies)] until company
+    repeat company = companies[scaled_draw(#companies) + 1] until company
     return company
 end
 
@@ -533,7 +533,7 @@ local function starter(date, deletion)
     local employer, target
     repeat
         employer = draw_company(companies)
-        repeat target = targets[host.random(1, #targets)] until low_security(target)
+        repeat target = targets[scaled_draw(#targets) + 1] until low_security(target)
     until host.company_name(employer) ~= host.computer_text(target, "company")
     single_file(kind, date, employer, target, false, "", 2)
     return nil
@@ -598,14 +598,14 @@ local function attempts(date, rank, count, initial, connected)
     local function choose_framing_site(mask)
         if host.computer_count() == 0 then error("Framing requires a populated computer index") end
         local pool = computer_pool(mask, host.computer_index)
-        if #pool > 0 then return pool[host.random(1, #pool)] end
+        if #pool > 0 then return pool[scaled_draw(#pool) + 1] end
         refresh_companies()
         local owner = draw_company(companies)
         if mask == 8 then return host.public_bank(owner) end
         return host.internal_services(owner)
     end
     local function draw_bank()
-        if #banks > 0 then return banks[host.random(1, #banks)] end
+        if #banks > 0 then return banks[scaled_draw(#banks) + 1] end
         if observed_computers == 0 or not host.financial_world_known or not host.financial_world_known() then return end
         local bank = host.public_bank(draw_company(companies))
         refresh_targets()
@@ -620,11 +620,11 @@ local function attempts(date, rank, count, initial, connected)
         local kind = mission_type(rank)
         local employer = draw_company(companies)
         if kind == 1 or kind == 2 then
-            local family = host.random(0, 1)
+            local family = scaled_draw(2)
             if family == 0 then
                 local target
                 if any_target then
-                    repeat target = targets[host.random(1, #targets)] until eligible[target]
+                    repeat target = targets[scaled_draw(#targets) + 1] until eligible[target]
                 elseif #targets == 0 and observed_computers > 0 and host.internal_services then
                     local created = host.internal_services(draw_company(companies))
                     if low_security(created) then target = created end
@@ -636,7 +636,7 @@ local function attempts(date, rank, count, initial, connected)
                 if #candidates == 0 then
                     target = host.internal_services(draw_company(companies))
                 else
-                    target = candidates[host.random(1, #candidates)]
+                    target = candidates[scaled_draw(#candidates) + 1]
                 end
                 if host.computer_text(target, "company") ~= host.company_name(employer) then
                     if kind == 1 then host.all_theft(employer, target)
@@ -659,7 +659,7 @@ local function attempts(date, rank, count, initial, connected)
             if #candidates == 0 then
                 local owner = draw_company(companies)
                 target = host.central_mainframe(owner)
-            else target = candidates[host.random(1, #candidates)] end
+            else target = candidates[scaled_draw(#candidates) + 1] end
             remove_computer(date, employer, target, initial)
         elseif kind == 10 and host.person_count then
             local count = host.person_count()

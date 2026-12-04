@@ -16,7 +16,7 @@ from fixtures.name_index import computer_pool, preorder
 
 def company(random, companies):
     while True:
-        selected = companies[random.draw(0, len(companies) - 1)]
+        selected = companies[random.scaled(len(companies))]
         if selected['type'] != 0 and selected['name'] == 'Fixture Company':
             return selected
 
@@ -108,7 +108,7 @@ def verify(case, observed, initial):
         mask = 8 if branch == 1 else 2
         pool = computer_pool(before['company_world']['computers'], before['hosts'], mask)
         if pool:
-            site = pool[random.draw(0, len(pool) - 1)]['address']
+            site = pool[random.scaled(len(pool))]['address']
         else:
             owner = company(random, companies)
             if case == 'frame-bank-custom':

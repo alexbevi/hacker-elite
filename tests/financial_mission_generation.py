@@ -39,6 +39,9 @@ def expected(case, date, initial_financial, coverage=None):
         seed ^= seed >> 11
         return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
+    def scaled(bound):
+        return draw(0, 0x7fffffff) * bound // (1 << 31)
+
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -72,14 +75,14 @@ def expected(case, date, initial_financial, coverage=None):
             if value < total:
                 kind = candidate
                 break
-        while draw(1, 2 if case.get("government") else 1) != 1:
+        while scaled(2 if case.get("government") else 1) != 0:
             pass
         if kind in [1, 2]:
             draw(0, 1)  # The file branch coin precedes its empty target-pool guard.
         elif kind == 4:
             draw(0, 2)  # This world has no academic, social or criminal role.
         elif kind == 3 and banks:
-            address, location, accounts = banks[draw(1, len(banks)) - 1]
+            address, location, accounts = banks[scaled(len(banks))]
             if case.get("phase") in ["unknown", "empty"]:
                 continue
             difficulty = int(normal(5, 2))
@@ -97,7 +100,7 @@ def expected(case, date, initial_financial, coverage=None):
             subtype = draw(0, 2)
             receiver = None
             if subtype == 2:
-                destination, _, destination_accounts = banks[draw(1, len(banks)) - 1]
+                destination, _, destination_accounts = banks[scaled(len(banks))]
                 if not destination_accounts:
                     coverage.add("empty-receiver")
                     continue
@@ -261,12 +264,12 @@ if __name__ == "__main__":
             cases.extend({"seed": seed, "rank": 3, "live": live, flag: True}
                          for seed in [1, 12345, 24680] for live in [False, True])
         # A populated source selects TraceTransfer and then draws the empty bank as its receiver.
-        cases.extend({"seed": 34, "rank": 3, "live": live, "empty_extra_bank": True}
+        cases.extend({"seed": 72, "rank": 3, "live": live, "empty_extra_bank": True}
                      for live in [False, True])
         cases.extend({"seed": seed, "rank": 3, "live": live, "solvent": True, "extra_bank": True,
                       "alias_player": alias} for seed in [1, 3, 6, 12345, 24680, 0xffffffff]
                      for live in [False, True] for alias in [False, True])
-        cases.extend({"seed": 3, "rank": 3, "live": live, "two_banks": True, "solvent": True}
+        cases.extend({"seed": 34, "rank": 3, "live": live, "two_banks": True, "solvent": True}
                      for live in [False, True])
         for phase in ["unknown", "empty"]:
             cases.extend({"seed": seed, "rank": 3, "live": False, "phase": phase} for seed in [1, 12345, 24680])

@@ -249,7 +249,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
         const SessionStorage storage(home);
         auto fixture = world(content, profile);
         fixture.generation = 0;
-        fixture.randomSeed = custom ? 12345 : 22;
+        fixture.randomSeed = custom ? 54 : 2;
         const auto start = fixture.date;
         const auto later = start + 1000000;
         fixture.worldSchedule = WorldSchedule{};
@@ -366,7 +366,7 @@ void scheduledTargetWithBypasses(const ContentSet &content, const SessionState &
         std::string_view target;
     };
     constexpr std::array titles{"Proxy_Bypass", "Firewall_Bypass"};
-    for (const auto &entry : {Case{4, 2, "10.20.30.43"}, Case{10, 1, Test::companyInternal}}) {
+    for (const auto &entry : {Case{54, 2, "10.20.30.43"}, Case{10, 1, Test::companyInternal}}) {
         auto fixture = initial;
         fixture.generation = 0;
         fixture.randomSeed = entry.seed;
@@ -444,7 +444,7 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
     constexpr auto target = "10.20.30.43";
     auto fixture = initial;
     fixture.generation = 0;
-    fixture.randomSeed = 403;
+    fixture.randomSeed = 109;
     fixture.gateway.upgrades.push_back("HUD_ConnectionAnalysis");
     require(fixture.gateway.files.insert({"Proxy_Bypass", 2, 1, 0, 0, 5.0f, 5}).has_value(),
             "Cannot stock the gateway with Proxy Bypass");
@@ -514,7 +514,7 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
         const auto &files = state.findHost(target)->files->entries();
         if (resetFirst) {
             // The post-reset draw hits the protected computer once, then the employer's own server.
-            require(offers.empty() && files.empty() && state.randomSeed == 2965527474u,
+            require(offers.empty() && files.empty() && state.randomSeed == 1261424470u,
                     "Generation ignored the earlier reset or drew past a same-owner decline");
         } else {
             require(offers.size() == 1 && offers.front().mission.type == 2 &&
@@ -524,14 +524,18 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
     }
 }
 
+std::uint32_t scaled(SessionRandom &rng, std::uint32_t bound) {
+    return (std::uint64_t(rng.draw(0, INT32_MAX)) * bound) >> 31;
+}
+
 void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
     struct Case {
         std::uint32_t seed, kind;
         bool sameOwner, protectedBirth;
     };
-    for (const auto &entry : {Case{4, 2, false, false}, Case{6, 2, true, false},
-                             Case{8, 1, true, false}, Case{10, 1, false, false},
-                             Case{4, 2, false, true}}) {
+    for (const auto &entry : {Case{54, 2, false, false}, Case{6, 2, true, false},
+                             Case{12, 1, true, false}, Case{10, 1, false, false},
+                             Case{54, 2, false, true}}) {
         auto input = initial;
         input.randomSeed = entry.seed;
         require(input.uplinkRating == 1, "Single-file pool fixture requires registered rank");
@@ -542,9 +546,9 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
         const auto percent = (std::uint64_t(rng.draw(0, INT32_MAX)) * 100) >> 31;
         require((entry.kind == 1 ? percent < 40 : percent >= 40 && percent < 80),
                 "Single-file pool fixture drew an unrelated mission family");
-        const auto employer = rng.draw(1, 2) - 1;
-        require(rng.draw(0, 1) == 0, "Single-file pool fixture drew an ALL target");
-        const auto owner = rng.draw(1, 2) - 1;
+        const auto employer = scaled(rng, 2);
+        require(scaled(rng, 2) == 0, "Single-file pool fixture drew an ALL target");
+        const auto owner = scaled(rng, 2);
         require((employer == owner) == entry.sameOwner, "Single-file pool fixture drew the wrong owner");
         if (entry.protectedBirth) input.companyWorld->companies[owner].size = 20;
         const auto before = encodeSessionRecord(input, content);
@@ -584,14 +588,14 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
     }
 
     auto protectedPool = initial;
-    protectedPool.randomSeed = 4;
+    protectedPool.randomSeed = 54;
     for (auto &computer : protectedPool.companyWorld->computers)
         if (computer.security.type == 2) computer.security.action = 9;
     auto expected = protectedPool;
     SessionRandom rng(protectedPool.randomSeed);
     rng.draw(0, INT32_MAX);
-    rng.draw(1, 2);
-    rng.draw(0, 1);
+    scaled(rng, 2);
+    scaled(rng, 2);
     expected.randomSeed = rng.state();
     MissionGeneration rule(content);
     require(rule.generate(protectedPool, false, &source).sameWorld(expected),
@@ -601,7 +605,7 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
 void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &initial,
                                const CompanyWorldSource &source) {
     // Rank 1 seeds that choose ALL deletion and theft, respectively, then the employer's own company.
-    for (const auto [seed, kind] : {std::pair{7u, 2}, std::pair{9u, 1}}) {
+    for (const auto [seed, kind] : {std::pair{43u, 2}, std::pair{25u, 1}}) {
         auto input = initial;
         require(input.uplinkRating == 1, "ALL-file fallback fixture requires registered rank");
         input.randomSeed = seed;
@@ -611,8 +615,8 @@ void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &in
         SessionRandom random(seed);
         const auto ticket = (std::uint64_t(random.draw(0, INT32_MAX)) * 100) >> 31;
         require((kind == 1 ? ticket < 40 : ticket >= 40 && ticket < 80), "Expected a file mission draw");
-        const auto employer = random.draw(1, 2) - 1;
-        require(random.draw(0, 1) == 1 && random.draw(1, 2) - 1 == employer,
+        const auto employer = scaled(random, 2);
+        require(scaled(random, 2) == 1 && scaled(random, 2) == employer,
                 "Expected the ALL-file branch and a same-owner birth");
         auto childInput = input;
         childInput.randomSeed = random.state();
@@ -689,7 +693,7 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
                                     WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
                 state.worldSchedule->insert(kind, first + 1000000);
-            state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?3:11;
+            state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?4:8;
             if(name=="capacity-prepare")state.hosts.shrink_to_fit();
             const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
             const auto *borrowed=&*state.findHost("10.20.30.43")->files;
@@ -707,8 +711,8 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             }
             auto pending=session.prepareWorldUpdate();
             if(name=="same-company"||name=="offline"||name=="untargetable") {
-                SessionRandom expected(deletion?3:11);expected.draw(0,INT32_MAX);expected.draw(1,2);expected.draw(0,1);
-                expected.draw(1,name=="same-company"?2:1);
+                SessionRandom expected(deletion?4:8);expected.draw(0,INT32_MAX);scaled(expected,2);scaled(expected,2);
+                scaled(expected,name=="same-company"?2:1);
                 require(pending.state().missionBoard->offers.empty()&&pending.state().hosts==state.hosts&&
                     pending.state().randomSeed==expected.state()&&savedFiles(home)==files,
                     "ALL target filtering rerolled, changed files or lost native no-job draw order");
@@ -797,14 +801,14 @@ void indexedCompanies(const ContentSet &content, const SessionState &initial, co
     companies.push_back({"ARC", {}, {}, 2, 3, 0, 0, false});
     // Creation order is Fixture, Western, Another, ARC. The two left nodes precede Western in the name tree.
     input.uplinkRating = 10;
-    input.randomSeed = 724;
+    input.randomSeed = 685;
     const auto before = input;
     SessionRandom random(input.randomSeed);
     const auto kind = std::uint64_t(random.draw(0, INT32_MAX)) * 100 / (std::uint64_t(1) << 31);
     require(kind >= 60 && kind < 70, "Company fixture lost its kind-8 attempt");
-    require(random.draw(1, 4) == 3, "Company fixture lost the ARC rejection");
-    require(random.draw(1, 4) == 2, "Company fixture lost the Another employer");
-    require(random.draw(1, 4) == 4, "Company fixture lost the Western fallback owner");
+    require(scaled(random, 4) == 2, "Company fixture lost the ARC rejection");
+    require(scaled(random, 4) == 1, "Company fixture lost the Another employer");
+    require(scaled(random, 4) == 3, "Company fixture lost the Western fallback owner");
     auto factoryInput = input;
     factoryInput.randomSeed = random.state();
     const auto created = prepareCentralMainframe(content, factoryInput, "Western Company", source);
@@ -817,9 +821,9 @@ void indexedCompanies(const ContentSet &content, const SessionState &initial, co
     require(offer.type == 8 && offer.contact == "jobs@Another" && offer.target == created.address,
             "Ordinary dispatch lost its employer or fallback target");
 
-    input.randomSeed = 6;
+    input.randomSeed = 31;
     SessionRandom starterRandom(input.randomSeed);
-    require(starterRandom.draw(1, 4) == 3, "Starter fixture lost the ARC rejection");
+    require(scaled(starterRandom, 4) == 2, "Starter fixture lost the ARC rejection");
     auto afterRejection = input;
     afterRejection.randomSeed = starterRandom.state();
     for (const bool deletion : {false, true}) {
@@ -865,11 +869,11 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     {
         auto input = initial;
         input.companyWorld->computers[3].running = false;
-        input.randomSeed = 16;
+        input.randomSeed = 8;
         const auto before = encodeSessionRecord(input, content);
         auto afterRedraw = input;
         SessionRandom rng(input.randomSeed);
-        require(rng.draw(1, 2) == 1 && rng.draw(1, 1) == 1, "Starter fixture did not draw a same-owner pair");
+        require(scaled(rng, 2) == 0 && scaled(rng, 1) == 0, "Starter fixture did not draw a same-owner pair");
         afterRedraw.randomSeed = rng.state();
         MissionGeneration rule(content);
         for (const bool deletion : {false, true}) {
@@ -929,7 +933,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         }
     }
     {
-        auto unavailableSource=initial;unavailableSource.randomSeed=11;
+        auto unavailableSource=initial;unavailableSource.randomSeed=8;
         const auto before=encodeSessionRecord(unavailableSource,content);MissionGeneration generation(content);
         rejects([&]{(void)generation.generate(unavailableSource);});
         require(encodeSessionRecord(unavailableSource,content)==before,"Missing ALL resources changed a standalone input");

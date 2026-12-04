@@ -1872,6 +1872,27 @@ Internal Services birth on the RNG state immediately after the type,
 employer, ALL and owner draws. The new computer and RNG survive a record
 round trip with no new offer or delivery server.
 
+<a id="scaled-ordinary-mission-selection"></a>
+
+In the pinned Linux program, `WorldGenerator::GetRandomCompany` at
+`0x08154c80` passes the full company index extent to `RandomNumber(int)`
+at `0x08143e80`, then rejects ineligible companies. `GetRandomComputer`
+at `0x0815a0d0` passes the filtered computer count to the same scaler,
+or takes the company draw and returns the newborn directly for an empty
+pool. `GetRandomLowSecurityComputer` at `0x0815a400` retries the computer
+lookup after the Proxy, Firewall and trace-action checks. The two file
+dispatchers at `0x0813ed20` and `0x0813dad0` use that scaler with bound
+2 to choose the single-file or ALL constructor. Both starters call the
+same company and low-security selectors.
+
+The default `missions.generate` applies the
+[Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to portable 31-bit draws for those selections. This also covers the
+computer choices for bank, framing and removal jobs. A rejected company
+or protected computer consumes its draw, and a single eligible entry
+still consumes one. The fallback keeps its child RNG stream and returns
+the newborn without a target draw.
+
 ### MS3 initial supported offers
 
 Recovery uses the same exact project/program/hash above. The current MCP project

@@ -75,6 +75,8 @@ and [ALL-file deletion](docs/evidence/file-deleter.md#scaled-all-deletion-draws)
 constructors scale their bounded offer and file draws, including the delivery
 account in theft. The [single-file constructors](docs/evidence/ordinary-missions.md#scaled-single-file-draws)
 scale suffix, insertion and shuffle draws alongside the offer draws.
+[Ordinary mission selection](docs/evidence/ordinary-missions.md#scaled-ordinary-mission-selection)
+scales company, computer and file-family draws in scheduled and starter generation.
 The [paid protected-source journey](docs/evidence/all-file-theft.md#paid-desktop-continuation)
 checks default and replacement ALL-file theft through Firewall denial, live
 disable, delivery, payment and saved recurrence with synthetic input.

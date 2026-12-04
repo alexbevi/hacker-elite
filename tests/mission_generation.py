@@ -25,6 +25,9 @@ class Random:
         self.state ^= self.state >> 11
         return low + ((self.state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
 
+    def scaled(self, bound):
+        return self.draw(0, (1 << 31) - 1) * bound // (1 << 31)
+
     def password_word(self, words):
         capacity = 100 * ((len(words) + 99) // 100)
         while True:
@@ -47,9 +50,6 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
     random = Random(seed)
     draw, normal = random.draw, random.normal
 
-    def bounded(bound):
-        return draw(0, (1 << 31) - 1) * bound // (1 << 31)
-
     occupied = list(occupied)
     deliveries = {}
     banks = [{'address': address, 'capacity': 0, 'files': []}
@@ -65,7 +65,7 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
                              'Hack into a computer and delete key files']
     for _ in range(attempts):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
-        employer = draw(1, 2)
+        employer = random.scaled(2) + 1
         # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
         if kind >= 85:
             draw(0, 2)  # Record family; this fixture has no academic role.
@@ -73,8 +73,8 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         if kind >= 80:
             continue
         kind = 1 if kind < 40 else 2
-        family = draw(0, 1)
-        target = draw(1, 2)
+        family = random.scaled(2)
+        target = random.scaled(2) + 1
         if target == employer:
             continue
         if family == 1:
@@ -111,16 +111,16 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         mean = difficulty * (800 if kind == 2 else 900)
         payment = int(binary32(normal(mean, binary32(F(mean) * F(0.3)))))
         payment = int(F(payment, 100)) * 100
-        acceptance = min(10, difficulty + bounded(2))
+        acceptance = min(10, difficulty + random.scaled(2))
         size_value = normal(difficulty, binary32(F(difficulty, 3)))
         size = int(size_value) + 1 if kind == 2 else int(binary32(size_value) + 1)
-        title = ['Fix', 'Ano'][target - 1] + '-data-' + str(bounded(99999))
+        title = ['Fix', 'Ano'][target - 1] + '-data-' + str(random.scaled(99999))
         encrypted = 0 if kind == 2 or difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
         bank = banks[target - 1]
         files = bank['files']
         if bank['capacity'] - sum(file['size'] for file in files if file) < size:
             bank['capacity'] += size + 2
-        index = 0 if not files else bounded(len(files))
+        index = 0 if not files else random.scaled(len(files))
         new_file = {'id': max([file['id'] for file in files if file] + [0]) + 1, 'title': title, 'size': size,
                     'encrypted': encrypted, 'start': 0}
         if files:
@@ -132,15 +132,15 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         if bank["address"] != connected:
             files[:] = [file for file in files if file]
             for _ in range(len(files)):
-                left, right = bounded(len(files)), bounded(len(files))
+                left, right = random.scaled(len(files)), random.scaled(len(files))
                 files[left], files[right] = files[right], files[left]
         if bank['address'] != connected:
             start = 0
             for file in files:
                 file['start'] = start
                 start += file['size']
-        description = (deletion_descriptions if kind == 2 else theft_descriptions)[bounded(3)]
-        created = date - bounded(96) * 3600 - bounded(60) * 60
+        description = (deletion_descriptions if kind == 2 else theft_descriptions)[random.scaled(3)]
+        created = date - random.scaled(96) * 3600 - random.scaled(60) * 60
         if live:
             created = date
         offers.append({'id': next_id, 'type': kind, 'target': bank['address'], 'title': title,

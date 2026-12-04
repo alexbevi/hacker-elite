@@ -111,7 +111,7 @@ if __name__=='__main__':
     binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he theft target birth ') as directory:
         root=Path(directory)
-        first=run(binary,data,base,root/'native',dict(seed=11))
+        first=run(binary,data,base,root/'native',dict(seed=8))
         companies=first['before']['company_world']['companies'];same=[]
         for seed in range(1,1000):
             _,kind,family,employer,owner,_=selection(seed,companies)
@@ -121,13 +121,13 @@ if __name__=='__main__':
         for seed in same:
             want=expected(dict(seed=seed),first['before'])
             random=ConstructorRandom(want['seed'])
-            kind,employer,family=random.draw(0,2**31-1)*100//2**31,random.draw(0,1),random.draw(0,1)
+            kind,employer,family=random.draw(0,2**31-1)*100//2**31,random.scaled(2),random.scaled(2)
             if kind<80 and family==0 and employer==want['owner']:
                 two=seed;break
         assert two is not None
         run(binary,data,base,root/'two',dict(seed=two,two=True))
-        run(binary,data,base,root/'custom',dict(seed=11,factory=True,custom=True))
-        run(binary,data,base,root/'stale',dict(seed=11,stale=True))
+        run(binary,data,base,root/'custom',dict(seed=8,factory=True,custom=True))
+        run(binary,data,base,root/'stale',dict(seed=8,stale=True))
         run(binary,data,base,root/'last-slot',dict(seed=same[0],room=1))
         extra=[dict(name=name,type=0 if name=='Inactive' else 2) for name in ['Player','Government','Uplink','Sample Company','ARC','Arunmor','Darwin Research Associates','Inactive']]
         for seed in range(1,1000):
@@ -138,5 +138,5 @@ if __name__=='__main__':
             raise AssertionError('No excluded-company vector')
         run(binary,data,base,root/'excluded',dict(seed=seed,excluded=True))
         for name,flags in [('factory-late',dict(factory=True)),('budget',dict(factory=True,budget=True)),('parent-late',dict(late=True)),('cadence',dict(cadence=True)),('legacy',dict(legacy=True)),('collision',dict(collision=True)),('full',dict(room=0)),('delivery-full',dict(room=1))]:
-            run(binary,data,base,root/name,dict(seed=11,error=True,**flags))
+            run(binary,data,base,root/name,dict(seed=8,error=True,**flags))
         print('Empty-pool target/offer publication, same-employer birth, later visibility, selected constructor, rollback, stale guard and saved opening passed')
