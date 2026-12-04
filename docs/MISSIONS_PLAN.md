@@ -296,6 +296,9 @@ and [financial missions](evidence/financial-missions.md).
   Agent selected after applying macOS plot-officer and investigator order.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
+  A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
+  checks every callback date and draw cursor with synthetic world and starter
+  inputs, including equality at the final deadline.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   now scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. The ordered opening check preserves the mask retries,

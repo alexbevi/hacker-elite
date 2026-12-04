@@ -69,35 +69,52 @@ int main(int argc, char *argv[]) {
                     opening.playerRank == 0,
                 "Opening world did not start on 24 February with an unregistered Player");
         SessionState candidate;
-        candidate.date = opening.date.seconds();
-        candidate.randomSeed = 32;
-        unsigned updates = 0, thefts = 0, deletions = 0;
-        std::vector<std::pair<std::uint32_t, bool>> lastStarters;
+        const auto openingDate = opening.date.seconds();
+        const auto deadline = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
+        struct WarmupSample {
+            std::uint32_t seed;
+            std::uint32_t start;
+            unsigned updates;
+            unsigned thefts;
+            unsigned deletions;
+            std::uint32_t end;
+            std::uint32_t finalSeed;
+        };
+        const std::array samples{
+            WarmupSample{32, openingDate, 30, 7, 4, openingDate + 2640061, 1774288231u},
+            WarmupSample{22852, openingDate - 1, 31, 8, 7, deadline, 1537286005u},
+        };
         const auto consume = [&] {
             SessionRandom rng(candidate.randomSeed);
             rng.draw(0, 0);
             candidate.randomSeed = rng.state();
         };
-        runWorldWarmup(content, candidate, [&] {
-            if (updates == 0)
-                require(candidate.date == opening.date.seconds() + 1,
-                        "First warm-up update did not pass the opening notification date");
-            ++updates;
-            lastStarters.clear();
-            consume();
-        }, [&](bool deletion) {
-            lastStarters.emplace_back(candidate.date, deletion);
-            consume();
-            if (deletion) {
-                ++deletions;
+        for (const auto &sample : samples) {
+            candidate.date = sample.start;
+            candidate.randomSeed = sample.seed;
+            unsigned updates = 0, thefts = 0, deletions = 0;
+            std::vector<std::pair<std::uint32_t, bool>> lastStarters;
+            runWorldWarmup(content, candidate, [&] {
+                if (updates == 0)
+                    require(candidate.date == sample.start + 1,
+                            "First warm-up update did not advance one second");
+                ++updates;
+                lastStarters.clear();
                 consume();
-            } else ++thefts;
-        }, {});
-        require(updates == 30 && thefts == 7 && deletions == 4 &&
-                    candidate.date == opening.date.seconds() + 2640061 && candidate.randomSeed == 1774288231u,
-                "World and starter draws did not interleave with the calendar");
-        require(lastStarters == std::vector{std::pair{candidate.date, false}, std::pair{candidate.date, true}},
-                "The final iteration skipped or reordered starter gates");
+            }, [&](bool deletion) {
+                lastStarters.emplace_back(candidate.date, deletion);
+                consume();
+                if (deletion) {
+                    ++deletions;
+                    consume();
+                } else ++thefts;
+            }, {});
+            require(updates == sample.updates && thefts == sample.thefts && deletions == sample.deletions &&
+                        candidate.date == sample.end && candidate.randomSeed == sample.finalSeed,
+                    "World and starter draws did not interleave with the calendar or stop at the deadline");
+            require(lastStarters == std::vector{std::pair{candidate.date, false}, std::pair{candidate.date, true}},
+                    "The final iteration skipped or reordered starter gates");
+        }
 
         const auto replacement = ContentSet::load({std::filesystem::path(argv[2]), std::filesystem::path(argv[4])}, &data);
         require(usesWorldWarmup(replacement), "Warm-up replacement did not activate");

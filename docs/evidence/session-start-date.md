@@ -204,6 +204,38 @@ possible distinct low-security pair yields no offer in the standalone. The
 native loop can fail to terminate with that pool. The saved date, queue, files,
 offers and RNG describe the supported opening and restore without replay.
 
+#### Linux warm-up calendar replay
+
+A Ghidra replay of the pinned Linux x86 program ran the calendar loop
+inside `Game::NewGame` from `0x0805b8a7` to its loop exit at
+`0x0805b9af`. The native instructions set the March deadline, advance
+the calendar through 30-day months, dispatch both starter gates and
+compare the final date. The probe supplied the portable RNG sequence at
+libc `rand`. Ghidra's emulated `FISTP` rounded some scaled values up
+despite the native truncate control word, so the probe set the conversion
+result to `(raw * bound) >> 31` before resuming the native code.
+
+The native and standalone runs shared synthetic callbacks. Each world
+update consumes one draw, a theft starter consumes one, and a deletion
+starter consumes two. The native fixture advances the clock one second
+on the first update, matching the shipped calendar's initial offset.
+The replay compares the date and draw cursor after every callback and
+the final RNG state.
+
+| Seed | World updates | Theft starters | Deletion starters | Last draw | Final date |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 32 | 30 | 7 | 4 | 165 | 24 March 13:21:01 |
+| 7 | 29 | 7 | 9 | 170 | 24 March 00:14:01 |
+| 123456 | 30 | 7 | 6 | 169 | 25 March 03:21:01 |
+| 22852 | 31 | 8 | 7 | 177 | 24 March 00:00:00 |
+
+All 175 callback checkpoints matched. The last case starts one second
+earlier to arrive at midnight. It runs both starter calls at the
+deadline and exits without a further world update. The
+`session-start-date-contract` checks this case and the seed-32
+overshoot against the bundled calendar. The replay covers the warm-up
+loop after construction with the synthetic callback inputs above.
+
 #### Placement mask filtering
 
 Linux revision `1792877132011:57ded7a6:8` confirms that
