@@ -25,6 +25,9 @@ def expected(case, date):
         seed ^= seed >> 11
         return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high-low+1)
 
+    def scaled(bound):
+        return (draw(0, 0x7fffffff) * bound) >> 31
+
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -59,16 +62,16 @@ def expected(case, date):
         difficulty = max(4,raw_difficulty)
         mean,variation = (4800,F(1440)) if raw_difficulty < 4 else (difficulty*1200,binary32(F(difficulty*1200)*F(0.3)))
         payment = int(binary32(normal(mean,variation)))
-        acceptance = min(10,difficulty+draw(0,1))
+        acceptance = min(10,difficulty+scaled(2))
         payment = int(F(payment,100))*100
-        subtype = draw(0,1)
+        subtype = scaled(2)
         matches = [r for r in case['records'] if 'Personal Status' in r and
                    ((subtype == 0 and r['Personal Status'] != 'Deceased') or
                     (subtype == 1 and r['Personal Status'] == 'Deceased'))]
         if not matches: continue
-        person = matches[draw(0,len(matches)-1)]['Name']
+        person = matches[scaled(len(matches))]['Name']
         if person == 'Agent': continue
-        created = date-draw(0,95)*3600-draw(0,59)*60
+        created = date-scaled(96)*3600-scaled(60)*60
         if case['live']: created = date
         status = ['Deceased','Employed'][subtype]
         rank = ['Unregistered','Registered','Beginner','Novice','Confident','Intermediate','Skilled','Experienced'][acceptance]

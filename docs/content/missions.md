@@ -1449,7 +1449,8 @@ including singleton ranges, then rejects the registered player without reroll.
 The selected Name must resolve to a canonical generated person. Both objective
 fragments contain the desired status. Generation changes neither records nor
 security. Initial jobs backdate by R(96) hours/R(60) minutes; live jobs consume
-the same draws but keep the current date. Equal-date order remains stable.
+the same draws but keep the current date. The default scales the acceptance,
+subtype, matching-record index and backdating draws. Equal-date order remains stable.
 
 The eight missions.social-security.* English entries own descriptions, public
 terms, assigned briefs and the three Contact answers. Public terms take payment,

@@ -189,9 +189,9 @@ local function social_security(date, employer, initial)
     local difficulty = math.max(4, truncate(normal(4.0, 2.0)))
     local mean = difficulty * 1200
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
-    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local acceptance = math.min(10, difficulty + scaled_draw(2))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
-    local subtype = host.random(0, 1)
+    local subtype = scaled_draw(2)
     local matches = {}
     for index = 1, host.record_count(target) do
         if host.record_has(target, index, "Personal Status") then
@@ -202,13 +202,13 @@ local function social_security(date, employer, initial)
         end
     end
     if #matches == 0 then return end
-    local person = host.record_value(target, matches[host.random(1, #matches)], "Name")
+    local person = host.record_value(target, matches[scaled_draw(#matches) + 1], "Name")
     if person == host.player_name() then return end
     if not host.person_known(person) then error("Social-security mission person is unknown") end
     local status = subtype == 0 and "Deceased" or "Employed"
     local variant = subtype == 0 and "deceased" or "identity"
     local prefix = "org.hackerelite.base:missions.social-security."
-    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, "Personal Status", status, status, difficulty, payment,
         math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",

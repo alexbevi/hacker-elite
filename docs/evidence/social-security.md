@@ -741,6 +741,11 @@ RecordBank::GetRandomRecord 0x0811d4f0 establish the complete social branch:
   the same date-backdating draws described above. Initial/running creation-date
   publication differs; no bank, Proxy or person state is mutated.
 
+The pinned Linux x86 acceptance and subtype calls at `0x0813819e` and
+`0x081383c4`, record selection at `0x0811d51d` and date draws at `0x08138589`
+and `0x081385a3` all use `NumberGenerator::RandomNumber` `0x08143e80`. The
+default Social Security offer rule scales its portable draws at those sites.
+
 This is game policy in selected missions.generate. C++ adds the bounded active-
 invocation observation social_security_computer, returning the canonical index
 or zero for unknown/absent role, alongside academic_computer. It does not match
