@@ -304,9 +304,11 @@ and [financial missions](evidence/financial-missions.md).
   matches all ten initial entries and checks strict dispatch and type-2
   recurrence across both native scheduler passes.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
-  now scales the map-coordinate draws in the fixed service, record, device
-  and bank constructors. The ordered opening check preserves the mask retries,
-  the localhost reservation and the interleaved service credentials.
+  scales the map-coordinate draws in the fixed service, record, device
+  and bank constructors. A [Linux opening replay](evidence/session-start-date.md#linux-opening-through-government-internal-services)
+  verifies the winning mask, the localhost and water retries, and the
+  first two Government locations on the same supplied draws. The ordered
+  service check also verifies the interleaved credentials.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

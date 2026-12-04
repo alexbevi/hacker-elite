@@ -308,9 +308,38 @@ way as the [company factory](ordinary-missions.md#scaled-company-placement-and-m
 They use the saved portable RNG and check locations captured on the current
 candidate. The ordered-service fixture derives its coordinates from the
 portable samples, rejects the first water point and checks the credential
-and cursor draws between sites. The opening gateway fixture uses seed
-34872 to sample `(285, 73)` beside the reserved localhost, then verifies
-the accepted retry and the gateway's selected city after save.
+and cursor draws between sites.
+
+##### Linux opening through Government Internal Services
+
+A read-only Ghidra replay of the pinned Linux x86 binary starts at
+`Game::NewGame` `0x0805b6f0` and follows `GenerateSpecifics` `0x081625e0`
+through localhost and the first two Government locations. The probe
+supplies portable raw values at libc `rand`, substitutes allocation,
+app setup, scheduling, container access and UI construction, and
+stops at the Internal Services location insertion. It uses the
+native map sampling and collision branches in `0x08155fd0`. As in the
+[calendar replay](#linux-warm-up-calendar-replay), it compensates for
+the emulator's integer conversion at `FISTP`.
+
+The replay records localhost at `(284, 73)` from `GenerateLocalMachine`
+`0x081557a0`. The public constructor at `0x08159e60` places the server,
+formats the address in reverse draw order, then consumes 12 raw values
+for its trace-speed calculation. The Internal Services constructor
+`0x08159230` requests its own location next.
+
+| Input | Winning mask | Public Access location | Draws through Public Access placement | Internal Services location | Draws through Internal Services placement |
+| --- | --- | --- | ---: | --- | ---: |
+| Seed 12345, all land | `0x3882485c` | `827.534.599.239` at (369, 75) | 10 | `185.5.185.171` at (501, 75) | 28 |
+| Seed 34872, all land | `0xfe13d259` | `24.531.957.309` at (475, 126) | 12 | `757.377.259.319` at (273, 258) | 30 |
+| Seed 34872, water at (475, 126) | `0xfe13d259` | `149.283.24.531` at (183, 300) | 14 | `218.840.757.377` at (189, 81) | 32 |
+
+Seed 34872 first samples `(285, 73)` and rejects it beside localhost.
+The [financial opening fixture](../../tests/financial_opening.cpp)
+uses the mixed land and water case through normal session preparation.
+It checks the mask and both recovered locations after warm-up, then
+saves and reopens the generated world. The compared native prefix stops
+before the Internal Services credential and file draws.
 
 #### Generated world addresses
 

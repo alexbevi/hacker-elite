@@ -254,16 +254,27 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                                    const CompanyWorldSource &source, const fs::path &home) {
     checkpoint(home, profile);
     const SessionStorage storage(home);
-    // After the four opening draws, (285, 73) is within one pixel of native localhost.
+    auto openingMask = source.mask();
+    // Seed 34872 samples beside localhost, then hits this water tile before finding land.
+    openingMask.rgba.at((126 * openingMask.width + 475) * 4) = 0;
+    const CompanyWorldSource openingSource{[&] { return openingMask; }, source.read};
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
-        return createOpeningSession(content, profile, mask(), SessionRandom(34872), std::move(stop));
-    }, {}, &source);
+        return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
+    }, {}, &openingSource);
     const auto &state = *opening.state();
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");
     const auto *publicHost = state.findHost(government->publicHost);
-    require(publicHost && publicHost->location == WorldPoint{475, 126} && publicHost->address == "24.531.957.309",
-            "Government placement did not retry the native localhost reservation");
+    require(state.winningCodeMask == 0xfe13d259 && publicHost && publicHost->location == WorldPoint{183, 300} &&
+                publicHost->address == "149.283.24.531",
+            "Government Public Access did not match the Linux startup after a collision and water retry");
+    const auto &computers = state.companyWorld->computers;
+    const auto internal = std::ranges::find_if(computers, [&](const auto &computer) {
+        return computer.company == government->name && computer.security.type == 2;
+    });
+    require(internal != computers.end() && internal->address == "218.840.757.377" &&
+                state.findHost(internal->address)->location == WorldPoint{189, 81},
+            "Government Internal Services did not match the Linux draws after Public Access");
     require(state.findHost("127.0.0.1")->location == WorldPoint{175, 94},
             "Opening did not publish the selected gateway location");
     require(GameDate(state.date).fields().month == 3 &&
