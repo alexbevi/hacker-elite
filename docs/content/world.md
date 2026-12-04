@@ -372,6 +372,10 @@ requires `computer-activity-v1` through `computer-activity-v4`, API 1 and
 `update(computers: integer, locations: integer) -> nil`. Computer names and
 location addresses reconstruct their respective tree orders. Both sets use
 one-based indices. Locations include saved hosts without computers.
+The bundled rule scales 31-bit portable draws for the file and log gates,
+file suffix and size, and source location. A file gate runs only when the
+computer has a live file. The log gate still runs if the file attempt fails.
+[Native activity draws](../evidence/session-start-date.md#scaled-computer-activity-draws).
 
 | Host operation | Result |
 | --- | --- |

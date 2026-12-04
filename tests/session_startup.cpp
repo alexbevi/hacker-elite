@@ -90,7 +90,7 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     const auto fixture = [&](std::size_t capacity) {
         SessionState state;
         state.date = 100;
-        state.randomSeed = 2846070;
+        state.randomSeed = 5914482;
         state.companyWorld.emplace();
         const auto add = [&](const char *address, const char *name, FileBank files, bool running) {
             state.hosts.push_back({address, {}, {}, {}, 0, true, std::move(files)});
@@ -118,13 +118,13 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
         const auto silent = *state.findComputer(offline);
         applyComputerActivity(content, state);
         const auto &bank = *state.findHost(active)->files;
-        require(state.randomSeed == 2339045863u && paired(state) && *state.findComputer(offline) == silent &&
+        require(state.randomSeed == 2960327196u && paired(state) && *state.findComputer(offline) == silent &&
                     state.findHost(empty)->files->entries().empty() && state.findComputer(empty)->logs->entries().empty(),
                 "Default computer activity changed the running/empty draw order or chose the wrong log source");
         require(bank.memory().size() == capacity && bank.entries().size() == (capacity == 1 ? 1u : 2u) &&
                     bank.nextId() == (capacity == 1 ? 2u : 3u), "Ambient file tried to grow or consumed an unused file ID");
         if (capacity > 1)
-            require(bank.at(1) && bank.at(1)->data == FileData{"com-data-90484", 1, 7} && bank.memoryIndex(1) == 1,
+            require(bank.at(1) && bank.at(1)->data == FileData{"com-data-82853", 1, 3} && bank.memoryIndex(1) == 1,
                     "Ambient file did not use its chosen metadata and first free placement");
     }
     auto state = fixture(20);
@@ -194,7 +194,9 @@ void verifyComputerActivity(const ContentSet &content, const ContentSet &custom,
     SessionRandom draws(beforeInfection.randomSeed);
     draws.draw(1, 1);
     draws.draw(1, 1);
-    require(draws.draw(0, 999) != 0 && draws.draw(0, 999) != 0, "Infection fixture must avoid ambient insertion");
+    constexpr auto firstNonzeroGate = 2147484; // Round 2^31 / 1000 up.
+    require(draws.draw(0, INT32_MAX) >= firstNonzeroGate && draws.draw(0, INT32_MAX) >= firstNonzeroGate,
+            "Infection fixture must avoid ambient insertion");
     const auto &stopped = *state.findComputer(active);
     const auto &receiver = *state.findComputer(empty);
     require(state.findHost(active)->files->entries().empty() && state.findHost(active)->files->formatted(),
@@ -448,7 +450,7 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
     source.revelationVersion = 1.25f;
     source.revelationDate = fixture.date - 181;
     fixture.plotInfections = std::vector<std::string>{authoredAddress};
-    if (existingName) fixture.randomSeed = 199;
+    if (existingName) fixture.randomSeed = 20433;
     const auto storage = saveCampaignBranch(content, fixture, existingName ? "fallback-existing-name" : "fallback-unique-name");
     auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
     GameSession session;
@@ -459,8 +461,11 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
         [&](std::string_view key) { return reader.read(key); }};
     auto transmissionOnly = before;
     runPlotTransmission(content, transmissionOnly, 1.25f, {}, &resources);
+    const auto scaledDraw = [](SessionRandom &draws, std::size_t bound) {
+        return static_cast<std::size_t>(double(draws.draw(0, INT32_MAX)) / 0x1p31 * bound);
+    };
     SessionRandom expectedDraws(transmissionOnly.randomSeed);
-    require((expectedDraws.draw(0, 999) == 0) == existingName,
+    require((scaledDraw(expectedDraws, 1000) == 0) == existingName,
             "Fallback fixture did not reach the expected log branch");
     std::vector<AccessLogPair> expectedLogs;
     if (existingName) {
@@ -468,8 +473,8 @@ void verifyTransmissionFallback(const ContentSet &content, const Resources::Read
         const auto order = namePreorder(expanded.size(), [&](auto i) -> std::string_view { return expanded[i].address; });
         const auto priorOrder = namePreorder(before.hosts.size(), [&](auto i) -> std::string_view { return before.hosts[i].address; });
         auto oldDraws = expectedDraws;
-        const auto &address = expanded[order[expectedDraws.draw(1, order.size()) - 1]].address;
-        const auto &oldAddress = before.hosts[priorOrder[oldDraws.draw(1, priorOrder.size()) - 1]].address;
+        const auto &address = expanded[order[scaledDraw(expectedDraws, order.size())]].address;
+        const auto &oldAddress = before.hosts[priorOrder[scaledDraw(oldDraws, priorOrder.size())]].address;
         require(address != oldAddress, "Fallback seed must distinguish the expanded and old location pools");
         const AccessLog log{state.date, address, " ", 1, 0, {"Accessed File", {}, {}}};
         expectedLogs.push_back({log, log});

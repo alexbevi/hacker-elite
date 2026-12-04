@@ -4409,6 +4409,7 @@ location sweep consumes no RNG.
 from the scheduled type-1 update. The post-scheduler `PlotGenerator::Update`
 `0x08143f50` also returns immediately.
 
+<a id="scaled-computer-activity-draws"></a>
 `Computer::Update` `0x08109de0` returns for offline computers. On a running
 computer it considers infection first. For the ordinary activity branch, it
 draws `RandomNumber(1000)` for file creation only if the file bank contains a
@@ -4428,7 +4429,15 @@ extent. Visible and original history are paired. `BankComputer::Update`
 `0x08108f20` and `LanComputer::Update` `0x081188e0` delegate to `Computer::Update`.
 The [selected sweep](../content/world.md#computer-activity) supports the ambient
 file and log branches during opening and live updates, with a standalone
-generated filename. The activity rule also supports timed local shutdown,
+generated filename. Linux x86 revision `1792877132011:0c9fe5fc:4` confirms
+that both gates and the size in `0x08109de0`, the suffix in
+`NameGenerator::GenerateDataName` at `0x0813fae0` and the source in
+`GetRandomLocation` at `0x08154e50` use the [bounded scaler](#bounded-draw-arithmetic-across-builds).
+The bundled rule applies it to the portable stream. The startup fixture
+checks the exact suffix, size, paired non-computer source and RNG state
+with room for a new file and with a full bank.
+
+The activity rule also supports timed local shutdown,
 bank clearing and disconnection. The native infection branch can
 start two transmissions, shut down the source, clear files and logs, notify the
 plot owner and disconnect a Player dialed to the source's primary address

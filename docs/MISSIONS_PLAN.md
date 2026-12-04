@@ -510,8 +510,9 @@ and [financial missions](evidence/financial-missions.md).
   carries the three attempts' generated logs and deletion flag through
   detection, confirmation, the four recent-hack callbacks and the save.
   The [background activity comparison](evidence/session-start-date.md#comparing-background-computer-activity-during-warm-up)
-  replays the ambient file and log requests across all sweeps. The
-  [matched background banks](evidence/session-start-date.md#matching-retail-background-file-and-log-banks)
+  replays the ambient file and log requests across all sweeps. The default
+  rule [scales those draws](evidence/session-start-date.md#scaled-computer-activity-draws)
+  for gates, file metadata and log sources. The [matched background banks](evidence/session-start-date.md#matching-retail-background-file-and-log-banks)
   verify the four retail file inserts and nine paired log appends. The
   [shared log replay](evidence/session-start-date.md#carrying-ambient-logs-through-housekeeping)
   carries the nine appends through all five housekeeping passes and the

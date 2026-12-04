@@ -92,6 +92,8 @@ The [opening calendar](docs/content/sessions.md#session-starting-date-and-world-
 runs supported updates and starter gates before the first save.
 [Opening notifications and object updates](docs/evidence/session-start-date.md#opening-notifications-and-object-updates)
 map the ordinary dispatch table, running-computer activity and the person inbox.
+[Activity draws](docs/evidence/session-start-date.md#scaled-computer-activity-draws)
+map the computer sweep's file and log gates, file metadata and log source.
 [Player registration and delivery](docs/evidence/session-start-date.md#registration-delivery)
 map the bank allocator, Player record order, welcome timestamp and test assignment
 to Script33.
