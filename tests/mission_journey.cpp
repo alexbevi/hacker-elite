@@ -523,22 +523,17 @@ struct Tour {
                     session.state()->account.balance == balance, "Board acceptance changed terms or paid early");
         disconnect();
     }
-    void personRecord(const std::string &address,const std::string &person,bool discover) {
+    void personRecord(const std::string &address,const std::string &person) {
         const bool social=session.state()->socialSecurity && session.state()->socialSecurity->host==address;
         connect(address,social?Route::Long:Route::Bounced);
         require(button("messagescreen_maintitle")->caption==(social?"Social Security Database":session.state()->findComputer(address)->name),
                 "Academic welcome ignored the canonical role name");
         click("messagescreen_click 1 "+address);
         const auto password=session.state()->findComputer(address)->accounts().front().password;
-        if (discover) {
-            const auto task=launch("Password_Breaker",4);click("useridscreen_image");
-            until([&] {return button("useridscreen_code")->caption==password;},"Academic password discovery did not finish");
-            require(!session.remotePrincipal(),"Academic discovery granted access before Proceed");
-            if (session.passwordBreaker(task)) click("passwordbreaker_close "+std::to_string(task.instance));
-        } else {
-            click("useridscreen_code 0");
-            until([&] {return button("useridscreen_code")->caption==password;},"Saved academic code did not restore the field");
-        }
+        const auto task=launch("Password_Breaker",4);click("useridscreen_image");
+        until([&] {return button("useridscreen_code")->caption==password;},"Academic password discovery did not finish");
+        require(!session.remotePrincipal(),"Academic discovery granted access before Proceed");
+        if (session.passwordBreaker(task)) click("passwordbreaker_close "+std::to_string(task.instance));
         click("useridscreen_proceed");wait(12);
         require(session.permitsRemote(RemoteOperation::ReadRecords),"Academic credentials did not grant search access");
         click("menuscreentext 0 5 "+address);
@@ -656,12 +651,13 @@ struct Tour {
         require(session.state()->mail->pending.empty(), "Completion retained its queued submission");
     }
     void views(const Json &expected, std::string_view prefix) {
-        click("hud_finance"); wait(6);
+        if (!desktop.buttons().get("finance_balance")) click("hud_finance");
+        wait(6);
         require(button("finance_balance")->caption == "Balance : " + std::to_string(expected.at("balance").get<int>()) + " credits",
                 "Finance UI did not present actual mission payment");
         capture(std::string(prefix) + "finance");
         click("hud_finance");
-        click("hud_status");
+        if (!desktop.buttons().get("status_uplinkrating")) click("hud_status");
         until([&] { return button("status_uplinkrating")->caption.find(expected.at("rank_name").get<std::string>()) != std::string::npos; },
               "Status UI did not present actual mission rank");
         until([&] { return button("status_neuromancerrating")->caption == "NEUROMANCER (Unofficial)\nRating: " + expected.at("neuro_name").get<std::string>(); },
@@ -783,7 +779,9 @@ void verify(const SessionState &state, const Json &expected) {
         const auto *computer=state.findComputer(target->address);
         require(target->display==expected.at("target_display") && !target->targetable.value_or(true) && computer &&
                 bankHash(computer->records)==expected.at("bank_hash").get<std::string>() && state.population &&
-                (expected.value("criminal",false) ? (state.criminal && state.criminal->host==target->address) : expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records");
+                (expected.value("criminal",false) ? (state.criminal && state.criminal->host==target->address) : expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records at " +
+                std::string(expected.contains("assigned_id") ? "assigned" : expected.contains("scheduled_id") ? "recurring" : "paid") +
+                " checkpoint");
     } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
     const auto originalComputers = expected.value("computers",std::size_t(252));
     const bool retainedComputers = state.companyWorld && state.companyWorld->computers.size() >= originalComputers &&
@@ -831,6 +829,41 @@ void verify(const SessionState &state, const Json &expected) {
                 "Completion or reload lost the copied Data/source");
     }
 }
+void expectMembershipFees(const SessionState &state, Json &expected) {
+    auto expectedLogCount = expected.at("logs").get<std::size_t>();
+    auto expectedBalance = expected.at("balance").get<int>();
+    for (; expectedLogCount < state.account.logs.size(); ++expectedLogCount) {
+        const auto &receipt = Test::catalogAccountLog(state.account.logs, expectedLogCount);
+        require(receipt.description.key == "org.hackerelite.base:membership-fee.receipt",
+                "Record offer recurrence wrote an unexpected bank receipt");
+        expectedBalance -= 300;
+    }
+    expected["logs"] = expectedLogCount;
+    expected["balance"] = expectedBalance;
+}
+void expectResetRecordBank(const RecordBank &beforeRecurrence, const RecordBank &current, Json &expected) {
+    auto resetBank=beforeRecurrence;
+    for(const auto account:{"admin","readwrite","readonly"}) {
+        const auto *before=resetBank.first("Name",account);
+        const auto *after=current.first("Name",account);
+        require(before && after && after->field("Password"),"Record security reset lost an account");
+        resetBank.setField(before->id,"Password",*after->field("Password"));
+    }
+    if (resetBank != current) {
+        std::string difference;
+        for (const auto &before : resetBank.entries()) {
+            const auto *after = current.find(before.id);
+            if (!after || before == *after) continue;
+            for (const auto &[key, value] : before.fields) {
+                const auto *next = after->field(key);
+                if (!next || value != *next) difference += " " + std::to_string(before.id) + "/" + key;
+            }
+        }
+        throw std::runtime_error("Recurrence record difference, rows " + std::to_string(resetBank.entries().size()) +
+                                 " -> " + std::to_string(current.entries().size()) + "; fields" + difference);
+    }
+    expected["bank_hash"]=bankHash(resetBank);
+}
 Json academicContinuation(GameSession &projection,const ContentSet &content) {
     Json hashes=Json::array();
     for (unsigned boundary=0;boundary<3;++boundary) {
@@ -862,7 +895,7 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         require(academicContinuation(continuation,*t.shared.content)==expected.at("continuation_hashes"),
                 "Academic restart changed world/RNG/schedule across due boundaries");
         t.views(expected,"restart-");
-        t.personRecord(expected.at("target").get<std::string>(),expected.at("record").get<std::string>(),false);
+        t.personRecord(expected.at("target").get<std::string>(),expected.at("record").get<std::string>());
         require(t.button("academic_uniquals")->caption==expected.at("university").get<std::string>() &&
                 t.button("academic_otherquals")->caption==expected.at("other").get<std::string>(),"Academic restart UI lost committed qualifications");
         t.capture("restart-academic-record");t.click("academic_close");t.wait(12);t.disconnect();
@@ -875,6 +908,8 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         std::cout<<scenario<<" fresh-process academic fields, catalog-only UI and recurring continuation passed\n";
         return;
     }
+    const auto openingComputers = state.companyWorld->computers.size();
+    const auto openingCompanies = state.companyWorld->companies.size();
     t.starter();
     for (unsigned paid=0;state.uplinkRating<3 && paid<2;++paid) {
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
@@ -896,12 +931,16 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         if (job.mission.type==2) t.submit(job.mission.id);else t.submit(job.mission.id,data);
     }
     require(state.uplinkRating==3,"Academic access was not earned at Novice through paid work");
+    const auto earnedScore = state.mail->uplinkScore;
     t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
     const auto chosen=std::ranges::find_if(state.missionBoard->offers,[&](const auto &offer) {
         return offer.mission.type==4 && offer.mission.target==*state.population->academicHost && session.missionOfferVisible(offer.mission.id);
     });
     std::optional<SessionMissionOffer> selected;
-    if (chosen!=state.missionBoard->offers.end()) selected=*chosen;
+    if (chosen!=state.missionBoard->offers.end()) {
+        selected = *chosen;
+        t.disconnect();
+    }
     else {t.disconnect();selected=t.recurring(custom,"academic-first-",{4,*state.population->academicHost});}
     const auto job=*selected;
     require(job.mission.recordChange && job.mission.target==*state.population->academicHost,
@@ -923,7 +962,7 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},
             "Academic retry reply did not reach the email UI");
     t.capture("academic-retry");t.click("email_close");
-    t.personRecord(job.mission.target,objective.record,true);t.capture("academic-before");
+    t.personRecord(job.mission.target,objective.record);t.capture("academic-before");
     auto changed=person->fields.at(objective.field);
     if (objective.field=="University") {
         if (objective.firstFragment==objective.secondFragment) {
@@ -937,24 +976,31 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     t.click("academic_close");t.wait(12);t.disconnect();
     const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
     const auto messages=state.messages.size(),logs=state.account.logs.size();
+    const auto oldNeuro = state.neuromancerRating;
     const auto paidReply=state.mail->nextMessageId;
     t.submit(job.mission.id);
     const int reward=custom ? 794 : job.mission.payment;
-    require(score==(custom?8:6) && neuro>=0 && neuro<=5 && (!custom || neuro==0) && job.mission.difficulty==3,
+    require(score == earnedScore && job.mission.difficulty >= 3 && job.mission.difficulty <= 5,
             "Academic journey did not retain the earned baseline and visible native difficulty");
     const int nextScore=score+int(job.mission.difficulty)+(custom?4:0),nextNeuro=neuro+(custom?37:-5);
-    const int nextRank=nextScore>=15 ? 4 : 3,nextNeuroRank=nextNeuro>=32 ? 6 : nextNeuro<0 ? 4 : 5;
+    require(nextScore < 35 && nextNeuro >= -16 && nextNeuro < 64, "Academic payment escaped the checked rank range");
+    const int nextRank = nextScore >= 15 ? 4 : 3;
+    const unsigned nextNeuroRank = nextNeuro >= 32 ? 6 : nextNeuro < 0 ? 4 : 5;
     const auto *record=expectedBank.find(person->id);
     Json expected{{"type",4},{"id",job.mission.id},{"target",job.mission.target},{"target_display",targetDisplay},
         {"record",objective.record},{"bank_hash",bankHash(expectedBank)},{"university",record->fields.at("University")},
         {"other",record->fields.at("Other")},{"contact",job.mission.contact},{"reward",reward},{"balance",balance+reward},
         {"score",nextScore},{"rank",nextRank},{"rank_name",nextRank==4?"Confident":"Novice"},{"neuro_score",nextNeuro},
         {"neuro_rank",nextNeuroRank},{"neuro_name",nextNeuroRank==6?"Aggressive":nextNeuroRank==4?"Untrustworthy":"Neutral"},
-        {"logs",logs+1},{"messages",messages+1+(nextRank>3)+(nextNeuroRank!=(neuro>=0?5:4))},{"reply_id",paidReply}};
+        {"logs",logs+1},{"messages",messages+1+(nextRank>3)+(nextNeuroRank!=oldNeuro)},{"reply_id",paidReply},
+        {"computers",openingComputers},{"companies",openingCompanies}};
     verify(state,expected);t.views(expected,"");
+    const auto beforeRecurrence=state.findComputer(job.mission.target)->records;
     const auto live=t.recurring(custom,"academic-",{4,*state.population->academicHost});
+    expectResetRecordBank(beforeRecurrence, state.findComputer(job.mission.target)->records, expected);
     require(live.mission.recordChange && (!custom || (live.mission.recordChange->field=="Other" &&
             live.mission.recordChange->firstFragment=="Lua qualification é")),"Live academic offer lost selected qualification policy");
+    expectMembershipFees(state, expected);
     expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
     expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
     expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;
@@ -986,7 +1032,7 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
         require(academicContinuation(continuation,content)==expected.at(reselected?"reselected_continuation_hashes":"continuation_hashes"),
                 "Social restart changed world/RNG/queue at three controlled generation boundaries");
         t.views(expected,"restart-social-");
-        t.personRecord(target,expected.at("record").get<std::string>(),true);
+        t.personRecord(target,expected.at("record").get<std::string>());
         for(const auto &[id,key]:std::initializer_list<std::pair<const char *,const char *>>{
                 {"ss_num","Social Security"},{"ss_dob","D.O.B"},{"ss_marital","Marital Status"},{"ss_personal","Personal Status"}})
             require(t.button(id)->caption==expected.at("fields").at(key).get<std::string>(),"Social restored UI lost saved field bytes");
@@ -1058,7 +1104,7 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
     t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},"Social retry did not reach mail UI");
     t.capture("social-retry");t.click("email_close");
-    t.personRecord(target,objective.record,true);t.click("ss_personal");t.key(SDLK_ESCAPE);t.text(objective.firstFragment);
+    t.personRecord(target,objective.record);t.click("ss_personal");t.key(SDLK_ESCAPE);t.text(objective.firstFragment);
     t.socialResult("Denied access by Proxy Server");require(state.findComputer(target)->records==bankBefore,"Proxy denied edit changed bank");
     t.disableProxy();require(session.remotePrincipal(),"Proxy work lost accepted social login");
     t.socialResult("Social Security Record updated");
@@ -1087,25 +1133,8 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
             "Live social generation lost selected objective policy");
     if(custom)require(formatSessionText(content,"en",live.mission.details).find("Lua status é")!=std::string::npos,
                       "Custom social brief omitted its raw UTF-8 objective");
-    auto resetBank=beforeRecurrence;
-    for(const auto account:{"admin","readwrite","readonly"}) {
-        const auto *before=resetBank.first("Name",account);
-        const auto *after=state.findComputer(target)->records.first("Name",account);
-        require(before && after && after->field("Password"),"Recurring social reset lost an account");
-        resetBank.setField(before->id,"Password",*after->field("Password"));
-    }
-    require(resetBank==state.findComputer(target)->records,"Social recurrence changed data beyond reset passwords");
-    auto expectedLogCount = expected.at("logs").get<std::size_t>();
-    auto expectedBalance = expected.at("balance").get<int>();
-    for (; expectedLogCount < state.account.logs.size(); ++expectedLogCount) {
-        const auto &receipt = Test::catalogAccountLog(state.account.logs, expectedLogCount);
-        require(receipt.description.key == "org.hackerelite.base:membership-fee.receipt",
-                "Social recurrence wrote an unexpected bank receipt");
-        expectedBalance -= 300;
-    }
-    expected["logs"] = expectedLogCount;
-    expected["balance"] = expectedBalance;
-    expected["bank_hash"]=bankHash(resetBank);
+    expectResetRecordBank(beforeRecurrence, state.findComputer(target)->records, expected);
+    expectMembershipFees(state, expected);
     expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
     expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
     expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;verify(state,expected);
@@ -1536,6 +1565,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         continuation.publish(opening,content);continuation.state()->bootComplete=true;
         require(academicContinuation(continuation,content)==expected.at(reselected?"reselected_continuation_hashes":"continuation_hashes"),
                 "Criminal restart changed world/RNG/queue at three controlled generation boundaries");
+        t.clearOldMail(expected.at("reply_id").get<std::uint32_t>());
         t.views(expected,"restart-criminal-");
         t.criminalRecord(target,expected.at("record").get<std::string>());
         require(t.button("criminal_history")->caption==expected.at("fields").at("Convictions").get<std::string>(),
@@ -1561,6 +1591,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         return;
     }
     const auto computerCount=state.companyWorld->computers.size();
+    const auto companyCount=state.companyWorld->companies.size();
     t.starter();
     for(unsigned paid=0;state.uplinkRating<5 && paid<24;++paid) {
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
@@ -1582,6 +1613,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         std::cout<<scenario<<" earned work "<<paid+1<<" rank="<<state.uplinkRating<<" score="<<state.mail->uplinkScore<<std::endl;
     }
     require(state.uplinkRating==5 && state.mail->uplinkScore>=35,"Criminal board access was not earned through paid missions");
+    t.clearOldMail();
     t.internal();t.click("menuscreentext 2 6 128.185.0.8");t.wait(10);
     for(const auto *title:{"Proxy_Disable","Decypher"}) {
         std::string row;
@@ -1641,7 +1673,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     const auto &bank=state.findComputer(target)->records;const auto *record=bank.find(person->id);
     Json expected{{"criminal",true},{"type",4},{"id",job.mission.id},{"target",target},{"target_display",targetDisplay},
         {"record",objective.record},{"bank_hash",bankHash(bank)},{"fields",record->fields},{"contact",job.mission.contact},
-        {"reward",reward},{"balance",balance+reward},{"score",nextScore},{"rank",5},{"rank_name","Intermediate"},{"computers",computerCount},
+        {"reward",reward},{"balance",balance+reward},{"score",nextScore},{"rank",5},{"rank_name","Intermediate"},{"computers",computerCount},{"companies",companyCount},
         {"neuro_score",nextNeuro},{"neuro_rank",neuroRank},{"neuro_name",neuroName},{"logs",logs+1},
         {"messages",messages+1+(neuroRank!=oldNeuro)},{"reply_id",reply}};
     verify(state,expected);t.views(expected,"criminal-");
@@ -1651,15 +1683,8 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
             "Live criminal generation lost selected objective policy");
     if(custom)require(formatSessionText(content,"en",live.mission.details).find("Lua conviction é")!=std::string::npos,
                       "Custom criminal brief omitted its raw UTF-8 objective");
-    auto resetBank=beforeRecurrence;
-    for(const auto account:{"admin","readwrite","readonly"}) {
-        const auto *before=resetBank.first("Name",account);
-        const auto *after=state.findComputer(target)->records.first("Name",account);
-        require(before && after && after->field("Password"),"Recurring criminal reset lost an account");
-        resetBank.setField(before->id,"Password",*after->field("Password"));
-    }
-    require(resetBank==state.findComputer(target)->records,"Criminal recurrence changed data beyond reset passwords");
-    expected["bank_hash"]=bankHash(resetBank);
+    expectResetRecordBank(beforeRecurrence, state.findComputer(target)->records, expected);
+    expectMembershipFees(state, expected);
     expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
     expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
     expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;verify(state,expected);

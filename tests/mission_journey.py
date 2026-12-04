@@ -356,7 +356,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-criminal')
         changed['id'] = 'org.example.changed-criminal'
-        changed['requires'] += ['mission-generation-v15', 'messageformat-v1']
+        changed['requires'] += [generation_feature, 'messageformat-v1']
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
