@@ -469,6 +469,10 @@ and [financial missions](evidence/financial-missions.md).
   reopen. The menu cadence matches macOS for both seeds. The first
   requested bounds diverge at placement when using each generator's own
   stream and at the complex-password word check on supplied macOS draws.
+  The [mounted-resource comparison](evidence/session-start-date.md#comparing-the-mounted-resource-sets)
+  isolates the stock authored LAN input. On both portable seeds, suppressing
+  that member in a private Windows/Linux mount produces first saves identical
+  to the macOS-resource runs.
   The [seed-7 deadline comparison](evidence/session-start-date.md#seed-7-inquiry-deadline-at-the-menu-boundary)
   traces two missed live callbacks to the earlier standalone warm-up date.
   Replaying the retail hour and minute draws with one scheduler pass

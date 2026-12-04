@@ -5173,6 +5173,40 @@ therefore extends to the work done by the scheduled callbacks.
 The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
 checks the opening with the macOS draws and inputs.
 
+###### Comparing the mounted resource sets
+
+A local macOS probe at `6ed00147` used the bundled rules and portable
+seeds 7 and 123456 with both GOG resource sets. It used the shipped two-pass
+scheduler, registered after menu sweep 7, and made the first save after
+sweep 9. The probe counted draws using the bundled recurrence and checked
+the first 24 results and the four packed mask bytes independently. Both
+mounts produced the same mask for each seed. Each of the four sessions
+reopened with the same world and consumed no draw on restore.
+
+| Seed | Mounted resources | Warm-up return draw | Before registration | First-save draw | LANs / nodes / wires | Pending events |
+| ---: | --- | ---: | ---: | ---: | --- | ---: |
+| 7 | macOS | 86,789 | 90,711 | 91,835 | 42 / 583 / 547 | 11 |
+| 7 | Windows/Linux | 88,525 | 92,553 | 93,683 | 44 / 599 / 565 | 10 |
+| 123456 | macOS | 86,863 | 90,904 | 92,105 | 42 / 509 / 469 | 10 |
+| 123456 | Windows/Linux | 87,138 | 91,220 | 92,372 | 44 / 546 / 504 | 15 |
+
+The Windows/Linux saves add Sample Company's generated LAN and the
+authored Sample Local Area Network from `data/lans/sample.txt`.
+The pinned Linux x86 `WorldGenerator::GenerateAll` at `0x08162650` calls
+`GenerateRandomWorld` at `0x0815abb0` and then enters `LoadDynamics` at
+`0x081556e0`, which dispatches matching members to `LoadLAN` at
+`0x0812da90`. The [archive inventory](ordinary-missions.md#stock-creation-and-profile-loading)
+identifies the stock LAN member and the absence of a corresponding member
+from the macOS mount.
+
+A private Windows/Linux mount shadowed only `data/lans/sample.txt` with a
+malformed loose definition that startup skipped. For each seed, all
+recorded checkpoints, including the full pending scheduler order, then
+matched the macOS-resource run. Both first-save files matched byte for
+byte. This isolates the mounted LAN contribution for these seeds while
+keeping both sets of archives intact. The native comparison still needs
+matched inputs for the Linux world construction and warm-up.
+
 ###### Starting the current opening on the recovered retail stream
 
 The [recovered LAN stream](#replaying-lan-layouts-on-the-saved-retail-stream)
