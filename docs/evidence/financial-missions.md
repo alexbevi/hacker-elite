@@ -84,7 +84,9 @@ In Linux x86 revision `1792877132011:57ded7a6:3`, ordinary
 the length check and again for the kept name. Disassembly at `0x0815a9a7`
 and `0x0815a9f3` confirms both bank calls. `GenerateBankName`
 `0x081409b0` uses the same `GenerateCompanyName` `0x08140830` and
-global token lists as the ordinary phase. The native company cohort uses
+global token lists as the ordinary phase. GenerateCompanyName calls the scaled
+selector for the prefix at `0x0814085d` and the suffix at `0x08140867`. The
+native company cohort uses
 60 prefix draws before the first bank company draws from the remaining
 prefixes. Both phases retain the suffix pool. `LoadNames` `0x0813ff40`
 loads a pool when empty. Its list insertion at `0x08055eb0` appends the

@@ -95,8 +95,8 @@ local function initialize(registered_name, initial)
         local available = choices()
         if #available == 0 then a = tokens(a_path, true); available = choices() end
         if #available == 0 then error("Financial company names are exhausted") end
-        local entry = available[host.random(1, #available)]
-        local value = a[entry[1]] .. " " .. entry[2][host.random(1, #entry[2])]
+        local entry = available[scaled_draw(#available) + 1]
+        local value = a[entry[1]] .. " " .. entry[2][scaled_draw(#entry[2]) + 1]
         if #value > 63 then error("Financial company name exceeds native capacity") end
         table.remove(a, entry[1])
         return value
@@ -104,8 +104,8 @@ local function initialize(registered_name, initial)
     local function name(keep)
         if not shared then return unused_name() end
         if #a == 0 then a = tokens(a_path, true) end
-        local ai = host.random(1, #a)
-        local bi = host.random(1, #b)
+        local ai = scaled_draw(#a) + 1
+        local bi = scaled_draw(#b) + 1
         local value = a[ai] .. " " .. b[bi]
         if #value > 63 then error("Financial company name exceeds native capacity") end
         table.remove(a, ai)

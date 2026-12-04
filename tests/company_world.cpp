@@ -281,7 +281,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                 std::ranges::all_of(reloaded.companyWorld->companies, [](const auto &c) { return c.name.starts_with("Only Suffix"); }),
             "Default A-name pool did not reload after exhaustion");
     SessionRandom firstName(legacy.randomSeed);
-    const auto discardedIndex = firstName.draw(0, 63);
+    const auto discardedIndex = (std::int64_t(firstName.draw(0, 0x7fffffff)) * 64) >> 31;
     std::string discardedLongName;
     for (int i = 0; i < 64; ++i)
         discardedLongName += (i == discardedIndex ? std::string(64, 'X') : "Prefix" + std::to_string(i)) + "\n";

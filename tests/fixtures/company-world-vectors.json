@@ -1,15 +1,15 @@
 {
-  "method": "Independent rational arithmetic with binary32 stores, the recovered 12-draw normal/round-to-zero contract, synthetic pools Prefix0..63 and Research/Systems, all-land mask and no coordinate collisions. Coordinates, dotted address fields and password slots scale raw 31-bit draws. Password draws retry vacant slots in a 100-slot word pool.",
+  "method": "Independent rational arithmetic with binary32 stores, the recovered 12-draw normal/round-to-zero contract, synthetic pools Prefix0..63 and Research/Systems, all-land mask and no coordinate collisions. Company names, coordinates, dotted address fields and password slots scale raw 31-bit draws. Password draws retry vacant slots in a 100-slot word pool.",
   "seed": 12345,
   "after_two": 2369755972,
   "companies": [
     {
-      "name": "Prefix3 Research", "size": 32, "growth": -4, "alignment": -20,
+      "name": "Prefix33 Research", "size": 32, "growth": -4, "alignment": -20,
       "public": {"address": "397.197.784.305", "x": 159, "y": 177, "speed": -1},
       "internal": {"address": "573.821.478.487", "x": 14, "y": 148, "speed": 14, "difficulty": 46, "capacity": 60, "password_index": 1}
     },
     {
-      "name": "Prefix6 Research", "size": 23, "growth": 15, "alignment": 3,
+      "name": "Prefix57 Research", "size": 23, "growth": 15, "alignment": 3,
       "public": {"address": "97.722.531.539", "x": 372, "y": 288, "speed": -1},
       "internal": {"address": "201.739.245.200", "x": 456, "y": 201, "speed": 15, "difficulty": 48, "capacity": 100, "password_index": 2}
     }

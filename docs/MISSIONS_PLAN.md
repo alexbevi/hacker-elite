@@ -299,6 +299,8 @@ and [financial missions](evidence/financial-missions.md).
   at an integer boundary. The [full normal-draw comparison](evidence/session-start-date.md#normal-draws-through-first-save)
   checks the remaining normal calls on those streams, including the
   TraceTransfer amount and new Internal Services boundary checks.
+  [Company naming](content/financial-world.md#opening-company-name-pools) scales
+  both name draws through the shared ordinary and bank pools.
   The [company comparison](evidence/session-start-date.md#comparing-ordinary-and-bank-company-construction)
   reaches all 37 ordinary and bank company births and replays their size,
   growth and alignment draws. With the macOS name, password and stock

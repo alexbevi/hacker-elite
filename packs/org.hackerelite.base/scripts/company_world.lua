@@ -190,8 +190,8 @@ local function initialize()
     local passwords = tokens("data/wordlist.txt", false)
     local function name()
         if #a == 0 then a = tokens("data/companya.txt", true) end
-        local ai = host.random(1, #a)
-        local bi = host.random(1, #b)
+        local ai = scaled_draw(#a) + 1
+        local bi = scaled_draw(#b) + 1
         local value = a[ai] .. " " .. b[bi]
         if #value > 63 then error("Company name exceeds native capacity") end
         table.remove(a, ai)
