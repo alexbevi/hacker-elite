@@ -1030,8 +1030,8 @@ version for Faith even when it is lower than the saved version. Arunmor
 deposits the payment, adds 10 to each of the Player's Uplink and Neuromancer
 scores, and sends an acknowledgement.
 The reply records objective 0, selects Arunmor, advances the phase to `(2, 4)`
-and schedules `(3, 1)` after one draw of 0 to 11 hours. Each dispatch of that
-scene can expire one pending objective 5 assignment. A missing or
+and schedules `(3, 1)` after one scaled draw of 0 to 11 hours. Each dispatch
+of that scene can expire one pending objective 5 assignment. A missing or
 mismatched attachment falls through to ordinary delivery.
 After a successful purchase, the same message can also settle a matching
 ordinary claim. The acknowledgement precedes that claim's reply.
@@ -1044,8 +1044,9 @@ phase can settle the next assignment. Difficulty raises the Uplink score and
 lowers the Neuromancer score for the standard ARC contact. The payment, scores
 and objective bit require an assignment. The reply acknowledges a positive
 infection, selects ARC, advances to `(2, 4)`, sets Revelation 1.0 and Faith 0.1,
-and schedules `(3, 1)` after one draw of 2 to 7 hours. It preserves the
-existing Act 2 deadlines.
+and schedules `(3, 1)` after two hours plus one scaled draw of 0 to 5 hours.
+It preserves the existing Act 2 deadlines.
+[Native handoff draws](../evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
 [Unassigned reply comparison](../evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
 
 If ARC settles the objective before the pending counteroffer, scene 3 still

@@ -13,6 +13,10 @@ local arc = "internal@ARC.net"
 local arunmor = "internal@Arunmor.net"
 local arunmor_services = "Arunmor Internal Services Machine"
 
+local function scaled_draw(bound)
+    return (host.random(0, 0x7fffffff) * bound) >> 31
+end
+
 local function compatibility_notice()
     host.notice(0, "Problems@UplinkCorporation.net", inquiry .. "sender", inquiry .. "unavailable", inquiry .. "unavailable-details")
 end
@@ -106,7 +110,7 @@ local function finish_maiden_flight(date)
         host.set_campaign_phase(2, 4)
         host.set_campaign_program_version("revelation", 1.0)
         host.set_campaign_program_version("faith", 0.1)
-        host.schedule_scene(date + 3600 * (2 + host.random(0, 5)), 3, 1)
+        host.schedule_scene(date + 3600 * (2 + scaled_draw(6)), 3, 1)
     end
     return true
 end
@@ -124,7 +128,7 @@ local function accept_arunmor_counteroffer(date)
     host.record_special_completed(0)
     host.set_campaign_faction("arunmor")
     host.set_campaign_phase(2, 4)
-    host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
+    host.schedule_scene(date + 3600 * scaled_draw(12), 3, 1)
     host.continue_reply()
     return false
 end

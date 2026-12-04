@@ -24,7 +24,9 @@ and [financial missions](evidence/financial-missions.md).
   follows both queued replies across the invitation and a standalone reopen.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
   verifies that the first mailbox in the saved actor tree settles its reply
-  before the second mailbox reads the new phase.
+  before the second mailbox reads the new phase. A launch due on that sweep
+  sees the chosen faction and skips the infection. The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
+  covers the first Act 3 deadline and its successors through Act 4.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)

@@ -211,7 +211,7 @@ local function launch_arunmor_infection(date)
     host.count_infection_attempt()
     infect_and_report(target, 1.0)
     host.set_campaign_program_version("faith", 0.2)
-    host.schedule_scene(date + 3600 * host.random(0, 11), 3, 1)
+    host.schedule_scene(date + 3600 * scaled_draw(12), 3, 1)
 end
 
 local function report_arunmor_incident(date)
@@ -224,7 +224,7 @@ local function report_arunmor_incident(date)
     else
         host.news(0, incident .. "headline", incident .. "details")
     end
-    host.schedule_scene(date + 86400 + 3600 * host.random(0, 11), 3, 2)
+    host.schedule_scene(date + 86400 + 3600 * scaled_draw(12), 3, 2)
 end
 
 local function publish_program_versions(date)
@@ -239,7 +239,7 @@ local function publish_program_versions(date)
         inquiry_unavailable()
         return
     end
-    host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 3, 3)
+    host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 3, 3)
 end
 
 local function report_arunmor_findings(date)
@@ -247,7 +247,7 @@ local function report_arunmor_findings(date)
     local findings = "org.hackerelite.base:plot.arunmor-findings."
     local details = faction() == arunmor and "aligned-details" or "open-details"
     host.news(0, findings .. "headline", findings .. details)
-    host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 3, 4)
+    host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 3, 4)
 end
 
 local function report_arc_investigation(date)
@@ -256,7 +256,7 @@ local function report_arc_investigation(date)
     if not host.agent_name_news(0, investigation .. "headline", investigation .. "named-details", "opening-lead") then
         host.news(0, investigation .. "headline", investigation .. "generic-details")
     end
-    host.schedule_scene(date + 2 * 86400 + 3600 * host.random(0, 11), 4, 1)
+    host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 4, 1)
 end
 
 local function delivery_login()

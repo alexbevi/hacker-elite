@@ -881,8 +881,23 @@ Console and moves each campaign mailbox to the root of the saved actor tree in
 turn. It submits the other reply first, reopens both pending messages, and
 checks the strict world-update deadline. It verifies that only the first reply
 earns an award, both messages are consumed, and the Maiden Flight assignment
-stays active only when Arunmor pays. The outcome and single successor survive
-another save and reopen. Native evidence for the two orders is static.
+stays active only when Arunmor pays. It also puts Act 2 scene 2 in the same
+sweep. `Run_Scene` at `0x081503d0` writes the phase before calling the launch
+at `0x0814ded0`. The launch reads the faction set by the winning reply and
+skips the launch attempt, Faith reset and extra deadline. The saved phase is `(2, 2)`.
+The outcome and single successor survive save and reopen. Native evidence for
+the two mailbox orders and the due launch is static.
+
+<a id="scaled-act-2-and-3-handoffs"></a>
+Linux x86 revision `1792877132011:0c9fe5fc:4` confirms the three ways to
+schedule Act 3 scene 1. The unaffiliated launch at `0x0814ded0` and the
+accepted Arunmor reply at `0x08151950` each call `RandomNumber(12)`.
+ARC settlement at `0x0814f860` adds two hours to `RandomNumber(6)`.
+The Act 3 handlers at `0x08149be0`, `0x0814b140`, `0x08149980` and
+`0x08149760` each use `RandomNumber(12)` for their successor hour. The
+bundled providers apply the [Linux scaler](session-start-date.md#bounded-draw-arithmetic-across-builds)
+to the portable draws. The checks pin the exact deadlines and RNG cursor
+through the replies, launch, reports and Act 4 handoff.
 
 ### Act 2 inquiry transition
 

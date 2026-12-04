@@ -406,8 +406,9 @@ list, so expiry needs no new record fields.
 Act 3 scene 1 expires the Player's objective 5, if assigned, before
 publishing a type-0 bulletin. The Arunmor-aligned branch also sends a
 warning from ARC and uses a different bulletin. Both branches schedule
-Act 3 scene 2 at the current date plus a day and one drawn hour from 0
-through 11. The startup check covers all three factions, the preserved
+Act 3 scene 2 at the current date plus a day and one scaled hour from 0
+through 11. The Act 3 successors through the Act 4 handoff use the same
+conversion. The startup check covers all three factions, the preserved
 rewards and completion flags, and reopening after publication.
 [Native scheduled expiry](../evidence/ordinary-missions.md#scheduled-campaign-expiry)
 
@@ -1461,8 +1462,9 @@ Internal Services when the stored faction is zero. The branch also runs
 when an older record lacks the faction key. An existing infection keeps
 its version and banks. A clean target is shut down with the original
 partial-exposure bulletin. Both paths set Faith to `0.2f` and schedule
-Act 3 scene 1 at the current date plus one drawn hour from 0 through 11.
-A stored nonzero faction advances the phase and skips those effects.
+Act 3 scene 1 at the current date plus one scaled hour from 0 through 11.
+The scene advances the phase for any faction. It skips the launch effects
+when the faction is nonzero, including after a reply in the same world update.
 A missing target takes the inquiry notice branch before the counter and
 draw. Older records keep unknown faction and attempt history.
 

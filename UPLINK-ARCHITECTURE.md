@@ -96,6 +96,8 @@ map the ordinary dispatch table, running-computer activity and the person inbox.
 map the computer sweep's file and log gates, file metadata and log source.
 [Inquiry draws](docs/evidence/ordinary-missions.md#scaled-inquiry-draws)
 map the opening, successor hours and scene 4 log sources to the same scaler.
+[Act 2 and 3 handoffs](docs/evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
+map recipient-before-launch dispatch and the deadline draws through Act 4.
 [Player registration and delivery](docs/evidence/session-start-date.md#registration-delivery)
 map the bank allocator, Player record order, welcome timestamp and test assignment
 to Script33.

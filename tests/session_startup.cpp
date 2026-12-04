@@ -3685,6 +3685,10 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
     reopen();
 }
 
+std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
+    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
+}
+
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                             const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -3706,7 +3710,7 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
             details->key == "org.hackerelite.base:plot.arc-investigation.generic-details" && details->arguments.empty();
     };
     SessionRandom random(before.randomSeed);
-    const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+    const auto nextDate = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     constexpr std::string_view recordedName = "Name at selection";
     enum class LeadState { SavedName, NameOnly, LegacyRole, Unknown };
     for (const auto input : {LeadState::SavedName, LeadState::NameOnly, LeadState::LegacyRole, LeadState::Unknown}) {
@@ -3764,7 +3768,7 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
     const auto aligned = "org.hackerelite.base:plot.arunmor-findings.aligned-details";
     const auto open = "org.hackerelite.base:plot.arunmor-findings.open-details";
     SessionRandom random(before.randomSeed);
-    const auto nextDate = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+    const auto nextDate = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     for (const auto faction : {0, -1, 1}) {
         auto candidate = before;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
@@ -3927,7 +3931,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
                     "An absent Uplink service did not preserve the stories and stop before unlocking or drawing");
         } else {
             SessionRandom random(before.randomSeed);
-            const auto successor = before.date + 2 * 86400 + 3600 * random.draw(0, 11);
+            const auto successor = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
             const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{3, 3}}, &WorldEvent::plot);
             require(candidate.hasCampaignVersionReport() && candidate.randomSeed == random.state() &&
                         schedule.pendingPlots.empty() && next != schedule.events.end() &&
@@ -4062,7 +4066,7 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
     };
     const auto sequence = world.worldSchedule->nextSequence;
     SessionRandom random(world.randomSeed);
-    const auto successor = world.date + 86400 + 3600 * random.draw(0, 11);
+    const auto successor = world.date + 86400 + 3600 * scaledCampaignDraw(random, 12);
     for (const auto faction : {0, -1, 1}) {
         auto candidate = world;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
@@ -4159,7 +4163,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     };
     const auto sequence = world.worldSchedule->nextSequence;
     SessionRandom random(world.randomSeed);
-    const auto successor = world.date + 3600 * random.draw(0, 11);
+    const auto successor = world.date + 3600 * scaledCampaignDraw(random, 12);
     const auto checkDeadline = [&](const SessionState &candidate, const WorldSchedule &queue) {
         const auto next = std::ranges::find(queue.events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot);
         require(candidate.campaignProgramVersion("faith") == 0.2f && candidate.randomSeed == random.state() &&
@@ -4260,7 +4264,7 @@ void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const
     auto newer = reply;
     newer.attachment->version = 1.25f;
     SessionRandom random(world.randomSeed);
-    const auto deadline = world.date + 3600 * random.draw(0, 11);
+    const auto deadline = world.date + 3600 * scaledCampaignDraw(random, 12);
     const auto disposition = runPlotReply(content, direct, mailbox, newer, {});
     require(!disposition.handled && !disposition.retain && direct.campaignProgramVersion("faith") == 1.25f &&
                 direct.randomSeed == random.state() && campaignEvent(direct, {3, 1}).date == deadline,
@@ -5041,8 +5045,11 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
             "The scheduler coalesced the two Act 3 incident events or their successors");
 }
 
+enum class Act2LaunchTiming { Later, Due };
+
 void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Reader &reader,
-                               SessionState checkpoint, const FileData &program) {
+                               SessionState checkpoint, const FileData &program, Act2LaunchTiming launchTiming) {
+    const bool launchDue = launchTiming == Act2LaunchTiming::Due;
     const SessionDraft claim{"internal@ARC.net", "Operation update", "Please check the result.", {}};
     const SessionDraft submission{"internal@Arunmor.net", "Counteroffer reply", "Here is the program.", program};
     const auto assignment = std::ranges::find(checkpoint.missions, std::optional<std::uint32_t>{5}, &SessionMission::specialMission);
@@ -5052,12 +5059,20 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
     isolateComputerActivity(checkpoint);
     for (const bool arcFirst : {true, false}) {
         auto fixture = checkpoint;
+        auto &events = fixture.worldSchedule->events;
+        const auto launchSequence = campaignEvent(fixture, {2, 2}).sequence;
+        if (launchDue) {
+            std::ranges::find(events, launchSequence, &WorldEvent::sequence)->date = fixture.date;
+            std::ranges::sort(events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+        }
         auto &actors = fixture.actorWorld->order;
         const auto first = std::ranges::find(actors, SessionActorReference{MailboxActor{arcFirst ? "ARC" : "Arunmor"}});
         require(first != actors.end(), "The competing replies need both campaign mailboxes");
         std::rotate(actors.begin(), first, std::next(first));
 
-        const auto storage = saveCampaignBranch(content, fixture, arcFirst ? "arc-mailbox-first" : "arunmor-mailbox-first");
+        std::string branch = arcFirst ? "arc-mailbox-first" : "arunmor-mailbox-first";
+        if (launchDue) branch += "-with-launch";
+        const auto storage = saveCampaignBranch(content, fixture, branch);
         auto saved = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
         GameSession game;
         game.publish(saved, content);
@@ -5083,6 +5098,9 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
 
         ++world.date;
         const auto before = world;
+        const auto activity = prepareComputerActivity(content, before, before.randomSeed);
+        SessionRandom random(activity.randomSeed());
+        const auto hours = arcFirst ? 2 + scaledCampaignDraw(random, 6) : scaledCampaignDraw(random, 12);
         auto tick = game.prepareWorldUpdate();
         require(world.sameWorld(before), "A competing reply published before commit");
         game.commitSecurity(tick);
@@ -5095,7 +5113,8 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
         require(world.messages.size() > before.messages.size(), "The winning reply did not publish a notice");
         const auto notices = std::span(world.messages).subspan(before.messages.size());
         const auto subjectKey = [](const SessionMessage &message) -> const std::string & { return message.subject.key; };
-        require(world.mail->pending.empty() && world.plotPhase == PlotScene{2, 4} &&
+        const PlotScene expectedPhase{2, launchDue ? 2u : 4u};
+        require(world.mail->pending.empty() && world.plotPhase == expectedPhase &&
                     world.campaignState.get(baseCampaignOwner, campaignFactionKey) == (arcFirst ? -1 : 1) &&
                     world.account.balance == before.account.balance + (arcFirst ? assignment->payment : 15000) &&
                     world.mail->uplinkScore == before.mail->uplinkScore + (arcFirst ? score : 10) &&
@@ -5110,9 +5129,11 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
                 "The competing replies retired the wrong assignment");
         const auto deadline = campaignEvent(world, {3, 1}).date;
         require(std::ranges::count(world.worldSchedule->events, std::optional{PlotScene{3, 1}}, &WorldEvent::plot) == 1 &&
-                    deadline >= world.date + (arcFirst ? 2 * 3600 : 0) &&
-                    deadline <= world.date + (arcFirst ? 7 * 3600 : 11 * 3600),
-                "The competing replies queued the wrong Act 3 successor");
+                    deadline == world.date + hours * 3600 && world.randomSeed == random.state(),
+                "The competing replies queued the wrong Act 3 successor or drew more than once");
+        require((std::ranges::find(world.worldSchedule->events, launchSequence, &WorldEvent::sequence) ==
+                    world.worldSchedule->events.end()) == launchDue && world.plotInfectionAttempts == before.plotInfectionAttempts,
+                "The launch ignored the chosen faction or was consumed before its deadline");
 
         game.save(storage, content);
         auto settled = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
@@ -5204,7 +5225,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
     game.commitMailSend(queued);
     const auto claimId = paid.mail->pending.back().id;
     SessionRandom random(infected.randomSeed);
-    const auto successor = infected.date + 3600 * (2 + random.draw(0, 5));
+    const auto successor = infected.date + 3600 * (2 + scaledCampaignDraw(random, 6));
     const auto mailOnly = deliver(infected);
     require(mailOnly.randomSeed == random.state() && campaignEvent(mailOnly, {3, 1}).date == successor,
             "The Maiden Flight reply changed its one-draw deadline");
@@ -5236,7 +5257,8 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
                 replay.messages == restored.messages && replay.worldSchedule == restored.worldSchedule,
             "ARC paid or scheduled Maiden Flight a second time in phase 2.4");
     verifyCounterofferAfterArc(content, reader, restored, issuedId);
-    verifyCompetingAct2Replies(content, reader, infected, program);
+    verifyCompetingAct2Replies(content, reader, infected, program, Act2LaunchTiming::Later);
+    verifyCompetingAct2Replies(content, reader, infected, program, Act2LaunchTiming::Due);
 
     infected.plotPhase = PlotScene{2, 3};
     std::erase_if(infected.missions, [&](const auto &mission) { return mission.id == assignment->id; });
@@ -5539,10 +5561,6 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
     require(closed.state()->sameWorld(world), "ARC's visit-only recruitment or the next scene changed on reopen");
 }
 
-std::uint32_t scaledInquiryDraw(SessionRandom &random, std::size_t bound) {
-    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
-}
-
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, FileId copiedManifest) {
     auto &world = *game.state();
@@ -5629,7 +5647,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         }
         const auto gatewayBank = candidate.gateway.files;
         SessionRandom random(candidate.randomSeed);
-        const auto date = candidate.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+        const auto date = candidate.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         const auto sequence = candidate.worldSchedule->nextSequence;
         const auto schedule = dispatch(candidate);
         checkHome(candidate);
@@ -5711,7 +5729,7 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
         const auto news = candidate.news;
         const auto mail = candidate.personalMail;
         SessionRandom random(candidate.randomSeed);
-        const auto date = candidate.date + 3 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+        const auto date = candidate.date + 3 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         auto schedule = std::move(*candidate.worldSchedule);
         candidate.worldSchedule.reset();
         (void)schedule.detachDue(candidate.date);
@@ -5873,7 +5891,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     auto schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     SessionRandom random(late.randomSeed);
-    const auto reportDate = late.date + 3600 * (2 + scaledInquiryDraw(random, 12));
+    const auto reportDate = late.date + 3600 * (2 + scaledCampaignDraw(random, 12));
     (void)runPlotScene(content, late, schedule, {1, 7}, {});
     late.worldSchedule = std::move(schedule);
     const auto report = campaignEvent(late, {1, 8});
@@ -5884,7 +5902,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
 
     late = decodeSessionRecord(encodeSessionRecord(late, content), world.profile, content);
     late.date = report.date + 1;
-    const auto closureDate = late.date + 3 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+    const auto closureDate = late.date + 3 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     (void)schedule.detachDue(late.date);
@@ -5898,7 +5916,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     late.date = closureDate + 1;
     late.setCampaignProgramVersion("revelation", 2.0f);
     std::ranges::find(late.hosts, home, &SessionHost::address)->recentHacks = {7, 3, 4};
-    const auto renewed = late.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+    const auto renewed = late.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     schedule = std::move(*late.worldSchedule);
     late.worldSchedule.reset();
     (void)schedule.detachDue(late.date);
@@ -5964,7 +5982,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     };
     const auto sequence = world.worldSchedule->nextSequence;
     SessionRandom random(world.randomSeed);
-    const auto successor = world.date + 3600 * (2 + scaledInquiryDraw(random, 12));
+    const auto successor = world.date + 3600 * (2 + scaledCampaignDraw(random, 12));
     auto cancelled = world;
     cancelled.personalMail.back().status = SessionPersonalMail::Status::Cancelled;
     cancelled.plotAgents.erase("opening-lead");
@@ -6027,7 +6045,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     ++repeated.date;
     const auto repeatSequence = repeated.worldSchedule->nextSequence;
     SessionRandom repeatRandom(repeated.randomSeed);
-    const auto repeatDeadline = repeated.date + 3600 * (2 + scaledInquiryDraw(repeatRandom, 12));
+    const auto repeatDeadline = repeated.date + 3600 * (2 + scaledCampaignDraw(repeatRandom, 12));
     repeated.worldSchedule = runWarning(repeated);
     checkWarning(repeated);
     require(repeated.messages.size() == world.messages.size() + 1 && repeated.personalMail == world.personalMail &&
@@ -6330,11 +6348,11 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         for (std::size_t i = 0; i < details.size(); ++i) {
             const auto &entry = entries[bank.entries().size() + i];
             checkLog(entry, i);
-            const auto location = scaledInquiryDraw(random, locations.size());
+            const auto location = scaledCampaignDraw(random, locations.size());
             require(entry.visible->source == world.hosts[locations[location]].address,
                     "The scene did not use the expected location draw");
         }
-        const auto date = world.date + 7 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+        const auto date = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 5}}, &WorldEvent::plot);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                     next != schedule.events.end() && next->date == date && next->sequence == sequence,
@@ -6414,7 +6432,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     (void)schedule.detachDue(direct.date);
     const auto sequence = schedule.nextSequence;
     SessionRandom random(before.randomSeed);
-    const auto deadline = midnight + 3600 * scaledInquiryDraw(random, 12);
+    const auto deadline = midnight + 3600 * scaledCampaignDraw(random, 12);
     (void)runPlotScene(content, direct, schedule, opening, {});
     const auto successor = std::ranges::find(schedule.events, sequence, &WorldEvent::sequence);
     require(successor != schedule.events.end() && successor->plot == PlotScene{1, 2} &&
@@ -6620,7 +6638,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                         std::get<SessionText>(*story.details).arguments == MessageArguments{{"alias", alias}},
                     "The inquiry follow-up used the wrong runner-up alias");
             SessionRandom random(resumed.randomSeed);
-            const auto date = candidate.date + 2 * 86400 + 3600 * scaledInquiryDraw(random, 12);
+            const auto date = candidate.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
             const auto next = std::ranges::find(schedule.events, std::optional{PlotScene{1, 4}}, &WorldEvent::plot);
             require(candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                         next != schedule.events.end() && next->date == date && next->sequence == previousSequence,

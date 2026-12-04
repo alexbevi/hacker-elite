@@ -472,7 +472,8 @@ void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world
 
     SessionRandom random(world.randomSeed);
     auto schedule = *world.worldSchedule;
-    schedule.insertPlotScene(world.date + 3600 * (2 + random.draw(0, 5)), {3, 1});
+    const auto hours = static_cast<std::uint32_t>(6.0 * random.draw(0, INT32_MAX) / 0x1p31);
+    schedule.insertPlotScene(world.date + 3600 * (2 + hours), {3, 1});
     const auto result = mail.prepare(world);
     const auto &after = result.state;
     require(result.completed == 0 && after.account == world.account && after.missions == world.missions &&
