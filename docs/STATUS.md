@@ -80,7 +80,8 @@ and [test-selection policy](TESTING.md).
   open through normal dialling and retain their layout across saved restart.
   LAN View can stage and traverse captured unprotected hub paths. Full size
   mode pans saved node positions and wire anchors together. New
-  [level-one sections](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
+  [level-zero](evidence/ordinary-missions.md#level-zero-node-positions-and-anchors)
+  and [level-one sections](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
   use the original local coordinates and wire anchors. Inspecting
   a visible Unknown node shows its kind and reveals a description over two
   seconds while preserving the staged selection.

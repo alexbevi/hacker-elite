@@ -310,7 +310,6 @@ local function lan_computer(company)
 
     local address, x, y = location()
     local choice = scaled_draw(({7, 6, 4, 4, 4})[level + 1])
-    local upper_chain = level >= 3 and choice == 0
 
     host.computer(address, company .. " Local Area Network", company,
         prefix .. "computer.lan", prefix .. "company.name", x, y, false, 1, true,
@@ -392,25 +391,26 @@ local function lan_computer(company)
         end
         if choice == 0 then
             local terminals = {}
-            local spacing = upper_chain and 81 or 50
             for i = 0, 3 do
-                terminals[i + 1] = node("terminal", 10 + spacing * i, 200, 1, easy_password())
+                terminals[i + 1] = node("terminal", 10 + 50 * i, 200, 1, easy_password())
             end
-            for _, terminal in ipairs(terminals) do link(input, terminal) end
+            for i, x in ipairs({0x1.99999ap-3, 0x1.99999ap-2, 0x1.333334p-1, 0x1.99999ap-1}) do
+                link(input, terminals[i], {x, 1.0, 0.5, 0.0})
+            end
             output = terminals[scaled_draw(#terminals) + 1]
         elseif choice == 1 then
             lock = node("lock", 50, 200, 2)
             local auth = node("authentication", 150, 200, 2, regular_password())
             auth_gate(auth, lock)
-            link(input, lock)
-            link(input, auth)
+            link(input, lock, {0.5, 1.0, 0.5, 0.0})
+            link(input, auth, {1.0, 0.5, 0.5, 0.0})
         elseif choice == 2 then
             lock = node("lock", 190, 260, 2)
             local auth = node("authentication", 10, 240, 2, regular_password())
             auth_gate(auth, lock)
-            link(input, lock)
-            link(lock, auth)
-            link(input, auth)
+            link(input, lock, {1.0, 0.5, 0.5, 0.0})
+            link(lock, auth, {0.0, 0.5, 1.0, 0.5})
+            link(input, auth, {0.5, 1.0, 0.5, 0.0})
         elseif choice == 3 then
             lock = node("lock", 190, 200, 1)
             local second_lock = node("lock", 110, 280, 2)
@@ -418,20 +418,20 @@ local function lan_computer(company)
             local terminal = node("terminal", 10, 200, 1, easy_password())
             open_lock(lock)
             isolation_bridge(bridge, lock, second_lock)
-            link(input, lock)
-            link(lock, bridge)
-            link(input, terminal)
-            link(terminal, second_lock)
-            link(second_lock, bridge)
+            link(input, lock, {1.0, 0.5, 0.5, 0.0})
+            link(lock, bridge, {0.5, 1.0, 0.5, 0.0})
+            link(input, terminal, {0.0, 0.5, 0.5, 0.0})
+            link(terminal, second_lock, {0.5, 1.0, 0.0, 0.5})
+            link(second_lock, bridge, {1.0, 0.5, 0.0, 0.5})
             output = second_lock
         elseif choice == 4 then
             local auth = node("authentication", 110, 100, 2, regular_password())
             lock = node("lock", 190, 100, 2)
             local terminal = node("terminal", 10, 260, 1, easy_password())
             auth_gate(auth, lock)
-            link(input, auth)
-            link(auth, lock)
-            link(input, terminal)
+            link(input, auth, {1.0, 0.5, 0.0, 0.5})
+            link(auth, lock, {1.0, 0.5, 0.0, 0.5})
+            link(input, terminal, {0.5, 1.0, 0.5, 0.0})
         elseif choice == 5 then
             local valid_subnets = {}
             for i = 1, 3 do
@@ -439,8 +439,10 @@ local function lan_computer(company)
             end
             output = node("terminal", 170, 200, 1, easy_password())
             nodes[output + 1].valid_subnets = valid_subnets
-            for _, terminal in ipairs(valid_subnets) do link(input, terminal) end
-            link(input, output)
+            for i, terminal in ipairs(valid_subnets) do
+                link(input, terminal, {i * 0.25, 1.0, 1.0, 0.5})
+            end
+            link(input, output, {1.0, 0.5, 0.5, 0.0})
         else
             lock = node("lock", 10, 100, 1)
             local bridge = node("isolation-bridge", 10, 200, 2)
@@ -448,9 +450,9 @@ local function lan_computer(company)
             local modem = dial_up_modem(110, 260, 2)
             open_lock(lock)
             isolation_bridge(bridge, lock, second_lock)
-            link(lock, bridge)
-            link(bridge, second_lock)
-            link(bridge, modem)
+            link(lock, bridge, {0.5, 1.0, 0.5, 0.0})
+            link(bridge, second_lock, {1.0, 0.5, 0.0, 0.5})
+            link(bridge, modem, {0.5, 1.0, 0.0, 0.5})
             input, output = lock, second_lock
         end
         return input, output or lock

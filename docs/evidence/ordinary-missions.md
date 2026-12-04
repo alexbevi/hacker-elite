@@ -5024,6 +5024,23 @@ from `LanCluster::AddLanLink` `0x08126020` consume RNG before rotation.
 The standalone factory saves the [shared entrance and exit link anchors](session-start-date.md#generated-lan-entrance-and-exit-anchors)
 through the existing LAN View offset fields.
 
+<a id="level-zero-node-positions-and-anchors"></a>
+
+The GOG Linux x86 `GenerateLAN_Level0Cluster` `0x0812a3b0` receives
+a 200-by-200 section from the top-level and composite callers at
+`0x0812d2f0`, `0x0812cad0`, `0x0812b320` and `0x0812bcf0`.
+Choice zero spaces its terminals by one quarter of that width, including
+in the upper-tier chain. The four binary32 hub anchors are (0.2, 1),
+(0.4, 1), (0.6, 1) and (0.8, 1), with (0.5, 0) at each terminal.
+The immediate operands at `0x0812a702`, `0x0812a73e`, `0x0812a77a` and
+`0x0812a7b6` establish the stored fractions. The other six choices supply
+their own ordered anchors to `LanCluster::AddLanLink` `0x08126020`.
+The default `org.hackerelite.base:world.lan` publishes these nodes and
+wires through the existing `lan_node` and `lan_anchored_link` hosts.
+The factory vectors cover all seven layouts, all four final turns, and
+anchors on sections turned before the outer graph. The composite
+origins and links joining sections remain separate geometry work.
+
 Disassembly of `LanGenerator::GenerateLAN` shows truncate-mode `FISTP` at
 `0x0812d76f`, `0x0812d7ae` and `0x0812d88f` for capacity, file count and
 size. After the topology, it draws normal capacity (100, 40), normal count

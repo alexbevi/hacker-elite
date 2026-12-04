@@ -104,10 +104,11 @@ and [financial missions](evidence/financial-missions.md).
   The [placement and rotation comparison](evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)
   confirms the same final turn on all 84 replayed graphs. New LANs now use
   [scaled layout and turn draws](evidence/session-start-date.md#scaled-lan-layout-selection)
-  on the portable stream. All six [level-one layouts](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
-  now use the native local coordinates and anchors, including nested turns.
-  Section placement within composites and geometry for the other tiers
-  remain open.
+  on the portable stream. The [level-zero layouts](evidence/ordinary-missions.md#level-zero-node-positions-and-anchors)
+  and [level-one layouts](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
+  use native local coordinates and anchors, including nested turns.
+  Section placement and links between sections remain open in the
+  composite tiers.
   The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved

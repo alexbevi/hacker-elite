@@ -325,6 +325,8 @@ the active-node check in the lock dialog.
 identifies the company caller, level dispatch, and level-zero prerequisites.
 [Generated entrance and exit anchors](docs/evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
 maps shared link offsets, rotation and merge to the generated LAN provider.
+[Level-zero layouts](docs/evidence/ordinary-missions.md#level-zero-node-positions-and-anchors)
+map local coordinates and wire anchors for the 200-unit sections.
 [Level-one layouts](docs/evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
 map the node grid and the directed wire anchors for both section sizes.
 [Generated LAN placement](docs/evidence/session-start-date.md#separating-generated-lan-placement-from-rotation)

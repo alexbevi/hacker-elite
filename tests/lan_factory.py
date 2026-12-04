@@ -29,6 +29,15 @@ LOCK_LAYOUTS = {
     6: ([(10, 100, "lock"), (10, 200, "isolation-bridge"), (190, 200, "lock"), (110, 260, "modem")],
         [(0, 1), (1, 2), (1, 3)], 2),
 }
+LEVEL_ZERO_ANCHORS = {
+    0: [(0.2, 1, 0.5, 0), (0.4, 1, 0.5, 0), (0.6, 1, 0.5, 0), (0.8, 1, 0.5, 0)],
+    1: [(0.5, 1, 0.5, 0), (1, 0.5, 0.5, 0)],
+    2: [(1, 0.5, 0.5, 0), (0, 0.5, 1, 0.5), (0.5, 1, 0.5, 0)],
+    3: [(1, 0.5, 0.5, 0), (0.5, 1, 0.5, 0), (0, 0.5, 0.5, 0), (0.5, 1, 0, 0.5), (1, 0.5, 0, 0.5)],
+    4: [(1, 0.5, 0, 0.5), (1, 0.5, 0, 0.5), (0.5, 1, 0.5, 0)],
+    5: [(0.25, 1, 1, 0.5), (0.5, 1, 1, 0.5), (0.75, 1, 1, 0.5), (1, 0.5, 0.5, 0)],
+    6: [(0.5, 1, 0.5, 0), (1, 0.5, 0, 0.5), (0.5, 1, 0, 0.5)],
+}
 LEVEL_ONE_LAYOUTS = {
     0: ([(146, 100, "hub"), (10, 236, "hub"), (146, 315, "authentication"), (265, 315, "lock"),
          (146, 166, "terminal"), (146, 216, "terminal"), (146, 266, "terminal")],
@@ -96,7 +105,6 @@ def expected(case, before):
     x, y = placement(occupied)
     address = ".".join(map(str, reversed([random.scaled(1000) for _ in range(4)])))
     choice = random.scaled((7, 6, 4, 4, 4)[level])
-    upper_chain = level >= 3 and choice == 0
     easy = ["god", "admin", "password", "love", "secure"]
     words = [word.encode() for word in case.get("words", ["alpha", "beta", "gamma"])]
     def complex_password():
@@ -158,8 +166,6 @@ def expected(case, before):
         for index, (nx, ny, kind) in enumerate(layout):
             if level == 1 and span == 300:
                 nx, ny = LEVEL_ONE_WIDE_POSITIONS[choice][index]
-            if upper_chain and level == 0 and choice == 0 and index:
-                nx = 10 + 81 * (index - 1)
             node = dict(id=index, kind=kind, x=nx, y=ny, visibility=0)
             open_lock = (level, choice, index) in {(0, 3, 1), (0, 6, 0)}
             difficulty = (LEVEL_ONE_DIFFICULTIES[choice][index] if level == 1 else
@@ -207,9 +213,9 @@ def expected(case, before):
                 auth["locks"] = [None if id is None else first + id for id in auth["locks"]]
         nodes.extend(local_nodes)
         section_edges = [(first + a, first + b) for a, b in edges]
-        if level == 1:
-            for edge, anchors in zip(section_edges, LEVEL_ONE_ANCHORS[choice], strict=True):
-                wire_anchors[edge] = rotated_anchors(anchors, turns)
+        anchor_pairs = (LEVEL_ZERO_ANCHORS if level == 0 else LEVEL_ONE_ANCHORS)[choice]
+        for edge, anchors in zip(section_edges, anchor_pairs, strict=True):
+            wire_anchors[edge] = rotated_anchors(anchors, turns)
         return first, first + output, section_edges
 
     def junction(kind, nx, ny, strength, **facts):
