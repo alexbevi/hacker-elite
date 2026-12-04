@@ -5261,9 +5261,44 @@ its first save.
 
 All three retained the same 299 matching construction locations.
 Every reopen retained its world and consumed zero draws. The
-remaining comparison needs to align the warm-up callback inputs and
-dates with retail before comparing the later map draws and successor
-deadlines.
+later replays below use a live windowed trace to align the warm-up
+inputs and dates.
+
+###### Windowed replay through the first registration save
+
+A private macOS 1.6.9 copy used a scratch profile and verified
+SDL flags `0x2` at window creation. Its `__TEXT,__text` hash matched
+the pinned binary. The trace observer recorded each raw return,
+bounded call site and world date. The scratch binary used the original
+instructions, a separate configuration key for its profile root and a
+window and draw observer.
+
+From stream position 243 through New Game return at 88,190, all
+87,948 raw values matched the recovered stream. A second 1024 × 768
+run reproduced the warm-up records byte for byte. It reached New Game
+return at 12:20:01 on 24 March 2010. One live menu sweep at that same
+date used positions 88,191–88,935. Registration drew at 88,936 from
+bound 999,999 at `0x1000d891c`. The native save consumed zero draws.
+This path kept the first-time HUD gate active and used no map draws
+between New Game and save.
+
+The one-pass standalone replay used the recovered construction
+adapters and the [macOS computer tree order](#equal-computer-names-in-the-activity-sweep).
+The computer and location arrays used case-insensitive in-order keys
+with reverse insertion order at equal names. That carried the same
+stream through all 31 warm-up admissions and the one live sweep.
+Every sweep matched its date and entry cursor. All 32 scheduled
+mission-generation calls matched their entry cursors.
+
+After the live sweep the standalone registration used draw 88,936.
+The account number was 1,171,006 and the balance and loan were 3,000
+each, matching the retained retail save. All 303 comparable saved
+locations matched. The 11 pending rows matched by kind, deadline and
+queue order, including the Agent on the pending attempt and the act
+and scene on the inquiry. The standalone probe then selected a
+gateway, published its first save and reopened it. It retained the
+entire standalone world at draw 88,936. The native capture was saved
+during gateway selection.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 
