@@ -2359,7 +2359,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
 }
 
 
-constexpr std::uint32_t traceIncidentSeed = 9;
+constexpr std::uint32_t traceIncidentSeed = 245;
 constexpr PersonId traceCulpritId = 9;
 constexpr auto traceOrigin = "11.0.0.2";
 
@@ -3095,17 +3095,17 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         require(pendingFrame() && arrestCount() == 0 &&
                     state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
                 "Framing claim succeeded before the investigation");
-        state.randomSeed = traceIncidentSeed;
-        if (financial) {
-            // The live NPC transfer uses a 30% intake gate after generating its route.
-            auto probe = state;
-            for (std::uint32_t seed = 1; seed < 100; ++seed) {
-                probe.randomSeed = seed;
-                const auto route = prepareNpcConnection(content, probe, traceCulpritId, target);
-                const auto draw = SessionRandom(route.state.randomSeed).draw(0, 0x7fffffff);
-                if ((std::int64_t(draw) * 100 >> 31) < 30) { state.randomSeed = seed; break; }
-            }
+        // Select an incident whose route leaves an admitted investigation draw.
+        auto probe = state;
+        std::uint32_t seed = 1;
+        for (; seed < 100; ++seed) {
+            probe.randomSeed = seed;
+            const auto route = prepareNpcConnection(content, probe, traceCulpritId, target);
+            const auto draw = SessionRandom(route.state.randomSeed).draw(0, 0x7fffffff);
+            if ((std::int64_t(draw) * 100 >> 31) < 30) break;
         }
+        require(seed < 100, "No admitted framing investigation vector");
+        state.randomSeed = seed;
         due(WorldEventKind::NpcMissionAttempt);
         if (financial) {
             require(state.financialAccount(framingTransfer.source)->balance == 1500 &&

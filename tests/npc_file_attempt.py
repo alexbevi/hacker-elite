@@ -51,7 +51,7 @@ def model(value):
         seed ^= seed << 21 & 0xffffffff
         seed ^= seed >> 11
         seed &= 0xffffffff
-        return ((seed * 0xdeadbf03) & 0xffffffff) % bound if bound > 0 else bound - 1
+        return ((seed * 0xdeadbf03) & 0x7fffffff) * bound // (1 << 31) if bound > 0 else bound - 1
 
     banks = state['banks']
 

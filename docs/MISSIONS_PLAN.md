@@ -381,7 +381,8 @@ and [financial missions](evidence/financial-missions.md).
   pending attempt, and verifies their standalone save and reopen. The
   [route and log replay](evidence/session-start-date.md#carrying-routes-and-paired-logs-through-the-first-save)
   matches all three active routes, the 23 ambient-bank log pairs and
-  the three news events. The [continuous account and growth comparison](evidence/session-start-date.md#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
+  the three news events. [NPC route draws](content/npc.md#npc-file-attempts-and-bounce-evidence)
+  scale the relay count, site and owner choices, cleanup segment and log fallback. The [continuous account and growth comparison](evidence/session-start-date.md#carrying-accounts-company-histories-and-the-schedule-through-the-first-save)
   checks all 80 opening NPC accounts, 728 receipt pairs, 127 company
   histories and 11 pending events at first save. The [retail registration comparison](evidence/session-start-date.md#matching-the-macos-registration-draw)
   isolates the account draw from the updates that precede the registration

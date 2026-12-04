@@ -173,6 +173,18 @@ void one(const ContentSet &content,const Resources::Reader &reader,const fs::pat
     initial.findPerson(investigator)->ratings.uplink=options.skill;
     Fixture f(content,reader,home,std::move(initial));auto &state=*f.game.state();quiet(state);
     state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt,state.date-1,state.findPerson(investigator)->name);state.worldNextUpdate=0;
+    if (options.modem) {
+        auto probe = state;
+        std::uint32_t seed = 1;
+        for (; seed < 100; ++seed) {
+            probe.randomSeed = seed;
+            const auto route = prepareNpcConnection(content, probe, investigator, Test::npcTraceModem);
+            const auto draw = SessionRandom(route.state.randomSeed).draw(0, 0x7fffffff);
+            if ((std::int64_t(draw) * 100 >> 31) < 30) break;
+        }
+        require(seed < 100, "No admitted modem investigation vector");
+        state.randomSeed = seed;
+    }
     const auto before=hash(state,content);const auto oldComputers=state.companyWorld->computers.size();const auto *person=state.findPerson(investigator);const auto *host=state.findHost(Test::npcTraceTarget);
     const auto *computer=state.findComputer(Test::npcTraceTarget);const auto *npc=&queue(state);
     auto prepared=f.game.prepareWorldUpdate();const auto after=prepared.state();require(hash(state,content)==before,"NPC files published during preparation");

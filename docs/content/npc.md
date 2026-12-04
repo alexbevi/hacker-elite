@@ -901,7 +901,8 @@ draw with bound equal to the first result plus one selects the cleanup source
 and bank. At ranks zero through two both draws have bound zero and return −1.
 The route has one relay and both cleanup lookups resolve to the local host.
 The [native list mapping](../evidence/npc-trace-publication.md#low-rank-route-selection)
-also covers signed inputs. Draws use the portable session RNG. Missing
+also covers signed inputs. The default scales portable draws for the relay count,
+relay sites, fallback owners, cleanup segment and fallback log sources. Missing
 required banks and exhausted relay searches reject the complete candidate,
 including its private births, logs and RNG.
 

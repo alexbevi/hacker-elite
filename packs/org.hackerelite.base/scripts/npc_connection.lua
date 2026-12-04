@@ -33,8 +33,9 @@ local function preorder(count, compare)
 end
 
 local function random_number(bound)
-    if bound<=0 then host.random(0,0);return bound-1 end
-    return host.random(0,bound-1)
+    local draw = host.random(0, 0x7fffffff)
+    if bound <= 0 then return bound - 1 end
+    return (draw * bound) >> 31
 end
 
 local cached_count,eligible=-1,{}

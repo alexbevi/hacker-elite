@@ -192,8 +192,12 @@ world.internal-services supplies requested births; existing missions.generate
 supplies file consequences using the NPC identity. No Player reward rule or
 second active consequence policy is added.
 
-Native uniform draw ranges/order run over the existing portable session RNG,
-with the [recovered low-rank route selection](#low-rank-route-selection).
+The default scales portable draws with the Linux bounded conversion.
+EstablishConnection calls the scaler at `0x080ffae6` for the relay count and
+`0x080ffb86` for the cleanup segment. GetRandomComputer calls it at `0x0815a275`
+for relay sites, GetRandomCompany at `0x08154cc4` for fallback owners, and
+GetRandomLocation at `0x08154e8f` for fallback log sources. The same conversion
+keeps the [recovered low-rank route selection](#low-rank-route-selection).
 Insufficient distinct relays can exhaust the script budget. Unknown required
 domains or banks and late selected child errors reject the complete command.
 Earlier private births and RNG are discarded. FileBank::format retains its
