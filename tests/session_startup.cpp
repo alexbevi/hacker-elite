@@ -5584,17 +5584,107 @@ void connectGeneratedCampaignConsole(GameSession &game, const ContentSet &conten
     game.commitHighSecurity(finish);
 }
 
-void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
-    for (int step = 0; step < 8 && game.state()->plotPhase != PlotScene{4, 8}; ++step) {
+void advanceEarnedArcTo(GameSession &game, PlotScene scene) {
+    for (int step = 0; step < 8 && game.state()->plotPhase != scene; ++step) {
         const auto &events = game.state()->worldSchedule->events;
         const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plot.has_value(); });
-        require(next != events.end(), "The earned Jury route lost its saved deadline");
+        require(next != events.end(), "The earned ARC route lost its saved deadline");
         const auto due = *next;
         sweepCampaign(game, std::max(game.state()->date, due.date + 1));
         require(std::ranges::find(game.state()->worldSchedule->events, due) == game.state()->worldSchedule->events.end(),
-                "An earned Jury deadline stayed queued after dispatch");
+                "An earned ARC deadline stayed queued after dispatch");
     }
+    require(game.state()->plotPhase == scene, "The earned ARC route did not reach its next assignment");
+}
 
+void verifyEarnedShinyHammer(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+    const auto profile = game.state()->profile;
+    const auto storage = saveCampaignBranch(content, *game.state(), "earned-shiny-hammer");
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    game.publish(opening, content);
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "The earned ShinyHammer branch changed on reopen");
+        game.publish(saved, content);
+    };
+
+    advanceEarnedArcTo(game, {4, 9});
+    auto &issued = *game.state();
+    const auto assignment = std::ranges::find(issued.missions, std::optional{8u}, &SessionMission::specialMission);
+    require(issued.progress->completedObjectives.contains(7) && assignment != issued.missions.end() &&
+                assignment->contact == "internal@ARC.net" && assignment->payment == 30000 &&
+                assignment->links.empty() && assignment->codes.empty(),
+            "The paid Jury route did not issue ShinyHammer");
+    const auto mission = *assignment;
+    const auto lan = std::ranges::find(issued.companyWorld->computers, "Arunmor Local Area Network", &SessionComputer::name);
+    require(lan != issued.companyWorld->computers.end(), "ShinyHammer's Arunmor LAN is missing");
+    const auto address = lan->address;
+    const auto *host = issued.findHost(address);
+    require(host && host->files && std::ranges::count_if(host->files->entries(), [](const auto &file) {
+                return file && file->data.title.starts_with("Arun-FAITH ");
+            }) == 10,
+            "ShinyHammer did not deposit ten Faith fragments on the generated LAN");
+    const auto warning = campaignEvent(issued, {5, 1});
+    prepareShinyHammerLan(issued, address);
+    reopen();
+    eraseShinyHammerFiles(game, content, address);
+
+    const SessionDraft claim{mission.contact, "LAN disruption report", formatSessionText(content, "en", mission.description), {}};
+    auto queued = game.prepareMailSend(claim, "en");
+    require(queued.outcome() == MailAdmission::Queued, "Could not queue the earned ShinyHammer claim");
+    game.commitMailSend(queued);
+    reopen();
+
+    const auto before = *game.state();
+    sweepCampaign(game, before.date + 1);
+    const auto &paid = *game.state();
+    require(paid.findComputer(address)->running && paid.findHost(address)->files->formatted() &&
+                paid.account.balance == before.account.balance + 30000 && paid.progress->completedObjectives.contains(8) &&
+                paid.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
+                paid.campaignProgramVersion("faith") == std::max(0.2f, *before.campaignProgramVersion("faith") - 1.0f) &&
+                std::ranges::find(paid.missions, mission.id, &SessionMission::id) == paid.missions.end() &&
+                campaignEvent(paid, {5, 1}) == warning &&
+                std::ranges::any_of(paid.messages, [&](const auto &message) {
+                    return message.id >= before.mail->nextMessageId &&
+                           message.body.key == "org.hackerelite.base:plot.shiny-hammer.deletion-details";
+                }),
+            "The earned ShinyHammer claim did not pay for the Console erase");
+    const auto bulletin = campaignEvent(paid, {4, 12});
+    reopen();
+    sweepCampaign(game, bulletin.date);
+    require(campaignEvent(*game.state(), {4, 12}) == bulletin, "The ShinyHammer bulletin ran at its exact deadline");
+    sweepCampaign(game, bulletin.date + 1);
+    const auto &reported = *game.state();
+    const auto &story = reported.news->front();
+    const auto *headline = std::get_if<SessionText>(&story.headline);
+    require(reported.plotPhase == PlotScene{4, 12} && story.type == 0 && headline &&
+                headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline",
+            "The saved ShinyHammer bulletin did not publish");
+    reopen();
+
+    advanceEarnedArcTo(game, {5, 1});
+    const auto launch = campaignEvent(*game.state(), {5, 2});
+    sweepCampaign(game, launch.date);
+    require(campaignEvent(*game.state(), {5, 2}) == launch, "GrandTour ran at its exact deadline");
+    sweepCampaign(game, launch.date + 1);
+    const auto &launched = *game.state();
+    const auto grandTour = std::ranges::find(launched.missions, std::optional{9u}, &SessionMission::specialMission);
+    require(launched.plotPhase == PlotScene{5, 2} && grandTour != launched.missions.end() &&
+                grandTour->contact == "internal@ARC.net" && grandTour->payment == 50000 &&
+                launched.campaignProgramVersion("faith") == 3.0f && launched.campaignProgramVersion("revelation") == 2.0f &&
+                campaignEvent(launched, {5, 5}).date == launched.date + 120 &&
+                campaignEvent(launched, {5, 6}).date == launched.date + 900 &&
+                std::ranges::any_of(launched.gateway.files.entries(), [](const auto &entry) {
+                    return entry && entry->data == FileData{"Revelation", 2, 3, 0, 0, 2.0f, 10};
+                }),
+            "The paid ARC assignments did not carry their program versions into GrandTour");
+    reopen();
+}
+
+void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+    advanceEarnedArcTo(game, {4, 8});
     const auto &issued = *game.state();
     const auto assignment = std::ranges::find(issued.missions, std::optional{7u}, &SessionMission::specialMission);
     require(issued.plotPhase == PlotScene{4, 8} && issued.progress->completedObjectives.contains(6) &&
@@ -5664,6 +5754,7 @@ void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resour
                 campaignEvent(reported, {4, 3}) == infiltration,
             "The saved Jury bulletin did not run or retain Infiltration");
     reopen();
+    verifyEarnedShinyHammer(game, content, reader);
 }
 
 void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &reader, const SessionState &issued) {

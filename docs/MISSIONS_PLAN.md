@@ -1102,6 +1102,9 @@ checks the issue, the four flag combinations, and the scene 12 bulletin
 after reload. The [security deadline comparison](evidence/ordinary-missions.md#shinyhammer-at-the-security-sweep)
 checks that the pending claim pays before the due sweep clears the flag,
 while a claim handled after the sweep retries.
+The [earned ShinyHammer continuation](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)
+uses Console after the paid Jury route and follows the saved award and
+first outbreak deadline into GrandTour.
 [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
 publishes the launch warning and saves the separate launch deadline.
 The [unaligned retail sequence](evidence/ordinary-missions.md#macos-unaligned-act-4-handoff)

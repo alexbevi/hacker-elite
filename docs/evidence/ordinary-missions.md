@@ -8471,6 +8471,26 @@ which passed a type-0 bulletin to the news publisher at `0x1000d4fd0`.
 The retail cases used debugger-staged flags and replies. The standalone
 Console check above covers earning the deletion flag through the LAN route.
 
+##### Generated ARC ShinyHammer continuation
+
+The generated ARC check follows the paid Jury save through the
+ShinyHammer grant, including the ten Faith fragments on Arunmor's LAN.
+The fixture supplies the credentials and starts with discovered nodes,
+unlocked locks, and the Proxy and Firewall disabled. The session
+traverses the generated LAN, completes both main-server challenges and
+erases USR through Console. The LAN stays online. The queued claim reopens with the pending deletion and
+pays 30,000 credits on the next recipient update. It reduces Faith by
+1.0, preserves the launch warning and runs the saved scene 12 bulletin.
+
+The same branch follows the remaining deadlines through GrandTour's
+grant with Faith 3.0 and Revelation 2.0. In read-only Ghidra, a replay
+of the ARC branch of `Run_Act5Scene2` at `0x0814d700` with those
+versions passed Revelation 2.0 to `Data::SetDetails` and queued the
+first outbreak at plus two minutes and defeat at plus 15 minutes. The
+probe intercepted mail and assignment publication while executing
+native date arithmetic and scheduler insertion. The standalone fixture
+reopens with the issued executable, assignment and both deadlines.
+
 ##### ShinyHammer at the security sweep
 
 Linux x86 `World::Update` at `0x081702f0` visits the person tree before
