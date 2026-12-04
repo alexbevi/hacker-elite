@@ -212,6 +212,8 @@ and [test-selection policy](TESTING.md).
   generate their mainframes and LANs before their public banks. [Default opening](content/financial-world.md#financial-session-opening)
   creates the bank companies before people and agents. Full warm-up carries
   unused ordinary-company prefixes and reusable suffixes into bank creation.
+  [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
+  cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
   The selected public-bank factory captures administration passwords at birth,
   so later preparation skips those draws. [Public bank factory](content/world.md#selected-public-bank-creation)

@@ -7,7 +7,8 @@ return {
 
         local number = host.bank_cursor()
         repeat
-            number = ((number + host.random(0, 999998) + 0x80000000) & 0xffffffff) - 0x80000000
+            local increment = (host.random(0, 0x7fffffff) * 999999) >> 31
+            number = ((number + increment + 0x80000000) & 0xffffffff) - 0x80000000
         until not host.bank_has(number)
         host.accept(holder, host.utf8_prefix(password, 32), number, 0, 0)
         return true

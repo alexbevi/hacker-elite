@@ -4626,7 +4626,8 @@ These registered-record constructors consume no RNG in the inspected binary.
 
 The standalone [registration rule](../content/sessions.md#opening-player-registration)
 seeds the cursor at Player-bank initialization and inserts the account after
-warm-up. Its allocation uses the portable generator. The default then adds
+warm-up. Both use [scaled draws](financial-missions.md#scaled-account-number-draws)
+on the portable generator. The default then adds
 the Internal Services record with the current date and calls the existing
 selected Player record constructors. Registration and welcome delivery publish
 through the first-save candidate.

@@ -111,7 +111,7 @@ def reference(seed, initial, current, extra=False):
             draw31 = draw(1 << 31)
             prices[(month - offset) % 12] = (size * draw31) // (1 << 31) if size else -1
         address, x, y = location()
-        banks.append([address, draw(999999), []])
+        banks.append([address, random.scaled(999999), []])
         computers.append([address, company + ' International Bank', company, x, y, 8, 5, 9, 100,
                           [[1, 5, True, False], [4, 5, True, False]], None, []])
         complex_password()
@@ -144,7 +144,7 @@ def reference(seed, initial, current, extra=False):
         secret = password()
         number = bank[1]
         while True:
-            number = signed(number + draw(999999))
+            number = signed(number + random.scaled(999999))
             if number not in {account[0] for account in bank[2]}: break
         balance = signed(int(e((credit - 6) * factor)) + loan)
         account = [number, person, balance, loan, []]

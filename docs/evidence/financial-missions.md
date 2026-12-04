@@ -58,6 +58,24 @@ must refer to the same account without copying its balance into RecordBank field
 BankAccount::SetBalance `0x08107980` stores the two supplied signed values
 without clamping.
 
+#### Scaled account-number draws
+
+The pinned Linux x86 bank constructor at `0x081096f0` and allocator at
+`0x081091b0` both call `NumberGenerator::RandomNumber(int)` at
+`0x08143e80` with bound 999999. The constructor stores one draw. The allocator
+adds a draw to the existing cursor, keeps the signed 32-bit result and
+looks up its decimal key. On a collision it adds a new draw to the
+resulting cursor. The account constructor at `0x08109500` allocates the
+number before publishing the account and login record.
+
+Default Lua uses the [Linux bounded conversion](session-start-date.md#bounded-draw-arithmetic-across-builds)
+on the portable stream when it seeds a bank or allocates an account.
+This covers the Player's opening registration, generated people and
+agents, and public account opening. The non-deferred bootstrap combines
+its constructor and registration draws as before. Saved banks supply the
+captured cursor and accounts. A private candidate publishes the cursor,
+account, decimal login, references and RNG together.
+
 #### Native bank company naming
 
 In Linux x86 revision `1792877132011:57ded7a6:3`, ordinary
@@ -1436,9 +1454,10 @@ The bank page must display that account's owner, number, balance and loan while
 preserving the player's separate Finance account.
 
 The separate --financial-trace scenario earns the same prerequisites and accepts
-a live generated TraceTransfer offer. It opens the source statement, reads the
-newest visible outgoing transfer's bank/account and uses the purchased password
-task to enter that receiver's account. The answer comes from the Account Name
+a live generated TraceTransfer offer. It opens the source statement and reads the
+newest visible outgoing transfer's bank and account. It uses IP Lookup if the
+bank link is missing, then uses the purchased password task to enter that
+receiver's account. The answer comes from the Account Name
 control. The selected account/authority must match the statement; inspecting both
 accounts preserves the financial domain and the player's money/logs. The raw log
 never supplies the hidden receiver name. Reference-font rows remain single lines;

@@ -192,7 +192,7 @@ local function initialize(new_world)
     if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
         for _, kind in ipairs({1, 4}) do host.system(bank, kind, 5, true) end
         if host.player_bank then host.player_bank(bank) end
-        if host.seed_player_bank then host.seed_player_bank(host.random(0, 999998)) end
+        if host.seed_player_bank then host.seed_player_bank(scaled_draw(999999)) end
         if host.password_challenge then host.password_challenge(bank, challenge("bank")) end
         if not host.seed_player_bank then
             local number = tostring(host.account_number())
@@ -216,7 +216,7 @@ end
 local function register()
     local number = host.bank_cursor()
     repeat
-        number = ((number + host.random(0, 999998) + 0x80000000) & 0xffffffff) - 0x80000000
+        number = ((number + scaled_draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
     until not host.bank_has(number)
     host.open_account(number, 3000, 3000, 3)
     host.register_services(5, created())

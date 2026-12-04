@@ -141,6 +141,17 @@ struct Tour {
         if (bounced) {
             click("worldmap_smallmap"); wait(10);
             if (session.state()->route.size() > 1) click("worldmap_cancel");
+            const auto pointInsideMap = [&] {
+                // Map locations ignore activation while the pointer is outside the map.
+                const auto bounds = button("worldmap_largemap")->bounds;
+                SDL_Event move{};
+                move.type = SDL_EVENT_MOUSE_MOTION;
+                move.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+                check(SDL_RenderCoordinatesToWindow(&renderer, bounds.x + bounds.w / 2.f,
+                    bounds.y + bounds.h / 2.f, &move.motion.x, &move.motion.y));
+                desktop.event(move, ++now);
+            };
+            if (longRoute) pointInsideMap();
             if (longRoute && useSavedCareerRoute && finalRelay.empty()) {
                 if (savedCareerRoute) {
                     click("worldmap_loadconnection");
@@ -159,14 +170,7 @@ struct Tour {
                     click("worldmap_saveconnection");
                     savedCareerRoute = true;
                 }
-                // Save and Load leave the pointer outside the map, where its nodes ignore activation.
-                const auto bounds = button("worldmap_largemap")->bounds;
-                SDL_Event move{};
-                move.type = SDL_EVENT_MOUSE_MOTION;
-                move.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
-                check(SDL_RenderCoordinatesToWindow(&renderer, bounds.x + bounds.w / 2.f,
-                      bounds.y + bounds.h / 2.f, &move.motion.x, &move.motion.y));
-                desktop.event(move, ++now);
+                pointInsideMap();
                 if (std::ranges::find(session.state()->route, address) != session.state()->route.end()) {
                     desktop.buttons().activate("worldmap " + std::string(address));
                     desktop.update(++now);
@@ -193,10 +197,18 @@ struct Tour {
                 click("worldmap " + session.state()->account.bank);
                 if (address != "128.185.0.4") click("worldmap 128.185.0.4");
             }
-            if(longRoute) {desktop.buttons().activate("worldmap "+std::string(address));desktop.update(++now);desktop.takeSoundCommands();}
-            else click("worldmap " + std::string(address));
-            if (longRoute && useSavedCareerRoute && finalRelay.empty())
-                require(session.state()->route.back() == address, "Saved route selection has the wrong destination");
+            const auto destination = "worldmap " + std::string(address);
+            if (longRoute) {
+                require(desktop.buttons().get(destination) != nullptr, "Long route has no map location for " + std::string(address));
+                const auto staged = std::ranges::find(session.state()->route, address) != session.state()->route.end();
+                desktop.buttons().activate(destination);
+                desktop.update(++now);
+                desktop.takeSoundCommands();
+                require(session.state()->route.back() == address,
+                        "Long route ends at " + session.state()->route.back() + " after selecting " + std::string(address) +
+                            " (" + std::to_string(session.state()->route.size()) + " hops, previously selected=" +
+                            std::to_string(staged) + ")");
+            } else click(destination);
             click("worldmap_connect");
         } else {
             const auto &links = session.state()->links;
@@ -695,6 +707,7 @@ struct Tour {
     SessionMissionOffer recurring(bool custom, std::string_view prefix, RecurringFilter filter) {
         internal(); click("menuscreentext 1 4 128.185.0.8"); wait(12);
         const auto before = session.state()->missionBoard->offers;
+        const auto pendingEvents = session.state()->worldSchedule->events;
         const auto previousNext = session.state()->missionBoard->nextMissionId;
         const auto newVisible = [&](const auto &offer) {
             return offer.mission.id >= previousNext && (!filter.type || offer.mission.type==*filter.type) &&
@@ -714,10 +727,24 @@ struct Tour {
               "Selected recurring generator produced no visible job", 2000);
         session.state()->speed = 1;
         const auto &offers = session.state()->missionBoard->offers;
-        for (const auto &old : before)
-            require(takenByNpc.contains(old.mission.id) || std::uint64_t(old.date) + 43200 * 60 < session.state()->date ||
-                        std::ranges::find(offers, old.mission.id, [](const auto &o) { return o.mission.id; }) != offers.end(),
-                    "Recurring work removed an unexpired offer without NPC uptake");
+        for (const auto &old : before) {
+            if (takenByNpc.contains(old.mission.id) || std::uint64_t(old.date) + 43200 * 60 < session.state()->date ||
+                std::ranges::find(offers, old.mission.id, [](const auto &o) { return o.mission.id; }) != offers.end())
+                continue;
+            bool expiredByCampaign = false;
+            if (const auto objective = old.mission.specialMission; objective && *objective >= 1 && *objective <= 3) {
+                // Act 4 scenes 13 to 15 expire the three Arunmor board offers.
+                const PlotScene expiry{4, 12 + *objective};
+                const auto &remaining = session.state()->worldSchedule->events;
+                expiredByCampaign = std::ranges::any_of(pendingEvents, [&](const auto &event) {
+                    return event.plot == expiry && event.date < session.state()->date &&
+                        std::ranges::find(remaining, event.sequence, &WorldEvent::sequence) == remaining.end();
+                });
+            }
+            require(expiredByCampaign,
+                    "Recurring work removed offer " + std::to_string(old.mission.id) +
+                        " of type " + std::to_string(old.mission.type) + " without expiry or NPC uptake");
+        }
         const auto found = std::ranges::find_if(offers, newVisible);
         require(found != offers.end() && (filter.payment ? found->mission.payment==*filter.payment : !custom || found->mission.payment == 777),
                 "Recurring offer lost its selected Lua terms");
@@ -1086,8 +1113,16 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     std::ofstream out(home/"expected.json");out<<expected.dump(2);out.close();require(!out.fail(),"Cannot save social expectations");
     std::cout<<scenario<<" generated/Contact/password/Proxy/edit/retry/paid mission passed reward="<<reward<<std::endl;
 }
+void lookupTraceAddress(Tour &t, const std::string &input, std::string_view address, bool found);
+
 void openFinancialCustomer(Tour &t, const FinancialAccountReference &reference) {
     auto &session = t.session;
+    if (std::ranges::find(session.state()->links, reference.bank) == session.state()->links.end()) {
+        const bool clockRan = t.clockRuns;
+        t.clockRuns = false;
+        lookupTraceAddress(t, reference.bank, reference.bank, true);
+        t.clockRuns = clockRan;
+    }
     if (session.state()->findHost(reference.bank)->display == 0) {
         t.click("linksscreen_filtertext"); t.key(SDLK_ESCAPE);
         t.text(session.state()->findComputer(reference.bank)->name); t.click("linksscreen_filter");
@@ -2868,7 +2903,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const bool play = phase == Start, custom = scenario.ends_with("custom");
     const auto crime = financial ? FrameUserCrime::Financial : destruction ? FrameUserCrime::Destruction : FrameUserCrime::Hacking;
     const std::string site = siteCrime ? target : "";
-    const int defaultReward = financial ? 27599 : destruction ? 28559 : 21900;
+    const int defaultReward = financial ? 22199 : destruction ? 28559 : 21900;
     const int reward = custom ? (siteCrime ? 932 : 777) : defaultReward;
     const auto prefix = scenario.substr(0, scenario.rfind('-') + 1);
     const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
@@ -3001,10 +3036,13 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         const auto offer = state.missionBoard->offers.front();
         auto links = std::vector<std::string>{residence};
         if (siteCrime) links.push_back(site);
-        require(offer.mission.type == 5 && offer.mission.frameUserCrime == crime &&
-                    offer.mission.data == framed && offer.mission.target == site &&
-                    offer.mission.links == links && offer.mission.payment == reward,
-                "Initial framing draw did not select the intended person, crime, site or terms");
+        require(offer.mission.type == 5 && offer.mission.frameUserCrime == crime,
+                "Initial framing draw did not select the intended crime");
+        require(offer.mission.data == framed && offer.mission.target == site && offer.mission.links == links,
+                "Initial framing draw did not select the intended person and site");
+        require(offer.mission.payment == reward,
+                "Initial framing draw offered " + std::to_string(offer.mission.payment) +
+                    " credits. Expected " + std::to_string(reward));
         if (custom) {
             t.showOffer(offer);
             t.click("bbs_contact"); t.click("contact_question 6"); t.wait(12); t.disconnect();
@@ -3113,7 +3151,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                     "First sweep did not promote suspicion before the breach report");
             const auto sweep = due(WorldEventKind::SecurityReset);
             const auto story = std::ranges::find_if(*state.news, [&](const auto &news) {
-                return news.type == 1 && news.data1 == site && news.data2.empty() && news.date == sweep.date + 1;
+                return news.type == 1 && news.data1 == site && news.data2 == " " && news.date == sweep.date + 1;
             });
             require(bankIncident().suspicious == 3 && story != state.news->end() && story->details &&
                         std::get<SessionText>(story->headline).key.starts_with("org.hackerelite.base:missions.hacked.bank.") &&
@@ -4806,7 +4844,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             // The default encrypted journey needs two Beginner jobs and an encrypted Novice job.
-            return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
+            auto initial = createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
+            if (scenario.starts_with("financial-trace-"))
+                require(initial.gateway.files.insert({"IP_Lookup", 2, 1, 0, 0, 1, 10}).has_value(),
+                        "Cannot install bank-address lookup tool");
+            return initial;
         }, {}, &source,runtimeResources);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;

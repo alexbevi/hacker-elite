@@ -77,7 +77,7 @@ def reference(seed, agent, indexed=False, fallback=False):
             pass
         position()
         bank = '.'.join(reversed([str(random.scaled(1000)) for _ in range(4)]))
-        previous = draw(999999)
+        previous = random.scaled(999999)
         random.password_word(words)  # Discarded word.
         random.password_word(words)
         for _ in range(random.scaled(5)):
@@ -96,7 +96,7 @@ def reference(seed, agent, indexed=False, fallback=False):
     occupied_accounts = [50, 3, 6] if bank == '10.20.30.41' else []
     number = previous
     while True:
-        number = ((number + draw(999999) + 0x80000000) & 0xffffffff) - 0x80000000
+        number = ((number + random.scaled(999999) + 0x80000000) & 0xffffffff) - 0x80000000
         if number not in occupied_accounts: break
     balance = ((int(e((credit - 6) * factor)) + loan + 0x80000000) & 0xffffffff) - 0x80000000
     return dict(after=random.state, name=human, age=age, photo=photo, voice=voice, handle=handle, rank=rank,

@@ -1605,10 +1605,11 @@ initial delivery. It receives these hosts.
 | `register_services(security: integer, created: string) -> nil` | Once after the account. Add the linked Internal Services record and its profile-derived code. |
 | `register_record(kind: string) -> nil` | Once per social, criminal and academic role after Internal Services. Run the selected registered-person rule, insert by Name and carry its RNG forward. |
 
-The default draws the bank's initial cursor from 0..999998 at bank birth. At
-registration the rule adds draws with signed 32-bit wrapping until it finds an
-unused number. The current account has a balance and loan of 3000. The default
-orders the registered records social, criminal, then academic. The selected
+The default seeds the cursor at bank birth using a
+[scaled draw below 999999](../evidence/financial-missions.md#scaled-account-number-draws).
+At registration it adds scaled draws with signed 32-bit wrapping until it
+finds an unused number. The current account has a balance and loan of 3000.
+The default orders the registered records social, criminal, then academic. The selected
 Player financial policy links the new current account. First save includes the
 account, records, credentials, links and the RNG carried through registration
 and the remaining menus. An incomplete registration stays private. VM contract

@@ -108,7 +108,8 @@ def prepare_financial(root, base):
     folder = root/'changed-financial'
     changed = gameplay_pack(folder)
     changed['id'] = 'org.example.changed-financial'
-    changed['requires'] += ['mission-generation-v15', 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
+    generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
+    changed['requires'] += [generation_feature, 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
     changed['dependencies'] = {'org.hackerelite.base':model['version']}
     changed['behaviors'] = {}
     for target, filename in [('missions.generate','generation.lua'), ('missions.financial-query','query.lua'),

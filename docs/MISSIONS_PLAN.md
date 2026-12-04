@@ -249,6 +249,8 @@ and [financial missions](evidence/financial-missions.md).
   draw order.
   [Generated credentials](evidence/password-administration.md#scaled-credential-draws)
   use scaled slot selection and mutation draws through opening and resets.
+  [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
+  use the same conversion for bank cursors and account allocation.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

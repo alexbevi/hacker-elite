@@ -1546,8 +1546,9 @@ void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
 
         enter("bank_registration_confirm", password);
         SessionRandom expected(initialSeed);
+        const auto increment = custom ? 0u : static_cast<std::uint32_t>(expected.draw(0, INT32_MAX) * (999999.0 / 0x1p31));
         const auto number = custom ? 7 : std::bit_cast<std::int32_t>(
-            static_cast<std::uint32_t>(INT32_MAX) + static_cast<std::uint32_t>(expected.draw(0, 999998)));
+            static_cast<std::uint32_t>(INT32_MAX) + increment);
         t.click("bank_registration_submit");
         const auto ref = session.state()->financial->playerAccounts->back();
         require(ref == FinancialAccountReference{bank, number} &&

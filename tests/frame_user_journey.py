@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Earn framing claims through NPC attribution and replay each saved stage."""
 import argparse
+import json
 import tempfile
 from functools import partial
 from pathlib import Path
@@ -19,6 +20,8 @@ def fixtures(root, base):
     for name, color in [("accessdenied", [140, 0, 0]), ("accessgranted", [0, 140, 0])]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
     generation = (base / "scripts/mission_generation.lua").read_text()
+    manifest = json.loads((base / "manifest.json").read_text())
+    feature, = (item for item in manifest["requires"] if item.startswith("mission-generation-v"))
     first = generation.index("local function frame_user(")
     last = generation.index("\nlocal function attempts(", first)
     family = generation[first:last]
@@ -28,7 +31,7 @@ def fixtures(root, base):
     modifier = (base / "scripts/log_modifier.lua").read_text()
     assert modifier.count("return 50") == 1
     pack(root, base, "frame-journey-custom", [
-        ("missions.generate", "mission-generation-v21", generation),
+        ("missions.generate", feature, generation),
         ("tasks.log-modifier", "log-modifier-v1", modifier.replace("return 50", "return 2")),
     ])
 

@@ -198,7 +198,7 @@ def expected(seed, points, home):
         if bank not in {address for address, _ in hosts}:
             break
     place(bank)
-    account = draw(0, 999998) + draw(0, 999998)
+    account = scaled_draw(999999) + scaled_draw(999999)
     date = ((2010 - 1970) * 360 + 30 + 23) * 86400
     target = date + 30 * 86400
     while date < target:

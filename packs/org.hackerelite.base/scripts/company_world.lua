@@ -283,7 +283,7 @@ end
 
 local function public_bank(company)
     local address, x, y = location()
-    local previous = host.random(0, 999998)
+    local previous = scaled_draw(999999)
     host.computer(address, company .. " International Bank", company,
         prefix .. "computer.bank", prefix .. "company.name", x, y, true, 1, true, 8, 5, 9, 100, true, true)
     host.revelation_version(address, 0.0)

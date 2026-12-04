@@ -8,6 +8,10 @@ local computerNames = {
   [prefix .. "host.bank"] = "Uplink International Bank",
   [prefix .. "host.internal"] = "Uplink Internal Services System"
 }
+local function bank_number_draw()
+  return (host.random(0, 0x7fffffff) * 999999) >> 31
+end
+
 return {
   initialize = function()
     host.stats(21, 1, 5, 10, 1)
@@ -44,8 +48,8 @@ return {
       host.opening_bank(bank)
       for _, address in ipairs({test, internal, internic, public}) do host.link(address) end
     else
-      local first = host.random(0, 999998)
-      local second = host.random(0, 999998)
+      local first = bank_number_draw()
+      local second = bank_number_draw()
       host.account(bank, first + second, 3000, 3000)
       host.code(bank, "account")
       host.code(internal, "agent")

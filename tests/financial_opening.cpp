@@ -188,8 +188,9 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
     before.date = GameDate::fromFields({2010, 3, 24, 18, 10, 0})->seconds();
     const auto cursor = *emptyBank->previousNumber();
     SessionRandom rng(before.randomSeed);
-    const auto first = cursor + rng.draw(0, 999998);
-    const auto second = first + rng.draw(0, 999998);
+    const auto increment = [&] { return static_cast<std::int32_t>(rng.draw(0, INT32_MAX) * (999999.0 / 0x1p31)); };
+    const auto first = cursor + increment();
+    const auto second = first + increment();
     require(first != second, "Registration collision fixture has duplicate retry draws");
     auto occupied = before;
     auto &financial = *occupied.financial;

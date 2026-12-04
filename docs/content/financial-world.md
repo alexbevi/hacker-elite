@@ -146,8 +146,9 @@ accept(holder, password, number, balance, loan). The default rejects blank
 fields and compares the full passwords before truncating. It truncates them
 and the holder to complete UTF-8 characters within 32 bytes. It compares the
 holder against the existing account owners at this bank before drawing a
-number. Numeric collisions redraw from the updated signed cursor. The default
-opens with zero balance and loan. Runtime v337 includes this host contract.
+number. Default allocation adds a scaled draw below 999999 and wraps as
+signed 32-bit. Numeric collisions redraw from that updated cursor. The
+default opens with zero balance and loan. Runtime v337 includes this host contract.
 See the [native evidence](../evidence/financial-missions.md#opening-an-additional-account).
 
 C++ writes the holder on the financial account and adds one security-3
