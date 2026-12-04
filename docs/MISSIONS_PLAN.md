@@ -266,6 +266,8 @@ and [financial missions](evidence/financial-missions.md).
   [Criminal records](evidence/criminal-records.md#records) scale the probability
   and conditional attempt-count draws. [Academic records](evidence/academic-records.md#academic-dependencies)
   scale subject counts and selections, including the zero-bound count.
+  [Population selection](evidence/academic-records.md#person-naming-pool-lifetime)
+  scales names, aliases, portraits and voices.
   [Account-number draws](evidence/financial-missions.md#scaled-account-number-draws)
   use the same conversion for bank cursors and account allocation.
   [Bank and account selection](evidence/financial-missions.md#financial-account-selection)

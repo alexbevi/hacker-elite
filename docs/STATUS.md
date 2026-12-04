@@ -232,7 +232,8 @@ and [test-selection policy](TESTING.md).
   person's creation. [Social Security fields](evidence/session-start-date.md#social-security-birth-dates)
   use scaled draws in Linux order. [Criminal records](evidence/criminal-records.md#records)
   scale the gate and conditional attempt-count draws. [Academic records](content/records.md#selected-academic-record-generation)
-  scale subject counts and qualification choices. [Financial records](content/financial-world.md#selected-per-person-financial-records)
+  scale subject counts and qualification choices. [Population selection](evidence/academic-records.md#person-naming-pool-lifetime)
+  scales names, aliases, portraits and voices. [Financial records](content/financial-world.md#selected-per-person-financial-records)
   select account and history banks in computer-name tree preorder during full
   opening and later person or agent creation. [Scaled bank and account selection](evidence/financial-missions.md#financial-account-selection)
   also covers generated financial offers, account changes, fines and Jury.

@@ -39,7 +39,7 @@ def reference(seed, agent, indexed=False, fallback=False):
         return max(F(mean - variation), min(F(mean + variation), value))
 
     def name():
-        return first[draw(len(first))] + ' ' + last.pop(draw(len(last)))
+        return first[random.scaled(len(first))] + ' ' + last.pop(random.scaled(len(last)))
 
     def position():
         for _ in range(33):
@@ -51,8 +51,8 @@ def reference(seed, agent, indexed=False, fallback=False):
     human = name()
     handle = rank = None
     if agent:
-        aliases.pop(draw(len(aliases)))
-        handle = aliases.pop(draw(len(aliases)))
+        aliases.pop(random.scaled(len(aliases)))
+        handle = aliases.pop(random.scaled(len(aliases)))
     x, y = position()
     home = '.'.join(reversed([str(random.scaled(1000)) for _ in range(4)]))
     occupied.append((x, y))
@@ -62,7 +62,7 @@ def reference(seed, agent, indexed=False, fallback=False):
     phone = '(0' + digits[:4] + ')' + digits[4:]
     occupied.append((x, y))
     devices.append([phone, human + "'s Voice Phone System", human, x, y, 32, 0, 1, 0])
-    age, photo, voice = int(normal(30, 10 if agent else 20)), draw(21), draw(4) + 1
+    age, photo, voice = int(normal(30, 10 if agent else 20)), random.scaled(21), random.scaled(4) + 1
     if agent: rank = int(normal(7, 7))
     records = []
     for rule in [lambda: social(random.state, age), lambda: criminal(random.state, age, rank or 0),

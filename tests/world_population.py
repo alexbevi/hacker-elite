@@ -70,8 +70,8 @@ def reference(seed):
     for name, level in [('admin', 1), ('readwrite', 2), ('readonly', 4)]: account(name, level)
 
     def name():
-        first = ['Ada', 'Robin'][draw(0, 1)]
-        return first + ' ' + surnames.pop(draw(0, len(surnames) - 1))
+        first = ['Ada', 'Robin'][random.scaled(2)]
+        return first + ' ' + surnames.pop(random.scaled(len(surnames)))
 
     for index in range(80):
         agent = index >= 50
@@ -79,15 +79,15 @@ def reference(seed):
         human = name()
         handle = None
         if agent:
-            aliases.pop(draw(0, len(aliases) - 1))
-            handle = aliases.pop(draw(0, len(aliases) - 1))
+            aliases.pop(random.scaled(len(aliases)))
+            handle = aliases.pop(random.scaled(len(aliases)))
         home, x, y = location()
         computer(home, x, y, human + "'s Personal Computer", human, 16, 0, 1, 0, False, False)
         x, y = position()
         digits = ''.join(str(random.scaled(10)) for _ in range(10))[::-1]
         phone = '(0' + digits[:4] + ')' + digits[4:]
         computer(phone, x, y, human + "'s Voice Phone System", human, 32, 0, 1, 0, False, False)
-        age, photo, voice = normal(30, 10 if agent else 20), draw(0, 20), draw(1, 4)
+        age, photo, voice = normal(30, 10 if agent else 20), random.scaled(21), random.scaled(4) + 1
         rank = normal(7, 7) if agent else None
         people.append(dict(id=index + 1, name=human, home=home, phone=phone, age=age,
                            photo=photo, voice=voice, handle=handle, rank=rank))

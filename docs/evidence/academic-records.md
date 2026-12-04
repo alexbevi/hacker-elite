@@ -333,6 +333,13 @@ boundaries for reusable person/agent creation.
 | NameGenerator::Initialise / Shutdown | 0x0813f440 / 0x081409c0 | Initialise is empty. Shutdown clears the lists; World destructors call it. |
 | World::Save / Load | 0x08170470 / 0x08170530 | Serializes date, events, plot generators and four world trees. Neither operation serializes the global naming lists. |
 
+In the pinned Linux x86 executable, name calls `0x081406d0` and `0x081406da`
+scale the forename and surname list sizes through `NumberGenerator::RandomNumber`.
+The alias call at `0x081405ec` also uses the current linked-list size.
+The person and Agent constructors then scale the portrait bound 21 and voice
+bound 4 after age, adding one to the voice. The call pairs are `0x08156d70` and
+`0x08156d7e` for people, and `0x0815687a` and `0x08156888` for Agents.
+
 SessionPersonNames and body 35 retain three bounded ordered token-text pools
 without changing the native draw/removal policy. Persisting their consumed state
 is a deliberate standalone adaptation so the selected factory can continue the same

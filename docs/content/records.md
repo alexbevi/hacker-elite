@@ -1176,7 +1176,8 @@ resource cache, preserving one source read per key. Errors, cancellation, budget
 exhaustion, collisions, malformed references and wrong returned identity/kind
 reject the entire candidate without fallback or input mutation.
 
-The default follows native name/device/age/photo/voice/rank draw order, including
+The default uses scaled draws for the ordered name pools, portraits and voices.
+It follows native name/device/age/photo/voice/rank draw order, including
 two consumed names and aliases for agents. It sets status zero, preserves native
 person targetability, captures Unlisted as the new personal company's administrator,
 then generates Social, Criminal, Academic and Financial records in that order.

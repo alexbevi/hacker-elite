@@ -77,14 +77,15 @@ local function creation_context(dynamic)
     local aliases = naming_pool("aliases", "data/agentaliases.txt")
     local function name()
         if #surnames == 0 then surnames = resource_tokens("data/surnames.txt", true) end
-        local first, last = host.random(1, #forenames), host.random(1, #surnames)
+        local first = scaled_draw(#forenames) + 1
+        local last = scaled_draw(#surnames) + 1
         local result = forenames[first] .. " " .. table.remove(surnames, last)
         if #result > 127 then error("Person name exceeds native capacity") end
         return result
     end
     local function alias()
         if #aliases == 0 then aliases = resource_tokens("data/agentaliases.txt", true) end
-        local result = table.remove(aliases, host.random(1, #aliases))
+        local result = table.remove(aliases, scaled_draw(#aliases) + 1)
         if #result > 63 then error("Agent handle exceeds native capacity") end
         return result
     end
@@ -121,7 +122,8 @@ local function spawn(name, alias, devices, agent)
     if agent then alias(); handle = alias() end
     local home, phone = devices(person_name)
     local age = truncate(normal(30.0, agent and 10.0 or 20.0))
-    local photo, voice = host.random(0, 20), host.random(1, 4)
+    local photo = scaled_draw(21)
+    local voice = scaled_draw(4) + 1
     local rank = agent and truncate(normal(7.0, 7.0)) or nil
     local id = host.person(person_name, age, home, home, phone, photo, voice, true)
     if agent then host.agent(id, handle, rank) end
