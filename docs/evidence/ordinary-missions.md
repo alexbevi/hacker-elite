@@ -5028,7 +5028,7 @@ through the existing LAN View offset fields.
 
 The GOG Linux x86 `GenerateLAN_Level0Cluster` `0x0812a3b0` receives
 a 200-by-200 section from the top-level and composite callers at
-`0x0812d2f0`, `0x0812cad0`, `0x0812b320` and `0x0812bcf0`.
+`0x0812d2f0`, `0x0812cad0` and `0x0812b320`.
 Choice zero spaces its terminals by one quarter of that width, including
 in the upper-tier chain. The four binary32 hub anchors are (0.2, 1),
 (0.4, 1), (0.6, 1) and (0.8, 1), with (0.5, 0) at each terminal.
@@ -5733,7 +5733,7 @@ the three-terminal branches, radio lock and right and bottom edges.
 The top-level caller `0x0812d2f0` supplies (10, 100, 275, 275),
 adds the router at the entrance minus (70, 100) and adds the main
 server at the exit plus (70, 120) before rotation. The level-two and
-upper-tier callers `0x0812cad0`, `0x0812b320` and `0x0812bcf0`
+upper-tier callers `0x0812cad0` and `0x0812b320`
 supply both 275- and 300-unit sections. The 300-unit sections occur
 in the middle of upper choice 1, in all three parts of upper choice 2
 and in both level-one parts of upper choice 3.
@@ -5843,8 +5843,7 @@ sections in order from levels one, zero, zero and one. The second and
 fourth sections are each rotated three quarter turns and merged. A fresh
 threshold is drawn for every link in each merge before any further
 construction. After drawing the strength-3 main server, four links join
-each exit to the next entrance or the server. The bundled generator
-keeps this order with its own map positions. The [controlled macOS replay](session-start-date.md#replaying-the-four-section-upper-tier-route)
+each exit to the next entrance or the server. The [controlled macOS replay](session-start-date.md#replaying-the-four-section-upper-tier-route)
 matches both merges and the final link thresholds.
 
 Choice 1 in Linux `0x0812b320` and macOS `0x100101780` appends three
@@ -5854,8 +5853,7 @@ modem and a lock on the link to the section's entrance. The section's
 exit leads to the main server. After the third it adds a strength-3
 authentication server whose first lock slot controls the modem exit.
 The entry hub links to the first and third entrances. The first
-section's terminal holds the modem number. The bundled generator uses
-those connections, credentials and draw order with its own map positions.
+section's terminal holds the modem number.
 The [controlled macOS replay](session-start-date.md#replaying-the-upper-tier-modem-route)
 matches the branch with three different lower-level choices.
 
@@ -5868,7 +5866,6 @@ three redraw their link thresholds when merged. The entry hub leads to
 two terminals and a shared transmitter. The first terminal holds the
 three branch frequencies in order. Each branch's authentication server
 controls a different main-server guard through its first lock slot. The
-bundled generator keeps this order with its own map positions. The
 [controlled macOS replay](session-start-date.md#replaying-the-upper-tier-radio-route)
 checks two nested modem layouts and one nested radio layout.
 
@@ -5876,15 +5873,33 @@ Choice 3 in Linux `0x0812b320` and macOS `0x100101780` draws a level-zero
 section and two level-one sections. The third section is rotated three
 quarter turns and merged, drawing one fresh threshold per link before
 the main-server password and threshold. Three ordered links join each
-exit to the next entrance and then to the main server. The bundled
-generator uses this draw sequence with its own map positions. The
+exit to the next entrance and then to the main server. The
 [company 24 replay](session-start-date.md#carrying-the-opening-trace-through-ordinary-companies)
 matches the 89 recorded graph draws, including seven merge thresholds
 and 20 final link draws.
 
-`lan-factory-contract` covers the four choices and their rotations at both
-levels, the upper company-size cap, and a fresh-process restore of ordered
-frequency references and server guards. `lan-generated-entry-contract`
+The default `org.hackerelite.base:world.lan` provider uses the
+section origins, fixed junction positions and ordered anchor pairs from
+the GOG Linux x86 constructor at `0x0812b320`. The outer dispatcher
+`0x0812d2f0` calls it directly for level four and through `0x0812cac0`
+for level three. The section origins and turns below are applied before
+the final graph rotation.
+
+| Choice | Section origins in construction order | Temporary section turns | Final pivot |
+| --- | --- | --- | --- |
+| 0 | (0, 0), (325, 0), (550, 200), (800, 350) | 0, 3, 0, 3 | (600, 300) |
+| 1 | (0, 50), (330, 300), (660, 50) | 0, 0, 0 | (500, 350) |
+| 2 | (0, 100), (900, 60), (460, 500) | 1, 3, 0 | (610, 150) |
+| 3 | (0, 0), (0, 275), (340, 275) | 0, 0, 3 | (320, 270) |
+
+For choice 2 the receiver and authentication server in each temporary
+branch turn around the center of that branch's 300-unit section, with
+the interior and joining wire anchors. The existing `lan_node` and
+`lan_anchored_link` hosts publish the resulting geometry.
+`lan-factory-contract` checks all coordinates, ordered anchors and RNG
+for each choice and rotation at both levels. It covers the upper
+company-size cap and fresh-process restore of ordered frequency
+references and server guards. `lan-generated-entry-contract`
 walks each graph from discovered wiring to its main-server gate. The
 four-section journey switches both isolation bridges and uses the allowed
 subnets to traverse the terminal exits. The modem journey reaches the

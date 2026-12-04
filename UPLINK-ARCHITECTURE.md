@@ -400,7 +400,8 @@ serial merge thresholds and guard layout.
 [Multi-frequency terminal clues](docs/evidence/ordinary-missions.md#multi-frequency-terminal-clues)
 maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)
-records the shared dispatch, the modem route, the radio guards and the serial merges.
+records the shared dispatch, section origins, wire anchors and pivots for the
+modem route, radio guards and serial merges.
 [Ordinary-company LAN population](docs/evidence/ordinary-missions.md#ordinary-company-lan-population)
 maps the startup call order and composition of the selected mainframe and LAN factories.
 [Ordinary-company access terminals](docs/evidence/ordinary-missions.md#ordinary-company-access-terminals)

@@ -108,8 +108,10 @@ and [financial missions](evidence/financial-missions.md).
   and [level-one layouts](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
   use native local coordinates and anchors, including nested turns.
   The [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
-  now use the original section placements, joining wires and pivots.
-  Those geometry checks remain open for the upper tiers.
+  and [upper-tier layouts](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
+  use the original section placements, joining wires and pivots. The
+  continuous opening replay still needs to compare the current default's
+  graphs and guarded access against the recorded retail openings.
   The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved

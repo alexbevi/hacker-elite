@@ -83,7 +83,8 @@ and [test-selection policy](TESTING.md).
   [level-zero](evidence/ordinary-missions.md#level-zero-node-positions-and-anchors)
   and [level-one sections](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
   use the original local coordinates and wire anchors. The
-  [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
+  [level-two](evidence/ordinary-missions.md#default-level-two-layouts)
+  and [upper-tier layouts](evidence/ordinary-missions.md#default-level-three-and-four-layouts)
   also use the original section placements, joining wires and pivots. Inspecting
   a visible Unknown node shows its kind and reveals a description over two
   seconds while preserving the staged selection.

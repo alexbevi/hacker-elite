@@ -3919,7 +3919,9 @@ the pivot stored by the layout generator. The level-two generator
 (`0x0812cad0`) and shared upper-tier generator (`0x0812b320`) set different
 pivots by layout branch. The earlier standalone comparison used one pivot per
 tier. The [level-two provider](ordinary-missions.md#default-level-two-layouts)
-now uses the branch's pivot. Changing only a final pivot translates the graph.
+and the [upper-tier provider](ordinary-missions.md#default-level-three-and-four-layouts)
+now use the selected branch's pivot. Changing only a final pivot translates
+the graph.
 These branches were checked at Ghidra revision `1792877132011:0c9fe5fc:3`.
 
 For each saved graph, the retail router link's anchor pair identified
@@ -3944,9 +3946,9 @@ interior comparison needs the layout's own attachment choices.
 
 In the pinned Linux program, `GenerateLAN_Level0Cluster` at `0x0812a3b0`
 and `GenerateLAN_Level1Cluster` at `0x081289c0` call
-`RandomNumber(int)` at `0x08143e80` with bounds 7 and 6. The level-two,
-level-three and level-four constructors at `0x0812cad0`, `0x0812b320`
-and `0x0812bcf0` each use bound 4. Composed layouts pass through the
+`RandomNumber(int)` at `0x08143e80` with bounds 7 and 6. The level-two
+constructor at `0x0812cad0` and shared level-three and level-four
+constructor at `0x0812b320` each use bound 4. Composed layouts pass through the
 same lower-tier selectors. The four-terminal exit and three-terminal
 radio clue use bounds 4 and 3, and `GenerateLANCluster` at `0x0812d2f0`
 draws the final quarter-turn with bound 4 before merging the graph.
@@ -3956,8 +3958,10 @@ The factory check covers all tiers and turns, both terminal selectors,
 and saved geometry and guarded links. The level-zero and level-one
 comparisons cover each layout's node positions and interior anchors.
 The [level-two layouts](ordinary-missions.md#default-level-two-layouts)
-also cover section placement, joining anchors and final pivots.
-The upper tiers still need the corresponding geometry comparison.
+and [upper-tier layouts](ordinary-missions.md#default-level-three-and-four-layouts)
+also cover section placement, joining anchors and final pivots. A continuous
+opening replay under the current default still has to compare the resulting
+graphs and guarded access against the saved retail openings.
 
 ###### LAN viewport scaling and overlap
 

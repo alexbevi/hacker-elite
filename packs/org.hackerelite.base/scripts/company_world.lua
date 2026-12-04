@@ -591,11 +591,9 @@ local function lan_computer(company)
         end
     end
 
-    local function position_section(first_node, first_link, x, y, turns)
+    local function rotate_section(first_node, first_link, pivot_x, pivot_y, turns)
         for index = first_node, #nodes do
-            local system = nodes[index]
-            rotate_node(system, 110, 200, turns)
-            system.x, system.y = system.x + x - 10, system.y + y - 100
+            rotate_node(nodes[index], pivot_x, pivot_y, turns)
         end
         rotate_anchors(first_link, turns)
     end
@@ -603,7 +601,14 @@ local function lan_computer(company)
     local function place_section(generate, choices, x, y, turns, span)
         local first_node, first_link = #nodes + 1, #links + 1
         local entrance, output = generate(scaled_draw(choices), span)
-        position_section(first_node, first_link, x, y, turns or 0)
+        for index = first_node, #nodes do
+            local system = nodes[index]
+            system.x, system.y = system.x + x - 10, system.y + y - 100
+        end
+        if turns then
+            local half = span // 2
+            rotate_section(first_node, first_link, x + half, y + half, turns)
+        end
         return entrance, output
     end
 
@@ -636,7 +641,7 @@ local function lan_computer(company)
             return input, nil, {300, 150}
         elseif choice == 1 then
             local input, first_exit = place_section(level_one, 6, 0, 0)
-            local second, second_exit = merge_section(level_zero, 7, 325, 0, 3)
+            local second, second_exit = merge_section(level_zero, 7, 325, 0, 3, 200)
             local main = main_server(600, 0, 3)
             link(first_exit, second, {1.0, 0.5, 0.0, 0.5})
             link(second_exit, main, {1.0, 0.5, 0.0, 0.5})
@@ -661,96 +666,97 @@ local function lan_computer(company)
     end
 
     local function level_high_radio()
+        local branches = {
+            {origin = {0, 100}, receiver = {100, 0}, control = {350, 400}, turns = 1},
+            {origin = {900, 60}, receiver = {1000, 0}, control = {1250, 400}, turns = 3},
+            {origin = {460, 500}, receiver = {575, 400}, control = {800, 900}, turns = 0},
+        }
         local receivers, controls = {}, {}
-        for i, origin in ipairs({{100, 240, 1}, {1130, 475, 3}, {570, 710, 0}}) do
+        for i, branch in ipairs(branches) do
             local first_node, first_link = #nodes + 1, #links + 1
-            local receiver = node("radio-receiver", -155, 150, 1)
-            local input, output = level_one(scaled_draw(6), 300)
-            local exit = nodes[output + 1]
-            local control = node("authentication", exit.x + 120, exit.y + 95, 1, easy_password())
-            link(receiver, input)
-            link(output, control)
+            local x, y = table.unpack(branch.origin)
+            local receiver = node("radio-receiver", branch.receiver[1], branch.receiver[2], 1)
+            local input, output = place_section(level_one, 6, x, y, nil, 300)
+            local control = node("authentication", branch.control[1], branch.control[2], 1, easy_password())
+            link(receiver, input, {0.5, 1.0, 0.5, 0.0})
+            link(output, control, {1.0, 0.5, 0.0, 0.5})
             set_receiver_frequency(receiver)
-            position_section(first_node, first_link, origin[1], origin[2], origin[3])
+            rotate_section(first_node, first_link, x + 150, y + 150, branch.turns)
             merge_links(first_link)
             receivers[i], controls[i] = receiver, control
         end
 
-        local input = node("hub", 685, 130, 1)
-        local clue = node("terminal", 600, 315, 1, easy_password())
-        local other = node("terminal", 875, 305, 1, easy_password())
-        local transmitter = node("radio-transmitter", 715, 460, 1)
-        local left = node("lock", 545, 200, 1)
-        local right = node("lock", 1040, 190, 1)
-        local lower = node("lock", 805, 580, 1)
+        local input = node("hub", 610, 0, 1)
+        local clue = node("terminal", 460, 150, 1, easy_password())
+        local other = node("terminal", 760, 150, 1, easy_password())
+        local transmitter = node("radio-transmitter", 610, 300, 1)
+        local left = node("lock", 515, 100, 1)
+        local right = node("lock", 720, 100, 1)
+        local lower = node("lock", 610, 240, 1)
         local guards = {left, right, lower}
-        local main = main_server(695, 250, 1, guards)
+        local main = main_server(610, 150, 1, guards)
         nodes[clue + 1].terminal_radios = receivers
         for i, control in ipairs(controls) do auth_gate(control, guards[i]) end
 
-        link(input, clue)
-        link(clue, transmitter)
-        link(input, other)
-        link(other, transmitter)
-        link(input, left)
-        link(input, right)
-        link(input, main)
-        link(left, main)
-        link(right, main)
-        link(transmitter, lower)
-        link(lower, main)
-        return input
+        link(input, clue, {0.0, 0x1.333334p-2, 0.5, 0.0})
+        link(clue, transmitter, {0.5, 1.0, 0.0, 0.5})
+        link(input, other, {1.0, 0x1.333334p-2, 0.5, 0.0})
+        link(other, transmitter, {0.5, 1.0, 1.0, 0.5})
+        link(input, left, {0.0, 0x1.666666p-1, 0.5, 0.0})
+        link(input, right, {1.0, 0x1.666666p-1, 0.5, 0.0})
+        link(input, main, {0.5, 1.0, 0.5, 0.0})
+        link(left, main, {1.0, 0.5, 0.0, 0.5})
+        link(right, main, {0.0, 0.5, 1.0, 0.5})
+        link(transmitter, lower, {0.5, 0.0, 0.5, 1.0})
+        link(lower, main, {0.5, 0.0, 0.5, 1.0})
+        return input, nil, {610, 150}
     end
 
     local function level_high()
         if choice == 0 then
-            local input, first_exit = place_section(level_one, 6, 85, 200)
-            local second, second_exit = merge_section(level_zero, 7, 565, 255, 3)
-            local third, third_exit = place_section(level_zero, 7, 810, 240)
-            local fourth, fourth_exit = merge_section(level_one, 6, 515, 690, 3)
-            local exit = nodes[fourth_exit + 1]
-            local main = main_server(exit.x + 155, exit.y + 125, 3)
-            link(first_exit, second)
-            link(second_exit, third)
-            link(third_exit, fourth)
-            link(fourth_exit, main)
-            return input
+            local input, first_exit = place_section(level_one, 6, 0, 0)
+            local second, second_exit = merge_section(level_zero, 7, 325, 0, 3, 200)
+            local third, third_exit = place_section(level_zero, 7, 550, 200)
+            local fourth, fourth_exit = merge_section(level_one, 6, 800, 350, 3, 275)
+            local main = main_server(1100, 150, 3)
+            link(first_exit, second, {1.0, 0.5, 0.0, 0.5})
+            link(second_exit, third, {1.0, 0.5, 0.5, 0.0})
+            link(third_exit, fourth, {0.5, 1.0, 0.0, 0.5})
+            link(fourth_exit, main, {1.0, 0.5, 0.5, 1.0})
+            return input, nil, {600, 300}
         elseif choice == 1 then
-            local left, left_exit = place_section(level_one, 6, 45, 190)
-            local finish = nodes[left_exit + 1]
-            local terminal = node("terminal", finish.x - 70, finish.y + 110, 3, complex_password(words))
-            link(left_exit, terminal)
+            local left, left_exit = place_section(level_one, 6, 0, 50)
+            local terminal = node("terminal", 275, 400, 3, complex_password(words))
+            link(left_exit, terminal, {0.5, 1.0, 0.5, 0.0})
 
-            local middle, middle_exit = place_section(level_one, 6, 320, 645, 0, 300)
-            local modem = dial_up_modem(510, 430, 3)
-            local lock = node("lock", 510, 540, 3)
-            link(modem, lock)
-            link(lock, middle)
-            finish = nodes[middle_exit + 1]
-            local main = main_server(finish.x + 130, finish.y + 120, 3)
-            link(middle_exit, main)
+            local middle, middle_exit = place_section(level_one, 6, 330, 300, nil, 300)
+            local modem = dial_up_modem(480, 100, 3)
+            local lock = node("lock", 480, 200, 3)
+            link(modem, lock, {0.5, 1.0, 0.5, 0.0})
+            link(lock, middle, {0.5, 1.0, 0.5, 0.0})
+            local main = main_server(630, 650, 3)
+            link(middle_exit, main, {0.5, 1.0, 0.5, 0.0})
 
-            local right, right_exit = place_section(level_one, 6, 600, 160)
-            finish = nodes[right_exit + 1]
-            local control = node("authentication", finish.x + 105, finish.y + 115, 3, complex_password(words))
-            link(right_exit, control)
-            local input = node("hub", 490, 140, 1)
-            link(input, left)
-            link(input, right)
+            local right, right_exit = place_section(level_one, 6, 660, 50)
+            local control = node("authentication", 960, 400, 3, complex_password(words))
+            link(right_exit, control, {0.5, 1.0, 0.5, 0.0})
+            local input = node("hub", 480, 0, 1)
+            link(input, left, {0.0, 0.5, 0.5, 0.0})
+            link(input, right, {1.0, 0.5, 0.5, 0.0})
             auth_gate(control, lock)
             nodes[terminal + 1].terminal_dial_up = modem
-            return input
+            return input, nil, {500, 350}
         elseif choice == 2 then
             return level_high_radio()
         else
-            local input, first_exit = place_section(level_zero, 7, 45, 140)
-            local second, second_exit = place_section(level_one, 6, 375, 160, 0, 300)
-            local third, third_exit = merge_section(level_one, 6, 110, 660, 3, 300)
-            local main = main_server(560, 680, 3)
-            link(first_exit, second)
-            link(second_exit, third)
-            link(third_exit, main)
-            return input
+            local input, first_exit = place_section(level_zero, 7, 0, 0)
+            local second, second_exit = place_section(level_one, 6, 0, 275, nil, 300)
+            local third, third_exit = merge_section(level_one, 6, 340, 275, 3, 300)
+            local main = main_server(500, 150, 3)
+            link(first_exit, second, {0.5, 1.0, 0.5, 0.0})
+            link(second_exit, third, {1.0, 0.5, 0.0, 0.5})
+            link(third_exit, main, {0.5, 0.0, 0.5, 1.0})
+            return input, nil, {320, 270}
         end
     end
 
@@ -765,7 +771,7 @@ local function lan_computer(company)
         link(output, main, {0.5, 1.0, 0.5, 0.0})
     end
     local turns = scaled_draw(4)
-    local pivot = rotation_center or ({{110, 200}, {147, 237}, [4] = {180, 320}, [5] = {180, 320}})[level + 1]
+    local pivot = rotation_center or ({{110, 200}, {147, 237}})[level + 1]
     local pivot_x, pivot_y = pivot[1], pivot[2]
 
     host.lan(address)

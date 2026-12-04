@@ -153,10 +153,10 @@ def expected(case, before):
             fx, fy, tx, ty = single(1 - fy), fx, single(1 - ty), tx
         return fx, fy, tx, ty
 
-    def position(node, origin, turns):
-        dx, dy = node["x"] - 110, node["y"] - 200
+    def rotate_node(node, pivot, turns):
+        dx, dy = node["x"] - pivot[0], node["y"] - pivot[1]
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
-        node.update(x=origin[0] + 100 + rx, y=origin[1] + 100 + ry)
+        node.update(x=pivot[0] + rx, y=pivot[1] + ry)
 
     def section(level, choice, layout, edges, output, origin=(10, 100), turns=0, span=275):
         if level == 1:
@@ -199,8 +199,12 @@ def expected(case, before):
             discovery_threshold()
         if output is None:
             output = 1 + random.scaled(4)
+        half = 100 if level == 0 else span // 2
+        pivot = (origin[0] + half, origin[1] + half)
         for node in local_nodes:
-            position(node, origin, turns)
+            node["x"] += origin[0] - 10
+            node["y"] += origin[1] - 100
+            rotate_node(node, pivot, turns)
             node["id"] += first
             for key in ("terminal_radio", "terminal_dial_up"):
                 if key in node:
@@ -224,12 +228,11 @@ def expected(case, before):
                           scan=dict(threshold=discovery_threshold(), difficulty=strength), **facts))
         return id
 
-    def add_edge(edges, start, finish, anchors=None):
+    def add_edge(edges, start, finish, anchors):
         discovery_threshold()
         endpoints = (start, finish)
         edges.append(endpoints)
-        if anchors is not None:
-            wire_anchors[endpoints] = anchors
+        wire_anchors[endpoints] = anchors
 
     def draw_section(level, origin, turns=0, span=275):
         choice = random.scaled(7 if level == 0 else 6)
@@ -279,8 +282,8 @@ def expected(case, before):
         add_edge(edges, entrance, output, (1, 0.5, 0, 0.5))
     elif level >= 3 and choice == 0:
         starts, exits, edges = [], [], []
-        for tier, origin, turns in ((1, (85, 200), 0), (0, (565, 255), 3),
-                                    (0, (810, 240), 0), (1, (515, 690), 3)):
+        for tier, origin, turns in ((1, (0, 0), 0), (0, (325, 0), 3),
+                                    (0, (550, 200), 0), (1, (800, 350), 3)):
             start, end, part_edges = draw_section(tier, origin, turns=turns)
             if turns:
                 for _ in part_edges:
@@ -289,87 +292,97 @@ def expected(case, before):
             exits.append(end)
             edges.extend(part_edges)
         entrance = starts[0]
-        end = nodes[exits[-1]]
         main_password = password(3)
-        output = junction("main-server", end["x"] + 155, end["y"] + 125, 3)
-        for start, finish in zip(exits, [*starts[1:], output], strict=True):
-            add_edge(edges, start, finish)
+        output = junction("main-server", 1100, 150, 3)
+        joins = ((1, 0.5, 0, 0.5), (1, 0.5, 0.5, 0), (0.5, 1, 0, 0.5), (1, 0.5, 0.5, 1))
+        for start, finish, anchors in zip(exits, [*starts[1:], output], joins, strict=True):
+            add_edge(edges, start, finish, anchors)
     elif level >= 3 and choice == 1:
-        left, left_exit, edges = draw_section(1, (45, 190))
-        end = nodes[left_exit]
-        note = junction("terminal", end["x"] - 70, end["y"] + 110, 3,
+        left, left_exit, edges = draw_section(1, (0, 50))
+        note = junction("terminal", 275, 400, 3,
                         terminal_password=dict(password=password(3), difficulty=75))
-        add_edge(edges, left_exit, note)
-        middle, middle_exit, middle_edges = draw_section(1, (320, 645), span=300)
+        add_edge(edges, left_exit, note, (0.5, 1, 0.5, 0))
+        middle, middle_exit, middle_edges = draw_section(1, (330, 300), span=300)
         edges.extend(middle_edges)
-        modem = junction("modem", 510, 430, 3, modem_password=modem_password(len(nodes), 3))
+        modem = junction("modem", 480, 100, 3, modem_password=modem_password(len(nodes), 3))
         nodes[note]["terminal_dial_up"] = modem
-        gate = junction("lock", 510, 540, 3, lock_state=dict(enabled=True, auxiliary=False))
-        add_edge(edges, modem, gate)
-        add_edge(edges, gate, middle)
-        end = nodes[middle_exit]
+        gate = junction("lock", 480, 200, 3, lock_state=dict(enabled=True, auxiliary=False))
+        add_edge(edges, modem, gate, (0.5, 1, 0.5, 0))
+        add_edge(edges, gate, middle, (0.5, 1, 0.5, 0))
         main_password = password(3)
-        output = junction("main-server", end["x"] + 130, end["y"] + 120, 3)
-        add_edge(edges, middle_exit, output)
-        right, right_exit, right_edges = draw_section(1, (600, 160))
+        output = junction("main-server", 630, 650, 3)
+        add_edge(edges, middle_exit, output, (0.5, 1, 0.5, 0))
+        right, right_exit, right_edges = draw_section(1, (660, 50))
         edges.extend(right_edges)
-        end = nodes[right_exit]
         credentials = dict(password=password(3), difficulty=150, cypher_difficulty=180,
                            password_level=10, cypher_level=10, locks=[gate, None, None])
-        control = junction("authentication", end["x"] + 105, end["y"] + 115, 3, authentication=credentials)
-        add_edge(edges, right_exit, control)
-        entrance = junction("hub", 490, 140, 1)
-        add_edge(edges, entrance, left)
-        add_edge(edges, entrance, right)
+        control = junction("authentication", 960, 400, 3, authentication=credentials)
+        add_edge(edges, right_exit, control, (0.5, 1, 0.5, 0))
+        entrance = junction("hub", 480, 0, 1)
+        add_edge(edges, entrance, left, (0, 0.5, 0.5, 0))
+        add_edge(edges, entrance, right, (1, 0.5, 0.5, 0))
     elif level >= 3 and choice == 2:
         receivers, controls, edges = [], [], []
-        for origin, turns in (((100, 240), 1), ((1130, 475), 3), ((570, 710), 0)):
-            receiver = junction("radio-receiver", -155, 150, 1)
-            start, end, branch = draw_section(1, (10, 100), span=300)
-            tail = nodes[end]
-            control = junction("authentication", tail["x"] + 120, tail["y"] + 95, 1,
+        branch_geometry = (((0, 100), (100, 0), (350, 400), (150, 250), 1),
+                           ((900, 60), (1000, 0), (1250, 400), (1050, 210), 3),
+                           ((460, 500), (575, 400), (800, 900), (610, 650), 0))
+        for origin, receiver_pos, control_pos, pivot, turns in branch_geometry:
+            receiver = junction("radio-receiver", *receiver_pos, 1)
+            start, end, branch = draw_section(1, origin, span=300)
+            control = junction("authentication", *control_pos, 1,
                                authentication=dict(password=password(1), difficulty=150, cypher_difficulty=180,
                                                    password_level=10, cypher_level=10, locks=[None, None, None]))
-            add_edge(branch, receiver, start)
-            add_edge(branch, end, control)
+            add_edge(branch, receiver, start, (0.5, 1, 0.5, 0))
+            add_edge(branch, end, control, (1, 0.5, 0, 0.5))
             nodes[receiver]["receiver_frequency"] = receiver_frequency()
             for _ in branch:
                 discovery_threshold()
             for node in nodes[receiver:]:
-                position(node, origin, turns)
+                rotate_node(node, pivot, turns)
             for edge in branch:
-                if edge in wire_anchors:
-                    wire_anchors[edge] = rotated_anchors(wire_anchors[edge], turns)
+                wire_anchors[edge] = rotated_anchors(wire_anchors[edge], turns)
             edges.extend(branch)
             receivers.append(receiver)
             controls.append(control)
-        entrance = junction("hub", 685, 130, 1)
-        left = junction("terminal", 600, 315, 1, terminal_password=dict(password=password(1), difficulty=75),
+        entrance = junction("hub", 610, 0, 1)
+        left = junction("terminal", 460, 150, 1, terminal_password=dict(password=password(1), difficulty=75),
                         terminal_radios=receivers)
-        right = junction("terminal", 875, 305, 1, terminal_password=dict(password=password(1), difficulty=75))
-        transmitter = junction("radio-transmitter", 715, 460, 1)
+        right = junction("terminal", 760, 150, 1, terminal_password=dict(password=password(1), difficulty=75))
+        transmitter = junction("radio-transmitter", 610, 300, 1)
         guards = [junction("lock", x, y, 1, lock_state=dict(enabled=True, auxiliary=False))
-                  for x, y in ((545, 200), (1040, 190), (805, 580))]
+                  for x, y in ((515, 100), (720, 100), (610, 240))]
         for control, guard in zip(controls, guards, strict=True):
             nodes[control]["authentication"]["locks"][0] = guard
         main_password = password(1)
-        output = junction("main-server", 695, 250, 1, main_server_guards=guards)
-        for start, end in ((entrance, left), (left, transmitter), (entrance, right), (right, transmitter),
-                           (entrance, guards[0]), (entrance, guards[1]), (entrance, output),
-                           (guards[0], output), (guards[1], output), (transmitter, guards[2]), (guards[2], output)):
-            add_edge(edges, start, end)
+        output = junction("main-server", 610, 150, 1, main_server_guards=guards)
+        joins = (
+            (entrance, left, (0, 0.3, 0.5, 0)),
+            (left, transmitter, (0.5, 1, 0, 0.5)),
+            (entrance, right, (1, 0.3, 0.5, 0)),
+            (right, transmitter, (0.5, 1, 1, 0.5)),
+            (entrance, guards[0], (0, 0.7, 0.5, 0)),
+            (entrance, guards[1], (1, 0.7, 0.5, 0)),
+            (entrance, output, (0.5, 1, 0.5, 0)),
+            (guards[0], output, (1, 0.5, 0, 0.5)),
+            (guards[1], output, (0, 0.5, 1, 0.5)),
+            (transmitter, guards[2], (0.5, 0, 0.5, 1)),
+            (guards[2], output, (0.5, 0, 0.5, 1)),
+        )
+        for start, end, anchors in joins:
+            add_edge(edges, start, end, anchors)
     elif level >= 3:
-        entrance, first_exit, edges = draw_section(0, (45, 140))
-        second, second_exit, second_edges = draw_section(1, (375, 160), span=300)
-        third, third_exit, third_edges = draw_section(1, (110, 660), turns=3, span=300)
+        entrance, first_exit, edges = draw_section(0, (0, 0))
+        second, second_exit, second_edges = draw_section(1, (0, 275), span=300)
+        third, third_exit, third_edges = draw_section(1, (340, 275), turns=3, span=300)
         for _ in third_edges:
             discovery_threshold()
         edges.extend(second_edges)
         edges.extend(third_edges)
         main_password = password(3)
-        output = junction("main-server", 560, 680, 3)
-        for start, finish in ((first_exit, second), (second_exit, third), (third_exit, output)):
-            add_edge(edges, start, finish)
+        output = junction("main-server", 500, 150, 3)
+        add_edge(edges, first_exit, second, (0.5, 1, 0.5, 0))
+        add_edge(edges, second_exit, third, (1, 0.5, 0, 0.5))
+        add_edge(edges, third_exit, output, (0.5, 0, 0.5, 1))
     else:
         layouts = LOCK_LAYOUTS if level == 0 else LEVEL_ONE_LAYOUTS
         entrance, output, edges = section(level, choice, *layouts[choice])
@@ -389,21 +402,20 @@ def expected(case, before):
     rotation = random.scaled(4)
     if level == 2:
         pivot = ((300, 150), (350, 150), (350, 200), (350, 200))[choice]
+    elif level >= 3:
+        pivot = ((600, 300), (500, 350), (610, 150), (320, 270))[choice]
     else:
-        pivot = {0: (110, 200), 1: (147, 237), 3: (180, 320), 4: (180, 320)}[level]
+        pivot = ((110, 200), (147, 237))[level]
     for node in nodes:
-        dx, dy = node["x"] - pivot[0], node["y"] - pivot[1]
-        rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][rotation]
-        node.update(x=pivot[0] + rx, y=pivot[1] + ry)
+        rotate_node(node, pivot, rotation)
 
     links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=discovery_threshold(), difficulty=1))
              for a, b in merged_edges]
     for boundary in merged_edges[len(edges):]:
         wire_anchors[boundary] = (0.5, 1, 0.5, 0)
     for endpoints, edge in zip(merged_edges, links, strict=True):
-        if endpoints in wire_anchors:
-            offsets = rotated_anchors(wire_anchors[endpoints], rotation)
-            edge["anchors"] = {"from": list(offsets[:2]), "to": list(offsets[2:])}
+        offsets = rotated_anchors(wire_anchors[endpoints], rotation)
+        edge["anchors"] = {"from": list(offsets[:2]), "to": list(offsets[2:])}
     capacity = int(random.normal(100, 40))
     used, files = 0, []
     for _ in range(int(random.normal(10, 5))):
