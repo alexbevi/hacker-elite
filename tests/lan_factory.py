@@ -95,13 +95,16 @@ def expected(case, before):
     nodes, aliases = [], []
     main_password = None
     reserved_channels = set()
+    radio_retries = 0
 
     def receiver_frequency():
-        ghz = draw(140, 179)
+        nonlocal radio_retries
+        ghz = 140 + random.scaled(40)
         while ghz in reserved_channels:
-            ghz = draw(140, 179)
+            radio_retries += 1
+            ghz = 140 + random.scaled(40)
         reserved_channels.add(ghz)
-        return ghz * 10 + draw(0, 9)
+        return ghz * 10 + random.scaled(10)
 
     def modem_password(id, difficulty):
         positions = [*occupied, (x, y), *((alias["x"], alias["y"]) for alias in aliases)]
@@ -375,7 +378,7 @@ def expected(case, before):
     admin = complex_password()
     return dict(address=address, x=x, y=y, seed=random.state, topology=dict(nodes=nodes, links=links), choice=choice,
                 rotation=rotation, output=output, level=level, main_password=main_password, capacity=capacity, files=files,
-                sources=sources, aliases=aliases, admin=admin)
+                sources=sources, aliases=aliases, admin=admin, radio_retries=radio_retries)
 
 
 def verify(case, item):
@@ -529,6 +532,7 @@ if __name__ == "__main__":
         observed = json.loads((root / "observed.json").read_text())
         modeled = [verify(case, item) for case, item in zip(cases, observed, strict=True)]
         generated = [vector for vector in modeled if vector and vector["address"]]
+        assert any(v["radio_retries"] for v in generated), "No generated LAN retried a whole GHz channel"
         observed_rotations = {(v["level"], v["choice"], v["rotation"]) for v in generated}
         expected_rotations = {
             (level, choice, rotation)

@@ -5637,6 +5637,17 @@ when the candidate is already in its list, then records the accepted value.
 `GenerateLAN_Level1Cluster` at `0x081289c0` and macOS `0x1000ff2c0`
 draw the fractional digit separately from 0 through 9.
 
+<a id="scaled-lan-radio-channels"></a>
+
+In the pinned Linux program, `GetRadioFrequency` calls
+`RandomNumber(int)` at `0x08143e80` with bound 40 and adds 140.
+`GenerateLANCluster` at `0x0812d2f0` starts one reservation list for the
+whole graph and passes it to the nested constructors. The level-one and
+upper-tier callers reserve the whole channel before the bound-10 draw.
+The default scales portable 31-bit draws at both bounds and consumes
+each rejected channel draw. The factory vectors include a retry and
+compare the saved frequencies and final RNG state.
+
 Choice 3 creates six nodes. It draws an easy terminal password and a
 regular authentication password before creating the lock, transmitter and
 receiver. The frequency goes on the only terminal, followed by four link

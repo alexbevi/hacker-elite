@@ -363,10 +363,10 @@ local function lan_computer(company)
     local function set_receiver_frequency(receiver)
         local ghz
         repeat
-            ghz = host.random(140, 179)
+            ghz = 140 + scaled_lan_draw(40)
         until not radio_channels[ghz]
         radio_channels[ghz] = true
-        nodes[receiver + 1].receiver_frequency = ghz * 10 + host.random(0, 9)
+        nodes[receiver + 1].receiver_frequency = ghz * 10 + scaled_lan_draw(10)
     end
     local dial_up_positions = {}
     local function dial_up_modem(nx, ny, difficulty)

@@ -1081,7 +1081,10 @@ main server. Each slot takes an emitted lock node ID from the same LAN or
 regardless of its position in the network.
 
 Each radio receiver needs one `lan_radio_frequency` call with a frequency in
-tenths of a GHz between 1400 and 1809 inclusive. Each `lan_terminal_radio` call
+tenths of a GHz between 1400 and 1809 inclusive. The default
+[scales both frequency draws](../evidence/ordinary-missions.md#scaled-lan-radio-channels)
+and reserves whole channels from 140 through 179 across the entire
+generated LAN. Each `lan_terminal_radio` call
 appends a distinct same-graph receiver to the terminal's post-password
 status message. A terminal can list up to three. [Live receiver matching](authentication.md#lan-radio)
 uses the saved frequencies.
