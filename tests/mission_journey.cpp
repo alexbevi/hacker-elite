@@ -1010,6 +1010,8 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
             <<(reselected?"two reselected":"live")<<" social assignments passed"<<std::endl;
         return;
     }
+    const auto openingComputers = state.companyWorld->computers.size();
+    const auto openingCompanies = state.companyWorld->companies.size();
     t.starter();
     for(unsigned paid=0;state.uplinkRating<4 && paid<12;++paid) {
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
@@ -1073,6 +1075,7 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     const char *neuroName=neuroRank==7?"Single minded":neuroRank==6?"Aggressive":neuroRank==5?"Neutral":"Untrustworthy";
     const auto &bank=state.findComputer(target)->records;const auto *record=bank.find(person->id);
     Json expected{{"social",true},{"type",4},{"id",job.mission.id},{"target",target},{"target_display",targetDisplay},
+        {"computers",openingComputers},{"companies",openingCompanies},
         {"record",objective.record},{"bank_hash",bankHash(bank)},{"fields",record->fields},{"contact",job.mission.contact},
         {"reward",reward},{"balance",balance+reward},{"score",nextScore},{"rank",4},{"rank_name","Confident"},
         {"neuro_score",nextNeuro},{"neuro_rank",neuroRank},{"neuro_name",neuroName},{"logs",logs+1},
@@ -1092,6 +1095,16 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
         resetBank.setField(before->id,"Password",*after->field("Password"));
     }
     require(resetBank==state.findComputer(target)->records,"Social recurrence changed data beyond reset passwords");
+    auto expectedLogCount = expected.at("logs").get<std::size_t>();
+    auto expectedBalance = expected.at("balance").get<int>();
+    for (; expectedLogCount < state.account.logs.size(); ++expectedLogCount) {
+        const auto &receipt = Test::catalogAccountLog(state.account.logs, expectedLogCount);
+        require(receipt.description.key == "org.hackerelite.base:membership-fee.receipt",
+                "Social recurrence wrote an unexpected bank receipt");
+        expectedBalance -= 300;
+    }
+    expected["logs"] = expectedLogCount;
+    expected["balance"] = expectedBalance;
     expected["bank_hash"]=bankHash(resetBank);
     expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
     expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
