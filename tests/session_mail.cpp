@@ -146,7 +146,7 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
         const auto due = state.worldSchedule->missionDueEnabled;
         state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = due;
         for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
-                                WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch})
+                                WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch, WorldEventKind::RecentHackCheck})
             state.worldSchedule->insert(kind, state.date + 100000);
         if (due && *due) state.worldSchedule->insert(WorldEventKind::MissionDueCheck, state.date + 100000);
         state.loanInterestNext = state.date + 100000;
