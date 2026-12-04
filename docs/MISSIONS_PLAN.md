@@ -45,7 +45,8 @@ and [financial missions](evidence/financial-missions.md).
   infection, including a reopen before settlement.
   The [paired victory check](evidence/ordinary-missions.md#tied-victories-with-two-grandtour-assignments)
   verifies that a second issued assignment pays after the first callback sets
-  the completion bit.
+  the completion bit. The [GrandTour code check](evidence/ordinary-missions.md#campaign-victory)
+  carries a generated opening mask through login and terminal settlement.
   The [unaligned release check](evidence/ordinary-missions.md#revelation-release-without-a-grandtour-assignment)
   follows the twentieth infection to the saved ending without a GrandTour award.
   [Paired Arunmor launches](evidence/ordinary-missions.md#paired-arunmor-launches)

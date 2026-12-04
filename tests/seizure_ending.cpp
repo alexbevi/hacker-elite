@@ -299,7 +299,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 }
                 require(assignments == (paired ? 2u : 1u), "ARC launch did not issue expected GrandTour assignments");
                 if (paired) state.mail->neuromancerScore = 100;
-                state.winningCodeMask = 0x78563412u;
+                if (ending == LiveEnding::GrandTour) {
+                    const auto created = createOpeningSession(*shared->content, profile, source.mask(), SessionRandom(99), {});
+                    require(created.state.winningCodeMask == 0x524ce84bu, "New game produced the wrong GrandTour mask");
+                    state.winningCodeMask = created.state.winningCodeMask;
+                } else {
+                    state.winningCodeMask = 0x78563412u;
+                }
             }
             terminalScene = custom ? PlotScene{7, 2} : PlotScene{5, victoryLast ? 7u : 6u};
             std::erase_if(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::PlotScene; });
@@ -397,10 +403,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 if (custom)
                     require(victory && !victory->code && victory->description.key == "org.example.flow:award",
                             "Custom victory lost its saved award");
-                if (settlesGrandTour)
-                    require(victory && victory->code == "ARCEHGEBKDBFEDKAHAC" &&
+                if (settlesGrandTour) {
+                    const auto expected = ending == LiveEnding::GrandTour
+                        ? "ARCBOLIAABLANFEBHBH" : "ARCEHGEBKDBFEDKAHAC";
+                    require(victory && victory->code == expected &&
                                 victory->description.key == "org.hackerelite.base:plot.revelation-victory.description",
                             "GrandTour presentation lost its saved victory");
+                }
                 if (arcDefeat)
                     require(!victory && stored->state.plotRecoveryGate == true,
                             "ARC defeat persisted the wrong outcome");

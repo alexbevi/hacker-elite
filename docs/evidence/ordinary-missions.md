@@ -9110,6 +9110,16 @@ emulator supplied synthetic object fields and stubs for allocation,
 deallocation and string length. The encoding instructions ran from
 the original binary.
 
+The standalone [opening rule](session-start-date.md#native-world-warm-up)
+produces mask `0x524ce84b` for portable seed 99. XOR with the four
+native key bytes gives a payload containing zero and a high-bit byte.
+Read-only Ghidra emulation at `0x0805a680` with this mask and the ARC
+suffix returned `ARCBOLIAABLANFEBHBH`. The GrandTour ending fixture
+takes the mask from `createOpeningSession`, stages it in the campaign
+checkpoint, then saves and logs back in. The terminal save retains
+the emulated code after the GrandTour award. This check uses the
+fixture's scheduled ending and ordinary login flow.
+
 Standalone uses the presence of the full-opening mask for eligibility
 and saves the derived code with the victory. Existing authored codes
 are restored verbatim. No code display was found in the pinned binary.
