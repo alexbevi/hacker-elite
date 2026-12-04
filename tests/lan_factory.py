@@ -156,9 +156,9 @@ def expected(case, before):
     def position(node, origin, turns):
         dx, dy = node["x"] - 110, node["y"] - 200
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][turns]
-        node.update(x=origin[0] + 110 + rx, y=origin[1] + 100 + ry)
+        node.update(x=origin[0] + 100 + rx, y=origin[1] + 100 + ry)
 
-    def section(level, choice, layout, edges, output, origin=(0, 100), turns=0, span=275):
+    def section(level, choice, layout, edges, output, origin=(10, 100), turns=0, span=275):
         if level == 1:
             level_one_spans.add((choice, span))
         first = len(nodes)
@@ -224,9 +224,12 @@ def expected(case, before):
                           scan=dict(threshold=discovery_threshold(), difficulty=strength), **facts))
         return id
 
-    def add_edge(edges, start, finish):
+    def add_edge(edges, start, finish, anchors=None):
         discovery_threshold()
-        edges.append((start, finish))
+        endpoints = (start, finish)
+        edges.append(endpoints)
+        if anchors is not None:
+            wire_anchors[endpoints] = anchors
 
     def draw_section(level, origin, turns=0, span=275):
         choice = random.scaled(7 if level == 0 else 6)
@@ -234,55 +237,50 @@ def expected(case, before):
         return section(level, choice, *layouts[choice], origin=origin, turns=turns, span=span)
 
     if (level, choice) == (2, 0):
-        left, left_exit, edges = draw_section(0, (40, 270))
-        guard = junction("lock", 300, 445, 3, lock_state=dict(enabled=True, auxiliary=False))
+        left, left_exit, edges = draw_section(0, (0, 50))
+        guard = junction("lock", 100, 350, 3, lock_state=dict(enabled=True, auxiliary=False))
         main_password = password(3)
-        output = junction("main-server", 375, 530, 3)
-        add_edge(edges, left_exit, guard)
-        add_edge(edges, guard, output)
-        right, right_exit, right_edges = draw_section(1, (470, 210))
+        output = junction("main-server", 200, 350, 3)
+        add_edge(edges, left_exit, guard, (0.5, 1, 0.5, 0))
+        add_edge(edges, guard, output, (1, 0.5, 0, 0.5))
+        right, right_exit, right_edges = draw_section(1, (250, 50))
         edges.extend(right_edges)
-        end = nodes[right_exit]
         credentials = dict(password=password(3), difficulty=150, cypher_difficulty=180,
                            password_level=10, cypher_level=10, locks=[guard, None, None])
-        control = junction("authentication", end["x"] + 90, end["y"] + 55, 3, authentication=credentials)
-        add_edge(edges, right_exit, control)
-        entrance = junction("hub", 275, 105, 1)
-        add_edge(edges, entrance, left)
-        add_edge(edges, entrance, right)
+        control = junction("authentication", 600, 200, 3, authentication=credentials)
+        add_edge(edges, right_exit, control, (1, 0.5, 0, 0.5))
+        entrance = junction("hub", 200, 0, 1)
+        add_edge(edges, entrance, left, (0, 0.5, 0.5, 0))
+        add_edge(edges, entrance, right, (1, 0.5, 0.5, 0))
     elif (level, choice) == (2, 1):
-        entrance, first_exit, edges = draw_section(1, (40, 160))
-        second, second_exit, second_edges = draw_section(0, (445, 240), turns=3)
+        entrance, first_exit, edges = draw_section(1, (0, 0))
+        second, second_exit, second_edges = draw_section(0, (325, 0), turns=3)
         for _ in second_edges:
             discovery_threshold()
         edges.extend(second_edges)
         main_password = password(3)
-        output = junction("main-server", 710, 355, 3)
-        add_edge(edges, first_exit, second)
-        add_edge(edges, second_exit, output)
+        output = junction("main-server", 600, 0, 3)
+        add_edge(edges, first_exit, second, (1, 0.5, 0, 0.5))
+        add_edge(edges, second_exit, output, (1, 0.5, 0, 0.5))
     elif level == 2:
-        origins = ([(60, 290), (340, 290), (620, 290)] if choice == 2 else
-                   [(15, 170), (15, 455), (550, 335)])
         entrances, guards, edges = [], [], []
-        for origin in origins:
+        for origin, guard_x in zip(((0, 150), (250, 150), (500, 150)), (150, 400, 650), strict=True):
             entrance, exit_id, part_edges = draw_section(0, origin)
             entrances.append(entrance)
-            exit_node = nodes[exit_id]
-            guard = junction("lock", exit_node["x"] + 42, exit_node["y"] + 44, 3,
-                             lock_state=dict(enabled=True, auxiliary=False))
+            guard = junction("lock", guard_x, 400, 3, lock_state=dict(enabled=True, auxiliary=False))
             guards.append(guard)
             edges.extend(part_edges)
-            add_edge(edges, exit_id, guard)
-        hx, hy = (460, 160) if choice == 2 else (355, 345)
-        entrance = junction("hub", hx, hy, 1)
+            add_edge(edges, exit_id, guard, (0.5, 1, 0.5, 0))
+        entrance = junction("hub", 350, 0, 1)
         main_password = password(1)
-        output = junction("main-server", hx + 105, hy - 40, 1, main_server_guards=guards)
-        for endpoint in [*entrances, output]:
-            add_edge(edges, entrance, endpoint)
+        output = junction("main-server", 450, 0, 1, main_server_guards=guards)
+        for destination, anchor_x in zip(entrances, (0.1, 0.3, 0.5), strict=True):
+            add_edge(edges, entrance, destination, (anchor_x, 1, 0.5, 0))
+        add_edge(edges, entrance, output, (1, 0.5, 0, 0.5))
     elif level >= 3 and choice == 0:
         starts, exits, edges = [], [], []
-        for tier, origin, turns in ((1, (75, 200), 0), (0, (555, 255), 3),
-                                    (0, (800, 240), 0), (1, (505, 690), 3)):
+        for tier, origin, turns in ((1, (85, 200), 0), (0, (565, 255), 3),
+                                    (0, (810, 240), 0), (1, (515, 690), 3)):
             start, end, part_edges = draw_section(tier, origin, turns=turns)
             if turns:
                 for _ in part_edges:
@@ -297,12 +295,12 @@ def expected(case, before):
         for start, finish in zip(exits, [*starts[1:], output], strict=True):
             add_edge(edges, start, finish)
     elif level >= 3 and choice == 1:
-        left, left_exit, edges = draw_section(1, (35, 190))
+        left, left_exit, edges = draw_section(1, (45, 190))
         end = nodes[left_exit]
         note = junction("terminal", end["x"] - 70, end["y"] + 110, 3,
                         terminal_password=dict(password=password(3), difficulty=75))
         add_edge(edges, left_exit, note)
-        middle, middle_exit, middle_edges = draw_section(1, (310, 645), span=300)
+        middle, middle_exit, middle_edges = draw_section(1, (320, 645), span=300)
         edges.extend(middle_edges)
         modem = junction("modem", 510, 430, 3, modem_password=modem_password(len(nodes), 3))
         nodes[note]["terminal_dial_up"] = modem
@@ -313,7 +311,7 @@ def expected(case, before):
         main_password = password(3)
         output = junction("main-server", end["x"] + 130, end["y"] + 120, 3)
         add_edge(edges, middle_exit, output)
-        right, right_exit, right_edges = draw_section(1, (590, 160))
+        right, right_exit, right_edges = draw_section(1, (600, 160))
         edges.extend(right_edges)
         end = nodes[right_exit]
         credentials = dict(password=password(3), difficulty=150, cypher_difficulty=180,
@@ -325,9 +323,9 @@ def expected(case, before):
         add_edge(edges, entrance, right)
     elif level >= 3 and choice == 2:
         receivers, controls, edges = [], [], []
-        for origin, turns in (((90, 240), 1), ((1120, 475), 3), ((560, 710), 0)):
+        for origin, turns in (((100, 240), 1), ((1130, 475), 3), ((570, 710), 0)):
             receiver = junction("radio-receiver", -155, 150, 1)
-            start, end, branch = draw_section(1, (0, 100), span=300)
+            start, end, branch = draw_section(1, (10, 100), span=300)
             tail = nodes[end]
             control = junction("authentication", tail["x"] + 120, tail["y"] + 95, 1,
                                authentication=dict(password=password(1), difficulty=150, cypher_difficulty=180,
@@ -361,9 +359,9 @@ def expected(case, before):
                            (guards[0], output), (guards[1], output), (transmitter, guards[2]), (guards[2], output)):
             add_edge(edges, start, end)
     elif level >= 3:
-        entrance, first_exit, edges = draw_section(0, (35, 140))
-        second, second_exit, second_edges = draw_section(1, (365, 160), span=300)
-        third, third_exit, third_edges = draw_section(1, (100, 660), turns=3, span=300)
+        entrance, first_exit, edges = draw_section(0, (45, 140))
+        second, second_exit, second_edges = draw_section(1, (375, 160), span=300)
+        third, third_exit, third_edges = draw_section(1, (110, 660), turns=3, span=300)
         for _ in third_edges:
             discovery_threshold()
         edges.extend(second_edges)
@@ -389,7 +387,10 @@ def expected(case, before):
         discovery_threshold()
         merged_edges.append((output, main))
     rotation = random.scaled(4)
-    pivot = ((110, 200), (147, 237), (160, 220), (180, 320), (180, 320))[level]
+    if level == 2:
+        pivot = ((300, 150), (350, 150), (350, 200), (350, 200))[choice]
+    else:
+        pivot = {0: (110, 200), 1: (147, 237), 3: (180, 320), 4: (180, 320)}[level]
     for node in nodes:
         dx, dy = node["x"] - pivot[0], node["y"] - pivot[1]
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][rotation]

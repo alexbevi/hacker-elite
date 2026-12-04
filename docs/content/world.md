@@ -1050,8 +1050,10 @@ opposing edge midpoints. The seven [level-zero layouts](../evidence/ordinary-mis
 use native coordinates and anchors for their 200-unit section. The six
 [level-one layouts](../evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
 use the native local coordinates and ordered wire anchors for their
-275- or 300-unit section. The provider turns those anchors with their
-section and the whole graph. The existing save fields
+275- or 300-unit section. The [level-two layouts](../evidence/ordinary-missions.md#default-level-two-layouts)
+retain section origins, joining wires and final pivots per layout. The
+provider turns local anchors with their section and the whole graph.
+The existing save fields
 and LAN View apply the offsets to full lines and one-sided discovery markers.
 [Native rotation and merge](../evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
 

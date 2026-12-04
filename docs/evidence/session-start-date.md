@@ -3917,8 +3917,9 @@ also use captured interior anchors and local node coordinates.
 The same Linux `LanCluster::Rotate` rotates integer node positions around
 the pivot stored by the layout generator. The level-two generator
 (`0x0812cad0`) and shared upper-tier generator (`0x0812b320`) set different
-pivots by layout branch. The standalone generator uses a single pivot per
-tier. Changing that final pivot can only translate the rotated graph.
+pivots by layout branch. The earlier standalone comparison used one pivot per
+tier. The [level-two provider](ordinary-missions.md#default-level-two-layouts)
+now uses the branch's pivot. Changing only a final pivot translates the graph.
 These branches were checked at Ghidra revision `1792877132011:0c9fe5fc:3`.
 
 For each saved graph, the retail router link's anchor pair identified
@@ -3954,8 +3955,9 @@ The default LAN generator scales portable 31-bit draws for those choices.
 The factory check covers all tiers and turns, both terminal selectors,
 and saved geometry and guarded links. The level-zero and level-one
 comparisons cover each layout's node positions and interior anchors.
-Other tiers and the placement of sections in their containing graph
-remain open.
+The [level-two layouts](ordinary-missions.md#default-level-two-layouts)
+also cover section placement, joining anchors and final pivots.
+The upper tiers still need the corresponding geometry comparison.
 
 ###### LAN viewport scaling and overlap
 

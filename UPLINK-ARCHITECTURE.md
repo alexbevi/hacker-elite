@@ -395,8 +395,8 @@ map the node threshold and the final wire threshold at merge.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
 records the level-one password, frequency, note and link draw order.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)
-records the four-way dispatch, the serial merge thresholds, guard placement
-and password strengths.
+records each section origin, joining anchor and final pivot alongside the
+serial merge thresholds and guard layout.
 [Multi-frequency terminal clues](docs/evidence/ordinary-missions.md#multi-frequency-terminal-clues)
 maps the higher-level radio note to ordered receiver references.
 [Default level-three and four layouts](docs/evidence/ordinary-missions.md#default-level-three-and-four-layouts)

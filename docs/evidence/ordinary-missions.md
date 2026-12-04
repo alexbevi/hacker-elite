@@ -5776,19 +5776,31 @@ itself is always 500. `GenerateLANCluster` `0x0812d2f0` adds the router
 after construction and rotates the graph. Level two already owns its main
 server at that point.
 
-The base pack composes its existing lower-level generators in original
-map arrangements. In choice 0 the server's lock is controlled from the
-other section. In choice 1 the sections form a single route and the
-temporary merge consumes one draw per level-zero link. Choices 2 and 3
-give each section its own exit guard. When a section places a modem, its
-map position is reserved until the topology is published. The
-[recorded opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
-checks choice 3 and four controlled paths through choices 0 and 1,
-including the two nested radio variants.
+The default `org.hackerelite.base:world.lan` provider uses the
+following section origins and final pivots from `0x0812cad0`. The
+macOS selector at `0x100100e30` also sends choices 2 and 3 through the
+same layout branch.
 
-`lan-factory-contract` checks all four choices, all rotations, company
-sizes 20 and 29, the main-server challenge and fresh-process inspection
-of a save with three guard references and a frequency note.
+| Choice | Sections at their origins | Other nodes before the final turn | Pivot |
+| --- | --- | --- | --- |
+| 0 | Level zero (0, 50), level one (250, 50) | Lock (100, 350), server (200, 350), authentication (600, 200), hub (200, 0) | (300, 150) |
+| 1 | Level one (0, 0), level zero (325, 0) turned three times around (425, 100) | Server (600, 0) | (350, 150) |
+| 2 and 3 | Level zero (0, 150), (250, 150), (500, 150) | Locks (150, 400), (400, 400), (650, 400), hub (350, 0), server (450, 0) | (350, 200) |
+
+Every joining wire retains the ordered anchor pair passed to
+`LanCluster::AddLanLink` `0x08126020`. Choices 2 and 3 use hub
+anchors (0.1, 1), (0.3, 1) and (0.5, 1) for the three section
+entrances. The first two binary32 fractions are immediate values
+at `0x0812d025` and `0x0812d060`. Merging the turned section in
+choice 1 retains its rotated anchors and draws a fresh threshold
+for each link. The provider uses the existing `lan_node` and
+`lan_anchored_link` hosts for the saved geometry. Modem map
+positions are reserved until the topology is published.
+[Recorded opening replay](session-start-date.md#rejoining-after-the-fixed-service-lan-graph)
+
+`lan-factory-contract` checks coordinates, ordered anchor pairs and RNG
+for all four choices at all four rotations. It also checks company sizes
+20 and 29, the main-server challenge and saved topology inspection.
 `lan-generated-entry-contract` follows all four routes through Desktop
 starting after wired discovery. The parallel route checks bridge,
 cross-branch authentication and subnet controls. The serial route checks

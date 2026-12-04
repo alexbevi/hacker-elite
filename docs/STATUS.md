@@ -82,7 +82,9 @@ and [test-selection policy](TESTING.md).
   mode pans saved node positions and wire anchors together. New
   [level-zero](evidence/ordinary-missions.md#level-zero-node-positions-and-anchors)
   and [level-one sections](evidence/ordinary-missions.md#level-one-node-positions-and-anchors)
-  use the original local coordinates and wire anchors. Inspecting
+  use the original local coordinates and wire anchors. The
+  [level-two layouts](evidence/ordinary-missions.md#default-level-two-layouts)
+  also use the original section placements, joining wires and pivots. Inspecting
   a visible Unknown node shows its kind and reveals a description over two
   seconds while preserving the staged selection.
   Reopening LAN View restores a retracted active hop when its link and
