@@ -456,7 +456,9 @@ void SessionState::validate(const ContentSet &content) const {
         std::set<std::string_view> affected;
         for (const auto &address : *plotInfections) {
             const auto *computer = findComputer(address);
-            require(affected.insert(address).second && computer && computer->revelationVersion > 0.0f);
+            require(computer && computer->revelationVersion &&
+                    (computer->siteNotice ||
+                     (computer->revelationVersion > 0.0f && affected.insert(address).second)));
         }
     }
     require(!plotInfectionAttempts || campaignPrograms);

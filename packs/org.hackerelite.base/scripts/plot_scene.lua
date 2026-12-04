@@ -150,7 +150,9 @@ local function close_inquiry(date)
     local warning_cancelled = inquiry_warning_cancelled()
     local discard_files, discard_logs, discard_records = 1, 2, 4
     local discard_recent_hacks, discard_mail, clear_infection = 8, 16, 32
-    local effects = discard_files | discard_logs | discard_records | discard_recent_hacks | discard_mail | clear_infection
+    local retain_tracking = 64
+    local effects = discard_files | discard_logs | discard_records | discard_recent_hacks |
+        discard_mail | clear_infection | retain_tracking
     if not host.close_saved_agent_home("opening-lead", effects, inquiry .. "closed-title",
             inquiry .. "closed-subtitle", inquiry .. "closed-body") then
         inquiry_unavailable()

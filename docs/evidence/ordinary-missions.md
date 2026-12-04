@@ -954,8 +954,41 @@ references. The default `world.plot-scene` rule reapplies its existing
 cleanup mask and branch selection. The campaign startup check exercises
 the repeat after reopening and checks the reset, offer, draw and saved
 deadlines. The public-service check uses a replacement provider to
-exercise matching and different notices and verify that the home remains
-unavailable to personal services.
+exercise matching and different notices, verify that the home remains
+unavailable to personal services and check that the original clear effect
+removes its tracked address.
+
+#### Tracker entries after inquiry closure
+
+Linux `Run_Act2Scene1` at `0x0814b4e0` (revision
+`1792877132011:0c9fe5fc:4`) and macOS `0x10011e960` (revision
+`1792887617858:aebc3458:3`) replace the computer and leave the plot
+generator's tracked address list intact. A debugger fixture staged an infected
+lead home followed by a second infection in windowed macOS 1.6.9. The
+dispatcher installed a clean type-16 notice at the same address. The native
+save and a fresh launch restored the clean computer and both address rows
+in their original order. Native Faith at `0x100125e00` on the clean notice
+preserved both rows.
+
+In a second probe, Faith cleared the other site. A direct native Revelation
+call at `0x100125d50` infected the clean notice and appended the address
+again. Faith cleared the version and left one of the two adjacent entries.
+After another reinfection, the native restart check produced the same result
+on the staged offline notice.
+Linux `Disinfected` at `0x0814e8a0` and macOS `0x100129eb0` advance the
+list index after removal. The macOS shutdown and restart handlers at
+`0x1000dadf0` and `0x1000d9f20` use the same removal routine. These calls
+establish the state behavior for a staged overlap. The notice's public page
+exposes only the closure message.
+
+Linux `RevelationTracker::Tick` at `0x080d9a00` and its macOS counterpart at
+`0x10008c580` read the raw list size for the heading and test the current
+computer's positive version when formatting a row. The windowed probe opened
+the retail Tracker with only the clean address left. After Listening, its
+caption showed the infected heading with no address row. The standalone
+campaign startup test covers the closure, save and reopen, the clean Faith
+draw, reinfection and offline restart. The Software launcher test checks
+the same heading with no visible infection rows.
 
 #### macOS inquiry recruitment precedence
 
@@ -7345,7 +7378,7 @@ The ARC handoff check exercises a full gateway, a free 3 Gq run and a free
 6 Gq run. Both messages and the assignment survive failed
 file placement, and their successor deadlines keep the same order.
 The replacement console fixture exercises the version-41 speed and offline
-equipment operations. The [Revelation Tracker](#revelation-tracker)
+equipment operations. The [Revelation Tracker](#tracker-entries-after-inquiry-closure)
 opens the delivered executable through Software.
 
 #### Zero and overdue outbreak deadlines at launch

@@ -261,12 +261,17 @@ Person IDs. Older records have an empty role table.
 
 `plot-scene-v5` adds `track_infection(address, version)`. The address must
 name a saved computer with a captured zero or the same positive version. The
-host stores the positive binary32 version and appends the address once.
+host stores the positive binary32 version and appends the address.
 Starting from captured zero records the current world date. Adopting an
 existing positive version retains its recorded date or its absence. Body
 100 retains the ordered list as `plot_infections`, including a list emptied
-by recovery. Earlier records leave this history unknown. The
-[offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
+by recovery. Earlier records leave this history unknown. A home replaced by
+a [campaign notice](#closing-the-inquiry-home) can remain on the list at version
+zero. Reinfection of a clean notice appends another address row. The cleanup
+scan advances after removing a matching row, so an adjacent duplicate can
+survive disinfection or a computer update. The existing save field preserves
+those rows and their order.
+The [offline sweep](security.md#selected-offline-recovery) uses the list on cleanup.
 
 ### Campaign program delivery
 
@@ -1049,9 +1054,10 @@ uses the existing save schema.
 Act 5 scene 5 makes one direct Revelation launch at a mask-6 target during
 CounterAttack. An already infected target consumes the selection. During
 GrandTour it draws one position from the tracked infection list and runs
-Faith at the campaign version, including on a stopped computer. An empty
-list consumes no draws. Both branches queue one repeat after
-`max(1, truncate(3 - (active version - opposing version)))` minutes. The
+Faith at the campaign version. The position can name a stopped computer or
+a clean campaign notice. An empty list consumes no draws. Both branches queue
+one repeat after `max(1, truncate(3 - (active version - opposing version)))`
+minutes. The
 unaligned branch ends the tick without queuing a repeat. An armed
 `skip-outbreak-tick` campaign key is cleared and the tick ends before any
 draw. The [Act 5 deadline](#revelation-deadline-and-counterattack-recovery)
@@ -1283,9 +1289,14 @@ one-based index, or zero if unavailable. Older saves use the Agent resolved
 from the saved ID. Act 1 scenes 5 and 7 use this lookup before requesting
 the lead's actions or warning delivery.
 
-Act 2 scene 1 closes the named lead's home with all six effects before setting
-Revelation to `1.0f`. The base scene checks for an exact gateway copy of the
-manifest, then warning cancellation, then the saved ARC visit. When none
+Runtime v489 adds `saved-agent-home-v2` on top of `saved-agent-home-v1`.
+The saved-name host accepts bit 64 together with bit 32 to clear infection
+history while keeping existing address rows in place. The other closure hosts
+use their documented cleanup effects.
+
+Act 2 scene 1 closes the named lead's home, keeps any tracked address rows,
+then sets Revelation to `1.0f`. The base scene checks for an exact gateway
+copy of the manifest, then warning cancellation, then the saved ARC visit. When none
 apply, only the successor is scheduled. The cancellation reply needs the
 Agent's alias. If that lookup fails, the scene keeps the closure and version
 change, sends the inquiry notice and queues no successor. An unavailable home takes the inquiry notice branch before the

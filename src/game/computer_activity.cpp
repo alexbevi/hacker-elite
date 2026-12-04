@@ -221,7 +221,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
                 applyInfectionEffects(candidate, stopped, mask);
-                if (mask & untrack) std::erase(*candidate.plotInfections, stopped.address);
+                if (mask & untrack) removeTrackedInfectionRows(*candidate.plotInfections, stopped.address);
                 if ((mask & recover) && hasPlotRecoveryAfterShutdown(content)) {
                     require(candidate.worldSchedule.has_value(), "Plot shutdown requires a saved schedule");
                     runPlotRecovery(content, candidate, *candidate.worldSchedule, stopped.address, *stopped.revelationVersion,

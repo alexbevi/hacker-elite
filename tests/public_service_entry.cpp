@@ -1972,6 +1972,10 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         const auto files = state.findHost(personalAddress)->files;
         const auto logs = state.findComputer(personalAddress)->logs;
         const auto records = state.findComputer(personalAddress)->records;
+        auto personal = std::ranges::find(state.companyWorld->computers, personalAddress, &SessionComputer::address);
+        personal->revelationVersion = 1.0f;
+        personal->revelationDate = state.date;
+        state.plotInfections = std::vector<std::string>{personalAddress};
         state.worldSchedule->insertPlotScene(state.date - 1, {2, 9});
         state.worldNextUpdate = state.date - 1;
         t.wait(35);
@@ -1990,6 +1994,9 @@ void plotPersonalJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
                     state.findComputer(personalAddress)->logs == logs &&
                     state.findComputer(personalAddress)->records == records,
                 "The selected closure discarded the retained banks");
+        require(state.findComputer(personalAddress)->revelationVersion == 0.0f &&
+                    state.plotInfections && state.plotInfections->empty(),
+                "The original closure effects failed to remove the infection and its tracked address");
         require(std::ranges::none_of(state.personalMail, [&](const auto &row) { return row.computer == personalAddress; }),
                 "The selected closure retained its retired personal mail");
         t.home();

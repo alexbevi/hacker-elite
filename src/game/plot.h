@@ -46,6 +46,7 @@ namespace InfectionEffects {
 inline constexpr unsigned stop = 1, formatFiles = 2, clearLogs = 4;
 }
 void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask);
+void removeTrackedInfectionRows(std::vector<std::string> &tracked, std::string_view address);
 enum class PlotRecoveryPhase { OfflineSweep, RunningShutdown, Program };
 bool hasPlotRecoveryAfterShutdown(const ContentSet &content);
 bool revelationReleased(const ContentSet &content, const SessionState &state);

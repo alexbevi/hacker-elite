@@ -1075,10 +1075,12 @@ Mask zero just restarts the computer. Removing an address or notifying the
 campaign requires a positive version and a saved
 [plot infection list](sessions.md#opening-campaign-state). Clearing a positive
 version requires a known list with the address absent after any selected
-removal. The publisher prepends any report, restarts the computer, removes the
-address, invokes the callback, clears the infection and acknowledges deletion
-in that order, applying the effects requested by the rule. Runtime v449
-retains the infection date when this host or the Faith host clears the version.
+removal. For a closed campaign notice, the removal scan can leave an adjacent
+duplicate and still clear the version. The publisher prepends any report,
+restarts the computer, scans for the address to remove, invokes the callback,
+clears the infection and acknowledges deletion in that order, applying the
+effects requested by the rule. Runtime v449 retains the infection date when
+this host or the Faith host clears the version.
 
 The default Lua check requires captured Revelation and deletion history. It
 chooses report, acknowledgement and clean version for clean computers. For
@@ -1736,8 +1738,9 @@ schedule is known and have these hosts scoped to the executing computer.
 
 - `infection_version() -> number` returns the captured version or `-1` if unknown.
 - `disinfect() -> nil` requires a captured positive infection version. It
-  removes the address from the known infection list and calls a selected version
-  3 recovery rule when available. It then clears the version and retains the
+  scans the known infection list for the address and calls a selected version
+  3 recovery rule when available. The scan can leave an adjacent duplicate
+  for a closed campaign notice. The host then clears the version and retains the
   saved infection date. A missing list stays unknown. The attempt total, banks
   and connection are preserved.
 

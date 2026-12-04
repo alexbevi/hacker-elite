@@ -630,16 +630,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Tracker did not update immediately after a cleanup");
         sites[0].revelationVersion = 0.0f;
         sites[0].revelationDate.reset();
-        model.plotInfections->clear();
         desktop.update(6002);
+        require(caption(desktop, body) == "Infected systems",
+                "A retained clean address must keep the heading without a timestamp row");
+        model.plotInfections->clear();
+        desktop.update(6003);
         require(caption(desktop, body) == "No infected systems", "Tracker lost the empty result");
         model.plotInfections.reset();
-        desktop.update(6003);
+        desktop.update(6004);
         require(caption(desktop, body) == "Infection history unavailable", "Tracker treated an unknown list as clean");
-        click(desktop, "revelation_tracker_title" + suffix, 6004);
+        click(desktop, "revelation_tracker_title" + suffix, 6005);
         require(session.tasks()->selected() == task, "Tracker title did not select its task");
-        click(desktop, "revelation_tracker_close" + suffix, 6005);
-        desktop.update(6006);
+        click(desktop, "revelation_tracker_close" + suffix, 6006);
+        desktop.update(6007);
         require(!session.revelationTracker(task) && !desktop.buttons().get(body) &&
                     !desktop.buttons().get("scrollbar revelation_tracker_list" + suffix) &&
                     !desktop.buttons().get("svb_priority 0"),

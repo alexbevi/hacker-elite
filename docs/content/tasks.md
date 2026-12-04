@@ -209,18 +209,19 @@ whole-second tick more than three seconds after opening. Once revealed,
 the panel follows the current saved infection list as the world publishes
 changes, including while the game clock is paused.
 
-The list keeps the campaign's address order and shows each currently
-positive infection's address and its saved game hour and minute. A
-stopped computer can remain in the list until cleanup. A known empty list
-shows “No infected systems”. An older save with unknown history shows
-that the history is unavailable. A tracked host with no recorded timestamp
-still shows its address.
+The heading reports whether the saved address list contains any entries.
+The list displays each positive infection in saved order with its address and
+game hour and minute. A retained clean site contributes to the heading and
+has no visible row. A stopped computer can remain in the list until cleanup.
+A known empty list shows “No infected systems”. An older save with unknown
+history shows that the history is unavailable. A tracked host with no
+recorded timestamp still shows its address.
 
 The title selects the task and Close retires its CPU row and controls.
 The fixed scrollable panel keeps all rows accessible. It uses
 `revelation-tracker.ui.*` captions in the base catalog. The task reads
 existing world state and uses no additional save fields.
-[Native Tracker](../evidence/ordinary-missions.md#revelation-tracker)
+[Native Tracker](../evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
 
 ## Revelation release
 

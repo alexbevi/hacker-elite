@@ -517,7 +517,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                     computer.running = true;
                     if (effects & untrack) {
                         if (!after.plotInfections) throw std::runtime_error("Recovery requires a saved infection list");
-                        std::erase(*after.plotInfections, computer.address);
+                        removeTrackedInfectionRows(*after.plotInfections, computer.address);
                     }
                     if (effects & notify) {
                         auto *queue = schedule;
@@ -527,9 +527,10 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
                                         PlotRecoveryPhase::OfflineSweep, _cancellation);
                     }
                     if (effects & clearInfection) {
-                        if (recovery->infected && (!after.plotInfections ||
-                            std::ranges::find(*after.plotInfections, computer.address) != after.plotInfections->end()))
-                            throw std::runtime_error("Clearing an infection requires an untracked computer");
+                        const bool removedNoticeRows = computer.siteNotice && (effects & untrack);
+                        if (recovery->infected && (!after.plotInfections || (!removedNoticeRows &&
+                            std::ranges::find(*after.plotInfections, computer.address) != after.plotInfections->end())))
+                            throw std::runtime_error("Clearing an infection requires removing it from the tracked list");
                         computer.revelationVersion = 0.0f;
                     }
                     if (effects & acknowledgeDeletion) host->files->acknowledgeDeletion();

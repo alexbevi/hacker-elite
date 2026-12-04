@@ -66,22 +66,23 @@ void RevelationTrackerWindow::update(std::uint32_t now) {
     if (_listening && now - _listeningUntil >= 0x80000000u) return;
 
     const auto &state = *_session.state();
-    std::optional<std::vector<Infection>> next;
+    std::optional<Report> next;
     if (state.plotInfections) {
         next.emplace();
-        next->reserve(state.plotInfections->size());
+        next->hasTrackedAddresses = !state.plotInfections->empty();
+        next->infections.reserve(state.plotInfections->size());
         for (const auto &address : *state.plotInfections) {
             const auto *computer = state.findComputer(address);
             if (computer && computer->revelationVersion > 0.0f)
-                next->push_back({address, computer->revelationDate});
+                next->infections.push_back({address, computer->revelationDate});
         }
     }
     if (!_listening && next == _displayed) return;
 
     const auto &catalogs = _shared.content->catalogs();
-    auto text = caption(_shared, !next ? "unknown" : next->empty() ? "clear" : "infected").message.text;
+    auto text = caption(_shared, !next ? "unknown" : next->hasTrackedAddresses ? "infected" : "clear").message.text;
     if (next) {
-        for (const auto &infection : *next) {
+        for (const auto &infection : next->infections) {
             MessageArguments arguments{{"address", infection.address}};
             std::string key(textPrefix);
             if (infection.date) {
@@ -97,7 +98,7 @@ void RevelationTrackerWindow::update(std::uint32_t now) {
         }
     }
     _text->setText({std::move(text), _shared.locale, !_shared.localized && _shared.locale == "en"});
-    if (!next || next->empty()) _text->scrollToTop();
+    if (!next || next->infections.empty()) _text->scrollToTop();
     _displayed = std::move(next);
     _listening = false;
 }

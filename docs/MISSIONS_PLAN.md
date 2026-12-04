@@ -11,6 +11,9 @@ and [financial missions](evidence/financial-missions.md).
   checks all 39 retail dispatcher IDs and both Directory notifications.
   The [macOS inquiry handoff](evidence/ordinary-missions.md#macos-inquiry-handoff)
   follows the selected roles and scene 3 deadline through a retail reload.
+  The [infected-home check](evidence/ordinary-missions.md#tracker-entries-after-inquiry-closure)
+  follows the clean replacement and its retained tracker row through reload
+  and Faith dispatch.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
   follows both queued replies across the invitation and a standalone reopen.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)

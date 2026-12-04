@@ -29,6 +29,12 @@ private:
         bool operator==(const Infection &) const = default;
     };
 
+    struct Report {
+        std::vector<Infection> infections;
+        bool hasTrackedAddresses = false;
+        bool operator==(const Report &) const = default;
+    };
+
     const CatalogLoginData &_shared;
     GameSession &_session;
     TaskHandle _task;
@@ -38,7 +44,7 @@ private:
     RemoteTextPainter _painter;
     std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> _labels;
     std::unique_ptr<ScrollText> _text;
-    std::optional<std::vector<Infection>> _displayed;
+    std::optional<Report> _displayed;
     bool _listening = true, _closeRequested = false;
 };
 } // namespace HackerElite

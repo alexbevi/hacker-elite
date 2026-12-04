@@ -115,7 +115,9 @@ std::string winningCode(std::uint32_t mask, std::string_view suffix) {
 void recordInfection(SessionState &candidate, SessionComputer &computer, float version) {
     if (!candidate.plotInfections) candidate.plotInfections.emplace();
     auto &affected = *candidate.plotInfections;
-    require(affected.size() < maxWorldHosts && std::ranges::find(affected, computer.address) == affected.end(),
+    const bool cleanNotice = computer.siteNotice && computer.revelationVersion == 0.0f;
+    require(affected.size() < maxWorldHosts &&
+                (cleanNotice || std::ranges::find(affected, computer.address) == affected.end()),
             "Plot infection is already tracked or the list is full");
     affected.push_back(computer.address);
     if (computer.revelationVersion == 0.0f) computer.revelationDate = candidate.date;
@@ -128,6 +130,13 @@ unsigned infectionEffects(const ScriptValue &value) {
     return static_cast<unsigned>(mask);
 }
 }
+void removeTrackedInfectionRows(std::vector<std::string> &tracked, std::string_view address) {
+    // Retail advances the index even when removal shifts the next row into this slot.
+    for (std::size_t index = 0; index < tracked.size(); ++index) {
+        if (tracked[index] == address) tracked.erase(tracked.begin() + index);
+    }
+}
+
 void applyInfectionEffects(SessionState &candidate, SessionComputer &computer, unsigned mask) {
     using namespace InfectionEffects;
     FileBank *files = nullptr;
@@ -396,6 +405,7 @@ struct PlotHosts {
     bool closeAgentHome = false;
     bool agentHomeEffects = false;
     bool savedAgentHome = false;
+    bool retainHomeTracking = false;
     bool sceneInfectionNews = false;
     bool explicitInfectionEffects = false;
     bool infectionHeadlines = false;
@@ -1770,7 +1780,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             require(target->revelationVersion > 0.0f, "Program disinfection requires a known infection");
             if (candidate.plotInfections) {
-                std::erase(*candidate.plotInfections, target->address);
+                removeTrackedInfectionRows(*candidate.plotInfections, target->address);
                 if (content.providers().contains(recoveryTarget)) {
                     const auto &requirements = content.behavior(recoveryTarget).requirements;
                     if (requirements.contains("plot-recovery-v3") || requirements.contains("plot-recovery-v4") ||
@@ -2143,7 +2153,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }
         if (capabilities.closeAgentHome) {
             constexpr unsigned discardFiles = 1, discardLogs = 2, discardRecords = 4;
-            constexpr unsigned discardRecentHacks = 8, discardMail = 16, clearInfection = 32;
+            constexpr unsigned discardRecentHacks = 8, discardMail = 16, clearInfection = 32, retainTracking = 64;
             constexpr unsigned legacyClosure = discardFiles | discardLogs | discardRecords |
                 discardRecentHacks | discardMail | clearInfection;
             const auto closeHome = [&, compatibleHome](std::string_view owner, std::string_view address,
@@ -2170,7 +2180,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (!(mask & discardRecords)) closed.records = std::move(computer->records);
                 if (mask & clearInfection) {
                     closed.revelationVersion = 0.0f;
-                    if (candidate.plotInfections) std::erase(*candidate.plotInfections, host->address);
+                    if (candidate.plotInfections && !(mask & retainTracking))
+                        std::erase(*candidate.plotInfections, host->address);
                 } else {
                     closed.revelationVersion = computer->revelationVersion;
                     closed.revelationDate = computer->revelationDate;
@@ -2184,16 +2195,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 effects.computerLogsChanged |= (mask & discardLogs) != 0;
                 return true;
             };
-            const auto closureMask = [](const ScriptValue &value) {
+            const auto closureMask = [](const ScriptValue &value, bool canRetainTracking) {
                 const auto mask = integer(value);
-                require(mask >= 0 && static_cast<unsigned>(mask) <= legacyClosure,
+                const auto allowed = legacyClosure | (canRetainTracking ? retainTracking : 0);
+                require(mask >= 0 && static_cast<unsigned>(mask) <= allowed &&
+                            (!(mask & retainTracking) || (mask & clearInfection)),
                         "Invalid Agent home closure effects");
                 return static_cast<unsigned>(mask);
             };
             if (capabilities.savedAgentHome) {
                 hosts.push_back({"close_saved_agent_home", {String, Integer, String, String, String}, Boolean,
                     [&, closeHome, closureMask](auto args) -> ScriptValue {
-                        const auto mask = closureMask(args[1]);
+                        const auto mask = closureMask(args[1], capabilities.retainHomeTracking);
                         if (const auto *name = savedPersonName(args[0])) {
                             const auto *home = sceneHome(*name);
                             return home ? closeHome(*name, home->address, args.subspan(2), mask) : ScriptValue{false};
@@ -2213,7 +2226,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 hosts.push_back({"close_agent_home_effects", {Integer, Integer, String, String, String}, Boolean,
                     [&, closeHome, closureMask](auto args) -> ScriptValue {
                         const auto &person = agent(args[0]);
-                        return closeHome(person.name, person.localHost, args.subspan(2), closureMask(args[1]));
+                        return closeHome(person.name, person.localHost, args.subspan(2), closureMask(args[1], false));
                     }});
             } else {
                 hosts.push_back({"close_agent_home", {Integer, String, String, String}, Boolean,
@@ -2574,6 +2587,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .savedAgentHome = selected.requirements.contains("saved-agent-home-v1"),
+                    .retainHomeTracking = selected.requirements.contains("saved-agent-home-v2"),
                     .sceneInfectionNews = sceneInfectionNews,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1"),

@@ -398,8 +398,10 @@ shutdown.
 the computer offline. Lua can add `2` to format files, `4` to clear logs,
 `8` to remove the address from the active infection list, `16` to run the
 selected transmission, and `32` to invoke the selected shutdown recovery
-callback. Transmission accepts any captured positive infection version and
-runs before the local updates. Recovery observes the chosen updates.
+callback. The removal scan advances after deleting a row. It can leave an
+adjacent duplicate for a closed campaign notice. Transmission accepts any
+captured positive infection version and runs before the local updates.
+Recovery observes the chosen updates.
 Going offline disconnects the Player when the dialed address matches the
 computer's primary address. A modem route to the same computer stays connected
 through timed shutdown as of runtime v447. The ordinary log draw follows any

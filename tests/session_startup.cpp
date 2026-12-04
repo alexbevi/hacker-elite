@@ -5778,6 +5778,21 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     require(std::ranges::none_of(world.gateway.files.entries(), [](const auto &file) {
                 return file && file->data.title == inquiryManifest.title;
             }), "The cancellation branch needs an empty manifest result");
+
+    auto &computers = world.companyWorld->computers;
+    auto infectedHome = std::ranges::find(computers, home, &SessionComputer::address);
+    const auto other = std::ranges::find_if(computers, [&](const auto &computer) {
+        return computer.address != home && computer.running && computer.security.type == 2 &&
+            computer.revelationVersion == 0.0f;
+    });
+    require(infectedHome != computers.end() && other != computers.end(), "The closure fixture needs two infection targets");
+    const auto otherAddress = other->address;
+    for (auto target : {infectedHome, other}) {
+        target->revelationVersion = 1.0f;
+        target->revelationDate = world.date;
+    }
+    const std::vector tracked{home, otherAddress};
+    world.plotInfections = tracked;
     advance({2, 1});
     require(world.messages.size() == messages.size() + 1 && world.messages.back().sender == "internal@ARC.net" &&
                 world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject" &&
@@ -5786,9 +5801,47 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
                 publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
                 campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
             "The cancelled inquiry did not publish ARC's alternate reply and close the home");
+    require(world.findComputer(home)->revelationVersion == 0.0f && !world.findComputer(home)->revelationDate &&
+                world.findComputer(otherAddress)->revelationVersion == 1.0f && world.plotInfections == tracked,
+            "Closing an infected home changed address order or left infection on the replacement");
     game.save(storage, content);
     const auto closed = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(closed.state()->sameWorld(world), "The cancelled inquiry's closed home or reply changed on reopen");
+
+    auto reinfected = *closed.state();
+    const FileData faith{"Faith", 2, 3, 0, 0, 2.0f, 10};
+    const FileData revelation{"Revelation", 2, 3, 0, 0, 2.0f, 10};
+    SessionRandom faithDraw(reinfected.randomSeed);
+    (void)faithDraw.draw(0, 99);
+    require(runPlotProgram(content, reinfected, home, faith, {PlotTrace::Idle}).ran &&
+                reinfected.randomSeed == faithDraw.state() && reinfected.plotInfections == tracked,
+            "Running Faith on a clean tracked home did not follow the clean-target draw");
+    require(runPlotProgram(content, reinfected, otherAddress, faith, {PlotTrace::Idle}).ran &&
+                reinfected.plotInfections == std::vector{home},
+            "Disinfecting the other site dropped the clean home row");
+    require(runPlotProgram(content, reinfected, home, revelation, {PlotTrace::Idle}).launchAttempted &&
+                reinfected.findComputer(home)->revelationVersion == 2.0f &&
+                reinfected.plotInfections == std::vector{home, home},
+            "Reinfection did not append a second address");
+    auto offline = reinfected;
+    std::ranges::find(offline.companyWorld->computers, home, &SessionComputer::address)->running = false;
+    const auto offlineStorage = saveCampaignBranch(content, offline, "inquiry-offline-notice");
+    auto restart = prepareSession(offlineStorage, content, world.profile, {}, {}, nullptr, reader);
+    require(restart.state()->sameWorld(offline), "The duplicate tracker rows changed on reopen");
+    GameSession recovering;
+    recovering.publish(restart, content);
+    auto recovery = recovering.prepareSecurityReset();
+    recovering.commitSecurity(recovery);
+    const auto *recovered = recovering.state()->findComputer(home);
+    require(recovered->running && recovered->revelationVersion == 0.0f &&
+                recovering.state()->plotInfections == std::vector{home},
+            "Restarting the notice did not clear its infection while leaving one adjacent row");
+
+    reinfected = decodeSessionRecord(encodeSessionRecord(reinfected, content), world.profile, content);
+    require(runPlotProgram(content, reinfected, home, faith, {PlotTrace::Idle}).ran &&
+                reinfected.findComputer(home)->revelationVersion == 0.0f &&
+                reinfected.plotInfections == std::vector{home},
+            "Faith did not clear the reopened infection while leaving one adjacent row");
 
     auto late = *closed.state();
     require(late.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled") == 1,
