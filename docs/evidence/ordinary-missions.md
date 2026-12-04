@@ -6727,6 +6727,16 @@ consumes one message and preserves the rest of the world, including the
 remaining queue. The third message claims the last objective alone and
 produces its missing-site notice. The fixture uses synthetic company state.
 
+The pinned Linux x86 ARC handler returns one at `0x08151eca` when the
+Act 4 faction is other than -1. The macOS handler sets that return value
+at `0x1001235ae` before its faction test. The recipient branches at
+`0x08163afb` and `0x10013d7be` skip ordinary claims on that return.
+The same fixture tests the reopened ARC report with an unaligned Player.
+Its body names ShinyHammer and includes a payable ordinary deletion
+claim. The reply consumes the head while preserving the ordinary assignment
+and campaign state. An Act 1 control pays the same ordinary claim. With ARC
+alignment in Act 4, the ShinyHammer claim reaches its missing-site notice.
+
 #### Act 4 board deadline draws
 
 The Linux issue scenes draw scaled R(2) hours for the board-only expiry and

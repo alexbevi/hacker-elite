@@ -516,7 +516,15 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
             return content.catalogs().lookup("en", std::string("org.hackerelite.base:plot.") +
                 assignments[index] + ".assignment").message.text;
         };
-        const auto last = description(2);
+        auto last = description(2);
+        if (faction == -1) {
+            Test::useCompanyMission(world);
+            auto &files = *std::ranges::find(world.hosts, Test::companyInternal, &SessionHost::address)->files;
+            require(files.erase(files.entries().front()->id), "Cannot stage ARC's ordinary deletion claim");
+            auto &mission = world.missions.front();
+            mission.type = 2;
+            last += "\n" + formatSessionText(content, "en", mission.description);
+        }
         const auto twoClaims = last + "\n" + description(1);
         for (const auto &body : {twoClaims + "\n" + description(0), twoClaims, last}) {
             auto queued = mail.prepareSend(world, {contact, "Contract update", body, {}}, "en");
@@ -533,6 +541,22 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
             require(delivered.completed == 0 && delivered.state.sameWorld(expected),
                     "An Act 4 reply advanced past its first matching resolved objective");
             saved = std::move(delivered.state);
+        }
+        if (faction == -1) {
+            auto unaligned = saved;
+            unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+            auto expected = unaligned;
+            expected.mail->pending.clear();
+            const auto suppressed = mail.prepare(unaligned);
+            require(suppressed.completed == 0 && suppressed.state.sameWorld(expected),
+                    "Unaligned ARC mail evaluated the campaign objective or ordinary claim");
+
+            unaligned.plotPhase = PlotScene{1, 8};
+            const auto ordinary = mail.prepare(unaligned);
+            require(ordinary.completed == 1 && ordinary.state.missions.empty() &&
+                        ordinary.state.mail->pending.empty() &&
+                        ordinary.state.account.balance == unaligned.account.balance + unaligned.missions.front().payment,
+                    "The ordinary ARC claim did not pay outside Act 4");
         }
         const auto delivered = mail.prepare(saved);
         require(delivered.state.mail->pending.empty() && delivered.state.messages.size() == saved.messages.size() + 1 &&
