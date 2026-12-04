@@ -2946,7 +2946,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const bool play = phase == Start, custom = scenario.ends_with("custom");
     const auto crime = financial ? FrameUserCrime::Financial : destruction ? FrameUserCrime::Destruction : FrameUserCrime::Hacking;
     const std::string site = siteCrime ? target : "";
-    const int defaultReward = financial ? 22199 : destruction ? 28559 : 21900;
+    const int defaultReward = financial ? 22199 : destruction ? 22439 : 19200;
     const int reward = custom ? (siteCrime ? 932 : 777) : defaultReward;
     const auto prefix = scenario.substr(0, scenario.rfind('-') + 1);
     const auto home = root / (scenario + (play ? "" : "-" + std::string(mode)) + "-profiles");
@@ -2967,8 +2967,8 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                 "Cannot create framing profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        // The investigator clears suspicion. Publish the breach before that attempt.
-        const auto firstSweep = financial ? 2 * 3600 : destruction ? 7 * 86400 + 9 * 3600 : 20 * 86400;
+        // Only the site-specific crimes need a corroborating security sweep during the journey.
+        const auto firstSweep = financial ? 2 * 3600 : destruction ? 7 * 86400 + 9 * 3600 : 60 * 86400;
         auto initial = traceJourneyWorld(content, profile, 8, firstSweep);
         // This journey uses person arrests. The shared trace fixture also has a corporate mailbox case.
         auto criminal = std::ranges::find(initial.companyWorld->computers, initial.criminal->host, &SessionComputer::address);
@@ -3006,7 +3006,6 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         initial.hosts.push_back(std::move(host));
         require(initial.gateway.files.insert({"Log_Modifier", 2, 1, 0, 0, 1, 3}).has_value(),
                 "Cannot install the framing editor");
-        initial.randomSeed = 10;
         shared->sessions->save(initial, content);
     } else
         require(shared->onboarding->load("Agent", profile).succeeded(), "Missing framing profile");
@@ -3071,9 +3070,8 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             state.missions.front().target == site;
     };
     if (play) {
-        // Opening fills missing world facts. Set the site-specific vector at the actual draw.
-        if (destruction) state.randomSeed = 165;
-        if (financial) state.randomSeed = 74;
+        // Set the crime-specific vector after restore has initialized missing event phases.
+        state.randomSeed = financial ? 87 : destruction ? 898 : 178;
         due(WorldEventKind::MissionGeneration);
         require(state.missionBoard->offers.size() == 1, "Framing generation did not produce an offer");
         const auto offer = state.missionBoard->offers.front();

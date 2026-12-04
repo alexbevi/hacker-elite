@@ -3031,7 +3031,7 @@ The scheduled attempt follows the edited trail, queues the intended person's
 warning and arrest, and leaves the original intruder active. The arrest publishes
 the status and named news before the queued framing claim can earn payment.
 Finance, Status and mail show the reward, rating change and completion reply.
-The default uses Accept, 50-unit edits and a 21,900-credit offer. The
+The default uses Accept, 50-unit edits and a 19,200-credit offer. The
 replacement uses Contact, two-unit edits and 777 credits. Fresh processes
 resume the edited, arrest-pending, queued and paid checkpoints without writing
 the input saves and compare the complete recorded state through two more HACKING
@@ -3055,7 +3055,7 @@ the deletion story for that address and clears the bank flag. The next claim
 pays, adds the difficulty to Uplink, subtracts 20 from Neuromancer and increments
 both lives ruined and systems destroyed.
 
-The default uses Accept, 50-unit edits and a 28,559-credit reward. The replacement
+The default uses Accept, 50-unit edits and a 22,439-credit reward. The replacement
 uses Contact, two-unit edits and 932 credits. Fresh processes replay the edited,
 arrest-pending, wrong-crime, queued and paid saves and compare the state through
 two further visible DESTROYALL offers.
@@ -3084,7 +3084,7 @@ the assignment, balance and score intact. The aged investigation follows the
 edited trail and publishes the framed person's arrest at the same bank. The
 next claim pays and increments lives ruined.
 
-Default Accept pays 27,599 credits with 50-unit edits. Replacement Contact pays
+Default Accept pays 22,199 credits with 50-unit edits. Replacement Contact pays
 932 credits with two-unit edits. Fresh processes replay the edited,
 corroborated, arrest-pending, queued and paid saves through two further visible
 FINANCIAL offers.
