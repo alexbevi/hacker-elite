@@ -60,6 +60,10 @@ def expected(case, before):
     random = ConstructorRandom(before["random_state"])
     draw = random.draw
     level = min(case.get("size", 3) // 10, 4)
+
+    def discovery_threshold():
+        return int((draw(0, 2**31 - 1) / 2**31) * 1024)
+
     def placement(occupied):
         for _ in range(33):
             x, y = draw(0, 592), draw(0, 313)
@@ -145,14 +149,14 @@ def expected(case, before):
                 node["isolation_locks"] = [1, 3] if level == 1 else [0 if choice == 6 else 1, 2]
             if kind == "modem":
                 node["modem_password"] = modem_password(first + index, difficulty)
-            node["scan"] = dict(threshold=draw(0, 1023), difficulty=difficulty)
+            node["scan"] = dict(threshold=discovery_threshold(), difficulty=difficulty)
             local_nodes.append(node)
         if level == 1 and choice in {3, 4}:
             local_nodes[output]["receiver_frequency"] = receiver_frequency()
             clue = 1 if choice == 3 else draw(5, 7)
             local_nodes[clue]["terminal_radio"] = output
         for _ in edges:
-            draw(0, 1023)
+            discovery_threshold()
         if output is None:
             output = draw(1, 4)
         for node in local_nodes:
@@ -173,11 +177,11 @@ def expected(case, before):
     def junction(kind, nx, ny, strength, **facts):
         id = len(nodes)
         nodes.append(dict(id=id, kind=kind, x=nx, y=ny, visibility=0,
-                          scan=dict(threshold=draw(0, 1023), difficulty=strength), **facts))
+                          scan=dict(threshold=discovery_threshold(), difficulty=strength), **facts))
         return id
 
     def add_edge(edges, start, finish):
-        draw(0, 1023)
+        discovery_threshold()
         edges.append((start, finish))
 
     def draw_section(level, origin, turns=0):
@@ -206,7 +210,7 @@ def expected(case, before):
         entrance, first_exit, edges = draw_section(1, (40, 160))
         second, second_exit, second_edges = draw_section(0, (445, 240), turns=3)
         for _ in second_edges:
-            draw(0, 1023)
+            discovery_threshold()
         edges.extend(second_edges)
         main_password = password(3)
         output = junction("main-server", 710, 355, 3)
@@ -238,7 +242,7 @@ def expected(case, before):
             start, end, part_edges = draw_section(tier, origin, turns=turns)
             if turns:
                 for _ in part_edges:
-                    draw(0, 1023)
+                    discovery_threshold()
             starts.append(start)
             exits.append(end)
             edges.extend(part_edges)
@@ -288,7 +292,7 @@ def expected(case, before):
             add_edge(branch, end, control)
             nodes[receiver]["receiver_frequency"] = receiver_frequency()
             for _ in branch:
-                draw(0, 1023)
+                discovery_threshold()
             for node in nodes[receiver:]:
                 position(node, origin, turns)
             edges.extend(branch)
@@ -314,7 +318,7 @@ def expected(case, before):
         second, second_exit, second_edges = draw_section(1, (365, 160))
         third, third_exit, third_edges = draw_section(1, (100, 660), turns=3)
         for _ in third_edges:
-            draw(0, 1023)
+            discovery_threshold()
         edges.extend(second_edges)
         edges.extend(third_edges)
         main_password = password(3)
@@ -327,15 +331,15 @@ def expected(case, before):
 
     router = len(nodes)
     nodes.append(dict(id=router, kind="router", x=nodes[entrance]["x"] - 70, y=nodes[entrance]["y"] - 100,
-                      visibility=2, scan=dict(threshold=draw(0, 1023), difficulty=1)))
-    draw(0, 1023)
+                      visibility=2, scan=dict(threshold=discovery_threshold(), difficulty=1)))
+    discovery_threshold()
     merged_edges = [*edges, (router, entrance)]
     if level < 2:
         main_password = password(1)
         main = len(nodes)
         nodes.append(dict(id=main, kind="main-server", x=nodes[output]["x"] + 70, y=nodes[output]["y"] + 120,
-                          visibility=0, scan=dict(threshold=draw(0, 1023), difficulty=1)))
-        draw(0, 1023)
+                          visibility=0, scan=dict(threshold=discovery_threshold(), difficulty=1)))
+        discovery_threshold()
         merged_edges.append((output, main))
     rotation = draw(0, 3)
     pivot = ((110, 200), (147, 237), (160, 220), (180, 320), (180, 320))[level]
@@ -344,7 +348,7 @@ def expected(case, before):
         rx, ry = [(dx, dy), (-dy, dx), (-dx, -dy), (dy, -dx)][rotation]
         node.update(x=pivot[0] + rx, y=pivot[1] + ry)
 
-    links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=draw(0, 1023), difficulty=1))
+    links = [dict(**{"from": a}, to=b, visibility=0, probe=dict(threshold=discovery_threshold(), difficulty=1))
              for a, b in merged_edges]
     midpoints = ([0.5, 1], [0, 0.5], [0.5, 0], [1, 0.5])
     for edge in links[len(edges):]:

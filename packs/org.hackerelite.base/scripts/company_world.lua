@@ -288,6 +288,10 @@ local function public_bank(company)
     return address
 end
 
+local function discovery_threshold()
+    return (host.random(0, 0x7fffffff) * 1024) >> 31
+end
+
 local function lan_computer(company)
     local size = host.company_size()
     local level = math.min(size < 0 and -((-size) // 10) or size // 10, 4)
@@ -322,12 +326,12 @@ local function lan_computer(company)
     local function node(kind, nx, ny, difficulty, password, visibility)
         local id = #nodes
         nodes[id + 1] = {kind = kind, x = nx, y = ny, difficulty = difficulty, visibility = visibility or 0,
-                          threshold = host.random(0, 1023), password = password or ""}
+                          threshold = discovery_threshold(), password = password or ""}
         return id
     end
     local function link(from, to)
         -- The temporary cluster draws a threshold again when merged into the computer.
-        host.random(0, 1023)
+        discovery_threshold()
         links[#links + 1] = {from, to}
     end
 
@@ -573,7 +577,7 @@ local function lan_computer(company)
 
     local function merge_links(first_link)
         -- The temporary section's links are created again at the merge.
-        for _ = first_link, #links do host.random(0, 1023) end
+        for _ = first_link, #links do discovery_threshold() end
     end
 
     local function merge_section(generate, max_choice, x, y, turns)
@@ -773,7 +777,7 @@ local function lan_computer(company)
         to_x, to_y = 1.0 - to_y, to_x
     end
     for index, edge in ipairs(links) do
-        local threshold = host.random(0, 1023)
+        local threshold = discovery_threshold()
         if index >= first_boundary_link then
             host.lan_anchored_link(address, edge[1], edge[2], 0, threshold, 1, from_x, from_y, to_x, to_y)
         else
@@ -871,7 +875,7 @@ local function authored_lan(company, address, name, x, y)
         end
         local visibility = kind == "router" and 2 or 0
         local node_password = (kind == "authentication" or kind == "main-server") and "" or secret
-        host.lan_node(address, kind, value(id, "x"), value(id, "y"), visibility, host.random(0, 1023), strength,
+        host.lan_node(address, kind, value(id, "x"), value(id, "y"), visibility, discovery_threshold(), strength,
             node_password)
         if kind == "main-server" and main_servers > 1 then
             host.lan_main_server_security(address, id, secret, 10, 10)
@@ -893,8 +897,8 @@ local function authored_lan(company, address, name, x, y)
     end
     for _, slots in ipairs(guards) do host.lan_main_server_guards(address, table.unpack(slots)) end
     local link_count = host.authored_link_count()
-    for _ = 1, link_count do host.random(0, 1023) end
-    for index = 0, link_count - 1 do host.authored_link(address, index, host.random(0, 1023)) end
+    for _ = 1, link_count do discovery_threshold() end
+    for index = 0, link_count - 1 do host.authored_link(address, index, discovery_threshold()) end
     host.authored_annotations(address)
     background_files(address, company, 4.0)
     background_logs(address)

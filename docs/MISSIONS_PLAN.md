@@ -123,7 +123,8 @@ and [financial missions](evidence/financial-missions.md).
   second end and leave the direct hop unavailable.
   The [Probe discovery comparison](evidence/session-start-date.md#probe-discovery-in-the-saved-opening-lans)
   matches node visibility and reachable sets and finds 912 cases with
-  different discovered edges. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
+  different discovered edges. New LANs use [scaled discovery thresholds](evidence/ordinary-missions.md#scaled-lan-discovery-thresholds)
+  for Scan and Probe. [Adding radio jumps](evidence/session-start-date.md#router-and-modem-reach-with-radio-jumps)
   preserves reachable nodes. The shortest standalone route to a main server
   is one or two hops longer in 68 cases. The [terminal clue comparison](evidence/session-start-date.md#radio-reach-using-terminal-clues)
   verifies all 31 saved frequencies and matches reach when tuning depends on

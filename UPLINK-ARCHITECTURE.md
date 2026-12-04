@@ -356,6 +356,8 @@ maps authored modem placement and dial-up locations in node order.
 maps the location tree traversal used during computer creation.
 [LAN fax printers and session key servers](docs/evidence/ordinary-missions.md#lan-fax-printers-and-session-key-servers)
 map the loader, status screen and fax note.
+[LAN discovery draws](docs/evidence/ordinary-missions.md#scaled-lan-discovery-thresholds)
+map the node threshold and the final wire threshold at merge.
 [Default radio layouts](docs/evidence/ordinary-missions.md#default-radio-layouts)
 records the level-one password, frequency, note and link draw order.
 [Default level-two layouts](docs/evidence/ordinary-missions.md#default-level-two-layouts)

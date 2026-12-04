@@ -3422,6 +3422,18 @@ installed binary32 version minus 1 minus the node's difficulty. Results 0 and 1
 raise visibility to 1 and 2. The increase is monotonic and each eligible
 node calls the discovery sound. The scan does not change link visibility.
 
+<a id="scaled-lan-discovery-thresholds"></a>
+Linux x86 revision `1792877132011:0c9fe5fc:4` confirms that the cluster
+and computer node constructors at `0x081264d0` and `0x08118ae0`, and the
+wire constructors at `0x08126020` and `0x08118a30`, all call the bounded
+scaler at `0x08143e80` with 1024. `LanCluster::Merge(LanComputer*)` at
+`0x08125c80` carries node thresholds into the computer and calls the wire
+constructor for each saved wire. `LoadLAN` at `0x0812da90` creates the
+parsed wires in a cluster and then calls that merge. The bundled `world.lan`
+and `world.authored-lan` rules scale their portable draws at these same
+points. New worlds preserve the draw order and use the final merge draw
+for wire discovery. Reopening uses the stored thresholds.
+
 [Selected LAN Scan](../content/tasks.md#lan-scan) exposes captured scan facts and
 publishes validated visibility at CPU dispatch. It binds work to the
 captured location and reports unavailable when needed facts are unknown. The

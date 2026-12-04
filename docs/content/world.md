@@ -930,9 +930,11 @@ text fields are `kind` and `phone`. The integer fields are `x`, `y`, `security`,
 `first`, `second` and `third`. It calls `authored_officials()` after creating
 the company and its ordinary facilities. The provider supplies the discovery
 threshold to `authored_link(address, slot, threshold)` for every slot from
-zero through `authored_link_count() - 1`. That operation retains the declared
-endpoints, security and anchors. `authored_annotations(address)` applies the
-declared subnets and notes for routers, hubs, locks, modems, receivers,
+zero through `authored_link_count() - 1`. That call retains the declared
+endpoints, security and anchors. The bundled provider scales the node and wire
+draws and takes the saved wire threshold at merge, as in
+[generated LAN creation](#selected-lan-creation). `authored_annotations(address)`
+applies the declared subnets and notes for routers, hubs, locks, modems, receivers,
 terminals and fax printers. The note belongs to the node's status message.
 Wired modem and terminal notes require their node password. Notes preserve
 valid UTF-8 or convert legacy bytes to the corresponding Unicode code points.
@@ -1035,6 +1037,11 @@ level-zero and level-one main-server exit at opposing edge midpoints, then
 turns both anchors with the graph. [Native rotation and merge](../evidence/session-start-date.md#generated-lan-entrance-and-exit-anchors)
 covers these links. The existing save fields and LAN View apply the offsets
 to full lines and one-sided discovery markers.
+
+The bundled provider scales a 31-bit portable draw to 0–1023 for each
+node or wire discovery threshold. The node keeps its threshold across
+merges. Wires consume draws when created and merged, and the final draw
+sets the saved threshold. [Native discovery draws](../evidence/ordinary-missions.md#scaled-lan-discovery-thresholds).
 
 Nodes receive zero-based IDs in emission order. Kinds are router, hub, terminal,
 main-server, authentication, lock, isolation-bridge, modem, radio-transmitter,
