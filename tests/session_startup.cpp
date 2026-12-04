@@ -4158,6 +4158,8 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
     verifyVersionReport(game, content, storage, reader);
 }
 
+void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &launched);
+
 void verifyAct2Launch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                       const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -4291,6 +4293,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The Arunmor shutdown, report or Act 3 deadline changed on reopen");
     game.publish(reopened, content);
+    verifyUnalignedCampaign(content, reader, *game.state());
     verifyAct3Opening(game, content, storage, reader);
 }
 
@@ -5428,6 +5431,108 @@ void sweepCampaign(GameSession &game, std::uint32_t date) {
     game.state()->worldNextUpdate = date - 1;
     auto update = game.prepareWorldUpdate();
     game.commitSecurity(update);
+}
+
+void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &launched) {
+    const auto storage = saveCampaignBranch(content, launched, "unaligned-campaign");
+    auto opening = prepareSession(storage, content, launched.profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto reopen = [&] {
+        const auto before = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(before), "The unaligned campaign changed on reopen");
+        game.publish(saved, content);
+    };
+    const auto dispatch = [&](WorldEvent due) {
+        sweepCampaign(game, due.date);
+        const auto &waiting = game.state()->worldSchedule->events;
+        require(std::ranges::find(waiting, due) != waiting.end(), "An unaligned campaign event ran at equality");
+        sweepCampaign(game, due.date + 1);
+        const auto &next = game.state()->worldSchedule->events;
+        require(std::ranges::find(next, due) == next.end() &&
+                    game.state()->campaignState.get(baseCampaignOwner, campaignFactionKey).value_or(0) == 0,
+                "The unaligned campaign lost its scheduled event or changed faction");
+    };
+    struct Offer {
+        std::uint32_t objective;
+        PlotScene issue;
+        PlotScene expiry;
+        std::optional<std::uint32_t> id;
+    };
+    std::array<Offer, 3> offers{{{1, {4, 1}, {4, 13}, {}}, {2, {4, 2}, {4, 14}, {}}, {3, {4, 3}, {4, 15}, {}}}};
+    unsigned expiries = 0;
+    for (int step = 0; step < 32 && game.state()->plotPhase != PlotScene{5, 1}; ++step) {
+        const auto &events = game.state()->worldSchedule->events;
+        const auto next = std::ranges::find_if(events, [](const auto &event) { return event.plot.has_value(); });
+        require(next != events.end(), "The unaligned campaign lost its next saved deadline");
+        const auto due = *next;
+        dispatch(due);
+        const auto &state = *game.state();
+        for (auto &offer : offers) {
+            if (due.plot == offer.issue) {
+                const auto &board = state.missionBoard->offers;
+                const auto issued = std::ranges::find_if(board, [&](const auto &row) {
+                    return row.mission.specialMission == offer.objective;
+                });
+                require(!offer.id && issued != board.end() &&
+                            std::ranges::find(state.missions, std::optional{offer.objective}, &SessionMission::specialMission) ==
+                                state.missions.end(),
+                        "An unaligned assignment was not issued to the board");
+                offer.id = issued->mission.id;
+            } else if (due.plot == offer.expiry) {
+                require(offer.id && std::ranges::none_of(state.missionBoard->offers, [&](const auto &row) {
+                            return row.mission.id == *offer.id;
+                        }), "An ignored unaligned board offer did not expire");
+                ++expiries;
+            }
+        }
+    }
+
+    const auto &warning = *game.state();
+    require(warning.plotPhase == PlotScene{5, 1} && expiries == offers.size() && warning.missions == launched.missions &&
+                warning.account == launched.account && warning.progress == launched.progress &&
+                warning.plotInfectionAttempts == 1 && warning.campaignProgramVersion("revelation") == 3.0f &&
+                warning.campaignProgramVersion("faith") == 2.2f,
+            "Declining all faction offers did not lead to the unaligned warning and program versions");
+    const auto beforeLaunch = warning;
+    reopen();
+
+    const auto launch = campaignEvent(*game.state(), {5, 2});
+    dispatch(launch);
+    const auto &aftermath = *game.state();
+    const auto damage = campaignEvent(aftermath, {5, 4});
+    const auto delay = damage.date - aftermath.date;
+    require(aftermath.plotPhase == PlotScene{5, 2} && (delay == 0 || delay == 3600) &&
+                aftermath.messages == beforeLaunch.messages && aftermath.gateway.files == beforeLaunch.gateway.files &&
+                aftermath.missions == beforeLaunch.missions && aftermath.plotInfections == beforeLaunch.plotInfections &&
+                std::ranges::count_if(aftermath.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }) == 1,
+            "The unaligned launch delivered an assignment, changed history or lost the damage report");
+    reopen();
+
+    constexpr std::array reports{
+        std::pair{PlotScene{5, 4}, "org.hackerelite.base:plot.revelation-launch.outbreak-headline"},
+        std::pair{PlotScene{6, 1}, "org.hackerelite.base:plot.revelation-investigation.statement-headline"},
+        std::pair{PlotScene{6, 2}, "org.hackerelite.base:plot.revelation-investigation.verdict-headline"},
+        std::pair{PlotScene{6, 3}, "org.hackerelite.base:plot.revelation-investigation.retrospective-headline"},
+    };
+    for (const auto &[scene, headline] : reports) {
+        dispatch(campaignEvent(*game.state(), scene));
+        const auto &state = *game.state();
+        const auto &bulletin = state.news->front();
+        const auto *title = std::get_if<SessionText>(&bulletin.headline);
+        require(state.plotPhase == scene && bulletin.type == 0 && bulletin.date == state.date && title && title->key == headline,
+                "The unaligned campaign did not publish its scheduled report");
+        reopen();
+    }
+    const auto &finished = *game.state();
+    require(!finished.obituary && !finished.plotVictory && finished.missions == launched.missions &&
+                finished.progress == launched.progress && finished.account == launched.account &&
+                finished.plotInfectionAttempts == 1 && finished.plotInfections == beforeLaunch.plotInfections &&
+                finished.campaignPrograms == beforeLaunch.campaignPrograms && finished.worldSchedule->pendingPlots.empty() &&
+                std::ranges::none_of(finished.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+            "The final unaligned report lost the saved world or left another campaign deadline");
 }
 
 void dispatchEarnedArunmorScene(GameSession &game, PlotScene scene) {

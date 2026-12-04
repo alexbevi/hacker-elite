@@ -91,7 +91,9 @@ and [financial missions](evidence/financial-missions.md).
   retain both deposits and warning deadlines through the first award.
   [Repeated inquiry mail](evidence/ordinary-missions.md#repeated-inquiry-loss)
   covers cancellation and scheduled delivery during a Mail Settings visit.
-  New rows and remaining copies appear on reopening. The [paired unaligned aftermath](evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
+  New rows and remaining copies appear on reopening. The [continuous unaligned route](evidence/ordinary-missions.md#macos-unaligned-launch-and-aftermath)
+  follows the no-reply opening through all three board expiries and the Act 6
+  retrospective. The [paired unaligned aftermath](evidence/ordinary-missions.md#paired-unaligned-warnings-and-reports)
   checks both warning chains through their last reports, including assignment
   retirement and reopening between due batches.
   The [Directory reissue check](evidence/ordinary-missions.md#directory-reissue-after-abandonment)

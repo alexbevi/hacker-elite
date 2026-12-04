@@ -7910,6 +7910,17 @@ the empty infection list and the ordinary assignment. The bundled
 Lua replay matched the expiry calls, four bulletin operations and
 four successor dates on the captured inputs through test hosts.
 
+The generated-first-save campaign test takes the unaligned Act 2 launch
+after closing the inquiry home. It follows the saved deadlines, ignores
+the Tracer, Leader and Infiltration offers, and verifies their board
+expiries. The resulting warning preserves Revelation 3.0 and Faith 2.2.
+The launch issues no new mail or assignment and queues the damage
+report. Reopening after the damage report, statement, verdict and
+retrospective retains one launch attempt, the existing tracked-infection
+state, the original awards and the ordinary assignments. The scheduler
+has no campaign scene left after Act 6. The test advances to saved
+campaign deadlines with ordinary recurring events parked.
+
 #### Paired unaligned warnings and reports
 
 A windowed macOS 1.6.9 probe continued from the
