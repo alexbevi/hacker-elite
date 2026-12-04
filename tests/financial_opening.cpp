@@ -250,17 +250,20 @@ void checkpoint(const fs::path &home, OnboardingProfile profile) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
             "Cannot create profile");
 }
-void verifyOpeningGovernmentLan(const SessionComputer &computer, std::istream &expected) {
+void verifyOpeningNativeLan(const SessionComputer &computer, std::istream &expected) {
     std::string mainPassword;
     std::size_t count = 0;
     require(bool(expected >> mainPassword >> count) &&
                 computer.passwordChallenge == SessionPasswordChallenge{mainPassword, 500} &&
                 computer.lanTopology && computer.lanTopology->nodes.size() == count,
-            "Government LAN did not match the native main server challenge or node count");
+            "Opening LAN did not match the native main server challenge or node count");
     const auto &topology = *computer.lanTopology;
     constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
         {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
-        {"router", LanNodeKind::Router}, {"main-server", LanNodeKind::MainServer}
+        {"router", LanNodeKind::Router}, {"main-server", LanNodeKind::MainServer},
+        {"lock", LanNodeKind::Lock}, {"bridge", LanNodeKind::IsolationBridge}, {"modem", LanNodeKind::Modem},
+        {"auth", LanNodeKind::Authentication}, {"transmitter", LanNodeKind::RadioTransmitter},
+        {"receiver", LanNodeKind::RadioReceiver}
     };
     for (const auto &node : topology.nodes) {
         std::string kindName, password;
@@ -268,29 +271,32 @@ void verifyOpeningGovernmentLan(const SessionComputer &computer, std::istream &e
         std::uint32_t visibility = 0, threshold = 0;
         std::size_t subnets = 0;
         require(bool(expected >> kindName >> point.x >> point.y >> visibility >> threshold >> password >> subnets),
-                "Missing native Government LAN node");
+                "Missing native LAN node");
         const auto kind = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == kindName; });
         require(kind != std::end(kinds) && node.kind == kind->second &&
                     node.x == point.x && node.y == point.y && node.visibility == visibility &&
                     node.scan && node.scan->threshold == threshold && node.validSubnets.size() == subnets,
-                "Government LAN generated a different node");
-        require(password == "-" ? !node.passwordChallenge
-                                : node.passwordChallenge == SessionPasswordChallenge{password, 75},
-                "Government LAN generated a different terminal challenge");
+                "Opening LAN generated a different node");
+        const auto *challenge = node.authentication ? &node.authentication->password
+                                                    : node.passwordChallenge ? &*node.passwordChallenge : nullptr;
+        require(password == "-" ? !challenge : challenge && challenge->password == password,
+                "Opening LAN generated a different node challenge");
+        if (node.kind == LanNodeKind::Terminal)
+            require(challenge && challenge->difficulty == 75, "Opening LAN changed the terminal challenge difficulty");
         for (const auto subnet : node.validSubnets) {
             std::uint32_t reference = 0;
-            require(bool(expected >> reference) && subnet == reference, "Government LAN generated a different subnet");
+            require(bool(expected >> reference) && subnet == reference, "Opening LAN generated a different subnet");
         }
     }
 
-    require(bool(expected >> count) && topology.links.size() == count, "Government LAN generated a different wire count");
+    require(bool(expected >> count) && topology.links.size() == count, "Opening LAN generated a different wire count");
     for (const auto &wire : topology.links) {
         LanLink link{};
         auto &probe = link.probe.emplace();
         auto &anchors = link.anchors.emplace();
         require(bool(expected >> link.from >> link.to >> link.visibility >> probe.threshold >> probe.difficulty >>
                      anchors.from.x >> anchors.from.y >> anchors.to.x >> anchors.to.y) && link == wire,
-                "Government LAN generated a different wire");
+                "Opening LAN generated a different wire");
     }
 }
 
@@ -345,61 +351,141 @@ void verifyOpeningRecordHosts(const SessionState &state, std::istream &expected)
                 host && host->location == point, "Opening reached a different Protovision placement after the record sites");
 }
 
+void verifyOpeningComputerContents(const SessionState &state, const SessionComputer &computer,
+                                  const FileBank &bank, std::istream &expected) {
+    std::string adminWord;
+    std::size_t capacity = 0;
+    std::int32_t difficulty = 0;
+    require(bool(expected >> capacity >> difficulty >> adminWord), "Missing native computer contents");
+    require(bank.memory().size() == capacity && computer.loginDifficulty == difficulty &&
+                computer.accounts() == std::vector{SessionComputerAccount{"admin", adminWord, 1}},
+            "Opening did not match the native bank capacity, difficulty or admin account");
+
+    std::size_t logCount = 0;
+    require(bool(expected >> logCount) && computer.logs && computer.logs->entries().size() == logCount,
+            "Opening did not match the native log count");
+    for (const auto &pair : computer.logs->entries()) {
+        std::string source;
+        require(bool(expected >> source) && pair.visible && pair.original == pair.visible &&
+                    pair.visible->date == state.date && pair.visible->type == 1 && pair.visible->source == source,
+                "Opening drew a different background log");
+    }
+    std::size_t fileCount = 0;
+    require(bool(expected >> fileCount) && bank.entries().size() == fileCount,
+            "Opening did not match the native file count");
+    for (const auto &entry : bank.entries()) {
+        FileData file;
+        require(bool(expected >> file.title >> file.type >> file.size >> file.encrypted >> file.compressed) &&
+                    entry && entry->data == file, "Opening drew a different file");
+    }
+}
+
+void verifyOpeningStock(const SessionCompany &company, std::istream &expected) {
+    unsigned month = 0;
+    require(bool(expected >> month) && company.stock && company.stock->month == month,
+            "Opening used a different stock month");
+    for (const auto price : company.stock->prices) {
+        std::int32_t quote = 0;
+        require(bool(expected >> quote) && price == quote, "Opening drew a different stock quote");
+    }
+}
+
 void verifyOpeningGovernmentRecords(const SessionState &state, const fs::path &fixture) {
     std::ifstream expected(fixture);
     for (const int type : {2, 4, 0x40}) {
-        std::string address, adminWord;
+        std::string address;
         WorldPoint point{};
-        std::size_t capacity = 0;
-        std::int32_t difficulty = 0;
-        require(bool(expected >> address >> point.x >> point.y >> capacity >> difficulty >> adminWord),
-                "Missing native Government fixture");
+        require(bool(expected >> address >> point.x >> point.y), "Missing native Government location");
         const auto *machine = state.findComputer(address);
         const auto *host = state.findHost(address);
         require(machine && host && host->location == point && machine->security.type == type &&
                     machine->company == "Government" && host->files,
                 "Government did not construct the recovered computer");
-        const auto &bank = *host->files;
-        require(bank.memory().size() == capacity && machine->loginDifficulty == difficulty &&
-                    machine->accounts() == std::vector{SessionComputerAccount{"admin", adminWord, 1}},
-                "Government opening did not match the native bank capacity, difficulty or admin account");
-
-        std::size_t logCount = 0;
-        require(bool(expected >> logCount) && machine->logs && machine->logs->entries().size() == logCount,
-                "Government opening did not match the native log count");
-        for (const auto &pair : machine->logs->entries()) {
-            std::string source;
-            require(bool(expected >> source) && pair.visible && pair.original == pair.visible &&
-                        pair.visible->date == state.date && pair.visible->type == 1 && pair.visible->source == source,
-                    "Government opening drew a different background log");
-        }
-        std::size_t fileCount = 0;
-        require(bool(expected >> fileCount) && bank.entries().size() == fileCount,
-                "Government opening did not match the native file count");
-        for (const auto &entry : bank.entries()) {
-            FileData file;
-            require(bool(expected >> file.title >> file.type >> file.size >> file.encrypted >> file.compressed) &&
-                        entry && entry->data == file, "Government opening drew a different file");
-        }
-        if (type == 0x40) verifyOpeningGovernmentLan(*machine, expected);
+        verifyOpeningComputerContents(state, *machine, *host->files, expected);
+        if (type == 0x40) verifyOpeningNativeLan(*machine, expected);
     }
 
     const auto &companies = state.companyWorld->companies;
     const auto government = std::ranges::find(companies, "Government", &SessionCompany::name);
-    unsigned month = 0;
-    require(bool(expected >> month) && government != companies.end() && government->stock &&
-                government->stock->month == month, "Government opening used a different stock month");
-    for (const auto price : government->stock->prices) {
-        std::int32_t quote = 0;
-        require(bool(expected >> quote) && price == quote, "Government opening drew a different stock quote");
-    }
+    require(government != companies.end(), "Opening omitted the Government company");
+    verifyOpeningStock(*government, expected);
     verifyOpeningRecordHosts(state, expected);
     require(bool(expected >> std::ws) && expected.eof(), "Unread native Government fixture records");
 }
 
+void verifyOpeningProtovision(const SessionState &state, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    const auto &companies = state.companyWorld->companies;
+    const auto company = std::ranges::find(companies, "Protovision", &SessionCompany::name);
+    require(company != companies.end() && company->type == 2 && company->size == 20 &&
+                company->growth == 10 && company->alignment == 0 && company->mailbox == "internal@Protovision.net",
+            "Opening built a different Protovision company");
+
+    const auto &computers = state.companyWorld->computers;
+    auto service = std::ranges::find(computers, company->publicHost, &SessionComputer::address);
+    require(service != computers.end() && computers.end() - service >= 5,
+            "Opening omitted Protovision services");
+    for (const auto type : {1, 2, 4, 0x40, 0}) {
+        std::string address;
+        WorldPoint point{};
+        require(bool(expected >> address >> point.x >> point.y), "Missing native Protovision service location");
+        const auto *host = state.findHost(address);
+        require(service->address == address && service->company == company->name &&
+                    service->security.type == type && host && host->location == point,
+                "Opening generated different Protovision service locations");
+        ++service;
+    }
+    require(std::prev(service)->layout == ComputerLayout::AccessTerminal,
+            "Opening omitted the Protovision access terminal");
+    const auto &lan = *std::prev(service, 2);
+    const auto *lanHost = state.findHost(lan.address);
+    require(lanHost && lanHost->files, "Opening omitted the Protovision LAN file bank");
+    verifyOpeningComputerContents(state, lan, *lanHost->files, expected);
+    verifyOpeningNativeLan(lan, expected);
+
+    std::string number;
+    WorldPoint dialUp{};
+    std::uint32_t modem = 0;
+    require(bool(expected >> number >> dialUp.x >> dialUp.y >> modem), "Missing native Protovision dial-up location");
+    const auto *dial = state.findHost(number);
+    require(dial && dial->location == dialUp && dial->lanDialUp == LanDialUp{lan.address, modem},
+            "Opening generated a different Protovision dial-up location or modem link");
+
+    std::uint32_t terminal = 0, receiver = 0;
+    int frequency = 0;
+    require(bool(expected >> terminal >> receiver >> frequency), "Missing native Protovision radio clue");
+    const auto &topology = *lan.lanTopology;
+    const auto *clue = topology.find(terminal);
+    const auto *radio = topology.find(receiver);
+    require(clue && clue->terminalRadios == std::vector{receiver} &&
+                radio && radio->receiverFrequency == frequency, "Opening generated a different Protovision radio clue");
+
+    std::uint32_t bridgeId = 0, firstLock = 0, secondLock = 0;
+    require(bool(expected >> bridgeId >> firstLock >> secondLock), "Missing native Protovision bridge");
+    const auto *bridge = topology.find(bridgeId);
+    require(bridge && bridge->isolationBridge == LanIsolationBridge{{firstLock, secondLock}},
+            "Opening generated different Protovision bridge controls");
+    for (int i = 0; i < 2; ++i) {
+        std::uint32_t server = 0, lock = 0;
+        require(bool(expected >> server >> lock), "Missing native Protovision authentication lock");
+        const auto *authentication = topology.find(server);
+        require(authentication && authentication->authentication && authentication->authentication->locks.front() == lock,
+                "Opening generated a different Protovision authentication lock");
+    }
+
+    verifyOpeningStock(*company, expected);
+    std::string ocpAddress;
+    WorldPoint ocpPoint{};
+    require(bool(expected >> ocpAddress >> ocpPoint.x >> ocpPoint.y), "Missing native OCP placement");
+    const auto *ocp = state.findHost(ocpAddress);
+    require(ocp && ocp->location == ocpPoint && state.initializedWorld->role(ocpAddress) == InitializedComputerRole::OcpNotice,
+            "Opening reached a different OCP placement after Protovision");
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native Protovision fixture records");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
-                                   const CompanyWorldSource &source, const fs::path &home,
-                                   const fs::path &governmentFixture) {
+                                   const CompanyWorldSource &source, const fs::path &root) {
+    const auto home = root / "opening-gateway";
     checkpoint(home, profile);
     const SessionStorage storage(home);
     auto openingMask = source.mask();
@@ -408,9 +494,9 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     const CompanyWorldSource openingSource{[&] { return openingMask; }, source.read};
     auto construction = createOpeningSession(content, profile, openingMask, SessionRandom(34872), {});
     construction.state.hosts.front().location = WorldPoint{284, 73};
-    verifyOpeningGovernmentRecords(
-        prepareOpeningWorld(content, construction.state, openingSource, WorldOpeningMode::Warmup).state,
-        governmentFixture);
+    const auto prepared = prepareOpeningWorld(content, construction.state, openingSource, WorldOpeningMode::Warmup);
+    verifyOpeningGovernmentRecords(prepared.state, root / "opening_government_services.txt");
+    verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
@@ -670,8 +756,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     stage = "ordered fixed locations";
     verifyOrderedLocations(defaults, selected("ordered"), profile, root / "ordered_fixed_locations.txt");
     stage = "opening gateway placement";
-    verifyOpeningGatewayPlacement(defaults, profile, source, root / "opening-gateway",
-                                  root / "opening_government_services.txt");
+    verifyOpeningGatewayPlacement(defaults, profile, source, root);
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
                        profile, source);

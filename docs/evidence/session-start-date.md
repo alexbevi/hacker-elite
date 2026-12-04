@@ -403,8 +403,41 @@ systems and account order before warm-up. It also checks the
 `Social Security = -1` field on the Social Security login records, the
 separate InterNIC password challenge and the stock market's level-10 guest.
 The placement at `0x0815bc91` in `GenerateProtoVision` checks that the
-next location still uses the recorded stream. This replay stops
-before Protovision creates its company and services.
+next location still uses the recorded stream.
+
+###### Linux opening through Protovision
+
+The mixed-terrain replay continues from that location into
+`GenerateProtoVision` at `0x0815bc50`. It calls `GenerateCompany`
+`0x0815a770` with type 2, size 20, growth 10 and alignment 0.
+The company creates Public Access, Internal Services, Central Mainframe,
+the LAN and one access terminal before backfilling its stock history.
+The test compares those services before warm-up.
+
+| Protovision service | Native address and position | Draws through placement |
+| --- | --- | ---: |
+| Public Access | `650.833.486.165` at (581, 187) | 648 |
+| Internal Services | `319.934.750.239` at (331, 148) | 666 |
+| Central Mainframe | `746.665.258.834` at (446, 260) | 899 |
+| LAN | `86.324.523.917` at (126, 16) | 1,144 |
+| Access terminal | `48.568.588.442` at (177, 123) | 1,494 |
+
+The level-two constructor `0x0812cad0` takes choice 0 on draw 1,145.
+`GenerateModem` at `0x08127150` creates `08378-322466` at (218, 154).
+The final native merge at `0x08125c80` leaves the dial-up location
+linked to node 3 in Protovision's LAN. The radio clue passed to
+`HideData` at `0x08126660` identifies receiver 14's 153.4 GHz channel
+at terminal 11. The probe captures that clue at the call and substitutes
+the screen text append. After the merge there are 18 nodes and 17 wires
+at draw 1,248. The LAN's files, logs and admin word finish at draw 1,488.
+
+The [Protovision fixture](../../tests/fixtures/opening_protovision.txt)
+checks the locations and LAN contents, ordered nodes and wires, modem
+link, radio clue, bridge and authentication controls, and initial stock
+history in the standalone opening. Stock backfill finishes at draw
+1,517 in the native replay. `GenerateOCP` at `0x0815b950` then
+places `265.125.767.1` at (530, 221) on draw 1,519. The replay stops
+at that location's insertion.
 
 #### Generated world addresses
 

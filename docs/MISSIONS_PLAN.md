@@ -311,8 +311,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the three file banks, credentials, LAN graph and stock history,
   and reaches the same Criminal Database location before warm-up.
   The [fixed record host replay](evidence/session-start-date.md#linux-opening-through-the-fixed-record-hosts)
-  matches the three databases, InterNIC and the stock market, then checks
-  the next Protovision location on the same draw stream.
+  matches the three databases, InterNIC and the stock market. The
+  [Protovision replay](evidence/session-start-date.md#linux-opening-through-protovision)
+  continues through its service locations, composite LAN and stock history,
+  and checks the next OCP location on the same draw stream.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
