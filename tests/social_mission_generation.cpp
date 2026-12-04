@@ -24,7 +24,6 @@ SessionState world(const ContentSet &content, const Json &records, bool role = t
     auto state = createSession(content, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     Test::addCompanyWorld(state);
     auto &computer = state.companyWorld->computers[1];
-    computer.security.type = 0;
     computer.name = "Lua Social Store é";
     computer.records = {};
     computer.addAccount({"admin","code",1});
@@ -48,6 +47,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
     Json offers = Json::array();
     for (const auto &offer : state.missionBoard->offers) {
         const auto &m = offer.mission;
+        if (state.uplinkRating == 10 && m.type == 8) continue;
         require(m.type == 4 && m.recordChange && m.contactTerms && m.contactTerms->moneyReason &&
                 m.contactTerms->targetInformation && m.contactTerms->securityInformation.has_value() &&
                 m.data.empty() && m.displayFile.empty() && m.links == std::vector<std::string>{m.target} &&
@@ -74,6 +74,20 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto input = world(content, test.at("records"), test.value("role",true),test.value("known",true));
         input.randomSeed = test.at("seed").get<std::uint32_t>();
         input.uplinkRating = test.at("rank").get<std::uint32_t>();
+        if (input.uplinkRating == 10) {
+            auto mainframe = input.companyWorld->computers[1];
+            auto mainframeHost = *input.findHost(mainframe.address);
+            mainframe.address = mainframeHost.address = "10.20.30.42";
+            mainframe.name = "Fixture Mainframe";
+            mainframe.security.type = 4;
+            mainframe.highSecurity = std::vector<SessionSecurityChallenge>{
+                {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Voice, 10}};
+            mainframe.externallyOpen = false;
+            mainframe.logs.emplace();
+            input.companyWorld->computers.push_back(std::move(mainframe));
+            input.hosts.push_back(std::move(mainframeHost));
+            input.population->people.clear();
+        }
         const bool live = test.at("live").get<bool>();
         const auto before = encodeSessionRecord(input,content);
         const auto generated = live ? MissionGeneration(content).generate(input) : prepareInitialMissionOffers(content,input);

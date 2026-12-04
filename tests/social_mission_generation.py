@@ -41,7 +41,17 @@ def expected(case, date):
             if value < total: break
         draw(1,1)
         if kind in [1,2]:
-            draw(0,1)
+            draw(0, 1)
+            draw(0, 0)  # Both families select the sole computer owned by the employer.
+            continue
+        if kind == 8:
+            draw(0, 0)  # The high-rank fixture has one mainframe.
+            for _ in range(24):  # Difficulty and payment each consume twelve draws.
+                draw(0, 0x7fffffff)
+            draw(0, 2)
+            draw(0, 95)
+            draw(0, 59)
+            next_id += 1
             continue
         if kind != 4 or draw(0,2) != 1 or not case.get('role',True) or not case.get('known',True):
             continue
