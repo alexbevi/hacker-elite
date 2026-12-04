@@ -67,7 +67,8 @@ std::uint32_t admittedSeed(const ContentSet &content,const SessionState &state) 
     for(std::uint32_t seed=1;seed<100;++seed) {
         auto probe=state;probe.randomSeed=seed;
         const auto connection=prepareNpcConnection(content,probe,actor,Test::companyInternal);
-        if(SessionRandom(connection.state.randomSeed).draw(0,99)<30)return seed;
+        const auto draw = SessionRandom(connection.state.randomSeed).draw(0, 0x7fffffff);
+        if ((std::int64_t(draw) * 100 >> 31) < 30) return seed;
     }
     throw std::runtime_error("Cannot select a native admission vector");
 }

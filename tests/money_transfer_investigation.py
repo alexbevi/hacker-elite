@@ -24,6 +24,8 @@ def expected(case, before, coverage, custom=False):
         seed ^= (seed << 21) & 0xffffffff
         seed ^= seed >> 11
         return low + ((seed * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+    def scaled(bound):
+        return draw(0, 0x7fffffff) * bound // (1 << 31)
     def normal(mean, variation):
         total = F(0)
         for _ in range(12):
@@ -35,7 +37,7 @@ def expected(case, before, coverage, custom=False):
         return {"error": True}
     hacker = "PLAYER" if player else before["population"]["people"][0]["name"]
     if not player:
-        chance = draw(0, 99)
+        chance = scaled(100)
         coverage.add(f"chance-{chance}")
         if chance >= 30:
             return {"outcome": 2, "seed": seed, "next": before["mission_board"]["next_mission_id"], "offer": None, "text": None}
@@ -47,9 +49,9 @@ def expected(case, before, coverage, custom=False):
     coverage.add("clamp" if raw < 8 else f"difficulty-{raw}")
     difficulty = max(raw, 8)
     payment = int(normal(difficulty * 1800, binary32(F(difficulty * 1800) * F(0.3))))
-    acceptance = min(10, difficulty + draw(0, 2))
+    acceptance = min(10, difficulty + scaled(3))
     payment = int(F(payment, 100)) * 100 + (123 if custom else 0)
-    backdate = before["date"] - draw(0, 95) * 3600 - draw(0, 59) * 60
+    backdate = before["date"] - scaled(96) * 3600 - scaled(60) * 60
     date = backdate if case.get("initial") else before["date"]
     current = case.get("current")
     address = before["account"]["bank"] if current else "10.20.30.41"
@@ -105,7 +107,7 @@ if __name__ == "__main__":
             seed ^= seed >> 13
             seed ^= (seed << 21) & 0xffffffff
             seed ^= seed >> 11
-            return ((seed * 0xDEADBF03) & 0xffffffff) % 100
+            return ((seed * 0xDEADBF03) & 0x7fffffff) * 100 // (1 << 31)
         for gate in (29, 30):
             seeds.append(next(seed for seed in range(1, 10000) if gate_value(seed) == gate))
         cases = [{"seed": seed, "player": player, "initial": initial}

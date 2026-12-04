@@ -190,9 +190,10 @@ checked mail candidate; a failed consequence cannot leave a paid/removed job.
 
 ## Money-transfer investigation dependency
 
-For Player completion, MissionCompleted_ChangeAccount consumes no R(100) gate.
-For an NPC it consumes one draw and returns at values 30..99. The accepted path
-resolves both banks/accounts and chooses the source bank's company as employer.
+For Player completion, MissionCompleted_ChangeAccount consumes no admission draw.
+For an NPC, the scaled R(100) call at `0x08122283` returns early at values 30..99.
+The accepted path resolves both banks and accounts and chooses the source bank's
+company as employer.
 It calls Generate_TraceUser_MoneyTransfer with the requested amount and actual
 completing person, even when completion came from the balance fallback. It does
 not require another matching transfer before creating the investigation.
@@ -201,8 +202,10 @@ The factory uses difficulty Normal(8,2), minimum 8, payment Normal(d*1800,
 d*1800*0.3), acceptance min(d+R(3),10), payment rounding to 100 and maximum
 payment truncation of payment*1.1. Unlike type-7 generation, this factory
 truncates the normal payment result directly from x87: FISTP at `0x081364c2`
-or `0x08136bcc`, without an intervening binary32 payment store. It consumes
-backdate draws even during live play.
+or `0x08136bcc`, without an intervening binary32 payment store. The scaled R(3)
+acceptance call is at `0x081364d4` or `0x08136bde` after the difficulty clamp.
+Scaled R(96) at `0x081368c2` and R(60) at `0x081368dc` are consumed for hours
+and minutes even during live play.
 Type-6 completion fields are culprit name, source-bank address and destination
 account owner. The brief gives source bank/account, its existing password,
 amount and current date. The access code uses the existing numeric source

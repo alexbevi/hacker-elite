@@ -898,13 +898,14 @@ the private candidate and retire the owner. Errors never select the default
 provider. There is no new save schema beyond the existing body-31 receiver.
 
 Default Lua always proceeds for actual Player completion. NPC completion draws
-R(100) first and proceeds only below 30. It uses difficulty truncation of
+scaled R(100) first and proceeds only below 30. It uses difficulty truncation of
 Normal(8,2), minimum 8, payment Normal(d*1800, binary32(d*1800*0.3)), direct
 extended-result truncation followed by signed truncation to a multiple of 100, acceptance
 min(d+R(3),10), minimum rating min(d,10) and maximum payment trunc(payment*1.1).
-R(96)/R(60) are always consumed; only initial creation uses the backdated offer
-date. The brief's incident date remains the current date. The source bank's
-company supplies the employer; only the source link/code is granted. Player
+The acceptance increment and both backdate offsets use scaled draws. The live
+offer uses the current date and the initial offer uses the backdated one. The
+brief always gives the incident date. The source bank's company supplies the
+employer. The grant contains the source link and code. Player
 culprits set NPC priority. Existing matching investigations do not suppress this
 factory, and no computer trace-action gate or breach counter applies.
 

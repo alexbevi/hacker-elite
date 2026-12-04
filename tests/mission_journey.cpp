@@ -3102,7 +3102,8 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             for (std::uint32_t seed = 1; seed < 100; ++seed) {
                 probe.randomSeed = seed;
                 const auto route = prepareNpcConnection(content, probe, traceCulpritId, target);
-                if (SessionRandom(route.state.randomSeed).draw(0, 99) < 30) { state.randomSeed = seed; break; }
+                const auto draw = SessionRandom(route.state.randomSeed).draw(0, 0x7fffffff);
+                if ((std::int64_t(draw) * 100 >> 31) < 30) { state.randomSeed = seed; break; }
             }
         }
         due(WorldEventKind::NpcMissionAttempt);

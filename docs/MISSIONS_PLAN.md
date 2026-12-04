@@ -278,7 +278,8 @@ and [financial missions](evidence/financial-missions.md).
   scales acceptance, subtype and backdate draws. [Social Security offers](evidence/social-security.md#ms8d5a-selected-social-generation)
   scale acceptance, subtype, record selection and backdating. [Academic and criminal offers](evidence/academic-records.md#subtypes-and-target-selection)
   use the same scaling, including the shared record-family draw. [Account-change offers](evidence/account-change-missions.md#generation-and-arithmetic)
-  use the same conversion for acceptance and backdating.
+  use the same conversion for acceptance and backdating. The [related investigations](content/missions.md#money-transfer-investigation-candidates)
+  scale NPC admission, acceptance and backdating.
   The [comparison](evidence/session-start-date.md#comparing-the-standalone-opening)
   reaches the fixed-service level-two LAN fork after accounting for the
   complex-password variant. The [composed LAN replay](evidence/session-start-date.md#rejoining-after-the-fixed-service-lan-graph)

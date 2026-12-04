@@ -798,16 +798,16 @@ local function stolen_news()
     host.theft_news_argument("details", "size", tostring(rounded))
 end
 local function money_transferred(date, hacker, initial)
-    if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
+    if hacker ~= "PLAYER" and scaled_draw(100) > 29 then return "chance" end
     local target = host.transfer_source()
     local account, amount = host.transfer_account(), host.transfer_amount()
     local difficulty = math.max(8, truncate(normal(8.0, 2.0)))
     local mean = difficulty * 1800
     local payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
-    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    local acceptance = math.min(10, difficulty + scaled_draw(3))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local password, code = host.transfer_password(), host.transfer_code()
-    local backdate = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local backdate = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     local prefix = "org.hackerelite.base:missions.trace.transfer."
     local owner = host.computer_text(target, "company")
     local contact = "internal@" .. owner .. ".net"
