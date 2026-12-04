@@ -690,6 +690,10 @@ void verifyFirstSaveCampaignHandoff(const fs::path &root, const fs::path &base, 
     verifyPlotSiteVisit(root, providers, firstSave.profile, resources, "Uplink");
 }
 
+std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
+    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
+}
+
 void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, std::uint32_t objective,
                          std::uint32_t scene, std::uint32_t bulletin, std::string_view resolution, float gain, bool offered) {
     auto candidate = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
@@ -718,7 +722,7 @@ void verifyArunmorExpiry(const ContentSet &content, const SessionState &world, s
     require(expectedFaith.has_value(), "The Arunmor expiry fixture has no Faith history");
     const auto pending = world.worldSchedule->pendingPlots;
     if (offered) {
-        const auto followup = candidate.date + 3600 * random.draw(0, 5);
+        const auto followup = candidate.date + 3600 * scaledCampaignDraw(random, 6);
         require(candidate.campaignState.get(baseCampaignOwner, resolution) == 1 && schedule.events.size() == 1 &&
                     schedule.events.front().plot == PlotScene{4, bulletin} && schedule.events.front().date == followup &&
                     schedule.events.front().sequence == sequence && schedule.pendingPlots == pending,
@@ -1336,10 +1340,6 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
 
 constexpr float shinyHammerSpoofVersion = 3.0f;
 
-std::uint32_t scaledCampaignDraw(SessionRandom &random, std::size_t bound) {
-    return static_cast<std::uint32_t>(double(random.draw(0, INT32_MAX)) / 0x1p31 * bound);
-}
-
 void prepareShinyHammerLan(SessionState &world, std::string_view address) {
     auto &site = *std::ranges::find(world.companyWorld->computers, address, &SessionComputer::address);
     require(site.lanTopology.has_value(), "Arunmor has no LAN topology");
@@ -1858,7 +1858,7 @@ void verifyInfiltrationAtExpiry(const ContentSet &content, const Resources::Read
     SessionRandom random(prepareComputerActivity(content, before, before.randomSeed).randomSeed());
     expectedQueue.insertPlotScene(before.date + 3600 * (2 + scaledCampaignDraw(random, 6)), {4, 6});
     if (!accepted)
-        expectedQueue.insertPlotScene(before.date + 3600 * random.draw(0, 5), {4, 6});
+        expectedQueue.insertPlotScene(before.date + 3600 * scaledCampaignDraw(random, 6), {4, 6});
 
     auto sweep = game.prepareLiveWorldUpdate();
     require(world.sameWorld(before), "The expiry tick published before commit");
@@ -2130,7 +2130,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
         for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + random.draw(0, 25));
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Infiltration lost its board ranks");
-            const auto expiry = world.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            const auto expiry = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
                 return event.plot == PlotScene{4, 15} && event.date == expiry && event.sequence == sequence;
             }), "The infiltration offer did not retain board expiry");
@@ -2138,7 +2138,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
             require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 15}; }),
                     "The direct infiltration assignment scheduled board expiry");
         }
-        const auto hammer = world.date + 4 * 86400 + 3600 * random.draw(0, 4);
+        const auto hammer = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots == world.worldSchedule->pendingPlots &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 9} && event.date == hammer && event.sequence == sequence + (direct ? 0 : 1);
@@ -2732,7 +2732,7 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
                 "The leader scene replaced its server, changed prior files or granted access at the wrong time");
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Leader offer lost the native rank gates");
-            const auto expiry = world.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            const auto expiry = world.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
                 return event.plot == PlotScene{4, 14} && event.date == expiry && event.sequence == sequence;
             }), "Leader did not schedule board expiry");
@@ -2740,7 +2740,7 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
             require(std::ranges::none_of(schedule.events, [](const auto &event) { return event.plot == PlotScene{4, 14}; }),
                     "A direct Leader assignment scheduled board expiry");
         }
-        const auto jury = world.date + 4 * 86400 + 3600 * random.draw(0, 4);
+        const auto jury = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.randomSeed == random.state() && schedule.pendingPlots == world.worldSchedule->pendingPlots &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 8} && event.date == jury && event.sequence == sequence + (direct ? 0 : 1);
@@ -3491,12 +3491,12 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                 "Tracer changed its account draws or published access before assignment");
         if (!direct) {
             require(offer->minimumRating == 10 && offer->acceptRating == 99, "Tracer lost the board admission ranks");
-            const auto expiry = candidate.date + 7 * 86400 + 3600 * random.draw(0, 1);
+            const auto expiry = candidate.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 2);
             require(std::ranges::any_of(schedule.events, [&](const auto &event) {
                 return event.plot == PlotScene{4, 13} && event.date == expiry && event.sequence == sequence;
             }), "Tracer did not schedule board expiry");
         }
-        const auto darwin = candidate.date + 4 * 86400 + 3600 * random.draw(0, 4);
+        const auto darwin = candidate.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 5);
         require(candidate.plotPhase == PlotScene{4, 1} && candidate.randomSeed == random.state() && schedule.pendingPlots.empty() &&
                     std::ranges::any_of(schedule.events, [&](const auto &event) {
                         return event.plot == PlotScene{4, 7} && event.date == darwin && event.sequence == sequence + (direct ? 0 : 1);

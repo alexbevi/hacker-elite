@@ -284,8 +284,8 @@ local function issue_tracer(date)
         tracer .. "assignment", tracer .. "briefing", target, source, login, password,
         direct and "" or tracer .. "overview", 10, 99)
     host.special_mission_contact_terms(mission, 11000, tracer .. "money", tracer .. "target", tracer .. "security")
-    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 13) end
-    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 7)
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * scaled_draw(2), 4, 13) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(5), 4, 7)
 end
 
 local function issue_leader(date)
@@ -307,8 +307,8 @@ local function issue_leader(date)
         leader .. "assignment", leader .. "briefing", target, source, login, password,
         direct and "" or leader .. "overview", 10, 99)
     host.special_mission_contact_terms(mission, 33000, leader .. "money", leader .. "target", leader .. "security")
-    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 14) end
-    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 8)
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * scaled_draw(2), 4, 14) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(5), 4, 8)
 end
 
 local function issue_infiltration(date)
@@ -331,8 +331,8 @@ local function issue_infiltration(date)
         infiltration .. "assignment", infiltration .. "briefing", target, source, login, password,
         direct and "" or infiltration .. "overview", 10, 99)
     host.special_mission_contact_terms(mission, 33000, infiltration .. "money", infiltration .. "target", infiltration .. "security")
-    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * host.random(0, 1), 4, 15) end
-    host.schedule_scene(date + 4 * 86400 + 3600 * host.random(0, 4), 4, 9)
+    if not direct then host.schedule_scene(date + 7 * 86400 + 3600 * scaled_draw(2), 4, 15) end
+    host.schedule_scene(date + 4 * 86400 + 3600 * scaled_draw(5), 4, 9)
 end
 
 local function issue_darwin(date)
@@ -593,7 +593,7 @@ end
 local function expire_arunmor_offer(date, scene, objective, bulletin, resolution, gain)
     host.set_campaign_phase(4, scene)
     if not host.expire_special_offer(objective) then return end
-    host.schedule_scene(date + 3600 * host.random(0, 5), 4, bulletin)
+    host.schedule_scene(date + 3600 * scaled_draw(6), 4, bulletin)
     host.campaign_state_set(resolution, 1)
     local faith = host.campaign_program_version("faith")
     if faith >= 0 then host.set_campaign_program_version("faith", faith + gain) end

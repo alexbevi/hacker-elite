@@ -6707,6 +6707,17 @@ consumes one message and preserves the rest of the world, including the
 remaining queue. The third message claims the last objective alone and
 produces its missing-site notice. The fixture uses synthetic company state.
 
+#### Act 4 board deadline draws
+
+The Linux issue scenes draw scaled R(2) hours for the board-only expiry and
+scaled R(5) hours for the next scene on either path. The paired call sites
+are `0x0814afa1` and `0x0814b04e` in scene 1, `0x0814ad41` and `0x0814adee`
+in scene 2, and `0x0814aae1` and `0x0814ab8e` in scene 3.
+
+When the expiry removes the outstanding offer, scenes 13 through 15 draw
+scaled R(6) hours for the bulletin. Their calls are at `0x08146291`,
+`0x08146181` and `0x08146071`. The direct-assignment path has no expiry draw.
+
 #### Act 4 reply deadline draws
 
 The Linux completion routines use scaled `RandomNumber(6)` for the bulletin

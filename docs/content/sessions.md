@@ -733,8 +733,8 @@ assignment and both grants immediately. Other players receive a board offer
 with visibility rank 10 and automatic acceptance rank 99. Its base payment
 is 10,000 credits and the saved Contact ceiling is 11,000.
 
-The board path queues `(4, 13)` for seven days plus 0 or 1 hour. Both paths
-queue `(4, 7)` for four days plus 0 through 4 hours, consuming this draw
+The board path queues `(4, 13)` for seven days plus scaled R(2) hours. Both paths
+queue `(4, 7)` for four days plus scaled R(5) hours, consuming this draw
 after the board-only draw when both apply. Scene 7 runs the
 [Darwin branch](#darwin-assignment). A missing ARC computer leaves the delivery
 setup already performed and publishes the two compatibility notices.
@@ -762,7 +762,7 @@ It removes the first matching board row if present. Existing assignments and
 completion records stay as saved.
 
 Act 4 scene 13 advances the phase and checks the board offer. If it removes
-the row, it schedules scene 4 for 0 through 5 drawn hours, sets the base
+the row, it schedules scene 4 after scaled R(6) hours, sets the base
 pack's `tracer-resolved` flag and raises known Faith by 1.0. It consumes no
 draw when there is no matching board row. The expiry awards no
 Player payment or objective credit. A [matching Player reply](mail.md#tracer-confirmation)
@@ -823,8 +823,8 @@ the File Server. The brief includes the source login and password.
 
 Arunmor allies receive the assignment and access immediately. Other factions
 get a board offer with visibility rank 10 and automatic acceptance rank 99.
-That path schedules `(4, 14)` seven days later plus 0 or 1 drawn hour. Both
-paths then schedule `(4, 8)` four days later plus 0 through 4 drawn hours.
+That path schedules `(4, 14)` seven days later plus scaled R(2) hours. Both
+paths then schedule `(4, 8)` four days later plus scaled R(5) hours.
 An absent target or delivery server produces two compatibility notices before
 the deposit, account or draws. A full existing bank still allows the account,
 objective and deadlines. Each repeated dispatch attempts another program
@@ -925,9 +925,9 @@ Objective 3 has difficulty 10, payment of 30,000 credits and a Contact
 ceiling of 33,000. The assignment grants the LAN and File Server links and
 only the File Server access code. Arunmor allies receive it directly. Other
 players get a board offer with visibility rank 10 and automatic acceptance
-rank 99. It queues scene 15 after seven days and a draw of 0 or 1 hour only
-for the board path. Both successful paths queue scene 9 after four days
-and a draw of 0 to 4 hours. The expiry draw comes first when present.
+rank 99. The board path queues scene 15 after seven days plus scaled R(2) hours.
+Both successful paths queue scene 9 after four days plus scaled R(5) hours.
+The expiry draw comes first when present.
 The [delivery reply](mail.md#revelation-research-delivery-reply) can settle
 objective 3 and queue scene 6. Scene 15 advances the phase and removes the
 board offer if it remains unaccepted. A removal marks `infiltration-resolved`,

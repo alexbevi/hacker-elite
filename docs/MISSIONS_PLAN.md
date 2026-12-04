@@ -28,7 +28,8 @@ and [financial missions](evidence/financial-missions.md).
   sees the chosen faction and skips the infection. The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
   covers the first Act 3 deadline and its successors through Act 4. The
   [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
-  scale the six completion offsets.
+  scale the six completion offsets. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
+  scale offer expiry and successor timers through both board and direct issuance.
   [Paired ARC launches](evidence/ordinary-missions.md#paired-arc-launches)
   check both GrandTour handoffs and the first defeat.
   The [tied ARC endings check](evidence/ordinary-missions.md#tied-arc-endings)
