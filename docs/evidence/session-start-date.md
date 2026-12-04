@@ -5071,6 +5071,21 @@ assignment. First save and reopen consumed no additional draws and
 preserved the complete standalone world. An independent calculation
 verified the portable RNG state and bounded result at every draw.
 
+A repeat at `a4fa98ee` used the bundled pack, the mounted macOS resources
+and the same portable seeds and menu cadence. Both registrations consumed
+one draw. Gateway selection, first save and reopen retained the final draw
+cursor and the complete standalone world.
+
+| Portable seed | Draws before first live sweep | Before registration | At first save | Generated LANs | Nodes | Links |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 86,789 | 90,711 | 91,835 | 42 | 583 | 547 |
+| 123456 | 86,863 | 90,904 | 92,105 | 42 | 509 | 469 |
+
+The native reference in the preceding table uses macOS libc. These counts
+measure the standalone opening after the scaled selection changes. The
+[matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
+describes the platform adapters needed for a same-stream comparison.
+
 The first mapped 1..254 result is 24 in standalone and 1 in retail for
 seed 7, and 38 and 246 for seed 123456. The first differing bound is
 at draw 7 for both seeds. For seed 7, macOS retries the coordinate pair
