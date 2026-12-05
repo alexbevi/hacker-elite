@@ -4973,6 +4973,39 @@ the 72 pending entries across the six sweeps. The final RNG cursor was
 2,386,200,233. The queue held Jury at 09:00:15 on 15 May 2010 and
 Leader expiry at 10:00:15 on 18 May 2010.
 
+###### Carrying the board route through Infiltration expiry
+
+The paired Leader saves continued through Jury, Leader expiry,
+Infiltration, ShinyHammer and Infiltration expiry. All 92 dispatches
+and 96 pending entries matched across those eight sweeps. Jury queued
+its bulletin at 09:00:16 on 15 May 2010, the time of its own sweep.
+Native `World::Update` at `0x081702f0` advanced the world-update
+cursor to 09:00:18 and required a later time. Both replays published
+the bulletin at 09:00:19.
+
+Infiltration added a delivery account at the existing Arunmor File
+Server and deposited nine encrypted 10 Gq fragments on the same ARC
+LAN. ShinyHammer lowered Faith on the unaligned route. Infiltration
+expiry removed its offer, raised Faith to 2.2 and queued the research
+bulletin. Revelation remained 3.0.
+
+The research bulletin dispatched on the same draw cursor in both
+runs. The second scheduler pass then reached a type-3 security
+reset at draw 651. Standalone used seven draws and recorded one
+credential rotation after a log flag changed from 1 to 2. The
+mounted wordlist contains 2,492 words in 2,500 slots. Its first
+sample selected occupied slot 2,468, using zero-based indices.
+
+The native fixture supplied 3,750 words over 3,800 slots. The same
+sample selected vacant slot 3,752. The retry shifted the password
+edit draw from two edits to three, accounting for all ten draws.
+The following NPC dispatch and mission generation continued from
+different cursors. Both replays still published the warning and
+queued launch for 10:00:19 on 4 June 2010. Both saves retained the
+nine fragments and the program versions. The native run reached
+that checkpoint with a different RNG cursor. The paired scheduler
+comparison continues with the mounted pool's occupancy and extent.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
