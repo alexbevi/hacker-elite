@@ -1596,8 +1596,15 @@ entry.
 
 Both runs deliver one welcome message and one test assignment. Standalone
 publishes and reopens the first save with 41 offers and 11 pending events
-at the recorded RNG state. The native replay ends at the registration
-handoff. Seed-7 native profile publication and cold reopen remain open.
+at the recorded RNG state.
+
+At the registration handoff, native `EventScheduler::Save` at `0x08169d40`
+writes 385 bytes from the live queue. A fresh emulator process loads those
+bytes with `EventScheduler::Load` at `0x08169d90` and writes them back
+unchanged. All 11 events match the standalone first save in order, with
+the same deadlines, NPC recipient and plot payload. This includes all
+three pairs of events with equal deadlines. The complete seed-7 native
+profile publication and cold reopen remain open.
 
 #### Generated world addresses
 
