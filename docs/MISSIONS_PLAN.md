@@ -467,8 +467,9 @@ and [financial missions](evidence/financial-missions.md).
   bootstrap disconnect. The record and account round trip verifies
   485 records, 81 accounts and 750 receipt pairs. The graph round trip
   verifies 355 devices and all 44 LANs. The screen round trip verifies
-  2,740 saved pages and 16 terminal notes. Complete the native profile
-  publication and cold reopen.
+  2,740 saved pages and 16 terminal notes. The seed-7 native profile
+  publishes and cold-reopens all four trees, the 11 pending events and
+  the Gateway, bank and modem links.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

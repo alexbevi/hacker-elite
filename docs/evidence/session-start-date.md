@@ -1755,8 +1755,29 @@ keeps those slots and checks the screen classes, ownership, captured
 text and access fields after reload. Saving the restored tree produces
 the same 1,126,532 bytes.
 
-The Gateway page factory and complete native profile publication and
-cold reopen remain open.
+The native Gateway factory `WorldGenerator::GenerateLocalMachine` at
+`0x081557a0` adds ten pages to the existing Gateway Computer. Its
+screen array keeps slot 4 empty. The Location tree reserializes to
+its verified 39,310 bytes. The Computer tree contains 1,129,066 bytes.
+
+`App::SaveGame` at `0x0804d880` publishes a 1,259,732-byte REDSHRT2
+profile. Its 1,259,703-byte SAV62 payload contains the four verified
+input trees and the 385-byte scheduler. A fresh emulator process opens
+the archive through `App::LoadGame` at `0x0804de90`. The Company tree
+changes only in the software market. The 73 input version rows and the
+27 resulting grouped Sale records match the software sections in the
+[seed-34872 profile check](#linux-full-opening-profile-publication-and-cold-reopen)
+byte for byte.
+
+A second fresh process reads the decoded payload from that same archive
+through `Game::LoadGame` at `0x0805b270`. It verifies the saved clock
+and all 11 pending events. Reserializing the four trees produces the
+verified Location, normalized Company, Computer and Person bytes.
+The Player's local and remote links resolve to the Gateway. The bank
+account retains its 3,000-credit balance and loan. The board retains
+41 offers, and the Player retains the welcome mail, starter assignment
+and five remembered links. All 16 modem aliases resolve to their
+saved LAN nodes and owning screens.
 
 #### Generated world addresses
 
