@@ -1428,8 +1428,10 @@ The default rule checks objective 10 at the bank captured on the assignment.
 It reads the first unencrypted file for each numbered fragment and recognizes
 the unencrypted reader separately. A bank with no readable fragment gets a
 retry. The reader alone gets its own retry. The rule uses the runtime's
-extended arithmetic for the two native truncations. The receipt uses
-`plot.directory.delivery-summary` to report coverage rounded down to tens,
+extended arithmetic for the two Linux x86 truncations. The
+[macOS award](../evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
+uses a binary32 quotient and pays 100 credits less at some totals.
+The `plot.directory.delivery-summary` receipt reports coverage rounded down to tens,
 reader inclusion and the credited amount. An unrounded 100 percent and a
 50,000-credit payment each have their own wording. Coverage and payment can
 exceed those figures when the delivered fragments total more than 50 Gq.

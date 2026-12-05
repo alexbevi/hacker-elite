@@ -2833,6 +2833,17 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     fragmentsReceipt.find("did not include") != std::string::npos,
                 "The rendered partial receipt lost the coverage, lower award or missing reader");
 
+        auto smallDelivery = unpaid;
+        auto &smallBank = *std::ranges::find(smallDelivery.hosts, deliveryAddress, &SessionHost::address)->files;
+        smallBank.format();
+        require(smallBank.insert({agentDirectoryProgram, 2, 2, 0, 0, 1, 10}).has_value() &&
+                    smallBank.insert({"Uplink_Agent_Data 0.dat", 1, 2, 0, 0, 1, 0}).has_value(),
+                "Cannot stage a 2 Gq Directory delivery with the reader");
+        const auto smallSettlement = SessionMail(content).prepare(smallDelivery);
+        require(smallSettlement.state.account.balance == unpaid.account.balance + 14000,
+                "The Directory award at 2 Gq must use Linux x86 extended arithmetic");
+        checkReceipt(smallSettlement.state, 0, 14000, "partial", "included");
+
         auto reorderedGrants = unpaid;
         auto &navigation = std::ranges::find_if(reorderedGrants.missions, directoryAssignment)->links;
         navigation.insert(navigation.begin(), Test::companyPublic);

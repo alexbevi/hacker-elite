@@ -1357,8 +1357,11 @@ changes five statuses and publishes one news item. The
 follows two launch deadlines through one assignment, the 90 percent award
 and the saved status changes. The
 [delivery comparison](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
-replays the nine constructor parts and the optional reader bonus. A matching
-claim withdraws a retained assignment if objective 10 is already complete.
+replays the nine constructor parts and the optional reader bonus. The
+[rounding comparison](evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
+checks the 23 totals where macOS pays 100 credits less than Linux x86.
+A matching claim withdraws a retained assignment if objective 10 is
+already complete.
 Mixed reports evaluate the Directory assignment inside the ordinary recipient
 scan, including the skipped slot after a removal.
 At a known phase, mail declined by ARC or Arunmor reaches that same scan.
