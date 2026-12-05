@@ -44,8 +44,9 @@ and [financial missions](evidence/financial-missions.md).
   scale offer expiry and successor timers through both board and direct issuance.
   [Act 4 follow-ups](evidence/ordinary-missions.md#act-4-follow-up-draws) scale later
   bulletin and successor deadlines, the Jury target and the ShinyHammer file fields.
-  The [launch warning](evidence/ordinary-missions.md#revelation-launch-warning),
-  unaligned outcome and investigation reports use scaled successor deadlines.
+  The [launch warning](evidence/ordinary-missions.md#revelation-launch-warning)
+  uses one scaled successor draw. The [outbreak outcomes and investigation reports](evidence/ordinary-missions.md#outbreak-aftermath-across-four-builds)
+  verify the successor chain across four builds.
   [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
   verifies all six temporary-login paths. Linux x86 reverses the four
   drawn letters, while macOS keeps their draw order. Both Directory paths

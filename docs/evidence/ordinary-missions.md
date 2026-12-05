@@ -8208,6 +8208,34 @@ state, the original awards and the ordinary assignments. The scheduler
 has no campaign scene left after Act 6. The test advances to saved
 campaign deadlines with ordinary recurring events parked.
 
+##### Outbreak aftermath across four builds
+
+The pinned Windows x86, Linux x86 and Linux x86-64 handlers publish
+one bulletin through Uplink before drawing the successor hour.
+The contained and outbreak branches converge on the same Act 6
+sequence. Earlier windowed macOS runs cover the outbreak route
+above and the [contained route](#macos-counterattack-handoff-and-recovery).
+
+| Scene | Bulletin | Windows x86 | Linux x86 | Linux x86-64 | Successor |
+| --- | --- | --- | --- | --- | --- |
+| 5.3 | Containment | `0x00499220` | `0x081495d0` | `0x004e4260` | 6.1 after two days plus 0–11 hours |
+| 5.4 | Outbreak | `0x004993a0` | `0x08149440` | `0x004e4100` | 6.1 after two days plus 0–11 hours |
+| 6.1 | Statement | `0x00499600` | `0x081492b0` | `0x004e3fa0` | 6.2 after seven days plus 0–11 hours |
+| 6.2 | Verdict | `0x00499780` | `0x08149120` | `0x004e3e40` | 6.3 after four days plus 0–11 hours |
+| 6.3 | Retrospective | `0x00499900` | `0x08145950` | `0x004e0e70` | None |
+
+Windows advances a copy of the dispatch date by the fixed day count
+at `0x004240f0`. Its bounded draw at `0x0048cb70` scales the 15-bit
+CRT sample by 12 divided by 32,767, truncates and caps at 11. A replay
+of all 32,768 possible samples verified the hour range. The last scene
+publishes without making a draw or scheduling an event. These Windows
+and Linux x86-64 checks use static disassembly.
+
+A host replay of the bundled `world.plot-scene` rule checked the five
+type-0 bulletin IDs against the English catalog and the lower and upper
+successor hours. The existing `campaign-startup-contract` covers the
+queued reports and save/reopen in the standalone game.
+
 #### Paired unaligned warnings and reports
 
 A windowed macOS 1.6.9 probe continued from the
