@@ -4531,8 +4531,26 @@ starting size minus the detached prefix. The standalone
 `SessionSecurity::prepareEvents` uses the same size check and pass cap.
 
 The native cursor advances to 11:19:03. A repeat at the saved date and
-a call at exact cursor equality both defer the sweep. At 11:19:04 the next sweep runs,
-keeps the seven future events pending and moves the cursor to 11:19:06.
+a call at exact cursor equality both defer the sweep. At 11:19:04 the
+next sweep keeps the seven future events pending and moves the cursor
+to 11:19:06.
+
+A second Linux probe runs the first saved event's native body.
+`AttemptMissionEvent::Run` at `0x08168240` resolves Ada Surname69
+and enters `Agent::AttemptMission` at `0x08100b10`. Her only
+assignment is the named-file theft of `Pre-data-54984` at
+`355.7.1.218`. `Agent::AttemptMission_StealFile` at `0x081000e0`
+runs before the dispatcher removes the queue head. The trace records
+zero calls to connection setup or the random scaler. All three
+Location, Company and Computer trees reserialize to their verified
+bytes. The other three overdue callback bodies are intercepted.
+
+A standalone probe loads the matching seed-7 session and detaches the
+same four overdue events. `prepareNpcMissionAttempt` reports an
+ignored attempt and removes the same assignment. The complete
+resulting state matches a copy of the input after detaching the four
+events and removing the assignment. A session record round trip retains
+the result.
 
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
