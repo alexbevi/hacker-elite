@@ -4513,6 +4513,27 @@ The next-update cursor at `World+4` is outside that layout. The
 is later than the cursor, then sets the cursor to that date plus two
 seconds. Ghidra revision `1792877132011:0c9fe5fc:3`.
 
+The seed-7 Linux profile's decoded payload reopens through
+`Game::LoadGame` at `0x0805b270`. With the clock held at the saved
+11:19:01 on 24 March 2010, `World::Update` admits the first sweep.
+It visits 423 locations, 128 companies, 407 computers and 128 people
+in that order. The Person tree selects 97 Person, 30 Agent and one
+Player callback target.
+
+The first scheduler pass detaches the pending NPC attempt, security
+reset, NPC dispatch and mission generation in saved order. Seven
+future events remain, with the Act 1 scene ahead of the mission due
+check at their tied deadline. The probe intercepts the tree and event
+callback bodies at their virtual calls, so the results cover dispatch
+and queue removal. The native scheduler takes one pass in this case.
+It takes a second pass when the resulting queue size differs from the
+starting size minus the detached prefix. The standalone
+`SessionSecurity::prepareEvents` uses the same size check and pass cap.
+
+The native cursor advances to 11:19:03. A repeat at the saved date and
+a call at exact cursor equality both defer the sweep. At 11:19:04 the next sweep runs,
+keeps the seven future events pending and moves the cursor to 11:19:06.
+
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
 `0x10014be20` with the clock and all tree updates enabled. Both loads
