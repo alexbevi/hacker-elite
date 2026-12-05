@@ -125,8 +125,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     if (known()) return {state, {}};
     require(domain == PopulationDomain::Companies || openingPeople || state.companyWorld.has_value(),
             "Population requires known company facts");
-    if (computerFactory) require(std::ranges::find(state.companyWorld->companies, serverCompany, &SessionCompany::name) !=
-                            state.companyWorld->companies.end(), "Computer creation requires a captured company");
+    std::string_view serverName = serverCompany;
+    if (computerFactory) {
+        const auto &companies = state.companyWorld->companies;
+        const auto owner = std::ranges::find(companies, serverCompany, &SessionCompany::name);
+        require(owner != companies.end(), "Computer creation requires a captured company");
+        serverName = owner->nativeName();
+    }
     if (publicBank) require(state.financial.has_value(), "Public bank creation requires captured financial facts");
     require(!(social || criminal || financial) || state.population.has_value(), "Record preparation requires known people");
     require(!financial || state.initializedWorld.has_value(), "Financial preparation requires known initialized roles");
@@ -361,7 +366,20 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                                           !std::get<bool>(a[7]), "Opening company factory requires one requested company");
                 world.companies.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0),
                     integer(a[4], 0), integer(a[5]), integer(a[6]), std::get<bool>(a[7])});
-                world.companies.back().stock.emplace();
+                auto &company = world.companies.back();
+                company.stock.emplace();
+                if (readCompanyNames && company.type == 3) {
+                    const auto existing = std::span(world.companies).first(world.companies.size() - 1);
+                    if (std::ranges::find(existing, company.name, &SessionCompany::name) != existing.end()) {
+                        require(created.contains(company.publicHost), "Repeated bank company requires its new Public Access server");
+                        auto &publicServer = computer(a[2]);
+                        require(publicServer.company == company.name && publicServer.security.type == 1,
+                                "Repeated bank company requires its own Public Access server");
+                        company.repeatedName = company.name;
+                        company.name = "bank:" + company.publicHost;
+                        publicServer.company = company.name;
+                    }
+                }
                 if (authored) {
                     auto &actors = *candidate.actorWorld;
                     actors.order.push_back(MailboxActor{definition->company});
@@ -382,7 +400,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                                       integer(a[10]) == 0x40 && !std::get<bool>(a[9]),
                                       "Authored LAN computer must match its declared location and company");
                 else require(candidate.hosts.size() < maxWorldHosts && !candidate.findHost(string(a[0])), "Duplicate host or host limit exceeded");
-                require(!computerFactory || (created.empty() && string(a[2]) == serverCompany),
+                require(!computerFactory || (created.empty() && string(a[2]) == serverName),
                         "Computer creation is limited to one captured-company computer");
                 require(!companyBirth || string(a[2]) == birth->name, "Opening company factory cannot create a foreign computer");
                 if (plot) (void)newbornCompany(string(a[2]));
@@ -396,7 +414,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 if (!reserved) candidate.hosts.push_back({string(a[0]), title, text(a[4], a[2]),
                     {integer(a[5], 0, 593), integer(a[6], 0, 314)}, static_cast<std::uint32_t>(integer(a[8], 0, 2)),
                     std::get<bool>(a[7]), {}, {}, std::get<bool>(a[9])});
-                world.computers.push_back({string(a[0]), string(a[1]), string(a[2]),
+                world.computers.push_back({string(a[0]), string(a[1]), computerFactory ? std::string(serverCompany) : string(a[2]),
                     {integer(a[10], 0), integer(a[11]), integer(a[12], 0, 31), {}}, integer(a[13], 0),
                     std::get<bool>(a[14]), std::get<bool>(a[15]), {}});
                 if (factory || computerFactory || authored) world.computers.back().logs.emplace();
@@ -427,17 +445,23 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         require(!openingPeople || !openingRecordsDeclared,
                 "Opening company factories must run before the record databases");
     };
+    const auto declaredCompany = [&](std::string_view name) -> SessionCompany * {
+        const auto declared = std::span(world.companies).subspan(previousCompanies);
+        const auto match = std::find_if(declared.rbegin(), declared.rend(), [&](const SessionCompany &company) {
+            return readCompanyNames ? company.nativeName() == name : company.name == name;
+        });
+        return match == declared.rend() ? nullptr : &*match;
+    };
     const auto bindCompanyFactory = [&](const char *name, auto create) {
         declarations.push_back({name, {ScriptKind::String}, ScriptKind::String,
             [&, create, requested = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 requireCompanyBirthPhase();
-                const auto &company = string(a[0]);
-                const auto declaredCompanies = std::span(world.companies).subspan(previousCompanies);
-                require(std::ranges::find(declaredCompanies, company, &SessionCompany::name) != declaredCompanies.end() &&
-                            requested.emplace(company).second, "Company factory requires one request per newly declared company");
+                const auto *company = declaredCompany(string(a[0]));
+                require(company && requested.emplace(company->name).second,
+                        "Company factory requires one request per newly declared company");
                 try {
                     candidate.randomSeed = random.state();
-                    auto result = create(content, candidate, company, openingSource, cancellation);
+                    auto result = create(content, candidate, company->name, openingSource, cancellation);
                     candidate = std::move(result.state);
                     random = SessionRandom(candidate.randomSeed);
                     if (plot && !result.address.empty()) created.insert(result.address);
@@ -459,12 +483,11 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
                 [&, initialized = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                     requireCompanyBirthPhase();
-                    const auto newborn = std::span(world.companies).subspan(previousCompanies);
-                    const auto company = std::ranges::find(newborn, string(a[0]), &SessionCompany::name);
-                    require(company != newborn.end() && initialized.insert(company->name).second,
+                    auto *declared = declaredCompany(string(a[0]));
+                    require(declared && initialized.insert(declared->name).second,
                             "Stock initialization requires a company born in this invocation");
                     try {
-                        growCompanyStock(content, *company, candidate.date, 0, random, cancellation);
+                        growCompanyStock(content, *declared, candidate.date, 0, random, cancellation);
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     return {};
                 }});
@@ -600,7 +623,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         if (!authored) {
             std::erase_if(declarations, [](const auto &host) { return host.name == "world" || host.name == "company"; });
             declarations.push_back({"company_size", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-                active(); return std::int64_t(std::ranges::find(world.companies, serverCompany, &SessionCompany::name)->size);
+                active(); return std::int64_t(std::ranges::find(world.companies, serverName, &SessionCompany::name)->size);
             }});
         }
         declarations.push_back({"location_count", {}, ScriptKind::Integer,
@@ -1506,7 +1529,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             [&, order = std::vector<std::size_t>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
                 if (order.empty()) order = namePreorder(world.companies.size(), [&](std::size_t index) {
-                    return std::string_view(world.companies[index].name);
+                    return world.companies[index].nativeName();
                 });
                 const auto index = integer(a[0], 0);
                 require(std::size_t(index) < order.size(), "Financial company index is out of range");
@@ -1586,7 +1609,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                         server->lanTopology->nodes.size() == definition->nodes.size() &&
                         server->lanTopology->links.size() == definition->links.size(), "Incomplete authored LAN creation");
         } else if (computerFactory) {
-            const std::array<ScriptValue, 1> serverArguments{std::string(serverCompany)};
+            const std::array<ScriptValue, 1> serverArguments{std::string(serverName)};
             serverAddress = std::get<std::string>(instance->invoke("create", serverArguments, cancellation));
             const auto *server = candidate.findComputer(serverAddress);
             if (lan && serverAddress.empty()) {

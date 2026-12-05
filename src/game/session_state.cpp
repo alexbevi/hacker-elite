@@ -351,6 +351,14 @@ void SessionState::rememberLink(std::string_view address) {
     }
     if (!host->display) host->display = 1;
 }
+std::string_view SessionState::nativeCompanyName(std::string_view company) const {
+    if (companyWorld) {
+        const auto &companies = companyWorld->companies;
+        const auto match = std::ranges::find(companies, company, &SessionCompany::name);
+        if (match != companies.end()) return match->nativeName();
+    }
+    return company;
+}
 const SessionComputer *SessionState::findComputer(std::string_view address) const {
     if (!companyWorld) return nullptr;
     const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);
@@ -610,12 +618,23 @@ void SessionState::validate(const ContentSet &content) const {
     }
     if (companyWorld) {
         require(companyWorld->companies.size() <= 256 && companyWorld->computers.size() <= hosts.size());
-        std::set<std::string_view> companies, mailboxes, addresses;
+        std::map<std::string_view, const SessionCompany *> companies;
+        std::map<std::string_view, std::string_view> mailboxes;
+        std::set<std::string_view> addresses;
         std::map<std::string_view, const SessionComputer *> names;
         for (const auto &company : companyWorld->companies) {
-            require(!company.name.empty() && text(company.name, 63) && companies.emplace(company.name).second &&
+            const auto earlier = companies.find(company.nativeName());
+            const bool repeated = company.repeatedName && earlier != companies.end() && !earlier->second->repeatedName &&
+                company.type == 3 && !company.publicHost.empty() && company.name == "bank:" + company.publicHost;
+            const auto validMailbox = [&] {
+                if (company.mailbox.empty()) return !company.mailboxTargetable;
+                const auto [first, inserted] = mailboxes.emplace(company.mailbox, company.nativeName());
+                return inserted || (repeated && first->second == company.nativeName());
+            };
+            require((!company.repeatedName || repeated) &&
+                    !company.name.empty() && text(company.name, 63) && companies.emplace(company.name, &company).second &&
                     text(company.mailbox, 127) &&
-                    (company.mailbox.empty() ? !company.mailboxTargetable : mailboxes.emplace(company.mailbox).second) &&
+                    validMailbox() &&
                     company.mailbox != "PLAYER" && company.mailbox != profile.registration.name &&
                     company.type >= 0 && (company.size >= 0 || company.stock) && text(company.publicHost, 23) &&
                     (company.publicHost.empty() || findHost(company.publicHost)) &&
@@ -637,14 +656,20 @@ void SessionState::validate(const ContentSet &content) const {
             // LAN definitions may reuse the name of any computer at a new address.
             if (computer.layout != ComputerLayout::LanRouter) {
                 const auto [first, inserted] = names.emplace(computer.name, &computer);
-                require(inserted || (computer.company == first->second->company &&
-                    (((computer.security.type == 2 || computer.security.type == 4) &&
-                      first->second->security.type == computer.security.type) ||
-                     (computer.security.type == 8 && first->second->security.type == 8 &&
-                      findFinancialBank(computer.address) && findFinancialBank(first->second->address)) ||
-                     (computer.layout == ComputerLayout::AccessTerminal && first->second->layout == computer.layout) ||
-                     (computer.security.type == 0 && first->second->security.type == 0 &&
-                      computer.layout == ComputerLayout::FileServer && first->second->layout == computer.layout))));
+                if (!inserted) {
+                    const auto &original = *first->second;
+                    const auto company = companies.find(computer.company), earlier = companies.find(original.company);
+                    const bool repeated = computer.company != original.company && company != companies.end() &&
+                        earlier != companies.end() && company->second->nativeName() == earlier->second->nativeName();
+                    const auto kind = computer.security.type;
+                    require((computer.company == original.company || repeated) &&
+                        (((kind == 2 || kind == 4 || (repeated && kind == 1)) && original.security.type == kind) ||
+                         (kind == 8 && original.security.type == 8 &&
+                          findFinancialBank(computer.address) && findFinancialBank(original.address)) ||
+                         (computer.layout == ComputerLayout::AccessTerminal && original.layout == computer.layout) ||
+                         (kind == 0 && original.security.type == 0 && computer.layout == ComputerLayout::FileServer &&
+                          original.layout == computer.layout)));
+                }
             }
             require(!computer.passwordChallenge || text(computer.passwordChallenge->password, 63));
             require(!computer.layout || *computer.layout == ComputerLayout::FileServer ||

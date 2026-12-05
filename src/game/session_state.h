@@ -58,6 +58,9 @@ struct SessionCompany {
     std::optional<std::string> administrator{};
     std::optional<std::string> managingDirector{};
     std::optional<CompanyStockHistory> stock{};
+    // The saved name remains the company key when a later bank repeats a native name.
+    std::optional<std::string> repeatedName{};
+    std::string_view nativeName() const { return repeatedName ? std::string_view(*repeatedName) : std::string_view(name); }
     bool operator==(const SessionCompany &) const = default;
 };
 struct SessionComputerAccount {
@@ -666,6 +669,7 @@ struct SessionState {
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
     const SessionComputer *findComputer(std::string_view address) const;
+    std::string_view nativeCompanyName(std::string_view company) const;
     // A dial-up location has its own route address, with one canonical computer behind it.
     std::string_view computerAddressAt(std::string_view location) const;
     const SessionComputer *computerAt(std::string_view location) const;

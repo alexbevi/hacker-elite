@@ -53,7 +53,10 @@ struct StockMarketPage::State {
     ButtonBackgrounds backgrounds;
     std::weak_ptr<State> self;
     std::unique_ptr<LoginInput> input;
-    std::vector<std::string> names;
+    struct CompanyRow {
+        std::string identity, name;
+    };
+    std::vector<CompanyRow> companyRows;
     std::vector<std::size_t> matches;
     RemoteText heading;
     std::vector<RemoteText> actions;
@@ -99,9 +102,10 @@ struct StockMarketPage::State {
         principal = *identity;
         trading = game.canTradeStocks();
         const auto &companies = world->companyWorld->companies;
-        for (auto index : namePreorder(companies.size(), [&](auto i) { return std::string_view(companies[i].name); })) {
+        for (auto index : namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); })) {
             const auto &company = companies[index];
-            if (company.type >= 1 && company.type <= 3) names.push_back(company.name);
+            if (company.type >= 1 && company.type <= 3)
+                companyRows.push_back({company.name, std::string(company.nativeName())});
         }
     }
     bool current() const {
@@ -121,11 +125,11 @@ struct StockMarketPage::State {
     }
     std::optional<CompanyStockHistory> quote(const SessionState &world, std::size_t index) const {
         const auto &companies = world.companyWorld->companies;
-        const auto company = std::ranges::find(companies, names.at(index), &SessionCompany::name);
+        const auto company = std::ranges::find(companies, companyRows.at(index).identity, &SessionCompany::name);
         return company == companies.end() ? std::nullopt : company->stock;
     }
     StockHolding holding(const SessionState &world, std::size_t index) const {
-        const auto entry = world.stockHoldings.find(names.at(index));
+        const auto entry = world.stockHoldings.find(companyRows.at(index).identity);
         return entry == world.stockHoldings.end() ? StockHolding{} : entry->second;
     }
     std::optional<Position> position(const SessionState &world) const {
@@ -145,7 +149,7 @@ struct StockMarketPage::State {
     void trade(StockTradeSide side) {
         if (!interactive() || !lastPosition || !selected) return;
         try {
-            auto change = session.prepareStockTrade(names[selected->company], side, *shared.content);
+            auto change = session.prepareStockTrade(companyRows[selected->company].identity, side, *shared.content);
             if (!change) return;
             const auto next = position(change->state());
             auto caption = positionText(next.value());
@@ -162,8 +166,8 @@ struct StockMarketPage::State {
     void filter() {
         const auto needle = foldName(search->caption);
         matches.clear();
-        for (std::size_t i = 0; i < names.size(); ++i)
-            if (needle.empty() || foldName(names[i]).find(needle) != std::string::npos) matches.push_back(i);
+        for (std::size_t i = 0; i < companyRows.size(); ++i)
+            if (needle.empty() || foldName(companyRows[i].name).find(needle) != std::string::npos) matches.push_back(i);
         offset = 0;
         dirty = true;
     }
@@ -209,7 +213,7 @@ struct StockMarketPage::State {
             row.caption.reset();
             row.control->caption.clear();
             if (i >= count) continue;
-            const auto &name = names[matches[offset + i]];
+            const auto &name = companyRows[matches[offset + i]].name;
             const auto &stock = lastQuotes[i];
             if (stock) {
                 MessageArguments args{{"name", name}, {"price", std::int64_t(stock->prices[stock->month])},
@@ -221,7 +225,7 @@ struct StockMarketPage::State {
         }
         if (selected) {
             const auto &stock = selected->stock;
-            detail.push_back(label("detail", {46, 111, 406, 26}, {{"name", names[selected->company]}}, RemoteTextStyle::Subtitle));
+            detail.push_back(label("detail", {46, 111, 406, 26}, {{"name", companyRows[selected->company].name}}, RemoteTextStyle::Subtitle));
             if (stock) for (std::size_t i = 0; i < stock->prices.size(); ++i) {
                 const auto month = (stock->month + stock->prices.size() - i) % stock->prices.size();
                 const auto year = selected->year - (month > stock->month);

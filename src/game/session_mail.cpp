@@ -31,7 +31,7 @@ MailMission failureFacts(const SessionState &state, const SessionMission &missio
     MailMission result{mission, {}, {}, {}};
     if (state.companyWorld)
         for (const auto &company : state.companyWorld->companies)
-            if (company.mailbox == mission.contact) result.employerName = company.name;
+            if (company.mailbox == mission.contact) result.employerName = company.nativeName();
     return result;
 }
 FinePaymentSource finePaymentSource(const SessionState &state) {

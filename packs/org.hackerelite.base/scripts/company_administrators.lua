@@ -3,7 +3,10 @@
 local function preorder(count, compare)
     local sorted, stack, root = {}, {}
     for i = 0, count - 1 do sorted[#sorted + 1] = i end
-    table.sort(sorted, function(a, b) return compare(a, b) < 0 end)
+    table.sort(sorted, function(a, b)
+        local order = compare(a, b)
+        return order < 0 or (order == 0 and a > b)
+    end)
     -- Creation indices reconstruct the insertion tree without quadratic host comparisons.
     for _, i in ipairs(sorted) do
         local node, left = {index=i}

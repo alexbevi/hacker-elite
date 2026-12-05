@@ -13,6 +13,7 @@ struct NpcInvestigator {
     bool targetable;
     std::optional<std::int32_t> rating;
     std::optional<std::int32_t> status;
+    bool mailbox = false;
 };
 struct NpcMissionOffer {
     std::uint32_t id, date, type, difficulty;

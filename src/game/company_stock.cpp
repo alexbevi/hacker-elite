@@ -99,7 +99,7 @@ std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t dat
 void applyMonthlyCompanyGrowth(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     require(companyGrowthFactsKnown(candidate));
     auto &companies = candidate.companyWorld->companies;
-    const auto order = namePreorder(companies.size(), [&](auto i) { return std::string_view(companies[i].name); });
+    const auto order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
     SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
     auto hosts = math.bindings();

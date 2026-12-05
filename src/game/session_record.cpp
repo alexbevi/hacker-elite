@@ -778,6 +778,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         if (company.administrator) value["administrator"] = *company.administrator;
         if (company.managingDirector) value["managing_director"] = *company.managingDirector;
         if (company.stock) value["stock"] = {{"month", company.stock->month}, {"prices", company.stock->prices}};
+        if (company.repeatedName) value["native_name"] = *company.repeatedName;
         companies.push_back(std::move(value));
     }
     for (const auto &computer : world.computers) {
@@ -830,7 +831,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             fields(item, {"name", "mailbox", "public_host", "type", "size", "growth", "alignment", "mailbox_targetable"},
                    version >= 33 && item.contains("administrator") ? "administrator" : nullptr,
                    version >= 44 && item.contains("managing_director") ? "managing_director" : nullptr,
-                   version >= 83 && item.contains("stock") ? "stock" : nullptr);
+                   version >= 83 && item.contains("stock") ? "stock" : nullptr,
+                   version >= 139 && item.contains("native_name") ? "native_name" : nullptr);
             if (version < 16) require(!string(item.at("mailbox")).empty() && !string(item.at("public_host")).empty());
             const auto size = signed32(item.at("size"));
             require(size >= 0 || version >= 84);
@@ -851,7 +853,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 version >= 33 && item.contains("administrator") && !item.at("administrator").is_null()
                     ? std::optional(string(item.at("administrator"))) : std::nullopt,
                 version >= 44 && item.contains("managing_director") && !item.at("managing_director").is_null()
-                    ? std::optional(string(item.at("managing_director"))) : std::nullopt, stock};
+                    ? std::optional(string(item.at("managing_director"))) : std::nullopt, stock,
+                item.contains("native_name") ? std::optional(string(item.at("native_name"))) : std::nullopt};
         }),
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
@@ -2039,6 +2042,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             version = 136;
         if (!value.plotPersonNames.empty()) version = 137;
         if (value.worldSchedule && !value.worldSchedule->hasLegacyEventOrder()) version = 138;
+        if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+                [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2061,7 +2066,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 138))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 139))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

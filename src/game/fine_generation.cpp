@@ -63,7 +63,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         {"computer_type", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(computer(a[0]).security.type); }},
         {"computer_owner", {ScriptKind::Integer}, ScriptKind::String,
-            [&](std::span<const ScriptValue> a) -> ScriptValue { return computer(a[0]).company; }},
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::string(state.nativeCompanyName(computer(a[0]).company)); }},
         {"computer_running", {ScriptKind::Integer}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return computer(a[0]).running; }},
         {"computer_targetable", {ScriptKind::Integer}, ScriptKind::Boolean,
@@ -71,7 +71,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         {"account_count", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).entries().size()); }},
         {"company_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); return employer->name;
+            active(); return std::string(employer->nativeName());
         }},
         {"player_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return state.profile.registration.name;

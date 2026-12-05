@@ -68,7 +68,7 @@ SessionState prepareActorWorld(const ContentSet &content, const SessionState &st
         {"actor_name", {ScriptKind::Integer}, ScriptKind::String,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::string(facts(a[0]).name); }},
         {"company_name", {ScriptKind::Integer}, ScriptKind::String,
-            [&](std::span<const ScriptValue> a) -> ScriptValue { return company(a[0]).name; }},
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::string(company(a[0]).nativeName()); }},
         {"public_host", {ScriptKind::Integer}, ScriptKind::String,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return company(a[0]).publicHost; }},
         {"host_known", {ScriptKind::Integer}, ScriptKind::Boolean,

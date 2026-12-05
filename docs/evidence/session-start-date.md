@@ -519,10 +519,8 @@ the retained name. The bank wrapper truncates the three normal values
 before calling `GenerateCompany` and then adds an International Bank
 through `GeneratePublicBankServer` (`0x08157500`).
 The first two companies exhaust the four prefixes left by the ordinary
-companies. Their [opening fixture](../../tests/fixtures/opening_banks_before_name_refill.txt)
-checks the five service locations, company attributes, stock history and
-the public bank challenges on macOS. A private pre-population snapshot
-also matched the two account cursors and the RNG state at bank entry.
+companies. A pre-population snapshot matched their account cursors and
+the RNG state at bank entry.
 
 `NameGenerator::LoadNames` (`0x0813ff40`) reloads the prefix resource when
 that list is empty. On the third bank, at draw 27,201, the synthetic
@@ -534,7 +532,9 @@ Internal Services, Central Mainframe and LAN look up the company by name
 and use the earlier ordinary company's size 16. The bank company keeps
 its own size 3 for stock initialization. The same pattern recurs in the
 seventh bank, where the three service constructors use size 18 and the
-bank company keeps size 5.
+bank company keeps size 5. Each repeated company adds a mailbox with
+the same name as its earlier counterpart. `World::CreatePerson` (`0x08170be0`) inserts each mailbox in the person
+tree. `BTree<Person*>::PutData` (`0x081729c0`) descends left on equality.
 
 The replay model preserves first-match company lookup and supplies the
 synthetic resource reload. After the seventh bank it reaches the first
@@ -550,12 +550,28 @@ synthetic resource reload. After the seventh bank it reaches the first
 | 6 | Prefix30 Research | 158.172.187.733 | 600011 | 30,296 |
 | 7 | Prefix29 Research | 101.601.614.536 | 939626 | 31,091 |
 
-The standalone opening chooses an unused name for the third bank through
-`financial_world.lua` and ends its bank phase at RNG state 3,051,372,402.
-Closing the gap requires separate identities for equal-named companies
-and first-match name lookups where the native service constructors use
-them. The later bank outputs and the population handoff remain unchecked
-by the standalone regression.
+The [opening bank fixture](../../tests/fixtures/opening_bank_companies.txt)
+checks all seven companies' attributes, service locations, stock quotes,
+bank challenges and LAN modem registrations in the default macOS opening.
+The first-save check compares the company and mailbox records after reopen.
+A standalone snapshot before population creation matches all seven account
+cursors above and the RNG state 1,081,922,769 at the population handoff.
+
+###### Linux first person before record creation
+
+The same replay enters `WorldGenerator::GeneratePerson` (`0x08156cc0`)
+on draw 31,091 and supplies the startup fixture's fore- and surname
+lists to `NameGenerator::GeneratePersonName` (`0x081406a0`). The
+constructor generates the personal computer and phone, truncates the
+age draw, assigns photo and voice, inserts the person, and resets the
+connection. The replay stops at the call to
+`RecordGenerator::GenerateRecords` (`0x08156e43`).
+
+Both the native replay and a standalone snapshot before record creation
+produce Robin Surname3, age 35, photo 11, and voice 3. Both host fields
+are `53.158.905.80` and the phone is `(03204)513204`. The native replay
+calls the record generator at draw 31,125. Both streams reach RNG state
+155,982,744 at the record boundary.
 
 #### Generated world addresses
 

@@ -97,11 +97,11 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
             active(); return std::int64_t(companies.size());
         }},
         {"company_name", {ScriptKind::Integer}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
-            return companies[companyIndex(a[0])].name;
+            return std::string(companies[companyIndex(a[0])].nativeName());
         }},
         {"company_compare", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto result = companies[companyIndex(a[0])].name.compare(companies[companyIndex(a[1])].name);
+                const auto result = companies[companyIndex(a[0])].nativeName().compare(companies[companyIndex(a[1])].nativeName());
                 return std::int64_t(result < 0 ? -1 : result > 0 ? 1 : 0);
             }},
         {"administrator_known", {ScriptKind::Integer}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {

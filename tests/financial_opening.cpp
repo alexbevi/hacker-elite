@@ -614,20 +614,22 @@ void verifyOpeningOrdinaryCompanies(const SessionState &state, const fs::path &f
             "Opening generated a different ordinary company count");
 }
 
-void verifyOpeningBanksBeforeNameRefill(const SessionState &state, const fs::path &fixture) {
+void verifyOpeningBankCompanies(const SessionState &state, const fs::path &fixture) {
     std::ifstream expected(fixture);
     const auto &companies = state.companyWorld->companies;
     auto company = companies.begin();
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 7; ++i) {
         company = std::find_if(company, companies.end(), [](const auto &entry) {
             return entry.type == 3 && !entry.publicHost.empty();
         });
-        require(company != companies.end(), "Opening omitted a bank company before name refill");
+        require(company != companies.end(), "Opening omitted a bank company");
         stage = "opening bank " + company->name;
         std::string name;
         int size = 0, growth = 0, alignment = 0, month = 0;
-        require(bool(expected >> std::quoted(name) >> size >> growth >> alignment >> month) &&
-                    company->name == name && company->size == size && company->growth == growth &&
+        bool repeated = false;
+        require(bool(expected >> std::quoted(name) >> size >> growth >> alignment >> repeated >> month) &&
+                    company->nativeName() == name && company->repeatedName.has_value() == repeated &&
+                    company->size == size && company->growth == growth &&
                     company->alignment == alignment && company->stock && company->stock->month == month,
                 "Opening generated different bank company attributes");
         for (const auto price : company->stock->prices) {
@@ -635,28 +637,50 @@ void verifyOpeningBanksBeforeNameRefill(const SessionState &state, const fs::pat
             require(bool(expected >> quote) && price == quote, "Opening generated a different bank stock quote");
         }
 
-        const SessionComputer *bank = nullptr;
+        const SessionComputer *bank = nullptr, *lan = nullptr;
         for (const auto kind : {1, 2, 4, 0x40, 8}) {
             std::string address;
             WorldPoint point{};
             require(bool(expected >> address >> point.x >> point.y), "Missing native bank company service");
             const auto *service = state.findComputer(address);
             const auto *host = state.findHost(address);
-            require(service && service->company == name && service->security.type == kind &&
+            require(service && service->company == company->name && service->name.starts_with(name) &&
+                        service->security.type == kind &&
                         host && host->location == point && (kind != 1 || company->publicHost == address),
                     "Opening generated a different bank company service location");
-            if (kind == 8)
-                bank = service;
+            if (kind == 8) bank = service;
+            if (kind == 0x40) lan = service;
         }
         SessionPasswordChallenge password;
         int cypher = 0;
-        require(bool(expected >> password.password >> password.difficulty >> cypher) &&
+        unsigned modems = 0;
+        require(bool(expected >> password.password >> password.difficulty >> cypher >> modems) &&
                     bank && state.findFinancialBank(bank->address) && bank->passwordChallenge == password &&
                     bank->cypherDifficulty == cypher,
                 "Opening generated different public bank challenges");
+        require(lan && std::ranges::count_if(state.hosts, [&](const auto &host) {
+                    return host.lanDialUp && host.lanDialUp->computer == lan->address;
+                }) == modems, "Opening generated a different bank LAN modem count");
+        for (unsigned j = 0; j < modems; ++j) {
+            std::string address;
+            WorldPoint point{};
+            std::uint32_t node = 0;
+            require(bool(expected >> address >> point.x >> point.y >> node), "Missing native bank modem");
+            const auto *host = state.findHost(address);
+            require(host && host->location == point && host->lanDialUp == LanDialUp{lan->address, node},
+                    "Opening generated a different bank modem location or link");
+        }
+        if (repeated) {
+            const auto first = std::find_if(companies.begin(), company, [&](const auto &entry) {
+                return entry.nativeName() == name;
+            });
+            require(first != company && first->name != company->name && first->publicHost != company->publicHost &&
+                        first->mailbox == company->mailbox,
+                    "Opening did not preserve both companies and their shared native mailbox name");
+        }
         ++company;
     }
-    require(bool(expected >> std::ws) && expected.eof(), "Unread native bank records before name refill");
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native bank records");
 }
 
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
@@ -675,7 +699,7 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
     const auto previousStage = stage;
     verifyOpeningOrdinaryCompanies(prepared.state, root / "opening_ordinary_companies.txt");
-    verifyOpeningBanksBeforeNameRefill(prepared.state, root / "opening_banks_before_name_refill.txt");
+    verifyOpeningBankCompanies(prepared.state, root / "opening_bank_companies.txt");
     stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
@@ -723,6 +747,8 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
             "First save did not use the selected gateway location");
     require(saved->state.findComputer(publicServer)->logs->entries() == logs,
             "Reopening the first save changed the checkpoint boot logs");
+    require(saved->state.companyWorld == state.companyWorld && saved->state.actorWorld == state.actorWorld,
+            "Reopening the first save changed company or mailbox identities");
 }
 std::size_t historyCount(const SessionState &state) {
     std::size_t count = 0;

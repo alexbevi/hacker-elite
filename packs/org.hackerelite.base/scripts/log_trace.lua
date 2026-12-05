@@ -36,7 +36,10 @@ local function attribute(endpoint, suspect)
     for i = 0, host.person_count() - 1 do
         indices[#indices + 1] = i
     end
-    table.sort(indices, function(a, b) return host.person_name_compare(a, b) < 0 end)
+    table.sort(indices, function(a, b)
+        local order = host.person_name_compare(a, b)
+        return order < 0 or (order == 0 and a > b)
+    end)
     -- Name order and creation-index heap order reconstruct the insertion tree
     -- without quadratic host comparisons for a degenerate tree.
     local stack = {}

@@ -244,7 +244,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             active(); return std::int64_t(candidate.companyWorld ? candidate.companyWorld->companies.size() : 0);
         }},
         {"company_name", {ScriptKind::Integer}, ScriptKind::String,
-            [&](std::span<const ScriptValue> a) -> ScriptValue { return company(a[0]).name; }},
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::string(company(a[0]).nativeName()); }},
         {"company_type", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(company(a[0]).type); }},
         {"computer_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
@@ -386,7 +386,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &value = computer(a[0]);
                 if (string(a[1]) == "name") return value.name;
-                if (string(a[1]) == "company") return value.company;
+                if (string(a[1]) == "company") return std::string(candidate.nativeCompanyName(value.company));
                 if (string(a[1]) == "address") return value.address;
                 throw std::runtime_error("Unknown generation computer text field");
             }},
@@ -965,7 +965,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 const auto &companies = candidate.companyWorld->companies;
                 if (companyOrder.size() != companies.size())
                     companyOrder = namePreorder(companies.size(), [&](std::size_t index) -> std::string_view {
-                        return companies[index].name;
+                        return companies[index].nativeName();
                     });
                 const auto position = integer(a[0], 1, static_cast<std::int32_t>(companyOrder.size()));
                 return std::int64_t(companyOrder[position - 1] + 1);

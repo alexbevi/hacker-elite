@@ -101,7 +101,7 @@ local function initialize(registered_name, initial)
         table.remove(a, entry[1])
         return value
     end
-    local function name(keep)
+    local function name()
         if not shared then return unused_name() end
         if #a == 0 then a = tokens(a_path, true) end
         local ai = scaled_draw(#a) + 1
@@ -109,7 +109,6 @@ local function initialize(registered_name, initial)
         local value = a[ai] .. " " .. b[bi]
         if #value > 63 then error("Financial company name exceeds native capacity") end
         table.remove(a, ai)
-        if keep and used[value] then return unused_name() end
         return value
     end
     local function complex_password()
@@ -134,7 +133,7 @@ local function initialize(registered_name, initial)
     end
     for _ = 1, 7 do
         name()
-        local company = name(true)
+        local company = name()
         used[company] = true
         local size = truncate(number(store(normal(4.0, 4.0))))
         local growth = truncate(number(store(normal(10.0, 20.0))))

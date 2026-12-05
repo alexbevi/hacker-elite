@@ -2466,7 +2466,10 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 138. Body 138 retains
+Structural conversion accepts bodies 1 through 139. Body 139 keeps the
+native name on a later opening bank company when an earlier company
+already has that name. Computers, mailbox actors and stock holdings
+reference the saved company key. Body 138 retains
 event order when an insertion leaves a shifted event away from the head.
 Earlier orderings still use the lowest body that holds the record's facts.
 The queue allows a deadline to precede an event dated up to one second earlier.

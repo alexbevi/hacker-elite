@@ -100,7 +100,8 @@ void SessionActorWorld::validate(const SessionState &state) const {
         require(!mailbox.localHost || state.findHost(*mailbox.localHost));
         require(!mailbox.remoteHost || state.findHost(*mailbox.remoteHost));
     }
-    std::set<std::string_view> names;
+    std::set<std::string_view> orderedMailboxes;
+    std::map<std::string_view, bool> names;
     std::size_t person = 0;
     for (const auto &reference : order) {
         if (const auto *population = std::get_if<PersonActor>(&reference)) {
@@ -108,7 +109,11 @@ void SessionActorWorld::validate(const SessionState &state) const {
             ++person;
         }
         const auto facts = state.actorFacts(reference);
-        require(facts && names.emplace(facts->name).second);
+        require(facts.has_value());
+        const auto *mailbox = std::get_if<MailboxActor>(&reference);
+        const auto [name, inserted] = names.emplace(facts->name, mailbox != nullptr);
+        require(inserted || (mailbox && name->second));
+        if (mailbox) require(orderedMailboxes.emplace(mailbox->company).second);
     }
 }
 }

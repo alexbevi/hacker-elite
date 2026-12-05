@@ -1158,10 +1158,14 @@ and legacy opening keep their separate financial name pools.
 The ordinary and bank phases use scaled prefix and suffix draws for each
 discarded and kept name. Each draw pair removes the selected prefix and leaves
 the suffix available. The bank phase reloads the prefix list when
-depleted. If a drawn name to be used already belongs to a company, it
-chooses an unused name through its existing bounded selection. That retry
-preserves the unique company identity required by standalone storage.
-[Native name selection](../evidence/financial-missions.md#native-bank-company-naming)
+depleted. Warm-up keeps a repeated retained name and consumes the
+native pairs of draws. The later bank company gets its own key,
+derived from its Public Access address, and keeps the repeated native
+name for display and name-based rules. The named Internal Services,
+mainframe and LAN factories use the first company's size. The new bank
+company owns its stock, service addresses and mailbox actor. Date-only
+and legacy opening keep their existing unused-name selection.
+[Native bank replay](../evidence/session-start-date.md#linux-opening-through-the-bank-companies)
 
 The default creates seven bank companies before generating its 50 people and
 30 agents, with eight financial banks including the existing Player bank.

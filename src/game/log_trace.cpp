@@ -253,7 +253,7 @@ LogTraceAttempt LogTraceRule::attemptPrepared(const SessionCompanyWorld &world, 
     require(!people.empty() && people.size() <= SessionActorWorld::maxActors && suspect < people.size() && people[suspect].name.size() <= 63);
     std::set<std::string> names;
     for (const auto &person : people) {
-        require(!person.name.empty() && !person.localHost.empty() && names.emplace(person.name).second);
+        require(!person.name.empty() && !person.localHost.empty() && (locations || names.emplace(person.name).second));
         AccessLog{1, person.localHost, person.name, 0, 0, {}}.validate();
     }
     if (!checkActive()) throw std::runtime_error("Log trace rule is inactive");
@@ -368,13 +368,15 @@ LogTraceAttempt LogTraceRule::attempt(const SessionState &state, std::string_vie
                                     std::string target, std::int32_t skill) {
     state.validate(*_content);
     require(state.companyWorld && state.actorWorld);
+    const auto actor = state.findActor(suspect);
+    require(actor.has_value());
     std::vector<LogTracePerson> people;
     people.reserve(state.actorWorld->order.size());
     auto suspectIndex = SessionActorWorld::maxActors;
     for (const auto &reference : state.actorWorld->order) {
         const auto facts = state.actorFacts(reference);
         require(facts && facts->localHost);
-        if (facts->name == suspect) suspectIndex = people.size();
+        if (reference == *actor) suspectIndex = people.size();
         people.push_back({std::string(facts->name), std::string(*facts->localHost)});
     }
     require(suspectIndex < people.size());

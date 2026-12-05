@@ -321,11 +321,14 @@ and [financial missions](evidence/financial-missions.md).
   continues through all 30 companies before warm-up and checks company
   attributes, service and dial-up locations, modem links and initial stocks.
   The [bank company replay](evidence/session-start-date.md#linux-opening-through-the-bank-companies)
-  matches the first two banks. At the third bank, the Linux name pool refills
-  and produces a duplicate. Retail keeps both company records and resolves the
-  service constructors' name lookup to the first. Standalone picks a different
-  name. Recover that ownership and draw order, then compare the population
-  constructors through the first warm-up sweep.
+  checks all seven banks, including the repeated names after the pool
+  refills. Each bank keeps its own records. The service constructors use the
+  first company with the native name. Native and standalone agree on the
+  seven initial account cursors and the handoff RNG. The
+  [first-person replay](evidence/session-start-date.md#linux-first-person-before-record-creation)
+  also matches the first name, home, phone and RNG state at the record
+  boundary. Continue with record creation, the remaining population and
+  the first warm-up sweep.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

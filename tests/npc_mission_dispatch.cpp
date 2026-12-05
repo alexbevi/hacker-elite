@@ -88,6 +88,11 @@ void replacements(const IcuData &data,const fs::path &base,const fs::path &root)
     SessionRandom one(12345);one.draw(0,0);
     require(native.chooseAgent(unknown,12345)==NpcInvestigatorChoice{1,one.state()},
         "Untargetable unknown ratings became fabricated eligibility facts");
+    const std::vector<NpcInvestigator> repeatedMailboxes{
+        {"internal@Research.net", false, {}, 0, true}, {"Known", true, 1, 0},
+        {"internal@Research.net", false, {}, 0, true}};
+    require(native.chooseAgent(repeatedMailboxes, 12345) == NpcInvestigatorChoice{1, one.state()},
+        "Repeated mailbox names changed the investigator choice");
     auto uncaptured=unknown;uncaptured[0].targetable=true;NpcMissionDispatchRule missing(baseContent);
     rejects([&]{missing.chooseAgent(uncaptured,12345);});require(!missing.checkActive(),"Unknown requested rank retained its owner");
     auto invalid=people;invalid[1].name=invalid[0].name;rejects([&]{native.chooseAgent(invalid,12345);});

@@ -91,10 +91,11 @@ SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &popu
 }
 NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,std::uint32_t seed) {
     require(people.size()<=SessionActorWorld::maxActors&&seed!=0);
-    std::set<std::string_view> names;
+    std::map<std::string_view, bool> names;
     for (const auto &person : people) {
         name(person.name);
-        require(names.emplace(person.name).second);
+        const auto [first, inserted] = names.emplace(person.name, person.mailbox);
+        require(inserted || (person.mailbox && first->second));
     }
     if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
     try {
@@ -289,14 +290,15 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &after, cons
         const auto facts = after.actorFacts(actor);
         require(facts.has_value());
         bool targetable = false;
+        const auto *mailbox = std::get_if<MailboxActor>(&actor);
         if (const auto *person = std::get_if<PersonActor>(&actor))
             targetable = after.findPerson(person->person)->targetable;
-        else if (const auto *mailbox = std::get_if<MailboxActor>(&actor)) {
+        else if (mailbox) {
             const auto company = std::ranges::find(after.companyWorld->companies, mailbox->company, &SessionCompany::name);
             require(company != after.companyWorld->companies.end());
             targetable = company->mailboxTargetable;
         }
-        cohort.push_back({std::string(facts->name), targetable, facts->ratings.uplink, facts->status});
+        cohort.push_back({std::string(facts->name), targetable, facts->ratings.uplink, facts->status, mailbox != nullptr});
     }
     observed.cohort = cohort.size();
     NpcMissionDispatchRule rule(content, cancellation);

@@ -23,7 +23,10 @@ local function choose_agent()
     if count == 0 then error("Investigator selection requires captured people") end
     local ordered, rank = {}, {}
     for i = 0, count - 1 do ordered[i + 1] = i end
-    table.sort(ordered, function(a, b) return host.person_compare(a, b) < 0 end)
+    table.sort(ordered, function(a, b)
+        local order = host.person_compare(a, b)
+        return order < 0 or (order == 0 and a > b)
+    end)
     for position, i in ipairs(ordered) do rank[i] = position end
     for i = 0, count - 1 do
         local node = {index=i}

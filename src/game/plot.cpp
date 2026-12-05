@@ -1472,11 +1472,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             (void)companyAt(args[0]);
             const auto &companies = candidate.companyWorld->companies;
             if (order.size() != companies.size())
-                order = namePreorder(companies.size(), [&](auto i) { return companies[i].name; });
+                order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
             return std::int64_t(order[positive(args[0]) - 1] + 1);
         }});
         hosts.push_back({"company_name", {Integer}, String, [companyAt](auto args) -> ScriptValue {
-            return companyAt(args[0]).name;
+            return std::string(companyAt(args[0]).nativeName());
         }});
         hosts.push_back({"company_type", {Integer}, Integer, [companyAt](auto args) -> ScriptValue {
             return std::int64_t(companyAt(args[0]).type);
@@ -1548,11 +1548,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 sceneComputers = namePreorder(computers.size(), [&](auto index) { return std::string_view(computers[index].name); });
             return std::int64_t(sceneComputers.size());
         }});
-        hosts.push_back({"scene_computer_text", {Integer, String}, String, [computer](auto args) -> ScriptValue {
+        hosts.push_back({"scene_computer_text", {Integer, String}, String, [&candidate, computer](auto args) -> ScriptValue {
             const auto &entry = computer(args[0]);
             const auto &field = std::get<std::string>(args[1]);
             if (field == "name") return entry.name;
-            if (field == "company") return entry.company;
+            if (field == "company") return std::string(candidate.nativeCompanyName(entry.company));
             require(field == "address", "Unknown scene computer field");
             return entry.address;
         }});
@@ -1659,7 +1659,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             active();
             const auto *computer = candidate.findComputer(std::get<std::string>(args[0]));
             require(computer, "File deposit requires a captured computer");
-            return computer->company;
+            return std::string(candidate.nativeCompanyName(computer->company));
         }});
         hosts.push_back({"deposit_mission_data", {String, String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
             active();
@@ -2803,10 +2803,10 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
         return companies[index(arg, companies.size())];
     };
     std::vector<std::size_t> computers, companies;
-    const auto ordered = [&](const auto &entries, auto &order, const ScriptValue &arg) -> ScriptValue {
+    const auto ordered = [&](const auto &entries, auto &order, const ScriptValue &arg, auto name) -> ScriptValue {
         active();
         if (entries.size() != order.size())
-            order = namePreorder(entries.size(), [&](auto i) -> std::string_view { return entries[i].name; });
+            order = namePreorder(entries.size(), [&](auto i) -> std::string_view { return std::invoke(name, entries[i]); });
         return std::int64_t(order[index(arg, order.size())] + 1);
     };
     const auto attempt = [&](SessionComputer &target, bool infected) {
@@ -2826,10 +2826,10 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                 active(); return std::int64_t(candidate.companyWorld->computers.size());
             }},
             {"computer_index", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return ordered(candidate.companyWorld->computers, computers, a[0]);
+                return ordered(candidate.companyWorld->computers, computers, a[0], &SessionComputer::name);
             }},
             {"computer_name", {Integer}, String, [&](auto a) -> ScriptValue { return computer(a[0]).name; }},
-            {"computer_company", {Integer}, String, [&](auto a) -> ScriptValue { return computer(a[0]).company; }},
+            {"computer_company", {Integer}, String, [&](auto a) -> ScriptValue { return std::string(candidate.nativeCompanyName(computer(a[0]).company)); }},
             {"computer_type", {Integer}, Integer, [&](auto a) -> ScriptValue { return std::int64_t(computer(a[0]).security.type); }},
             {"available", {Integer}, Boolean, [&](auto a) -> ScriptValue {
                 const auto &target = computer(a[0]);
@@ -2840,9 +2840,9 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
                 active(); return std::int64_t(candidate.companyWorld->companies.size());
             }},
             {"company_index", {Integer}, Integer, [&](auto a) -> ScriptValue {
-                return ordered(candidate.companyWorld->companies, companies, a[0]);
+                return ordered(candidate.companyWorld->companies, companies, a[0], &SessionCompany::nativeName);
             }},
-            {"company_name", {Integer}, String, [&](auto a) -> ScriptValue { return company(a[0]).name; }},
+            {"company_name", {Integer}, String, [&](auto a) -> ScriptValue { return std::string(company(a[0]).nativeName()); }},
             {"company_type", {Integer}, Integer, [&](auto a) -> ScriptValue { return std::int64_t(company(a[0]).type); }},
             {"internal_services", {Integer}, Integer, [&](auto a) -> ScriptValue {
                 const auto name = company(a[0]).name;
