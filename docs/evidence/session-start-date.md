@@ -1737,8 +1737,18 @@ caption mapped to the standalone label.
 
 The native loader restores the records, accounts and receipts from the
 470,493-byte Computer tree. Saving the restored tree produces identical
-bytes. Security and LAN graphs, screen payloads and complete native
-profile publication and cold reopen remain open.
+bytes.
+
+The seed-7 graph capture matches the order, type and level of 355
+security devices. All 44 LANs match the standalone node slots,
+positions, visibility and scan values, as well as link endpoints,
+attachment coordinates, visibility and probe values. The native loader
+restores all 596 nodes and 568 links, including native slot fields and
+subnet lists, and checks the security devices' enabled and bypass
+flags. Saving the restored Computer tree reproduces its 535,667 bytes.
+
+The screen payloads and complete native profile publication and cold
+reopen remain open.
 
 #### Generated world addresses
 

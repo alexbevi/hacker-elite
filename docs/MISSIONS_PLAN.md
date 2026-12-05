@@ -465,8 +465,9 @@ and [financial missions](evidence/financial-missions.md).
   and their retained assignments, grants and Player state. The Computer
   file and log tree cold reopen verifies all 407 Computers and the
   bootstrap disconnect. The record and account round trip verifies
-  485 records, 81 accounts and 750 receipt pairs. Compare the security
-  and LAN graphs, screen payloads and complete native profile.
+  485 records, 81 accounts and 750 receipt pairs. The graph round trip
+  verifies 355 devices and all 44 LANs. Compare the screen payloads and
+  complete native profile.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
