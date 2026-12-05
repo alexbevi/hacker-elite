@@ -236,6 +236,42 @@ deadline and exits without a further world update. The
 overshoot against the bundled calendar. The replay covers the warm-up
 loop after construction with the synthetic callback inputs above.
 
+#### Windows warm-up calendar replay
+
+The [pinned Windows x86 build](#windows-opening-rng-and-scheduler)
+sets the 24 March 2010 midnight deadline at `0x00437a53` and compares
+the world date against it at `0x00437b88`. A macOS diagnostic
+interpreted the executable's loop instructions and its Date helpers
+for month, day, hour, minute and comparison. It supplied the Windows
+CRT stream at the bounded draw call. The world update and two starter
+bodies used the same synthetic draw counts as the Linux calendar
+replay above. The first update supplied a one-second offset unless
+the fixture tested exact deadline equality.
+
+| Initial state | World updates | Theft starters | Deletion starters | Draws | Final date |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 7 | 30 | 5 | 6 | 167 | 24 March 06:44:01 |
+| 42 | 30 | 4 | 9 | 172 | 24 March 04:48:01 |
+| 123456 | 30 | 5 | 6 | 167 | 24 March 19:37:01 |
+| 161803 | 30 | 7 | 8 | 173 | 24 March 05:30:01 |
+| 271828 | 29 | 3 | 8 | 164 | 24 March 00:56:01 |
+| 314159 | 30 | 5 | 6 | 167 | 24 March 03:15:01 |
+| 1296 | 30 | 6 | 6 | 168 | 24 March 00:00:00 |
+| 13 | 31 | 6 | 4 | 169 | 24 March 21:58:01 |
+
+The bundled `session_start_date.lua` matched all 334 callback
+checkpoints and all eight final RNG states with an adapted host draw.
+Mapping the Windows sample to the portable range with a divisor of
+32,767 and a cap at the portable maximum reproduced all 98,304
+bounded results for the three calendar bounds. At state 13, sample
+18,022 gives 33 minutes on draw 35. Dividing by 32,768 gives 32
+minutes and leaves the final date one minute earlier. State 1296
+reaches the deadline exactly and exits after both starter gates.
+
+This comparison checks the calendar loop on supplied callback inputs.
+A continuous Windows run still needs the draw effects of world
+construction, the live scheduler and the actual starter constructors.
+
 #### Linux starting queue replay
 
 Ghidra emulated the pinned Linux x86 scheduler constructor, starting

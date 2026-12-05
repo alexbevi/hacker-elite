@@ -353,6 +353,8 @@ and [financial missions](evidence/financial-missions.md).
   The [Linux starting queue replay](evidence/session-start-date.md#linux-starting-queue-replay)
   matches all ten initial entries and checks strict dispatch and type-2
   recurrence across both native scheduler passes.
+  The [Windows calendar replay](evidence/session-start-date.md#windows-warm-up-calendar-replay)
+  checks eight synthetic warm-ups and the 15-bit scaling boundary.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. A [Linux opening replay](evidence/session-start-date.md#linux-opening-through-government-services)
