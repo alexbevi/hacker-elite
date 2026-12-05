@@ -7009,32 +7009,50 @@ hours to the result. ShinyHammer adds two hours to scaled `RandomNumber(3)`
 at `0x0814ec21`. The existing reply state guards decide whether a callback
 reaches the draw.
 
-The pinned macOS 1.6.9 binary has the same draw bounds, two-hour
-addition and successor scenes. Its ARC and Arunmor contact routines at
+The pinned macOS 1.6.9, Windows x86 and Linux x86-64 binaries have
+the same draw bounds, two-hour addition and successor scenes. The macOS
+ARC and Arunmor contact routines at
 `0x1001233e0` and `0x100124ca0` consume the reply at the first matching
 description. A resolved match returns without calling its checker or
 testing a lower-priority description.
 
-| Reply | macOS checker | Bounded draw call | Act 4 successor |
-| --- | --- | --- | ---: |
-| Tracer | `0x100125120` | `0x1001252b9` | 4 |
-| Leader | `0x100125380` | `0x1001254b4` | 5 |
-| Infiltration | `0x100125570` | `0x100125a18` | 6 |
-| Darwin | `0x100123bf0` | `0x100124080` | 10 |
-| Jury | `0x1001241e0` | `0x1001247f0` | 11 |
-| ShinyHammer | `0x1001249e0` | `0x100124b0a` | 12 |
+| Reply | macOS checker | macOS draw call | Act 4 successor | Windows x86 draw call | Linux x86-64 draw call |
+| --- | --- | --- | ---: | --- | --- |
+| Tracer | `0x100125120` | `0x1001252b9` | 4 | `0x004a1edb` | `0x004ea46f` |
+| Leader | `0x100125380` | `0x1001254b4` | 5 | `0x004a212b` | `0x004ea2a0` |
+| Infiltration | `0x100125570` | `0x100125a18` | 6 | `0x004a256b` | `0x004ea0c8` |
+| Darwin | `0x100123bf0` | `0x100124080` | 10 | `0x004a2c07` | `0x004e9ae3` |
+| Jury | `0x1001241e0` | `0x1001247f0` | 11 | `0x004a322f` | `0x004e9524` |
+| ShinyHammer | `0x1001249e0` | `0x100124b0a` | 12 | `0x004a3546` | `0x004e90d1` |
 
-All six call the macOS scaler at `0x10011ac10`. Comparing the transitions
-between adjacent results across the entire nonnegative 31-bit input range
-finds 174 raw values at bound 6 and 31 at bound 3 where macOS schedules
-the bulletin one hour later than Linux x86 on the same draw. For example,
+All six use the macOS scaler at `0x10011ac10` or the Linux x86-64
+equivalent at `0x004df890`. Comparing adjacent bucket boundaries across
+the nonnegative 31-bit input range
+finds 174 raw values at bound 6 and 31 at bound 3 where those builds
+schedule the bulletin one hour later than Linux x86 on the same draw. For example,
 raw value 357,913,937 produces a two-hour Tracer delay in Linux x86 and
 a three-hour delay on macOS. Raw value 715,827,873 gives the same two
-delays for ShinyHammer. Both scalers still cap the maximum delays at
+delays for ShinyHammer. The scalers cap the maximum delays at
 seven and four hours, respectively.
 
+Windows uses its capped 15-bit scaler at `0x0048cb70`. Replaying
+all 32,768 input values shows that substituting divisor 32,768 moves the
+transition at sample 21,845 one sample later for both bounds. It also
+moves the transition at 27,306 for bound 6. The maximum relative delays
+are still seven and four hours.
+
+The Windows and Linux x86-64 Leader checkers compare the saved
+infection value with zero at `0x004a2070` and `0x004ea1f1`.
+The Windows x87 parity branch and Linux SSE carry branch both
+reject negative and unordered values. A compiled macOS probe
+ran the two instruction sequences with negative, signed-zero,
+positive and NaN inputs. The saved value can qualify when the
+computer is offline.
+
 The base reply rule uses the Linux x86 integer-scaled result for these
-bounds. This check compares callback instructions and replays the
+bounds. Twenty host checks exercised both delay extremes and the
+resolved guard for every claim, plus Leader's negative and unordered
+cases. This check compares callback instructions and replays the
 [bounded arithmetic](session-start-date.md#bounded-draw-arithmetic-across-builds).
 It does not execute the six retail replies at the rounding boundaries.
 
