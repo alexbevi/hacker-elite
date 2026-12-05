@@ -235,7 +235,9 @@ and [test-selection policy](TESTING.md).
   [first warm-up activity pass](evidence/session-start-date.md#linux-first-warm-up-computer-activity)
   matches the computer traversal before the first scheduled callbacks.
   The [first company-growth callback](evidence/session-start-date.md#linux-first-scheduled-company-growth)
-  matches all 128 company histories. The rest of the Linux warm-up
+  matches all 128 company histories. The
+  [first scheduled offer](evidence/session-start-date.md#linux-first-scheduled-offer-during-warm-up)
+  matches the live offer and its successor. The rest of the Linux warm-up
   through first save remains open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.

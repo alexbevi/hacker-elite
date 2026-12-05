@@ -796,8 +796,24 @@ with the binary's truncation rule.
 Both runs reach draw 57,796, state 4,144,220,411. The ending size, growth,
 stock month and all 12 quotes agree for every company, including the
 type-zero personal owners and both repeated bank names. Both schedule
-the next growth event at midnight on 1 March. The remaining first-sweep
-callbacks and the full warm-up remain open.
+the next growth event at midnight on 1 March.
+
+###### Linux first scheduled offer during warm-up
+
+The first type-2 callback starts at draw 57,796 and calls the compiled
+`NotificationEvent::GenerateNewMission` at `0x0816cf80` with the game
+running and the opening Player rank still zero. Both runs publish an
+ALL-files theft offer from Prefix39 Systems for `369.938.597.229`,
+with delivery at `509.520.226.580`. They agree on difficulty and viewing
+rank 7, acceptance rank 8, payment 10,500 and maximum 11,550 credits.
+
+The native mission constructor's year-1000 sentinel lets
+`CompanyUplink::CreateMission` copy the live date, 24 February 2010 at
+00:00:01. Standalone records the same date. The native insertion places
+offer 20 before the 19 existing offers. Both runs consume 218 draws
+and leave the callback at draw 58,014, state 2,367,556,832. Its successor
+is due at noon on 24 February, twelve hours after the original deadline.
+Security reset and the later first-sweep callbacks remain open.
 
 #### Generated world addresses
 

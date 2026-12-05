@@ -344,8 +344,10 @@ and [financial missions](evidence/financial-missions.md).
   also matches. The [first warm-up activity pass](evidence/session-start-date.md#linux-first-warm-up-computer-activity)
   matches the 393 running computers before scheduler dispatch. The
   [first company-growth callback](evidence/session-start-date.md#linux-first-scheduled-company-growth)
-  matches all 128 company histories and its March successor. Continue
-  through the remaining callbacks, warm-up, first save and reopen.
+  matches all 128 company histories and its March successor. The
+  [first scheduled offer](evidence/session-start-date.md#linux-first-scheduled-offer-during-warm-up)
+  matches the ALL-files theft, live date and noon recurrence. Continue
+  from security reset through the remaining warm-up, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
