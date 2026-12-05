@@ -229,8 +229,10 @@ and [test-selection policy](TESTING.md).
   [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
   matches its facilities, both officials and the authored LAN topology.
   The [plot-company comparison](evidence/session-start-date.md#linux-opening-plot-company-construction)
-  matches 32 site placements and six officials. The scene 2 deadline and
-  the Linux warm-up through first save remain open.
+  matches 32 site placements and six officials. The
+  [scene 2 deadline](evidence/session-start-date.md#linux-scene-2-deadline-after-plot-company-construction)
+  matches the native first campaign date and RNG state. The Linux warm-up
+  through first save remains open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

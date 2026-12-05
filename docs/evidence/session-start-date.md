@@ -748,8 +748,19 @@ including the Andromeda terminal at `860.736.466.184` (171, 162). Both
 runs assign the same directors and administrators to ARC, Arunmor and
 Darwin. The standalone stock-initialization cursors match the three
 company returns. Native reaches `0x0815151a` with the same RNG state
-as standalone after world construction. The replay ends before
-`Run_Act1Scene1` schedules scene 2.
+as standalone after world construction.
+
+###### Linux scene 2 deadline after plot-company construction
+
+Continuing the seed-34872 replay through `Run_Act1Scene1` at `0x0814d4c0`
+consumes draw 53,293. Raw value 205,706,978 scales to 1 with bound 12.
+The compiled date instructions pass 25 March 2010 at 01:00:00 to
+`UplinkEvent::SetRunDate` and submit Act 1 scene 2 to the scheduler.
+The standalone startup path uses the same hour and retains that scene
+as insertion 10. Both leave the initializer at RNG state 3,082,710,774.
+The native replay captures the scheduler call and ends before the first
+world update. The standalone schedule enters warm-up with seven earlier
+midnight notifications and two monthly callbacks due on 1 March.
 
 #### Generated world addresses
 
