@@ -936,7 +936,22 @@ The fifth sweep starts on 27 February at 19:54:01. Both runs
 start at draw 60,375 with 395 computers and finish computer
 activity at draw 60,902, state 1,888,215,536. Both run the first
 security reset and select Robin Surname113 in the following NPC
-dispatch. The native replay stops at the assignment call.
+dispatch.
+
+###### Linux first NPC assignment during warm-up
+
+The five-sweep replay reaches the first successful type-6 uptake.
+Both runs assign offer 15, a single-file deletion from Prefix49
+Systems, to Robin Surname113 at rank 4. Native
+`Agent::GiveMission` at `0x08101cf0` receives the same offer
+that the board removes. The attempt is due on 26 February at
+09:00, one hour after the dispatch event's scheduled time. The
+recipient's repeat dispatch is due at 16:00 that day.
+
+The attempt deadline is already past when the fifth sweep runs.
+The native scheduler and standalone both reach it in the second pass,
+after the Player due check and mission generation. The attempt enters
+at draw 60,987, state 1,420,355,872.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
