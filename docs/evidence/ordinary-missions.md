@@ -1267,6 +1267,28 @@ failed repeat preserves earlier report rows, menu entries and pending
 deadlines. The campaign startup check exercises this through the world
 scheduler and reopens the saved outcome.
 
+#### Linux version report service checks
+
+A headless probe dispatched Act 3 scene 2 in the pinned
+`/Linux/uplink.bin.x86` one second after its deadline. The exact-deadline
+pass left the event queued and the news list empty. Each branch prepended
+the same two type-0 stories, with the service story ahead of the research
+story. Both used the dispatch date.
+
+A missing Internal Services Computer, an unused slot 1, a valid slot with
+a null page and a wrong page type reached distinct diagnostic calls in
+`Run_Act3Scene2` at `0x0814b42f`, `0x0814b3ff`, `0x0814b45f` and
+`0x0814b27f`, respectively. The probe stopped at each diagnostic before
+the fatal write. The earlier Act 3 scene 4 deadline was still queued.
+There was no report page, new successor or random draw at that boundary.
+
+With a valid menu, option 5 opened page 3 at access level 10. Page 3
+stored type `0x19` and returned to page 1. One raw draw of `0x40000000`
+produced six hours, placing scene 3 two days and six hours after dispatch.
+Native World reload retained the news, menu entry, page, both program
+versions and both deadlines. The probe exercised scheduler and save
+behavior with a synthetic computer and menu.
+
 #### macOS Arunmor incident and services update
 
 A windowed macOS 1.6.9 probe loaded the

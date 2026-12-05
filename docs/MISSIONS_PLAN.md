@@ -1072,7 +1072,10 @@ The [repeat publication check](evidence/ordinary-missions.md#repeated-program-ve
 matches both bulletin pairs and successor dates. Both publications
 add saved menu entries that open the shared report. The
 [missing-service check](evidence/ordinary-missions.md#act-3-services-update)
-verifies that a failed repeat preserves the earlier report and its deadlines.
+verifies that a failed standalone repeat preserves the earlier report and
+its deadlines. The [native service check](evidence/ordinary-missions.md#linux-version-report-service-checks)
+confirms that the two stories publish before four distinct assertions and
+reopens the report and successor when the menu is valid.
 [Act 3 scene 3](content/sessions.md#arunmors-findings)
 publishes Arunmor's findings with faction-specific details. [Act 3 scene 4](content/sessions.md#federal-investigation-bulletin)
 reports the inquiry into ARC with the lead Agent's real name and saves the

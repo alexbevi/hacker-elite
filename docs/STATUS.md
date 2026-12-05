@@ -456,6 +456,8 @@ and [test-selection policy](TESTING.md).
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes
   two stories and adds a [program version report entry](content/services.md#campaign-program-version-report).
   Repeat publications keep each entry and update the shared Lua-selected rows.
+  The [native service check](evidence/ordinary-missions.md#linux-version-report-service-checks)
+  verifies news order, the menu checks and report restoration after reload.
   [Scene 3](content/sessions.md#arunmors-findings) publishes Arunmor's findings.
   [Paired findings](evidence/ordinary-missions.md#paired-findings-and-federal-investigation-deadlines)
   retain both federal reports and both Act 4 deadlines through reopening.
