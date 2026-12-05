@@ -619,162 +619,77 @@ trailing line breaks in convictions and college fields.
 ###### First Linux opening employer
 
 `WorldGenerator::GenerateRandomWorld` calls `MissionGenerator::GenerateMission`
-at `0x0815ac03` 20 times. Standalone enters the batch at the matched population
-RNG state. The Linux replay continues through the rank-zero probability object,
-the employer selector and the theft dispatch. It reads the weights from
-`0x081b8580 + type * 0x60` and runs the compiled `Probability::GetValue` at
-`0x08055f30` with the recorded RNG stream. The rank draw selects type 1 at
-draw 47,468. The scratch model records the calls to `World::CreateCompany`
-and supplies their keys in the native preorder for `GetRandomCompany`
-(`0x08154c80`). The name lookup resolves repeated keys to their first company.
+at `0x0815ac03` 20 times. Both openings reach the first attempt at draw
+47,467, state 3,869,200,301, for synthetic mixed-terrain seed 34872.
+The replay reads the rank-zero weights from `0x081b8580 + type * 0x60`
+and runs the compiled `Probability::GetValue` at `0x08055f30`.
+Draw 47,468 selects the theft family.
 
-The index has 43 entries, including Protovision and both repeated bank names.
-The standalone save holds another 81 ownership records for the gateway and
-personal devices. Those records have no native company-tree entries. At
-draw 47,469, the 43-entry index selects zero-based slot 28, Prefix43 Systems.
-Drawing across all 124 saved owners instead selected Prefix49 Systems. The
-next native draw selects the single-file branch at `0x0813ed97`.
+`WorldGenerator::GenerateSpecifics` calls `World::CreateCompany(char*)`
+at `0x08170d70` for Player. `GeneratePersonalComputer` calls the same
+factory at `0x08156656` for each personal owner. The factory inserts each
+owner into the world company tree at `World+0x370` through
+`BTree<Company*>::PutData` at `0x08172b80`. The plain constructor sets
+the type at `Company+0x17c` to zero at `0x081031b2`.
 
-The replay supplies the registered computer keys and captures targetability,
-trace actions and enabled security from the constructors.
-`GetRandomLowSecurityComputer` at `0x0815a400` rejects 14 trials, then
-accepts Prefix18 Research Internal Services at `299.201.327.357`. The
-target draw is 47,485, with RNG state 1,159,722,010. The corrected
-standalone opening publishes the first offer for that same address.
-The distinct-owner check passes and calls the single-file theft constructor
-at `0x0813cfb0`.
+`GetRandomCompany` at `0x08154c80` samples the full name index from
+`0x08162990`, resolves the key through `World::GetCompany`, and rejects
+type zero at `0x08154d8a`. This leaves Player, the 80 personal owners,
+and repeat company names in the 124-position draw extent. A repeat key
+resolves to its first registration. At draw 47,469, zero-based slot 81
+selects Prefix49 Systems. On attempt two, slot 100 draws Robin Surname113
+and rejects the type-zero owner. Draw 47,550 selects Prefix12 Systems
+from slot 58.
+
+The earlier 43-company scratch model omitted the plain company overload.
+Its employer comparisons across the initial 20 attempts are superseded.
 
 ###### First two Linux opening offers
 
-The replay continues through single-file theft (`0x0813cfb0`) and deletion
-(`0x0813c520`) to the publication calls to `CompanyUplink::CreateMission`
-(`0x08103920`). The scratch model supplies sparse arrays backed by the
-files and capacities captured during world construction.
-`DataBank::InsertData` and `DataBank::RandomizeDataPlacement` execute the
-native placement and shuffle operations.
+The full-index replay executes the single-file theft constructor
+(`0x0813cfb0`) and the ALL-deletion constructor (`0x0813b820`) through
+`CompanyUplink::CreateMission` at `0x08103920`. The model supplies the
+company and computer tree contents and uses the compiled selectors and
+file constructors.
 
-| Attempt | Employer | Target and file | Payment and maximum | Creation date | RNG after publication |
-| --- | --- | --- | --- | --- | --- |
-| 1, single-file theft | Prefix43 Systems | `299.201.327.357`, `Pre-data-10679` | 2,000 and 2,200 | 23 Feb 2010 22:53 | draw 47,547, state 563,099,750 |
-| 2, single-file deletion | Prefix5 Systems | `181.429.610.216`, `Pre-data-45388` | 1,700 and 1,870 | 22 Feb 2010 20:02 | draw 47,633, state 4,235,527,018 |
+| Attempt | Employer | Objective | Payment and maximum | Viewing and acceptance ranks | Creation date | RNG after publication |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1, single-file theft | Prefix49 Systems | `Pre-data-10679` at `299.201.327.357` | 2,000 and 2,200 | 2 and 2 | 23 Feb 2010 22:53 | draw 47,547, state 563,099,750 |
+| 2, ALL deletion | Prefix12 Systems | Scientific data at `805.218.624.413` | 7,200 and 7,920 | 5 and 6 | 21 Feb 2010 20:25 | draw 47,762, state 1,624,894,229 |
 
-Both offers have difficulty, viewing rank and acceptance rank 2. Their
-titles resolve to the research-theft and mainframe-deletion variants.
-The two new files are unencrypted and uncompressed, with sizes 3 and 2.
-The standalone snapshots match all ten file entries and their starting
-slots in the first bank and all fourteen in the second bank. Capacities
-remain 89 and 91. The financial-opening regression checks the resulting
-offers and their generated files after the initial batch.
+For the first offer, `GetRandomLowSecurityComputer` at `0x0815a400`
+rejects 14 candidates before choosing Prefix18 Research Internal Services
+at draw 47,485. The second offer targets Prefix39 Systems and creates ten
+scientific files.
 
-###### Linux opening ALL-deletion offers
+###### Linux complete initial batch and company officials
 
-The next two attempts call `Generate_DestroyAllFiles` at `0x0813b820`.
-Standalone matches the captured category, description choice, payment,
-ranks, date and file changes.
+The full-index replay publishes 19 offers in 20 attempts. Attempt 15
+produces no offer. The compiled board insertion and standalone publication
+give the same order, numbering the offers by publication:
+1, 4, 16, 3, 8, 14, 12, 9, 10, 13, 11, 2, 7, 5, 18, 15, 19, 17, 6.
+The offers agree on employer, type, target, date, payment, maximum and
+viewing and acceptance ranks. The sampled objectives include criminal,
+Social Security and academic changes, bank balance and loan queries, and
+named or ALL file jobs. Both ALL-theft offers point to the same delivery
+addresses in both runs. Attempt 19 picks Ada Surname0 from the 33
+academic records matching `University ! None ; University - 1`.
+Both runs reach draw 49,371, state 3,225,708,613, at `0x0815ac0d`.
 
-| Attempt | Employer and target | Category and new files | Payment | Viewing and acceptance ranks | Creation date | RNG after publication |
-| --- | --- | --- | ---: | --- | --- | --- |
-| 3 | Prefix25 Systems, `718.900.799.33` | SOFTWARE, seven files | 9,700 | 7 and 8 | 21 Feb 2010 20:21 | draw 47,807, state 3,378,308,249 |
-| 4 | Prefix15 Research, `685.752.107.522` | CORPORATE, ten files | 7,700 | 5 and 6 | 21 Feb 2010 00:56 | draw 48,019, state 2,687,561,517 |
+`GenerateRandomWorld` converts the company tree to preorder and excludes
+Government, Uplink and Player from assignment. For each remaining
+company, it calls `GetRandomPerson` at `0x08156ed0` twice, then stores the
+director at `0x08102f00` and the administrator at `0x08102e40`. The
+replay supplies the captured company and actor trees and executes the
+native selector, including the targetability and status checks. The
+standalone opening picks the same 242 names for 121 companies, including
+repeated bank names and personal computer owners. Ada Surname63 is the
+first company assigned, with Robin Surname2 as director and Ada
+Surname136 as administrator. Both runs leave the phase at draw 49,613,
+state 3,803,943,664.
 
-The bank snapshots agree on all 17 and 18 entries respectively, including
-physical placement, metadata and capacities of 127 and 141.
-
-###### Linux opening through the sixth attempt
-
-The fifth attempt returns to `Generate_StealSingleFile`. Prefix12 Systems
-offers 2,500 credits for the 4-unit file `Pre-data-37285` at
-`181.429.610.216`. The difficulty, viewing rank and acceptance rank are 3.
-The offer is dated 23 February 2010 at 05:42. Standalone matches the offer
-and the 15 files in that bank, including the file from attempt two and the
-new objective's encryption level 2. Both streams publish at draw 48,108,
-RNG state 550,557,408.
-
-The sixth attempt picks Prefix18 Research as employer and selects its own
-Internal Services System at `299.201.327.357`. The theft dispatcher
-rejects the pair at its same-owner check (`0x0813edba`) without offering
-another job. Both streams begin attempt seven at draw 48,115, RNG state
-3,011,288,374, with five published offers.
-
-###### Linux opening Social Security offers
-
-Attempts seven and eight both call `Generate_ChangeData_SocialSecurity`
-at `0x081380e0`. The scratch model supplies the 66 matching records
-from the captured population bank in Social Security identifier order.
-The compiled `RecordBank::GetRandomRecord` at `0x0811d4f0` draws from
-that list. Both offers target `653.76.235.432` and request changing
-Personal Status to Deceased.
-
-| Attempt | Employer | Record | Payment | Viewing and acceptance ranks | Creation date | RNG after publication |
-| --- | --- | --- | ---: | --- | --- | --- |
-| 7 | Prefix23 Research | Ada Surname66 | 4,500 | 4 and 5 | 21 Feb 2010 10:46 | draw 48,147, state 3,093,395,428 |
-| 8 | Introversion Software | Robin Surname70 | 4,200 | 4 and 4 | 20 Feb 2010 08:10 | draw 48,179, state 3,998,928,594 |
-
-Standalone matches both captured objectives and publication states. Both
-streams enter attempt nine with seven published offers.
-
-###### Linux opening ALL-theft delivery and subsequent offers
-
-Attempt nine calls `Generate_StealAllFiles` at `0x0813dc10`. Prefix31
-Systems offers 9,800 credits for ten customer records totaling 98 Gq
-at `373.149.841.599`. The offer has difficulty 7, viewing rank 7 and
-acceptance rank 8. Its creation date is 20 February 2010 at 09:39.
-
-`GenerateEmptyFileServer` at `0x081572e0` starts at draw 48,208 and
-registers `656.610.452.146` at (42, 293) by draw 48,214. Both runs create
-the 100-Gq Prefix31 Systems File Server. Draw 48,219 finishes the
-temporary level-3 login. The publication links the source and delivery
-addresses and supplies the same generated access code. The victim bank's
-19 files and physical layout match at capacity 153. Publication reaches
-draw 48,404, RNG state 3,057,297,045.
-
-Attempts ten through sixteen match their objectives, offer terms and draw
-boundaries. The model supplies the criminal record list in native Name
-order and executes the compiled record selector.
-
-| Attempt | Objective | Offer publication draw | Portable RNG state |
-| --- | --- | ---: | ---: |
-| 10 | Add High tech fraud to Ada Surname139's convictions | 48,436 | 1,215,771,369 |
-| 11 | Steal `Pre-data-24645` from `821.435.295.334` | 48,506 | 3,127,683,731 |
-| 12 | Steal `Pre-data-47755` from `579.340.778.38` | 48,574 | 1,752,924,711 |
-| 13 | Change Ada Surname149's Personal Status to Deceased | 48,606 | 3,211,867,983 |
-| 14 | Delete `Pre-data-4734` at `299.201.327.357` | 48,676 | 3,074,312,532 |
-| 15 | Delete all files at `669.476.674.485` | 48,896 | 1,232,695,554 |
-| 16 | Delete `Pre-data-41115` at `984.202.481.313` | 48,961 | 3,739,262,008 |
-
-The bank snapshots match the file names, metadata and occupied slots for
-the five file offers, including the source reused on attempt fourteen.
-
-###### Linux complete initial offer batch
-
-Attempt seventeen traces a transfer of 1,000,000 credits from
-`101.601.614.536/5314406` to `855.572.706.571/3864047`. The scratch
-replay rebuilds the account trees from the captured population and runs
-the compiled `BankComputer::GetRandomAccount` and
-`BankAccount::TransferMoney` at `0x08108360`. The objective, resulting
-balances of 4,771 and 1,004,075 credits, and both receipts match. The
-receipts carry types 6 and 7, the source bank and actor, the counterpart
-account and name, and the transferred amount.
-
-| Attempt | Objective | Offer publication draw | Portable RNG state |
-| --- | --- | ---: | ---: |
-| 17 | Trace the transfer to Robin Surname85 | 49,007 | 2,152,241,151 |
-| 18 | Delete all customer files at `506.206.781.705` | 49,203 | 2,515,819,039 |
-| 19 | Change Robin Surname141's Personal Status to Deceased | 49,235 | 2,610,523,304 |
-| 20 | Add Robbery to Robin Surname22's convictions | 49,267 | 64,402,895 |
-
-The last four offer dates, payments, viewing and acceptance ranks match.
-The ALL-deletion source matches all 16 files and their slots at capacity
-126. At `0x0815ac0d`, both runs have made all 20 attempts. Only attempt six
-rejects its target. Compiled `CompanyUplink::CreateMission` at
-`0x08103920` inserts the 19 published offers in the same order as
-standalone. Numbering offers by publication, the board reads
-1, 13, 19, 5, 11, 14, 18, 10, 15, 2, 16, 3, 6, 12, 4, 9, 8, 7, 17.
-
-This replay covers seed 34872 with the synthetic mixed-terrain opening.
-It stops before company officials are assigned. The standalone
-`financial-opening-contract` also checks that the ninth attempt's server
-and original login survive normal startup and warm-up.
+This comparison stops before authored LAN loading and plot-company
+initialization. The later native warm-up and first save remain open.
 
 #### Generated world addresses
 

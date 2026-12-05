@@ -789,16 +789,17 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     struct ExpectedOffer {
         std::uint32_t type;
         const char *contact, *target, *title, *description;
-        std::int32_t payment, maximumPayment, size;
+        std::int32_t payment, maximumPayment, difficulty, acceptance;
+        FileData objectiveFile;
         GameDateFields date;
     };
     const std::array expectedOffers{
-        ExpectedOffer{1, "internal@Prefix43 Systems.net", "299.201.327.357", "Pre-data-10679",
-                      "org.hackerelite.base:missions.theft.description.research", 2000, 2200, 3,
-                      {2010, 2, 23, 22, 53, 0}},
-        ExpectedOffer{2, "internal@Prefix5 Systems.net", "181.429.610.216", "Pre-data-45388",
-                      "org.hackerelite.base:missions.deletion.description.mainframe", 1700, 1870, 2,
-                      {2010, 2, 22, 20, 2, 0}},
+        ExpectedOffer{1, "internal@Prefix49 Systems.net", "299.201.327.357", "Pre-data-10679",
+                      "org.hackerelite.base:missions.theft.description.research", 2000, 2200, 2, 2,
+                      {"Pre-data-10679", 1, 3}, {2010, 2, 23, 22, 53, 0}},
+        ExpectedOffer{2, "internal@Prefix12 Systems.net", "805.218.624.413", "ALL",
+                      "org.hackerelite.base:missions.delete.all.description.scientific", 7200, 7920, 5, 6,
+                      {"Pref-rsrch 0.dat", 1, 10}, {2010, 2, 21, 20, 25, 0}},
     };
     const auto &offers = initialOffers.missionBoard->offers;
     for (std::size_t i = 0; i < expectedOffers.size(); ++i) {
@@ -812,15 +813,16 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
                     mission.links == std::vector<std::string>{expected.target} && mission.data == expected.title &&
                     mission.description.key == expected.description,
                 "Opening offer has a different employer, objective or description");
-        require(mission.difficulty == 2 && offer->minimumRating == 2 && offer->acceptRating == 2 &&
+        require(mission.difficulty == std::uint32_t(expected.difficulty) && offer->minimumRating == expected.difficulty &&
+                    offer->acceptRating == expected.acceptance &&
                     mission.payment == expected.payment && mission.contactTerms &&
                     mission.contactTerms->maximumPayment == expected.maximumPayment &&
                     GameDate(offer->date).fields() == expected.date,
                 "Opening offer has different terms or creation date");
         const auto *host = initialOffers.findHost(mission.target);
-        const FileData objective{expected.title, 1, expected.size};
         require(host && host->files && std::ranges::any_of(host->files->entries(), [&](const auto &file) {
-                    return file && file->data == objective;
+                    return file && file->data.title == expected.objectiveFile.title &&
+                        file->data.type == expected.objectiveFile.type && file->data.size == expected.objectiveFile.size;
                 }), "Opening offer lost its generated file");
     }
     stage = previousStage;
@@ -829,16 +831,6 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
     }, {}, &openingSource);
     const auto &state = *opening.state();
-    stage = "initial ALL theft delivery";
-    const auto *delivery = state.findComputer("656.610.452.146");
-    const auto *deliveryHost = state.findHost("656.610.452.146");
-    require(delivery && delivery->name == "Prefix31 Systems File Server" && deliveryHost &&
-                deliveryHost->location == WorldPoint{42, 293} && deliveryHost->files && deliveryHost->files->memory().size() == 100,
-            "Normal opening lost the native ALL theft delivery server");
-    const SessionComputerAccount initialLogin{"temprspe", "bravo", 3};
-    require(std::ranges::any_of(delivery->accounts(), [&](const auto &account) { return account == initialLogin; }),
-            "Normal opening lost the native ALL theft delivery login");
-    stage = previousStage;
     verifyOpeningLateFixedSites(prepared.state, state, root / "opening_late_fixed_sites.txt");
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");

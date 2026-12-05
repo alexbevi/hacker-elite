@@ -329,17 +329,14 @@ and [financial missions](evidence/financial-missions.md).
   also matches the first name, home, phone and RNG state at the record
   boundary. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
   matches 50 ordinary people and 30 Agents through their four records and
-  bank accounts. The [first employer replay](evidence/session-start-date.md#first-linux-opening-employer)
-  compares the company index, rank draw and first theft target. The
-  [first two offers](evidence/session-start-date.md#first-two-linux-opening-offers)
-  match through publication and file placement. Two [ALL-deletion offers](evidence/session-start-date.md#linux-opening-all-deletion-offers)
-  and the [next theft and same-owner rejection](evidence/session-start-date.md#linux-opening-through-the-sixth-attempt)
-  match through the sixth attempt. The [two Social Security offers](evidence/session-start-date.md#linux-opening-social-security-offers)
-  match through the eighth attempt. The [ALL-theft delivery replay](evidence/session-start-date.md#linux-opening-all-theft-delivery-and-subsequent-offers)
-  and [complete batch replay](evidence/session-start-date.md#linux-complete-initial-offer-batch)
-  match all 20 attempts, 19 offers in board order and the cursor before
-  company officials. Continue through official assignment, subsequent world
-  construction and warm-up to first save and reopen.
+  bank accounts. The [employer replay](evidence/session-start-date.md#first-linux-opening-employer)
+  includes Player and the 80 personal computer owners in the draw extent.
+  The [first two offers](evidence/session-start-date.md#first-two-linux-opening-offers)
+  cover single-file theft and scientific-data deletion, including a rejected
+  employer draw. The [complete batch and official assignments](evidence/session-start-date.md#linux-complete-initial-batch-and-company-officials)
+  match all 20 attempts, 19 published offers and 242 official selections.
+  Continue from authored LAN loading and plot-company construction through
+  warm-up to first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

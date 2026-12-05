@@ -37,11 +37,11 @@ the same draw.
 
 Version 25 adds `company_index_count() -> integer` for the extent of the
 registered company tree and uses that extent for `company_index` positions.
-Gateway and residence owners in the saved world have no tree entry. Each
-registered occurrence of a repeated bank name has its own position, and both
-positions resolve to the first company with that name. `company_count` still
-enumerates all saved owners. Earlier feature versions retain their original
-index and bindings.
+Player and personal computer owners occupy positions in the same tree.
+The default rule rejects those rows after drawing them. Each registered
+occurrence of a repeated bank name has its own position, and both positions
+resolve to the first company with that name. `company_count` enumerates
+all saved owners. Earlier feature versions retain their original bindings.
 [Native selection path](../evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
 Type-20 fines are not admitted by these exports. The

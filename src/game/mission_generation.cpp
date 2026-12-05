@@ -965,26 +965,16 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         const auto &companies = candidate.companyWorld->companies;
         if (indexedCompanyCount == companies.size()) return;
 
-        std::vector<std::size_t> registrations;
-        std::map<std::string_view, std::size_t> firstByName;
-        for (std::size_t i = 0; i < companies.size(); ++i) {
-            const auto &entry = companies[i];
-            if (nativeCompanyIndex && entry.type == 0 && entry.mailbox.empty() && entry.publicHost.empty()) {
-                // The gateway and personal devices need owners in the saved world.
-                const bool residence = candidate.population &&
-                    std::ranges::find(candidate.population->people, entry.name, &SessionPerson::name) !=
-                        candidate.population->people.end();
-                if (entry.name == "Player" || residence) continue;
-            }
-            registrations.push_back(i);
-            if (nativeCompanyIndex) firstByName.try_emplace(entry.nativeName(), i);
-        }
-        companyOrder = namePreorder(registrations.size(), [&](std::size_t position) {
-            return companies[registrations[position]].nativeName();
+        companyOrder = namePreorder(companies.size(), [&](std::size_t position) {
+            return companies[position].nativeName();
         });
-        for (auto &position : companyOrder) {
-            position = registrations[position];
-            if (nativeCompanyIndex) position = firstByName.at(companies[position].nativeName());
+        if (nativeCompanyIndex) {
+            // Equal tree keys occupy separate slots and resolve to the first registration.
+            std::map<std::string_view, std::size_t> firstByName;
+            for (std::size_t i = 0; i < companies.size(); ++i)
+                firstByName.try_emplace(companies[i].nativeName(), i);
+            for (auto &position : companyOrder)
+                position = firstByName.at(companies[position].nativeName());
         }
         indexedCompanyCount = companies.size();
     };
