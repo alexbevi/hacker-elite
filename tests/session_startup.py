@@ -321,7 +321,7 @@ end}
             cwd=root,
             capture_output=True,
             encoding="utf-8",
-            timeout=300,
+            timeout=1320 if scope == ["--campaign"] else 300,
             check=False,
         )
         assert "startup-private-key" not in result.stdout + result.stderr

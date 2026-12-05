@@ -777,6 +777,8 @@ first-save retry. Select session-startup-contract for Frontend publication and a
 paid ordinary mission journey when new world phases change target/RNG/offer
 ordering. Select campaign-startup-contract for the shipped campaign from the
 generated first save through its scheduled scenes, mailbox replies and reopening.
+The expanded campaign run took about 18 minutes on the local macOS Release
+build. Its driver allows 22 minutes.
 Playable customer-account acceptance remains separate.
 
 For financial world/reference changes, financial-record-contract selects the
