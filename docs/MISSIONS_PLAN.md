@@ -317,6 +317,9 @@ and [financial missions](evidence/financial-missions.md).
   pairs all 399 computers and 408 locations, reproduces all 89 dial-up
   addresses in both formats, and accounts for the Social Security placement
   difference through the Criminal Database password draws.
+  The [saved file banks](evidence/session-start-date.md#saved-file-banks-from-the-recovered-hud-opening)
+  match the 1,425 occupied file slots and their allocations. Constructor
+  draw order and bound conversion account for all 244 metadata differences.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)

@@ -6944,6 +6944,42 @@ cursor before the Academic logins. The replay's Criminal Database
 password rule accounts for the Social Security coordinate difference
 on this seed. Default opening parity remains open.
 
+###### Saved file banks from the recovered HUD opening
+
+The macOS 1.6.9 writer at `0x1000e1220` stores the sparse file
+array, then the memory map and formatted flag. The file writer at
+`0x1000e15a0` stores the title, type, size, encryption, compression,
+binary32 version and software subtype. Each occupied memory slot refers
+to a physical file index. See the [storage contract](file-banks.md#bank-identity-placement-and-deletion).
+
+The recovered first-save comparison pairs all 136 banks stored by the
+adapted standalone computers. All 1,425 live file indices, all 14,465
+memory slots and all formatted flags agree. The 126 native arrays with
+extent 64 keep additional trailing holes. The gateway's three software
+files and 24 memory slots also agree in both first saves.
+
+Of the computer files, 1,181 match every field. For the other files,
+241 differ only in their encryption and compression values. Each pair
+matches a unique filename draw followed by two level draws in the
+retained trace. These are 69 Internal Services, 87 mainframe and 85
+LAN files. Both builds draw the same levels, and the
+[constructor order](#comparing-generated-computer-contents) assigns
+the first level to encryption on macOS and compression in the Linux
+x86 provider used by standalone.
+
+The remaining three files differ only by a one-unit suffix increase
+on macOS. Each comes from the same raw value with bound 99,999.
+
+| Draw | Computer | File index | Linux x86 suffix | macOS suffix |
+| ---: | --- | ---: | ---: | ---: |
+| 857 | Government Local Area Network | 6 | 89180 | 89181 |
+| 8,740 | e-trade Computers Internal Services Machine | 10 | 87457 | 87458 |
+| 25,559 | Palmtop Inc Central Mainframe | 7 | 77512 | 77513 |
+
+The [bounded conversion difference](#bounded-draw-arithmetic-across-builds)
+reproduces all three names. The file type, size, slot and memory
+placement remain the same for each of the three files.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
