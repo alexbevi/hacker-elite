@@ -311,7 +311,8 @@ and [financial missions](evidence/financial-missions.md).
   five financial source selections and both transfer receivers.
   The [saved bank ledgers](evidence/session-start-date.md#saved-bank-ledgers-from-the-recovered-hud-opening)
   pair all 368 transfers. Five TraceTransfer missions explain the changed
-  receipt endpoints and six final balance differences.
+  receipt endpoints and six final balance differences. The [account numbering replay](evidence/session-start-date.md#account-numbering-in-the-recovered-hud-opening)
+  reproduces all 81 allocations and explains the two differing bank cursors.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)

@@ -6854,6 +6854,35 @@ the three changed destination credits explains all six final balance
 differences exactly. All 81 loan values match. The comparison uses the
 retained saves and draw capture.
 
+###### Account numbering in the recovered HUD opening
+
+The macOS bank constructor uses the bounded draw returning to
+`0x1000d87b2` to initialize its account cursor. Allocation at
+`0x1000d88f0` adds the draw returning to `0x1000d891c` to that cursor.
+Both sites request bound 999,999. The retained trace contains eight
+initial cursor draws and 81 allocation draws. The allocation sequence
+follows the 80 saved NPCs in creation order and then the Player on
+registration at draw 93,802. The [bank save writer](#saved-mission-board-from-the-recovered-hud-opening)
+stores the cursor before the account tree. Each decimal key matched its
+account's saved number.
+
+Replaying those draws in the saved bank and holder order reproduces all
+81 account numbers and eight final cursors in both saves. The two
+[bounded conversions](#bounded-draw-arithmetic-across-builds) agree
+on all initial cursors and all but two allocation increments.
+
+| Draw | Bank | Linux x86 increment | macOS increment |
+| ---: | --- | ---: | ---: |
+| 38,622 | WebPower Technology International Bank | 213,083 | 213,084 |
+| 46,029 | Interware Inc International Bank | 194,297 | 194,298 |
+
+Each one-unit increment difference affects the current account
+number, the bank's next three numbers and its final cursor. The other
+six bank cursors agree. Decimal-key ordering yields the same holder
+order in both sets of account numbers across all eight banks. The
+financial offers' [different selections](#saved-mission-board-from-the-recovered-hud-opening)
+follow from preorder versus key order on that pool.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
