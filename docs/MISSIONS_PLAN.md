@@ -320,7 +320,11 @@ and [financial missions](evidence/financial-missions.md).
   [ordinary company replay](evidence/session-start-date.md#linux-opening-through-the-ordinary-companies)
   continues through all 30 companies before warm-up and checks company
   attributes, service and dial-up locations, modem links and initial stocks.
-  The continuous Linux comparison still needs the bank and population
+  The [bank company replay](evidence/session-start-date.md#linux-opening-through-the-bank-companies)
+  matches the first two banks. At the third bank, the Linux name pool refills
+  and produces a duplicate. Retail keeps both company records and resolves the
+  service constructors' name lookup to the first. Standalone picks a different
+  name. Recover that ownership and draw order, then compare the population
   constructors through the first warm-up sweep.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native

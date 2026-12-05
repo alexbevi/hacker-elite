@@ -509,6 +509,54 @@ Ordinary company file contents, individual background log sources, full
 LAN graphs and the standalone cursor at the bank handoff are outside
 this comparison.
 
+###### Linux opening through the bank companies
+
+The same synthetic Linux opening reaches `GenerateCompany_Bank`
+(`0x0815a9a0`) at draw 25,547 with portable RNG state 1,777,246,145.
+`NameGenerator::GenerateBankName` (`0x081409b0`) jumps to the shared company
+name generator, which removes a prefix for both the length-check name and
+the retained name. The bank wrapper truncates the three normal values
+before calling `GenerateCompany` and then adds an International Bank
+through `GeneratePublicBankServer` (`0x08157500`).
+The first two companies exhaust the four prefixes left by the ordinary
+companies. Their [opening fixture](../../tests/fixtures/opening_banks_before_name_refill.txt)
+checks the five service locations, company attributes, stock history and
+the public bank challenges on macOS. A private pre-population snapshot
+also matched the two account cursors and the RNG state at bank entry.
+
+`NameGenerator::LoadNames` (`0x0813ff40`) reloads the prefix resource when
+that list is empty. On the third bank, at draw 27,201, the synthetic
+prefixes reload in their source order and produce `Prefix27 Research`
+again. `World::CreateCompany` (`0x08170a40`) inserts that second record.
+`BTree<Company*>::PutData` (`0x08172b80`) descends left on an equal key
+and `LookupTree` (`0x08172390`) returns on the first equality.
+Internal Services, Central Mainframe and LAN look up the company by name
+and use the earlier ordinary company's size 16. The bank company keeps
+its own size 3 for stock initialization. The same pattern recurs in the
+seventh bank, where the three service constructors use size 18 and the
+bank company keeps size 5.
+
+The replay model preserves first-match company lookup and supplies the
+synthetic resource reload. After the seventh bank it reaches the first
+`GeneratePerson` call at draw 31,091 with portable RNG state 1,081,922,769.
+
+| Bank | Retained name | International Bank address | Initial account cursor | Ending draw |
+| --- | --- | --- | ---: | ---: |
+| 1 | Prefix35 Systems | 752.479.89.711 | 448231 | 26,421 |
+| 2 | Prefix25 Systems | 855.572.706.571 | 638388 | 27,201 |
+| 3 | Prefix27 Research | 609.898.259.596 | 936760 | 27,957 |
+| 4 | Prefix18 Research | 264.73.92.224 | 194095 | 28,694 |
+| 5 | Prefix8 Systems | 39.420.917.27 | 820194 | 29,508 |
+| 6 | Prefix30 Research | 158.172.187.733 | 600011 | 30,296 |
+| 7 | Prefix29 Research | 101.601.614.536 | 939626 | 31,091 |
+
+The standalone opening chooses an unused name for the third bank through
+`financial_world.lua` and ends its bank phase at RNG state 3,051,372,402.
+Closing the gap requires separate identities for equal-named companies
+and first-match name lookups where the native service constructors use
+them. The later bank outputs and the population handoff remain unchecked
+by the standalone regression.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

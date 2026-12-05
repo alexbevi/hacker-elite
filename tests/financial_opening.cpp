@@ -614,6 +614,51 @@ void verifyOpeningOrdinaryCompanies(const SessionState &state, const fs::path &f
             "Opening generated a different ordinary company count");
 }
 
+void verifyOpeningBanksBeforeNameRefill(const SessionState &state, const fs::path &fixture) {
+    std::ifstream expected(fixture);
+    const auto &companies = state.companyWorld->companies;
+    auto company = companies.begin();
+    for (int i = 0; i < 2; ++i) {
+        company = std::find_if(company, companies.end(), [](const auto &entry) {
+            return entry.type == 3 && !entry.publicHost.empty();
+        });
+        require(company != companies.end(), "Opening omitted a bank company before name refill");
+        stage = "opening bank " + company->name;
+        std::string name;
+        int size = 0, growth = 0, alignment = 0, month = 0;
+        require(bool(expected >> std::quoted(name) >> size >> growth >> alignment >> month) &&
+                    company->name == name && company->size == size && company->growth == growth &&
+                    company->alignment == alignment && company->stock && company->stock->month == month,
+                "Opening generated different bank company attributes");
+        for (const auto price : company->stock->prices) {
+            int quote = 0;
+            require(bool(expected >> quote) && price == quote, "Opening generated a different bank stock quote");
+        }
+
+        const SessionComputer *bank = nullptr;
+        for (const auto kind : {1, 2, 4, 0x40, 8}) {
+            std::string address;
+            WorldPoint point{};
+            require(bool(expected >> address >> point.x >> point.y), "Missing native bank company service");
+            const auto *service = state.findComputer(address);
+            const auto *host = state.findHost(address);
+            require(service && service->company == name && service->security.type == kind &&
+                        host && host->location == point && (kind != 1 || company->publicHost == address),
+                    "Opening generated a different bank company service location");
+            if (kind == 8)
+                bank = service;
+        }
+        SessionPasswordChallenge password;
+        int cypher = 0;
+        require(bool(expected >> password.password >> password.difficulty >> cypher) &&
+                    bank && state.findFinancialBank(bank->address) && bank->passwordChallenge == password &&
+                    bank->cypherDifficulty == cypher,
+                "Opening generated different public bank challenges");
+        ++company;
+    }
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native bank records before name refill");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
                                    const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
@@ -630,6 +675,7 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     verifyOpeningProtovision(prepared.state, root / "opening_protovision.txt");
     const auto previousStage = stage;
     verifyOpeningOrdinaryCompanies(prepared.state, root / "opening_ordinary_companies.txt");
+    verifyOpeningBanksBeforeNameRefill(prepared.state, root / "opening_banks_before_name_refill.txt");
     stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {
