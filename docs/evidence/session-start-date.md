@@ -4973,12 +4973,11 @@ the 72 pending entries across the six sweeps. The final RNG cursor was
 2,386,200,233. The queue held Jury at 09:00:15 on 15 May 2010 and
 Leader expiry at 10:00:15 on 18 May 2010.
 
-###### Carrying the board route through Infiltration expiry
+###### Carrying the board route through the launch warning
 
 The paired Leader saves continued through Jury, Leader expiry,
-Infiltration, ShinyHammer and Infiltration expiry. All 92 dispatches
-and 96 pending entries matched across those eight sweeps. Jury queued
-its bulletin at 09:00:16 on 15 May 2010, the time of its own sweep.
+Infiltration, ShinyHammer and Infiltration expiry. Jury queued its
+bulletin at 09:00:16 on 15 May 2010, the time of its own sweep.
 Native `World::Update` at `0x081702f0` advanced the world-update
 cursor to 09:00:18 and required a later time. Both replays published
 the bulletin at 09:00:19.
@@ -4989,22 +4988,18 @@ LAN. ShinyHammer lowered Faith on the unaligned route. Infiltration
 expiry removed its offer, raised Faith to 2.2 and queued the research
 bulletin. Revelation remained 3.0.
 
-The research bulletin dispatched on the same draw cursor in both
-runs. The second scheduler pass then reached a type-3 security
-reset at draw 651. Standalone used seven draws and recorded one
-credential rotation after a log flag changed from 1 to 2. The
-mounted wordlist contains 2,492 words in 2,500 slots. Its first
-sample selected occupied slot 2,468, using zero-based indices.
+The first replay used a synthetic native password pool with 3,750
+occupied words and 3,800 slots. A security reset after the research
+bulletin sampled a vacant slot, and the retry shifted the number
+of password edits. Matching the mounted wordlist's 2,492 occupied
+slots out of 2,500 restored the seven-draw reset and the following
+NPC dispatch.
 
-The native fixture supplied 3,750 words over 3,800 slots. The same
-sample selected vacant slot 3,752. The retry shifted the password
-edit draw from two edits to three, accounting for all ten draws.
-The following NPC dispatch and mission generation continued from
-different cursors. Both replays still published the warning and
-queued launch for 10:00:19 on 4 June 2010. Both saves retained the
-nine fragments and the program versions. The native run reached
-that checkpoint with a different RNG cursor. The paired scheduler
-comparison continues with the mounted pool's occupancy and extent.
+Across ten sweeps, all 118 callbacks matched by kind, deadline and
+RNG cursor. The 118 pending entries and the five campaign bulletins
+also agreed. Both saves retained all nine fragments and the program
+versions. The final RNG cursor was 1,081,354,102, with launch due
+at 10:00:19 on 4 June 2010.
 
 ###### File and log effects of the first resumed update
 

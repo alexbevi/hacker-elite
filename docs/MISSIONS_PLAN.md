@@ -647,11 +647,9 @@ and [financial missions](evidence/financial-missions.md).
   matches 70 dispatches across the six sweeps through Leader. Both
   worlds retain the File Server, the two program copies and the Jury
   and Leader expiry deadlines.
-  The [Jury through Infiltration expiry replay](evidence/session-start-date.md#carrying-the-board-route-through-infiltration-expiry)
-  matches 92 callbacks across eight sweeps and records all nine
-  research fragments. A password-pool mismatch in the native fixture
-  changes the next security-reset draws. The warning and launch deadline
-  agree, and the full scheduler comparison continues with matching slots.
+  The [Jury through launch-warning replay](evidence/session-start-date.md#carrying-the-board-route-through-the-launch-warning)
+  matches 118 callbacks across ten sweeps, the nine research fragments
+  and the saved launch deadline.
   Login restore starts with a fresh update cursor. The first unpaused
   sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
