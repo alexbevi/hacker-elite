@@ -6441,6 +6441,29 @@ standalone run continued through gateway selection. The shared starting
 stream now has a verified position. The continuous comparison still
 needs to align variant-specific construction and scheduler events.
 
+###### Matching the first retail raw draws with the portable generator
+
+The four opening samples at `0x100010b00` are captured at positions
+243–246. The macOS and Linux x86 bounded conversions both reproduce
+the saved winning-code mask on those inputs. The portable generator
+cannot reproduce even the first two raw samples by a seed change.
+
+`SessionRandom::draw(0, INT32_MAX)` multiplies the post-transition
+state by `0xDEADBF03` and returns the low 31 bits. The multiplier is
+invertible modulo `2^32`. The first retail raw sample, 1,328,494,584,
+allows two full products, one for each high bit. Inverting the
+multiplication gives the only two possible states after that draw.
+
+| Portable state after the first draw | Next portable raw sample |
+| ---: | ---: |
+| 743,525,032 | 286,103,413 |
+| 2,891,008,680 | 2,075,203,829 |
+
+The next retail raw sample is 620,995,429. An independent Lua replay
+of the current unsigned transitions reproduces both candidate values.
+The adapted comparison supplies the captured stream at the opening draw
+boundary.
+
 ###### Carrying the recovered stream through construction
 
 The retained macOS 1.6.9 registration save provides construction

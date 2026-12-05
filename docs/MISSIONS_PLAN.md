@@ -296,8 +296,8 @@ and [financial missions](evidence/financial-missions.md).
   scheduler's second pass. The [recovered opening stream](evidence/session-start-date.md#starting-the-current-opening-on-the-recovered-retail-stream)
   identifies the four starting draws and carries the standalone build
   through first save and reopen. New sessions apply the [native mask scaling](content/sessions.md#session-starting-date-and-world-warm-up)
-  to those four portable samples. The resulting world still differs
-  from retail. The [adapted construction replay](evidence/session-start-date.md#carrying-the-recovered-stream-through-construction)
+  to those four portable samples. The [portable seed comparison](evidence/session-start-date.md#matching-the-first-retail-raw-draws-with-the-portable-generator)
+  rules out a seed-only match for the first two recovered retail samples. The [adapted construction replay](evidence/session-start-date.md#carrying-the-recovered-stream-through-construction)
   matches 299 saved locations through the initial board and plot-company
   setup. The [windowed registration replay](evidence/session-start-date.md#windowed-replay-through-the-first-registration-save)
   matches all 31 warm-up sweeps, the live registration sweep and the saved
