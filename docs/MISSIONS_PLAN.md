@@ -355,7 +355,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the two scheduler passes, both NPC selections and both offers.
   The [first starter offer](evidence/session-start-date.md#linux-first-warm-up-starter-offer)
   matches the theft, both gates and the entry to the third sweep.
-  Continue through the remaining warm-up, first save and reopen.
+  The [third computer pass](evidence/session-start-date.md#linux-third-warm-up-computer-activity)
+  also matches. The [standalone first-save endpoint](evidence/session-start-date.md#standalone-first-save-endpoint-for-the-linux-replay-inputs)
+  captures the rest of warm-up, registration and reopen. Continue
+  the native comparison from the third notification batch.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

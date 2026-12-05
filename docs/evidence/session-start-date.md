@@ -907,6 +907,29 @@ consumes 90 draws and brings the board to 23. The following gate
 skips the deletion factory. Both enter the third sweep at draw
 58,920, state 831,462,499.
 
+###### Linux third warm-up computer activity
+
+After the first starter offer, both computer passes traverse 394
+hosts. There are 132 file checks and 394 log checks. All 526 checks
+leave the file and log banks unchanged. Both runs reach draw 59,446,
+state 2,529,962,608, before the third notification batch.
+
+###### Standalone first-save endpoint for the Linux replay inputs
+
+The seed-34872 standalone run with the mounted Linux Sample LAN
+finishes 31 warm-up sweeps on 24 March 2010 at 00:55:01. It runs 272
+scheduled callbacks and calls the two starter factories 13 times in
+total. At warm-up exit it has 39 offers and RNG state 2,894,548,238
+at draw 84,947.
+
+The checkpoint boot path advances the world before registration and
+writes the first registered save at the same game date. That save
+contains 38 offers and 11 pending events at draw 85,547, state
+955,241,459. The fixture reopens it and verifies the RNG state, full
+pending schedule, paired opening-route logs, selected gateway location,
+company world and actor identities. This endpoint supplies the
+standalone reference for the remaining native replay.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

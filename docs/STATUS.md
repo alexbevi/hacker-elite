@@ -243,8 +243,10 @@ and [test-selection policy](TESTING.md).
   match their effects and successors. The [second sweep entry and computer pass](evidence/session-start-date.md#linux-second-warm-up-entry-and-computer-activity)
   match the date, RNG and log pairs. The [second notification batch](evidence/session-start-date.md#linux-second-warm-up-notification-batch)
   matches both passes, both NPC selections and both offers. The [first starter offer](evidence/session-start-date.md#linux-first-warm-up-starter-offer)
-  matches through the third sweep's entry. The remaining Linux warm-up,
-  first save and reopen remain open.
+  matches through the [third computer pass](evidence/session-start-date.md#linux-third-warm-up-computer-activity).
+  The [standalone replay](evidence/session-start-date.md#standalone-first-save-endpoint-for-the-linux-replay-inputs)
+  reaches registration, first save and reopen. The native comparison
+  remains open from the third notification batch onward.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
