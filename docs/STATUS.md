@@ -248,8 +248,8 @@ and [test-selection policy](TESTING.md).
   reaches registration, first save and reopen. The [continued native replay](evidence/session-start-date.md#linux-third-and-fourth-warm-up-notifications)
   matches the third and fourth notification batches and the fifth
   computer pass. The [first NPC transfer](evidence/session-start-date.md#linux-first-npc-assignment-during-warm-up)
-  matches through entry to the attempted deletion. The rest of the
-  native warm-up, first save and reopen remain open.
+  matches through consumption of the single-file objective. The rest
+  of the native warm-up, first save and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

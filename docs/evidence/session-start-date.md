@@ -946,12 +946,19 @@ Systems, to Robin Surname113 at rank 4. Native
 `Agent::GiveMission` at `0x08101cf0` receives the same offer
 that the board removes. The attempt is due on 26 February at
 09:00, one hour after the dispatch event's scheduled time. The
-recipient's repeat dispatch is due at 16:00 that day.
+next NPC dispatch is due at 16:00 that day.
 
 The attempt deadline is already past when the fifth sweep runs.
 The native scheduler and standalone both reach it in the second pass,
 after the Player due check and mission generation. The attempt enters
 at draw 60,987, state 1,420,355,872.
+
+The native `Agent::AttemptMission_DeleteFile` at `0x081009e0` checks
+the stored `Pre-data-35915` objective on `984.202.481.313`. It
+returns immediately because the objective is a single file. Both
+runs consume the transfer from the Agent's queue without opening a
+connection or changing the file bank. Both leave 27 available
+offers and the RNG at draw 60,987.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

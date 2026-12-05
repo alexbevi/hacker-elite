@@ -360,8 +360,9 @@ and [financial missions](evidence/financial-missions.md).
   captures the rest of warm-up, registration and reopen. The [continued native replay](evidence/session-start-date.md#linux-third-and-fourth-warm-up-notifications)
   matches the third and fourth notification batches and the fifth
   computer pass. The [first NPC transfer](evidence/session-start-date.md#linux-first-npc-assignment-during-warm-up)
-  matches through entry to the attempted deletion. Continue from that
-  callback through the remaining native opening and first save.
+  matches the assignment, overdue attempt and consumed single-file
+  objective. Continue from the next callback through the remaining
+  native opening, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
