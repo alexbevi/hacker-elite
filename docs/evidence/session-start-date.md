@@ -4778,11 +4778,19 @@ The native World stream was written, and the standalone state survived
 a session record round trip. The native setup used the controlled raw
 stream, the calibrated x87 harness and synthetic password words.
 
-The final ordinary generation callback of the second pass is a separate
-open comparison. Both builds reached it after 827 draws. The native
-probe took 224 more draws, while standalone took 210. Both ended with
-38 offers and eleven news rows. The divergence begins after the inquiry
-and mission-due callbacks and changes the final RNG cursor.
+The final ordinary generation callback starts at draw 827 in both
+runs. It creates an [ALL-files deletion offer](file-deleter.md#all-generation-and-destruction-news).
+The uncorrected emulator rounded the file-count draw of about 11.593 to
+12 at `0x0813bc7f`. The instruction runs with the x87 control word set
+to truncate toward zero. The extra file used twelve size draws and two
+placement draws. The replay applies the specified conversion at the six
+integer stores in this callback.
+
+With that correction, the callback consumes the same 210 raw draws and
+produces an eleven-file offer at difficulty 6, with payment of 8,900
+and a maximum of 9,790. Both runs finish at draw 1,037 with RNG cursor
+4,164,572,025, 38 offers, eleven news rows and the same eleven pending
+events.
 
 ###### File and log effects of the first resumed update
 

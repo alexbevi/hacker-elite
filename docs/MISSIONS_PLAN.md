@@ -624,8 +624,9 @@ and [financial missions](evidence/financial-missions.md).
   consumes that saved assignment and matches the RNG and all 11 deadlines
   after both scheduler passes. The
   [tied inquiry and mission-due check](evidence/session-start-date.md#running-the-linux-inquiry-and-mission-due-tie)
-  verifies their order, selected roles and successor deadlines. The second
-  pass's final mission generation still differs by 14 RNG draws. Login
+  verifies their order, selected roles and successor deadlines. Correcting
+  the final generation callback's x87 conversion in the harness brings the
+  deletion offer, all 210 draws and the final RNG cursor into agreement. Login
   restore starts with a fresh update cursor. The first unpaused sweep can
   run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
