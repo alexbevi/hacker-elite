@@ -51,6 +51,8 @@ and [financial missions](evidence/financial-missions.md).
   verifies all six temporary-login paths across four builds. Three builds
   reverse the four drawn letters. macOS keeps their draw order. Directory
   chooses the company and password before drawing the suffix.
+  The [File Server factory comparison](evidence/file-servers.md#retail-factory-comparison)
+  checks exact-name reuse, map retries, and the dedicated page defaults.
   The [earned GrandTour check](evidence/ordinary-missions.md#macos-grandtour-victory)
   follows paid Maiden Flight through the Revelation 1.0 release and saved ARC victory.
   The [paid ShinyHammer branch](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)

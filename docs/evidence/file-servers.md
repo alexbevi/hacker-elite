@@ -59,6 +59,40 @@ now covers account/file/offer composition and independent numeric/order vectors.
 The later [parent selection/publication](all-file-theft.md#live-generation-selection-and-publication)
 now composes that child for supported captured worlds.
 
+### Retail factory comparison
+
+The Windows x86 factory at `0x004dbc90`, Linux x86-64 factory at
+`0x004f0930` and macOS factory at `0x100139b70` compose the same
+File Server name and return a found site before generating a
+location. The Windows lookup at `0x004dbd11` branches to the
+return path at `0x004dbe82` on a hit. The Linux x86-64 lookup at
+`0x004f0981` and macOS lookup at `0x100139bd0` also return on a hit
+without checking the running flag. The offline reuse paths can
+therefore keep the existing layout, accounts and file bank.
+
+Windows `0x004da9b0` and Linux x86-64 `0x004efc90` choose a
+map point before four bound-1,000 draws. The fourth draw supplies
+the leftmost address component. The Windows map routine at
+`0x004d4e50` rejects water before the occupied-point counter,
+and accepts the 33rd land point after 32 occupied rejections.
+Linux x86-64 does the same at `0x004ef810`.
+
+On a miss, the factories keep the location unlisted and begin
+with a 100 Gq bank. Page 0 is UserID with successor 1. Page 1 is
+Generic subtype 6 with its return ID left at −1. The Windows
+Generic constructor at `0x004411c0`, Linux x86-64 constructor at
+`0x004af760` and macOS constructor at `0x1000dd210` set that
+default. The factory registers the new computer after creating
+both pages. Account creation belongs to the caller.
+
+A Lua host replay checked a name hit with zero draws and no map
+read, a fresh birth on the first sample, a water retry followed
+by an occupied point, and an occupied 33rd land point. Each birth
+declared the expected address and one empty bank. The Windows and
+Linux x86-64 findings come from static disassembly. Live account
+grants and offline reuse are covered by the [campaign issuance
+probes](ordinary-missions.md#offline-campaign-file-servers).
+
 ## Standalone mapping and adaptations
 
 world.file-server/create is a selected stateless command. Its default function
