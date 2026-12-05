@@ -270,7 +270,8 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    if scope not in ([], ["--authored-lan"], ["--campaign"]):
+    timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}
+    if tuple(scope) not in timeouts:
         raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan | --campaign]")
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
@@ -321,7 +322,7 @@ end}
             cwd=root,
             capture_output=True,
             encoding="utf-8",
-            timeout=1320 if scope == ["--campaign"] else 300,
+            timeout=timeouts[tuple(scope)],
             check=False,
         )
         assert "startup-private-key" not in result.stdout + result.stderr

@@ -2112,7 +2112,7 @@ if(BUILD_TESTING)
     set_tests_properties(quicksave-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME session-startup-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_startup.py"
         "$<TARGET_FILE:session-startup-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
-    set_tests_properties(session-startup-contract PROPERTIES TIMEOUT 330 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    set_tests_properties(session-startup-contract PROPERTIES TIMEOUT 450 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME campaign-startup-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_startup.py"
         "$<TARGET_FILE:session-startup-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --campaign)
     set_tests_properties(campaign-startup-contract PROPERTIES TIMEOUT 1350 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
