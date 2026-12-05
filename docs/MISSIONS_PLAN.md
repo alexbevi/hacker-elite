@@ -390,8 +390,9 @@ and [financial missions](evidence/financial-missions.md).
   preserves security devices and the 44 generated LAN graphs. The
   [Computer screen round trip](evidence/session-start-date.md#linux-generated-computer-screen-payloads)
   preserves the native screen arrays, access settings and terminal
-  notes. Reopen all four trees together in a fresh process through the
-  native profile path.
+  notes. The [full native profile check](evidence/session-start-date.md#linux-full-opening-profile-publication-and-cold-reopen)
+  publishes all four trees and reopens them together in a fresh process.
+  It verifies their saved bytes, pending events and linked owners.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

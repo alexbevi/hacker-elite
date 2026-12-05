@@ -276,8 +276,10 @@ and [test-selection policy](TESTING.md).
   [Computer security and LAN round trip](evidence/session-start-date.md#linux-generated-computer-security-devices-and-lan-graphs)
   preserves security devices and all 44 LAN graphs. The
   [Computer screen round trip](evidence/session-start-date.md#linux-generated-computer-screen-payloads)
-  preserves all 2,635 native screens and their terminal notes. The full
-  profile reopen remains open.
+  preserves all 2,635 native screens and their terminal notes. The
+  [full native profile check](evidence/session-start-date.md#linux-full-opening-profile-publication-and-cold-reopen)
+  adds the Gateway pages and verifies all four World trees, 11 pending
+  events and 14 modem aliases through a fresh native App reopen.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

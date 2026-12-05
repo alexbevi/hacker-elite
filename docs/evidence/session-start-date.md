@@ -1386,8 +1386,53 @@ bypass a Computer security device.
 `0x0810a570` keep the sparse screen array at Computer offset `0xe0`.
 The native loader restores all 2,635 screens and their owning Computers,
 the checked settings and the complete note text. Re-saving the
-reconstructed Computer tree writes the same 1,082,930 bytes. Reopening
-the complete native profile with all four trees remains open.
+reconstructed Computer tree writes the same 1,082,930 bytes. The
+[full profile check](#linux-full-opening-profile-publication-and-cold-reopen)
+adds the native Gateway pages and reopens all four trees together.
+
+###### Linux full opening profile publication and cold reopen
+
+The pinned `/Linux/uplink.bin.x86` opening supplies four reconstructed
+World trees. The Computer tree includes the ten Gateway pages created by
+`WorldGenerator::GenerateLocalMachine` at `0x081557a0`. The factory
+installed them on the existing Gateway record. Only that screen array
+changed in the serialized Computer tree. Native
+`RemoteInterface::VerifyScreen` at `0x080adee0` requires the saved
+Gateway page during load.
+
+`World::Load` at `0x08170530` calls
+`WorldGenerator::UpdateSoftwareUpgrades` at `0x08154f50`. This replaces
+the fixture's 73 individual software rows with 27 native Sale records
+that group versions by title. The expanded 73 versions match the
+original order, software types, descriptions, prices, sizes and version
+numbers. The Company bytes outside the software list match exactly.
+The direct `Game::LoadGame` check at `0x0805b270` verified that rebuild
+before publication. The full profile uses the native grouping.
+
+`App::SaveGame` at `0x0804d880` published a 1,211,228-byte REDSHRT2
+profile. Its decoded 1,211,199-byte SAV62 payload contains all four
+input trees.
+
+| Native tree | Records | Bytes |
+| --- | ---: | ---: |
+| Location | 412 | 38,260 |
+| Company | 128 | 50,708 |
+| Computer | 398 | 1,085,464 |
+| Person | 128 | 36,199 |
+
+A separate emulator process opened the published file through
+`App::LoadGame` at `0x0804de90`. The native BTree writer at
+`0x08058a70` reserialized all four trees byte for byte. The reopened
+world retained 24 March 2010 at 00:55:01 and all 11 pending events
+in order. The Player's local and remote links resolved to the same
+Gateway. The public-bank account retained the 3,000-credit balance and
+loan. Uplink retained 38 offers. The Player retained the welcome
+message, starter assignment and five known links. All 14 modem
+aliases resolved to their stored LAN nodes and owning screens.
+
+The harness supplied the recorded trees and scheduler state to a native
+World instance and adapted filesystem and platform calls. The check
+stopped before drawing the desktop.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
