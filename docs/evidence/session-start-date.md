@@ -1260,8 +1260,46 @@ and verifies the installed CPU, modem, 24 Gq memory and all three
 starting files. The native loader restores all 128 records, including
 both pairs of same-name mailboxes. Re-saving writes the same 36,199
 bytes. This check covers the Person tree with reference locations
-and companies. The generated Computer payloads and a cold reopen of
-the full native profile remain open.
+and companies. The [Computer file and log check](#linux-generated-computer-fields-files-and-opening-logs)
+covers file banks and opening access logs in the Computer tree.
+
+###### Linux generated Computer fields, files and opening logs
+
+The seed-34872 replay captures all 398 Computers at gateway selection.
+Their addresses, names, owners, types, trace settings, targetability,
+externally open and running flags, and DataBank capacities match the
+standalone first save. The comparison resolves the two colliding bank
+owners to their native names. All 1,462 files match in order, title,
+type, size, encryption, compression, version and software type. The
+139 allocated file banks have 14,871 memory cells in total. Occupied
+cells match the file list. Four zero-length files occupy list entries
+and no cells. `DataBank::PutData` at `0x081124a0` inserts the file
+before testing its length and writing the allocation.
+
+`World::Save` at `0x08170470` writes the Computer tree at offset
+`0x380`. `Computer::Save` and `Computer::Load` at `0x0810a340` and
+`0x0810a570` include the file bank. `DataBank::Save` at `0x08112370`
+stores the typed file array and its separate allocation array.
+`BankComputer` and `LanComputer` add their own data at `0x08108f80`
+and `0x08118930`. The reconstructed tree uses their native classes for
+eight banks and 44 LANs.
+
+All 638 pre-boot visible/original log pairs match the standalone save
+in slot order. The comparison includes type, date, source, owner,
+suspicion and all three data fields. The native save probe restores
+the opening route on the Player, executes `Connection::Disconnect`
+and `Connection::Reset`, and checks both new copies of the Uplink
+Public Access Server disconnect. They match the standalone first save
+at 00:55:01 on 24 March 2010.
+
+`LogBank::Save` and `LogBank::Load` at `0x0811bbb0` and
+`0x0811b450` preserve the visible and original copies.
+`AccessLog::Save` at `0x0811a6f0` stores all three optional data
+fields. With reference locations, the native loader restores all 398
+Computers, 1,462 files and 639 log pairs. Re-saving the reconstructed
+Computer tree writes the same 307,806 bytes. Remaining Computer state
+includes screen payloads, record banks, security devices, accounts and
+LAN graphs. The full profile cold reopen remains open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

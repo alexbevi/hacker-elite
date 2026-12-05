@@ -269,8 +269,10 @@ and [test-selection policy](TESTING.md).
   preserves all 128 company records and Uplink's saved lists. The
   [generated Person round trip](evidence/session-start-date.md#linux-generated-person-tree-and-retained-assignments)
   preserves all 128 actors, remembered grants, retained assignments and the
-  starter Gateway. Generated Computer payloads and full profile reopen
-  remain open.
+  starter Gateway. The [Computer file and log round trip](evidence/session-start-date.md#linux-generated-computer-fields-files-and-opening-logs)
+  preserves matched Computer fields, file allocation and paired logs.
+  The remaining Computer payloads and full profile reopen still need
+  verification.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
