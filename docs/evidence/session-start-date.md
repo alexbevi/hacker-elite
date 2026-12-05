@@ -1028,8 +1028,10 @@ On 10 March at 04:23:01, both begin sweep nineteen at draw 74,617,
 state 2,360,615,087, with 33 offers. Ada Surname32 takes the same
 five-hop route toward the ALL-files deletion at `222.217.149.820`.
 The native attempt reaches `DataBank::Format` at draw 75,153,
-state 3,219,291,745. Both runs have 21 files in that bank before the
-format.
+state 3,219,291,745. Both runs clear all 21 file entries and set the
+pending deletion flag. The callback spends one more draw and leaves
+33 offers at draw 75,154, state 2,444,604,802, ahead of the next security
+reset.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

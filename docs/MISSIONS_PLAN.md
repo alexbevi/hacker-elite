@@ -365,8 +365,8 @@ and [financial missions](evidence/financial-missions.md).
   matches the scheduler and the first connected NPC theft, including
   paired logs, the report, the investigation offer and the subsequent
   security reset. The [next callback batches](evidence/session-start-date.md#linux-warm-up-after-the-first-connected-theft)
-  match ambient file creation and the route into the first ALL-files
-  deletion in sweep nineteen. Continue from formatting through the
+  match ambient file creation and the first ALL-files deletion in
+  sweep nineteen. Continue from the next security reset through the
   remaining native opening, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
