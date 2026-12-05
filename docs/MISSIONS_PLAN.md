@@ -370,7 +370,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the deletion report, investigation and scheduler through the
   final sweep. The [pre-registration check](evidence/session-start-date.md#linux-pre-registration-update-and-account-allocation)
   matches the first live batch, pending schedule and Player account
-  draw. Verify the full native registration, first save and reopen.
+  draw. The [registration callback replay](evidence/session-start-date.md#linux-registration-records-and-welcome-handoff)
+  matches all five records, the welcome message, the test assignment
+  and the gateway move. Verify native first-save publication and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

@@ -1081,8 +1081,31 @@ The replay then invokes the compiled Player-bank allocator
 `BankComputer::GenerateUniqueAccountNumber` at `0x081091b0`.
 It finds no collision and advances the cursor from 567,532 to
 685,964 in one draw. That is the account in the standalone first
-save, with matching RNG state 955,241,459 at draw 85,547. Continuous
-native registration through the gateway save and reopen remains open.
+save, with matching RNG state 955,241,459 at draw 85,547.
+
+###### Linux registration records and welcome handoff
+
+The replay continues from the matched pre-registration boundary
+through `ScriptLibrary::Script33` at `0x08060ea0` to the handoff to
+the next remote screen. The account starts with a 3,000-credit balance
+and loan. The replay matches the non-credential fields in all five
+standalone records. The bank login uses security 3, the Uplink Internal
+Services record uses security 5 and the current in-game date, and
+`RecordGenerator::GenerateRecords_Player` at `0x08153720` writes the
+social, criminal and academic rows in that order.
+
+The Player receives one welcome message for `PLAYER`, with the
+Internal Services link and a code for that host. The separate Test
+Machine assignment uses type 1, difficulty 1, zero payment, and
+the Internal Services completion address. It grants the Test Machine
+link. The five remembered links match the standalone save in order.
+The remembered code sites are the bank and Internal Services.
+Registration ends at the same account draw, 85,547, with RNG state
+955,241,459. The replay then runs the compiled DEFCON map click,
+`NearestGatewayScreenInterface::ClickLocation` at `0x080a61c0`, for
+New York. It moves the Player's local host to (175, 94), matching the
+standalone first save, with the same RNG state. Native first-save
+publication and reopen remain open for these inputs.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

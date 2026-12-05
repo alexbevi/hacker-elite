@@ -255,8 +255,10 @@ and [test-selection policy](TESTING.md).
   sweep nineteen. The [remaining warm-up comparison](evidence/session-start-date.md#linux-warm-up-after-the-first-all-files-deletion)
   matches the deletion report, investigation offer and callbacks through
   the last sweep. The [pre-registration check](evidence/session-start-date.md#linux-pre-registration-update-and-account-allocation)
-  matches the next update, pending schedule and account draw. The full
-  native registration, first save and reopen remain open.
+  matches the next update, pending schedule and account draw. The
+  [registration callback replay](evidence/session-start-date.md#linux-registration-records-and-welcome-handoff)
+  matches the records, opening handoff and gateway move. Native first
+  save and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
