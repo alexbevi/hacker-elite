@@ -454,9 +454,8 @@ and [financial missions](evidence/financial-missions.md).
   The [Linux seed-7 comparison](evidence/session-start-date.md#linux-seed-7-through-the-first-warm-up-sweep)
   matches all 20 initial offers and the authored LAN boundary. The
   [registration continuation](evidence/session-start-date.md#linux-seed-7-through-the-registration-handoff)
-  matches sweeps three through eight and follows both runs to registration.
-  Match starter target selection and the later draw stream, then compare the
-  native first save.
+  matches the starter target, remaining warm-up sweeps, live update and
+  registration account. Compare the seed-7 native first save and cold reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

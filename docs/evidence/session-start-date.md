@@ -1564,31 +1564,40 @@ and feeds the first sweep's retained events to the retail scheduler at
 uses the occupied-slot check from `0x080936c0`. The starter path uses
 the running game flag read by `Game::IsRunning` at `0x0805a590`.
 
-Both runs admit the second sweep at 22:37:01 on 24 February and dispatch
-the same five events in order at their retained deadlines. They enter
-with different RNG states following the first starter theft. The native
-probe selects `355.7.1.218` and creates `Pre-data-77415`. Standalone
-selects `211.858.607.601` and creates `Pre-data-39018`. Both sweeps
-finish at draw 60,191 with 23 offers. The recorded target pools differ in
-order and membership. The exact retail index still needs verification
-outside the harness's modeled computer registry.
+The earlier replay omitted Sample Company's Internal Services machine
+from the first starter's target pool. The replay recorded the value 2
+passed to `Computer::SetTYPE` at `0x081099c0`. The emulated type at
+`+0x10` stayed zero. The targetable and running bytes were both set.
+The corrected replay restores captured type, targetable and trace-action
+writes for the late-created computers before the starter runs. It
+retains the current running flags.
 
-Sweeps three through eight match the six dates, the entry and exit RNG
-states, the board counts and all 54 callback kinds, deadlines and entry
-cursors. Sweep eight includes the March growth interval. Both runs
-start the following deletion for `355.7.1.218` on draw 67,719 and create
-`Pre-data-13435`. The retail replay reaches sweep nine on draw 67,803
-and standalone on draw 67,801. The remaining sweeps diverge.
+The first pool from the native computer index has the same 39 entries
+in the same order as standalone. The probe uses
+`BTree<Computer*>::PutData` at `0x08172aa0` and
+`ConvertIndexToDArray` at `0x081628c0`. Both runs select the employer
+on draw 59,500. The next raw draw, 2,002,183,273, selects Prefix55
+Research's Internal Services machine. The low-security check at
+`0x0815a400` rejects it. Both runs accept `211.858.607.601` on draw
+59,510 and issue `Pre-data-39018` for 1,700 credits.
 
-| Registration checkpoint | Retail Linux replay | Standalone |
-| --- | --- | --- |
-| Warm-up return on 24 March 2010 | 18:59:01 at draw 86,529 | 11:19:01 at draw 86,533 |
-| Registered account | 1,625,512 | 800,933 |
-| Registration handoff draw cursor | 87,434 | 87,379 |
+Sweeps two through thirty match the calendar times, entry and exit RNG
+states, and board counts. The kind, deadline and entry RNG state match
+for each of the 263 callbacks. That includes sweep nine after the
+starter deletion of `Pre-data-13435` at `355.7.1.218`. The first live
+update after warm-up matches all ten callbacks through the registration
+entry.
 
-Both paths deliver one welcome message and one test assignment. Standalone
+| Checkpoint | Shared result | Draw cursor | RNG state |
+| --- | --- | ---: | ---: |
+| Warm-up return | 24 March 2010 at 11:19:01, 41 offers | 86,533 | 3,564,853,581 |
+| Registration entry | Live update complete, 41 offers | 87,378 | 407,506,620 |
+| Registration handoff | Bank account 800933 | 87,379 | 2,245,686,709 |
+
+Both runs deliver one welcome message and one test assignment. Standalone
 publishes and reopens the first save with 41 offers and 11 pending events
-at the same RNG state. The native run ends at the registration handoff.
+at the recorded RNG state. The native replay ends at the registration
+handoff. Seed-7 native profile publication and cold reopen remain open.
 
 #### Generated world addresses
 
