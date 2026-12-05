@@ -1116,8 +1116,34 @@ native loader at `0x08169d90` restores the event kinds and deadlines
 in the same order, including both pairs that share a deadline.
 It retains Ada Surname126 as the pending attempt recipient and act 1,
 scene 2 as the plot event. Saving the restored scheduler produces the
-same bytes. The probe covers the scheduler payload of this opening.
-Full native profile publication and reopen remain open.
+same bytes.
+
+###### Linux first-save Player and bank round trips
+
+A Ghidra fixture builds the Player with the matched registration
+identity, bank account reference, rank, links and access codes. It
+installs the welcome message and starter assignment through the
+native object constructors and setters. Compiled `Player::Save` at
+`0x08165ad0` writes 1,771 bytes. `Player::Load` at `0x08165ba0`
+restores the identity, local and remote host references, bank
+reference, rank, five ordered links and both code values.
+
+The reopened welcome message retains its sender, recipient,
+subject, body, date, link and code. The reopened test assignment
+retains its type, difficulty, completion host, data name, contact,
+unpaid status, payment bounds and Test Machine link. Re-saving
+the reconstructed Player yields identical bytes. The fixture
+isolates the Player record with a named gateway definition and
+starting DataBank capacity.
+
+A separate native bank fixture creates the matched account with a
+3,000-credit balance and loan. `BankComputer::Save` at `0x08108f80`
+writes 353 bytes. The loader at `0x08108ff0` replaces a different
+temporary constructor cursor with the saved account cursor, 685,964.
+The reopened account retains its owner, number, balance, loan, security
+level and credential. Re-saving the reconstructed bank yields
+identical bytes. Full generated-world persistence, native profile
+publication and reopen remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

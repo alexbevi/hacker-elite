@@ -259,8 +259,9 @@ and [test-selection policy](TESTING.md).
   [registration callback replay](evidence/session-start-date.md#linux-registration-records-and-welcome-handoff)
   matches the records, opening handoff and gateway move. The
   [native scheduler round trip](evidence/session-start-date.md#linux-first-save-scheduler-round-trip)
-  preserves all 11 pending events. Full native profile publication and
-  reopen remain open.
+  preserves all 11 pending events. The [Player and bank round trips](evidence/session-start-date.md#linux-first-save-player-and-bank-round-trips)
+  preserve the account, its reference and opening grants. Full native
+  profile publication and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

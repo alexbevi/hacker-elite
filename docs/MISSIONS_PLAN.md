@@ -373,8 +373,10 @@ and [financial missions](evidence/financial-missions.md).
   draw. The [registration callback replay](evidence/session-start-date.md#linux-registration-records-and-welcome-handoff)
   matches all five records, the welcome message, the test assignment
   and the gateway move. The [native scheduler round trip](evidence/session-start-date.md#linux-first-save-scheduler-round-trip)
-  preserves all 11 pending events in order. Verify publication and
-  reopen of the full native profile.
+  preserves all 11 pending events in order. The [Player and bank round trips](evidence/session-start-date.md#linux-first-save-player-and-bank-round-trips)
+  preserve the bank account and reference, remembered grants, welcome
+  message and test assignment. Verify publication and reopen of the
+  full native profile.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
