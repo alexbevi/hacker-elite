@@ -688,8 +688,36 @@ first company assigned, with Robin Surname2 as director and Ada
 Surname136 as administrator. Both runs leave the phase at draw 49,613,
 state 3,803,943,664.
 
-This comparison stops before authored LAN loading and plot-company
-initialization. The later native warm-up and first save remain open.
+###### Linux authored Sample Company handoff
+
+For the same opening seed, both runs load `data/lans/sample.txt` from the
+Linux retail patch data. The member SHA-256 is
+`59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc`.
+`GenerateAll` enters `LoadDynamics` at `0x081556e0` with draw 49,613.
+It lists `data/lans/` for `.txt` and calls `LanGenerator::LoadLAN` at
+`0x0812da90`. The native replay supplies the archive stream and executes
+the loader's header, reservation, company construction and officer calls.
+
+The header reserves `127.432.543.123` at (20, 20). The size, growth and
+alignment draws reach `GenerateCompany` at draw 49,649 with values
+26, 5 and 3. The growth draw is about 5.657 before the native truncating
+`FISTP` at `0x0812ded3`. The x86 p-code emulator rounded that store to
+6. The replay records the truncated result of 5 and preserves the original
+RNG state.
+
+| Generated facility | Address | Map position |
+| --- | --- | --- |
+| Public Access | `157.439.292.360` | (444, 76) |
+| Internal Services | `914.933.673.608` | (428, 215) |
+| Central Mainframe | `267.371.151.189` | (327, 251) |
+| Generated LAN | `395.937.233.352` | (44, 139) |
+| Access Terminal | `693.468.833.495` | (325, 165) |
+
+The facility addresses and positions match. Both runs assign Ada Surname64
+as director and Robin Surname26 as administrator and reach draw 50,521,
+state 3,034,503,859. The native replay stops at `0x0812df83` before
+constructing the authored LAN computer. Its node and link construction,
+subsequent plot sites and warm-up remain open.
 
 #### Generated world addresses
 

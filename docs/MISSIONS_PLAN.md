@@ -335,8 +335,10 @@ and [financial missions](evidence/financial-missions.md).
   cover single-file theft and scientific-data deletion, including a rejected
   employer draw. The [complete batch and official assignments](evidence/session-start-date.md#linux-complete-initial-batch-and-company-officials)
   match all 20 attempts, 19 published offers and 242 official selections.
-  Continue from authored LAN loading and plot-company construction through
-  warm-up to first save and reopen.
+  The [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
+  also matches the generated facilities and both officials for the mounted
+  Linux definition. Continue with the authored LAN computer, plot-company
+  construction and warm-up through first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

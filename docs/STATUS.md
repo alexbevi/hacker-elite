@@ -225,8 +225,10 @@ and [test-selection policy](TESTING.md).
   [opening offer replay](evidence/session-start-date.md#first-two-linux-opening-offers)
   includes type-zero personal owners in the company draw.
   The [complete batch and official assignments](evidence/session-start-date.md#linux-complete-initial-batch-and-company-officials)
-  match 19 offers and 242 official selections. Later construction and the
-  Linux warm-up through first save remain open.
+  match 19 offers and 242 official selections. The
+  [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
+  matches its facilities and both officials. Construction of the authored LAN
+  computer and plot sites, and the Linux warm-up through first save, remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
