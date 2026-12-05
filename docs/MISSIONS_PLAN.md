@@ -366,8 +366,11 @@ and [financial missions](evidence/financial-missions.md).
   paired logs, the report, the investigation offer and the subsequent
   security reset. The [next callback batches](evidence/session-start-date.md#linux-warm-up-after-the-first-connected-theft)
   match ambient file creation and the first ALL-files deletion in
-  sweep nineteen. Continue from the next security reset through the
-  remaining native opening, first save and reopen.
+  sweep nineteen. The [remaining warm-up comparison](evidence/session-start-date.md#linux-warm-up-after-the-first-all-files-deletion)
+  matches the deletion report, investigation and scheduler through the
+  final sweep. The [pre-registration check](evidence/session-start-date.md#linux-pre-registration-update-and-account-allocation)
+  matches the first live batch, pending schedule and Player account
+  draw. Verify the full native registration, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

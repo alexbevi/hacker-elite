@@ -1033,6 +1033,57 @@ pending deletion flag. The callback spends one more draw and leaves
 33 offers at draw 75,154, state 2,444,604,802, ahead of the next security
 reset.
 
+###### Linux warm-up after the first ALL-files deletion
+
+On sweep nineteen, the scheduled security check raises the visible and
+original connect logs at `222.217.149.820` from suspicion 1 to 2. Both
+runs publish a type-3 report for that host dated 10 March 2010 at
+04:23:01, with a single space as its second data field. In the Linux
+binary, `Computer::CheckForSecurityBreaches` at `0x0810aec0` clears
+the deletion flag before changing credentials. Standalone also clears
+the flag. Both reach the next callback with 33 offers at draw 75,158,
+state 499,815,973.
+
+The paired traces match the scheduler entries and NPC attempts through
+sweep twenty-one. This includes Ada Surname96's ALL-files theft at
+`181.429.610.216` on 11 March and Ada Surname81's ALL-files deletion
+at `805.218.624.413` on 12 March. Both end sweep twenty with 33
+offers at draw 76,205, state 1,687,277,764. Sweep twenty-one ends with
+34 offers at draw 77,046, state 1,156,765,226.
+
+In sweep twenty-two, `ConsequenceGenerator::ComputerHacked` calls
+`MissionGenerator::Generate_TraceHacker` at `0x081343b0` after the
+security check at `993.531.330.490`. The offer targets Ada Surname51
+for Prefix32 Research. It matches the standalone first save on the
+target host, employer, difficulty 7, view rank 7, acceptance rank 9,
+and payment of 12,600 credits with a 13,860 maximum. Both runs leave
+35 offers at draw 77,666, state 883,690,493, before the next dispatch.
+
+The continuous comparison from sweep three matches all 258 scheduler
+entries, including 51 NPC attempt recipients. It also matches the
+RNG and offer counts at all 29 completed batches and the entry
+cursor for all 13 starter factories. In the last sweep,
+`NotificationEvent::CheckRecentHackCount` at `0x0816c330` advances
+its 22 March 01:01:01 deadline to 1 April at the same time. The
+membership fee is first in the queue at that shared deadline. The
+calendar then reaches the 24 March cutover at 00:55:01 in both runs.
+Both retain 39 offers at draw 84,947, state 2,894,548,238.
+
+###### Linux pre-registration update and account allocation
+
+The replay runs the compiled computer and scheduler callbacks at the
+cutover date. This update leaves 38 offers at draw 85,546,
+state 3,853,509,525. The 11 pending event kinds and dates, including
+their order at equal dates and the Agent due to attempt a mission,
+match the standalone first save.
+
+The replay then invokes the compiled Player-bank allocator
+`BankComputer::GenerateUniqueAccountNumber` at `0x081091b0`.
+It finds no collision and advances the cursor from 567,532 to
+685,964 in one draw. That is the account in the standalone first
+save, with matching RNG state 955,241,459 at draw 85,547. Continuous
+native registration through the gateway save and reopen remains open.
+
 ###### Standalone first-save endpoint for the Linux replay inputs
 
 The seed-34872 standalone run with the mounted Linux Sample LAN

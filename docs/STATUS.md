@@ -252,8 +252,11 @@ and [test-selection policy](TESTING.md).
   matches the first connected NPC theft and the following security reset
   in sweep nine. The [next callback batches](evidence/session-start-date.md#linux-warm-up-after-the-first-connected-theft)
   match ambient file creation and the first ALL-files deletion in
-  sweep nineteen. The remaining native warm-up, first save and reopen
-  remain open.
+  sweep nineteen. The [remaining warm-up comparison](evidence/session-start-date.md#linux-warm-up-after-the-first-all-files-deletion)
+  matches the deletion report, investigation offer and callbacks through
+  the last sweep. The [pre-registration check](evidence/session-start-date.md#linux-pre-registration-update-and-account-allocation)
+  matches the next update, pending schedule and account draw. The full
+  native registration, first save and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
