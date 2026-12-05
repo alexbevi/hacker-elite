@@ -224,9 +224,9 @@ and [test-selection policy](TESTING.md).
   matches all 80 births and four records per person. The
   [opening offer replay](evidence/session-start-date.md#first-two-linux-opening-offers)
   matches five file offers through publication and one same-owner rejection.
-  The [seventh attempt](evidence/session-start-date.md#linux-opening-through-the-sixth-attempt)
-  starts on the same draw. The rest of the batch and early world sweeps
-  still need comparison.
+  Two [Social Security offers](evidence/session-start-date.md#linux-opening-social-security-offers)
+  bring the matched sequence through attempt eight. The rest of the batch
+  and early world sweeps still need comparison.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

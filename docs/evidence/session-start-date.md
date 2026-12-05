@@ -696,6 +696,23 @@ rejects the pair at its same-owner check (`0x0813edba`) without offering
 another job. Both streams begin attempt seven at draw 48,115, RNG state
 3,011,288,374, with five published offers.
 
+###### Linux opening Social Security offers
+
+Attempts seven and eight both call `Generate_ChangeData_SocialSecurity`
+at `0x081380e0`. The scratch model supplies the 66 matching records
+from the captured population bank in Social Security identifier order.
+The compiled `RecordBank::GetRandomRecord` at `0x0811d4f0` draws from
+that list. Both offers target `653.76.235.432` and request changing
+Personal Status to Deceased.
+
+| Attempt | Employer | Record | Payment | Viewing and acceptance ranks | Creation date | RNG after publication |
+| --- | --- | --- | ---: | --- | --- | --- |
+| 7 | Prefix23 Research | Ada Surname66 | 4,500 | 4 and 5 | 21 Feb 2010 10:46 | draw 48,147, state 3,093,395,428 |
+| 8 | Introversion Software | Robin Surname70 | 4,200 | 4 and 4 | 20 Feb 2010 08:10 | draw 48,179, state 3,998,928,594 |
+
+Standalone matches both captured objectives and publication states. Both
+streams enter attempt nine with seven published offers.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
