@@ -4881,6 +4881,38 @@ eleven news rows and eleven matching pending deadlines. This was a
 controlled Linux x86 replay with the mounted mask, shared draw stream
 and synthetic password words.
 
+###### Carrying the inquiry warning through home closure
+
+Both builds reopened the matched scene 5 saves. The replay held the
+world clock one second after each of the saved scene 7, scene 8 and
+Act 2 scene 1 deadlines. The pinned Linux x86 run used normal game speed,
+the shared draw stream and the mounted placement mask.
+
+`Run_Act1Scene7` at `0x0814bb70` delivered one warning with an ARC
+mainframe link and code. The native Player inbox contained the warning.
+The attached code and the Player's remembered code matched. Both
+copies and the warning survived the native World save. The save kept
+all three controls for the first mail row and omitted the second row's
+three controls. Standalone kept the first row pending and the second
+sent through a session record round trip. The headless native fixture
+bypassed the Links-screen refresh after storing the grant and ran the
+native stored-widget removal with no displayed remote dialog. Both
+queued scene 8 for 23:00:05 on 13 April 2010.
+
+`Run_Act1Scene8` at `0x08149e50` published one bulletin and queued
+Act 2 scene 1 for 10:00:06 on 17 April. `Run_Act2Scene1` at
+`0x0814b4e0` replaced the lead's home and queued scene 2 for
+12:00:07 on 24 April. The native save held the replacement page and
+Revelation version 1.0. It retained the Player's warning and grants
+and removed the home deposit and both sets of mail controls. The
+standalone save kept the empty home file bank, cleared home mail and
+Revelation version 1.0.
+
+Across the three sweeps, all 35 callback entries matched by kind,
+deadline and RNG cursor. Each sweep finished with the same eleven
+pending deadlines. The final cursor was 4,235,697,899, with 29 offers
+and twelve news rows in both worlds.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each

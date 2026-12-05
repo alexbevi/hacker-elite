@@ -637,6 +637,9 @@ and [financial missions](evidence/financial-missions.md).
   [scene 5 handoff](evidence/session-start-date.md#preserving-live-offer-order-through-act-1-scene-5)
   corrects the native replay's live offer dates and matches the pending NPC
   assignment, the lead's route, home deposit, mail and scene 7 deadline.
+  The [warning and closure replay](evidence/session-start-date.md#carrying-the-inquiry-warning-through-home-closure)
+  matches the ARC grant, warning row retirement, bulletin and home
+  closure across all 35 dispatches through the saved Act 2 launch deadline.
   Login restore starts with a fresh update cursor. The first unpaused
   sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
