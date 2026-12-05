@@ -593,8 +593,9 @@ and [financial missions](evidence/financial-missions.md).
   sweep. The restored Linux seed-7 profile verifies tree order, the four
   overdue event selections and the next-update cursor. The first overdue
   NPC attempt consumes the same named-file assignment in both sessions.
-  Login restore starts with a fresh update cursor. The first unpaused
-  sweep can run at the saved date. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
+  Two overdue security resets run in that tick and leave the third
+  pending. Login restore starts with a fresh update cursor. The first
+  unpaused sweep can run at the saved date. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)
   matches seven paired log appends and three file-bank outcomes on

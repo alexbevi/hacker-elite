@@ -4552,6 +4552,25 @@ resulting state matches a copy of the input after detaching the four
 events and removing the assignment. A session record round trip retains
 the result.
 
+The next Linux probe also runs notification type 3 through
+`NotificationEvent::CheckForSecurityBreaches` at `0x0816cd70`. The
+first reset, due on 14 March at 08:00, sweeps all 407 computers through
+`Computer::CheckForSecurityBreaches` at `0x0810aec0`. It schedules
+16:00 from the stored deadline, and the second scheduler pass runs
+that reset in the same computer order. The next reset, due on 15 March
+at midnight, stays overdue at the head of the queue. The probe runs
+the saved NPC attempt and intercepts NPC dispatch and mission generation.
+The trace records zero random-scaler requests. The Location, Company
+and Computer trees reserialize to their verified bytes.
+
+The standalone comparison restores two copies of the seed-7 save and
+completes boot through `GameSession::complete`. Both copies postpone
+NPC dispatch and mission generation. One also postpones the reset.
+`GameSession::prepareWorldUpdate` in the other copy consumes exactly
+two resets and retains the same overdue successor. After aligning
+the queues, the two resulting world states match, including RNG.
+The standalone result survives a session record round trip.
+
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
 `0x10014be20` with the clock and all tree updates enabled. Both loads
