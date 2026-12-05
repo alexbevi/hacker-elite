@@ -6759,6 +6759,42 @@ table and using each build's traversal reproduces every saved size, growth
 value and historical quote in both first saves. The comparison replays the
 retained raw draws and inspected arithmetic.
 
+###### Recovering saved officers from the opening draws
+
+The recovered retail stream has 242 consecutive draws at positions
+53,808–54,049 that return to the person selector at `0x10012edb0`.
+Each has bound 80. The ordinary initializer at `0x10012e186` visits
+companies in name order, skips Government, Player and Uplink, then draws
+the director at `0x10012e20d` and administrator at `0x10012e215`.
+
+The native Person serializer at `0x10013d4b0` writes the real name first.
+The retained save has 96 Person records, 30 Agents and one Player.
+Removing the 46 company mailbox names and the Player leaves the same
+80 names as the standalone population. The native tree's saved record
+order supplies the eligible name order. Picking from those names with
+the captured draws reproduces all 121 director and 121 administrator
+fields written by the ordinary initializer.
+
+| Company traversal | Person traversal | Directors differing from retail | Administrators differing from retail |
+| --- | --- | ---: | ---: |
+| Linux preorder | Linux preorder | 117 | 118 |
+| Linux preorder | macOS in order | 104 | 106 |
+| macOS in order | Linux preorder | 102 | 107 |
+| macOS in order | macOS in order | 0 | 0 |
+
+The two bounded conversions map all 242 draws to the same indices.
+A local Lua replay of the shipped initializer with the standalone
+insertion order and captured draws reproduced all 124 company rows
+present at that point, including the three companies with unlisted
+officers. It exercised the rule through test hosts.
+
+The six later plot draws select the ARC, Arunmor and Darwin officers
+from bounds 80, 79, 78, 77, 76 and 76. Removing each ARC and Arunmor
+selection before the next draw and retaining both Darwin selections
+matches all six native fields and the adapted standalone profile.
+Together the three cases account for all 254 saved officer fields in
+each profile.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05

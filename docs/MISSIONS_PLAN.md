@@ -300,9 +300,9 @@ and [financial missions](evidence/financial-missions.md).
   [native save readback](evidence/session-start-date.md#recovered-hud-save-queue)
   matches the registration account and all 11 pending events, including the
   Agent selected after applying macOS plot-officer and investigator order.
-  The [saved company comparison](evidence/session-start-date.md#saved-company-records-from-the-recovered-hud-opening)
-  matches officers at ARC, Arunmor and Darwin Research Associates and
-  identifies the remaining company differences on the recovered seed.
+  The [saved officer replay](evidence/session-start-date.md#recovering-saved-officers-from-the-opening-draws)
+  accounts for all 254 director and administrator fields on the recovered
+  seed, including ordinary and plot selections.
   The [birth-to-save stock replay](evidence/session-start-date.md#recovering-the-company-stock-state-at-birth)
   recovers all 45 initialized histories and reproduces the saved size,
   growth and quote differences through both monthly traversals.
