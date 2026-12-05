@@ -43,7 +43,9 @@ and [financial missions](evidence/financial-missions.md).
   The [launch warning](evidence/ordinary-missions.md#revelation-launch-warning),
   unaligned outcome and investigation reports use scaled successor deadlines.
   [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
-  scales temporary login letters and the Directory company draw.
+  verifies all six temporary-login paths. Linux x86 reverses the four
+  drawn letters, while macOS keeps their draw order. Both Directory paths
+  choose the company and password before drawing the suffix.
   The [earned GrandTour check](evidence/ordinary-missions.md#macos-grandtour-victory)
   follows paid Maiden Flight through the Revelation 1.0 release and saved ARC victory.
   The [paid ShinyHammer branch](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)

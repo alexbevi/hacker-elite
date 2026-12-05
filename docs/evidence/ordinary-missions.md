@@ -6733,13 +6733,28 @@ The authentication check confirms both passwords and first-match security.
 
 #### Campaign delivery selection draws
 
-The Linux Tracer, Leader, Infiltration, Darwin and CounterAttack factories
-call scaled R(26) four times for each temporary login. Their first calls
-are at `0x08148c2c`, `0x0814866a`, `0x08147dad`, `0x081471e2` and
-`0x081479b5`. Directory calls the shared scaled company selector at
-`0x0805e074`, opens the File Server, then draws a password before the
-four scaled letters beginning at `0x0805e120`. The ending four letters
-read back in reverse draw order in all six paths.
+All six issuers call the bounded scaler four times with bound 26. The
+formatter uses `temp%c%c%c%c` in both pinned binaries. Linux x86 passes
+the results in reverse draw order. macOS 1.6.9 passes them in draw order.
+
+| Issuer | Linux x86 first letter draw | macOS first letter draw | macOS formatter call |
+| --- | --- | --- | --- |
+| Tracer | `0x08148c2c` | `0x100126ba5` | `0x100126bf4` |
+| Leader | `0x0814866a` | `0x1001273ff` | `0x10012744e` |
+| Infiltration | `0x08147dad` | `0x100127c4a` | `0x100127c99` |
+| Darwin | `0x081471e2` | `0x1001285f8` | `0x100128647` |
+| CounterAttack | `0x081479b5` | `0x100129945` | `0x100129994` |
+| Agent Directory | `0x0805e120` | `0x10001677c` | `0x1000167ce` |
+
+Directory chooses a company, opens or creates its File Server and draws
+the password before requesting the four letters. Its company selector
+calls are `0x0805e074` in Linux x86 and `0x10001671e` on macOS.
+
+Replaying the formatter arguments in registers and on the stack with
+bounded results 0, 3, 6 and 13 yields `tempngda` for all six Linux x86
+issuers and `tempadgn` for all six macOS issuers. The base scene uses the
+Linux x86 order. The separate issuance probes cover live account creation
+and save behavior.
 
 #### Offline campaign File Servers
 
@@ -7581,11 +7596,9 @@ startup verifies the faction split, offline account insertion, full-bank growth
 and reopening. The replacement console fixture verifies offline account insertion
 through the version-40 host.
 
-The macOS 1.6.9 factory at `0x100127bc0` passes the four drawn letters to
-its formatter in draw order at `0x100127c99`. The Linux factory passes
-the last draw first at `0x08147e18`. The bundled rule preserves the Linux
-order. The [retail Act 4 trace](#macos-unaligned-act-4-handoff) verified
-the macOS suffix and all nine placements.
+The [retail Act 4 trace](#macos-unaligned-act-4-handoff) verified the
+[macOS suffix order](#campaign-delivery-selection-draws) and all nine
+placements.
 
 In revision `1792877132011:57ded7a6:28`, `GenerateMainServer` `0x08127f30`
 adds the Files page to the same LAN computer that holds the deposited
