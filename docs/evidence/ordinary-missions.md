@@ -758,6 +758,25 @@ assertion in `PlayerContactsARC` reaches its zero return. `Person::Update`
 startup check verifies a matching ordinary deletion claim pays after the
 welcome and two compatibility notices.
 
+A headless Linux x86 replay starts in Act 2 scene 1 and enters
+`Person::Update` with an ordinary claim in the reply to ARC. The fixture
+controls name lookups and records mail and credit calls. The
+compiled recipient, mission factory and scheduler run for both
+Arunmor target states.
+
+With the named service present, ARC sends the Revelation 1.0
+attachment and credits the 10,000 advance. It gives the Player the
+difficulty-6 objective 5 assignment with a 10,000-credit payment
+and ceiling. The ordinary assignment stays open. The phase advances
+to (2, 2), and scene (2, 3) is due two minutes later. The existing
+(2, 2) deadline stays queued.
+
+With the named service missing, the welcome retains the same attachment
+and advance. The two compatibility notices precede the ordinary claim's
+125-credit settlement. The phase stays at (2, 1) and the scheduler
+retains the earlier scene alone. Both runs leave the second mail
+queued, retain the neutral faction and use zero random draws.
+
 The [Player delivery handler](#campaign-notice-attachments) queues the
 welcome before trying to copy its attachment into the gateway. A failed copy
 leaves the welcome in the inbox and the reply proceeds. The standalone

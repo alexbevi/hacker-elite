@@ -1191,9 +1191,11 @@ The [paired findings check](evidence/ordinary-missions.md#paired-findings-and-fe
 carries two equal-date findings through both investigation reports and both
 Act 4 deadlines.
 An [ARC reply in Act 2 scene 1](content/mail.md#maiden-flight-contact-and-counteroffer)
-issues Maiden Flight and schedules the scene 3 counteroffer. If the target is
-missing, the welcome, credit and compatibility notices precede ordinary mail
-evaluation. The [repeated recruitment comparison](evidence/ordinary-missions.md#repeated-maiden-flight-recruitment-and-settlement)
+issues Maiden Flight and schedules the scene 3 counteroffer. The
+[Linux x86 recipient replay](evidence/ordinary-missions.md#maiden-flight-contact)
+checks the attachment and both deadlines. If the target is missing, the
+welcome, credit and compatibility notices precede ordinary mail evaluation.
+The [repeated recruitment comparison](evidence/ordinary-missions.md#repeated-maiden-flight-recruitment-and-settlement)
 checks two assignments and payments against one objective bit through reopen.
 An ARC reply after a successful launch settles the first objective 5
 assignment. The [unassigned reply check](evidence/ordinary-missions.md#maiden-flight-reply-without-an-assignment)
