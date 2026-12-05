@@ -4760,6 +4760,30 @@ The native probe wrote the World stream, and the standalone result survived
 another session record round trip. The comparison used a held clock and
 shared RNG stream.
 
+###### Running the Linux inquiry and mission-due tie
+
+Both probes reopened the second resumed checkpoint and held the World
+clock at 00:00:01 on 25 March 2010. The saved Act 1 scene 2 and daily
+mission-due notification had the same midnight deadline. Native ran
+`Run_Act1Scene2` (`0x0814cd40`) first, followed by notification type 4.
+The standalone event trace matched all ten dispatches by kind, deadline
+and RNG cursor at entry, in both passes.
+
+The scene used draw 813. Raw value 1,467,423,788 with bound 12 produced
+eight hours. Both worlds selected the same lead and runner-up, protected
+the same home at difficulty 50, and added one news row. Both queued
+scene 3 at 08:00:01 on 29 March, in the same position among eleven pending
+events. The mission-due check kept its midnight successor on 26 March.
+The native World stream was written, and the standalone state survived
+a session record round trip. The native setup used the controlled raw
+stream, the calibrated x87 harness and synthetic password words.
+
+The final ordinary generation callback of the second pass is a separate
+open comparison. Both builds reached it after 827 draws. The native
+probe took 224 more draws, while standalone took 210. Both ended with
+38 offers and eleven news rows. The divergence begins after the inquiry
+and mission-due callbacks and changes the final RNG cursor.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
