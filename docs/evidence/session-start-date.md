@@ -1358,7 +1358,36 @@ link fields. The save probe adds those native objects and the security
 devices to the Computer tree with its files, logs, records and bank
 accounts. The native loader restores all slots and saved fields.
 Re-saving the reconstructed Computer tree writes the same 518,783
-bytes. Screen contents and the full profile reopen remain open.
+bytes. The [Computer screen check](#linux-generated-computer-screen-payloads)
+adds the native screen arrays to that tree.
+
+###### Linux generated Computer screen payloads
+
+The pinned Linux opening captures 2,635 screens in 12 native classes
+and 11,226 setter calls. `Computer::AddComputerScreen` at
+`0x0810b220` uses the requested index when supplied. Otherwise it
+puts the screen in the first free slot. Applying those native insertion
+rules leaves 12 vacant slots across three Computer screen tables.
+
+The captured pages match 100 Computer login difficulties, 12 Computer
+cipher difficulties and 11 non-LAN password challenges. The LAN page
+routes match 123 terminal and 14 modem challenges, 62 authentication
+password and cipher pairs, and 44 main-server challenges. Terminal and
+modem passwords advance to their recorded return page. Both parts of
+an authentication challenge return to its high-security page.
+
+`LanGenerator::HideData` at `0x08126660` resolves the node's assigned
+MessageScreen and appends its note. The save probe calls that routine
+for all 19 captured notes. The two authored note values match the
+standalone save. The same replay records zero calls that disable or
+bypass a Computer security device.
+
+`Computer::Save` and `Computer::Load` at `0x0810a340` and
+`0x0810a570` keep the sparse screen array at Computer offset `0xe0`.
+The native loader restores all 2,635 screens and their owning Computers,
+the checked settings and the complete note text. Re-saving the
+reconstructed Computer tree writes the same 1,082,930 bytes. Reopening
+the complete native profile with all four trees remains open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

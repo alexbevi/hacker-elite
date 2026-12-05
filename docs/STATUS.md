@@ -274,8 +274,10 @@ and [test-selection policy](TESTING.md).
   The [Computer record and account round trip](evidence/session-start-date.md#linux-generated-computer-record-banks-and-bank-accounts)
   preserves all record fields, bank accounts and receipts. The
   [Computer security and LAN round trip](evidence/session-start-date.md#linux-generated-computer-security-devices-and-lan-graphs)
-  preserves security devices and all 44 LAN graphs. Screen contents
-  and the full profile reopen remain open.
+  preserves security devices and all 44 LAN graphs. The
+  [Computer screen round trip](evidence/session-start-date.md#linux-generated-computer-screen-payloads)
+  preserves all 2,635 native screens and their terminal notes. The full
+  profile reopen remains open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

@@ -387,10 +387,11 @@ and [financial missions](evidence/financial-missions.md).
   The [Computer record and account round trip](evidence/session-start-date.md#linux-generated-computer-record-banks-and-bank-accounts)
   preserves record banks, account state and transaction histories.
   The [Computer security and LAN round trip](evidence/session-start-date.md#linux-generated-computer-security-devices-and-lan-graphs)
-  preserves security devices and the 44 generated LAN graphs. Verify
-  the remaining Computer payloads, including screen contents. Reopen
-  all four trees together in a fresh process through the native profile
-  path.
+  preserves security devices and the 44 generated LAN graphs. The
+  [Computer screen round trip](evidence/session-start-date.md#linux-generated-computer-screen-payloads)
+  preserves the native screen arrays, access settings and terminal
+  notes. Reopen all four trees together in a fresh process through the
+  native profile path.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
