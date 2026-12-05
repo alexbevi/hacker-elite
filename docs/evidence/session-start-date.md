@@ -6883,6 +6883,46 @@ order in both sets of account numbers across all eight banks. The
 financial offers' [different selections](#saved-mission-board-from-the-recovered-hud-opening)
 follow from preorder versus key order on that pool.
 
+###### Saved computers and locations from the recovered HUD opening
+
+The retained macOS 1.6.9 SAV62 and adapted standalone first save
+contain the same 399 computers by name and company. The native
+`Computer::Save` writer at `0x1000dabc0` stores the type, identity,
+trace speed and action, three hack counters, and the targetable,
+externally open and running flags before the Revelation version.
+All 399 computers agree on the trace fields, counters, flags and
+Revelation version. The roster has 319 dotted addresses and 80 voice
+phones. Each dotted address agrees as saved.
+
+Each of the 80 voice phones and nine modem aliases matches a unique
+run of ten bound-10 draws in the recovered trace. For voice phones,
+the macOS draws return to `0x100139779` through `0x1001397f9`. For
+modems they return to `0x1000fcae9` through `0x1000fcb73`. Both
+scalers give the same digit for each of the 890 draws. macOS writes
+the ten drawn digits in order, while the Linux x86 providers used by
+standalone reverse them. The fixed leading zero and punctuation
+stay in place. Applying each build's order reproduces all 89 saved
+phone and modem numbers in both saves.
+
+The [location writers](#comparing-saved-locations-and-modem-bindings)
+store 399 ordinary locations and nine modem aliases in the macOS
+location tree. Pairing the dial-up addresses by their draws accounts
+for all 408 locations. Each ordinary location binds the same computer.
+Every modem alias resolves to the same physical LAN address and
+node ID. The listed and displayed flags agree for all locations, and
+all 408 native colour bytes are clear. Both coordinates agree at 406
+locations. The other two points are recorded below.
+
+| Location | macOS first save | Adapted standalone first save |
+| --- | --- | --- |
+| Gateway | (284, 73) | (514, 104) |
+| International Social Security Database | (88, 73) | (327, 120) |
+
+The standalone checkpoint includes gateway selection, and the retail
+gateway still has the opening localhost coordinates. This comparison
+covers the recovered HUD seed. The social-security location difference
+and default opening parity remain open.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
