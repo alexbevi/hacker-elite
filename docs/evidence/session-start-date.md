@@ -1015,8 +1015,21 @@ callback order and RNG state. Both end sweep twelve with 30 offers at
 draw 69,886, state 3,657,384,046.
 
 Both enter sweep thirteen on 4 March at 23:55:01, with 30 offers at
-draw 69,890, state 1,457,999,940. The native comparison continues
-with computer activity in that sweep.
+draw 69,890, state 1,457,999,940. The native computer pass creates
+`com-data-91162` at `863.660.606.719` with size 7. The next ambient
+writes produce size-9 `com-data-49821` at `706.729.145.634` and
+size-8 `com-data-13192` at `857.837.818.968`. All three files
+appear at the same hosts with the same sizes in the standalone
+first save.
+
+The comparison reaches 138 matched callback entries from sweep three
+and retains the same RNG and offer count through sweep eighteen.
+On 10 March at 04:23:01, both begin sweep nineteen at draw 74,617,
+state 2,360,615,087, with 33 offers. Ada Surname32 takes the same
+five-hop route toward the ALL-files deletion at `222.217.149.820`.
+The native attempt reaches `DataBank::Format` at draw 75,153,
+state 3,219,291,745. Both runs have 21 files in that bank before the
+format.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

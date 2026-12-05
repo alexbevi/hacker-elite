@@ -251,8 +251,9 @@ and [test-selection policy](TESTING.md).
   matches through consumption of the single-file objective. The [continued warm-up](evidence/session-start-date.md#linux-warm-up-through-the-first-npc-connection)
   matches the first connected NPC theft and the following security reset
   in sweep nine. The [next callback batches](evidence/session-start-date.md#linux-warm-up-after-the-first-connected-theft)
-  match through entry to sweep thirteen. The remaining native warm-up,
-  first save and reopen remain open.
+  match ambient file creation and the route into the first ALL-files
+  deletion in sweep nineteen. Its format and the remaining native
+  warm-up, first save and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
