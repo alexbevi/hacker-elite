@@ -4716,8 +4716,25 @@ attempt at 11:00 and ended with 596 draws, cursor 2,228,201,641,
 40 board offers and 10 news rows. All 11 pending event kinds and deadlines
 matched in order, including the next NPC attempt at 17:00 on 14 March.
 The native probe serialized the resulting World. The standalone result
-survived a session record round trip. This comparison covers the shared
-stream, queue, and aggregate board and news counts.
+survived a session record round trip.
+
+A fresh native emulator reopened the complete World stream through
+`World::Load` (`0x08170530`). A standalone readback decoded the saved
+session after running the same tick again. All 40 offers matched in
+order by type, creation date, base and maximum payment, minimum rating,
+difficulty, priority, target and primary objective data. The three record
+changes store the person in a typed objective in standalone. Five financial
+queries split
+the native bank and account string and store the query mode separately.
+Four investigations store the suspect and destination in named fields.
+Reconstructing those twelve raw target and data pairs matched the native
+records.
+
+All ten news rows matched by type, date, both metadata fields and
+presence of a details body. The next attempt kept the same recipient and
+deadline. That Agent's single assignment matched by type, difficulty,
+payment, priority, target and data. All four remembered links matched in
+list order.
 
 ###### File and log effects of the first resumed update
 
