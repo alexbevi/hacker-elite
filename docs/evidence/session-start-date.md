@@ -7071,6 +7071,34 @@ order, and the adapted standalone save uses Linux x86 preorder. The
 next draw selects Loan in both builds. This checks the saved assignment
 before its pending attempt.
 
+###### Saved news and Player handoff from the recovered HUD opening
+
+The native News writer at `0x1000d6680` stores the date, kind,
+headline, two data strings and optional body. The recovered first
+saves hold two type-3 deletion reports in the same order. Both
+report dates and target addresses agree, and both second data fields
+contain a single space. The two reports resolve to computers whose
+file banks are empty in both saves, with their 160 and 154 memory
+slots respectively retained and the Formatted flag clear.
+
+Both article bodies match the English catalog output. The corporate
+headline matches exactly. The scientific headline differs at the
+[documented macOS and Linux x86 spelling](#reopened-news-after-the-two-pass-replay).
+
+The Player entry holds one welcome message. The native Message
+writer at `0x10013bb50` stores the recipient, sender, subject, body,
+date, ordered links and code tree. Every one of those fields matches
+after resolving the standalone catalog entries. The Player's five
+ratings, saved route, five remembered links and both code values
+also agree.
+
+Both Player saves hold one Test Machine assignment. The type,
+target, contact, link, code count, difficulty and payment status
+agree. The native payment and maximum payment are zero, and no
+deadline is present. These checks extend the earlier
+[welcome and test mission handoff](#saved-welcome-and-test-mission-handoff)
+comparison to the recovered HUD seed.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
