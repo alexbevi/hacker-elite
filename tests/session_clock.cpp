@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_date.h"
 #include "game/game_session.h"
+#include "game/plot.h"
 #include "game/session_command.h"
 #include "game/session_creation.h"
 #include "game/session_random.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <map>
+#include <set>
 
 namespace {
 using namespace HackerElite;
@@ -35,9 +38,44 @@ Files snapshot(const fs::path &root) {
     }
     return files;
 }
+void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root) {
+    std::ifstream fixture(root / "campaign-scene-admission.txt");
+    std::set<std::pair<std::uint32_t, std::uint32_t>> admitted;
+    for (std::uint32_t act, scene; fixture >> act >> scene;)
+        admitted.emplace(act, scene);
+    require(fixture.eof() && admitted.size() == 41, "Invalid native scene admission fixture");
+
+    constexpr std::uint32_t deadline = 100;
+    WorldSchedule schedule;
+    schedule.insert(WorldEventKind::OfferExpiry, deadline);
+    auto ready = schedule.events;
+    std::vector<PlotSceneEvent> pending;
+    for (std::uint32_t act = 1; act <= 14; ++act) {
+        for (std::uint32_t scene = 1; scene <= 16; ++scene) {
+            const auto sequence = schedule.nextSequence;
+            schedule.insertPlotScene(deadline, {act, scene});
+            if (admitted.contains({act, scene}))
+                ready.push_back(schedule.events.back());
+            else
+                pending.push_back({deadline, sequence, act, scene});
+        }
+    }
+
+    schedule.selectPlotScenes([](PlotScene) { return false; });
+    const auto nextSequence = schedule.nextSequence;
+    selectPlotSceneDispatch(content, schedule);
+    require(schedule.events == ready && schedule.pendingPlots == pending && schedule.nextSequence == nextSequence,
+            "Default scene admission changed a native scene, a retained deadline or tie order");
+
+    const auto first = schedule;
+    selectPlotSceneDispatch(content, schedule);
+    require(schedule == first, "Repeated default scene admission changed the saved queue");
+}
+
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
+    verifyDefaultSceneAdmission(content, root);
     std::uint32_t date = GameDate::fromFields({2010, 2, 30, 23, 59, 59})->seconds();
     SessionClock clock(content);
     const auto start = date;

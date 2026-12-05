@@ -236,14 +236,20 @@ contribute 7, 3, 4, 15, 7 and 3 respectively. Act 1 dispatches scenes
 saved act and scene. Act −1 goes to the demo dispatcher. Replies and
 objective rules enter through separate callbacks.
 
-A standalone probe passed acts 1–14 and scenes 1–16 through
-`selectPlotSceneDispatch` with the shipped pack. It admitted all 39
-dispatcher pairs and the two [Directory notifications](session-start-date.md#opening-notifications-and-object-updates)
-represented as scenes (12, 1) and (13, 1). All 183 other pairs stayed
-pending. Admission kept each deadline and insertion ID, left an
-equal-date ordinary event ahead of the scene, and produced the same
-schedule on a second selection. The probe checked admission and queue
-order. `campaign-startup-contract` separately checks selected effects
+The same pairs dispatch in the pinned Linux x86-64 routine
+`0x004ea5c0`, the [Windows x86 routine](#stock-creation-and-profile-loading)
+`0x004a50d0`, and the macOS routine `0x10011bf30`. The macOS table
+enters the inlined victory handler for Act 5 scene 7. On Windows and
+macOS, notification types 12 and 13 reach scripts `0x47` and `0x48`
+through the notification dispatcher.
+
+`session-clock-contract` passes a retained queue with acts 1–14 and
+scenes 1–16 through `selectPlotSceneDispatch` with the shipped pack. It admits
+all 39 dispatcher pairs and the two [Directory notifications](session-start-date.md#opening-notifications-and-object-updates)
+represented as scenes (12, 1) and (13, 1). All 183 other pairs stay
+pending. The check compares deadlines, insertion IDs, pending events
+and the position of an equal-date ordinary event, then repeats selection.
+`campaign-startup-contract` separately checks selected effects
 from the generated first save through the ARC defeat, using controlled
 clock jumps and moving ordinary event deadlines past the scenes under test.
 `seizure-ending-contract` starts from prepared checkpoints and verifies

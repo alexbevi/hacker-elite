@@ -11,6 +11,9 @@ from gameplay_pack_fixture import gameplay_pack
 
 
 def fixtures(root):
+    admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
+    (root / admission.name).write_bytes(admission.read_bytes())
+
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
         "silent": "return {advance=function() return nil end}",
