@@ -326,6 +326,9 @@ and [financial missions](evidence/financial-missions.md).
   The [saved computer records](evidence/session-start-date.md#saved-computer-records-from-the-recovered-hud-opening)
   pair all 473 rows and reproduce the changed identifiers, temporary names,
   bank login numbers and database passwords.
+  The [saved NPC state](evidence/session-start-date.md#saved-npc-state-from-the-recovered-hud-opening)
+  pairs the actors, mailboxes and grants and reproduces both account
+  selections for the one queued Loan query.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)

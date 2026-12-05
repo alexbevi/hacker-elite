@@ -7038,6 +7038,39 @@ shows where the Criminal password paths separate and where the map
 draws rejoin before Academic Database login creation. The retained word
 list and each build's draw order reproduce the six changed passwords.
 
+###### Saved NPC state from the recovered HUD opening
+
+The native Person writer at `0x10013d4b0` stores the three contact
+addresses, age, photo and voice indices, status, targetability, inbox,
+bank links, connection and ratings. The Agent writer at `0x1000d2c60`
+adds the alias, ordered links, remembered codes and mission list.
+The recovered first saves pair 50 ordinary people and 30 Agents by
+name, and 46 mailboxes by email address.
+
+All 80 NPCs match their class, age, photo and voice indices, local and
+remote hosts, targetability, status, five ratings and saved route and
+cursor. The 80 phone fields match after the
+[dial-up digit projection](#saved-computers-and-locations-from-the-recovered-hud-opening).
+All 80 bank links and current-account indices agree after resolving the
+account numbers. The 46 mailboxes match both hosts, status,
+targetability, ratings and route. All 126 inboxes are empty.
+
+All 30 aliases and 37 ordered Agent links match. The 30 remembered
+bank codes resolve to the same account holders and have the same
+passwords. Six code names carry the changed decimal numbers from the
+[account numbering replay](#account-numbering-in-the-recovered-hud-opening).
+
+The Mission writer at `0x1000d5f10` stores the only queued NPC mission
+under the same Agent in both saves. It is a Loan query with the same
+source bank, ordered link, employer, contact, 5,900-credit payment,
+difficulty 5 and unpaid status. Both saved account numbers resolve at
+that bank. The [financial selection order](#saved-mission-board-from-the-recovered-hud-opening)
+reproduces the different holders. Both select zero-based index 4 from
+eight accounts at draw 74,997. macOS visits the decimal account keys in
+order, and the adapted standalone save uses Linux x86 preorder. The
+next draw selects Loan in both builds. This checks the saved assignment
+before its pending attempt.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
