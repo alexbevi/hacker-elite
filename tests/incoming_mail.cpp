@@ -161,18 +161,29 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
         const char *recipient;
         std::optional<PlotScene> phase;
         bool settles;
+        int faction = 0;
     };
     constexpr std::array cases{
+        Case{arc, PlotScene{1, 1}, true},
         Case{arc, PlotScene{1, 8}, true},
         Case{arc, PlotScene{2, 2}, false},
         Case{arc, PlotScene{2, 3}, false},
         Case{arc, PlotScene{2, 4}, true},
         Case{arc, PlotScene{3, 2}, true},
         Case{arc, PlotScene{4, 1}, false},
+        Case{arc, PlotScene{4, 1}, false, -1},
+        Case{arc, PlotScene{5, 1}, true},
+        Case{arc, PlotScene{6, 1}, true},
+        Case{arc, std::nullopt, false},
+        Case{arunmor, PlotScene{1, 1}, true},
+        Case{arunmor, PlotScene{2, 3}, true},
+        Case{arunmor, PlotScene{2, 4}, true},
         Case{arunmor, PlotScene{3, 2}, false},
         Case{arunmor, PlotScene{4, 1}, false},
+        Case{arunmor, PlotScene{4, 1}, false, 1},
+        Case{arunmor, PlotScene{5, 1}, true},
         Case{arunmor, PlotScene{5, 2}, true},
-        Case{arc, std::nullopt, false},
+        Case{arunmor, PlotScene{6, 1}, true},
     };
     input.setCampaignProgramVersion("revelation", 1.0f);
     input = prepareWorldSchedule(content, input, false);
@@ -183,9 +194,10 @@ void campaignMailFallback(const ContentSet &content, SessionState input) {
     auto &source = *std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files;
     require(source.erase(source.entries().front()->id), "Cannot prepare the campaign mailbox deletion claim");
     SessionMail mail(content);
-    for (const auto &[recipient, phase, settles] : cases) {
+    for (const auto &[recipient, phase, settles, faction] : cases) {
         auto world = input;
         world.plotPhase = phase;
+        world.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         world.companyWorld->companies.front().mailbox = recipient;
         auto &mission = world.missions.front();
         mission.type = 2;

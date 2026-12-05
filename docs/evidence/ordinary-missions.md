@@ -7211,6 +7211,22 @@ have the same act gates and zero returns. The recipient update at
 mission scan for the same message. In Act 3, Arunmor consumes the head
 even when the attachment does not qualify.
 
+A headless Linux x86 replay sends an ordinary named-file deletion claim
+to each faction address. The compiled recipient runs the faction gate
+and, when it returns zero, runs the ordinary checker. The fixture queues
+a second report and captures reply and credit calls. It checks the
+handler return, assignment list, rating, campaign phase and remaining
+mail after each visit.
+
+Both factions allow the ordinary claim in Act 1, Act 2 scene 4, and
+Acts 5 and 6. At Act 2 scene 3 without an attachment, Arunmor also lets
+it through. In Act 3 scene 2, the ARC recipient settles the ordinary claim
+and the Arunmor recipient consumes the report. In Act 4 both consume the
+report and leave the assignment pending, for matching and neutral faction
+alignments. Each visit leaves the second report queued. The standalone
+`incoming-mail-contract` checks the same 15 cases after reopening the
+two-message queue.
+
 In Act 4 the Linux Arunmor handler searches for Tracer, Leader
 and Infiltration in that order. The aligned ARC handler checks Darwin,
 Jury and ShinyHammer in order. The first match reaches its resolution

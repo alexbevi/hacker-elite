@@ -126,8 +126,9 @@ and [financial missions](evidence/financial-missions.md).
   follows the saved resolution flag when the objective's completion bit
   is already set.
   The [campaign mail dispatch check](evidence/ordinary-missions.md#campaign-mail-fallthrough-and-compound-claims)
-  verifies ordinary-claim fallthrough and first-match precedence when one
-  message contains several campaign claims. The [mixed ARC claim check](evidence/ordinary-missions.md#act-4-claim-order)
+  replays ordinary-claim gates at both faction addresses and checks
+  first-match precedence when one message contains several campaign claims.
+  The [mixed ARC claim check](evidence/ordinary-missions.md#act-4-claim-order)
   verifies that an unaligned reply consumes a payable ordinary claim
   without settlement or campaign effects.
   A queued NPC notice leaves an eligible Player report for the next
