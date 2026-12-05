@@ -909,6 +909,27 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     indexedCompanies(content, initial, source);
     {
         auto input = initial;
+        auto &companies = input.companyWorld->companies;
+        companies[0].type = 3;
+        companies[1].type = 0;
+        auto duplicate = companies.front();
+        duplicate.publicHost = std::exchange(companies[1].publicHost, {});
+        duplicate.name = "bank:" + duplicate.publicHost;
+        duplicate.repeatedName = companies.front().name;
+        input.companyWorld->computers[2].company = duplicate.name;
+        companies.push_back(std::move(duplicate));
+        input.companyWorld->computers[3].running = false;
+        input.randomSeed = 8;
+        input.validate(content);
+
+        MissionGeneration rule(content);
+        for (const bool deletion : {false, true}) {
+            require(rule.starter(input, deletion, source).sameWorld(input),
+                    "Starter consumed draws when every eligible employer had the target's owner name");
+        }
+    }
+    {
+        auto input = initial;
         input.companyWorld->computers[3].running = false;
         input.randomSeed = 8;
         const auto before = encodeSessionRecord(input, content);

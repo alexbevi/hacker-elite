@@ -491,7 +491,7 @@ end
 
 local function company_pool(count)
     local companies = {}
-    local employer_count, last_employer = 0, nil
+    local employer_count, first_owner, multiple_owners = 0, nil, false
     local index = host.company_index
     for position = 1, count do
         local company = index and index(position) or position
@@ -499,10 +499,11 @@ local function company_pool(count)
         companies[position] = not excluded[name] and host.company_type(company) ~= 0 and company
         if companies[position] then
             employer_count = employer_count + 1
-            last_employer = name
+            first_owner = first_owner or name
+            multiple_owners = multiple_owners or name ~= first_owner
         end
     end
-    return companies, employer_count, last_employer
+    return companies, employer_count, first_owner, multiple_owners
 end
 
 local function draw_company(companies)
@@ -512,12 +513,12 @@ local function draw_company(companies)
 end
 
 local function starter(date, deletion)
-    local companies, employer_count, last_employer = company_pool(company_index_count())
+    local companies, employer_count, first_owner, multiple_owners = company_pool(company_index_count())
     if employer_count == 0 then return nil end
     local targets = computer_pool(2, host.computer_index)
     local function can_pair()
         for _, target in ipairs(targets) do
-            if low_security(target) and (employer_count > 1 or host.computer_text(target, "company") ~= last_employer) then
+            if low_security(target) and (multiple_owners or host.computer_text(target, "company") ~= first_owner) then
                 return true
             end
         end

@@ -3007,6 +3007,24 @@ The final macOS gates returned 1 and 0. The deletion constructor used
 gates both returned 4. Both final iterations evaluated the deletion
 gate before the date test ended warm-up.
 
+##### Repeated employer names in starter selection
+
+The pinned Windows x86 theft and deletion entry points at
+`0x004df000` and `0x004df0c0` compare the employer and target owner
+names byte by byte. A match returns to the employer selector at
+`0x004dc8a0`, then starts a fresh type-2 target selection. The target
+helper at `0x004ded30` rejects a running security system of kind 1 or
+2, or a trace action of 8 or higher. With a different owner, each
+entry point runs its single-file constructor and sets viewing rank 2
+on a returned offer. The native redraw has no exhaustion check.
+
+The standalone guard checks whether the eligible employer names and
+type-2 targets can form a pair before drawing. Two indexed employer
+entries for one name retain both probability slots, but cannot supply
+a distinct owner for a target with that name. The mission-generation
+fixture leaves a single eligible target with that owner. Both starter
+gates return with the same board, world and RNG state.
+
 #### Matching the retail starter offers
 
 A windowed macOS 1.6.9 capture reproduced all 86,354 opening draws.

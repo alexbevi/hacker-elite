@@ -1551,8 +1551,9 @@ same checked generation hosts and single-file builders as ordinary offers.
 The default draws an [employer](#employer-and-fallback-owner-draws), then a running, targetable low-security
 type-2 target. If both have the same owner it redraws them in the same order.
 It reuses the selected Internal Services factory for an empty type-2 pool.
-If the resulting pools cannot supply a distinct pair, the gate yields no
-offer. A single-file constructor that yields no offer ends that attempt.
+If the resulting pools cannot supply a pair with different owner names, the
+gate yields no offer. Repeated employer names keep their draw slots. A
+single-file constructor that yields no offer ends that attempt.
 
 Each successful gate inserts one theft or deletion offer at the current date
 and sets viewing rank to 2. The difficulty, acceptance threshold and other

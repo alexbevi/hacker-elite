@@ -1514,7 +1514,10 @@ check all four same-owner branches, the low-security retry at trace action 8
 and admission at 7.
 The [empty ALL-file target check](evidence/ordinary-missions.md#all-file-target-birth-on-a-same-owner-decline)
 retains the new computer and RNG when its owner causes a decline. Preserve the
-tested same-owner starter redraw and both gates on the final iteration.
+tested same-owner starter redraw and both gates on the final iteration. The
+[starter owner-name check](evidence/session-start-date.md#repeated-employer-names-in-starter-selection)
+verifies both gates yield no offer when all eligible employer slots match
+the target's owner.
 Unsupported branches must not silently reroll or reweight. Board visibility,
 Accept, Contact, assigned failure, expiry and NPC uptake each have their own
 contract. Keep deadlines tied to the mission family.
