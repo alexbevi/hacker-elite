@@ -39,10 +39,10 @@ imports were performed.
 
 In the pinned program at revision `1792877132011:57ded7a6:3`, the ordinary
 dispatcher draws the rank-weighted kind before `GenerateMission(int)`
-`0x0813ef50` selects the employer. Kind 6 calls `Generate_TraceUser`
-`0x0812f060`, which returns null without consuming RNG. Kinds 0 and 9 return
-null directly from the switch. All three have already consumed the kind and
-employer draws. An investigation from a breach, completed mission, transfer
+`0x0813ef50` selects the employer. Within that dispatch, kind 6 calls
+`Generate_TraceUser` `0x0812f060`, which returns null without consuming RNG.
+Kinds 0 and 9 return null directly from the switch. An investigation from a
+breach, completed mission, transfer
 or LAN catch comes from a separate factory and can create an actual type-6
 attempt. The [startup sequence](session-start-date.md#native-world-warm-up)
 distinguishes the 20 rank-weighted attempts from the two starter calls.
@@ -51,6 +51,21 @@ The BBS page and CompanyUplink::Update `0x08103310` generate nothing. The
 constructor's empty list is not the native playable world's initial board.
 Converted BTree order is not automatically lexicographic order. Replacing the
 candidate population or iteration order changes random choices.
+
+### Explicit dispatch of unweighted mission kinds
+
+The pinned Linux tables at `0x081b8580 + kind * 0x60` assign zero
+weight to kinds 0, 6 and 9 at all 17 ranks. Each rank's weights add to
+100. The stock rank selector therefore supplies none of those three
+kinds through a weighted interval. All 187 rank weights match the table
+in the base pack's `mission_generation.lua`.
+
+A headless fixture called `MissionGenerator::GenerateMission(int)` at
+`0x0813ef50` with each of the three kinds. The native employer selector
+first rejected the Player company, then selected the eligible company.
+Each call used those two employer draws, returned null, and left the
+board and scheduler empty. The probe used samples away from rounding
+boundaries.
 
 ### Plot-company opening
 

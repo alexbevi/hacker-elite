@@ -862,8 +862,11 @@ and [financial missions](evidence/financial-missions.md).
 ## Mission families and LANs
 
 The [ordinary dispatcher](evidence/ordinary-missions.md#where-offers-come-from)
-draws the rank-weighted kind and employer before the null outcomes for kinds
-0, 6 and 9. Type-6 investigations originate with their incident factories.
+draws the rank-weighted kind before selecting an employer. The
+[explicit dispatch check](evidence/ordinary-missions.md#explicit-dispatch-of-unweighted-mission-kinds)
+verifies that kinds 0, 6 and 9 have zero stock weight and return no offer
+after employer selection when explicitly requested. Type-6 investigations
+originate with their incident factories.
 The [single-file target factory](content/missions.md#single-file-target-selection)
 covers the empty mask-2 pool and preserves a birth when the offer declines.
 Scheduled theft and deletion treat a bypassed Proxy or Firewall as inactive
