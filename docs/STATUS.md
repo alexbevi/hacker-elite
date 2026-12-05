@@ -263,7 +263,9 @@ and [test-selection policy](TESTING.md).
   preserve the account, its reference and opening grants. The
   [combined native profile](evidence/session-start-date.md#linux-native-profile-publication-and-cold-reopen)
   publishes and cold-reopens a fixture containing those owners. The
-  full generated profile comparison remains open.
+  [generated World registry check](evidence/session-start-date.md#linux-generated-world-registries-and-location-save)
+  matches all four rosters and round-trips 412 locations and their
+  modem bindings. Full generated profile publication and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

@@ -1166,8 +1166,33 @@ pending events, including equal-deadline order. The published
 profile bytes survive reopening unchanged.
 
 This fixture supplies the opening owners needed by the save path
-and runs the display setup headlessly. Publication and cold reopen
-on the full generated opening remain open.
+and runs the display setup headlessly.
+
+###### Linux generated World registries and location save
+
+The continuous seed-34872 replay reaches the first-save boundary
+with the previously matched scheduler and registration results.
+Its registries match the standalone first save on 412 location
+addresses and coordinates, 398 computer address and name pairs,
+128 actor names and 128 native company names. The company name
+comparison uses the native labels for both bank names that collide
+with existing companies.
+
+The location capture also matches the listed and displayed flags.
+There are 143 listed locations, and all 412 are displayed with the
+colour flag clear. The replay records the computer names of five
+fixed sites through the adapted computer constructor. The save probe
+sets those location bindings with native `VLocation::SetComputer`
+at `0x0816fdc0`, following `World::CreateComputer`.
+
+The native World location tree serializers at `0x08058a70` and
+`0x08059460` write and reload 38,260 bytes. Each reopened location
+retains its address, computer binding, coordinates and flags.
+All 14 `VLocationSpecial` modem aliases retain the owning LAN, page
+and node recorded during generation. Re-saving the entire location
+tree produces identical bytes. The generated Computer, Company
+and Person payloads still need to pass through the full native
+profile publication and reopen.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

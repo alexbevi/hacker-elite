@@ -376,8 +376,10 @@ and [financial missions](evidence/financial-missions.md).
   preserves all 11 pending events in order. The [Player and bank round trips](evidence/session-start-date.md#linux-first-save-player-and-bank-round-trips)
   preserve the bank account and reference, remembered grants, welcome
   message and test assignment. The [combined native profile](evidence/session-start-date.md#linux-native-profile-publication-and-cold-reopen)
-  publishes and cold-reopens those owners together. Repeat that
-  comparison on the full generated opening.
+  publishes and cold-reopens those owners together. The [generated World registry check](evidence/session-start-date.md#linux-generated-world-registries-and-location-save)
+  matches all four rosters and round-trips the full location tree.
+  Carry the generated Computer, Company and Person data through
+  native profile publication and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
