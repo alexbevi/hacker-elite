@@ -4593,6 +4593,26 @@ standalone result survives a session record round trip. The native
 probe stops at the return from NPC dispatch, before mission generation
 and the second pass.
 
+The next probe continues through the type-2 notification in the same
+first pass. It runs the three preceding native callbacks, enters
+`MissionGenerator::GenerateMission()` at `0x0813ef70` and stops at
+the callback return at `0x08169c71`. The headless setup calls the
+native rank-table initializer at `0x0813f020` and restores the
+archived placement mask and password slots. The standalone comparison
+loads the verified post-dispatch state and runs `MissionGeneration::generate`
+and its deadline calculation at the saved world date.
+
+Both runs insert a fourth board row for ALL-files theft at
+`91.733.470.820`, bringing the board from 40 to 41 offers and
+preserving the other offers' relative order. The payment is 8,300
+credits with a 9,130 maximum. Both runs create the Prefix47 Research
+File Server at `821.499.221.871` and map position (275, 17).
+The callback consumes the same 228 raw draws from cursor `392685357`
+and ends at `4266280180` on the controlled stream. Its next deadline
+is 12:00 on 24 March 2010, twelve hours after the fired deadline.
+The standalone result survives a session record round trip. The
+second-pass NPC attempt and redispatch still need paired replays.
+
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
 `0x10014be20` with the clock and all tree updates enabled. Both loads
