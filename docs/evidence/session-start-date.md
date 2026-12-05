@@ -6919,9 +6919,30 @@ locations. The other two points are recorded below.
 | International Social Security Database | (88, 73) | (327, 120) |
 
 The standalone checkpoint includes gateway selection, and the retail
-gateway still has the opening localhost coordinates. This comparison
-covers the recovered HUD seed. The social-security location difference
-and default opening parity remain open.
+gateway still has the opening localhost coordinates.
+
+The macOS Social Security constructor at `0x100130380` calls the
+map placement routine before creating its login records. Both builds
+place the preceding Criminal Database with draws 929–930. The two
+[Criminal Database complex passwords](password-administration.md#record-database-password-draws)
+then consume one word draw each on macOS and two each in the replay's
+Linux x86 rule. On this stream macOS draws zero mutations for both
+passwords. The replay draws one and two, adding six more draws on top
+of the two additional word draws. The readonly password uses one word
+draw in both builds. No word selection lands in a vacant slot.
+
+| Build | Social Security placement draws | Social Security login draws | First Academic placement attempt |
+| --- | ---: | ---: | ---: |
+| macOS 1.6.9 | 936–937 | 938–940 | 941–942 |
+| Adapted standalone | 944–945 | 946–948 | 949–950 |
+
+Applying bounds 593 and 314 to the placement draws reproduces both
+saved Social Security points. The mounted mask rejects the six macOS
+Academic samples before draw 953, including the two samples tried by
+standalone. Both accept (421, 44) at draws 953–954, restoring the shared
+cursor before the Academic logins. The replay's Criminal Database
+password rule accounts for the Social Security coordinate difference
+on this seed. Default opening parity remains open.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 

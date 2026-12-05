@@ -315,7 +315,8 @@ and [financial missions](evidence/financial-missions.md).
   reproduces all 81 allocations and explains the two differing bank cursors.
   The [saved computer and location comparison](evidence/session-start-date.md#saved-computers-and-locations-from-the-recovered-hud-opening)
   pairs all 399 computers and 408 locations, reproduces all 89 dial-up
-  addresses in both formats, and records two coordinate differences.
+  addresses in both formats, and accounts for the Social Security placement
+  difference through the Criminal Database password draws.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
