@@ -1662,8 +1662,28 @@ and loader at `0x08058a70` and `0x08059460` save and cold-reopen all
 the native page and node of each modem alias. Saving the reopened
 tree produces identical bytes.
 
-The seed-7 Company, Computer and Person payloads and complete native
-world profile publication and cold reopen remain open.
+The Company capture matches the 128 saved officer pairs, sizes, growth
+rates, alignments, active stock months and 12 monthly quotes per company.
+The native constructor at `0x081030d0` supplies the default officer label
+for the Player's company. The replay models the 64-bit x87 significand in
+`Company::Grow` at `0x08102d40` and truncation at the two investigation
+conversions at `0x08134402` and `0x08134468`. Prefix38 Systems grows
+from 30 to 31 in March, with a quote of 29. The 21 March investigation
+has difficulty 7 and offers 11,400 credits. The corrected replay
+preserves the matched callback order and RNG states.
+
+The probe rebuilds the captured Company tree with the verified native
+location tree and the recorded contact names. In a fresh emulator
+process it reopens 54,352 bytes through the native Company tree loader.
+The 41 offers match their dates, types, difficulty, ratings, payment
+bounds, contacts, targets and links. The comparison uses the typed
+account and suspect fields for targets encoded differently in the
+standalone save. All ten news rows match their dates, types and data
+fields. The native tree also retains 19 hardware and 73 software
+entries. Resaving it produces identical bytes.
+
+The seed-7 Computer and Person payloads and complete native world
+profile publication and cold reopen remain open.
 
 #### Generated world addresses
 

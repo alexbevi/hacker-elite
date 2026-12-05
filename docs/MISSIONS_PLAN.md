@@ -459,8 +459,10 @@ and [financial missions](evidence/financial-missions.md).
   the live bank account and the assembled Player record with its
   Gateway, welcome mail and starter assignment. The four world rosters
   match after Gateway city selection. The native location tree cold
-  reopen verifies all 423 locations and 16 modem aliases. Compare the
-  other three saved World trees and the complete native profile.
+  reopen verifies all 423 locations and 16 modem aliases. The native
+  Company tree cold reopen verifies all 128 companies, 41 offers and
+  ten news rows. Compare the remaining Computer and Person trees and
+  the complete native profile.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
