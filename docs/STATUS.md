@@ -249,9 +249,9 @@ and [test-selection policy](TESTING.md).
   matches the third and fourth notification batches and the fifth
   computer pass. The [first NPC transfer](evidence/session-start-date.md#linux-first-npc-assignment-during-warm-up)
   matches through consumption of the single-file objective. The [continued warm-up](evidence/session-start-date.md#linux-warm-up-through-the-first-npc-connection)
-  matches the first connected NPC theft, paired logs, report and
-  investigation in sweep nine. The subsequent native warm-up, first
-  save and reopen remain open.
+  matches the first connected NPC theft and the following security reset
+  in sweep nine. The remaining native warm-up, first save and reopen
+  remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

@@ -363,9 +363,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the assignment, overdue attempt and consumed single-file
   objective. The [continued warm-up](evidence/session-start-date.md#linux-warm-up-through-the-first-npc-connection)
   matches the scheduler and the first connected NPC theft, including
-  paired logs, the report and the investigation offer. Continue from
-  the next security reset through the remaining native opening, first
-  save and reopen.
+  paired logs, the report, the investigation offer and the subsequent
+  security reset. Continue from the next NPC dispatch through the
+  remaining native opening, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

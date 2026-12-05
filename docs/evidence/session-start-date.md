@@ -997,7 +997,14 @@ for `133.72.758.363` on 1 March at 15:41:01. Both runs create the same
 investigation offer from Prefix10 Research against Ada Surname32. It
 targets the same computer, requires rank 7 to view and accept, and pays
 11,000 credits. Both runs leave 30 offers at draw 67,310, state
-3,339,248,473. The next event is security reset.
+3,339,248,473.
+
+The following security reset raises both copies of the target's connect
+log at slot 2 from suspicion 1 to 2. Native
+`Computer::ChangeSecurityCodes` at `0x0810ac40` replaces the target's
+admin password. The same computer's record bank changes in standalone.
+Both spend seven draws and retain 30 offers at draw 67,317, state
+3,054,169,366, before the next NPC dispatch.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
