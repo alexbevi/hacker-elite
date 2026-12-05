@@ -250,8 +250,9 @@ and [test-selection policy](TESTING.md).
   computer pass. The [first NPC transfer](evidence/session-start-date.md#linux-first-npc-assignment-during-warm-up)
   matches through consumption of the single-file objective. The [continued warm-up](evidence/session-start-date.md#linux-warm-up-through-the-first-npc-connection)
   matches the first connected NPC theft and the following security reset
-  in sweep nine. The remaining native warm-up, first save and reopen
-  remain open.
+  in sweep nine. The [next callback batches](evidence/session-start-date.md#linux-warm-up-after-the-first-connected-theft)
+  match through entry to sweep thirteen. The remaining native warm-up,
+  first save and reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

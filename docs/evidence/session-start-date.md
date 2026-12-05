@@ -1006,6 +1006,18 @@ admin password. The same computer's record bank changes in standalone.
 Both spend seven draws and retain 30 offers at draw 67,317, state
 3,054,169,366, before the next NPC dispatch.
 
+###### Linux warm-up after the first connected theft
+
+Native and standalone match a further 28 callback entries after the
+first connected NPC attempt, bringing the continuous comparison from
+sweep three to 85 entries. Each entry matches the scheduled date,
+callback order and RNG state. Both end sweep twelve with 30 offers at
+draw 69,886, state 3,657,384,046.
+
+Both enter sweep thirteen on 4 March at 23:55:01, with 30 offers at
+draw 69,890, state 1,457,999,940. The native comparison continues
+with computer activity in that sweep.
+
 ###### Standalone first-save endpoint for the Linux replay inputs
 
 The seed-34872 standalone run with the mounted Linux Sample LAN
