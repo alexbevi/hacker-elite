@@ -267,6 +267,45 @@ the same event dates. The probe substitutes the other notification
 bodies and the inquiry callback, so this comparison covers their
 scheduling and the type-2 recurrence with a null offer.
 
+#### Windows starting queue comparison
+
+The [pinned Windows x86 build](#windows-opening-rng-and-scheduler)
+creates the world at midnight on 24 February 2010 (`0x004d3c19`).
+Its starting notification callback at `0x00489f00` gives types 1, 2,
+3, 4, 6, 8 and 9 that date, and types 5 and 7 the first of the next
+month at 01:01:01. The insertion routine at `0x0042ef50` inserts before
+the first strictly later date. Tied events retain their insertion order.
+
+The campaign initializer calls `Run_Act1Scene1` at `0x00498ae0`. It
+sets Revelation to 0.2 and schedules Act 1 scene 2 on 25 March 2010
+with one bounded hour draw. The Windows raw samples 0, 17,422 and
+32,767 give hours 0, 6 and 11 with bound 12. On the middle sample
+the initial queue's ten dates and positions match the Linux replay above.
+
+The Windows notification dispatcher at `0x0048bc30` uses the following
+recurrences, calculated from the dispatched event's date. An NPC
+dispatch can also queue a separate Agent attempt.
+
+| Kind | Handler | Recurring successor |
+| ---: | --- | --- |
+| 1 | `0x0048ac40` | First of the next month at the same time |
+| 2 | `0x00489c40` | 720 minutes later |
+| 3 | `0x0048ae00` | 480 minutes later |
+| 4 | `0x00489e10` | 1,440 minutes later |
+| 5 | `0x0048b750` | Seven days later before day 22. From day 22, the first of the next month at 01:01:01. |
+| 6 | `0x0048a460` | 480 minutes later |
+| 7 | `0x0048b900` | One calendar month later |
+| 8 | `0x0048af80` | 10,080 minutes later |
+| 9 | `0x0048b2b0` | 43,200 minutes later |
+
+A calendar replay of these recurrences runs no event at the initial
+deadline and runs the seven midnight notifications one second later.
+On 25 February at 05:10:01, pass one runs types 3, 6, 2 and 4. Pass
+two runs 3, 6 and 2. Types 3 and 6 at midnight on the 25th remain
+pending for the next sweep. The next type 2 is due at noon.
+This is a replay of the static scheduling rules with the callback
+effects stubbed.
+
 #### Placement mask filtering
 
 Linux revision `1792877132011:57ded7a6:8` confirms that

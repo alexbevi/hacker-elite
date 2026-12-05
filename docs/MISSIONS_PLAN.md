@@ -517,6 +517,8 @@ and [financial missions](evidence/financial-missions.md).
   seeds a type-11 opening notification and uses a one-pass dispatch loop.
   The [pinned Windows executable](evidence/session-start-date.md#windows-opening-rng-and-scheduler)
   uses the GOG two-pass rule and the 15-bit Microsoft C runtime draw stream.
+  Its [starting queue comparison](evidence/session-start-date.md#windows-starting-queue-comparison)
+  verifies all nine recurring deadlines and replays their first two sweeps.
   The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
   continues each two-pass opening on the same raw stream through first save.
   The [windowed two-pass experiment](evidence/session-start-date.md#applying-the-second-pass-in-retail-macos)
