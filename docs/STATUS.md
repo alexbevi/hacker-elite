@@ -271,8 +271,9 @@ and [test-selection policy](TESTING.md).
   preserves all 128 actors, remembered grants, retained assignments and the
   starter Gateway. The [Computer file and log round trip](evidence/session-start-date.md#linux-generated-computer-fields-files-and-opening-logs)
   preserves matched Computer fields, file allocation and paired logs.
-  The remaining Computer payloads and full profile reopen still need
-  verification.
+  The [Computer record and account round trip](evidence/session-start-date.md#linux-generated-computer-record-banks-and-bank-accounts)
+  preserves all record fields, bank accounts and receipts. Screen,
+  security and LAN payloads and the full profile reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

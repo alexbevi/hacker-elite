@@ -384,9 +384,11 @@ and [financial missions](evidence/financial-missions.md).
   preserves all 128 actors, remembered grants, retained assignments and
   the Player's starter Gateway. The [Computer file and log round trip](evidence/session-start-date.md#linux-generated-computer-fields-files-and-opening-logs)
   preserves the matched Computer fields, file allocation and paired logs.
-  Verify the remaining Computer payloads, including screens, records,
-  security state, bank accounts and LAN graphs. Reopen all four trees
-  together in a fresh process through the native profile path.
+  The [Computer record and account round trip](evidence/session-start-date.md#linux-generated-computer-record-banks-and-bank-accounts)
+  preserves record banks, account state and transaction histories.
+  Verify the remaining Computer payloads, including screens, security
+  state and LAN graphs. Reopen all four trees together in a fresh
+  process through the native profile path.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

@@ -1297,9 +1297,41 @@ at 00:55:01 on 24 March 2010.
 `AccessLog::Save` at `0x0811a6f0` stores all three optional data
 fields. With reference locations, the native loader restores all 398
 Computers, 1,462 files and 639 log pairs. Re-saving the reconstructed
-Computer tree writes the same 307,806 bytes. Remaining Computer state
-includes screen payloads, record banks, security devices, accounts and
-LAN graphs. The full profile cold reopen remains open.
+Computer tree writes the same 307,806 bytes. The [record and account check](#linux-generated-computer-record-banks-and-bank-accounts)
+extends that tree with record fields, accounts and transaction logs.
+
+###### Linux generated Computer record banks and bank accounts
+
+The seed-34872 replay retains 478 records across 151 Computer
+record banks. Every field and row order matches the standalone first
+save. `RecordBank::Save` at `0x0811cf40` writes the record list.
+`Record::Save` at `0x0811c620` writes each field tree.
+`RecordBank::AddRecordSorted` at `0x0811c820` orders selected rows
+by their named field. The bank login row's Name is the decimal account
+number. The `BankAccount` record carries the holder separately.
+
+All eight `BankComputer` account-number cursors and all 81 account
+identities match. `BankComputer::Save` at `0x08108f80` adds the
+cursor and account tree to the Computer record.
+`BankAccount::Save` at `0x08107af0` stores the holder, access code,
+security level, account number, balance, loan and transaction log bank.
+
+The replay captures 682 opening receipt pairs and 44 warm-up pairs.
+`NotificationEvent::PayUplinkMonthlyFee` at `0x0816ba40` walks the
+generated Person registry and debits 300 credits for positive Uplink
+rating. The fee was due at 01:01:01. For this seed the scheduler
+dispatches it at 15:41:01 on 1 March 2010. The replay supplies the
+captured actor registry and stubs notice delivery while retaining the
+native debit and receipt. All 30 debits match the standalone accounts.
+With the native fee caption mapped to the standalone label, all
+balances, loans and both copies of all 726 receipts match.
+
+The save probe adds the captured record and account state to the
+previous Computer file and log tree. The native loader restores all
+81 accounts, both copies of their 726 receipts and every field in the
+478 records. Re-saving the reconstructed tree writes the same
+458,963 bytes. Screen payloads, security state and LAN graphs still
+need verification before the full native profile reopen.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
