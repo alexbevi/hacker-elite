@@ -34,6 +34,9 @@ and [financial missions](evidence/financial-missions.md).
   A launch due on that sweep sees the chosen faction and skips the infection.
   The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
   covers the first Act 3 deadline and its successors through Act 4. The
+  [Linux Act 3 reload check](evidence/ordinary-missions.md#linux-act-3-campaign-through-native-reloads)
+  follows all four scenes for each faction and verifies the saved news,
+  version-report menu and successor deadlines. The
   [direct Arunmor route](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
   follows the accepted counteroffer through the saved Act 3 reports,
   the three direct Act 4 assignments and their paid replies, and the

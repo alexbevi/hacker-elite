@@ -1537,6 +1537,40 @@ exercises a retained name without an Agent ID, and checks the fallback for
 saves carrying only the ID. A save with neither value receives a general report.
 The record check verifies round-trip persistence for the name alone.
 
+#### Linux Act 3 campaign through native reloads
+
+The pinned Linux x86 program `/Linux/uplink.bin.x86` at image base
+`0x08048000` (SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`)
+ran all four Act 3 scenes in succession for ARC, Arunmor and an unaligned
+Player. A Ghidra emulator fixture supplied a Player with a Gateway, a valid
+location, the Uplink services menu and a saved research lead name. It used
+the compiled `EventScheduler::Update` at `0x08169ce0` and native
+`World::Save` and `World::Load` at `0x08170470` and `0x08170530`.
+Each scene stayed queued at equality and ran one second later. The fixture
+reopened the full World stream in a fresh emulator after every scene and
+used the reloaded queue to reach the next deadline.
+
+| Scene | Native entry point | New reports | Successor | Delay from dispatch |
+| --- | --- | ---: | --- | --- |
+| 3/1 | `Run_Act3Scene1` at `0x08149be0` | 1 | 3/2 | 1 day + 6 hours |
+| 3/2 | `Run_Act3Scene2` at `0x0814b140` | 2 | 3/3 | 2 days + 6 hours |
+| 3/3 | `Run_Act3Scene3` at `0x08149980` | 1 | 3/4 | 2 days + 6 hours |
+| 3/4 | `Run_Act3Scene4` at `0x08149760` | 1 | 4/1 | 2 days + 6 hours |
+
+Each dispatch used the single supplied raw draw `0x40000000` with bound
+12. All 12 reloads retained the exact successor date, faction, completion
+bits, program versions, lead name and accumulated news. Scene 1 removed
+the outstanding Maiden Flight assignment on the Arunmor and unaligned
+fixtures. Scene 2 added menu option 5 with access 10, leading to the type
+`0x19` report in slot 3 and back to menu slot 1. Those slots survived
+each subsequent reload. Scene 3 used the hired-agents paragraph for Arunmor
+and the board-work paragraph for ARC and unaligned. Scene 4 inserted the
+saved name for all three factions.
+
+The fixture intercepts outgoing mail at `Message::Send` and advances the
+World clock directly. It verifies the compiled scheduler and saved state.
+Mailbox delivery and interactive rendering require separate checks.
+
 #### macOS findings and federal investigation
 
 Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`
