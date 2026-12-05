@@ -1804,6 +1804,44 @@ boundary. The x87 quote is 39 and the x86-64 quote is 40. The
 the bundled x87 quote, all eleven backfill quotes and the final draw
 state in `company-world-contract`.
 
+##### Windows constructor normal draws
+
+The [pinned Windows x86 build](#windows-opening-rng-and-scheduler)
+constructs 30 ordinary companies at `0x004ded90`, then seven banks at
+`0x004deda0`. Both wrappers draw their size, growth and alignment in
+that order. The ordinary wrapper (`0x004de7a0`) uses mean and spread
+`(20, 20)` for size, and the bank wrapper (`0x004de880`) uses `(4, 4)`.
+Both use `(10, 20)` for growth and `(0, 50)` for alignment.
+
+The sampler at `0x0048cbc0` divides each of twelve raw draws by
+32,767, adds it to the sum in the [CRT's 53-bit x87 precision](ordinary-missions.md#directory-payout-rounding-across-builds)
+and saves each sum to binary32. It reloads the twelfth stored sum,
+subtracts six, multiplies by spread divided by three and adds the
+mean. The Windows sampler stores this result to binary32 before
+applying the lower and upper clamps. The company wrappers then
+truncate to integer fields. Internal Services uses the same sampler
+for capacity and file count at `0x004ddb2c` and `0x004ddb57`.
+
+A macOS x87 probe replayed those stages. Before each call it reset
+the Windows RNG state to 70,088 and consumed the same twelve draws.
+The binary32 column rounds the same normalized fractions to binary32
+before summing, as a controlled comparison of arithmetic.
+
+| Output | Windows arithmetic | Binary32 comparison |
+| --- | ---: | ---: |
+| Ordinary company size | 19 | 20 |
+| Bank company size | 3 | 4 |
+| Company growth | 9 | 10 |
+| Internal Services capacity | 99 | 100 |
+| Internal Services file count | 9 | 10 |
+| Stock quote with base 43 and spread 30 | 42 | 43 |
+
+The quote call at `0x0041678e` uses the variance wrapper at
+`0x0048cc60`. It saves the normal result plus 100 to binary32 before
+dividing by 100, multiplying by the integer base and truncating. The
+replay isolates the conversions at each call. A continuous Windows
+opening interleaves these draws with the other constructors.
+
 ##### Normal draws through first save
 
 Two windowed macOS 1.6.9 probes repeated the

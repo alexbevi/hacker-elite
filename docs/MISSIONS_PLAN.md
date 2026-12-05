@@ -485,6 +485,8 @@ and [financial missions](evidence/financial-missions.md).
   at an integer boundary. The [full normal-draw comparison](evidence/session-start-date.md#normal-draws-through-first-save)
   checks the remaining normal calls on those streams, including the
   TraceTransfer amount and new Internal Services boundary checks.
+  The [Windows constructor comparison](evidence/session-start-date.md#windows-constructor-normal-draws)
+  checks the company and Internal Services conversions at an integer boundary.
   [Company naming](content/financial-world.md#opening-company-name-pools) scales
   both name draws through the shared ordinary and bank pools.
   [Company officers](evidence/ordinary-missions.md#plot-company-opening) use scaled draws from the eligible person pool.
