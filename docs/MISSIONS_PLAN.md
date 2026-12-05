@@ -110,7 +110,10 @@ and [financial missions](evidence/financial-missions.md).
   retirement and reopening between due batches.
   The [Directory reissue check](evidence/ordinary-missions.md#directory-reissue-after-abandonment)
   follows two saved launch deadlines to one fresh assignment on an existing
-  offline File Server. The [Directory follow-up check](evidence/ordinary-missions.md#directory-follow-up-with-one-eligible-agent)
+  offline File Server.
+  The [Directory payout check](evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
+  verifies the Linux x86 receipt, retry and follow-up in the compiled checker.
+  The [Directory follow-up check](evidence/ordinary-missions.md#directory-follow-up-with-one-eligible-agent)
   verifies that the notification creates and retires four Agents after
   taking the last eligible Agent from the saved population. The retired
   Agent's queued shutdown still runs when both events become due.

@@ -8703,8 +8703,27 @@ type 13 seven days from completion. The recipient calls the checker at
 `0x004963bd`, removes the assignment on a true return and advances
 the index. The next assignment in the original list is skipped.
 
-The standalone fixture stages 2 Gq with the reader and checks the Linux
-x86 payment through the selected mail update.
+A headless probe runs the pinned Linux x86 checker
+`MissionGenerator::IsMissionComplete_Special` at `0x0812f940`. It stages
+files in the native delivery array, runs the compiled scan and payout,
+and captures the outgoing message and credit calls. The score update,
+completion bit and scheduled event use the compiled state changes.
+
+At 2 Gq the checker requests 14,000 credits with the reader and 1,500
+without it. Both receipts report 0 percent. At 45 Gq without the reader,
+it requests 33,700 credits and reports 90 percent. A successful claim
+preserves the delivery, subtracts 200 Neuromancer points, sets bit
+`0x400` and queues one type-13 follow-up. A claim at 11:19:01 on
+24 March schedules 11:19:01 on 1 April on the
+[30-day calendar](game-calendar.md). Empty and reader-only deliveries
+return incomplete and send a retry without applying those effects.
+A second direct call on a completed claim sends the withdrawal notice
+without repeating settlement.
+
+The standalone `agent-directory-contract` stages the 2 Gq delivery
+with the reader and checks the 14,000-credit award and 0-percent
+receipt through the selected mail update. It also checks the
+withdrawal of a retained assignment without a second settlement.
 
 ##### Directory follow-up with one eligible Agent
 
