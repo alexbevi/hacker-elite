@@ -452,8 +452,11 @@ and [financial missions](evidence/financial-missions.md).
   publishes all four trees and reopens them together in a fresh process.
   It verifies their saved bytes, pending events and linked owners.
   The [Linux seed-7 comparison](evidence/session-start-date.md#linux-seed-7-through-the-first-warm-up-sweep)
-  matches all 20 initial offers, the authored LAN boundary and the first
-  warm-up sweep. Native comparison of the later sweeps and registration remains open.
+  matches all 20 initial offers and the authored LAN boundary. The
+  [registration continuation](evidence/session-start-date.md#linux-seed-7-through-the-registration-handoff)
+  matches sweeps three through eight and follows both runs to registration.
+  Match starter target selection and the later draw stream, then compare the
+  native first save.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

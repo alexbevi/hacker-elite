@@ -1554,12 +1554,41 @@ contact, target, difficulty, acceptance rating, payment, maximum payment and
 date of all 20 offers. It also matches the captured file objectives. The first
 sweep reaches 21 offers on both paths.
 
-The native replay stops after the first sweep at a calendar adapter tied to
-seed 34872.
-The standalone path continues through registration, saves on 24 March 2010
-at 11:19:01 with 41 offers and 11 pending events, and reopens at the same
-RNG state on draw 87,379. That later endpoint still needs a seed-7 native
-comparison.
+###### Linux seed 7 through the registration handoff
+
+The continuation runs the compiled New Game calendar from `0x0805b8a7`
+and feeds the first sweep's retained events to the retail scheduler at
+`0x08169ce0`. It keeps the starting monthly deadlines of 01:01:01 on
+1 March. The live date adapter supplies the current month to
+`Company::Grow` at call return `0x08102da0`. The access-log adapter
+uses the occupied-slot check from `0x080936c0`. The starter path uses
+the running game flag read by `Game::IsRunning` at `0x0805a590`.
+
+Both runs admit the second sweep at 22:37:01 on 24 February and dispatch
+the same five events in order at their retained deadlines. They enter
+with different RNG states following the first starter theft. The native
+probe selects `355.7.1.218` and creates `Pre-data-77415`. Standalone
+selects `211.858.607.601` and creates `Pre-data-39018`. Both sweeps
+finish at draw 60,191 with 23 offers. The recorded target pools differ in
+order and membership. The exact retail index still needs verification
+outside the harness's modeled computer registry.
+
+Sweeps three through eight match the six dates, the entry and exit RNG
+states, the board counts and all 54 callback kinds, deadlines and entry
+cursors. Sweep eight includes the March growth interval. Both runs
+start the following deletion for `355.7.1.218` on draw 67,719 and create
+`Pre-data-13435`. The retail replay reaches sweep nine on draw 67,803
+and standalone on draw 67,801. The remaining sweeps diverge.
+
+| Registration checkpoint | Retail Linux replay | Standalone |
+| --- | --- | --- |
+| Warm-up return on 24 March 2010 | 18:59:01 at draw 86,529 | 11:19:01 at draw 86,533 |
+| Registered account | 1,625,512 | 800,933 |
+| Registration handoff draw cursor | 87,434 | 87,379 |
+
+Both paths deliver one welcome message and one test assignment. Standalone
+publishes and reopens the first save with 41 offers and 11 pending events
+at the same RNG state. The native run ends at the registration handoff.
 
 #### Generated world addresses
 
