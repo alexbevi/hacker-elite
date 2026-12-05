@@ -1359,7 +1359,10 @@ The version remains readable when the computer is offline. Both queries leave
 the world and RNG unchanged. The reply owns name selection, the completion
 predicate, and any settlement or retry effects. Standalone reads the existing
 [per-computer infection observation](sessions.md#saved-revelation-observations)
-after reopening. The built-in objective handler remains open.
+after reopening. The built-in [Maiden Flight reply](#maiden-flight-contact-and-counteroffer)
+uses that observation to check the named Arunmor computer. The
+[retail comparison](../evidence/ordinary-missions.md#maiden-flight-contact)
+covers clean and infected targets, including an offline target.
 [Native infection objective](../evidence/ordinary-missions.md#campaign-infection-objective)
 
 #### Computer disruption evidence
