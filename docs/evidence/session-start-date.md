@@ -1747,8 +1747,16 @@ restores all 596 nodes and 568 links, including native slot fields and
 subnet lists, and checks the security devices' enabled and bypass
 flags. Saving the restored Computer tree reproduces its 535,667 bytes.
 
-The screen payloads and complete native profile publication and cold
-reopen remain open.
+The probe restores 2,740 captured screens and 16 terminal notes.
+`Computer::AddScreen` at `0x0810b220` keeps an explicit slot and
+uses the screen array's allocator for a request of -1. Three seed-7
+screen banks contain gaps between explicitly assigned slots. The probe
+keeps those slots and checks the screen classes, ownership, captured
+text and access fields after reload. Saving the restored tree produces
+the same 1,126,532 bytes.
+
+The Gateway page factory and complete native profile publication and
+cold reopen remain open.
 
 #### Generated world addresses
 
