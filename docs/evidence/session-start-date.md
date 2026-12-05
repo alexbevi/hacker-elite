@@ -6690,8 +6690,26 @@ The recovered replay still uses Linux name-tree preorder for both monthly
 growth callbacks. macOS traverses the tree in order at `0x1001439b0`.
 The [earlier seed comparisons](#comparing-saved-company-histories-and-officers)
 used macOS order to match the saved histories and ordinary officers.
-The recovered seed still needs matched inputs and outputs at each growth
-callback to locate the first differing company value.
+The retained draw trace identifies February's 3,969 growth draws at
+positions 57,370–61,338, including 921 backfill draws. March uses 3,048
+draws at 66,932–69,979 with no backfill. All 127 March visits use twelve
+quote draws followed by twelve growth-variance draws.
+
+Replaying the March quote arithmetic with each save's company sizes
+reproduces all 127 prices in each save. The native inorder starts with
+Action Software. The standalone preorder starts with Player. The first
+group starts at draw 66,932 in both. Only ten of the 127 companies
+receive the same draw group in both traversals.
+
+Applying standalone's order to the native sizes and arithmetic changes
+29 prices. Substituting Linux x86 arithmetic on those inputs changes
+none of them. Using the standalone size changes one price within
+the same 29 companies. For Datalink Computers, native order gives 29
+credits, standalone order with native size gives 31, and standalone
+order and size give 32.
+
+The March replay takes sizes from the saves. The constructor and February
+inputs and the time of the first size or growth divergence remain open.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 
