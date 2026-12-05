@@ -6758,28 +6758,40 @@ The authentication check confirms both passwords and first-match security.
 
 #### Campaign delivery selection draws
 
-All six issuers call the bounded scaler four times with bound 26. The
-formatter uses `temp%c%c%c%c` in both pinned binaries. Linux x86 passes
-the results in reverse draw order. macOS 1.6.9 passes them in draw order.
+All six issuers in the four pinned builds make four bound-26 draws
+before creating the File Server account. Linux x86, Linux x86-64 and
+Windows x86 format the suffix in reverse draw order. Windows pushes a
+character after each draw. Linux x86-64 sends the fourth, third and
+second draws in the first three variadic argument registers and the
+first draw on the stack. macOS places the letters in draw order.
 
-| Issuer | Linux x86 first letter draw | macOS first letter draw | macOS formatter call |
-| --- | --- | --- | --- |
-| Tracer | `0x08148c2c` | `0x100126ba5` | `0x100126bf4` |
-| Leader | `0x0814866a` | `0x1001273ff` | `0x10012744e` |
-| Infiltration | `0x08147dad` | `0x100127c4a` | `0x100127c99` |
-| Darwin | `0x081471e2` | `0x1001285f8` | `0x100128647` |
-| CounterAttack | `0x081479b5` | `0x100129945` | `0x100129994` |
-| Agent Directory | `0x0805e120` | `0x10001677c` | `0x1000167ce` |
+| Issuer | Linux x86 first letter draw | Linux x86-64 first letter draw | Windows x86 first letter draw | macOS first letter draw | macOS formatter call |
+| --- | --- | --- | --- | --- | --- |
+| Tracer | `0x08148c2c` | `0x004e3a41` | `0x0049fab8` | `0x100126ba5` | `0x100126bf4` |
+| Leader | `0x0814866a` | `0x004e3589` | `0x004a00f6` | `0x1001273ff` | `0x10012744e` |
+| Infiltration | `0x08147dad` | `0x004e2e2e` | `0x004a06cb` | `0x100127c4a` | `0x100127c99` |
+| Darwin | `0x081471e2` | `0x004e2440` | `0x004a14c6` | `0x1001285f8` | `0x100128647` |
+| CounterAttack | `0x081479b5` | `0x004e2a90` | `0x004a0ee4` | `0x100129945` | `0x100129994` |
+| Agent Directory | `0x0805e120` | `0x00416389` | `0x004b3e0b` | `0x10001677c` | `0x1000167ce` |
 
-Directory chooses a company, opens or creates its File Server and draws
-the password before requesting the four letters. Its company selector
-calls are `0x0805e074` in Linux x86 and `0x10001671e` on macOS.
+Directory selects a company, opens or creates its File Server and draws
+the password before requesting the four letters. The Windows calls at
+`0x004b3d64`, `0x004b3dd4` and `0x004b3e02` match the order of the
+named Linux x86-64 calls at `0x004162ed`, `0x00416363` and `0x00416374`.
+The company selector is called at `0x0805e074` on Linux x86 and
+`0x10001671e` on macOS. Windows script 71 reaches the issuer at
+`0x004b3c40` through the jump at `0x004b4c3d`.
+All six Windows issuers write Name, Password and Security and append
+the record through `0x004a9260`. These Windows and Linux x86-64
+comparisons use static disassembly.
 
-Replaying the formatter arguments in registers and on the stack with
-bounded results 0, 3, 6 and 13 yields `tempngda` for all six Linux x86
-issuers and `tempadgn` for all six macOS issuers. The base scene uses the
-Linux x86 order. The separate issuance probes cover live account creation
-and save behavior.
+With bounded results 0, 3, 6 and 13, the three reverse-order builds
+produce suffix indices 13, 6, 3 and 0. A host replay of the bundled
+`world.plot-scene` callback matches that order for all six issuers.
+It verifies that the same server and login reach the account and
+assignment, including the Directory company and password draws,
+CounterAttack formatting and the Infiltration and Darwin deposits.
+Separate issuance probes cover live account creation and save behavior.
 
 #### Offline campaign File Servers
 

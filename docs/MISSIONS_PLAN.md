@@ -48,9 +48,9 @@ and [financial missions](evidence/financial-missions.md).
   uses one scaled successor draw. The [outbreak outcomes and investigation reports](evidence/ordinary-missions.md#outbreak-aftermath-across-four-builds)
   verify the successor chain across four builds.
   [Campaign delivery](evidence/ordinary-missions.md#campaign-delivery-selection-draws)
-  verifies all six temporary-login paths. Linux x86 reverses the four
-  drawn letters, while macOS keeps their draw order. Both Directory paths
-  choose the company and password before drawing the suffix.
+  verifies all six temporary-login paths across four builds. Three builds
+  reverse the four drawn letters. macOS keeps their draw order. Directory
+  chooses the company and password before drawing the suffix.
   The [earned GrandTour check](evidence/ordinary-missions.md#macos-grandtour-victory)
   follows paid Maiden Flight through the Revelation 1.0 release and saved ARC victory.
   The [paid ShinyHammer branch](evidence/ordinary-missions.md#generated-arc-shinyhammer-continuation)
