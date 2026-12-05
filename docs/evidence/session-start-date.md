@@ -4571,6 +4571,28 @@ two resets and retains the same overdue successor. After aligning
 the queues, the two resulting world states match, including RNG.
 The standalone result survives a session record round trip.
 
+The next Linux probe runs the first NPC attempt and security reset,
+then executes `NotificationEvent::GiveMissionToNPC` at `0x0816bcf0`.
+The emulator supplies raw draws from the standalone save's cursor
+`2245686709` and uses the verified Linux scaled conversion. The
+standalone replay detaches the same due batch, resolves the first
+NPC attempt and queues the first reset's successor before calling
+`prepareNpcMissionDispatch`.
+
+Both paths select Robin Surname43 and the 39th saved offer, an
+ALL-files deletion at `837.147.541.825`. The offer moves from the
+board to the Agent's empty assignment queue. The remaining 40 offers
+keep their order. The Agent gains the target link at the front of the
+known links. Both paths preserve account balances and histories,
+and the native Location and Computer trees reproduce their verified
+bytes. The dispatch consumes 14 draws and ends at cursor `392685357`.
+
+The attempt is due at 09:00 on 14 March. The next NPC dispatch is
+due at 16:00 on 14 March, after the tied reset in queue order. The
+standalone result survives a session record round trip. The native
+probe stops at the return from NPC dispatch, before mission generation
+and the second pass.
+
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
 `0x10014be20` with the clock and all tree updates enabled. Both loads
