@@ -6661,6 +6661,38 @@ The comparison covers stored topology and guard state for this adapted
 opening. Default portable draws, raw page IDs and live traversal are
 outside this comparison.
 
+###### Saved company records from the recovered HUD opening
+
+The same native first save contains 126 Company objects and one Uplink
+company. The object IDs are 50 and 52. The macOS base serializer at
+`0x1000d3850` writes the company name, director, administrator, size,
+type, growth, alignment, twelve quotes and quote month. The Uplink wrapper
+at `0x1000d5110` calls the same writer. The decoder enumerated those two
+object types and confirmed the preceding tree key against each saved name.
+All 127 names paired uniquely with the checksummed standalone first save.
+
+| Compared field | Retail and replay differences |
+| --- | ---: |
+| Company type, alignment and quote month | 0 each |
+| Size | 1 |
+| Growth | 32 |
+| Monthly quotes | 68 slots across 38 companies |
+| Director | 117 |
+| Administrator | 118 |
+
+The numeric differences cover 43 companies. The version of the replay
+before the macOS plot-officer adapter differed on 119 directors and
+121 administrators. The adapter brought both officer fields into agreement
+at ARC, Arunmor and Darwin Research Associates. It left the numeric
+differences unchanged.
+
+The recovered replay still uses Linux name-tree preorder for both monthly
+growth callbacks. macOS traverses the tree in order at `0x1001439b0`.
+The [earlier seed comparisons](#comparing-saved-company-histories-and-officers)
+used macOS order to match the saved histories and ordinary officers.
+The recovered seed still needs matched inputs and outputs at each growth
+callback to locate the first differing company value.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05

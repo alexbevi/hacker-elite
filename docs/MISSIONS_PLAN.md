@@ -300,6 +300,9 @@ and [financial missions](evidence/financial-missions.md).
   [native save readback](evidence/session-start-date.md#recovered-hud-save-queue)
   matches the registration account and all 11 pending events, including the
   Agent selected after applying macOS plot-officer and investigator order.
+  The [saved company comparison](evidence/session-start-date.md#saved-company-records-from-the-recovered-hud-opening)
+  matches officers at ARC, Arunmor and Darwin Research Associates and
+  identifies the remaining company differences on the recovered seed.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
