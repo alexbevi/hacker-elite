@@ -8573,6 +8573,24 @@ employer replies and balance and rating changes in assignment order. It also
 checks the entries skipped after each removal, including an adjacent
 Directory assignment skipped after ordinary settlement.
 
+A headless native replay queues two matching reports in one employer
+mailbox, then calls `Person::Update` twice. The compiled recipient,
+ordinary deletion checker and Directory checker run against a staged
+delivery bank. The probe captures outgoing mail and credit calls and
+reads the assignment and incoming-message lists after each visit.
+
+With five assignments in list order, the first visit settles ordinary
+payments of 101 and 404 credits around the 46,200-credit Directory
+award. It skips the two assignments shifted by removal and leaves the
+second report queued. The next visit settles the 202-credit assignment
+and leaves the 303-credit assignment. With the Directory assignment
+directly after the 101-credit deletion, the first visit settles only the
+two ordinary claims and leaves Directory pending. The next visit
+settles Directory, subtracts 200 Neuromancer points and queues one
+type-13 follow-up. The standalone Directory fixture saves and reopens
+the skipped assignment and queued report before settling the second
+visit.
+
 For a pending objective, the special checker resolves the File Server by the
 first completion field at Linux Mission offset `+0x184`. The issue script
 `Script71` at `0x0805df90` calls `Mission::SetCompletion` `0x08104e80`

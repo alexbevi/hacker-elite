@@ -113,6 +113,8 @@ and [financial missions](evidence/financial-missions.md).
   offline File Server.
   The [Directory payout check](evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
   verifies the Linux x86 receipt, retry and follow-up in the compiled checker.
+  The [mixed Directory claim check](evidence/ordinary-missions.md#campaign-variable-delivery-awards)
+  verifies that the next queued report settles an assignment skipped by removal.
   The [Directory follow-up check](evidence/ordinary-missions.md#directory-follow-up-with-one-eligible-agent)
   verifies that the notification creates and retires four Agents after
   taking the last eligible Agent from the saved population. The retired

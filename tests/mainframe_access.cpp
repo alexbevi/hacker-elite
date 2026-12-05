@@ -2927,12 +2927,28 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
 
         mixed.missions = {beforeDirectory, directoryMission, afterDirectory};
         const auto skipsDirectory = mail.prepareSend(mixed, {contact, "Combined delivery", report, {}}, "en");
-        const auto skipped = mail.prepare(skipsDirectory.state);
-        require(skipsDirectory.outcome == MailAdmission::Queued && skipped.state.missions == std::vector{directoryMission} &&
+        require(skipsDirectory.outcome == MailAdmission::Queued, "Cannot submit the first mixed report");
+        const auto nextReport = mail.prepareSend(skipsDirectory.state, {contact, "Second delivery report", report, {}}, "en");
+        require(nextReport.outcome == MailAdmission::Queued, "Cannot queue a second report to the same employer");
+        const auto skipped = mail.prepare(nextReport.state);
+        require(skipped.state.mail->pending.size() == 1 &&
+                    skipped.state.mail->pending.front().draft.subject == "Second delivery report" &&
+                    skipped.state.missions == std::vector{directoryMission} &&
                     skipped.state.account.balance == mixed.account.balance + 101 + 404 &&
                     skipped.state.worldSchedule == mixed.worldSchedule &&
                     !skipped.state.progress->completedObjectives.contains(10),
-                "An ordinary removal did not skip the adjacent directory assignment");
+                "The first visit did not leave the adjacent Directory claim and second report pending");
+
+        const auto reopenedClaim = decodeSessionRecord(encodeSessionRecord(skipped.state, content), skipped.state.profile, content);
+        const auto deferredSettlement = mail.prepare(reopenedClaim);
+        require(deferredSettlement.state.mail->pending.empty() && deferredSettlement.state.missions.empty() &&
+                    deferredSettlement.state.account.balance == skipped.state.account.balance + 46200 &&
+                    deferredSettlement.state.mail->neuromancerScore == skipped.state.mail->neuromancerScore - 200 &&
+                    deferredSettlement.state.progress->completedObjectives.contains(10) &&
+                    std::ranges::count_if(deferredSettlement.state.worldSchedule->events, [&](const WorldEvent &event) {
+                        return event.plot == PlotScene{13, 1} && event.date == reopenedClaim.date + 7 * 86400;
+                    }) == 1,
+                "The second report did not settle the deferred Directory assignment after reopening");
 
         auto payment = settling.prepareWorldUpdate();
         require(saved.sameWorld(unpaid), "Directory payment published during preparation");
