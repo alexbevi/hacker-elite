@@ -563,8 +563,8 @@ and [financial missions](evidence/financial-missions.md).
   retained source fields by computer, bank and slot after reopening.
   [Retail reopen](evidence/session-start-date.md#rng-and-queue-behavior-on-retail-reopen)
   reseeds from wall time, reconstructs banks before restoring their saved
-  account cursors, and restores the queue in saved order. The Linux reopen
-  mapping comes from static inspection. Standalone keeps its saved RNG.
+  account cursors, and restores the queue in saved order. The Linux and Windows
+  mappings use static inspection. Standalone keeps its saved RNG.
   The [first full update after reopen](evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
   measures the retail clock gate, ambient draw prefix and idle recipient
   sweep. Login restore starts with a fresh update cursor. The first

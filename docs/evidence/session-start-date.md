@@ -5649,8 +5649,12 @@ against the generated record and reloads the board, records and logs.
 
 The stock Linux builds reseed libc with `srand(time(NULL))` at the start
 of `Game::LoadGame`, before reading the saved world. On macOS the same
-calls occur at `0x100011140`. All eight bank constructor draws in each
-windowed probe match the first eight outputs of macOS libc seeded at the
+calls occur at `0x100011140`. The pinned Windows loader at `0x004370e0`
+reads wall-clock seconds at `0x00437102` and seeds the CRT at
+`0x00437108`, before the game header and the World load.
+
+In each windowed macOS probe, all eight bank constructor draws match the
+first eight outputs of macOS libc seeded at the
 wall-clock second recorded by the save's modification time. The first
 constructor draw in each run differs from the next value of the opening
 stream.
@@ -5664,20 +5668,36 @@ update. The saved-object factory's bank case
 `RandomNumber(999999)` draw. The bank loader replaces the drawn cursor
 with the saved four-byte value and loads the account tree.
 
-| Native function | Linux x86 | Linux x86-64 |
-| --- | --- | --- |
-| Game::LoadGame | `0x0805b270` | `0x00413920` |
-| World::Save / Load | `0x08170470` / `0x08170530` | `0x00506cc0` / `0x00506d60` |
-| EventScheduler::Save / Load | `0x08169d40` / `0x08169d90` | `0x00501050` / `0x00501090` |
-| SaveLList / LoadLList | `0x08056e70` / `0x08057aa0` | `0x0040fb30` / `0x00410680` |
-| CreateUplinkObject | `0x080572b0` | `0x0040ff10` |
-| BankComputer constructor | `0x081096f0` | `0x004aadf0` |
-| BankComputer::Save / Load | `0x08108f80` / `0x08108ff0` | `0x004aa700` / `0x004aa760` |
+| Native function | Linux x86 | Linux x86-64 | Windows x86 |
+| --- | --- | --- | --- |
+| Game::LoadGame | `0x0805b270` | `0x00413920` | `0x004370e0` |
+| World::Save / Load | `0x08170470` / `0x08170530` | `0x00506cc0` / `0x00506d60` | `0x004d3020` / `0x004d2f50` |
+| EventScheduler::Save / Load | `0x08169d40` / `0x08169d90` | `0x00501050` / `0x00501090` | `0x004a8d30` / `0x0042ed30` |
+| SaveLList / LoadLList | `0x08056e70` / `0x08057aa0` | `0x0040fb30` / `0x00410680` | `0x004bad50` / `0x004bb9f0` |
+| CreateUplinkObject | `0x080572b0` | `0x0040ff10` | `0x004ba1b0` |
+| BankComputer constructor | `0x081096f0` | `0x004aadf0` | `0x0040df80` |
+| BankComputer::Save / Load | `0x08108f80` / `0x08108ff0` | `0x004aa700` / `0x004aa760` | `0x0040ddd0` / `0x0040dd60` |
 
-Linux revisions `1792877132011:57ded7a6:28` and
-`1792874149574:69fb315e:4` establish the save and load paths by static
-inspection. Standalone preserves the ordered schedule, bank state and its
-owned RNG across reopen under the [session record contract](session-record.md#record-and-ownership).
+The Windows World reader uses the same field order. The list loader
+allocates each event, calls its virtual Load, and appends it with
+`0x0041ccd0`, preserving the order of equal-deadline entries. The Windows
+object factory's case `0x1b` calls the BankComputer constructor, which
+draws with bound 999,999 and
+writes the temporary cursor at `+0x168`. Bank Load replaces that
+four-byte cursor before reading the account tree at `+0x16c`.
+
+A host replay of two tied list orders kept each order. With eight
+synthetic bank records, wall-clock seeds 7 and 123,456 produced
+different constructor draws and next raw samples. Both retained the
+same eight saved cursors. The replay isolates these readers from the
+rest of the Windows opening and does not establish the complete
+live reload draw count.
+
+The Linux revisions `1792877132011:57ded7a6:28` and
+`1792874149574:69fb315e:4`, and the pinned Windows disassembly,
+establish these save and load paths by static inspection. Standalone
+preserves the ordered schedule, bank state and its owned RNG across
+reopen under the [session record contract](session-record.md#record-and-ownership).
 The retail stream after reopen starts from wall time. Matching first-save
 world state therefore does not predict matching post-reopen draws.
 
