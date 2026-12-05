@@ -4375,7 +4375,8 @@ Both retail first saves reopened in 1024 × 796 windows. The probe
 walked the named computer tree used by `0x10014b850`. Computer load
 and save at `0x1000daa80` and `0x1000dabc0` use the file bank at
 `+0x128`. Its serializer at `0x1000e1220` writes the file array,
-memory array and pending deletion byte. Ghidra macOS revision
+memory array and Formatted byte. The native DataBank print routine at
+`0x1000e1270` labels that byte `Formatted`. Ghidra macOS revision
 `1792887617858:2b0e7620:81`.
 
 The comparison paired computers by name and address. It reversed the
@@ -4390,7 +4391,7 @@ in place. This distinguished LAN terminals that share a name.
 
 Every live entry matched its physical index, title, type, software
 subtype, version, size, encryption and compression. Internal holes,
-memory slot references and pending deletion flags matched. Retail
+memory slot references and Formatted flags matched. Retail
 retained trailing empty entries in 245 banks where the standalone
 file table was shorter. All 510 computers without a stored standalone
 bank had empty retail arrays and a clear flag.
