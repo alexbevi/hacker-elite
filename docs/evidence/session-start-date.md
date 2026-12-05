@@ -715,9 +715,18 @@ RNG state.
 
 The facility addresses and positions match. Both runs assign Ada Surname64
 as director and Robin Surname26 as administrator and reach draw 50,521,
-state 3,034,503,859. The native replay stops at `0x0812df83` before
-constructing the authored LAN computer. Its node and link construction,
-subsequent plot sites and warm-up remain open.
+state 3,034,503,859, before the authored LAN computer is constructed at
+`0x0812df83`.
+
+The replay continues through the slot parser, `LanCluster::Merge` at
+`0x08125c80`, and the authored databank, log and account constructors.
+The resulting topology matches all 16 node kinds, positions, visibility values
+and discovery thresholds. Subnet counts and the lengths of the two
+terminal notes also match. All 17 links agree on endpoints, visibility,
+discovery thresholds and difficulty, and both anchors. The native run
+reaches the `LoadDynamics` epilogue at `0x0815576a` on draw 50,854,
+state 2,871,208,869. Standalone leaves the authored loader at the same
+state. Plot-company construction and warm-up remain open.
 
 #### Generated world addresses
 

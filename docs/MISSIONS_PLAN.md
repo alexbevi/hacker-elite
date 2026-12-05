@@ -336,9 +336,9 @@ and [financial missions](evidence/financial-missions.md).
   employer draw. The [complete batch and official assignments](evidence/session-start-date.md#linux-complete-initial-batch-and-company-officials)
   match all 20 attempts, 19 published offers and 242 official selections.
   The [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
-  also matches the generated facilities and both officials for the mounted
-  Linux definition. Continue with the authored LAN computer, plot-company
-  construction and warm-up through first save and reopen.
+  also matches the generated facilities, both officials, and the authored
+  LAN's 16 nodes and 17 links for the mounted Linux definition. Continue
+  with plot-company construction and warm-up through first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

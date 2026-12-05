@@ -227,8 +227,8 @@ and [test-selection policy](TESTING.md).
   The [complete batch and official assignments](evidence/session-start-date.md#linux-complete-initial-batch-and-company-officials)
   match 19 offers and 242 official selections. The
   [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
-  matches its facilities and both officials. Construction of the authored LAN
-  computer and plot sites, and the Linux warm-up through first save, remain open.
+  matches its facilities, both officials and the authored LAN topology.
+  Plot-company construction and the Linux warm-up through first save remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
